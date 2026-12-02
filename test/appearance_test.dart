@@ -1,0 +1,85 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/appearance.dart';
+import 'package:ocf_preview/main.dart';
+
+class TestAppearanceStore implements AppearanceStore {
+  ThemeMode choice = ThemeMode.system;
+  @override
+  Future<ThemeMode> load() async => choice;
+  @override
+  Future<void> save(ThemeMode mode) async => choice = mode;
+}
+
+void main() {
+  test('device preference defaults to system and survives reload', () async {
+    final temp = await Directory.systemTemp.createTemp('ocf-appearance-');
+    addTearDown(() => temp.delete(recursive: true));
+    final store = LocalAppearanceStore(root: temp);
+    expect(await store.load(), ThemeMode.system);
+    await store.save(ThemeMode.dark);
+    expect(await LocalAppearanceStore(root: temp).load(), ThemeMode.dark);
+    await store.save(ThemeMode.light);
+    expect(await store.load(), ThemeMode.light);
+    await store.save(ThemeMode.system);
+    expect(await store.load(), ThemeMode.system);
+    await File('${temp.path}/appearance-v1.txt').writeAsString('unknown');
+    expect(await store.load(), ThemeMode.system);
+    expect(await temp.list().map((entry) => entry.path).toList(), [
+      '${temp.path}/appearance-v1.txt',
+    ]);
+  });
+
+  testWidgets('System reacts live; explicit Light and Dark win and persist', (
+    tester,
+  ) async {
+    final appearance = TestAppearanceStore();
+    final dispatcher = tester.binding.platformDispatcher;
+    addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+    Future<void> launch() async {
+      await tester.pumpWidget(
+        OcfPreview(
+          key: UniqueKey(),
+          appearance: appearance,
+          createEngine: () => throw StateError('offline test'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+    }
+
+    Color surface() =>
+        Theme.of(tester.element(find.text('Appearance'))).colorScheme.surface;
+
+    Future<void> choose(String label) async {
+      await tester.tap(find.byType(DropdownButton<ThemeMode>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    dispatcher.platformBrightnessTestValue = Brightness.dark;
+    await launch();
+    expect(surface(), const Color(0xff050c21));
+    dispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(surface(), const Color(0xfff7f9ff));
+    await choose('Dark');
+    expect(appearance.choice, ThemeMode.dark);
+    expect(surface(), const Color(0xff050c21));
+    await launch();
+    expect(surface(), const Color(0xff050c21));
+    dispatcher.platformBrightnessTestValue = Brightness.dark;
+    await choose('Light');
+    expect(appearance.choice, ThemeMode.light);
+    expect(surface(), const Color(0xfff7f9ff));
+    await launch();
+    expect(surface(), const Color(0xfff7f9ff));
+    await choose('System');
+    expect(appearance.choice, ThemeMode.system);
+    expect(surface(), const Color(0xff050c21));
+  });
+}

@@ -1,0 +1,712 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+
+#include "audio_file.hpp"
+#include "engine.h"
+#include "pcm_queue.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <optional>
+#include <memory>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+namespace ocf {
+
+// One bounded mixed ring for a timeline. The decoder and all of its files and
+// mixing work belong to the producer. Device-side read never waits or opens a
+// file, and stage position is counted in the same frames as its PCM.
+class TimelineStream {
+ public:
+  static constexpr std::uint32_t rate = 48000;
+  static constexpr std::uint32_t batch = 512;
+  static constexpr std::uint32_t join = 480;
+  static constexpr std::uint64_t frame_limit = 86400ull * rate;
+  static constexpr std::size_t block_limit = 64;
+  static constexpr std::size_t voice_limit = 8;
+  static constexpr std::uint64_t sweep_frames = 34ull * rate;
+  static constexpr std::uint64_t sweep_before = 30ull * rate;
+  static constexpr std::uint64_t blend_max = 3ull * rate / 2;
+  static constexpr float live_lane_gain = .65f;
+  static constexpr float live_mix_peak = .84f;
+  static constexpr std::uint64_t blend_min = rate / 8;
+  static constexpr std::uint64_t taper_max = rate / 3;
+  static constexpr std::uint64_t natural_fade = 4ull * rate;
+  static constexpr std::uint64_t waking_tail = 30ull * rate;
+
+  struct Plan;
+  using PlanPtr = std::shared_ptr<const Plan>;
+  PlanPtr plan() const noexcept { return plan_; }
+  std::uint64_t length() const noexcept { return plan_->limit; }
+
+  static std::unique_ptr<TimelineStream> open(const ocf_timeline_block* input,
+                                              std::size_t count,
+                                              ma_result& result,
+                                              const ocf_timeline_sweep* sweeps = nullptr,
+                                              std::size_t sweep_count = 0,
+                                              std::uint64_t stop = 0,
+                                              const ocf_timeline_c1* waking = nullptr,
+                                              bool blend_sweep_beds = false,
+                                              bool soften_natural_end = false,
+                                              bool live_timeline_mix = false,
+                                              bool offline = false) {
+    result = MA_INVALID_ARGS;
+    if (!input || count == 0 || count > block_limit ||
+        sweep_count >= count || (sweep_count && !sweeps)) return {};
+    auto plan = std::make_shared<Plan>();
+    auto stream = std::unique_ptr<TimelineStream>(new TimelineStream(plan));
+    std::uint64_t length = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& src = input[i];
+      if (src.frames == 0 || src.frames > frame_limit - length ||
+          src.bed_repeat > 1 || (!src.bed && src.bed_repeat) ||
+          src.voice_count > voice_limit || (src.voice_count && !src.voices) ||
+          (!src.bed && !src.voice_count) || !valid_gain(src.bed_gain) ||
+          (!src.bed && (src.bed_offset || src.bed_window_start || src.bed_original_frames)) ||
+          src.bed_offset >= frame_limit || src.bed_original_frames > frame_limit ||
+          (src.bed_window_start &&
+           (!src.bed_original_frames || src.bed_window_start >= src.bed_original_frames))) return {};
+      length += src.frames;
+      Block block{src.frames, src.bed ? src.bed : "", src.bed_gain,
+                  src.bed_repeat != 0, {}, src.bed_offset, src.bed_window_start,
+                  src.bed_original_frames};
+      if (src.bed && block.bed.empty()) return {};
+      for (std::size_t j = 0; j < src.voice_count; ++j) {
+        const auto& voice = src.voices[j];
+        if (!voice.path || !*voice.path || !valid_gain(voice.gain) ||
+            voice.start_frame >= block.frames) return {};
+        block.voices.push_back({voice.path, voice.start_frame, voice.gain});
+      }
+      plan->blocks.push_back(std::move(block));
+    }
+    std::uint64_t previous_end = 0;
+    const auto limit = stop == 0 ? length : std::min(length, stop);
+    plan->limit = limit;
+    plan->live_mix = live_timeline_mix;
+    plan->soft_ending = soften_natural_end && limit == length;
+    plan->joins.resize(count);
+    for (std::size_t i = 0; i < sweep_count; ++i) {
+      const auto& effect = sweeps[i];
+      result = MA_INVALID_ARGS;
+      if (!effect.path || !*effect.path || effect.start_frame < previous_end ||
+          effect.start_frame > limit || sweep_frames > limit - effect.start_frame)
+        return {};
+      previous_end = effect.start_frame + sweep_frames;
+      plan->sweeps.push_back({effect.path, effect.start_frame});
+      auto decoder = stream->prepare_sweep(i, result);
+      if (!decoder) return {};
+    }
+    result = MA_INVALID_ARGS;
+    if (waking) {
+      if (waking->start_frame >= waking->last_word_frame ||
+          waking->last_word_frame > limit ||
+          waking_tail > limit - waking->last_word_frame) return {};
+      const auto end = waking->last_word_frame + waking_tail;
+      for (const auto& sweep : plan->sweeps) {
+        if (sweep.start < end && waking->start_frame < sweep.start + sweep_frames)
+          return {};
+      }
+      plan->waking = *waking;
+    }
+    // Validate each source initially. Each seek still reopens and checks
+    // the target and next block, without rereading all the earlier audio.
+    for (const auto& block : plan->blocks) {
+      auto checked = stream->prepare(block, result);
+      if (!checked) return {};
+    }
+    if (blend_sweep_beds || live_timeline_mix) {
+      auto where = std::uint64_t{0};
+      for (std::size_t i = 0; i + 1 < count; ++i) {
+        const auto& from = plan->blocks[i];
+        const auto& to = plan->blocks[i+1];
+        where += from.frames;
+        if (from.bed.empty() || to.bed.empty() ||
+            (!live_timeline_mix && std::none_of(plan->sweeps.begin(), plan->sweeps.end(),
+                [where](const Sweep& effect) {
+                  return effect.start + sweep_before == where;
+                }))) continue;
+        const auto out_len = stream->lengths_.at(from.bed);
+        const auto in_len = stream->lengths_.at(to.bed);
+        auto& blend = plan->joins[i];
+        const auto previous_advance = i ? plan->joins[i-1].advance : 0;
+        const auto out_end = from.bed_offset + previous_advance + from.frames;
+        const auto loops = can_extend_loop(from, out_len);
+        // Don't fill a gap where a non-looping bed finished before its block.
+        if (live_timeline_mix && !loops && out_end > out_len) continue;
+        blend.enabled = true;
+        const auto out_phase = loops ? out_end % out_len : 0;
+        const auto out_room = loops ?
+            (live_timeline_mix && out_phase < join ? 0 : out_len - out_phase) :
+            out_end < out_len ? out_len - out_end : 0;
+        const auto in_room = in_len - to.bed_offset;
+        const auto time = std::min({blend_max, from.frames / 4, to.frames / 4});
+        const auto overlap = std::min({time, out_room, in_room});
+        if (!live_timeline_mix) {
+          const auto legacy_room = loops ? 3ull * rate / 4 : out_room;
+          const auto classic = std::min<std::uint64_t>({3ull * rate / 4,
+              legacy_room, can_extend_loop(to, in_len) ? 3ull * rate / 4 : in_room, to.frames});
+          if (classic >= blend_min) {
+            blend.overlap = classic;
+            blend.loop_out = loops;
+          }
+        } else if (overlap >= std::min<std::uint64_t>(time, rate / 2) && overlap != 0) {
+          // Prefer true outgoing continuation where enough remains in the
+          // current cycle. The incoming bed then starts at its exact offset.
+          blend.overlap = overlap;
+          blend.loop_out = loops;
+        } else {
+          // At a hard end or wrap, bring the new bed in before the boundary
+          // rather than fading both sides to zero at the same instant.
+          const auto early = std::min(time, in_room / 2);
+          if (early < join) continue;
+          blend.early = early;
+          if (to.bed_offset >= early) {
+            blend.pre_start = to.bed_offset - early;
+          } else {
+            blend.pre_start = to.bed_offset;
+            blend.advance = early;
+          }
+        }
+      }
+    }
+    return start_at(std::move(stream), 0, result, offline);
+  }
+
+  static std::unique_ptr<TimelineStream> reopen(PlanPtr plan,
+                                                std::uint64_t frame,
+                                                ma_result& result) {
+    if (!plan || frame >= plan->limit) {
+      result = MA_OUT_OF_RANGE;
+      return {};
+    }
+    return start_at(std::unique_ptr<TimelineStream>(
+        new TimelineStream(std::move(plan))), frame, result);
+  }
+
+  ~TimelineStream() {
+    stopping_.store(true, std::memory_order_release);
+    if (worker_.joinable()) worker_.join();
+  }
+
+  std::uint32_t read(Stereo* output, std::uint32_t count) noexcept {
+    const auto received = queue_.pop(output, count);
+    std::fill(output + received, output + count, Stereo{});
+    if (received != count && !finished())
+      underruns_.fetch_add(1, std::memory_order_relaxed);
+    return received;
+  }
+
+  // Only for an explicitly opened offline stream, on its caller's worker
+  // thread. Device playback can never execute this producer path.
+  std::uint32_t read_offline(Stereo* output, std::uint32_t count) {
+    if (!offline_ || !output || count == 0) return 0;
+    if (!queue_.readable() && !finished()) produce_once();
+    return queue_.pop(output, count);
+  }
+
+  bool drained() const noexcept { return finished() && queue_.readable() == 0; }
+  ma_result error() const noexcept { return error_.load(std::memory_order_acquire); }
+  std::uint32_t underruns() const noexcept {
+    return underruns_.load(std::memory_order_relaxed);
+  }
+
+ private:
+  struct Sweep {
+    std::string path;
+    std::uint64_t start;
+  };
+  struct Voice {
+    std::string path;
+    std::uint64_t start;
+    float gain;
+  };
+  struct Block {
+    std::uint64_t frames;
+    std::string bed;
+    float gain;
+    bool repeat;
+    std::vector<Voice> voices;
+    std::uint64_t bed_offset, window_start, original_frames;
+  };
+
+  struct BedJoin {
+    bool enabled = false;
+    bool loop_out = false;
+    std::uint64_t overlap = 0, early = 0, pre_start = 0, advance = 0;
+  };
+
+  static bool can_extend_loop(const Block& block, std::uint64_t length) noexcept {
+    return block.repeat && (!block.original_frames ||
+        (block.window_start == 0 && block.original_frames == length));
+  }
+
+ public:
+  struct Plan {
+   private:
+    friend class TimelineStream;
+    std::vector<Block> blocks;
+    std::vector<Sweep> sweeps;
+    std::vector<BedJoin> joins;
+    std::optional<ocf_timeline_c1> waking;
+    std::uint64_t limit = 0;
+    bool soft_ending = false;
+    bool live_mix = false;
+  };
+
+ private:
+  explicit TimelineStream(PlanPtr plan) : plan_(std::move(plan)) {}
+
+  static std::unique_ptr<TimelineStream> start_at(
+      std::unique_ptr<TimelineStream> p, std::uint64_t frame, ma_result& result, bool offline = false) {
+    p->offline_ = offline;
+    p->global_frame_ = frame;
+    p->frame_ = frame;
+    while (p->frame_ >= p->plan_->blocks[p->index_].frames) {
+      p->frame_ -= p->plan_->blocks[p->index_++].frames;
+    }
+    p->active_ = p->prepare(p->plan_->blocks[p->index_], result, p->frame_,
+        p->index_ ? p->plan_->joins[p->index_-1].advance : 0);
+    if (!p->active_ || !p->prepare_next(result) ||
+        !p->prepare_blend(result)) return {};
+    const auto& sweeps = p->plan_->sweeps;
+    while (p->sweep_index_ < sweeps.size() &&
+           sweeps[p->sweep_index_].start + sweep_frames <= frame) {
+      ++p->sweep_index_;
+    }
+    if (p->sweep_index_ < sweeps.size()) {
+      p->sweep_ = p->prepare_sweep(p->sweep_index_, result);
+      if (!p->sweep_) return {};
+      const auto start = sweeps[p->sweep_index_].start;
+      result = p->sweep_->position(frame > start ? frame - start : 0);
+      if (result != MA_SUCCESS) return {};
+    }
+    while (p->queue_.readable() < 12 * batch && !p->finished())
+      p->produce_once();
+    result = p->error();
+    if (result != MA_SUCCESS || !p->queue_.readable()) {
+      if (result == MA_SUCCESS) result = MA_INVALID_FILE;
+      return {};
+    }
+    if (offline) return p;
+    try {
+      p->worker_ = std::thread([stream = p.get()] { stream->run(); });
+    } catch (...) {
+      result = MA_OUT_OF_MEMORY;
+      return {};
+    }
+    return p;
+  }
+
+  struct Decoder {
+    ma_decoder file{};
+    std::uint64_t length = 0, at = 0, window_start = 0, original_frames = 0;
+    bool initialized = false;
+    ~Decoder() { if (initialized) ma_decoder_uninit(&file); }
+
+    ma_result open(const std::string& path,
+                   std::unordered_map<std::string, std::uint64_t>& lengths) {
+      const auto config = ma_decoder_config_init(ma_format_f32, 2, rate);
+      auto code = open_decoder(path.c_str(), &config, &file);
+      if (code != MA_SUCCESS) return code;
+      initialized = true;
+      const auto cached = lengths.find(path);
+      if (cached != lengths.end()) {
+        length = cached->second;
+        return MA_SUCCESS;
+      }
+      ma_uint64 probed = 0;
+      code = ma_decoder_get_length_in_pcm_frames(&file, &probed);
+      if (code != MA_SUCCESS) return code;
+      if (probed == 0 || probed > frame_limit) return MA_INVALID_FILE;
+      length = probed;
+      lengths.emplace(path, length);
+      return MA_SUCCESS;
+    }
+
+    ma_result position(std::uint64_t offset) {
+      if (offset == length) { at = length; return MA_SUCCESS; }
+      if (offset == 0) return MA_SUCCESS;
+      const auto code = ma_decoder_seek_to_pcm_frame(&file, offset);
+      if (code == MA_SUCCESS) at = offset;
+      return code;
+    }
+
+    ma_result mix(Stereo* dest, std::uint32_t count, float gain, bool loop,
+                  std::array<float, batch * 2>& scratch, bool authored = false) noexcept {
+      for (std::uint32_t i = 0; i < count;) {
+        if (at == length) {
+          if (!loop) return MA_SUCCESS;
+          const auto seek = ma_decoder_seek_to_pcm_frame(&file, 0);
+          if (seek != MA_SUCCESS) return seek;
+          at = 0;
+        }
+        const auto requested = static_cast<std::uint32_t>(
+            std::min<std::uint64_t>(count - i, length - at));
+        ma_uint64 got = 0;
+        const auto status = ma_decoder_read_pcm_frames(
+            &file, scratch.data(), requested, &got);
+        if (status != MA_SUCCESS && status != MA_AT_END) return status;
+        // The reported duration of a resampled file can differ by one frame;
+        // preserve that gap rather than shifting the next cue/block.
+        if (got != requested && (requested - got > 1 || at + requested != length))
+          return MA_INVALID_FILE;
+        for (std::uint32_t j = 0; j < got; ++j) {
+          const auto fraction = authored ? 1.f : original_frames
+              ? edge(window_start + at + j, original_frames) : edge(at + j, length);
+          const float cap = authored ? .10f : 1.f;
+          dest[i + j].left += std::clamp(safe(scratch[2*j]), -cap, cap) * gain * fraction;
+          dest[i + j].right += std::clamp(safe(scratch[2*j+1]), -cap, cap) * gain * fraction;
+        }
+        at += requested;
+        i += requested;
+      }
+      return MA_SUCCESS;
+    }
+  };
+
+  struct Prepared {
+    std::unique_ptr<Decoder> bed;
+    std::vector<std::unique_ptr<Decoder>> voices;
+    float headroom = Mixer::lane_headroom;
+  };
+
+  static float safe(float x) noexcept {
+    return std::isfinite(x) ? std::clamp(x, -1.f, 1.f) : 0.f;
+  }
+
+  static float edge(std::uint64_t at, std::uint64_t length) noexcept {
+    const auto span = std::max<std::uint64_t>(1, std::min<std::uint64_t>(join, length / 2));
+    return static_cast<float>(std::min({at, length - 1 - at, span})) /
+        static_cast<float>(span);
+  }
+
+  static bool valid_gain(float g) noexcept {
+    return std::isfinite(g) && g >= 0.f && g <= 1.f;
+  }
+
+  std::unique_ptr<Prepared> prepare(const Block& block, ma_result& result,
+                                    std::uint64_t frame = 0, std::uint64_t advance = 0) {
+    auto p = std::make_unique<Prepared>();
+    if (!block.bed.empty()) {
+      p->bed = std::make_unique<Decoder>();
+      result = p->bed->open(block.bed, lengths_);
+      if (result != MA_SUCCESS) return {};
+      if (block.bed_offset >= p->bed->length ||
+          (block.original_frames &&
+           (block.window_start >= block.original_frames ||
+            p->bed->length > block.original_frames - block.window_start ||
+            (block.repeat &&
+             block.frames > p->bed->length - block.bed_offset) ||
+            (!block.repeat &&
+             block.frames > p->bed->length - block.bed_offset &&
+             p->bed->length < block.original_frames - block.window_start)))) {
+        result = MA_OUT_OF_RANGE;
+        return {};
+      }
+      if (block.original_frames) {
+        ma_uint32 rate_in = 0;
+        const auto status = ma_data_source_get_data_format(
+            p->bed->file.pBackend, nullptr, nullptr, &rate_in, nullptr, 0);
+        if (status != MA_SUCCESS || rate_in != rate) {
+          result = MA_FORMAT_NOT_SUPPORTED;
+          return {};
+        }
+      }
+      p->bed->window_start = block.window_start;
+      p->bed->original_frames = block.original_frames;
+      const auto position = block.bed_offset + advance + frame;
+      result = p->bed->position(block.repeat ? position % p->bed->length :
+                                             std::min(position, p->bed->length));
+      if (result != MA_SUCCESS) return {};
+    }
+    for (const auto& voice : block.voices) {
+      auto d = std::make_unique<Decoder>();
+      result = d->open(voice.path, lengths_);
+      if (result != MA_SUCCESS) return {};
+      if (d->length > block.frames - voice.start) {
+        result = MA_OUT_OF_RANGE;
+        return {};
+      }
+      if (frame > voice.start) {
+        result = d->position(std::min(frame - voice.start, d->length));
+        if (result != MA_SUCCESS) return {};
+      }
+      p->voices.push_back(std::move(d));
+    }
+    p->headroom = headroom(block);
+    result = MA_SUCCESS;
+    return p;
+  }
+
+  std::unique_ptr<Decoder> prepare_sweep(std::size_t i, ma_result& result) {
+    auto d = std::make_unique<Decoder>();
+    result = d->open(plan_->sweeps[i].path, lengths_);
+    if (result != MA_SUCCESS) return {};
+    ma_uint32 input_rate = 0, channels = 0;
+    result = ma_data_source_get_data_format(d->file.pBackend, nullptr, &channels,
+                                           &input_rate, nullptr, 0);
+    if (result != MA_SUCCESS) return {};
+    if (d->length != sweep_frames || input_rate != rate || channels != 2) {
+      result = MA_FORMAT_NOT_SUPPORTED;
+      return {};
+    }
+    return d;
+  }
+
+  ma_result mix_sweep(std::uint32_t count) {
+    while (sweep_) {
+      const auto start = plan_->sweeps[sweep_index_].start;
+      if (start >= global_frame_ + count) break;
+      const auto end = start + sweep_frames;
+      const auto first = std::max(start, global_frame_);
+      const auto last = std::min(end, global_frame_ + count);
+      const auto code = sweep_->mix(buffer_.data() + first - global_frame_,
+          static_cast<std::uint32_t>(last - first), 1.f, false, raw_, true);
+      if (code != MA_SUCCESS) return code;
+      if (last < end) break;
+      if (++sweep_index_ == plan_->sweeps.size()) {
+        sweep_.reset();
+      } else {
+        ma_result next_code{};
+        sweep_ = prepare_sweep(sweep_index_, next_code);
+        if (!sweep_) return next_code;
+      }
+    }
+    return MA_SUCCESS;
+  }
+
+  void mix_waking(std::uint32_t count) noexcept {
+    if (!plan_->waking) return;
+    const auto start = plan_->waking->start_frame;
+    const auto end = plan_->waking->last_word_frame + waking_tail;
+    const auto first = std::max(start, global_frame_);
+    const auto last = std::min(end, global_frame_ + count);
+    // Pinned upstream OCF-C1-WAKING-CLOSER-001, v1.0.0.
+    // Integral frequencies recur on the same phase each second.
+    constexpr double pi = 3.14159265358979323846;
+    constexpr double omega = 2 * pi / rate;
+    const double amplitude = std::pow(10., -34. / 20.) * std::sqrt(2. / 3.);
+    for (auto frame = first; frame < last; ++frame) {
+      const auto phase = frame - start;
+      const double rise = static_cast<double>(phase) / (4ull * rate);
+      const double fall = static_cast<double>(end - 1 - frame) / (8ull * rate);
+      const double wave = std::sin(pi * .5 * std::min({1., rise, fall}));
+      const double gain = amplitude * wave * wave;
+      const double t = omega * static_cast<double>(phase % rate);
+      auto& sample = buffer_[frame - global_frame_];
+      sample.left += static_cast<float>(gain *
+          (std::sin(483 * t) + std::sin(608 * t) + std::sin(632 * t)));
+      sample.right += static_cast<float>(gain *
+          (std::sin(467 * t) + std::sin(592 * t) + std::sin(568 * t)));
+    }
+  }
+
+  bool prepare_next(ma_result& result) {
+    next_.reset();
+    if (index_ + 1 == plan_->blocks.size()) return true;
+    next_ = prepare(plan_->blocks[index_ + 1], result, 0, plan_->joins[index_].advance);
+    return bool(next_);
+  }
+
+  // Decode the outgoing continuation off the device thread. Do not shift
+  // the next bed's offset, replay a voice, or invent a loop at a hard end.
+  bool prepare_blend(ma_result& result) {
+    outgoing_.reset();
+    incoming_.reset();
+    const auto& leave = plan_->joins[index_];
+    if (leave.early) {
+      const auto begin = plan_->blocks[index_].frames - leave.early;
+      const auto& next = plan_->blocks[index_+1];
+      incoming_ = std::make_unique<Decoder>();
+      result = incoming_->open(next.bed, lengths_);
+      if (result != MA_SUCCESS) return false;
+      incoming_->window_start = next.window_start;
+      incoming_->original_frames = next.original_frames;
+      result = incoming_->position(leave.pre_start + (frame_ > begin ? frame_ - begin : 0));
+      if (result != MA_SUCCESS) return false;
+    }
+    if (!index_) return true;
+    const auto& join = plan_->joins[index_ - 1];
+    if (frame_ >= join.overlap) return true;
+    const auto& previous = plan_->blocks[index_ - 1];
+    auto ready = std::make_unique<Decoder>();
+    result = ready->open(previous.bed, lengths_);
+    if (result != MA_SUCCESS) return false;
+    ready->window_start = previous.window_start;
+    ready->original_frames = previous.original_frames;
+    const auto advance = index_ > 1 ? plan_->joins[index_-2].advance : 0;
+    const auto offset = previous.bed_offset + advance + previous.frames + frame_;
+    result = ready->position(join.loop_out ? offset % ready->length : offset);
+    if (result != MA_SUCCESS) return false;
+    outgoing_ = std::move(ready);
+    return true;
+  }
+
+  static float smooth(std::uint64_t at, std::uint64_t length) noexcept {
+    const auto x = static_cast<float>(std::min(at, length)) / length;
+    return x*x*(3.f - 2.f*x);
+  }
+
+  float headroom(const Block& b) const noexcept {
+    auto gain = b.bed.empty() ? 0.f : b.gain;
+    for (const auto& voice : b.voices) gain += voice.gain;
+    const auto cap = plan_->live_mix ? live_lane_gain : Mixer::lane_headroom;
+    return std::min(cap, .9f / std::max(1.f, gain));
+  }
+
+  float shaped_bed(const Block& b, const BedJoin& enter,
+                   const BedJoin& leave, std::uint64_t at) const noexcept {
+    const auto ordinary = std::max<std::uint64_t>(1,
+        std::min<std::uint64_t>(join, b.frames / 2));
+    const auto fallback = std::max<std::uint64_t>(1,
+        std::min<std::uint64_t>(taper_max, b.frames / 2));
+    const auto remaining = b.frames - 1 - at;
+    const auto from = !enter.enabled
+        ? static_cast<float>(std::min(at, ordinary))/ordinary
+        : enter.early ? 1.f : smooth(at, enter.overlap ? enter.overlap : fallback);
+    const auto to = !leave.enabled
+        ? static_cast<float>(std::min(remaining, ordinary))/ordinary
+        : leave.overlap ? 1.f : smooth(remaining, leave.early ? leave.early : fallback);
+    return std::min(from, to);
+  }
+
+  bool finished() const noexcept { return done_.load(std::memory_order_acquire); }
+  void finish(ma_result code) noexcept {
+    error_.store(code, std::memory_order_release);
+    done_.store(true, std::memory_order_release);
+  }
+
+  void produce_once() {
+    const auto& b = plan_->blocks[index_];
+    const auto count = static_cast<std::uint32_t>(
+        std::min<std::uint64_t>({batch, queue_.write_space(), b.frames - frame_}));
+    if (!count) return;
+    std::fill_n(buffer_.data(), count, Stereo{});
+    const BedJoin none{};
+    const auto& enter = index_ ? plan_->joins[index_-1] : none;
+    const auto& leave = plan_->joins[index_];
+    const bool soften = active_->bed && plan_->soft_ending &&
+        index_ + 1 == plan_->blocks.size();
+    const auto bed_end = !soften || b.repeat ? b.frames :
+        std::min(b.frames, active_->bed->length -
+            std::min(active_->bed->length, b.bed_offset + enter.advance));
+    const auto fade_span = std::min(natural_fade,
+        std::max<std::uint64_t>(1, bed_end / 2));
+    const bool shape = active_->bed && (enter.enabled || leave.enabled || soften);
+    if (shape) std::fill_n(bed_mix_.data(), count, Stereo{});
+    if (active_->bed) {
+      const auto code = active_->bed->mix(shape ? bed_mix_.data() : buffer_.data(),
+          count, b.gain, b.repeat, raw_);
+      if (code != MA_SUCCESS) return finish(code);
+    }
+    for (std::size_t i = 0; i < b.voices.size(); ++i) {
+      const auto& v = b.voices[i];
+      if (v.start >= frame_ + count) continue;
+      const auto pad = static_cast<std::uint32_t>(v.start > frame_ ? v.start - frame_ : 0);
+      const auto code = active_->voices[i]->mix(
+          buffer_.data() + pad, count - pad, v.gain, false, raw_);
+      if (code != MA_SUCCESS) return finish(code);
+    }
+    for (std::uint32_t j = 0; j < count; ++j) {
+      const auto gain = active_->headroom * edge(frame_ + j, b.frames);
+      buffer_[j].left *= gain;
+      buffer_[j].right *= gain;
+    }
+    if (shape) {
+      for (std::uint32_t j = 0; j < count; ++j) {
+        const auto at = frame_ + j;
+        // Retain absolute position under seek. Narration and authored cues
+        // bypass this bed envelope, as do existing explicit timer fades.
+        const auto ending_gain = !soften ? 1.f :
+            at < bed_end ? smooth(bed_end - 1 - at, fade_span) : 0.f;
+        const auto gain = active_->headroom *
+            std::min(shaped_bed(b, enter, leave, at), ending_gain);
+        buffer_[j].left += bed_mix_[j].left * gain;
+        buffer_[j].right += bed_mix_[j].right * gain;
+      }
+    }
+    if (outgoing_) {
+      const auto& previous = plan_->blocks[index_-1];
+      const auto frames = static_cast<std::uint32_t>(
+          std::min<std::uint64_t>(count, enter.overlap - frame_));
+      std::fill_n(bed_mix_.data(), frames, Stereo{});
+      const auto code = outgoing_->mix(bed_mix_.data(), frames, previous.gain,
+                                      enter.loop_out, raw_);
+      if (code != MA_SUCCESS) return finish(code);
+      const auto previous_headroom = headroom(previous);
+      for (std::uint32_t j = 0; j < frames; ++j) {
+        const auto gain = previous_headroom * (1.f - smooth(frame_ + j, enter.overlap));
+        buffer_[j].left += bed_mix_[j].left * gain;
+        buffer_[j].right += bed_mix_[j].right * gain;
+      }
+      if (frame_ + frames >= enter.overlap) outgoing_.reset();
+    }
+    if (incoming_ && frame_ + count > b.frames - leave.early) {
+      const auto begin = b.frames - leave.early;
+      const auto pad = static_cast<std::uint32_t>(begin > frame_ ? begin - frame_ : 0);
+      const auto& next = plan_->blocks[index_+1];
+      std::fill_n(bed_mix_.data(), count - pad, Stereo{});
+      const auto code = incoming_->mix(bed_mix_.data(), count - pad, next.gain, false, raw_);
+      if (code != MA_SUCCESS) return finish(code);
+      const auto next_gain = headroom(next);
+      for (std::uint32_t j = pad; j < count; ++j) {
+        const auto gain = next_gain * (1.f - smooth(b.frames - 1 - frame_ - j, leave.early));
+        buffer_[j].left += bed_mix_[j-pad].left * gain;
+        buffer_[j].right += bed_mix_[j-pad].right * gain;
+      }
+    }
+    if (plan_->live_mix) {
+      for (std::uint32_t j = 0; j < count; ++j) {
+        auto& sample = buffer_[j];
+        const auto peak = std::max(std::abs(sample.left), std::abs(sample.right));
+        if (peak > live_mix_peak) {
+          const auto gain = live_mix_peak / peak;
+          sample.left *= gain;
+          sample.right *= gain;
+        }
+      }
+    }
+    const auto sweep_result = mix_sweep(count);
+    if (sweep_result != MA_SUCCESS) return finish(sweep_result);
+    mix_waking(count);
+    queue_.push(buffer_.data(), count);
+    global_frame_ += count;
+    frame_ += count;
+    if (frame_ != b.frames) return;
+    if (++index_ == plan_->blocks.size()) return finish(MA_SUCCESS);
+    frame_ = 0;
+    active_ = std::move(next_);
+    ma_result code = MA_SUCCESS;
+    if (!prepare_next(code) || !prepare_blend(code)) finish(code);
+  }
+
+  void run() noexcept {
+    try {
+      while (!stopping_.load(std::memory_order_acquire) && !finished()) {
+        if (queue_.write_space() >= batch) produce_once();
+        else std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      }
+    } catch (...) { finish(MA_OUT_OF_MEMORY); }
+  }
+
+  const PlanPtr plan_;
+  std::unordered_map<std::string, std::uint64_t> lengths_;
+  std::unique_ptr<Prepared> active_, next_;
+  std::unique_ptr<Decoder> sweep_, outgoing_, incoming_;
+  std::size_t sweep_index_ = 0;
+  std::uint64_t global_frame_ = 0;
+  std::size_t index_ = 0;
+  std::uint64_t frame_ = 0;
+  PcmQueue<32768> queue_;
+  std::array<Stereo, batch> buffer_{}, bed_mix_{};
+  std::array<float, batch * 2> raw_{};
+  bool offline_ = false;
+  std::thread worker_;
+  std::atomic<bool> stopping_{false}, done_{false};
+  std::atomic<ma_result> error_{MA_SUCCESS};
+  std::atomic<std::uint32_t> underruns_{0};
+};
+}  // namespace ocf

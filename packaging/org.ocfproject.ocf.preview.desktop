@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OCF Preview
+Comment=Offline OCF listening and session mixing
+Exec=/usr/bin/ocf-preview
+Icon=org.ocfproject.ocf.preview
+Terminal=false
+Categories=AudioVideo;Audio;
+StartupNotify=true

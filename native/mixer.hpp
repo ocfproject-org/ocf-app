@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+
+#include "session_clock.hpp"
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+
+namespace ocf {
+
+enum class NoiseKind : std::uint8_t { white, pink, brown };
+
+class Noise {
+ public:
+  explicit Noise(std::uint32_t seed) noexcept : random_(seed == 0 ? 1 : seed) {}
+
+  float sample(NoiseKind kind) noexcept {
+    random_ ^= random_ << 13;
+    random_ ^= random_ >> 17;
+    random_ ^= random_ << 5;
+    const float w = static_cast<float>(random_ >> 8) / 8388608.0f - 1.0f;
+    if (kind == NoiseKind::white) return w;
+    if (kind == NoiseKind::brown) {
+      brown_ = std::clamp(.995f * brown_ + .025f * w, -1.0f, 1.0f);
+      return brown_;
+    }
+    // Cascaded response approximation. This is generic colored noise, not
+    // any OCF or Farfield reference profile.
+    pink_[0] = .99886f * pink_[0] + w * .0555179f;
+    pink_[1] = .99332f * pink_[1] + w * .0750759f;
+    pink_[2] = .96900f * pink_[2] + w * .1538520f;
+    pink_[3] = .86650f * pink_[3] + w * .3104856f;
+    pink_[4] = .55000f * pink_[4] + w * .5329522f;
+    pink_[5] = -.7616f * pink_[5] - w * .0168980f;
+    const float result = (pink_[0] + pink_[1] + pink_[2] + pink_[3] +
+                         pink_[4] + pink_[5] + pink_[6] + w * .5362f) * .11f;
+    pink_[6] = w * .115926f;
+    return std::clamp(result, -1.0f, 1.0f);
+  }
+
+ private:
+  std::uint32_t random_;
+  float brown_ = 0;
+  std::array<float, 7> pink_{};
+};
+
+class Gain {
+ public:
+  void target(float value, std::uint32_t frames) noexcept {
+    target_ = std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+    frames_ = frames;
+    if (frames_ == 0) value_ = target_;
+    step_ = frames_ ? (target_ - value_) / static_cast<float>(frames_) : 0;
+  }
+  float advance() noexcept {
+    if (frames_) {
+      if (--frames_) value_ += step_;
+      else value_ = target_;
+    }
+    return value_;
+  }
+ private:
+  float value_ = 0;
+  float target_ = 0;
+  float step_ = 0;
+  std::uint32_t frames_ = 0;
+};
+
+struct Stereo { float left{}, right{}; };
+
+// All buffers are borrowed from preallocated producer storage for this call.
+// The UI never invokes this on the device thread or supplies per-frame logic.
+class Mixer {
+ public:
+  static constexpr std::size_t file_lanes = 3; // ambience, bed/complete, speech
+  static constexpr std::size_t noise_lane = 3;
+  static constexpr float lane_headroom = .225f;
+
+  SessionClock& transport() noexcept { return transport_; }
+  void noise(bool enabled, NoiseKind kind) noexcept {
+    noise_enabled_ = enabled;
+    noise_kind_ = kind;
+  }
+  void gain(std::size_t lane, float level, std::uint32_t ramp) noexcept {
+    if (lane < levels_.size()) levels_[lane].target(level, ramp);
+  }
+  void master(float level, std::uint32_t ramp) noexcept {
+    master_.target(level, ramp);
+  }
+  void render(Stereo* output, std::uint32_t frames,
+              const std::array<const Stereo*, file_lanes>& files) noexcept {
+    const auto part = transport_.take(frames);
+    for (std::uint32_t i = 0; i < part.frames; ++i) {
+      Stereo mix{};
+      for (std::size_t lane = 0; lane < file_lanes; ++lane) {
+        const auto g = levels_[lane].advance();
+        if (const auto* samples = files[lane]) {
+          mix.left += safe(samples[i].left) * g;
+          mix.right += safe(samples[i].right) * g;
+        }
+      }
+      const auto g = levels_[noise_lane].advance();
+      if (noise_enabled_) {
+        mix.left += noise_left_.sample(noise_kind_) * g;
+        mix.right += noise_right_.sample(noise_kind_) * g;
+      }
+      const auto out = lane_headroom * master_.advance() *
+                       transport_.timer_gain(part.first + i);
+      output[i] = {mix.left * out, mix.right * out};
+    }
+    std::fill(output + part.frames, output + frames, Stereo{});
+  }
+
+  // The timeline producer already applies lane gain and headroom. Keep
+  // master and the audio-clock timer on the same device path as other modes.
+  void render_mix(Stereo* output, std::uint32_t frames, const Stereo* input) noexcept {
+    const auto part = transport_.take(frames);
+    for (std::uint32_t i = 0; i < part.frames; ++i) {
+      const auto amp = master_.advance() * transport_.timer_gain(part.first + i);
+      output[i] = {input[i].left * amp, input[i].right * amp};
+    }
+    std::fill(output + part.frames, output + frames, Stereo{});
+  }
+
+ private:
+  static float safe(float x) noexcept {
+    return std::isfinite(x) ? std::clamp(x, -1.0f, 1.0f) : 0.0f;
+  }
+  SessionClock transport_;
+  Noise noise_left_{0xd8372309}, noise_right_{0x74a2bf19};
+  std::array<Gain, 4> levels_{};
+  Gain master_{};
+  bool noise_enabled_ = false;
+  NoiseKind noise_kind_ = NoiseKind::white;
+};
+}  // namespace ocf

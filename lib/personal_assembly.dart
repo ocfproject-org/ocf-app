@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:math' as math;
+
+import 'media.dart';
+import 'personal_plan.dart';
+import 'timeline.dart';
+
+/// Converts a source-clock placement plan into editable native audio blocks.
+/// Playback/export consume these same immutable content keys, not live take
+/// index pointers. Offset continuity advances while reusing a local bed.
+SessionTimeline assemblePersonalFunction({
+  required PersonalFunctionPlan plan,
+  required Map<String, LocalAudio> takes,
+  required LocalAudio focus10,
+  required LocalAudio focus11,
+  required String title,
+  LocalAudio? premixedPreparation,
+  bool playSleep = true,
+  bool leaveAsleep = false,
+}) {
+  for (final bed in [focus10, focus11]) {
+    if (!const [MediaRole.signalBed, MediaRole.ambience].contains(bed.role) ||
+        timelineFramesForSeconds(bed.seconds) == 0) {
+      throw const FormatException(
+        'Choose usable local sound beds for Focus 10 and 11.',
+      );
+    }
+  }
+  if (premixedPreparation != null &&
+      premixedPreparation.role != MediaRole.completeRecording) {
+    throw const FormatException('Choose a premixed preparation recording.');
+  }
+  final placements = plan.place(
+    {
+      for (final e in takes.entries)
+        if (e.value.role == MediaRole.narration)
+          e.key: timelineFramesForSeconds(e.value.seconds),
+    },
+    playSleep: playSleep,
+    leaveAsleep: leaveAsleep,
+    premixed: premixedPreparation == null
+        ? null
+        : (
+            key: premixedPreparation.key,
+            frames: timelineFramesForSeconds(premixedPreparation.seconds),
+          ),
+  );
+
+  final blocks = <SessionSegment>[];
+  final names = <String, String>{
+    'function-opener': 'Opener',
+    'body-comfort': 'Settle in',
+    'transmutation-box': 'Transmutation Box',
+    'relaxation': 'Relaxation',
+    'focus-ten': 'Focus 10',
+    'resonant-tuning': 'Resonant Tuning',
+    'guided-practice': 'Guided practice',
+    'open': 'Open Focus 11',
+    'focus11-body': 'Focus 11: function practice',
+    'close': 'Return to Focus 10',
+    'focus10-hold': 'Focus 10 rest',
+    'focus20-enter': 'Enter Focus 20',
+    'sleep20-body': 'Focus 20: quiet repetitions',
+    'focus20-close': 'Leave Focus 20',
+    'return': 'Waking return',
+    'function-closer': 'Closer',
+    'session-complete': 'Finish',
+  };
+  String? lastBed;
+  var lastOffset = 0;
+  var cursor = 0;
+  for (var i = 0; i < placements.length;) {
+    final first = placements[i];
+    final section = first.section;
+    final isPremixed = section == 'app.premixed-preparation';
+    final sleep = PersonalFunctionPlan.sleep.contains(section);
+    final eleven = const {'focus11-body', 'close'}.contains(section);
+    final bed = isPremixed
+        ? premixedPreparation!
+        : eleven
+        ? focus11
+        : focus10;
+    final frames = timelineFramesForSeconds(bed.seconds);
+    var endIndex = i;
+    var voiceCount = 0;
+    while (endIndex < placements.length &&
+        placements[endIndex].section == section) {
+      if (placements[endIndex].resource != null &&
+          !isPremixed &&
+          ++voiceCount > timelineMaxVoices)
+        break;
+      endIndex++;
+    }
+    final end = endIndex < placements.length
+        ? placements[endIndex].start
+        : placements.skip(i).fold<int>(0, (value, e) => math.max(value, e.end));
+    final length = end - cursor;
+    final group = placements.sublist(i, endIndex);
+    i = endIndex;
+    if (length == 0 && group.every((e) => e.speechFrames == 0)) continue;
+    if (length <= 0 ||
+        group.any((e) => e.start < cursor || e.start + e.speechFrames > end)) {
+      throw const FormatException(
+        'A spoken line crosses an editable block boundary.',
+      );
+    }
+    final offset = !isPremixed && bed.key == lastBed ? lastOffset : 0;
+    final label = isPremixed ? 'Premixed preparation' : names[section];
+    if (label == null)
+      throw const FormatException('Unknown OCF session section.');
+    blocks.add(
+      SessionSegment(
+        title: label,
+        bedKey: bed.key,
+        bedGain: isPremixed ? 1 : .30,
+        bedOffsetFrames: offset,
+        loopBed: !isPremixed,
+        voices: isPremixed
+            ? []
+            : [
+                for (final e in group)
+                  if (e.resource case final key?)
+                    SegmentVoice(takes[key]!.key, e.start - cursor, e.gain),
+              ],
+        fixedFrames: length,
+        focusLevel: isPremixed
+            ? null
+            : sleep
+            ? 20
+            : eleven
+            ? 11
+            : 10,
+      ),
+    );
+    lastBed = isPremixed ? null : bed.key;
+    lastOffset = (offset + length) % frames;
+    cursor = end;
+  }
+  final timeline = SessionTimeline(
+    title: title,
+    blocks: blocks,
+    ending: leaveAsleep ? TimelineEnding.leaveAsleep : TimelineEnding.unchanged,
+  );
+  timeline.resolveDurations({
+    for (final take in takes.values) take.key: take,
+    focus10.key: focus10,
+    focus11.key: focus11,
+    if (premixedPreparation != null)
+      premixedPreparation.key: premixedPreparation,
+  });
+  return timeline;
+}

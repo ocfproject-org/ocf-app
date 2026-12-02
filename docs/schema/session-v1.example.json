@@ -1,0 +1,22 @@
+{
+  "format": "org.ocfproject.session",
+  "schemaVersion": 1,
+  "requiredCapabilities": ["ocf.mix.v1", "ocf.relative-timer.v1"],
+  "title": "Quiet pink noise",
+  "mix": {
+    "schemaVersion": 1,
+    "sources": [null, null, null],
+    "levels": [0.65, 0.5, 0.7, 0.35],
+    "muted": [false, false, false, false],
+    "repeats": [false, false, false],
+    "noise": "pink",
+    "speechOffsetSeconds": 0,
+    "speechGapSeconds": 30,
+    "timerSeconds": 600,
+    "fade": true,
+    "masterVolume": 0.4,
+    "ambienceCrossfadeSeconds": 0
+  },
+  "media": [],
+  "includedMedia": []
+}

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+typedef StorageUsage = ({int temporary, int offline});
+typedef StorageCleanup = ({int bytes, int skipped});
+
+/// This interlock lives on the UI isolate, where all app cache jobs start.
+class CacheAccess {
+  int _users = 0;
+  bool _clearing = false;
+  bool get busy => _clearing || _users != 0;
+
+  Future<T> use<T>(Future<T> Function() task) async {
+    if (_clearing)
+      throw const FormatException('Wait for storage cleanup to finish.');
+    _users++;
+    try {
+      return await task();
+    } finally {
+      _users--;
+    }
+  }
+
+  Future<T> clear<T>(Future<T> Function() task) async {
+    if (busy)
+      throw const FormatException(
+        'Stop playback and wait for any transfers to finish.',
+      );
+    _clearing = true;
+    try {
+      return await task();
+    } finally {
+      _clearing = false;
+    }
+  }
+}
+
+final officialCacheAccess = CacheAccess();
+
+/// Only enumerates files whose names and directories the app itself creates.
+/// Unknown files, symbolic links and every other storage category stay put.
+class LocalAudioStorage {
+  const LocalAudioStorage(this.root);
+  final Directory root;
+  static final _digest = RegExp(r'^[a-f0-9]{64}\.flac$');
+  static final _pin = RegExp(r'^asset-[a-f0-9]{64}\.mp3$');
+  static final _play = RegExp(r'^play-[A-Za-z0-9_-]+$');
+  static final _session = RegExp(r'^session-[A-Za-z0-9_-]+$');
+  static final _download = RegExp(r'^\.download-[A-Za-z0-9_-]+$');
+  static final _asset = RegExp(r'^\.asset-[A-Za-z0-9_-]+$');
+
+  static String _name(FileSystemEntity item) =>
+      item.uri.pathSegments.where((value) => value.isNotEmpty).last;
+
+  Stream<FileSystemEntity> _entries(String path) async* {
+    if (await FileSystemEntity.type(path, followLinks: false) ==
+        FileSystemEntityType.directory) {
+      yield* Directory(path).list(followLinks: false);
+    }
+  }
+
+  Stream<File> _stages(String parent, RegExp pattern, String leaf) async* {
+    await for (final entry in _entries(parent)) {
+      if (entry is! Directory || !pattern.hasMatch(_name(entry))) continue;
+      await for (final file in _entries(entry.path)) {
+        if (file is File && _name(file) == leaf) yield file;
+      }
+    }
+  }
+
+  Stream<File> _files(bool offline) async* {
+    if (await FileSystemEntity.type(root.path, followLinks: false) !=
+        FileSystemEntityType.directory)
+      return;
+    if (offline) {
+      await for (final entry in _entries('${root.path}/official-offline')) {
+        if (entry is File && _pin.hasMatch(_name(entry))) yield entry;
+      }
+      return;
+    }
+    final sources = '${root.path}/smart-play-sources';
+    await for (final entry in _entries(sources)) {
+      if (entry is File && _digest.hasMatch(_name(entry))) yield entry;
+    }
+    yield* _stages(sources, _asset, 'part');
+    yield* _stages('${root.path}/official-offline', _download, 'audio.part');
+    yield* _stages('${root.path}/smart-play-working', _session, 'session.flac');
+    await for (final folder in _entries('${root.path}/official-temporary')) {
+      if (folder is! Directory || !_play.hasMatch(_name(folder))) continue;
+      await for (final item in _entries(folder.path)) {
+        if (item is File && _name(item) == 'recording.mp3') yield item;
+      }
+      yield* _stages(folder.path, _download, 'audio.part');
+    }
+  }
+
+  Future<int> _bytes(bool offline) async {
+    var bytes = 0;
+    await for (final item in _files(offline)) {
+      try {
+        bytes += await item.length();
+      } on FileSystemException {
+        // Transfers can finish or be cancelled during a read-only inventory.
+      }
+    }
+    return bytes;
+  }
+
+  Future<StorageUsage> usage() async =>
+      (temporary: await _bytes(false), offline: await _bytes(true));
+
+  Future<StorageCleanup> clear({
+    bool offline = false,
+    required bool Function() playbackBusy,
+    CacheAccess? access,
+  }) => (access ?? officialCacheAccess).clear(() async {
+    if (playbackBusy()) {
+      throw const FormatException('Stop playback before clearing audio.');
+    }
+    var bytes = 0, skipped = 0;
+    await for (final item in _files(offline)) {
+      if (playbackBusy()) {
+        throw const FormatException('Playback started; cleanup stopped.');
+      }
+      try {
+        if (await FileSystemEntity.type(item.path, followLinks: false) !=
+            FileSystemEntityType.file)
+          continue;
+        final size = await item.length();
+        await item.delete();
+        bytes += size;
+      } on FileSystemException {
+        skipped++;
+      }
+    }
+    return (bytes: bytes, skipped: skipped);
+  });
+}

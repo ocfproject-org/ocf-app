@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/official.dart';
+
+class _Response extends Stream<List<int>> implements HttpClientResponse {
+  _Response(this.stream, this.contentLength);
+  final Stream<List<int>> stream;
+  @override
+  final int contentLength;
+  @override
+  int get statusCode => 200;
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int>)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => stream.listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Headers implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Request implements HttpClientRequest {
+  _Request(this.response);
+  final _Response response;
+  @override
+  bool followRedirects = false;
+  @override
+  final headers = _Headers();
+  @override
+  Future<HttpClientResponse> close() async => response;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Client implements HttpClient {
+  _Client(this.asset, this.manifest, this.body);
+  final OfficialAudio asset;
+  final List<int> manifest;
+  final Stream<List<int>> body;
+
+  @override
+  Duration? connectionTimeout;
+  @override
+  bool autoUncompress = true;
+  @override
+  void close({bool force = false}) {}
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    if (url == asset.manifestUrl) {
+      return _Request(_Response(Stream.value(manifest), manifest.length));
+    }
+    expect(url, asset.url);
+    return _Request(_Response(body, asset.bytes));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  final expected = [1, 2, 3, 4, 5, 6];
+  final hash = sha256.convert(expected).toString();
+  final id = 'asset-${'a' * 64}';
+  final commit = 'b' * 40;
+  final manifest = utf8.encode(
+    jsonEncode({
+      'schema_version': 1,
+      'repository': 'ocfproject-org/open-consciousness-functions-audio',
+      'tag': 'audio-0.3.0',
+      'source_commit': commit,
+      'edition': '0.3.0',
+      'assets': [
+        {
+          'asset_id': id,
+          'sha256': hash,
+          'size_bytes': expected.length,
+          'remote_filename': 'comfort.mp3',
+          'format': 'mp3',
+          'session': {
+            'function_id': officialDemoFunction,
+            'title': 'Comfort',
+            'locale': 'en-US',
+            'edition': '0.3.0',
+            'voice_name': 'Synthetic test',
+            'kind': 'function',
+          },
+        },
+      ],
+    }),
+  );
+  final asset = OfficialAudio.fromJson({
+    'assetId': id,
+    'title': 'Comfort',
+    'functionId': officialDemoFunction,
+    'tag': 'audio-0.3.0',
+    'edition': '0.3.0',
+    'locale': 'en-US',
+    'voice': 'Synthetic test',
+    'sha256': hash,
+    'bytes': expected.length,
+    'filename': 'comfort.mp3',
+    'sourceCommit': commit,
+    'manifestSha256': sha256.convert(manifest).toString(),
+  });
+
+  test(
+    'Partial, corrupt and cancelled transfers never become pinned',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-transfer-test');
+      addTearDown(() => root.delete(recursive: true));
+      final target = OfficialTransfer.pinnedPath(root, asset);
+
+      Stream<List<int>> interrupted() async* {
+        yield [1, 2, 3];
+        throw const SocketException('test connection interrupted');
+      }
+
+      Future<void> clean() async {
+        expect(await OfficialTransfer.isPinned(root, asset), false);
+        expect(await target.parent.list().toList(), isEmpty);
+      }
+
+      OfficialTransfer transfer(Stream<List<int>> response) =>
+          OfficialTransfer(client: _Client(asset, manifest, response));
+      final broken = transfer(interrupted());
+      await expectLater(
+        broken.pin(root, asset),
+        throwsA(isA<SocketException>()),
+      );
+      broken.close();
+      await clean();
+      final corrupt = transfer(Stream.value([9, 9, 9, 9, 9, 9]));
+      await expectLater(corrupt.pin(root, asset), throwsFormatException);
+      corrupt.close();
+      await clean();
+      final cancelled = transfer(Stream.value(expected));
+      await expectLater(
+        cancelled.pin(root, asset, progress: (_, _) => cancelled.cancel()),
+        throwsA(isA<TransferCancelled>()),
+      );
+      await clean();
+
+      final retry = transfer(
+        Stream.fromIterable([
+          [1, 2, 3],
+          [4, 5, 6],
+        ]),
+      );
+      final file = await retry.pin(root, asset);
+      retry.close();
+      expect(await file.readAsBytes(), expected);
+      expect(await OfficialTransfer.isPinned(root, asset), true);
+      expect(await target.parent.list().map((e) => e.path).toList(), [
+        target.path,
+      ]);
+    },
+  );
+  test(
+    'Temporary playback does not pin, and cancel or discard cleans it',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-preview-test');
+      addTearDown(() => root.delete(recursive: true));
+      final store = Directory('${root.path}/official-temporary');
+      OfficialTransfer transfer() => OfficialTransfer(
+        client: _Client(asset, manifest, Stream.value(expected)),
+      );
+      final cancelled = transfer();
+      await expectLater(
+        cancelled.temporary(
+          root,
+          asset,
+          progress: (_, _) => cancelled.cancel(),
+        ),
+        throwsA(isA<TransferCancelled>()),
+      );
+      expect(await store.list().toList(), isEmpty);
+      final playable = transfer();
+      final file = await playable.temporary(root, asset);
+      playable.close();
+      expect(await file.readAsBytes(), expected);
+      expect(await OfficialTransfer.isPinned(root, asset), isFalse);
+      final offline = transfer();
+      final pin = await offline.pin(root, asset);
+      offline.close();
+      await OfficialTransfer.discardTemporary(file);
+      expect(await store.list().toList(), isEmpty);
+      expect(await pin.readAsBytes(), expected);
+      expect(await OfficialTransfer.isPinned(root, asset), isTrue);
+    },
+  );
+}

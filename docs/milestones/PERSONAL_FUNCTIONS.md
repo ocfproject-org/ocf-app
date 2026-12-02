@@ -1,0 +1,55 @@
+# Record a Personal Function
+
+Go to **Create → Build a Personal Function**. Search by name or OCF ID to
+choose from all 59 OCF function plans in the pinned en-US catalog, then
+choose local beds for Focus 10 and Focus 11. Preparation Learning is a
+standalone recording, not a function template. The spoken structure and
+timing come from the pinned source, but local beds are not the desktop
+renderer's DSP and authored cue IDs are not extra sounds.
+
+Open a required part to read or edit the prompt, record it, audition it
+through to the end, then accept it. The script scrolls separately from the
+recorder controls. During audition you can see playback progress and pause
+without starting over. Accepted shared takes match on the exact prompt
+identity and text. The next function only needs its unique prompts when the
+shared takes are already available. Energy Ball includes its own guided
+practice and Resonant Tuning before Focus 10. Imprint
+and Recall use separate recordings even though both say “Plus Recall.”
+Edited recordings and their wording stay on this device; reopen the prompt,
+load the previously accepted wording and choose **Use this wording** to reuse
+that version. Retakes do not change old timelines.
+
+**Use a premixed preparation instead** accepts an existing local excerpt.
+Confirm it ends in Focus 10 and has no waking return. The excerpt substitutes
+only for settling through the Focus 10 count and is not layered over a new
+bed. It does not substitute for the function or later shared prompts.
+Energy Ball uses its recorded preparation to preserve its guided practice
+before Focus 10. The
+optional sleep passes reuse the selected function body at the canonical quiet
+level. **Leave asleep** skips the waking return but preserves the closer.
+Check its wording; the app does not paraphrase it. Waking C1 remains an
+independent optional overlay in the timeline editor, not an automatic part
+of the template.
+
+**Review in timeline** opens a preview. Play, export, or edit it without
+erasing the previous current draft. **Keep as current timeline** explicitly
+replaces the current draft. A ZIP can contain the actual selected recordings
+and beds for another device. It does not include the accepted-take index or
+the edited wording metadata. Share a ZIP only if you want to share those
+recorded audio clips.
+
+## Refresh the bundled catalog
+
+Use a checkout of the upstream commit pinned in
+`tool/export-personal-prompts.py`, with its Python dependencies installed.
+From this app's root, regenerate both the catalog and its timing fixtures:
+
+```sh
+PYTHONPATH="$OCF_SOURCE/scripts" "$OCF_PYTHON" tool/export-personal-prompts.py \
+  "$OCF_SOURCE" "$OCF_SOURCE/audio/session-plans/en-US" \
+  assets/personal/en-US.json --fixture test/fixtures/personal-timing.json
+```
+
+The exporter checks each compact plan against the canonical expansion before
+writing. Tests check the exact event clock and assemble each plan with
+synthetic takes; no audio, generated voice, or user takes go into the catalog.

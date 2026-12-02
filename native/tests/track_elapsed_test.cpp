@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "../engine.h"
+#include <cassert>
+#include <chrono>
+#include <iostream>
+#include <thread>
+
+using namespace std::chrono_literals;
+
+template<class Predicate>
+static bool wait_until(Predicate predicate) {
+  for (int iteration = 0; iteration < 300; ++iteration) {
+    if (predicate()) return true;
+    std::this_thread::sleep_for(10ms);
+  }
+  return false;
+}
+
+int main(int argc, char** argv) {
+  assert(argc == 2);
+  auto* engine = ocf_engine_new();
+  assert(engine && ocf_track_elapsed(engine) < 0 && !ocf_track_completed(engine));
+  // Fixture is a 1 sec stereo WAV. The genuine audio callback should start
+  // moving this value without a UI clock or a sleep timer.
+  assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
+  assert(ocf_remaining(engine) < 0);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > .08; }));
+  assert(ocf_pause(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+  const auto paused = ocf_track_elapsed(engine);
+  std::this_thread::sleep_for(180ms);
+  assert(paused > .08 && ocf_track_elapsed(engine) == paused);
+  assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
+  assert(ocf_track_seek(engine, 2.0) != 0 && ocf_track_elapsed(engine) == paused);
+  assert(ocf_track_seek(engine, .517) == 0);
+  assert(wait_until([&] { return ocf_track_seek_state(engine) == OCF_SEEK_IDLE; }));
+  assert(ocf_track_elapsed(engine) == .517 && ocf_state(engine) == OCF_PAUSED);
+  std::this_thread::sleep_for(100ms);
+  assert(ocf_track_elapsed(engine) == .517);
+  assert(ocf_resume(engine) == 0);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > .55; }));
+  assert(ocf_track_seek(engine, .07) == 0);
+  assert(wait_until([&] { return ocf_track_seek_state(engine) == OCF_SEEK_IDLE; }));
+  assert(ocf_state(engine) == OCF_PLAYING && ocf_track_elapsed(engine) < .5);
+  assert(wait_until([&] { return ocf_state(engine) == OCF_IDLE; }));
+  assert(wait_until([&] { return ocf_track_elapsed(engine) < 0; }));
+  // The UI may poll after the cleanup worker has erased the live counters.
+  std::this_thread::sleep_for(120ms);
+  assert(ocf_track_duration(engine) < 0 && ocf_track_completed(engine));
+  assert(ocf_play_file(engine, argv[1], 1, 0, 0) == 0);
+  assert(ocf_track_elapsed(engine) < 0 && ocf_track_duration(engine) < 0 &&
+         !ocf_track_completed(engine));
+  assert(ocf_track_seek(engine, .1) != 0);
+  assert(ocf_stop(engine) == 0 && ocf_track_elapsed(engine) < 0 && !ocf_track_completed(engine));
+  assert(ocf_play_file(engine, argv[1], 0, .15, 0) == 0);
+  assert(wait_until([&] { return ocf_state(engine) == OCF_EXPIRED; }));
+  assert(!ocf_track_completed(engine));
+  assert(ocf_play_file(engine, argv[1], 0, 2, .1) == 0);
+  assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
+  assert(ocf_pause(engine) == 0);
+  const auto timer = ocf_remaining(engine);
+  assert(ocf_track_seek(engine, .87) == 0);
+  assert(wait_until([&] { return ocf_track_seek_state(engine) == OCF_SEEK_IDLE; }));
+  assert(ocf_track_elapsed(engine) == .87 && ocf_remaining(engine) == timer);
+  assert(ocf_track_seek(engine, .21) == 0);
+  assert(ocf_stop(engine) == 0 && !ocf_track_completed(engine));
+  assert(ocf_play_file(engine, argv[1], 1, 0, 0) == 0);
+  std::this_thread::sleep_for(100ms);
+  assert(ocf_track_elapsed(engine) < 0 && ocf_track_duration(engine) < 0);
+  assert(ocf_track_seek_state(engine) == OCF_SEEK_IDLE);
+  assert(ocf_stop(engine) == 0);
+  assert(ocf_play_noise(engine, 1, 1, 0) == 0);
+  assert(ocf_remaining(engine) > 0 && ocf_track_elapsed(engine) < 0);
+  assert(ocf_stop(engine) == 0);
+  ocf_engine_free(engine);
+  std::cout << "Native output advances elapsed, seeks during play and pause, preserves timer, clears at EOF, and rejects stale seek work after Stop. Natural EOF survives cleanup but explicit stop and timers do not count.\n";
+}

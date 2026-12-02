@@ -1,0 +1,619 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'engine.dart';
+import 'media.dart';
+import 'personal_assembly.dart';
+import 'personal_plan.dart';
+import 'personal_takes.dart';
+import 'recording.dart';
+
+enum _Ending { waking, wakingWithoutSleep, leaveAsleep }
+
+class PersonalFunctionPage extends StatefulWidget {
+  const PersonalFunctionPage({
+    super.key,
+    required this.library,
+    required this.engine,
+  });
+  final ManagedLibrary library;
+  final NativeEngine engine;
+
+  @override
+  State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
+}
+
+class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
+  final _title = TextEditingController();
+  final _edits = <String, String>{};
+  PersonalFunctionCatalog? _catalog;
+  var _media = <String, LocalAudio>{};
+  var _accepted = <TakePrompt, AcceptedTake>{};
+  String? _id, _focus10, _focus11, _premix, _error;
+  var _ending = _Ending.waking;
+  var _confirmedPremix = false;
+  var _confirmedSleepCloser = false;
+  var _busy = false;
+
+  bool get _sleep => _ending != _Ending.wakingWithoutSleep;
+  bool get _leave => _ending == _Ending.leaveAsleep;
+  LocalAudio? get _chosenPremix => _confirmedPremix ? _media[_premix] : null;
+  late final _index = PersonalTakeIndex(widget.library.root);
+
+  @override
+  void initState() {
+    super.initState();
+    _load(initial: true);
+  }
+
+  Future<void> _load({bool initial = false}) async {
+    if (!mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final catalog =
+          _catalog ??
+          PersonalFunctionCatalog.decode(
+            await rootBundle.loadString('assets/personal/en-US.json'),
+          );
+      final media = await widget.library.list();
+      final accepted = await _index.entries();
+      if (!mounted) return;
+      setState(() {
+        _catalog = catalog;
+        _media = {for (final item in media) item.key: item};
+        _accepted = accepted;
+        if (initial && _id == null) {
+          final starter = catalog.functions.firstWhere(
+            (f) => f.id == 'OCF-BOD-003',
+          );
+          _id = starter.id;
+          _title.text = 'My ${starter.title}';
+        }
+      });
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error = 'Could not load local prompts or recordings. Your saved materials were not changed.',
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _words(PersonalPromptRow p) => _edits[p.key] ?? p.text;
+  LocalAudio? _take(PersonalPromptRow prompt) {
+    final id = _accepted[prompt.identity(_words(prompt))]?.audio;
+    final item = _media[id];
+    return item?.role == MediaRole.narration ? item : null;
+  }
+
+  String _label(PersonalFunctionPlan plan, String key) {
+    if (key == plan.slots['opener']) return 'Function opener';
+    if (key == plan.slots['function_body']) return 'Function body';
+    if (key == plan.slots['closer']) return 'Function closer';
+    final parts =
+        (plan.isFunctionPrompt(key)
+                ? key.split('.').last
+                : key.split('.').skip(2).join(' '))
+            .replaceAll('-', ' ');
+    return '${parts[0].toUpperCase()}${parts.substring(1)}';
+  }
+
+  Future<void> _prompt(
+    PersonalFunctionPlan plan,
+    PersonalPromptRow prompt,
+  ) async {
+    final label = _label(plan, prompt.key);
+    final variants = {
+      for (final e in _accepted.entries)
+        if (e.key.resource == prompt.key &&
+            e.key.locale == prompt.locale &&
+            e.key.sourceRevision == prompt.sourceRevision &&
+            e.value.wording != null &&
+            _media[e.value.audio]?.role == MediaRole.narration)
+          e.value.wording!: _media[e.value.audio]!.title,
+    };
+    final choice = await Navigator.of(context)
+        .push<({String wording, bool record})>(
+          MaterialPageRoute(
+            builder: (_) => _PromptEditor(
+              label: label,
+              original: prompt.text,
+              initial: _words(prompt),
+              variants: variants,
+            ),
+          ),
+        );
+    if (choice == null || !mounted) return;
+    setState(() {
+      _edits[prompt.key] = choice.wording;
+      if (prompt.key == plan.slots['closer']) _confirmedSleepCloser = false;
+    });
+    if (!choice.record) return;
+    await Navigator.of(context).push<LocalAudio>(
+      MaterialPageRoute(
+        builder: (_) => RecordingPage(
+          library: widget.library,
+          engine: widget.engine,
+          guided: (
+            name: plan.isFunctionPrompt(prompt.key)
+                ? '${plan.title}: $label'
+                : label,
+            wording: choice.wording,
+            prompt: prompt.identity(choice.wording),
+          ),
+        ),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<void> _import(MediaRole role, void Function(String) select) async {
+    setState(() => _busy = true);
+    try {
+      final item = await widget.library.pickAndImport(role);
+      if (item == null || !mounted) return;
+      if (item.role != role &&
+          !(role == MediaRole.signalBed && item.role == MediaRole.ambience)) {
+        setState(
+          () => _error =
+              'That file is already in the library with a different role.',
+        );
+        return;
+      }
+      setState(() => select(item.key));
+      await _load();
+    } catch (_) {
+      if (mounted)
+        setState(() => _error = 'This local audio could not be imported.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _pickAudio(
+    String label,
+    List<LocalAudio> choices,
+    String? selected,
+    MediaRole role,
+    void Function(String) select,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DropdownButtonFormField<String>(
+        key: ValueKey((label, selected)),
+        isExpanded: true,
+        initialValue: choices.any((item) => item.key == selected)
+            ? selected
+            : null,
+        decoration: InputDecoration(labelText: label),
+        items: [
+          for (final item in choices)
+            DropdownMenuItem(
+              value: item.key,
+              child: Text(item.title, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: _busy
+            ? null
+            : (key) {
+                if (key != null) setState(() => select(key));
+              },
+      ),
+      OutlinedButton(
+        onPressed: _busy ? null : () => _import(role, select),
+        child: Text('Import $label'),
+      ),
+    ],
+  );
+
+  void _assemble(PersonalFunctionPlan plan, Set<String> required) {
+    try {
+      final a = _media[_focus10], b = _media[_focus11];
+      if (a == null ||
+          b == null ||
+          (_premix != null && _chosenPremix == null) ||
+          (_leave && !_confirmedSleepCloser)) {
+        throw const FormatException(
+          'Finish selecting the sound beds and confirm your ending and preparation choices.',
+        );
+      }
+      final takes = <String, LocalAudio>{
+        for (final key in required)
+          if (_take(_catalog!.prompts[key]!) case final item?) key: item,
+      };
+      final result = assemblePersonalFunction(
+        plan: plan,
+        takes: takes,
+        focus10: a,
+        focus11: b,
+        title: _title.text.trim(),
+        playSleep: _sleep,
+        leaveAsleep: _leave,
+        premixedPreparation: _chosenPremix,
+      );
+      Navigator.of(context).pop(result);
+    } on FormatException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = _catalog;
+    final plan = catalog?.functions.where((f) => f.id == _id).firstOrNull;
+    if (catalog == null || plan == null)
+      return Scaffold(
+        appBar: AppBar(title: const Text('Personal Function')),
+        body: Center(
+          child: _error == null
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!),
+                    TextButton(
+                      onPressed: _busy ? null : () => _load(initial: true),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    final required = plan.requiredPrompts(
+      playSleep: _sleep,
+      leaveAsleep: _leave,
+      premixed: _chosenPremix != null,
+    );
+    final beds = _media.values
+        .where(
+          (a) => a.role == MediaRole.signalBed || a.role == MediaRole.ambience,
+        )
+        .toList();
+    final premixes = _media.values
+        .where((a) => a.role == MediaRole.completeRecording)
+        .toList();
+    final extras = required
+        .where(
+          (key) =>
+              plan.isFunctionPrompt(key) && !plan.slots.values.contains(key),
+        )
+        .toList();
+    final shared = required
+        .where((key) => !plan.isFunctionPrompt(key))
+        .toList();
+    int ready(Iterable<String> keys) =>
+        keys.where((key) => _take(catalog.prompts[key]!) != null).length;
+    final count = ready(required);
+    Widget row(String key) {
+      final p = catalog.prompts[key]!;
+      final recorded = _take(p) != null;
+      return ListTile(
+        key: ValueKey(key),
+        contentPadding: EdgeInsets.zero,
+        title: Text(_label(plan, key)),
+        subtitle: Text(recorded ? 'Accepted take ready' : 'Needs a take'),
+        leading: Icon(recorded ? Icons.check_circle_outline : Icons.mic_none),
+        onTap: _busy ? null : () => _prompt(plan, p),
+        trailing: const Icon(Icons.chevron_right),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Personal Function')),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Function template'),
+              subtitle: Text(plan.title),
+              trailing: const Icon(Icons.search),
+              enabled: !_busy,
+              onTap: () async {
+                final picked = await Navigator.of(context)
+                    .push<PersonalFunctionPlan>(
+                      MaterialPageRoute(
+                        builder: (_) => PersonalFunctionPicker(
+                          functions: catalog.functions,
+                          selectedId: plan.id,
+                        ),
+                      ),
+                    );
+                if (!mounted || picked == null || picked.id == _id) return;
+                setState(() {
+                  _id = picked.id;
+                  _title.text = 'My ${picked.title}';
+                  _confirmedSleepCloser = false;
+                  if (!picked.supportsPremixedPreparation) {
+                    _premix = null;
+                    _confirmedPremix = false;
+                  }
+                });
+              },
+            ),
+            TextField(
+              controller: _title,
+              decoration: const InputDecoration(labelText: 'Session name'),
+              maxLength: 120,
+            ),
+            _pickAudio(
+              'Focus 10 bed',
+              beds,
+              _focus10,
+              MediaRole.signalBed,
+              (k) => _focus10 = k,
+            ),
+            _pickAudio(
+              'Focus 11 bed',
+              beds,
+              _focus11,
+              MediaRole.signalBed,
+              (k) => _focus11 = k,
+            ),
+            DropdownButtonFormField<_Ending>(
+              initialValue: _ending,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Ending'),
+              items: const [
+                DropdownMenuItem(
+                  value: _Ending.waking,
+                  child: Text('Sleep reinforcement, then waking return'),
+                ),
+                DropdownMenuItem(
+                  value: _Ending.wakingWithoutSleep,
+                  child: Text('Waking return without sleep'),
+                ),
+                DropdownMenuItem(
+                  value: _Ending.leaveAsleep,
+                  child: Text('Leave asleep'),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (v) {
+                      if (v != null)
+                        setState(() {
+                          _ending = v;
+                          _confirmedSleepCloser = false;
+                        });
+                    },
+            ),
+            if (_leave)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'I checked that the function closer is suitable for sleep',
+                ),
+                subtitle: const Text(
+                  'The closer still plays, but the waking return and C1 signal do not.',
+                ),
+                value: _confirmedSleepCloser,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _confirmedSleepCloser = v == true),
+              ),
+            if (plan.supportsPremixedPreparation)
+              ExpansionTile(
+                title: const Text('Use a premixed preparation instead'),
+                children: [
+                  const Text(
+                    'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.',
+                  ),
+                  _pickAudio(
+                    'Preparation excerpt',
+                    premixes,
+                    _premix,
+                    MediaRole.completeRecording,
+                    (k) {
+                      _premix = k;
+                      _confirmedPremix = false;
+                    },
+                  ),
+                  if (_premix != null) ...[
+                    CheckboxListTile(
+                      title: const Text(
+                        'The excerpt ends in Focus 10 without a waking return',
+                      ),
+                      value: _confirmedPremix,
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() => _confirmedPremix = v == true),
+                    ),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _premix = null;
+                              _confirmedPremix = false;
+                            }),
+                      child: const Text('Use recorded preparation prompts'),
+                    ),
+                  ],
+                ],
+              ),
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text('$count of ${required.length} required takes ready'),
+            ),
+            for (final key in plan.slots.values.where(required.contains))
+              row(key),
+            if (extras.isNotEmpty)
+              ExpansionTile(
+                title: Text(
+                  'Function-specific guided practice (${ready(extras)}/${extras.length})',
+                ),
+                children: extras.map(row).toList(),
+              ),
+            ExpansionTile(
+              title: Text(
+                'Reusable shared speech (${ready(shared)}/${shared.length})',
+              ),
+              children: shared.map(row).toList(),
+            ),
+            if (_error != null)
+              Semantics(liveRegion: true, child: Text(_error!)),
+            FilledButton(
+              onPressed: _busy || count != required.length
+                  ? null
+                  : () => _assemble(plan, required),
+              child: const Text('Review in timeline'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PersonalFunctionPicker extends StatefulWidget {
+  const PersonalFunctionPicker({
+    super.key,
+    required this.functions,
+    required this.selectedId,
+  });
+
+  final List<PersonalFunctionPlan> functions;
+  final String selectedId;
+
+  @override
+  State<PersonalFunctionPicker> createState() => _PersonalFunctionPickerState();
+}
+
+class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
+  var _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final functions = [
+      for (final f in widget.functions)
+        if (f.title.toLowerCase().contains(_query) ||
+            f.id.toLowerCase().contains(_query))
+          f,
+    ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Choose a function')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: TextField(
+                decoration: const InputDecoration(
+                  labelText: 'Search functions',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                textInputAction: TextInputAction.search,
+                onChanged: (text) =>
+                    setState(() => _query = text.trim().toLowerCase()),
+              ),
+            ),
+            Expanded(
+              child: functions.isEmpty
+                  ? const Center(child: Text('No matching functions'))
+                  : ListView.builder(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      itemCount: functions.length,
+                      itemBuilder: (context, i) {
+                        final f = functions[i];
+                        return ListTile(
+                          title: Text(f.title),
+                          selected: f.id == widget.selectedId,
+                          onTap: () => Navigator.of(context).pop(f),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PromptEditor extends StatefulWidget {
+  const _PromptEditor({
+    required this.label,
+    required this.original,
+    required this.initial,
+    required this.variants,
+  });
+  final String label, original, initial;
+  final Map<String, String> variants;
+
+  @override
+  State<_PromptEditor> createState() => _PromptEditorState();
+}
+
+class _PromptEditorState extends State<_PromptEditor> {
+  late final _input = TextEditingController(text: widget.initial);
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit(bool record) {
+    if (_input.text.trim().isEmpty || _input.text.length > 16000) return;
+    Navigator.of(context).pop((wording: _input.text, record: record));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.label)),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Edit the wording before recording. Changes match only recordings accepted for these exact words.',
+          ),
+          TextField(
+            controller: _input,
+            minLines: 4,
+            maxLines: 12,
+            maxLength: 16000,
+            decoration: const InputDecoration(labelText: 'Words to read'),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _input.text = widget.original),
+            child: const Text('Restore OCF wording'),
+          ),
+          for (final variant in widget.variants.entries)
+            OutlinedButton(
+              onPressed: () => setState(() => _input.text = variant.key),
+              child: Text('Load previously accepted wording: ${variant.value}'),
+            ),
+          OutlinedButton(
+            onPressed: _input.text.trim().isEmpty ? null : () => _submit(false),
+            child: const Text('Use this wording'),
+          ),
+          FilledButton(
+            onPressed: _input.text.trim().isEmpty ? null : () => _submit(true),
+            child: const Text('Open recorder'),
+          ),
+        ],
+      ),
+    ),
+  );
+}

@@ -1,0 +1,25 @@
+name: ocf_preview
+description: Offline native Open Consciousness Functions preview.
+publish_to: 'none'
+version: 0.1.0-alpha.29+29
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: 1.1.0
+  crypto: 3.0.7
+  ffi: 2.2.0
+  file_selector_linux: 0.9.4+1
+  file_selector_windows: 0.9.3+6
+  file_selector_platform_interface: 2.7.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/starter/stereo-reference.wav
+    - assets/personal/en-US.json
+    - assets/focus/focus-up.flac
+    - assets/focus/focus-down.flac

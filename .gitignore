@@ -1,0 +1,12 @@
+/.m1-local/
+/build/
+/.dart_tool/
+*.keystore
+*.jks
+key.properties
+/.idea/
+*.iml
+/.flutter-plugins-dependencies
+/coverage/
+*.p12
+/android/.kotlin/

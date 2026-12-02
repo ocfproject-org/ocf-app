@@ -1,0 +1,27 @@
+# Portable session recipes
+OCF recipe JSON and session ZIP use [session schema v1](schema/session-v1.schema.json).
+The [noise-only JSON example](schema/session-v1.example.json) needs no other files.
+Application versions and official OCF content editions are independent of this schema.
+
+A ZIP contains `session.json` and only the selected `media/<sha256>.<format>` files.
+ZIP v1 uses stored (uncompressed) regular files, up to 16 entries and 2 GiB total;
+JSON is limited to 128 KiB. This avoids compression expansion and supports bounded
+memory on both targets. OCF rejects absolute/traversal names, duplicates, links,
+overlaps, unexpected archive files and unsupported required capabilities.
+Never include private recordings or notes unless you intend to share them.
+
+The three source slots are ambience, a recorded bed or a complete recording,
+and scheduled spoken clip. Four levels and mute flags address those three plus
+generic noise. Spoken repeats use a gap after the measured decoded clip ends.
+Ambience crossfades apply only to the looping ambience lane, shorten subsequent
+loop cycles by the fade length, and are off by default. The sleep timer is
+relative to playing frames, pauses with the session, and cuts all layers with
+an optional final fade ending at the chosen deadline. Restored recipes never
+auto-start.
+
+Recipe JSON omits bytes. The import preview names missing sources; add the same
+original audio to make its hash available again. Verified media is staged and
+committed in one directory rename. Existing local audio is never replaced by an
+import. Identical package bytes are deduplicated; existing local media wins when
+the same key occurs in a pack. Packaging does not copy system permissions,
+credentials, original external paths, or redirect URLs.

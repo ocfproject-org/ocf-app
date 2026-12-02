@@ -1,0 +1,646 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "engine.h"
+#include "mixer.hpp"
+
+#define MA_NO_ENGINE
+#define MA_NO_RESOURCE_MANAGER
+#define MA_NO_NODE_GRAPH
+#define MA_NO_NULL
+#define MINIAUDIO_IMPLEMENTATION
+#include "third_party/miniaudio.h"
+#include "stream.hpp"
+#include "timeline_render.hpp"
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cstring>
+#include <mutex>
+#include <new>
+#include <string>
+#include <thread>
+
+namespace {
+constexpr auto rate = 48000u;
+constexpr auto ramp = rate / 50;
+static_assert(std::atomic<float>::is_always_lock_free);
+static_assert(std::atomic<int>::is_always_lock_free);
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+}
+
+struct ocf_engine {
+  // Dart and OS controls share this serial control domain; the callback never
+  // acquires the mutex. Clock and mixer mutate off callback only after stop.
+  std::mutex control;
+  std::thread cleanup;
+  std::thread track_worker;
+  std::condition_variable track_work;
+  std::shared_ptr<const std::string> track_path;
+  std::uint64_t track_revision = 0;
+  bool probe_track = false;
+  std::uint64_t seek_frame = 0;
+  std::atomic<std::uint64_t> track_length{0};
+  std::atomic<int> seek_state{OCF_SEEK_IDLE};
+  std::atomic<bool> done{false};
+  std::atomic<bool> rerouted{false};
+  std::atomic<int> state{OCF_IDLE};
+  std::atomic<std::uint64_t> remaining{ocf::SessionClock::no_deadline};
+  // -1 at the API boundary denotes playback with no single source timeline.
+  std::atomic<std::uint64_t> track_frames{ocf::SessionClock::no_deadline};
+  bool track_single_source = false;
+  // EOF evidence survives cleanup, which can run before a UI poll.
+  std::atomic<bool> track_completed{false};
+  std::atomic<float> master{.5f};
+  float applied_master = -1.0f;
+  ocf::Mixer mixer;
+  std::unique_ptr<ocf::TimelineStream> timeline;
+  std::atomic<std::uint64_t> timeline_length{0};
+  std::atomic<std::uint64_t> timeline_frames{ocf::SessionClock::no_deadline};
+  std::array<std::unique_ptr<ocf::PcmStream>, ocf::Mixer::file_lanes> files;
+  std::array<std::atomic<float>, 4> gains{};
+  std::array<float, 4> applied_gains{};
+  ocf::SpeechSchedule speech{};
+  bool has_noise = false;
+  ma_device device{};
+  bool initialized = false;
+  bool started = false;
+};
+
+namespace {
+void on_device_notification(const ma_device_notification* n) noexcept {
+  if (n->type == ma_device_notification_type_rerouted) {
+    auto& e = *static_cast<ocf_engine*>(n->pDevice->pUserData);
+    if (e.state.load(std::memory_order_relaxed) == OCF_PLAYING)
+      e.rerouted.store(true, std::memory_order_release);
+  }
+}
+
+void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
+  auto& e = *static_cast<ocf_engine*>(d->pUserData);
+  if (e.rerouted.load(std::memory_order_acquire)) {
+    std::memset(dest, 0, sizeof(float) * 2 * count);
+    return;
+  }
+  const auto gain = e.master.load(std::memory_order_relaxed);
+  if (gain != e.applied_master) {
+    e.mixer.master(gain, ramp);
+    e.applied_master = gain;
+  }
+  for (std::size_t lane = 0; lane < e.gains.size(); ++lane) {
+    const auto next = e.gains[lane].load(std::memory_order_relaxed);
+    if (next != e.applied_gains[lane]) {
+      e.mixer.gain(lane, next, ramp);
+      e.applied_gains[lane] = next;
+    }
+  }
+  std::array<ocf::Stereo, 128> frames;
+  std::array<std::array<ocf::Stereo, 128>, ocf::Mixer::file_lanes> input;
+  static_assert(sizeof(ocf::Stereo) == 2 * sizeof(float));
+  auto* ptr = static_cast<float*>(dest);
+  std::uint64_t consumed = 0;
+  for (ma_uint32 i = 0; i < count;) {
+    const auto n = std::min<ma_uint32>(count - i, frames.size());
+    auto& clock = e.mixer.transport();
+    std::array<const ocf::Stereo*, ocf::Mixer::file_lanes> lanes{};
+    if (e.timeline) {
+      const auto playable = clock.state() == ocf::SessionClock::State::playing
+          ? static_cast<ma_uint32>(std::min<std::uint64_t>(n, clock.remaining())) : 0;
+      auto& buffer = input[0];
+      consumed += e.timeline->read(buffer.data(), playable);
+      e.mixer.render_mix(frames.data(), n, buffer.data());
+      std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
+      i += n;
+      continue;
+    }
+    if (clock.state() == ocf::SessionClock::State::playing) {
+      const auto playable = static_cast<ma_uint32>(std::min<std::uint64_t>(n, clock.remaining()));
+      for (std::size_t lane = 0; lane < e.files.size(); ++lane) {
+        auto& source = e.files[lane];
+        if (!source) continue;
+        auto& buffer = input[lane];
+        lanes[lane] = buffer.data();
+        if (lane != 2) {
+          const auto available = source->read(buffer.data(), playable);
+          if (lane == 0 && e.track_single_source) consumed += available;
+          continue;
+        }
+        const auto first_frame = clock.frame();
+        for (ma_uint32 j = 0; j < playable;) {
+          const auto at = e.speech.cursor(first_frame + j);
+          if (at == ocf::SpeechSchedule::silent) {
+            buffer[j++] = {};
+          } else {
+            const auto run = static_cast<ma_uint32>(
+                std::min<std::uint64_t>(playable - j, e.speech.length - at));
+            source->read(buffer.data() + j, run);
+            j += run;
+          }
+        }
+      }
+    }
+    e.mixer.render(frames.data(), n, lanes);
+    std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
+    i += n;
+  }
+  if (consumed) {
+    auto& elapsed = e.timeline ? e.timeline_frames : e.track_frames;
+    elapsed.fetch_add(consumed, std::memory_order_relaxed);
+  }
+  auto& clock = e.mixer.transport();
+  e.remaining.store(clock.remaining(), std::memory_order_relaxed);
+  if (clock.state() == ocf::SessionClock::State::expired) {
+    e.state.store(OCF_EXPIRED, std::memory_order_release);
+  } else if (e.timeline) {
+    const auto failed = e.timeline->error() != MA_SUCCESS;
+    if (failed || e.timeline->drained()) {
+      clock.stop();
+      e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+      e.state.store(failed ? OCF_FAILED : OCF_IDLE, std::memory_order_release);
+    }
+  } else if (std::any_of(e.files.begin(), e.files.end(), [](const auto& file) {
+      return file && file->failure() != MA_SUCCESS;
+    })) {
+    clock.stop();
+    e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+    e.state.store(OCF_FAILED, std::memory_order_release);
+  } else if (!e.has_noise && e.state.load(std::memory_order_relaxed) != OCF_FAILED) {
+    const bool backgrounds_done = (!e.files[0] || e.files[0]->drained()) &&
+                                  (!e.files[1] || e.files[1]->drained());
+    const bool speech_done = !e.files[2] || (!e.speech.repeat &&
+        clock.frame() >= e.speech.offset + e.speech.length);
+    if (backgrounds_done && speech_done) {
+      if (e.track_single_source && e.track_frames.load(std::memory_order_relaxed) > 0) {
+        e.track_completed.store(true, std::memory_order_release);
+      }
+      clock.stop();
+      e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+      e.state.store(OCF_IDLE, std::memory_order_release);
+    }
+  }
+}
+
+void close_device(ocf_engine& e) noexcept {
+  if (e.initialized) ma_device_uninit(&e.device);
+  e.initialized = false;
+  e.started = false;
+  e.rerouted.store(false, std::memory_order_release);
+  for (auto& file : e.files) file.reset();
+  if (e.track_path || e.timeline) ++e.track_revision;
+  e.timeline.reset();
+  e.timeline_length.store(0, std::memory_order_relaxed);
+  e.timeline_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+  e.track_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+  e.track_single_source = false;
+  e.track_path.reset();
+  e.probe_track = false;
+  e.track_length.store(0, std::memory_order_relaxed);
+  e.seek_state.store(OCF_SEEK_IDLE, std::memory_order_release);
+}
+
+int open_device(ocf_engine& e) noexcept {
+  if (e.initialized) return 0;
+  auto cfg = ma_device_config_init(ma_device_type_playback);
+  cfg.playback.format = ma_format_f32;
+  cfg.playback.channels = 2;
+  cfg.sampleRate = rate;
+  cfg.dataCallback = output;
+  cfg.notificationCallback = on_device_notification;
+  cfg.pUserData = &e;
+  const auto result = ma_device_init(nullptr, &cfg, &e.device);
+  e.initialized = result == MA_SUCCESS;
+  return result;
+}
+
+bool valid_timer(double seconds, double fade) noexcept {
+  return std::isfinite(seconds) && std::isfinite(fade) && seconds >= 0 &&
+         seconds <= 86400 && fade >= 0 && fade <= seconds &&
+         (seconds == 0 || seconds >= 1.0 / rate);
+}
+
+void reset_clock(ocf_engine& e, double seconds, double fade) noexcept {
+  e.mixer = ocf::Mixer{};
+  e.applied_master = -1.0f;
+  e.applied_gains.fill(-1.0f);
+  const auto deadline = seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate))
+                                    : ocf::SessionClock::no_deadline;
+  e.mixer.transport().start(deadline, static_cast<std::uint64_t>(std::llround(fade * rate)));
+  e.remaining.store(deadline, std::memory_order_relaxed);
+}
+
+int start_device(ocf_engine& e) noexcept {
+  e.state.store(OCF_PLAYING, std::memory_order_release);
+  auto code = ma_device_start(&e.device);
+  e.started = code == MA_SUCCESS;
+  if (!e.started) {
+    close_device(e);
+    e.mixer.transport().stop();
+    e.state.store(OCF_IDLE, std::memory_order_release);
+  }
+  return code;
+}
+
+// Probe and prebuffer outside the control lock and never on the device or UI
+// thread. A new session, stop, or natural completion invalidates old work.
+void prepare_track(ocf_engine& e) {
+  std::unique_lock<std::mutex> lock(e.control);
+  while (true) {
+    e.track_work.wait(lock, [&] {
+      return e.done.load(std::memory_order_acquire) ||
+          (e.track_path && e.probe_track) ||
+          ((e.track_path || e.timeline) &&
+            e.seek_state.load(std::memory_order_relaxed) == OCF_SEEK_PENDING);
+    });
+    if (e.done.load(std::memory_order_acquire)) return;
+    const auto revision = e.track_revision;
+    const auto path = e.track_path;
+    const auto timeline = e.timeline ? e.timeline->plan() : nullptr;
+    const bool probe = e.probe_track;
+    e.probe_track = false;
+    const auto frame = e.seek_frame;
+    lock.unlock();
+    double duration = -1;
+    std::unique_ptr<ocf::PcmStream> staged;
+    std::unique_ptr<ocf::TimelineStream> staged_timeline;
+    if (probe) {
+      try { duration = ocf_file_duration(path->c_str()); } catch (...) {}
+    } else if (timeline) {
+      try {
+        ma_result code;
+        staged_timeline = ocf::TimelineStream::reopen(timeline, frame, code);
+      } catch (...) {}
+    } else {
+      try {
+        ma_result code;
+        staged = ocf::PcmStream::open(path->c_str(), false, rate, code, 0, frame);
+      } catch (...) {}
+    }
+    lock.lock();
+    if (e.done.load(std::memory_order_acquire)) return;
+    if (revision != e.track_revision) continue;
+    const auto state = e.state.load(std::memory_order_acquire);
+    if (state != OCF_PLAYING && state != OCF_PAUSED) {
+      e.seek_state.store(OCF_SEEK_IDLE, std::memory_order_release);
+      continue;
+    }
+    if (probe) {
+      if (std::isfinite(duration) && duration > 0 && duration <= 86400)
+        e.track_length.store(std::llround(duration * rate), std::memory_order_relaxed);
+      continue;
+    }
+    if ((!staged && !staged_timeline) ||
+        (e.started && ma_device_stop(&e.device) != MA_SUCCESS)) {
+      e.seek_state.store(OCF_SEEK_FAILED, std::memory_order_release);
+      continue;
+    }
+    e.started = false;
+    // Completion or an error could have occurred in the last device block.
+    const auto stopped_state = e.state.load(std::memory_order_acquire);
+    if (stopped_state != OCF_PLAYING && stopped_state != OCF_PAUSED) {
+      e.seek_state.store(OCF_SEEK_IDLE, std::memory_order_release);
+      continue;
+    }
+    if (staged_timeline) {
+      e.timeline.swap(staged_timeline);
+      e.timeline_frames.store(frame, std::memory_order_relaxed);
+      auto& clock = e.mixer.transport();
+      clock.reposition(frame);
+      e.remaining.store(clock.remaining(), std::memory_order_relaxed);
+    } else {
+      e.files[0].swap(staged);
+      e.track_frames.store(frame, std::memory_order_relaxed);
+    }
+    e.mixer.master(0, 0);
+    e.applied_master = -1.f;
+    if (stopped_state == OCF_PLAYING && start_device(e) != MA_SUCCESS) {
+      e.state.store(OCF_FAILED, std::memory_order_release);
+    }
+    e.seek_state.store(OCF_SEEK_IDLE, std::memory_order_release);
+    // Retiring a stream can join its producer; don't hold the control lock.
+    lock.unlock();
+    staged.reset();
+    staged_timeline.reset();
+    lock.lock();
+  }
+}
+}
+
+ocf_engine* ocf_engine_new() {
+  auto* e = new (std::nothrow) ocf_engine;
+  if (!e) return nullptr;
+  try {
+    e->track_worker = std::thread([e] { prepare_track(*e); });
+    e->cleanup = std::thread([e] {
+      while (!e->done.load(std::memory_order_acquire)) {
+        if (e->rerouted.load(std::memory_order_acquire)) {
+          ocf_pause(e);
+          e->rerouted.store(false, std::memory_order_release);
+        }
+        const auto state = e->state.load(std::memory_order_acquire);
+        if (state == OCF_EXPIRED || state == OCF_FAILED || state == OCF_IDLE) {
+          std::lock_guard<std::mutex> lock(e->control);
+          const auto now = e->state.load(std::memory_order_acquire);
+          if (now == OCF_EXPIRED || now == OCF_FAILED || now == OCF_IDLE) close_device(*e);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+      }
+    });
+  } catch (...) {
+    { std::lock_guard<std::mutex> lock(e->control);
+      e->done.store(true, std::memory_order_release); }
+    e->track_work.notify_one();
+    if (e->track_worker.joinable()) e->track_worker.join();
+    delete e;
+    return nullptr;
+  }
+  return e;
+}
+
+void ocf_engine_free(ocf_engine* e) {
+  if (!e) return;
+  { std::lock_guard<std::mutex> lock(e->control);
+    e->done.store(true, std::memory_order_release); }
+  e->track_work.notify_one();
+  e->track_worker.join();
+  e->cleanup.join();
+  close_device(*e);
+  delete e;
+}
+
+static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single) {
+  if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 2 ||
+      mix->loop_mask > 7 || !valid_timer(mix->stop_after, mix->fade) ||
+      !std::isfinite(mix->ambience_crossfade) || mix->ambience_crossfade < 0 ||
+      mix->ambience_crossfade > .25) return MA_INVALID_ARGS;
+  for (const auto level : mix->gains) {
+    if (!std::isfinite(level) || level < 0 || level > 1) return MA_INVALID_ARGS;
+  }
+  ocf::SpeechSchedule speech{};
+  if (mix->files[2]) {
+    auto valid_seconds = [](double x) { return std::isfinite(x) && x >= 0 && x <= 86400; };
+    if (!valid_seconds(mix->speech_offset) || !valid_seconds(mix->speech_length) ||
+        !valid_seconds(mix->speech_gap) || mix->speech_length == 0) return MA_INVALID_ARGS;
+    speech = {static_cast<std::uint64_t>(std::llround(mix->speech_offset * rate)),
+              static_cast<std::uint64_t>(std::llround(mix->speech_length * rate)),
+              static_cast<std::uint64_t>(std::llround(mix->speech_gap * rate)),
+              (mix->loop_mask & 4) != 0};
+    if (!speech.valid()) return MA_INVALID_ARGS;
+  }
+  decltype(e->files) staged;
+  std::shared_ptr<const std::string> track_path;
+  bool any = mix->noise_color >= 0;
+  try {
+    if (track_single) track_path = std::make_shared<const std::string>(mix->files[0]);
+    for (std::size_t lane = 0; lane < staged.size(); ++lane) {
+      if (mix->files[lane]) {
+        ma_result status;
+        const bool repeat = (mix->loop_mask & (1u << lane)) != 0;
+        const auto crossfade = lane == 0 ? static_cast<std::uint32_t>(
+            std::llround(rate * mix->ambience_crossfade)) : 0;
+        staged[lane] = ocf::PcmStream::open(mix->files[lane], repeat, rate, status, crossfade);
+        if (!staged[lane]) return status;
+        any = true;
+      }
+    }
+  } catch (...) {
+    return MA_OUT_OF_MEMORY;
+  }
+  if (!any) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  close_device(*e);
+  e->track_completed.store(false, std::memory_order_release);
+  e->state.store(OCF_IDLE, std::memory_order_release);
+  const auto code = open_device(*e);
+  if (code) return code;
+  reset_clock(*e, mix->stop_after, mix->fade);
+  e->files = std::move(staged);
+  e->track_single_source = track_single;
+  if (track_single) {
+    e->track_frames.store(0, std::memory_order_relaxed);
+    e->track_path = std::move(track_path);
+    e->probe_track = true;
+    e->track_work.notify_one();
+  }
+  e->speech = speech;
+  e->has_noise = mix->noise_color >= 0;
+  e->mixer.noise(e->has_noise, static_cast<ocf::NoiseKind>(std::max(0, mix->noise_color)));
+  for (std::size_t i = 0; i < e->gains.size(); ++i) {
+    e->gains[i].store(mix->gains[i], std::memory_order_relaxed);
+  }
+  return start_device(*e);
+}
+
+int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
+  return play_mix(e, mix, false);
+}
+
+int ocf_play_timeline_v2(ocf_engine* e, const ocf_timeline_block* blocks,
+                      uint32_t count, double seconds, double fade) {
+  return ocf_play_timeline_sweeps(e, blocks, count, seconds, fade, nullptr, 0);
+}
+
+int ocf_play_timeline_sweeps(ocf_engine* e, const ocf_timeline_block* blocks,
+                      uint32_t count, double seconds, double fade,
+                      const ocf_timeline_sweep* sweeps, uint32_t sweep_count) {
+  return ocf_play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count, nullptr);
+}
+
+int ocf_play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks,
+                       uint32_t count, double seconds, double fade,
+                       const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                       const ocf_timeline_c1* waking) {
+  if (!e || !valid_timer(seconds, fade)) return MA_INVALID_ARGS;
+  ma_result status = MA_ERROR;
+  std::unique_ptr<ocf::TimelineStream> staged;
+  try { staged = ocf::open_timeline_mix(
+      blocks, count, status, sweeps, sweep_count,
+      seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking); }
+  catch (...) { return MA_OUT_OF_MEMORY; }
+  if (!staged) return status;
+  std::lock_guard<std::mutex> lock(e->control);
+  close_device(*e);
+  e->track_completed.store(false, std::memory_order_release);
+  e->state.store(OCF_IDLE, std::memory_order_release);
+  const auto code = open_device(*e);
+  if (code) return code;
+  reset_clock(*e, seconds, fade);
+  e->timeline_length.store(staged->length(), std::memory_order_relaxed);
+  e->timeline = std::move(staged);
+  e->timeline_frames.store(0, std::memory_order_relaxed);
+  return start_device(*e);
+}
+
+double ocf_timeline_elapsed(const ocf_engine* e) {
+  if (!e) return -1;
+  const auto frames = e->timeline_frames.load(std::memory_order_relaxed);
+  return frames == ocf::SessionClock::no_deadline ? -1 : static_cast<double>(frames) / rate;
+}
+
+int ocf_play_noise(ocf_engine* e, int noise, double seconds, double fade) {
+  if (noise < 0) return MA_INVALID_ARGS;
+  ocf_mix_config mix{};
+  mix.noise_color = noise;
+  mix.gains[3] = .85f;
+  mix.stop_after = seconds;
+  mix.fade = fade;
+  return ocf_play_mix(e, &mix);
+}
+
+int ocf_play_file(ocf_engine* e, const char* path, int repeat,
+                  double seconds, double fade) {
+  if (!path) return MA_INVALID_ARGS;
+  ocf_mix_config mix{};
+  mix.noise_color = -1;
+  mix.files[0] = path;
+  mix.gains[0] = .85f;
+  mix.loop_mask = repeat != 0 ? 1 : 0;
+  mix.stop_after = seconds;
+  mix.fade = fade;
+  return play_mix(e, &mix, repeat == 0);
+}
+
+void ocf_gain(ocf_engine* e, unsigned int lane, float gain) {
+  if (e && lane < e->gains.size() && std::isfinite(gain))
+    e->gains[lane].store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_relaxed);
+}
+
+double ocf_file_duration(const char* path) {
+  if (!path || !*path) return -1;
+  ma_decoder decoder{};
+  const auto cfg = ma_decoder_config_init(ma_format_f32, 2, rate);
+  if (ocf::open_decoder(path, &cfg, &decoder) != MA_SUCCESS) return -1;
+  ma_uint64 length = 0, sample_frames = 0;
+  std::array<float, 1024> first{};
+  const auto result = ma_decoder_get_length_in_pcm_frames(&decoder, &length);
+  const auto sample = ma_decoder_read_pcm_frames(&decoder, first.data(), 512, &sample_frames);
+  ma_decoder_uninit(&decoder);
+  const bool valid = result == MA_SUCCESS && length >= sample_frames &&
+                     sample_frames == std::min<ma_uint64>(512, length) && sample_frames > 0 &&
+                     (sample == MA_SUCCESS || sample == MA_AT_END);
+  return valid ? static_cast<double>(length) / rate : -1;
+}
+
+double ocf_inspect_file(const char* path) {
+  if (!path || !*path) return -1;
+  ma_decoder decoder{};
+  const auto cfg = ma_decoder_config_init(ma_format_f32, 2, rate);
+  if (ocf::open_decoder(path, &cfg, &decoder) != MA_SUCCESS) return -1;
+  ma_uint64 expected = 0, total = 0;
+  const auto measured = ma_decoder_get_length_in_pcm_frames(&decoder, &expected);
+  std::array<float, 8192> block{};
+  ma_result decoded = MA_SUCCESS;
+  while (decoded == MA_SUCCESS && total <= 86400ull * rate) {
+    ma_uint64 count = 0;
+    decoded = ma_decoder_read_pcm_frames(&decoder, block.data(), block.size() / 2, &count);
+    total += count;
+    if (!count) break;
+  }
+  ma_decoder_uninit(&decoder);
+  if (total == 0 || total > 86400ull * rate ||
+      (decoded != MA_SUCCESS && decoded != MA_AT_END)) return -1;
+  if (measured == MA_SUCCESS && expected && (expected > total + 1 || total > expected + 1))
+    return -1;
+  return static_cast<double>(total) / rate;
+}
+
+int ocf_pause(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  if (e->state.load(std::memory_order_acquire) != OCF_PLAYING || !e->started) return 0;
+  const auto code = ma_device_stop(&e->device);
+  if (!code) {
+    e->started = false;
+    e->mixer.transport().pause();
+    if (e->mixer.transport().state() == ocf::SessionClock::State::paused)
+      e->state.store(OCF_PAUSED, std::memory_order_release);
+  }
+  return code;
+}
+
+int ocf_resume(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  if (e->state.load(std::memory_order_acquire) != OCF_PAUSED || !e->initialized) return 0;
+  e->mixer.transport().resume();
+  return start_device(*e);
+}
+
+int ocf_stop(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  close_device(*e);
+  e->track_completed.store(false, std::memory_order_release);
+  e->mixer.transport().stop();
+  e->remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
+  e->state.store(OCF_IDLE, std::memory_order_release);
+  return 0;
+}
+
+void ocf_master(ocf_engine* e, float gain) {
+  if (e && std::isfinite(gain)) e->master.store(std::clamp(gain, 0.0f, 1.0f));
+}
+
+int ocf_state(const ocf_engine* e) {
+  return e ? e->state.load(std::memory_order_acquire) : OCF_IDLE;
+}
+
+double ocf_remaining(const ocf_engine* e) {
+  if (!e) return -1;
+  const auto frames = e->remaining.load(std::memory_order_relaxed);
+  return frames == ocf::SessionClock::no_deadline ? -1 : static_cast<double>(frames) / rate;
+}
+
+
+double ocf_track_elapsed(const ocf_engine* e) {
+  if (!e) return -1;
+  const auto frames = e->track_frames.load(std::memory_order_relaxed);
+  return frames == ocf::SessionClock::no_deadline ? -1 : static_cast<double>(frames) / rate;
+}
+
+
+int ocf_track_completed(const ocf_engine* e) {
+  return e && e->track_completed.load(std::memory_order_acquire);
+}
+
+double ocf_track_duration(const ocf_engine* e) {
+  if (!e) return -1;
+  const auto frames = e->track_length.load(std::memory_order_relaxed);
+  return frames == 0 ? -1 : static_cast<double>(frames) / rate;
+}
+
+double ocf_timeline_duration(const ocf_engine* e) {
+  if (!e) return -1;
+  const auto frames = e->timeline_length.load(std::memory_order_relaxed);
+  return frames ? static_cast<double>(frames) / rate : -1;
+}
+
+static int request_seek(ocf_engine* e, double seconds, bool timeline) {
+  if (!e || !std::isfinite(seconds) || seconds < 0 || seconds > 86400)
+    return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  const auto state = e->state.load(std::memory_order_acquire);
+  const auto length = (timeline ? e->timeline_length : e->track_length)
+      .load(std::memory_order_relaxed);
+  if (!(timeline ? bool(e->timeline) : bool(e->track_path)) || !length ||
+      (state != OCF_PLAYING && state != OCF_PAUSED))
+    return MA_INVALID_OPERATION;
+  if (e->seek_state.load(std::memory_order_relaxed) == OCF_SEEK_PENDING)
+    return MA_BUSY;
+  const auto frame = static_cast<std::uint64_t>(std::llround(seconds * rate));
+  if (frame > length) return MA_OUT_OF_RANGE;
+  e->seek_frame = std::min(frame, length - 1);
+  e->seek_state.store(OCF_SEEK_PENDING, std::memory_order_relaxed);
+  e->track_work.notify_one();
+  return MA_SUCCESS;
+}
+
+int ocf_track_seek(ocf_engine* e, double seconds) {
+  return request_seek(e, seconds, false);
+}
+
+int ocf_timeline_seek(ocf_engine* e, double seconds) {
+  return request_seek(e, seconds, true);
+}
+
+int ocf_track_seek_state(const ocf_engine* e) {
+  return e ? e->seek_state.load(std::memory_order_acquire) : OCF_SEEK_IDLE;
+}

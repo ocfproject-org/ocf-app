@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+
+#include "timeline.hpp"
+
+namespace ocf {
+
+inline std::unique_ptr<TimelineStream> open_timeline_mix(
+    const ocf_timeline_block* blocks, std::size_t count, ma_result& result,
+    const ocf_timeline_sweep* sweeps, std::size_t sweep_count,
+    std::uint64_t stop, const ocf_timeline_c1* waking, bool offline = false) {
+  return TimelineStream::open(blocks, count, result, sweeps, sweep_count,
+                              stop, waking, true, true, true, offline);
+}
+
+// A finite offline render has no output device or underrun padding. Its
+// master is chosen independently of the interactive speaker volume. This
+// uses the same production timeline and frame-level mixer as playback.
+template <typename Sink, typename Cancelled>
+ma_result render_timeline_pcm(
+    const ocf_timeline_block* blocks, std::size_t count,
+    const ocf_timeline_sweep* sweeps, std::size_t sweep_count,
+    std::uint64_t stop, std::uint64_t fade, const ocf_timeline_c1* waking,
+    float master, Sink&& sink, Cancelled&& cancelled) {
+  try {
+    if ((stop && stop > TimelineStream::frame_limit) || fade > stop ||
+        !std::isfinite(master) || master < 0 || master > 1)
+      return MA_INVALID_ARGS;
+    if (cancelled()) return MA_CANCELLED;
+    ma_result result = MA_ERROR;
+    auto stream = open_timeline_mix(blocks, count, result, sweeps, sweep_count,
+                                    stop, waking, true);
+    if (!stream) return result;
+    Mixer mix;
+    mix.master(master, 0);
+    mix.transport().start(stop ? stop : SessionClock::no_deadline, fade);
+    std::array<Stereo, TimelineStream::batch> input{}, output{};
+    const auto total = stream->length();
+    std::uint64_t written = 0;
+    while (written < total) {
+      if (cancelled()) return MA_CANCELLED;
+      const auto requested = static_cast<std::uint32_t>(
+          std::min<std::uint64_t>(input.size(), total - written));
+      const auto got = stream->read_offline(input.data(), requested);
+      if (stream->error() != MA_SUCCESS) return stream->error();
+      if (!got) return MA_INVALID_FILE;
+      mix.render_mix(output.data(), got, input.data());
+      result = sink(output.data(), got, written, total);
+      if (result != MA_SUCCESS) return result;
+      written += got;
+    }
+    return cancelled() ? MA_CANCELLED : MA_SUCCESS;
+  } catch (const std::bad_alloc&) {
+    return MA_OUT_OF_MEMORY;
+  } catch (...) {
+    return MA_ERROR;
+  }
+}
+
+}  // namespace ocf
