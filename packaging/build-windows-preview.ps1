@@ -17,8 +17,23 @@ $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPath
 Push-Location $root
 try {
     $null = Get-Command flutter
-    $versionInfo = (& flutter --version --machine | Out-String | ConvertFrom-Json)
-    if ($LASTEXITCODE -ne 0 -or $versionInfo.frameworkVersion -ne '3.50.1') {
+    # A fresh Flutter checkout may bootstrap Dart and the Flutter tool on this
+    # first call. Keep that output out of the machine-readable version probe.
+    & flutter --version
+    if ($LASTEXITCODE -ne 0) { throw "Flutter bootstrap failed (exit $LASTEXITCODE)." }
+    $versionOutput = & flutter --version --machine
+    $versionExit = $LASTEXITCODE
+    if ($versionExit -ne 0) {
+        $versionOutput | Write-Host
+        throw "Flutter machine-version probe failed (exit $versionExit)."
+    }
+    try {
+        $versionInfo = $versionOutput | Out-String | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        $versionOutput | Write-Host
+        throw "Flutter machine-version probe returned invalid JSON: $_"
+    }
+    if ($versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
     $versionText = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+\d+\s*$').Matches[0].Groups[1].Value
