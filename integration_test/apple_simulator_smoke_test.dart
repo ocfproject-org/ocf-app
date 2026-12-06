@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/main.dart' as app;
 
 void main() {
@@ -22,14 +23,12 @@ void main() {
       matching: find.byWidgetPredicate((widget) => widget is FilledButton),
     );
     expect(tester.widget<FilledButton>(officialButton).onPressed, isNull);
-    await tester.scrollUntilVisible(
-      find.text('Native audio is unavailable on this build.'),
-      180,
-    );
-    expect(
-      find.text('Native audio is unavailable on this build.'),
-      findsOneWidget,
-    );
+    // The current Apple target fails both gates. The async storage notice
+    // replaces the earlier audio message in the root screen's single slot.
+    expect(NativeEngine.new, throwsUnsupportedError);
+    final storage = find.text('Local audio storage could not be opened.');
+    await tester.scrollUntilVisible(storage, 180);
+    expect(storage, findsOneWidget);
 
     await tester.tap(
       find.descendant(of: navigator, matching: find.text('Settings')),

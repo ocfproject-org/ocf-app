@@ -62,6 +62,7 @@ jobs:
         run: bash packaging/apple-preview-evidence.sh package
       - name: Install and launch the exact packaged Simulator build
         id: simulator
+        timeout-minutes: 12
         shell: bash
         run: bash packaging/apple-preview-evidence.sh simulator
       - name: Exercise current app UI on the booted iPhone Simulator
@@ -75,7 +76,7 @@ jobs:
           git diff --exit-code -- pubspec.lock
           grep -q 'OCF_APPLE_SIMULATOR_UI_PASS' "$APPLE_EVIDENCE/simulator-smoke.txt"
           grep -q 'OCF_APPLE_NATIVE_PLAYBACK_NOT_TESTABLE' "$APPLE_EVIDENCE/simulator-smoke.txt"
-          echo 'Simulator UI smoke passed. Native playback/timer execution is blocked by the missing Apple audio binding; iOS file import/export and physical-device behavior are not verified.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Simulator UI smoke passed. Native playback/timer execution is blocked by the missing Apple audio binding and managed storage path; iOS file import/export and physical-device behavior are not verified.' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain Apple packages, checksums and smoke evidence
         if: ${{ always() && steps.package.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

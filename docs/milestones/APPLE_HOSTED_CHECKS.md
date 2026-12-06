@@ -15,10 +15,10 @@ The job does not require Apple enrollment, signing keys or a local Mac.
   simulator. Launches, captures the screen, terminates, and relaunches.
   The Flutter integration check separately exercises the actual app UI on
   that simulator, including Settings and bundled listening-help navigation.
-- The current Apple targets do not include or resolve the native OCF engine.
-  The smoke test verifies the app visibly reports the missing audio backend
-  and does not offer active playback or import/export controls when it cannot
-  serve them. Native audio, session/timer execution, iOS file transfer,
+- The current Apple targets do not initialize the native OCF engine or
+  provide a managed library directory. The smoke test verifies the native
+  engine rejects the unsupported target, the UI shows the storage problem,
+  and playback and import/export controls are not falsely enabled. Native audio, session/timer execution, iOS file transfer,
   recording, background media and real device behavior are not verified.
   When implementing Apple audio, replace the explicit unavailable-state
   assertions with real synthetic playback, pause, resume, stop and timed
