@@ -2,6 +2,11 @@ name: Hosted preview build checks
 
 on:
   workflow_dispatch:
+    inputs:
+      windows_only:
+        description: Retain the checked Windows package without repeating Apple checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ env:
 
 jobs:
   apple:
+    if: ${{ !inputs.windows_only }}
     name: Apple unsigned packages and Simulator smoke
     runs-on: macos-26
     timeout-minutes: 45
@@ -108,6 +114,33 @@ jobs:
       - name: Build and verify Windows preview bundle
         shell: pwsh
         run: |
-          .\packaging\build-windows-preview.ps1 -SmokeNativeAudio
+          .\packaging\build-windows-preview.ps1 -SmokeNativeAudio -OutputDirectory (Join-Path $env:RUNNER_TEMP 'ocf-windows-evidence')
           git diff --exit-code -- pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified the locked dependencies.' }
+      - name: Record exact checked Windows archive and checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-windows-evidence'
+          $packages = @(Get-ChildItem -LiteralPath $out -File -Filter '*_windows-x64.zip')
+          if ($packages.Count -ne 1 -or $packages[0].Length -le 0) {
+            throw 'Expected exactly one checked Windows x64 ZIP.'
+          }
+          $zip = $packages[0]
+          $digest = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  $($zip.Name)" | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding utf8NoBOM
+          @(
+            "Commit: $env:GITHUB_SHA",
+            "Runner: $env:ImageOS $env:ImageVersion $env:PROCESSOR_ARCHITECTURE",
+            "Archive: $($zip.Name)",
+            "Size: $($zip.Length)",
+            "SHA256: $digest",
+            'Packaged native inspection and stereo clip decode passed. Desktop launch, audible playback and update were not tested.'
+          ) | Set-Content -LiteralPath (Join-Path $out 'build-info.txt') -Encoding utf8NoBOM
+      - name: Retain checked Windows archive for runtime validation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-x64-${{ github.sha }}
+          path: ${{ runner.temp }}/ocf-windows-evidence
+          if-no-files-found: error
+          retention-days: 7
