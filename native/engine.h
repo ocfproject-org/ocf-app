@@ -68,6 +68,54 @@ OCF_API int ocf_play_timeline_effects(ocf_engine* e, const ocf_timeline_block* b
                                      uint32_t count, double seconds, double fade,
                                      const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                                      const ocf_timeline_c1* waking);
+// End-relative custom timelines pass a resolved, half-open overlay window.
+// Keep the marker-based entry points for previous native callers.
+typedef struct ocf_timeline_c1_window {
+  uint64_t start_frame;
+  uint64_t end_frame;
+} ocf_timeline_c1_window;
+OCF_API int ocf_play_timeline_effects_v2(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* waking);
+// Ordered, non-overlapping overlay windows on the shared 48 kHz timeline.
+OCF_API int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count);
+// Offline export uses a fresh staging path, canonical PNG cover and 48 kHz
+// stereo timeline frames. Never overwrites the destination; removes partial
+// output on error/cancel. Callback runs on the caller's thread, nonzero to
+// continue. A (0,0) call precedes preparation; total becomes known at frame 0.
+typedef int (*ocf_export_progress)(uint64_t frames, uint64_t total, void* context);
+OCF_API int ocf_render_timeline_flac(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1* waking, const char* destination,
+    const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context);
+OCF_API int ocf_render_timeline_flac_v2(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* waking, const char* destination,
+    const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context);
+OCF_API int ocf_render_timeline_flac_v3(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context);
+// The caller owns this token until the render worker exits. Cancellation may
+// be requested from a separate thread, including an app's UI isolate.
+typedef struct ocf_export_cancel ocf_export_cancel;
+OCF_API ocf_export_cancel* ocf_export_cancel_new(void);
+OCF_API void ocf_export_cancel_request(ocf_export_cancel*);
+OCF_API int ocf_export_cancel_active(const ocf_export_cancel*);
+OCF_API void ocf_export_cancel_free(ocf_export_cancel*);
+// Publish a closed FLAC from a private staging directory on the same
+// filesystem. Atomic no-replace; caller removes the staging directory.
+OCF_API int ocf_publish_timeline_flac(const char* staged, const char* target);
 OCF_API double ocf_timeline_elapsed(const ocf_engine* e);
 // Seek on the assembled 48 kHz clock, clamped to the effective session end.
 // Uses the same asynchronous seek state as single-track transport.
@@ -79,6 +127,15 @@ OCF_API void ocf_engine_free(ocf_engine* e);
 OCF_API int ocf_play_noise(ocf_engine* e, int noise, double seconds, double fade);
 OCF_API int ocf_play_file(ocf_engine* e, const char* path, int repeat,
                           double seconds, double fade);
+// Bind a nonzero caller-owned ID to one non-looping whole-file play.
+// An earned receipt survives Stop and untagged playback; the UI consumes
+// it before starting the next tagged recording. Zero means no receipt.
+OCF_API int ocf_play_practice_file(ocf_engine* e, const char* path, uint64_t practice_id);
+OCF_API uint64_t ocf_take_practice_receipt(ocf_engine* e);
+// Preview an exact region in original-file coordinates. No trimming or fade.
+OCF_API int ocf_play_file_excerpt(ocf_engine* e, const char* path, double from, double to);
+OCF_API int ocf_clip_view(const char* path, double from, double to,
+                          uint32_t columns, uint32_t bands, float* output);
 // Copies [from, to) at its native sample rate to a new float PCM WAV.
 // Destination must be a fresh, dedicated staging path. Caller removes it on
 // failure and verifies the finalized file before adding it to the library.
@@ -103,6 +160,10 @@ OCF_API double ocf_track_duration(const ocf_engine* e);
 // Natural EOF of a non-looping single track. Survives device cleanup until
 // an explicit stop or a new playback, unlike the live elapsed/duration.
 OCF_API int ocf_track_completed(const ocf_engine* e);
+// Take a single natural EOF receipt only if decoded frames covered the
+// source from its beginning without a remaining gap. Explicit Stop or any
+// new playback supersedes it. Polling elapsed never produces a receipt.
+OCF_API int ocf_take_whole_track_receipt(ocf_engine* e);
 enum { OCF_SEEK_IDLE, OCF_SEEK_PENDING, OCF_SEEK_FAILED };
 // Prebuffer requested frame off the device thread; preserve pause and timer.
 OCF_API int ocf_track_seek(ocf_engine* e, double seconds);

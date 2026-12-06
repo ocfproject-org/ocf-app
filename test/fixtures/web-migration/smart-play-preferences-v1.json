@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "kind": "ocf-smart-play-preferences",
+  "default": {"mode": "experienced", "choices": {}},
+  "sessions": {
+    "preparation-learning-en-us-example-0-3-0": {
+      "mode": "advanced",
+      "choices": {"preparation": "reminder", "energy-ball": "off", "return": "short"}
+    }
+  }
+}

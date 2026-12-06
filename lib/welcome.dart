@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app_identity.dart';
+
 import 'media.dart';
+import 'portable_store_access.dart';
 
 abstract interface class WelcomeStore {
   Future<bool> isDismissed();
@@ -17,12 +20,21 @@ final class LocalWelcomeStore implements WelcomeStore {
   Future<Directory> _root() async => root ?? (await ManagedLibrary.open()).root;
 
   @override
-  Future<bool> isDismissed() async =>
-      File('${(await _root()).path}/welcome-v1-dismissed').exists();
+  Future<bool> isDismissed() async {
+    final folder = await _root();
+    return PortableStoreAccess.read(
+      folder,
+      () => File('${folder.path}/welcome-v1-dismissed').exists(),
+    );
+  }
 
   @override
   Future<void> dismiss() async {
     final folder = await _root();
+    await PortableStoreAccess.write(folder, () => _dismiss(folder));
+  }
+
+  Future<void> _dismiss(Directory folder) async {
     await folder.create(recursive: true);
     final temp = await folder.createTemp('.welcome-');
     try {
@@ -50,7 +62,7 @@ class WelcomePage extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             children: [
               Text(
-                'Welcome to OCF Preview',
+                'Welcome to $ocfAppName',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),

@@ -148,4 +148,78 @@ void main() {
     expect(tapped, actions);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'script font can change while record/stop stays pinned and separate',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(340, 560));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final words = List.generate(
+        120,
+        (i) => 'Read these words, line $i.',
+      ).join('\n');
+      var recording = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              padding: const EdgeInsets.only(bottom: 38),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            appBar: AppBar(title: const Text('Record a take')),
+            body: StatefulBuilder(
+              builder: (context, update) => GuidedRecordingLayout(
+                wording: words,
+                controls: [
+                  for (var i = 0; i < 12; i++) Text('Secondary option $i'),
+                ],
+                primary: FilledButton(
+                  onPressed: () => update(() => recording = !recording),
+                  child: Text(recording ? 'Stop recording' : 'Record'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final script = find.byKey(const Key('guided-recording-script'));
+      final controls = find.byKey(const Key('guided-recording-controls'));
+      final record = find.text('Record');
+      final stop = find.text('Stop recording');
+      double? font() => tester
+          .widget<SelectableText>(find.byType(SelectableText))
+          .style
+          ?.fontSize;
+      expect(font(), 16);
+      final buttonY = tester.getCenter(record).dy;
+      await tester.tap(find.byTooltip('Larger script text'));
+      await tester.pumpAndSettle();
+      expect(font(), 19);
+      await tester.drag(script, const Offset(0, -310));
+      await tester.drag(controls, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(record).dy, buttonY);
+      expect(
+        tester.getRect(script).bottom,
+        lessThan(tester.getRect(record).top),
+      );
+      expect(tester.getRect(record).bottom, lessThan(522));
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      expect(stop, findsOneWidget);
+
+      await tester.binding.setSurfaceSize(const Size(760, 360));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('guided-recording-wide')), findsOneWidget);
+      expect(font(), 19);
+      expect(tester.getRect(script).right, lessThan(tester.getRect(stop).left));
+      await tester.tap(stop);
+      await tester.pumpAndSettle();
+      expect(record, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

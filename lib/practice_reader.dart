@@ -1,0 +1,928 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'navigation_path.dart';
+import 'morning_routine_editor.dart';
+import 'morning_cue_catalog.dart';
+import 'web_backup.dart';
+
+enum PracticeReaderDestination {
+  affirmations,
+  morning,
+  reality;
+
+  String get title => switch (this) {
+    affirmations => 'Affirmations',
+    morning => 'My Morning',
+    reality => 'Reality check',
+  };
+
+  String get route => 'practice/$name';
+
+  static PracticeReaderDestination? fromAction(String action) =>
+      switch (action) {
+        'affirmations' => affirmations,
+        'morning' => morning,
+        'reality' => reality,
+        _ => null,
+      };
+}
+
+typedef PracticeCatalog = ({
+  Map<String, String> categories,
+  List<JsonObject> lines,
+});
+
+Future<PracticeCatalog> loadPracticeCatalog() async {
+  final asset = await rootBundle.loadString(
+    'assets/practice/affirmations.json',
+  );
+  final root = jsonDecode(asset) as JsonObject;
+  if (root['schema'] != 1) throw const FormatException('Unexpected catalog.');
+  return (
+    categories: (root['categories'] as JsonObject).cast<String, String>(),
+    lines: (root['lines'] as List).cast<JsonObject>(),
+  );
+}
+
+typedef SaveAffirmation = Future<String> Function({
+  String? id,
+  required String text,
+  required String category,
+});
+
+class PracticeReader extends StatefulWidget {
+  const PracticeReader({
+    super.key,
+    required this.destination,
+    required this.loadLibrary,
+    required this.importBackup,
+    this.loadCatalog = loadPracticeCatalog,
+    this.openReminders,
+    this.saveAffirmation,
+    this.removeAffirmation,
+    this.setFavorite,
+    this.saveRoutine,
+    this.saveRoutineWithAffirmations,
+    this.loadCueChoices = loadMorningCues,
+    this.recordAffirmations,
+    this.morningPlayback,
+    this.openAffirmationLibrary,
+  });
+
+  final PracticeReaderDestination destination;
+  final Future<JsonObject> Function() loadLibrary;
+  final Future<void> Function() importBackup;
+  final Future<PracticeCatalog> Function() loadCatalog;
+  final VoidCallback? openReminders;
+  final SaveAffirmation? saveAffirmation;
+  final Future<void> Function(String id)? removeAffirmation;
+  final Future<void> Function(String id, bool enabled)? setFavorite;
+  final SaveMorningRoutine? saveRoutine;
+  final SaveMorningWithAffirmations? saveRoutineWithAffirmations;
+  final LoadMorningCues loadCueChoices;
+  final Future<void> Function({String? wording})? recordAffirmations;
+  final Widget? morningPlayback;
+  final Future<void> Function()? openAffirmationLibrary;
+
+  @override
+  State<PracticeReader> createState() => _PracticeReaderState();
+}
+
+enum _AffirmationFilter { browse, favorites, personal }
+
+enum _AffirmationSort {
+  recommended('Recommended'),
+  category('Category'),
+  alphabetical('A–Z'),
+  reverse('Z–A');
+
+  const _AffirmationSort(this.label);
+  final String label;
+}
+
+String _categoryLabel(String category, Map<String, String> labels) =>
+    labels[category] ??
+    category
+        .split('-')
+        .where((word) => word.isNotEmpty)
+        .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+
+class _PracticeReaderState extends State<PracticeReader> {
+  JsonObject? _library;
+  PracticeCatalog? _catalog;
+  bool _loading = true;
+  bool _readFailed = false;
+  bool _catalogFailed = false;
+  var _loadGeneration = 0;
+  String _query = '';
+  final _search = TextEditingController();
+  String? _category;
+  var _filter = _AffirmationFilter.browse;
+  var _sort = _AffirmationSort.recommended;
+  String? _mutationStatus;
+  bool _mutating = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Map<String, String> get _categoryLabels => {
+    ...?_catalog?.categories,
+    for (final row in _savedRows('custom'))
+      if (_catalog?.categories.containsKey(row['category']) != true)
+        row['category'] as String: _categoryLabel(
+          row['category'] as String,
+          {},
+        ),
+  };
+
+  Future<void> _editAffirmation([JsonObject? row, bool copy = false]) async {
+    final save = widget.saveAffirmation;
+    final labels = _categoryLabels;
+    if (save == null || labels.isEmpty || _mutating) return;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _AffirmationEditor(
+        labels: labels,
+        initial: copy && row != null ? ({...row}..remove('id')) : row,
+        save: save,
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _category = null;
+      _filter = _AffirmationFilter.personal;
+      _query = '';
+      _search.clear();
+      _mutationStatus = row == null || copy
+          ? 'Affirmation added.'
+          : 'Affirmation updated.';
+    });
+    await _load();
+  }
+
+  Future<void> _setFavorite(String id, bool value) async {
+    final save = widget.setFavorite;
+    if (save == null || _mutating) return;
+    setState(() => _mutating = true);
+    try {
+      await save(id, value);
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted)
+        setState(() => _mutationStatus = 'Could not change the favorite.');
+    } finally {
+      if (mounted) setState(() => _mutating = false);
+    }
+  }
+
+  Future<void> _deleteAffirmation(String id) async {
+    final remove = widget.removeAffirmation;
+    if (remove == null || _mutating) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this affirmation?'),
+        content: const Text(
+          'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete affirmation'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _mutating = true);
+    try {
+      await remove(id);
+      if (!mounted) return;
+      setState(() => _mutationStatus = 'Affirmation deleted.');
+      await _load();
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _mutationStatus = 'Could not delete the affirmation. Check your saved items before retrying.',
+        );
+    } finally {
+      if (mounted) setState(() => _mutating = false);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.destination == PracticeReaderDestination.reality) {
+      _loading = false;
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final generation = ++_loadGeneration;
+    setState(() {
+      _loading = true;
+      _readFailed = false;
+      _catalogFailed = false;
+    });
+    Future<void> loadLibrary() async {
+      try {
+        final library = await widget.loadLibrary();
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _library = library);
+        }
+      } catch (_) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _readFailed = true);
+        }
+      }
+    }
+
+    Future<void> loadCatalog() async {
+      try {
+        final catalog = await widget.loadCatalog();
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _catalog = catalog);
+        }
+      } catch (_) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _catalogFailed = true);
+        }
+      }
+    }
+
+    await Future.wait([loadLibrary(), loadCatalog()]);
+    if (mounted && generation == _loadGeneration) {
+      setState(() => _loading = false);
+    }
+  }
+
+  List<JsonObject> _savedRows(String key) =>
+      (_library?[key] as List?)?.whereType<JsonObject>().toList() ?? [];
+
+  Future<void> _import() async {
+    await widget.importBackup();
+    if (mounted) await _load();
+  }
+
+  Widget _importButton() => OutlinedButton.icon(
+    onPressed: _loading ? null : _import,
+    icon: const Icon(Icons.file_open_outlined),
+    label: const Text('Import website backup'),
+  );
+
+  Widget _header(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      NavigationPath(['Play', widget.destination.title]),
+      if (widget.openReminders case final action?)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: action,
+            icon: const Icon(Icons.notifications_outlined),
+            label: const Text('Practice reminders'),
+          ),
+        ),
+      if (_readFailed)
+        const Text('Could not open saved items. No changes were made.'),
+      if (_catalogFailed)
+        const Text('Could not open the offline public affirmation library.'),
+      if (_readFailed || _catalogFailed)
+        TextButton(onPressed: _load, child: const Text('Try again')),
+      if (_loading)
+        const LinearProgressIndicator(semanticsLabel: 'Loading practice items'),
+    ],
+  );
+
+  Widget _affirmations(BuildContext context) {
+    final saved = _savedRows('custom');
+    final favorites =
+        (_library?['favorites'] as List?)?.whereType<String>().toSet() ??
+        <String>{};
+    final catalog = _catalog;
+    final labels = _categoryLabels;
+    String label(String category) => _categoryLabel(category, labels);
+    final usableCategory = labels.containsKey(_category) ? _category : null;
+    final categories = labels.keys.toList()
+      ..sort(
+        (a, b) => label(a).toLowerCase().compareTo(label(b).toLowerCase()),
+      );
+    final allPublic = catalog?.lines ?? <JsonObject>[];
+    final public = _filter == _AffirmationFilter.favorites
+        ? allPublic.where((row) => favorites.contains(row['id']))
+        : allPublic.where((row) => row['archived'] != true);
+    final rows =
+        <JsonObject>[
+          if (_filter != _AffirmationFilter.personal) ...public,
+          ...saved.where(
+            (row) =>
+                _filter != _AffirmationFilter.favorites ||
+                favorites.contains(row['id']),
+          ),
+        ].where((row) {
+          final category = row['category'] as String;
+          if (usableCategory != null && category != usableCategory)
+            return false;
+          return _query.isEmpty ||
+              '${row['text']} ${label(category)}'.toLowerCase().contains(
+                _query,
+              );
+        }).toList();
+    if (_sort != _AffirmationSort.recommended) {
+      rows.sort((a, b) {
+        if (_sort == _AffirmationSort.category) {
+          final group = label(a['category'] as String)
+              .toLowerCase()
+              .compareTo(label(b['category'] as String).toLowerCase());
+          if (group != 0) return group;
+        }
+        final text = (a['text'] as String).toLowerCase().compareTo(
+          (b['text'] as String).toLowerCase(),
+        );
+        if (text == 0) return (a['id'] as String).compareTo(b['id'] as String);
+        return _sort == _AffirmationSort.reverse ? -text : text;
+      });
+    }
+    final known = {...allPublic, ...saved}.map((row) => row['id']).toSet();
+    final unresolved = favorites.where((id) => !known.contains(id)).length;
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(context),
+                const Text(
+                  'Edit personal lines or make a copy of a published line.',
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (widget.saveAffirmation != null)
+                      FilledButton.icon(
+                        onPressed:
+                            _loading ||
+                                _mutating ||
+                                _readFailed ||
+                                labels.isEmpty
+                            ? null
+                            : () => _editAffirmation(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add affirmation'),
+                      ),
+                    if (widget.recordAffirmations case final record?)
+                      OutlinedButton.icon(
+                        onPressed: () => record(),
+                        icon: const Icon(Icons.mic_none),
+                        label: const Text('Record an affirmation track'),
+                      ),
+                    _importButton(),
+                  ],
+                ),
+                if (_mutationStatus case final status?)
+                  Semantics(liveRegion: true, child: Text(status)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _search,
+                  decoration: const InputDecoration(
+                    labelText: 'Search affirmations',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (filter, label) in [
+                      (_AffirmationFilter.browse, 'Browse'),
+                      (_AffirmationFilter.favorites, 'Favorites'),
+                      (_AffirmationFilter.personal, 'My affirmations'),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: _filter == filter,
+                        onSelected: (_) => setState(() => _filter = filter),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final wide =
+                        bounds.maxWidth >= 540 &&
+                        MediaQuery.textScalerOf(context).scale(16) < 25;
+                    final fieldWidth = wide
+                        ? (bounds.maxWidth - 12) / 2
+                        : bounds.maxWidth;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        SizedBox(
+                          width: fieldWidth,
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey((
+                              'affirmation-category',
+                              usableCategory,
+                            )),
+                            initialValue: usableCategory ?? '',
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('All categories'),
+                              ),
+                              for (final category in categories)
+                                DropdownMenuItem(
+                                  value: category,
+                                  child: Text(label(category)),
+                                ),
+                            ],
+                            onChanged: categories.isEmpty
+                                ? null
+                                : (value) => setState(
+                                    () =>
+                                        _category = value == '' ? null : value,
+                                  ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: fieldWidth,
+                          child: DropdownButtonFormField<_AffirmationSort>(
+                            initialValue: _sort,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Sort by',
+                            ),
+                            items: [
+                              for (final sort in _AffirmationSort.values)
+                                DropdownMenuItem(
+                                  value: sort,
+                                  child: Text(sort.label),
+                                ),
+                            ],
+                            onChanged: (value) =>
+                                setState(() => _sort = value ?? _sort),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                if (_filter == _AffirmationFilter.favorites && unresolved > 0)
+                  Text(
+                    '$unresolved saved favorite(s) aren’t in this offline catalog. Their references are still saved.',
+                  ),
+                if (!_loading && rows.isEmpty)
+                  Text(
+                    (_query.isNotEmpty || usableCategory != null)
+                        ? 'No matching affirmations.'
+                        : switch (_filter) {
+                            _AffirmationFilter.favorites =>
+                              'No favorites to show.',
+                            _AffirmationFilter.personal =>
+                              'No personal affirmations yet.',
+                            _AffirmationFilter.browse =>
+                              'No affirmations available.',
+                          },
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          sliver: SliverList.builder(
+            itemCount: rows.length,
+            itemBuilder: (context, index) {
+              final row = rows[index];
+              final category = row['category'] as String;
+              final id = row['id'] as String;
+              final editable =
+                  id.startsWith('custom:') && widget.saveAffirmation != null;
+              final copyable = !editable && widget.saveAffirmation != null;
+              final favorite = favorites.contains(id);
+              return Card(
+                key: ValueKey(id),
+                child: ListTile(
+                  title: SelectableText(row['text'] as String),
+                  subtitle: Text(
+                    '${label(category)}'
+                    '${favorites.contains(id) ? ' · Favorite' : ''}',
+                  ),
+                  trailing: editable || copyable || widget.setFavorite != null
+                      ? PopupMenuButton<String>(
+                          enabled: !_mutating && !_loading && !_readFailed,
+                          tooltip: editable
+                              ? 'Personal affirmation options'
+                              : 'Affirmation options',
+                          onSelected: (value) {
+                            if (value == 'edit') _editAffirmation(row);
+                            if (value == 'copy') _editAffirmation(row, true);
+                            if (value == 'favorite')
+                              _setFavorite(id, !favorite);
+                            if (value == 'delete') _deleteAffirmation(id);
+                            if (value == 'record') {
+                              widget.recordAffirmations?.call(
+                                wording: row['text'] as String,
+                              );
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            if (editable)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit affirmation'),
+                              ),
+                            if (copyable)
+                              const PopupMenuItem(
+                                value: 'copy',
+                                child: Text('Make a personal copy'),
+                              ),
+                            if (widget.setFavorite != null)
+                              PopupMenuItem(
+                                value: 'favorite',
+                                child: Text(
+                                  favorite
+                                      ? 'Remove from favorites'
+                                      : 'Add to favorites',
+                                ),
+                              ),
+                            if (widget.recordAffirmations != null)
+                              const PopupMenuItem(
+                                value: 'record',
+                                child: Text('Record this affirmation'),
+                              ),
+                            if (editable && widget.removeAffirmation != null)
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Delete affirmation'),
+                              ),
+                          ],
+                        )
+                      : null,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  ({String text, String label}) _cue(JsonObject row) {
+    return switch (row['kind']) {
+      'function' => (
+        text: _guideCue(row) ?? 'Cue text unavailable',
+        label: row['subject']?.toString() ?? 'OCF function',
+      ),
+      'hplus' => (
+        text: row['text']?.toString() ?? 'Cue text unavailable',
+        label: 'Historical Human Plus',
+      ),
+      _ => (text: row['text']?.toString() ?? '', label: 'Custom cue'),
+    };
+  }
+
+  String? _guideCue(JsonObject row) {
+    final guide = row['guide'];
+    if (guide is! JsonObject) return null;
+    final snapshot = guide['snapshot'];
+    if (snapshot is! JsonObject) return null;
+    final fields = snapshot['fields'];
+    final command = row['command'];
+    if (fields is! JsonObject || command is! String) return null;
+    return fields['command.$command.spoken_cue'] as String?;
+  }
+
+  Widget _morning(BuildContext context) {
+    final rows = _savedRows('routine');
+    final favorites =
+        (_library?['favorites'] as List?)?.whereType<String>().toSet() ??
+        <String>{};
+    final personal = _savedRows('custom');
+    final catalog = _catalog?.lines ?? <JsonObject>[];
+    final all = <String, JsonObject>{
+      for (final row in [...catalog, ...personal]) row['id'] as String: row,
+    };
+    final ordered = nativeMorningAffirmations(_library ?? {});
+    final selected =
+        ordered ??
+        [
+          for (final id in all.keys)
+            if (favorites.contains(id)) id,
+          for (final id in favorites)
+            if (!all.containsKey(id)) id,
+        ];
+    final affirmations = selected
+        .map((id) => all[id])
+        .whereType<JsonObject>()
+        .toList();
+    final leading = <Widget>[
+      _header(context),
+      const Text('Your morning cues in the order you saved them.'),
+      if (widget.saveRoutine case final save?)
+        OutlinedButton.icon(
+          onPressed: _loading || _readFailed
+              ? null
+              : () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => MorningRoutineEditor(
+                        initial: rows,
+                        save: save,
+                        saveWithAffirmations:
+                            widget.saveRoutineWithAffirmations,
+                        affirmationBaseline: ordered,
+                        initialAffirmations: selected,
+                        affirmations: {
+                          for (final row in [...personal, ...catalog])
+                            if (row['archived'] != true ||
+                                favorites.contains(row['id']) ||
+                                selected.contains(row['id']))
+                              row['id'] as String: row['text'] as String,
+                        },
+                        cue: _cue,
+                        loadChoices: () =>
+                            widget.loadCueChoices(_library ?? {}),
+                      ),
+                    ),
+                  );
+                  if (mounted && changed == true) await _load();
+                },
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Edit morning routine'),
+        ),
+      _importButton(),
+      if (widget.morningPlayback case final playback?) ...[
+        const SizedBox(height: 16),
+        playback,
+      ],
+      const SizedBox(height: 12),
+      if (!_loading && rows.isEmpty)
+        Text(
+          widget.saveRoutine == null
+              ? 'No routine yet. Import a website backup with your My Morning routine.'
+              : 'No routine yet. Edit to add a personal cue, or import a website backup.',
+        ),
+      for (final (index, row) in rows.indexed)
+        Card(
+          child: ListTile(
+            title: SelectableText(_cue(row).text),
+            subtitle: Text('${index + 1}. ${_cue(row).label}'),
+          ),
+        ),
+      const SizedBox(height: 24),
+      Semantics(
+        header: true,
+        child: Text(
+          'Morning affirmations',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ),
+      if (!_loading && !_readFailed && !_catalogFailed && affirmations.isEmpty)
+        Text(
+          widget.saveRoutineWithAffirmations == null
+              ? 'Favorite a line in Affirmations to show it here.'
+              : 'Use Edit morning routine to choose the lines you want here.',
+        ),
+      if (widget.openAffirmationLibrary case final open?)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: _loading
+                ? null
+                : () async {
+                    await open();
+                    if (mounted) await _load();
+                  },
+            child: const Text('Open Affirmations'),
+          ),
+        ),
+    ];
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      itemCount: leading.length + affirmations.length,
+      itemBuilder: (context, index) {
+        if (index < leading.length) return leading[index];
+        final row = affirmations[index - leading.length];
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(
+              row['text'] as String,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _reality(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    children: [
+      _header(context),
+      Text('Am I dreaming?', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      const Text(
+        'Pause and notice your surroundings before you answer. Pick one check and pay attention to what you actually notice.',
+      ),
+      const SizedBox(height: 12),
+      for (final (title, instruction) in const [
+        (
+          'Read twice',
+          'Read a short line nearby. Look away, then look back. Is it the same?',
+        ),
+        (
+          'Count your fingers',
+          'Look at one hand and count slowly. Look again. Does anything seem unexpected?',
+        ),
+        (
+          'Trace your steps',
+          'Think back through the last few minutes. What were you doing, and how did you get here?',
+        ),
+      ])
+        Card(
+          child: ListTile(title: Text(title), subtitle: Text(instruction)),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      leading: const NamedPageBack('Back to previous page'),
+      title: Text(widget.destination.title),
+    ),
+    body: SafeArea(
+      top: false,
+      child: switch (widget.destination) {
+        PracticeReaderDestination.affirmations => _affirmations(context),
+        PracticeReaderDestination.morning => _morning(context),
+        PracticeReaderDestination.reality => _reality(context),
+      },
+    ),
+  );
+}
+
+class _AffirmationEditor extends StatefulWidget {
+  const _AffirmationEditor({
+    required this.labels,
+    required this.initial,
+    required this.save,
+  });
+  final Map<String, String> labels;
+  final JsonObject? initial;
+  final SaveAffirmation save;
+  @override
+  State<_AffirmationEditor> createState() => _AffirmationEditorState();
+}
+
+class _AffirmationEditorState extends State<_AffirmationEditor> {
+  late final _text = TextEditingController(
+    text: widget.initial?['text'] as String?,
+  );
+  late String _category =
+      (widget.initial?['category'] as String?) ??
+      (widget.labels.containsKey('calm') ? 'calm' : widget.labels.keys.first);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final value = _text.text.trim();
+    if (value.isEmpty) {
+      setState(() => _error = 'Enter your affirmation.');
+      return;
+    }
+    if (value.length > 500) {
+      setState(() => _error = 'Use 500 characters or fewer.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final saved = await widget.save(
+        id: widget.initial?['id'] as String?,
+        text: value,
+        category: _category,
+      );
+      if (!mounted) return;
+      setState(() => _saving = false);
+      Navigator.of(context).pop(saved);
+    } on FormatException catch (error) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = error.message;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = 'Could not save. Your draft is still here.';
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = widget.labels.entries.toList()
+      ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(
+          widget.initial?['id'] == null
+              ? 'New affirmation'
+              : 'Edit affirmation',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Your words stay on this device unless you export a backup.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _text,
+              enabled: !_saving,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Your affirmation'),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Affirmation category',
+              ),
+              items: [
+                for (final category in categories)
+                  DropdownMenuItem(
+                    value: category.key,
+                    child: Text(category.value),
+                  ),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _category = value ?? _category),
+            ),
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Semantics(liveRegion: true, child: Text(error)),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Saving…' : 'Save affirmation'),
+          ),
+        ],
+      ),
+    );
+  }
+}

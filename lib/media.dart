@@ -6,11 +6,14 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 
 import 'desktop_file_selector.dart';
+import 'desktop_data_root.dart';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart';
 
 import 'engine.dart';
+import 'native_backup_files.dart';
+import 'portable_store_access.dart';
 
 enum MediaRole {
   ambience,
@@ -19,6 +22,8 @@ enum MediaRole {
   signalBed,
   completeRecording,
 }
+
+enum MediaOrigin { excerpt, templateTake }
 
 class LocalAudio {
   const LocalAudio(
@@ -29,6 +34,7 @@ class LocalAudio {
     this.seconds, [
     this.note,
     this.managedPath,
+    this.origin,
   ]);
 
   factory LocalAudio.fromJson(Map<String, Object?> json) {
@@ -38,6 +44,7 @@ class LocalAudio {
     final role = json['role'];
     final seconds = json['seconds'];
     final note = json['note'];
+    final origin = json['origin'];
     if (hash is! String ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(hash) ||
         extension is! String ||
@@ -59,6 +66,8 @@ class LocalAudio {
       MediaRole.values.byName(role),
       seconds.toDouble(),
       note as String?,
+      null,
+      MediaOrigin.values.where((kind) => kind.name == origin).firstOrNull,
     );
   }
 
@@ -69,8 +78,9 @@ class LocalAudio {
   final double seconds;
   final String? note;
   final String? managedPath;
+  final MediaOrigin? origin;
   LocalAudio atPath(String p) =>
-      LocalAudio(sha256, extension, title, role, seconds, note, p);
+      LocalAudio(sha256, extension, title, role, seconds, note, p, origin);
   String get key => '$sha256.$extension';
   Map<String, Object?> toJson() => {
     'sha256': sha256,
@@ -79,6 +89,7 @@ class LocalAudio {
     'role': role.name,
     'seconds': seconds,
     if (note != null) 'note': note,
+    if (origin != null) 'origin': origin!.name,
   };
 }
 
@@ -122,6 +133,17 @@ class ManagedStorageLease {
   }
 }
 
+/// AppData can be drive-rooted or a redirected UNC folder. Reject
+/// drive-relative paths and Windows device namespace paths.
+String? windowsAppDataDirectory(String? value) {
+  if (value == null || value.isEmpty || value.contains('\x00')) return null;
+  final local = value.replaceAll('/', '\\');
+  final drive = RegExp(r'^[A-Za-z]:\\');
+  final unc = RegExp(r'^\\\\[^.?\\][^\\]*\\[^\\]+(?:\\|$)');
+  if (!drive.hasMatch(local) && !unc.hasMatch(local)) return null;
+  return "${local.replaceFirst(RegExp(r'\\+$'), '')}\\OCF Preview";
+}
+
 class ManagedLibrary {
   const ManagedLibrary(this.root);
 
@@ -129,46 +151,129 @@ class ManagedLibrary {
   static const maxBytes = 4 * 1024 * 1024 * 1024;
   static const channel = MethodChannel('org.ocfproject.ocf.preview/files');
   final Directory root;
+  static final desktopDataRoot = DesktopDataRoot.linux(
+    ManagedStorageLease.hold,
+  );
+  // Appearance, onboarding and the library all await the same startup.
+  // A failed recovery is not retried by another reader during this process.
+  static Future<ManagedLibrary>? _startup;
 
-  static Future<ManagedLibrary> open() async {
+  static Future<ManagedLibrary> open() => _startup ??= _open();
+
+  static Future<ManagedLibrary> _open() async {
     String? base;
     if (Platform.isAndroid) {
       base = await channel.invokeMethod<String>('appData');
     } else if (Platform.isLinux) {
-      final env = Platform.environment;
-      base = env['XDG_DATA_HOME'];
-      if (base == null || !base.startsWith('/')) {
-        final home = env['HOME'];
-        if (home == null || !home.startsWith('/')) {
-          throw const FileSystemException(
-            'Could not locate the local data folder.',
-          );
-        }
-        base = '$home/.local/share';
+      final locations = desktopDataRoot;
+      if (locations == null) {
+        throw const FileSystemException(
+          'Could not locate the local data folder.',
+        );
       }
-      base = '$base/ocf-preview';
+      return ManagedLibrary(await locations.open());
     }
     if (Platform.isWindows) {
-      final local = Platform.environment['LOCALAPPDATA'];
-      if (local == null || !RegExp(r'^(?:[A-Za-z]:[\/]|\\)').hasMatch(local)) {
+      final local = windowsAppDataDirectory(
+        Platform.environment['LOCALAPPDATA'],
+      );
+      if (local == null) {
         throw const FileSystemException('Could not locate Local AppData.');
       }
-      final root = Directory('$local/OCF Preview');
+      final root = Directory(local);
       await ManagedStorageLease.hold(root);
-      return ManagedLibrary(root);
+      return _recoverRoot(root);
     }
     if (base == null || !base.startsWith('/')) {
       throw const FileSystemException('Local audio storage is unavailable.');
     }
-    final root = Directory(base);
-    if (Platform.isLinux) await ManagedStorageLease.hold(root);
-    return ManagedLibrary(root);
+    // Android's app-private storage is used by the default app process.
+    return _recoverRoot(Directory(base));
+  }
+
+  static Future<ManagedLibrary> _recoverRoot(Directory root) async {
+    final resolved = Directory(await root.resolveSymbolicLinks());
+    await NativeBackupFiles.recoverInterrupted(resolved);
+    return ManagedLibrary(resolved);
   }
 
   String pathOf(LocalAudio audio) =>
       audio.managedPath ?? '${root.path}/media/${audio.key}';
 
-  Future<List<LocalAudio>> list() async {
+  static bool _samePath(String a, String b) => Platform.isWindows
+      ? a.replaceAll('\\', '/').toLowerCase() ==
+            b.replaceAll('\\', '/').toLowerCase()
+      : a == b;
+
+  bool isStandalone(LocalAudio audio) =>
+      RegExp(r'^[a-f0-9]{64}\.(wav|flac|mp3)$').hasMatch(audio.key) &&
+      _samePath(pathOf(audio), '${root.path}/media/${audio.key}');
+
+  /// Rename only metadata. Audio bytes and the ID held by saved sessions
+  /// and template takes stay unchanged. Imported packs are immutable.
+  Future<LocalAudio> rename(LocalAudio audio, String name) =>
+      PortableStoreAccess.write(root, () => _rename(audio, name));
+
+  Future<LocalAudio> _rename(LocalAudio audio, String name) async {
+    final title = name.trim();
+    if (title.isEmpty ||
+        title.length > 120 ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(title)) {
+      throw const FormatException(
+        'Enter a recording name up to 120 characters.',
+      );
+    }
+    if (!isStandalone(audio)) {
+      throw const FormatException(
+        'Audio inside an imported session cannot be renamed.',
+      );
+    }
+    final path = pathOf(audio);
+    final sidecar = File('$path.json');
+    final directory = sidecar.parent;
+    if (FileSystemEntity.typeSync(directory.path, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        FileSystemEntity.typeSync(path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        FileSystemEntity.typeSync(sidecar.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        sidecar.lengthSync() > 16384) {
+      throw const FormatException('The selected recording is unavailable.');
+    }
+    final current = LocalAudio.fromJson(
+      jsonDecode(sidecar.readAsStringSync()) as Map<String, Object?>,
+    );
+    if (current.key != audio.key) {
+      throw const FormatException(
+        'The selected recording metadata does not match.',
+      );
+    }
+    final renamed = LocalAudio(
+      current.sha256,
+      current.extension,
+      title,
+      current.role,
+      current.seconds,
+      current.note,
+      path,
+      current.origin,
+    );
+    if (current.title == title) return renamed;
+    final temp = directory.createTempSync('.rename-');
+    try {
+      File('${temp.path}/metadata.json')
+        ..writeAsStringSync(jsonEncode(renamed.toJson()), flush: true)
+        ..renameSync(sidecar.path);
+    } finally {
+      temp.deleteSync(recursive: true);
+    }
+    return renamed;
+  }
+
+  // Listing repairs interrupted deletes, so it is not an exclusive-owner read.
+  Future<List<LocalAudio>> list() => PortableStoreAccess.write(root, _list);
+
+  Future<List<LocalAudio>> _list() async {
     final found = <String, LocalAudio>{};
     Future<void> scan(Directory folder) async {
       if (!await folder.exists()) return;
@@ -182,7 +287,7 @@ class ManagedLibrary {
               jsonDecode(await row.readAsString()) as Map<String, Object?>;
           final item = LocalAudio.fromJson(decoded);
           final actual = '${folder.path}/${item.key}';
-          if (row.path == '$actual.json' &&
+          if (_samePath(row.path, '$actual.json') &&
               await FileSystemEntity.type(actual, followLinks: false) ==
                   FileSystemEntityType.file) {
             found.putIfAbsent(item.key, () => item.atPath(actual));
@@ -193,7 +298,37 @@ class ManagedLibrary {
       }
     }
 
-    await scan(Directory('${root.path}/media'));
+    final media = Directory('${root.path}/media');
+    // Recover an interrupted Library deletion. If the audio still exists,
+    // restore its metadata; otherwise remove just the completed marker.
+    if (FileSystemEntity.typeSync(media.path, followLinks: false) ==
+        FileSystemEntityType.directory) {
+      final markerBase = RegExp(
+        r'^([a-f0-9]{64}\.(wav|flac|mp3))\.json\.pending-delete$',
+      );
+      await for (final entry in media.list(followLinks: false)) {
+        if (entry is! File) continue;
+        final base = markerBase
+            .firstMatch(entry.uri.pathSegments.last)
+            ?.group(1);
+        if (base == null) continue;
+        final audio = '${media.path}/$base';
+        final sidecar = '$audio.json';
+        try {
+          final kind = FileSystemEntity.typeSync(audio, followLinks: false);
+          if (kind == FileSystemEntityType.file &&
+              FileSystemEntity.typeSync(sidecar, followLinks: false) ==
+                  FileSystemEntityType.notFound) {
+            entry.renameSync(sidecar);
+          } else if (kind == FileSystemEntityType.notFound) {
+            entry.deleteSync();
+          }
+        } on FileSystemException {
+          // Leave the marker untouched if the storage is unavailable.
+        }
+      }
+    }
+    await scan(media);
     final packs = Directory('${root.path}/session-packs');
     if (await packs.exists()) {
       final folders = await packs
@@ -216,25 +351,15 @@ class ManagedLibrary {
     return audio;
   }
 
-  Future<LocalAudio?> pickAndImport(MediaRole role) async {
+  // Android document providers expose content URIs, not filesystem paths.
+  // Hold a temporary private copy only for the operation that uses it.
+  Future<T?> withPickedAudio<T>(
+    Future<T?> Function(File source, String title) use,
+  ) async {
     if (Platform.isAndroid) {
       final picked = await channel.invokeMapMethod<String, String>('pickAudio');
       if (picked == null) return null;
-      final path = picked['path'];
-      final title = picked['name'];
-      if (path == null ||
-          title == null ||
-          !path.startsWith('${root.path}/intake/')) {
-        throw const FileSystemException(
-          'The Android picker returned an unexpected file.',
-        );
-      }
-      final staged = File(path);
-      try {
-        return await _commit(staged, title, role);
-      } finally {
-        if (await staged.exists()) await staged.delete();
-      }
+      return withAndroidIntakeAudio(picked, use);
     }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
@@ -242,14 +367,63 @@ class ManagedLibrary {
       ],
     );
     if (picked == null) return null;
-    return importFile(File(picked.path), picked.name, role);
+    return use(File(picked.path), picked.name);
   }
+
+  // Resolve Android's app-data aliases before checking containment. Only a
+  // regular file directly inside the private intake is eligible for cleanup.
+  Future<T?> withAndroidIntakeAudio<T>(
+    Map<String, String> picked,
+    Future<T?> Function(File source, String title) use,
+  ) async {
+    const invalid = FormatException(
+      'The Android picker could not open the selected file. Choose it again.',
+    );
+    final path = picked['path'];
+    final title = picked['name'];
+    if (path == null ||
+        title == null ||
+        !path.startsWith('/') ||
+        path.split('/').any((part) => part == '.' || part == '..')) {
+      throw invalid;
+    }
+    final incoming = File(path);
+    final name = path.substring(path.lastIndexOf('/') + 1);
+    if (!RegExp(r'^ocf-[^/]+\.(wav|flac|mp3)$').hasMatch(name)) throw invalid;
+    final intake = Directory('${root.path}/intake');
+    if (await FileSystemEntity.type(intake.path, followLinks: false) !=
+        FileSystemEntityType.directory)
+      throw invalid;
+    final canonicalIntake = await intake.resolveSymbolicLinks();
+    if (await incoming.parent.resolveSymbolicLinks() != canonicalIntake) {
+      throw invalid;
+    }
+    final staged = File('$canonicalIntake/$name');
+    if (await FileSystemEntity.type(staged.path, followLinks: false) !=
+        FileSystemEntityType.file)
+      throw invalid;
+    try {
+      return await use(staged, title);
+    } finally {
+      if (await FileSystemEntity.type(staged.path, followLinks: false) ==
+          FileSystemEntityType.file) {
+        await staged.delete();
+      }
+    }
+  }
+
+  Future<LocalAudio?> pickAndImport(MediaRole role) => withPickedAudio(
+    (file, name) => Platform.isAndroid
+        ? _commit(file, name, role)
+        : importFile(file, name, role),
+  );
 
   Future<LocalAudio> importFile(
     File original,
     String name,
-    MediaRole role,
-  ) async {
+    MediaRole role, {
+    MediaOrigin? origin,
+  }) async {
     final extension = _extension(name);
     final intake = await Directory('${root.path}/intake')
         .create(recursive: true);
@@ -273,7 +447,7 @@ class ManagedLibrary {
       } finally {
         await sink.close();
       }
-      return await _commit(stage, name, role);
+      return await _commit(stage, name, role, origin: origin);
     } finally {
       await temp.delete(recursive: true);
     }
@@ -293,6 +467,7 @@ class ManagedLibrary {
     MediaRole role,
     String? note, {
     bool preserveDraft = false,
+    MediaOrigin? origin,
   }) {
     final draftRoot = '${root.path}/recording-drafts/';
     if (!staged.absolute.uri.toString().startsWith(
@@ -307,6 +482,7 @@ class ManagedLibrary {
       role,
       note: note,
       preserveSource: preserveDraft,
+      origin: origin,
     );
   }
 
@@ -316,6 +492,26 @@ class ManagedLibrary {
     MediaRole role, {
     String? note,
     bool preserveSource = false,
+    MediaOrigin? origin,
+  }) => PortableStoreAccess.write(
+    root,
+    () => _commitOwned(
+      staged,
+      name,
+      role,
+      note: note,
+      preserveSource: preserveSource,
+      origin: origin,
+    ),
+  );
+
+  Future<LocalAudio> _commitOwned(
+    File staged,
+    String name,
+    MediaRole role, {
+    String? note,
+    bool preserveSource = false,
+    MediaOrigin? origin,
   }) async {
     final extension = _extension(name);
     final bytes = await staged.length();
@@ -332,7 +528,16 @@ class ManagedLibrary {
     }
     final hash = (await sha256.bind(staged.openRead()).first).toString();
     final title = name.length <= 256 ? name : name.substring(0, 256);
-    final audio = LocalAudio(hash, extension, title, role, duration, note);
+    final audio = LocalAudio(
+      hash,
+      extension,
+      title,
+      role,
+      duration,
+      note,
+      null,
+      origin,
+    );
     final media = await Directory('${root.path}/media').create(recursive: true);
     final file = File(pathOf(audio));
     final record = File('${file.path}.json');

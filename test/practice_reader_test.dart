@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/practice_reader.dart';
+
+void main() {
+  const catalog = (
+    categories: {'calm': 'Calm & steadiness'},
+    lines: [
+      {'id': 'public:example', 'category': 'calm', 'text': 'Public calm'},
+      {
+        'id': 'starter:calm:1',
+        'category': 'calm',
+        'text': 'Archived starter',
+        'archived': true,
+      },
+    ],
+  );
+
+  test('notification action IDs select only known local routes', () {
+    for (final name in ['affirmations', 'morning', 'reality']) {
+      expect(
+        PracticeReaderDestination.fromAction(name)?.route,
+        'practice/$name',
+      );
+    }
+    expect(PracticeReaderDestination.fromAction('https://example.com'), isNull);
+    expect(PracticeReaderDestination.fromAction('dream'), isNull);
+  });
+
+  testWidgets('imported and public favorites are readable and searchable', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(375, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticeReader(
+          destination: PracticeReaderDestination.affirmations,
+          loadLibrary: () async => {
+            'custom': [
+              {
+                'id': 'custom:example',
+                'category': 'calm',
+                'text': 'My private line',
+              },
+            ],
+            'favorites': [
+              'custom:example',
+              'starter:calm:1',
+              'missing:example',
+            ],
+          },
+          loadCatalog: () async => catalog,
+          importBackup: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Public calm'), findsOneWidget);
+    expect(find.text('Archived starter'), findsNothing);
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('My private line'), findsOneWidget);
+    expect(find.text('Archived starter'), findsOneWidget);
+    expect(find.textContaining('references are still saved'), findsOneWidget);
+    expect(find.text('Public calm'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'private');
+    await tester.pumpAndSettle();
+    expect(find.text('My private line'), findsOneWidget);
+    expect(find.text('Archived starter'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('My Morning preserves order and refreshes after import', (
+    tester,
+  ) async {
+    var hasData = false;
+    var loads = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticeReader(
+          destination: PracticeReaderDestination.morning,
+          loadCatalog: () async => catalog,
+          loadLibrary: () async {
+            loads++;
+            return {
+              'routine': [
+                if (hasData) ...[
+                  {'kind': 'custom', 'text': 'Breathe gently'},
+                  {
+                    'kind': 'function',
+                    'subject': 'OCF-BOD-003',
+                    'command': 'primary',
+                    'guide': {
+                      'snapshot': {
+                        'fields': {
+                          'command.primary.spoken_cue': 'PLUS COMFORT',
+                        },
+                      },
+                    },
+                  },
+                  {'kind': 'hplus', 'text': 'Historical cue'},
+                ],
+              ],
+            };
+          },
+          importBackup: () async => hasData = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No routine yet'), findsOneWidget);
+    await tester.tap(find.text('Import website backup'));
+    await tester.pumpAndSettle();
+    expect(loads, 2);
+    expect(
+      tester.getTopLeft(find.text('Breathe gently')).dy,
+      lessThan(tester.getTopLeft(find.text('PLUS COMFORT')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('PLUS COMFORT')).dy,
+      lessThan(tester.getTopLeft(find.text('Historical cue')).dy),
+    );
+    expect(find.textContaining('Historical Human Plus'), findsOneWidget);
+  });
+  testWidgets('reality reminder lands on a usable check, not playback', (
+    tester,
+  ) async {
+    var imports = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PracticeReader(
+          destination: PracticeReaderDestination.reality,
+          loadLibrary: () async =>
+              throw StateError('No reading library needed.'),
+          importBackup: () async => imports++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final title in [
+      'Am I dreaming?',
+      'Read twice',
+      'Count your fingers',
+      'Trace your steps',
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(imports, 0);
+  });
+}

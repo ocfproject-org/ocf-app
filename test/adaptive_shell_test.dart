@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/adaptive_shell.dart';
+import 'package:ocf_preview/mini_player.dart';
+
+void main() {
+  testWidgets('desktop Tab traverses the rail before its page content', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1080, 890));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AdaptiveShell(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            transport: const SizedBox.shrink(),
+            content: Align(
+              alignment: Alignment.topCenter,
+              child: OutlinedButton(
+                onPressed: () {},
+                child: const Text('Body'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    bool inRail() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<NavigationRail>() !=
+        null;
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(inRail(), isTrue, reason: 'Rail destination ${i + 1}');
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(inRail(), isFalse);
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<OutlinedButton>(),
+      isNotNull,
+    );
+  });
+
+  testWidgets('resize preserves editing focus and active transport', (
+    tester,
+  ) async {
+    final editorFocus = FocusNode();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    addTearDown(editorFocus.dispose);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(380, 720));
+    var toggles = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AdaptiveShell(
+            selectedIndex: 1,
+            onSelected: (_) {},
+            transport: MiniPlayer(
+              title: 'Test session',
+              status: 'Playing',
+              paused: false,
+              open: () {},
+              toggle: () => toggles++,
+            ),
+            content: ListView(
+              controller: scroll,
+              children: [
+                TextField(focusNode: editorFocus),
+                for (var i = 0; i < 30; i++) ListTile(title: Text('Item $i')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'in-progress search');
+    final editable = tester.state<EditableTextState>(find.byType(EditableText));
+
+    for (final size in [
+      const Size(950, 275),
+      const Size(560, 300),
+      const Size(380, 720),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final wide = size.width > 500;
+      expect(find.byType(NavigationRail), wide ? findsOneWidget : findsNothing);
+      expect(find.byType(NavigationBar), wide ? findsNothing : findsOneWidget);
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(editable),
+      );
+      expect(editable.widget.controller.text, 'in-progress search');
+      expect(editorFocus.hasFocus, isTrue);
+      expect(find.text('Test session'), findsOneWidget);
+    }
+    // A focused editor may legitimately scroll into view on resize. Test
+    // preservation of a manually scrolled position with no editor focused.
+    editorFocus.unfocus();
+    await tester.pumpAndSettle();
+    scroll.jumpTo(112);
+    for (final size in [const Size(950, 275), const Size(380, 720)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      expect(scroll.position.pixels, 112);
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump();
+    }
+    expect(toggles, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

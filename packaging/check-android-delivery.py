@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Verify a delivered universal APK or the selected APK set for one device."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+import subprocess
+import tempfile
+import zipfile
+
+REQUIRED = {"libapp.so", "libflutter.so", "libocf_engine.so"}
+ABI_MACHINES = {"arm64-v8a": "AArch64", "x86_64": "Advanced Micro Devices X86-64"}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def run(*args):
+    return subprocess.run(
+        [str(arg) for arg in args], check=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        env={**os.environ, "LC_ALL": "C"},
+    ).stdout
+
+
+def check(args):
+    expected = args.cert_sha256.replace(":", "").lower()
+    require(re.fullmatch(r"[0-9a-f]{64}", expected), "Invalid SHA-256 certificate fingerprint")
+    inputs = [Path(path).resolve(strict=True) for path in args.apk]
+    require(len(set(inputs)) == len(inputs), "APK paths must be unique")
+    require(not args.universal or len(inputs) == 1, "Supply exactly one universal APK")
+    expected_abis = set(ABI_MACHINES) if args.universal else {args.abi}
+    libs = {abi: set() for abi in expected_abis}
+    split_names = set()
+    base_count = 0
+    enumerated = re.compile(r"lib/([^/]+)/([^/]+\.so)\Z")
+    with tempfile.TemporaryDirectory(prefix="ocf-delivery-") as temp:
+        payload = Path(temp) / "payload.so"
+        for apk in inputs:
+            certs = run(args.build_tools / "apksigner", "verify", "--print-certs", apk)
+            found = re.findall(
+                r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)$",
+                certs, re.MULTILINE,
+            )
+            require([entry.lower() for entry in found] == [expected],
+                    f"{apk.name}: unexpected current signer(s): {', '.join(found)}")
+            meta = run(args.build_tools / "aapt2", "dump", "badging", apk)
+            row = next((line for line in meta.splitlines() if line.startswith("package: ")), "")
+            fields = dict(re.findall(r"(\w+)='([^']*)'", row))
+            require(fields.get("name") == args.package, f"{apk.name}: unexpected package")
+            require(fields.get("versionCode") == args.version_code,
+                    f"{apk.name}: unexpected version code")
+            split = fields.get("split")
+            if split:
+                require(not args.universal, f"{apk.name}: a split is not a universal APK")
+                require(split not in split_names, f"{apk.name}: duplicate split: {split}")
+                split_names.add(split)
+            else:
+                base_count += 1
+            run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
+            with zipfile.ZipFile(apk) as archive:
+                for item in archive.infolist():
+                    found = enumerated.fullmatch(item.filename)
+                    if not found:
+                        continue
+                    abi, name = found.groups()
+                    require(abi in expected_abis, f"{apk.name}: unexpected ABI: {abi}")
+                    require(name not in libs[abi], f"{apk.name}: duplicate library: {abi}/{name}")
+                    require(item.compress_type == zipfile.ZIP_STORED,
+                            f"{apk.name}: compressed native library: {name}")
+                    with archive.open(item) as source, payload.open("wb") as dest:
+                        shutil.copyfileobj(source, dest)
+                    headers = run("readelf", "-hW", payload)
+                    require(re.search(r"Machine:\s*" + ABI_MACHINES[abi] + r"\s*$",
+                                      headers, re.MULTILINE), f"{apk.name}: wrong ELF machine")
+                    segments = [int(s.split()[-1], 16) for s in run("readelf", "-lW", payload).splitlines()
+                                if s.strip().startswith("LOAD ")]
+                    require(segments and min(segments) >= 0x4000,
+                            f"{apk.name}: {name} fails ELF 16 KiB alignment")
+                    libs[abi].add(name)
+            print(f"Verified {apk.name}: {split or 'base'}, signer, package, version and ZIP alignment")
+    require(base_count == 1, "Supply exactly one base APK")
+    for abi, names in sorted(libs.items()):
+        require(REQUIRED <= names, f"{abi}: missing native libraries: {', '.join(sorted(REQUIRED - names))}")
+        print(f"Verified {abi} native inventory and ELF alignment:", ", ".join(sorted(names)))
+    print("Static verification only; install, update availability and data retention are untested.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-tools", required=True, type=Path)
+    parser.add_argument("--package", required=True)
+    parser.add_argument("--version-code", required=True)
+    parser.add_argument("--cert-sha256", required=True, help="Expected distribution signer")
+    abi_mode = parser.add_mutually_exclusive_group(required=True)
+    abi_mode.add_argument("--abi", choices=sorted(ABI_MACHINES))
+    abi_mode.add_argument("--universal", action="store_true", help="Require both OCF ABIs in one APK")
+    parser.add_argument("apk", nargs="+", help="Base and any selected split APKs (one device ABI)")
+    try:
+        check(parser.parse_args())
+    except (ValueError, OSError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+        print(f"Verification failed: {error}", file=sys.stderr)
+        raise SystemExit(1) from None

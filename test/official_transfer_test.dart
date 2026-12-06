@@ -5,7 +5,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_focus_beds.dart';
 
 class _Response extends Stream<List<int>> implements HttpClientResponse {
   _Response(this.stream, this.contentLength);
@@ -76,9 +78,144 @@ class _Client implements HttpClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _DirectClient implements HttpClient {
+  _DirectClient(this.url, this.response);
+  final Uri url;
+  final _Response response;
+  int requests = 0;
+  @override
+  Duration? connectionTimeout;
+  @override
+  bool autoUncompress = true;
+  @override
+  void close({bool force = false}) {}
+  @override
+  Future<HttpClientRequest> getUrl(Uri uri) async {
+    expect(uri, url);
+    requests++;
+    return _Request(response);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   final expected = [1, 2, 3, 4, 5, 6];
   final hash = sha256.convert(expected).toString();
+  test('Pinned Focus payload streams from exact GitHub URL and checks bytes and digest', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-focus-transfer-');
+    addTearDown(() => root.delete(recursive: true));
+    final file = File('${root.path}/bed.flac');
+    final url = Uri.parse(
+      'https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-0.3.0/ocf-focus-10-farfield.flac',
+    );
+    Future<File> fetch(List<int> body, {int? declared}) async {
+      final client = _DirectClient(
+        url,
+        _Response(Stream.value(body), declared ?? body.length),
+      );
+      final transfer = OfficialTransfer(client: client);
+      try {
+        return await transfer.downloadPinnedAsset(
+          file,
+          url: url,
+          bytes: expected.length,
+          digest: hash,
+        );
+      } finally {
+        transfer.close();
+        expect(client.requests, 1);
+      }
+    }
+
+    await expectLater(fetch([1, 2]), throwsFormatException);
+    await expectLater(fetch([1, 2], declared: -1), throwsFormatException);
+    await expectLater(
+      fetch([...expected, 8], declared: -1),
+      throwsFormatException,
+    );
+    await expectLater(fetch(List.filled(6, 0)), throwsFormatException);
+    expect(await root.list().toList(), isEmpty);
+    final valid = await fetch(expected);
+    expect(await valid.readAsBytes(), expected);
+    final client = _DirectClient(
+      url,
+      _Response(Stream.value(expected), expected.length),
+    );
+    final other = OfficialTransfer(client: client);
+    addTearDown(other.close);
+    expect(
+      () => other.downloadPinnedAsset(
+        file,
+        url: Uri.parse('https://example.com/ocf.flac'),
+        bytes: expected.length,
+        digest: hash,
+      ),
+      throwsFormatException,
+    );
+    expect(client.requests, 0);
+  });
+  final focusFixture = Platform.environment['OCF_FOCUS_BED_FLAC'];
+  test(
+    'verified FLAC installs as durable signal audio and needs no second download',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-focus-import-');
+      addTearDown(() => root.delete(recursive: true));
+      final library = ManagedLibrary(root);
+      final fixture = File(focusFixture!);
+      final bytes = await fixture.length();
+      final hash = (await sha256.bind(fixture.openRead()).first).toString();
+      final bed = OfficialFocusBed.decode(
+        jsonEncode({
+          'schema': 1,
+          'beds': [
+            {
+              'level': 10,
+              'tag': 'focus-beds-0.3.0',
+              'bytes': bytes,
+              'sha256': hash,
+              'seconds': 1,
+            },
+          ],
+        }),
+      ).single;
+      final network = _DirectClient(
+        bed.url,
+        _Response(fixture.openRead(), bytes),
+      );
+      final transfer = OfficialTransfer(client: network);
+      addTearDown(transfer.close);
+      final saved = await installOfficialFocusBed(
+        library,
+        bed,
+        transfer,
+        (_, _) {},
+      );
+      expect(network.requests, 1);
+      expect(saved.key, bed.key);
+      expect(saved.role, MediaRole.signalBed);
+      expect(saved.seconds, closeTo(1, .005));
+      expect(library.isStandalone(saved), isTrue);
+      expect(await Directory('${root.path}/intake').list().toList(), isEmpty);
+      final copied = File(library.pathOf(saved));
+      expect((await sha256.bind(copied.openRead()).first).toString(), hash);
+      expect(
+        (await installOfficialFocusBed(library, bed, transfer, (_, _) {})).key,
+        bed.key,
+      );
+      expect(network.requests, 1);
+      await copied.writeAsBytes(List.filled(bytes, 0));
+      await expectLater(
+        installOfficialFocusBed(library, bed, transfer, (_, _) {}),
+        throwsFormatException,
+      );
+      expect(network.requests, 1);
+    },
+    skip: focusFixture == null
+        ? 'Set OCF_FOCUS_BED_FLAC to a 1 second stereo FLAC and enable the native engine.'
+        : false,
+  );
   final id = 'asset-${'a' * 64}';
   final commit = 'b' * 40;
   final manifest = utf8.encode(

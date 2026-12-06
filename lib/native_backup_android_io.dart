@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+import 'native_backup_export.dart';
+import 'native_backup_inventory.dart';
+
+/// Android's document picker owns the external URI. Dart only receives
+/// a verified save receipt or a disposable private copy of a selected file.
+final class AndroidNativeBackupDocuments {
+  const AndroidNativeBackupDocuments(
+    this.root, {
+    this.channel = const MethodChannel('org.ocfproject.ocf.preview/files'),
+  });
+
+  final Directory root;
+  final MethodChannel channel;
+  static const _maxBytes =
+      NativeBackupInventory.maxPayloadBytes +
+      NativeBackupInventory.maxIndexBytes +
+      12;
+
+  Directory get exportWorkParent =>
+      Directory('${root.path}/native-backup/exports');
+
+  Future<({File file, String name})?> pick() async {
+    final row = await channel.invokeMapMethod<String, Object?>(
+      'pickNativeBackup',
+    );
+    if (row == null) return null;
+    final path = row['path'];
+    final bytes = row['bytes'];
+    final name = row['name'];
+    const failure = FormatException('The selected backup could not be copied.');
+    if (path is! String) throw failure;
+    final parent = '${root.path}/native-backup/intake';
+    final file = File(path);
+    if (file.parent.path != parent ||
+        !RegExp(r'^ocf-intake-[0-9]+\.ocfbackup$')
+            .hasMatch(file.uri.pathSegments.lastOrNull ?? '') ||
+        await FileSystemEntity.type(path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await file.resolveSymbolicLinks() != path) {
+      throw failure;
+    }
+    if (bytes is! int ||
+        bytes < 13 ||
+        bytes > _maxBytes ||
+        await file.length() != bytes ||
+        !_validDocumentName(name)) {
+      await file.delete();
+      throw failure;
+    }
+    return (file: file, name: name! as String);
+  }
+
+  Future<AndroidBackupStream?> pickStream() async {
+    final row = await channel.invokeMapMethod<String, Object?>(
+      'pickNativeBackupStream',
+    );
+    if (row == null) return null;
+    final id = row['id'];
+    final name = row['name'];
+    if (id is! String ||
+        !RegExp(
+          r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
+        ).hasMatch(id)) {
+      throw const FormatException('The backup stream could not be opened.');
+    }
+    if (!_validDocumentName(name)) {
+      await channel.invokeMethod<void>('closeNativeBackupStream', {'id': id});
+      throw const FormatException('Choose an OCF app backup (.ocfbackup).');
+    }
+    return AndroidBackupStream._(channel, id, name! as String);
+  }
+
+  Future<String?> save(
+    PreparedNativeBackup backup, {
+    required String name,
+  }) async {
+    final row = await channel.invokeMapMethod<String, Object?>(
+      'saveNativeBackup',
+      {
+        'path': backup.file.path,
+        'name': name,
+        'bytes': backup.bytes,
+        'sha256': backup.sha256Hex,
+      },
+    );
+    if (row == null) return null;
+    final actualName = row['name'];
+    if (!_validDocumentName(actualName) ||
+        row['bytes'] != backup.bytes ||
+        row['sha256'] != backup.sha256Hex) {
+      throw const FormatException(
+        'The saved backup could not be verified. Do not use it to migrate.',
+      );
+    }
+    return actualName! as String;
+  }
+
+  static bool _validDocumentName(Object? name) =>
+      name is String &&
+      name.length <= 255 &&
+      name.toLowerCase().endsWith('.ocfbackup') &&
+      !RegExp(r'[/\\\x00-\x1f\x7f-\x9f]').hasMatch(name);
+}
+
+/// One forward-only document handle; never exposes a URI or retained grant.
+final class AndroidBackupStream {
+  AndroidBackupStream._(this._channel, this._id, this.name);
+  final MethodChannel _channel;
+  final String _id;
+  final String name;
+  bool _closed = false;
+
+  Future<Uint8List> read(int maximum) async {
+    if (_closed || maximum < 1 || maximum > 65536) {
+      throw const FormatException('Invalid backup stream read.');
+    }
+    final chunk = await _channel.invokeMethod<Uint8List>(
+      'readNativeBackupStream',
+      {'id': _id, 'maximum': maximum},
+    );
+    if (chunk == null || chunk.length > maximum) {
+      throw const FormatException('Invalid data from the backup stream.');
+    }
+    return chunk;
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    await _channel.invokeMethod<void>('closeNativeBackupStream', {'id': _id});
+    _closed = true;
+  }
+}

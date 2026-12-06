@@ -2,8 +2,79 @@
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+
+typedef NativeTimelineSweep = ({String path, int start});
+typedef NativeTimelineC1 = ({int start, int end});
+
+T _withTimeline<T>(
+  List<NativeTimelineBlock> blocks,
+  List<NativeTimelineSweep> sweeps,
+  List<NativeTimelineC1> windows,
+  T Function(
+    Arena,
+    Pointer<_TimelineBlock>,
+    Pointer<_TimelineSweep>,
+    Pointer<_TimelineC1>,
+  )
+  apply,
+) {
+  if (blocks.isEmpty ||
+      blocks.length > 64 ||
+      blocks.any((b) => b.voices.length > 8)) {
+    throw const FormatException(
+      'Add one to 64 blocks, with at most eight voice clips per block.',
+    );
+  }
+  return using((arena) {
+    final config = arena<_TimelineBlock>(blocks.length);
+    for (final (i, block) in blocks.indexed) {
+      final native = config[i];
+      native
+        ..bed = block.bed?.toNativeUtf8(allocator: arena) ?? nullptr
+        ..frames = block.frames
+        ..bedGain = block.bedGain
+        ..bedOffset = block.bedOffset
+        ..bedWindowStart = block.bedWindowStart
+        ..bedOriginalFrames = block.bedOriginalFrames
+        ..bedRepeat = block.bedRepeat ? 1 : 0
+        ..voiceCount = block.voices.length;
+      if (block.voices.isEmpty) {
+        native.voices = nullptr;
+        continue;
+      }
+      final voices = native.voices = arena<_TimelineVoice>(block.voices.length);
+      for (final (j, voice) in block.voices.indexed) {
+        voices[j]
+          ..path = voice.path.toNativeUtf8(allocator: arena)
+          ..startFrame = voice.startFrame
+          ..gain = voice.gain;
+      }
+    }
+    final effects = sweeps.isEmpty
+        ? nullptr
+        : arena<_TimelineSweep>(sweeps.length);
+    for (final (index, sweep) in sweeps.indexed) {
+      effects[index]
+        ..path = sweep.path.toNativeUtf8(allocator: arena)
+        ..startFrame = sweep.start;
+    }
+    if (windows.length > 65) {
+      throw const FormatException('Too many waking signals.');
+    }
+    final waking = windows.isEmpty
+        ? nullptr
+        : arena<_TimelineC1>(windows.length);
+    for (final (i, window) in windows.indexed) {
+      waking[i]
+        ..startFrame = window.start
+        ..endFrame = window.end;
+    }
+    return apply(arena, config, effects, waking);
+  });
+}
 
 final class _Engine extends Opaque {}
 
@@ -61,7 +132,7 @@ final class _TimelineC1 extends Struct {
   @Uint64()
   external int startFrame;
   @Uint64()
-  external int lastWordFrame;
+  external int endFrame;
 }
 
 final class _TimelineSweep extends Struct {
@@ -131,6 +202,17 @@ final class NativeEngine {
         double Function(Pointer<_Engine>)
       >('ocf_remaining');
   late final _trackCompleted = _command('ocf_track_completed');
+  late final _practicePlay = _lib
+      .lookupFunction<
+        Int32 Function(Pointer<_Engine>, Pointer<Utf8>, Uint64),
+        int Function(Pointer<_Engine>, Pointer<Utf8>, int)
+      >('ocf_play_practice_file');
+  late final _practiceReceipt = _lib
+      .lookupFunction<
+        Uint64 Function(Pointer<_Engine>),
+        int Function(Pointer<_Engine>)
+      >('ocf_take_practice_receipt');
+  late final _wholeTrackReceipt = _command('ocf_take_whole_track_receipt');
   late final _trackElapsed = _lib
       .lookupFunction<
         Double Function(Pointer<_Engine>),
@@ -186,6 +268,7 @@ final class NativeEngine {
   PlaybackState get state => PlaybackState.values[_state(_ptr)];
   double get remaining => _remaining(_ptr);
   bool get trackCompleted => _trackCompleted(_ptr) != 0;
+  bool takeWholeTrackReceipt() => _wholeTrackReceipt(_ptr) != 0;
   double get trackElapsed => _trackElapsed(_ptr);
   double get trackDuration => _trackDuration(_ptr);
   double get playbackDuration => _timelineDuration(_ptr) > 0
@@ -202,6 +285,13 @@ final class NativeEngine {
   void playNoise(NoiseColor color, double seconds, double fade) {
     _check(_play(_ptr, color.index, seconds, fade));
   }
+
+  void playPracticeFile(String path, int id) => using(
+    (arena) =>
+        _check(_practicePlay(_ptr, path.toNativeUtf8(allocator: arena), id)),
+  );
+
+  int takePracticeReceipt() => _practiceReceipt(_ptr);
 
   void playFile(String path, bool repeat, double seconds, double fade) {
     final play = _lib
@@ -225,6 +315,18 @@ final class NativeEngine {
           fade,
         ),
       ),
+    );
+  }
+
+  void playFileExcerpt(String path, double from, double to) {
+    final play = _lib
+        .lookupFunction<
+          Int32 Function(Pointer<_Engine>, Pointer<Utf8>, Double, Double),
+          int Function(Pointer<_Engine>, Pointer<Utf8>, double, double)
+        >('ocf_play_file_excerpt');
+    using(
+      (arena) =>
+          _check(play(_ptr, path.toNativeUtf8(allocator: arena), from, to)),
     );
   }
 
@@ -286,6 +388,55 @@ final class NativeEngine {
     }
   }
 
+  static Future<Float32List> clipViewInBackground(
+    String path,
+    double from,
+    double to,
+    int columns,
+    int bands,
+  ) => Isolate.run(() => _clipView(path, from, to, columns, bands));
+
+  static Float32List _clipView(
+    String path,
+    double from,
+    double to,
+    int columns,
+    int bands,
+  ) {
+    final lib = DynamicLibrary.open(_libraryName());
+    final inspect = lib
+        .lookupFunction<
+          Int32 Function(
+            Pointer<Utf8>,
+            Double,
+            Double,
+            Uint32,
+            Uint32,
+            Pointer<Float>,
+          ),
+          int Function(Pointer<Utf8>, double, double, int, int, Pointer<Float>)
+        >('ocf_clip_view');
+    final size = columns * (bands == 0 ? 2 : bands);
+    return using((arena) {
+      final output = arena<Float>(size);
+      if (inspect(
+            path.toNativeUtf8(allocator: arena),
+            from,
+            to,
+            columns,
+            bands,
+            output,
+          ) !=
+          0) {
+        throw const FormatException('This audio view could not be decoded.');
+      }
+      return Float32List.fromList(output.asTypedList(size));
+    });
+  }
+
+  static Future<double> probeExcerptInBackground(String path) =>
+      Isolate.run(() => fileDuration(path));
+
   static double fileDuration(String path, {bool inspect = false}) {
     final lib = DynamicLibrary.open(_libraryName());
     final duration = lib
@@ -339,15 +490,9 @@ final class NativeEngine {
     double limit,
     double fade, {
     List<({String path, int start})> sweeps = const [],
-    ({int start, int lastWord})? wakingC1,
+    NativeTimelineC1? wakingC1,
+    List<NativeTimelineC1> wakingWindows = const [],
   }) {
-    if (blocks.isEmpty ||
-        blocks.length > 64 ||
-        blocks.any((b) => b.voices.length > 8)) {
-      throw const FormatException(
-        'Add one to 64 blocks, with at most eight voice clips per block.',
-      );
-    }
     final play = _lib
         .lookupFunction<
           Int32 Function(
@@ -359,6 +504,7 @@ final class NativeEngine {
             Pointer<_TimelineSweep>,
             Uint32,
             Pointer<_TimelineC1>,
+            Uint32,
           ),
           int Function(
             Pointer<_Engine>,
@@ -369,49 +515,11 @@ final class NativeEngine {
             Pointer<_TimelineSweep>,
             int,
             Pointer<_TimelineC1>,
+            int,
           )
-        >('ocf_play_timeline_effects');
-    using((arena) {
-      final config = arena<_TimelineBlock>(blocks.length);
-      for (final (i, block) in blocks.indexed) {
-        final native = config[i];
-        native
-          ..bed = block.bed?.toNativeUtf8(allocator: arena) ?? nullptr
-          ..frames = block.frames
-          ..bedGain = block.bedGain
-          ..bedOffset = block.bedOffset
-          ..bedWindowStart = block.bedWindowStart
-          ..bedOriginalFrames = block.bedOriginalFrames
-          ..bedRepeat = block.bedRepeat ? 1 : 0
-          ..voiceCount = block.voices.length;
-        if (block.voices.isEmpty) {
-          native.voices = nullptr;
-          continue;
-        }
-        final voices = native.voices = arena<_TimelineVoice>(
-          block.voices.length,
-        );
-        for (final (j, voice) in block.voices.indexed) {
-          voices[j]
-            ..path = voice.path.toNativeUtf8(allocator: arena)
-            ..startFrame = voice.startFrame
-            ..gain = voice.gain;
-        }
-      }
-      final effects = sweeps.isEmpty
-          ? nullptr
-          : arena<_TimelineSweep>(sweeps.length);
-      for (final (index, sweep) in sweeps.indexed) {
-        effects[index]
-          ..path = sweep.path.toNativeUtf8(allocator: arena)
-          ..startFrame = sweep.start;
-      }
-      final waking = wakingC1 == null ? nullptr : arena<_TimelineC1>();
-      if (wakingC1 != null) {
-        waking.ref
-          ..startFrame = wakingC1.start
-          ..lastWordFrame = wakingC1.lastWord;
-      }
+        >('ocf_play_timeline_effects_v3');
+    final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
+    _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
       final code = play(
         _ptr,
         config,
@@ -421,6 +529,7 @@ final class NativeEngine {
         effects,
         sweeps.length,
         waking,
+        windows.length,
       );
       if (code != 0) {
         throw StateError(
@@ -489,5 +598,227 @@ final class NativeRecorder {
     final result = finish(ptr);
     if (result != 0)
       throw StateError('Recording could not finish cleanly (code $result).');
+  }
+}
+
+typedef _ExportProgress = Int32 Function(Uint64, Uint64, Pointer<Void>);
+typedef _RenderFlacNative = Int32 Function(
+  Pointer<_TimelineBlock>,
+  Uint32,
+  Pointer<_TimelineSweep>,
+  Uint32,
+  Uint64,
+  Uint64,
+  Pointer<_TimelineC1>,
+  Uint32,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  Uint32,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+);
+typedef _RenderFlacDart = int Function(
+  Pointer<_TimelineBlock>,
+  int,
+  Pointer<_TimelineSweep>,
+  int,
+  int,
+  int,
+  Pointer<_TimelineC1>,
+  int,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  int,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+);
+
+final class NativeFlacExport {
+  NativeFlacExport() : _lib = DynamicLibrary.open(NativeEngine._libraryName()) {
+    _token = _lib
+        .lookupFunction<Pointer<Void> Function(), Pointer<Void> Function()>(
+          'ocf_export_cancel_new',
+        )();
+    if (_token == nullptr)
+      throw StateError('Could not start the audio export.');
+  }
+
+  static void publishFile(String staged, String target) {
+    final code = publishNewLocalFile(staged, target);
+    if (code == -8) {
+      throw const FormatException(
+        'A file already has that name. Choose a new name.',
+      );
+    }
+    if (code != 0) {
+      throw const FormatException(
+        'Could not save the finished audio in that folder.',
+      );
+    }
+  }
+
+  /// Publish a regular file staged on the same filesystem without replacing a
+  /// destination. The native ABI name predates other uses of this operation.
+  static int publishNewLocalFile(String staged, String target) {
+    final lib = DynamicLibrary.open(NativeEngine._libraryName());
+    final publish = lib
+        .lookupFunction<
+          Int32 Function(Pointer<Utf8>, Pointer<Utf8>),
+          int Function(Pointer<Utf8>, Pointer<Utf8>)
+        >('ocf_publish_timeline_flac');
+    return using(
+      (arena) => publish(
+        staged.toNativeUtf8(allocator: arena),
+        target.toNativeUtf8(allocator: arena),
+      ),
+    );
+  }
+
+  final DynamicLibrary _lib;
+  late final Pointer<Void> _token;
+  bool _started = false;
+  bool _closed = false;
+
+  void cancel() {
+    if (_closed) return;
+    _lib.lookupFunction<
+      Void Function(Pointer<Void>),
+      void Function(Pointer<Void>)
+    >('ocf_export_cancel_request')(_token);
+  }
+
+  // The request can be issued once. The receive port owns the token until
+  // the worker exits, including an unexpected error or isolate shutdown.
+  Future<bool> render({
+    required List<NativeTimelineBlock> blocks,
+    required List<NativeTimelineSweep> sweeps,
+    required NativeTimelineC1? waking,
+    List<NativeTimelineC1> wakingWindows = const [],
+    required int stop,
+    required int fade,
+    required String path,
+    required String title,
+    required Uint8List cover,
+    required void Function(int, int) onProgress,
+  }) async {
+    if (_started) throw StateError('This audio export has already started.');
+    _started = true;
+    final port = ReceivePort();
+    try {
+      await Isolate.spawn(
+        _renderFlac,
+        (
+          announce: port.sendPort,
+          blocks: blocks,
+          sweeps: sweeps,
+          waking: [if (waking != null) waking, ...wakingWindows],
+          stop: stop,
+          fade: fade,
+          path: path,
+          title: title,
+          cover: TransferableTypedData.fromList([cover]),
+          token: _token.address,
+        ),
+        onExit: port.sendPort,
+        onError: port.sendPort,
+        debugName: 'OCF timeline FLAC export',
+      );
+      int? code;
+      await for (final event in port) {
+        if (event == null) break;
+        if (event is int) code = event;
+        if (event case (int position, int total)) {
+          // Progress observers cannot interrupt token lifetime.
+          try {
+            onProgress(position, total);
+          } catch (_) {}
+        }
+      }
+      if (code == 0) return true;
+      if (code == -51) return false;
+      throw StateError(
+        'Could not render the session audio (code ${code ?? "unknown"}).',
+      );
+    } finally {
+      port.close();
+      _closed = true;
+      _lib.lookupFunction<
+        Void Function(Pointer<Void>),
+        void Function(Pointer<Void>)
+      >('ocf_export_cancel_free')(_token);
+    }
+  }
+}
+
+typedef _FlacWork = ({
+  SendPort announce,
+  List<NativeTimelineBlock> blocks,
+  List<NativeTimelineSweep> sweeps,
+  List<NativeTimelineC1> waking,
+  int stop,
+  int fade,
+  String path,
+  String title,
+  TransferableTypedData cover,
+  int token,
+});
+
+void _renderFlac(_FlacWork job) {
+  final lib = DynamicLibrary.open(NativeEngine._libraryName());
+  final active = lib
+      .lookupFunction<
+        Int32 Function(Pointer<Void>),
+        int Function(Pointer<Void>)
+      >('ocf_export_cancel_active');
+  final render = lib.lookupFunction<_RenderFlacNative, _RenderFlacDart>(
+    'ocf_render_timeline_flac_v3',
+  );
+  final token = Pointer<Void>.fromAddress(job.token);
+  final cover = job.cover.materialize().asUint8List();
+  final interval = Stopwatch()..start();
+  final progress = NativeCallable<_ExportProgress>.isolateLocal((
+    int pos,
+    int total,
+    Pointer<Void> _,
+  ) {
+    if (active(token) == 0) return 0;
+    if (total > 0 &&
+        (pos == 0 || pos == total || interval.elapsedMilliseconds >= 120)) {
+      job.announce.send((pos, total));
+      interval.reset();
+    }
+    return 1;
+  }, exceptionalReturn: 0);
+  try {
+    final code = _withTimeline(job.blocks, job.sweeps, job.waking, (
+      arena,
+      config,
+      effects,
+      waking,
+    ) {
+      final art = arena<Uint8>(cover.length);
+      art.asTypedList(cover.length).setAll(0, cover);
+      return render(
+        config,
+        job.blocks.length,
+        effects,
+        job.sweeps.length,
+        job.stop,
+        job.fade,
+        waking,
+        job.waking.length,
+        job.path.toNativeUtf8(allocator: arena),
+        job.title.toNativeUtf8(allocator: arena),
+        art,
+        cover.length,
+        progress.nativeFunction,
+        token,
+      );
+    });
+    job.announce.send(code);
+  } finally {
+    progress.close();
   }
 }

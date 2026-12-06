@@ -32,6 +32,115 @@ void main() {
     for (final audio in [bed, bed2, clip, clip2]) audio.key: audio,
   };
   int f(num seconds) => timelineFramesForSeconds(seconds.toDouble());
+  test('bulk levels replace only the selected gains on present lanes', () {
+    final block = SessionSegment(
+      title: 'Portable block',
+      bedKey: '${'a' * 64}.wav',
+      bedOriginalKey: bed2.key,
+      bedWindowStart: f(2),
+      bedOriginalFrames: f(60),
+      bedOffsetFrames: f(3),
+      loopBed: true,
+      bedGain: .5,
+      voices: [
+        SegmentVoice(clip.key, f(2), .25),
+        SegmentVoice(clip2.key, f(1), .9),
+      ],
+      tailFrames: f(4),
+      focusLevel: 10,
+      exitSignalFrames: f(2),
+    );
+    final source = block.toJson();
+    expect(block.withLevels(bed: 0).toJson(), {...source, 'bedGain': 0.0});
+    final voiceOnly = block.withLevels(voice: .7);
+    expect(voiceOnly.toJson(), {
+      ...source,
+      'voices': [
+        for (final v in block.voices) {...v.toJson(), 'gain': .7},
+      ],
+    });
+    expect(block.withLevels(bed: .2, voice: .7).toJson(), {
+      ...voiceOnly.toJson(),
+      'bedGain': .2,
+    });
+    expect(block.toJson(), source);
+    final voiceOnlyBlock = SessionSegment(
+      title: 'No bed',
+      voices: [SegmentVoice(clip.key, f(2), .3)],
+    );
+    expect(voiceOnlyBlock.withLevels(bed: 0).toJson(), voiceOnlyBlock.toJson());
+  });
+
+  test('Block exit signals follow play order and not an early stop', () {
+    SessionSegment make(String title, int seconds, {int? signal, int? focus}) =>
+        SessionSegment(
+          title: title,
+          bedKey: bed.key,
+          voices: [],
+          fixedFrames: f(seconds),
+          focusLevel: focus,
+          exitSignalFrames: signal == null ? null : f(signal),
+        );
+    final a = make('Initial bed', 60);
+    final b = make('Return for a moment', 45, signal: 10);
+    final c = make('Return to sleep', 90, focus: 20);
+    final uninterrupted = SessionTimeline(
+      title: 'Fractionation',
+      blocks: [a, b, c],
+      ending: TimelineEnding.leaveAsleep,
+    );
+    expect(
+      uninterrupted.resolveWakingWindows(uninterrupted.resolveDurations(all)),
+      [(start: f(95), end: f(105))],
+    );
+    final replayed = SessionTimeline.fromJson(uninterrupted.toJson());
+    expect(replayed.toJson(), uninterrupted.toJson());
+    final cut = SessionTimeline(
+      title: 'Short run',
+      blocks: [a, b, c],
+      limitFrames: f(90),
+    );
+    expect(cut.resolveWakingWindows(cut.resolveDurations(all)), isEmpty);
+    final repeated = SessionTimeline(
+      title: 'Two returns',
+      blocks: [b, a, b.rename('Return again'), c],
+    );
+    expect(repeated.resolveWakingWindows(repeated.resolveDurations(all)), [
+      (start: f(35), end: f(45)),
+      (start: f(140), end: f(150)),
+    ]);
+    final conflict = SessionTimeline(
+      title: 'Stay asleep',
+      blocks: [a, b],
+      ending: TimelineEnding.leaveAsleep,
+    );
+    expect(() => conflict.resolveDurations(all), throwsFormatException);
+    final overlap = SessionTimeline(
+      title: 'Two final signals',
+      blocks: [a, b],
+      ending: TimelineEnding.wakingC1,
+      wakingTailFrames: f(10),
+    );
+    expect(() => overlap.resolveDurations(all), throwsFormatException);
+    final shifted = SessionTimeline(
+      title: 'Different controls',
+      blocks: [b, a],
+      ending: TimelineEnding.wakingC1,
+      wakingTailFrames: f(10),
+    );
+    expect(shifted.resolveWakingWindows(shifted.resolveDurations(all)), [
+      (start: f(35), end: f(45)),
+      (start: f(95), end: f(105)),
+    ]);
+    expect(
+      () => SessionTimeline.fromJson({
+        ...uninterrupted.toJson(),
+        'schemaVersion': 4,
+      }),
+      throwsFormatException,
+    );
+  });
+
   final first = SessionSegment(
     title: 'Focus 10 for ten minutes',
     bedKey: bed.key,

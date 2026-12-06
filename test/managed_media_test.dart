@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -7,6 +8,70 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
 
 void main() {
+  test('recognizes ordinary and redirected absolute Windows AppData paths', () {
+    expect(
+      windowsAppDataDirectory(r'C:\Users\Mike\AppData\Local'),
+      r'C:\Users\Mike\AppData\Local\OCF Preview',
+    );
+    expect(windowsAppDataDirectory('D:/OCF Data/'), r'D:\OCF Data\OCF Preview');
+    expect(
+      windowsAppDataDirectory(r'\\server\share\folder'),
+      r'\\server\share\folder\OCF Preview',
+    );
+    for (final path in [
+      null,
+      '',
+      r'C:relative',
+      r'\relative',
+      r'\\server',
+      r'\\.\C:',
+      r'\\?\C:\Data',
+    ]) {
+      expect(windowsAppDataDirectory(path), isNull, reason: path);
+    }
+  });
+
+  test(
+    'renaming preserves audio identity, role, provenance and managed scope',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-rename-test-');
+      addTearDown(() => root.delete(recursive: true));
+      final library = ManagedLibrary(root);
+      final media = await Directory('${root.path}/media').create();
+      final bytes = [1, 2, 3];
+      final item = LocalAudio(
+        sha256.convert(bytes).toString(),
+        'wav',
+        'Before',
+        MediaRole.signalBed,
+        5,
+        'Keep note',
+        null,
+        MediaOrigin.excerpt,
+      );
+      final audio = File('${media.path}/${item.key}');
+      await audio.writeAsBytes(bytes);
+      await File('${audio.path}.json').writeAsString(jsonEncode(item.toJson()));
+      final renamed = await library.rename(item, '  My Bed  ');
+      expect(renamed.key, item.key);
+      expect(await audio.readAsBytes(), bytes);
+      final reloaded = (await library.list()).single;
+      expect(reloaded.title, 'My Bed');
+      expect(reloaded.note, item.note);
+      expect(reloaded.role, item.role);
+      expect(reloaded.origin, MediaOrigin.excerpt);
+      await expectLater(library.rename(item, ' '), throwsFormatException);
+      await expectLater(
+        library.rename(
+          item.atPath('${root.path}/session-packs/media/${item.key}'),
+          'No',
+        ),
+        throwsFormatException,
+      );
+      expect((await library.list()).single.title, 'My Bed');
+    },
+  );
+
   final fixtures = Platform.environment['OCF_MEDIA_FIXTURES'];
   test(
     'Managed storage preserves originals and survives source removal',

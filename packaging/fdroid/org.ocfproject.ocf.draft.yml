@@ -1,0 +1,13 @@
+# Local metadata draft. Not submittable until the signed binary URL, audited
+# source revision, builder recipe and independent verification are available.
+Categories:
+  - Multimedia
+License: Apache-2.0
+WebSite: https://ocfproject.org/
+SourceCode: https://github.com/ocfproject-org/ocf-app
+IssueTracker: https://github.com/ocfproject-org/ocf-app/issues
+RepoType: git
+Repo: https://github.com/ocfproject-org/ocf-app.git
+AllowedAPKSigningKeys: eba6a8d3e888a5188fc9f5a9cf7240b75765055d27fa79b3b1ede06d3069df7e
+AutoUpdateMode: None
+UpdateCheckMode: None

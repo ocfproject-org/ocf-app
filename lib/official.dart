@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
+import 'official_guides.dart';
 
 const _repository = 'ocfproject-org/open-consciousness-functions-audio';
 const officialDemoFunction = 'OCF-BOD-003';
@@ -42,6 +43,13 @@ final _filename = RegExp(r'^[a-zA-Z0-9_.-]{1,240}\.mp3$');
 final _artFilename = RegExp(r'^[a-zA-Z0-9_.-]{1,240}\.png$');
 final _commitSha = RegExp(r'^[a-f0-9]{40}$');
 
+typedef OfficialPlaybackStarted = void Function(
+  OfficialAudio,
+  String, {
+  File? temporary,
+  int? metadataToken,
+});
+
 class OfficialAudio {
   const OfficialAudio({
     required this.assetId,
@@ -56,10 +64,16 @@ class OfficialAudio {
     required this.filename,
     required this.sourceCommit,
     required this.manifestSha,
+    this.stableVoiceId,
+    this.flacSibling,
+    this.durationSeconds,
   });
   final String assetId, title, functionId, tag, edition, locale, voice, sha;
   final String filename, sourceCommit, manifestSha;
   final int bytes;
+  final double? durationSeconds;
+  final String? stableVoiceId;
+  final ({String id, String sha})? flacSibling;
 
   Uri get url =>
       Uri.https('github.com', '/$_repository/releases/download/$tag/$filename');
@@ -68,7 +82,12 @@ class OfficialAudio {
     '/$_repository/releases/download/$tag/publication.json',
   );
 
-  factory OfficialAudio.fromJson(Map<String, Object?> data) {
+  factory OfficialAudio.fromJson(
+    Map<String, Object?> data, {
+    String? stableVoiceId,
+    ({String id, String sha})? flacSibling,
+  }) {
+    final seconds = data['durationSeconds'];
     final item = OfficialAudio(
       assetId: _string(data['assetId']),
       title: _string(data['title']),
@@ -82,6 +101,12 @@ class OfficialAudio {
       filename: _string(data['filename']),
       sourceCommit: _string(data['sourceCommit']),
       manifestSha: _string(data['manifestSha256']),
+      stableVoiceId: stableVoiceId,
+      flacSibling: flacSibling,
+      durationSeconds:
+          seconds is num && seconds.isFinite && seconds > 0 && seconds <= 86400
+          ? seconds.toDouble()
+          : null,
     );
     if ((!_tag.hasMatch(item.tag) && item.tag != _archiveTag) ||
         !_filename.hasMatch(item.filename) ||
@@ -109,12 +134,18 @@ class OfficialAudio {
     'voice': voice,
     'sha256': sha,
     'bytes': bytes,
+    if (durationSeconds != null) 'durationSeconds': durationSeconds,
     'filename': filename,
     'sourceCommit': sourceCommit,
     'manifestSha256': manifestSha,
   };
 
   bool get isPreparation => functionId == preparationLearningId;
+
+  /// Catalog validation can process several megabytes. Never run it on
+  /// the UI isolate while opening or refreshing the browser.
+  static Future<List<OfficialAudio>> browseInBackground(List<int> body) =>
+      Isolate.run(() => browse(body));
 
   static List<OfficialAudio> browse(List<int> body) {
     final root = _map(jsonDecode(utf8.decode(body)));
@@ -144,22 +175,55 @@ class OfficialAudio {
       }
       void add(Map<String, Object?> entry, Object? id) {
         for (final session in _list(entry['sessions']).map(_map)) {
-          for (final source in _list(session['assets']).map(_map)) {
-            if (source['format'] != 'mp3') continue;
-            final item = OfficialAudio.fromJson({
-              'assetId': source['asset_id'],
-              'title': session['title'] ?? entry['title'],
-              'functionId': id,
-              'tag': tag,
-              'edition': session['edition'],
-              'locale': session['locale'],
-              'voice': session['voice_name'],
-              'sha256': source['sha256'],
-              'bytes': source['size_bytes'],
-              'filename': source['filename'],
-              'sourceCommit': release['source_ocf_commit'],
-              'manifestSha256': release['publication_manifest_sha256'],
-            });
+          final assets = _list(session['assets']).map(_map).toList();
+          final voice = session['voice_id'];
+          final stableVoice =
+              voice is String &&
+                  RegExp(r'^[A-Za-z0-9_.-]{1,100}$').hasMatch(voice)
+              ? voice
+              : null;
+          final flacs = assets.where((asset) => asset['format'] == 'flac');
+          final mp3s = assets.where((asset) => asset['format'] == 'mp3');
+          ({String id, String sha})? sibling;
+          if (stableVoice != null && flacs.length == 1 && mp3s.length == 1) {
+            final row = flacs.single;
+            final key = row['asset_id'];
+            final sha = row['sha256'];
+            final name = row['filename'];
+            if (key is String &&
+                RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(key) &&
+                sha is String &&
+                _hex.hasMatch(sha) &&
+                name is String &&
+                RegExp(r'^[A-Za-z0-9_.-]{1,240}\.flac$').hasMatch(name) &&
+                row['download_url'] ==
+                    Uri.https(
+                      'github.com',
+                      '/$_repository/releases/download/$tag/$name',
+                    ).toString()) {
+              sibling = (id: key, sha: sha);
+            }
+          }
+          for (final source in mp3s) {
+            final item = OfficialAudio.fromJson(
+              {
+                'assetId': source['asset_id'],
+                'title': session['title'] ?? entry['title'],
+                'functionId': id,
+                'tag': tag,
+                'edition': session['edition'],
+                'locale': session['locale'],
+                'voice': session['voice_name'],
+                'sha256': source['sha256'],
+                'bytes': source['size_bytes'],
+                'durationSeconds': source['duration_seconds'],
+                'filename': source['filename'],
+                'sourceCommit': release['source_ocf_commit'],
+                'manifestSha256': release['publication_manifest_sha256'],
+              },
+              stableVoiceId: stableVoice,
+              flacSibling: sibling,
+            );
             if (source['download_url'] != item.url.toString() ||
                 item.edition != release['version'] ||
                 !seen.add(item.assetId)) {
@@ -356,7 +420,8 @@ class OfficialTransfer {
       uri.userInfo.isEmpty &&
       uri.port == 443 &&
       switch (uri.host) {
-        'ocfproject.org' => uri == officialCatalogUri,
+        'ocfproject.org' =>
+          uri == officialCatalogUri || uri == officialGuideIndexUri,
         'github.com' => uri.path.startsWith('/$_repository/releases/download/'),
         'release-assets.githubusercontent.com' ||
         'objects.githubusercontent.com' => true,
@@ -418,7 +483,7 @@ class OfficialTransfer {
 
   Future<List<OfficialAudio>> refreshCatalog(Directory root) async {
     final raw = await _read(officialCatalogUri, 6 * 1024 * 1024);
-    final entries = OfficialAudio.browse(raw);
+    final entries = await OfficialAudio.browseInBackground(raw);
     _check();
     final catalog = Directory('${root.path}/catalog-cache');
     await catalog.create(recursive: true);
@@ -426,11 +491,38 @@ class OfficialTransfer {
     return entries;
   }
 
+  static const _guideFile = 'documentation-index.json';
+  static const _guideMaxBytes = 256 * 1024;
+
+  Future<Map<String, OfficialGuide>> refreshGuides(Directory root) async {
+    final raw = await _read(officialGuideIndexUri, _guideMaxBytes);
+    final guides = OfficialGuide.read(raw);
+    _check();
+    final folder = Directory('${root.path}/catalog-cache');
+    await folder.create(recursive: true);
+    await _write(folder, _guideFile, utf8.decode(raw));
+    return guides;
+  }
+
+  static Future<Map<String, OfficialGuide>> cachedGuides(Directory root) async {
+    try {
+      final file = File('${root.path}/catalog-cache/$_guideFile');
+      if (await file.exists() && await file.length() <= _guideMaxBytes) {
+        return OfficialGuide.read(await file.readAsBytes());
+      }
+    } on FormatException {
+      // A damaged optional guide cache must not hide official recordings.
+    } on FileSystemException {
+      // Use recording metadata when local guide details cannot be read.
+    }
+    return const {};
+  }
+
   static Future<List<OfficialAudio>> cachedCatalog(Directory root) async {
     final file = File('${root.path}/catalog-cache/catalog.json');
     try {
       if (await file.exists() && await file.length() <= 6 * 1024 * 1024) {
-        return OfficialAudio.browse(await file.readAsBytes());
+        return await OfficialAudio.browseInBackground(await file.readAsBytes());
       }
     } on FormatException {
       // Keep the independently saved preview offer usable on update.
@@ -538,14 +630,47 @@ class OfficialTransfer {
     // Recheck the catalog-selected release manifest, never trusting imported URLs.
     asset.verifyManifest(await _read(asset.manifestUrl, 2 * 1024 * 1024));
     _check();
+    return _downloadVerified(
+      target,
+      asset.url,
+      asset.bytes,
+      asset.sha,
+      progress,
+    );
+  }
+
+  /// Download an immutable, already pinned release asset. The caller owns
+  /// the disposable target directory and decides when the asset is installed.
+  Future<File> downloadPinnedAsset(
+    File target, {
+    required Uri url,
+    required int bytes,
+    required String digest,
+    void Function(int, int)? progress,
+  }) {
+    if (url.host != 'github.com' ||
+        !_allow(url) ||
+        bytes <= 0 ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+      throw const FormatException('Invalid pinned OCF asset.');
+    }
+    return _downloadVerified(target, url, bytes, digest, progress);
+  }
+
+  Future<File> _downloadVerified(
+    File target,
+    Uri url,
+    int bytes,
+    String digest,
+    void Function(int, int)? progress,
+  ) async {
     final store = target.parent;
     await store.create(recursive: true);
     final stage = await store.createTemp('.download-');
     try {
       final file = File('${stage.path}/audio.part');
-      final response = await _fetch(asset.url);
-      if (response.contentLength >= 0 &&
-          response.contentLength != asset.bytes) {
+      final response = await _fetch(url);
+      if (response.contentLength >= 0 && response.contentLength != bytes) {
         throw const FormatException(
           'The audio size did not match the release.',
         );
@@ -560,20 +685,20 @@ class OfficialTransfer {
           const Duration(seconds: 35),
         )) {
           _check();
-          if (count + chunk.length > asset.bytes) {
+          if (count + chunk.length > bytes) {
             throw const FormatException('The audio exceeded the release size.');
           }
           await writer.writeFrom(chunk);
           count += chunk.length;
-          progress?.call(count, asset.bytes);
+          progress?.call(count, bytes);
         }
         await writer.flush();
       } finally {
         await writer.close();
       }
       _check();
-      if (count != asset.bytes ||
-          (await sha256.bind(file.openRead()).first).toString() != asset.sha) {
+      if (count != bytes ||
+          (await sha256.bind(file.openRead()).first).toString() != digest) {
         throw const FormatException(
           'The download checksum did not match. Nothing was installed.',
         );

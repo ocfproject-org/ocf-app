@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'media.dart';
+import 'navigation_path.dart';
 import 'personal_assembly.dart';
+import 'official_template_index.dart';
+import 'official_focus_beds.dart';
 import 'personal_plan.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
@@ -16,9 +19,11 @@ class PersonalFunctionPage extends StatefulWidget {
     super.key,
     required this.library,
     required this.engine,
+    this.template,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
+  final OfficialTemplateSelection? template;
 
   @override
   State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
@@ -56,6 +61,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     try {
       final catalog =
           _catalog ??
+          widget.template?.catalog ??
           PersonalFunctionCatalog.decode(
             await rootBundle.loadString('assets/personal/en-US.json'),
           );
@@ -68,7 +74,8 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         _accepted = accepted;
         if (initial && _id == null) {
           final starter = catalog.functions.firstWhere(
-            (f) => f.id == 'OCF-BOD-003',
+            (f) =>
+                f.id == (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
           );
           _id = starter.id;
           _title.text = 'My ${starter.title}';
@@ -180,8 +187,9 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     List<LocalAudio> choices,
     String? selected,
     MediaRole role,
-    void Function(String) select,
-  ) => Column(
+    void Function(String) select, {
+    int? focus,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       DropdownButtonFormField<String>(
@@ -204,6 +212,16 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                 if (key != null) setState(() => select(key));
               },
       ),
+      if (focus != null)
+        OfficialFocusBedButton(
+          library: widget.library,
+          level: focus,
+          enabled: !_busy,
+          onSelected: (_, item) => setState(() {
+            _media[item.key] = item;
+            select(item.key);
+          }),
+        ),
       OutlinedButton(
         onPressed: _busy ? null : () => _import(role, select),
         child: Text('Import $label'),
@@ -235,6 +253,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         playSleep: _sleep,
         leaveAsleep: _leave,
         premixedPreparation: _chosenPremix,
+        templateOrigin: widget.template?.origin,
       );
       Navigator.of(context).pop(result);
     } on FormatException catch (e) {
@@ -251,10 +270,18 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
   @override
   Widget build(BuildContext context) {
     final catalog = _catalog;
+    final back = Navigator.canPop(context)
+        ? NamedPageBack(widget.template == null ? 'Back to Create' : 'Back')
+        : null;
     final plan = catalog?.functions.where((f) => f.id == _id).firstOrNull;
     if (catalog == null || plan == null)
       return Scaffold(
-        appBar: AppBar(title: const Text('Personal Function')),
+        appBar: AppBar(
+          leading: back,
+          title: Text(
+            widget.template == null ? 'Personal Function' : 'Custom function',
+          ),
+        ),
         body: Center(
           child: _error == null
               ? const CircularProgressIndicator()
@@ -310,7 +337,12 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Personal Function')),
+      appBar: AppBar(
+        leading: back,
+        title: Text(
+          widget.template == null ? 'Personal Function' : 'Custom function',
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -320,34 +352,39 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
             ),
             const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Function template'),
-              subtitle: Text(plan.title),
-              trailing: const Icon(Icons.search),
-              enabled: !_busy,
-              onTap: () async {
-                final picked = await Navigator.of(context)
-                    .push<PersonalFunctionPlan>(
-                      MaterialPageRoute(
-                        builder: (_) => PersonalFunctionPicker(
-                          functions: catalog.functions,
-                          selectedId: plan.id,
+            if (widget.template case final seed?)
+              Text(
+                'Custom based on ${seed.origin.label}. Use your own recordings and sound beds. This does not change the official recording.',
+              )
+            else
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Function template'),
+                subtitle: Text(plan.title),
+                trailing: const Icon(Icons.search),
+                enabled: !_busy,
+                onTap: () async {
+                  final picked = await Navigator.of(context)
+                      .push<PersonalFunctionPlan>(
+                        MaterialPageRoute(
+                          builder: (_) => PersonalFunctionPicker(
+                            functions: catalog.functions,
+                            selectedId: plan.id,
+                          ),
                         ),
-                      ),
-                    );
-                if (!mounted || picked == null || picked.id == _id) return;
-                setState(() {
-                  _id = picked.id;
-                  _title.text = 'My ${picked.title}';
-                  _confirmedSleepCloser = false;
-                  if (!picked.supportsPremixedPreparation) {
-                    _premix = null;
-                    _confirmedPremix = false;
-                  }
-                });
-              },
-            ),
+                      );
+                  if (!mounted || picked == null || picked.id == _id) return;
+                  setState(() {
+                    _id = picked.id;
+                    _title.text = 'My ${picked.title}';
+                    _confirmedSleepCloser = false;
+                    if (!picked.supportsPremixedPreparation) {
+                      _premix = null;
+                      _confirmedPremix = false;
+                    }
+                  });
+                },
+              ),
             TextField(
               controller: _title,
               decoration: const InputDecoration(labelText: 'Session name'),
@@ -359,6 +396,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               _focus10,
               MediaRole.signalBed,
               (k) => _focus10 = k,
+              focus: 10,
             ),
             _pickAudio(
               'Focus 11 bed',
@@ -366,6 +404,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               _focus11,
               MediaRole.signalBed,
               (k) => _focus11 = k,
+              focus: 11,
             ),
             DropdownButtonFormField<_Ending>(
               initialValue: _ending,
@@ -578,7 +617,10 @@ class _PromptEditorState extends State<_PromptEditor> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.label)),
+    appBar: AppBar(
+      leading: const NamedPageBack('Back to function setup'),
+      title: Text(widget.label),
+    ),
     body: SafeArea(
       top: false,
       child: ListView(

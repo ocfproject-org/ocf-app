@@ -32,6 +32,18 @@ void main() {
     ]);
   });
 
+  test('official recording cards have strong text contrast in both themes', () {
+    for (final mode in Brightness.values) {
+      final scheme = ocfTheme(mode).colorScheme;
+      final foreground = scheme.onSurface.computeLuminance();
+      final background = scheme.surfaceContainerHigh.computeLuminance();
+      final contrast = foreground > background
+          ? (foreground + .05) / (background + .05)
+          : (background + .05) / (foreground + .05);
+      expect(contrast, greaterThanOrEqualTo(7), reason: mode.name);
+    }
+  });
+
   testWidgets('System reacts live; explicit Light and Dark win and persist', (
     tester,
   ) async {

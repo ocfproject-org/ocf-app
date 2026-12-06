@@ -52,7 +52,9 @@ class TimelineStream {
                                               bool blend_sweep_beds = false,
                                               bool soften_natural_end = false,
                                               bool live_timeline_mix = false,
-                                              bool offline = false) {
+                                              bool offline = false,
+                                              const ocf_timeline_c1_window* windows = nullptr,
+                                              std::size_t window_count = 1) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps)) return {};
@@ -100,16 +102,29 @@ class TimelineStream {
       if (!decoder) return {};
     }
     result = MA_INVALID_ARGS;
+    if ((waking && windows) || window_count > block_limit + 1 ||
+        (!windows && window_count > 1)) return {};
+    ocf_timeline_c1_window legacy{};
     if (waking) {
       if (waking->start_frame >= waking->last_word_frame ||
           waking->last_word_frame > limit ||
           waking_tail > limit - waking->last_word_frame) return {};
-      const auto end = waking->last_word_frame + waking_tail;
+      legacy = {waking->start_frame, waking->last_word_frame + waking_tail};
+      windows = &legacy;
+      window_count = 1;
+    }
+    std::uint64_t prior_waking_end = 0;
+    for (std::size_t i = 0; windows && i < window_count; ++i) {
+      const auto& window = windows[i];
+      if (window.start_frame < prior_waking_end ||
+          window.start_frame >= window.end_frame || window.end_frame > limit)
+        return {};
       for (const auto& sweep : plan->sweeps) {
-        if (sweep.start < end && waking->start_frame < sweep.start + sweep_frames)
+        if (sweep.start < window.end_frame && window.start_frame < sweep.start + sweep_frames)
           return {};
       }
-      plan->waking = *waking;
+      plan->waking.push_back(window);
+      prior_waking_end = window.end_frame;
     }
     // Validate each source initially. Each seek still reopens and checks
     // the target and next block, without rereading all the earlier audio.
@@ -250,7 +265,7 @@ class TimelineStream {
     std::vector<Block> blocks;
     std::vector<Sweep> sweeps;
     std::vector<BedJoin> joins;
-    std::optional<ocf_timeline_c1> waking;
+    std::vector<ocf_timeline_c1_window> waking;
     std::uint64_t limit = 0;
     bool soft_ending = false;
     bool live_mix = false;
@@ -479,9 +494,18 @@ class TimelineStream {
   }
 
   void mix_waking(std::uint32_t count) noexcept {
-    if (!plan_->waking) return;
-    const auto start = plan_->waking->start_frame;
-    const auto end = plan_->waking->last_word_frame + waking_tail;
+    const auto& windows = plan_->waking;
+    // The plan is immutable across seeks. Look up by absolute session frame
+    // instead of carrying a mutable cue cursor between buffers.
+    const auto first_window = std::upper_bound(windows.begin(), windows.end(), global_frame_,
+        [](std::uint64_t frame, const ocf_timeline_c1_window& window) {
+          return frame < window.end_frame;
+        });
+    for (auto it = first_window; it != windows.end() && it->start_frame < global_frame_ + count; ++it)
+      mix_waking_window(it->start_frame, it->end_frame, count);
+  }
+
+  void mix_waking_window(std::uint64_t start, std::uint64_t end, std::uint32_t count) noexcept {
     const auto first = std::max(start, global_frame_);
     const auto last = std::min(end, global_frame_ + count);
     // Pinned upstream OCF-C1-WAKING-CLOSER-001, v1.0.0.
@@ -489,10 +513,15 @@ class TimelineStream {
     constexpr double pi = 3.14159265358979323846;
     constexpr double omega = 2 * pi / rate;
     const double amplitude = std::pow(10., -34. / 20.) * std::sqrt(2. / 3.);
+    // Short custom windows still have a smooth beginning and end. The
+    // established 4/8 second ramps are unchanged for longer/legacy windows.
+    const auto duration = end - start;
+    const auto rise_frames = std::max<std::uint64_t>(1, std::min<std::uint64_t>(4ull * rate, duration / 3));
+    const auto fall_frames = std::max<std::uint64_t>(1, std::min<std::uint64_t>(8ull * rate, duration / 2));
     for (auto frame = first; frame < last; ++frame) {
       const auto phase = frame - start;
-      const double rise = static_cast<double>(phase) / (4ull * rate);
-      const double fall = static_cast<double>(end - 1 - frame) / (8ull * rate);
+      const double rise = static_cast<double>(phase) / rise_frames;
+      const double fall = static_cast<double>(end - 1 - frame) / fall_frames;
       const double wave = std::sin(pi * .5 * std::min({1., rise, fall}));
       const double gain = amplitude * wave * wave;
       const double t = omega * static_cast<double>(phase % rate);

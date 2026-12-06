@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_identity.dart';
+import 'privacy_policy_page.dart';
+import 'project_links.dart';
+
+class AppBuildInfo {
+  const AppBuildInfo({this.version, this.number, this.dateUtc});
+  final String? version;
+  final String? number;
+  final String? dateUtc;
+  static const _channel = MethodChannel('org.ocfproject.ocf.preview/files');
+
+  static Future<AppBuildInfo> load() async {
+    if (Platform.isAndroid) {
+      try {
+        final data = await _channel.invokeMapMethod<String, String>(
+          'appBuildInfo',
+        );
+        if (data != null) {
+          return AppBuildInfo(
+            version: data['version'],
+            number: data['number'],
+            dateUtc: data['dateUtc'],
+          );
+        }
+      } on PlatformException {
+        // An unavailable build bridge must not break Settings.
+      } on MissingPluginException {
+        // A differently packaged client might not provide this bridge.
+      }
+    }
+    String? nonempty(String value) => value.isEmpty ? null : value;
+    return AppBuildInfo(
+      version: nonempty(const String.fromEnvironment('OCF_APP_VERSION')),
+      number: nonempty(const String.fromEnvironment('OCF_APP_BUILD')),
+      dateUtc: nonempty(const String.fromEnvironment('OCF_APP_BUILD_DATE_UTC')),
+    );
+  }
+
+  String get copyText =>
+      '$ocfAppName\nVersion: ${version ?? 'Not recorded'}\n'
+      'Build number: ${number ?? 'Not recorded'}\n'
+      'Build date (UTC): ${dateUtc ?? 'Not recorded'}';
+}
+
+class AppBuildInfoCard extends StatefulWidget {
+  const AppBuildInfoCard({super.key, this.load = AppBuildInfo.load});
+  final Future<AppBuildInfo> Function() load;
+
+  @override
+  State<AppBuildInfoCard> createState() => _AppBuildInfoCardState();
+}
+
+class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
+  late final _info = widget.load();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: FutureBuilder<AppBuildInfo>(
+        future: _info,
+        builder: (context, snapshot) {
+          final info = snapshot.data ?? const AppBuildInfo();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'About OCF',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (snapshot.connectionState != ConnectionState.done)
+                const Text('Reading build information…')
+              else ...[
+                Text('Version: ${info.version ?? 'Not recorded'}'),
+                Text('Build number: ${info.number ?? 'Not recorded'}'),
+                Text('Build date (UTC): ${info.dateUtc ?? 'Not recorded'}'),
+                TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: info.copyText));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Build details copied.')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy build details'),
+                ),
+              ],
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PrivacyPolicyPage(),
+                  ),
+                ),
+                icon: const Icon(Icons.privacy_tip_outlined),
+                label: const Text('Android app privacy policy'),
+              ),
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProjectLinksPage(),
+                  ),
+                ),
+                icon: const Icon(Icons.code),
+                label: const Text('Source code and contribute'),
+              ),
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProjectLinksPage(communityOnly: true),
+                  ),
+                ),
+                icon: const Icon(Icons.forum_outlined),
+                label: const Text('OCF Community Discord'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}

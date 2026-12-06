@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
+import 'portable_store_access.dart';
 
 /// A device appearance choice, not part of a portable session recipe.
 abstract interface class AppearanceStore {
@@ -21,6 +22,10 @@ final class LocalAppearanceStore implements AppearanceStore {
   @override
   Future<ThemeMode> load() async {
     final folder = await _root();
+    return PortableStoreAccess.read(folder, () => _load(folder));
+  }
+
+  Future<ThemeMode> _load(Directory folder) async {
     final file = File('${folder.path}/appearance-v1.txt');
     if (!await file.exists() || await file.length() > 16) {
       return ThemeMode.system;
@@ -35,6 +40,10 @@ final class LocalAppearanceStore implements AppearanceStore {
   @override
   Future<void> save(ThemeMode mode) async {
     final folder = await _root();
+    await PortableStoreAccess.write(folder, () => _save(folder, mode));
+  }
+
+  Future<void> _save(Directory folder, ThemeMode mode) async {
     await folder.create(recursive: true);
     final temp = await folder.createTemp('.appearance-');
     try {

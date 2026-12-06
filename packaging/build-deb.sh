@@ -23,6 +23,7 @@ install -m 644 "$here/packaging/org.ocfproject.ocf.preview.desktop" "$temp/usr/s
 install -m 644 "$here/packaging/org.ocfproject.ocf.preview.svg" "$temp/usr/share/icons/hicolor/scalable/apps/"
 install -m 644 "$here/LICENSE" "$temp/usr/share/doc/ocf-preview/copyright"
 install -m 644 "$here/native/third_party/LICENSE.miniaudio" "$temp/usr/share/doc/ocf-preview/"
+install -m 644 "$here/native/third_party/libflac/COPYING.Xiph" "$temp/usr/share/doc/ocf-preview/LICENSE.libFLAC"
 install -m 644 "$here/assets/branding/README.md" "$temp/usr/share/doc/ocf-preview/BRANDING.md"
 size=$(du -sk "$temp/usr" | cut -f1)
 cat > "$temp/DEBIAN/control" <<CONTROL

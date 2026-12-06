@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "kind": "ocf-site-preferences",
+  "theme": "black",
+  "edition": "0.2.0",
+  "format": "flac"
+}

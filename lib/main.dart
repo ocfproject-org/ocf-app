@@ -2,32 +2,66 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app_identity.dart';
+
+import 'about.dart';
+import 'listening_help.dart';
+import 'affirmation_track.dart';
+import 'morning_playback.dart';
+import 'morning_sessions.dart';
+import 'adaptive_shell.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
 import 'custom_presentation.dart';
 import 'engine.dart';
-import 'focus_sweeps.dart';
+import 'timeline_native_plan.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'storage_page.dart';
 import 'mix.dart';
 import 'mix_panel.dart';
+import 'level_slider.dart';
+import 'mini_player.dart';
 import 'official_page.dart';
 import 'official.dart';
+import 'official_template_index.dart';
 import 'now_playing.dart';
+import 'playback_intent.dart';
+import 'practice_reader.dart';
+import 'reminder_platform.dart';
+import 'reminder_settings_page.dart';
+import 'practice_settings.dart';
+import 'navigation_path.dart';
+import 'native_backup_page.dart';
+import 'native_backup_preparation.dart';
+import 'native_backup_files.dart';
 import 'recording.dart';
+import 'recording_removal.dart';
 import 'personal_function_page.dart';
+import 'personal_takes.dart';
 import 'session_page.dart';
 import 'transport_platform.dart';
 import 'timeline.dart';
 import 'timeline_page.dart';
 import 'welcome.dart';
+import 'web_backup_page.dart';
+import 'web_backup_store.dart';
 
-void main() => runApp(const OcfPreview());
+void main() {
+  LicenseRegistry.addLicense(() async* {
+    final notice = await rootBundle.loadString(
+      'native/third_party/libflac/COPYING.Xiph',
+    );
+    yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
+  });
+  runApp(const OcfPreview());
+}
 
 class OcfPreview extends StatefulWidget {
   const OcfPreview({
@@ -60,6 +94,8 @@ class _OcfPreviewState extends State<OcfPreview> {
     try {
       final mode = await widget.appearance.load();
       if (mounted) setState(() => _themeMode = mode);
+    } on BackupRecoveryBlocked {
+      // The home screen explains the underlying storage problem.
     } catch (_) {
       if (mounted) {
         setState(() => _appearanceError = 'Could not load the saved theme.');
@@ -93,7 +129,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'OCF Preview',
+    title: ocfAppName,
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
@@ -102,6 +138,7 @@ class _OcfPreviewState extends State<OcfPreview> {
       themeMode: _themeMode,
       onThemeChanged: _appearanceBusy ? null : _chooseTheme,
       appearanceError: _appearanceError,
+      reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
     ),
   );
@@ -114,22 +151,28 @@ class ListeningPage extends StatefulWidget {
     required this.themeMode,
     required this.onThemeChanged,
     this.appearanceError,
+    this.reloadAppearance,
     this.welcome = const LocalWelcomeStore(),
   });
   final NativeEngine Function()? createEngine;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
   final String? appearanceError;
+  final Future<void> Function()? reloadAppearance;
   final WelcomeStore welcome;
 
   @override
   State<ListeningPage> createState() => _ListeningPageState();
 }
 
-class _ListeningPageState extends State<ListeningPage> {
+class _ListeningPageState extends State<ListeningPage>
+    with WidgetsBindingObserver {
   NativeEngine? _engine;
   ManagedLibrary? _library;
+  bool _backupRecoveryBlocked = false;
+  NativeBackupPreparation? _backupPreparation;
   List<LocalAudio> _media = [];
+  Set<String> _templateKeys = const {};
   String? _selected;
   bool _repeat = false;
   bool _importing = false;
@@ -137,6 +180,90 @@ class _ListeningPageState extends State<ListeningPage> {
   bool _useMix = false;
   int _tab = 0;
   bool _showCreateSetup = false;
+  final _playerChanges = ValueNotifier<int>(0);
+  final _practiceChanges = ValueNotifier<int>(0);
+  final _activePlayback = ValueNotifier<bool>(false);
+  final _miniChanges =
+      ValueNotifier<({String title, bool paused, bool preparing})?>(null);
+  MaterialPageRoute<void>? _playerRoute, _officialRoute;
+
+  bool _hasPlayback(PlaybackState? state) =>
+      state == PlaybackState.playing || state == PlaybackState.paused;
+
+  void _signalPlayer() {
+    if (!mounted) return;
+    final active = _hasPlayback(_state);
+    _activePlayback.value = active;
+    _miniChanges.value = active
+        ? (
+            title: _playingTitle,
+            paused: _state == PlaybackState.paused,
+            preparing: _preparing,
+          )
+        : null;
+    _playerChanges.value++;
+  }
+
+  void _toggleActive() {
+    if (_hasPlayback(_engine?.state)) unawaited(_playButton(_source));
+  }
+
+  Widget _miniPlayer() => ValueListenableBuilder(
+    valueListenable: _miniChanges,
+    builder: (context, playback, child) {
+      if (playback == null) return const SizedBox.shrink();
+      return MiniPlayer(
+        title: playback.title,
+        status: playback.preparing
+            ? 'Preparing playback'
+            : playback.paused
+            ? 'Paused'
+            : 'Playing',
+        paused: playback.paused,
+        open: _openNowPlaying,
+        toggle: playback.preparing ? null : _toggleActive,
+      );
+    },
+  );
+
+  void _closeNowPlaying() {
+    final route = _playerRoute;
+    if (route == null || !route.isActive) return;
+    final navigator = route.navigator;
+    if (route.isCurrent) {
+      navigator?.pop();
+    } else {
+      navigator?.removeRoute(route);
+    }
+    _playerRoute = null;
+  }
+
+  void _openNowPlaying() {
+    if (!mounted || !_hasPlayback(_state) || _playerRoute?.isActive == true) {
+      return;
+    }
+    final route = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'now-playing'),
+      builder: (context) => ValueListenableBuilder<int>(
+        valueListenable: _playerChanges,
+        builder: (_, value, child) => _buildNowPlaying(),
+      ),
+    );
+    _playerRoute = route;
+    unawaited(
+      Navigator.of(context).push(route).whenComplete(() {
+        if (identical(_playerRoute, route)) _playerRoute = null;
+      }),
+    );
+  }
+
+  int _setupParent = 2;
+  static const _tabLabels = ['Play', 'Library', 'Create', 'Settings'];
+
+  void _upFromSetup() => setState(() {
+    _tab = _setupParent;
+    _showCreateSetup = false;
+  });
   bool _showWelcome = false;
   bool _welcomeBusy = false;
   bool _tourOpen = false;
@@ -173,13 +300,15 @@ class _ListeningPageState extends State<ListeningPage> {
     _generatedCover = null;
   }
 
-  Future<void> _loadArtwork(OfficialAudio asset) async {
+  Future<void> _loadArtwork(OfficialAudio asset, int? metadataToken) async {
     final transfer = OfficialTransfer();
     _artworkTransfer = transfer;
     try {
       final art = await transfer.fetchArtwork(asset);
       if (mounted && identical(_artworkTransfer, transfer) && art != null) {
         setState(() => _playingArtwork = art);
+        _signalPlayer();
+        unawaited(updatePlaybackArtwork(metadataToken, art));
       }
     } on Exception {
       // Missing artwork must not alter playback or the offline experience.
@@ -189,11 +318,84 @@ class _ListeningPageState extends State<ListeningPage> {
     }
   }
 
-  void _officialStarted(OfficialAudio asset, String mode, {File? temporary}) {
+  int _nextPracticePlay = 0;
+  ({int id, OfficialAudio offer, String consent, String eventId})?
+  _pendingPractice;
+
+  void _playVerifiedOriginal(
+    OfficialAudio offer,
+    String path,
+    String? consent,
+  ) {
+    final engine = _engine!;
+    if (_hasPlayback(engine.state)) {
+      throw StateError('Stop the active session before starting another.');
+    }
+    _collectPractice(engine);
+    _pendingPractice = null;
+    if (consent == null) {
+      engine.playFile(path, false, 0, 0);
+      return;
+    }
+    final id = ++_nextPracticePlay;
+    final eventId = newPracticeToken();
+    engine.playPracticeFile(path, id);
+    _pendingPractice = (
+      id: id,
+      offer: offer,
+      consent: consent,
+      eventId: eventId,
+    );
+  }
+
+  void _collectPractice(NativeEngine engine) {
+    final pending = _pendingPractice;
+    if (pending == null || engine.takePracticeReceipt() != pending.id) return;
+    _pendingPractice = null;
+    final library = _library;
+    if (library != null) {
+      unawaited(
+        _savePractice(
+          WebBackupStore(library.root),
+          pending.offer,
+          pending.eventId,
+          pending.consent,
+        ),
+      );
+    }
+  }
+
+  Future<void> _savePractice(
+    WebBackupStore store,
+    OfficialAudio offer,
+    String eventId,
+    String consent,
+  ) async {
+    try {
+      await store.recordPracticeCompletion(
+        offer,
+        eventId: eventId,
+        consent: consent,
+      );
+      if (mounted) _practiceChanges.value++;
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not save this completed practice locally.',
+        );
+      }
+    }
+  }
+
+  void _officialStarted(
+    OfficialAudio asset,
+    String mode, {
+    File? temporary,
+    int? metadataToken,
+  }) {
     _temporaryOfficialAudio = temporary;
     if (!mounted) return;
     setState(() {
-      _tab = 0;
       _clearArtwork();
       _playingTitle = asset.title;
       _playingMode = mode;
@@ -201,9 +403,9 @@ class _ListeningPageState extends State<ListeningPage> {
     });
     _read();
     if (_state == PlaybackState.playing || _state == PlaybackState.paused) {
-      unawaited(_loadArtwork(asset));
+      unawaited(_loadArtwork(asset, metadataToken));
     }
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    _openNowPlaying();
   }
 
   void _newSession() {
@@ -214,12 +416,21 @@ class _ListeningPageState extends State<ListeningPage> {
     if (engine.state == PlaybackState.playing ||
         engine.state == PlaybackState.paused)
       return;
-    if (browse) _official();
+    if (browse && _officialRoute?.isActive != true) _official();
   }
 
   @override
   void initState() {
     super.initState();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addObserver(this);
+      NativeReminderPlatform.channel.setMethodCallHandler((call) async {
+        if (call.method == 'openAction' && call.arguments is String) {
+          _receiveReminderAction(call.arguments as String);
+        }
+      });
+      unawaited(_takeReminderAction());
+    }
     unawaited(_loadLibrary());
     unawaited(_loadWelcome());
     try {
@@ -279,6 +490,7 @@ class _ListeningPageState extends State<ListeningPage> {
     try {
       final library = await ManagedLibrary.open();
       final existing = await library.list();
+      final templateKeys = await _readTemplateKeys(library);
       if (_engine?.state != PlaybackState.playing &&
           _engine?.state != PlaybackState.paused) {
         unawaited(
@@ -296,7 +508,9 @@ class _ListeningPageState extends State<ListeningPage> {
       if (mounted)
         setState(() {
           _library = library;
+          _error ??= ManagedLibrary.desktopDataRoot?.startupNotice;
           _media = existing;
+          _templateKeys = templateKeys;
           if (saved != null) {
             _mix = saved;
             _useMix = true;
@@ -306,14 +520,69 @@ class _ListeningPageState extends State<ListeningPage> {
             _engine?.setVolume(_volume);
           }
         });
+      if (mounted && Platform.isAndroid) {
+        final pending = _pendingReminderAction;
+        if (pending != null) _receiveReminderAction(pending);
+        unawaited(_refreshRemindersIfNeeded());
+      }
+    } on BackupRecoveryBlocked {
+      if (mounted) setState(() => _backupRecoveryBlocked = true);
     } on ManagedStorageInUse {
       if (mounted)
         setState(() {
           _error = 'OCF storage is already open in another window. Use that window or close it first.';
         });
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted)
         setState(() => _error = 'Local audio storage could not be opened.');
+    }
+  }
+
+  bool get _backupPlaybackBusy =>
+      _preparing ||
+      _importing ||
+      _engine?.state == PlaybackState.playing ||
+      _engine?.state == PlaybackState.paused;
+
+  Route<void>? _nativeBackupRoute;
+
+  Future<void> _openNativeBackup() async {
+    final library = _library;
+    if (!mounted || library == null || _nativeBackupRoute?.isActive == true)
+      return;
+    final preparation = _backupPreparation ??= NativeBackupPreparation(
+      target: library.root,
+      retainReady: Platform.isAndroid,
+    );
+    final route = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'backup/review'),
+      builder: (_) => NativeBackupPage(
+        preparation: preparation,
+        root: library.root,
+        playbackBusy: () => _backupPlaybackBusy,
+        onRestored: () async {
+          final media = await library.list();
+          final templateKeys = await _readTemplateKeys(library);
+          final dismissed = await widget.welcome.isDismissed();
+          if (!mounted) return;
+          // Reload stable lists without replacing an unsaved mix draft.
+          setState(() {
+            _media = media;
+            _templateKeys = templateKeys;
+            _showWelcome = !dismissed;
+          });
+          _practiceChanges.value++;
+          await widget.reloadAppearance?.call();
+        },
+      ),
+    );
+    _nativeBackupRoute = route;
+    try {
+      await Navigator.of(context).push<void>(route);
+    } finally {
+      if (identical(_nativeBackupRoute, route)) _nativeBackupRoute = null;
     }
   }
 
@@ -375,19 +644,181 @@ class _ListeningPageState extends State<ListeningPage> {
     return null;
   }
 
+  Future<Set<String>> _readTemplateKeys(ManagedLibrary library) async {
+    try {
+      return (await PersonalTakeIndex(library.root).read()).values.toSet();
+    } on Object {
+      // A damaged index must not hide recordings or block Library access.
+      return const {};
+    }
+  }
+
+  bool _isTemplateTake(LocalAudio audio) =>
+      audio.origin == MediaOrigin.templateTake ||
+      (audio.origin != MediaOrigin.excerpt &&
+          _templateKeys.contains(audio.key));
+
+  Future<void> _renameRecording(LocalAudio item) async {
+    final library = _library;
+    if (library == null || _importing || _preparing) return;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameLibraryAudio(item: item),
+    );
+    if (name == null || !mounted) return;
+    setState(() => _importing = true);
+    String message;
+    try {
+      await library.rename(item, name);
+      final media = await library.list();
+      if (mounted) setState(() => _media = media);
+      message = 'Recording renamed.';
+    } on FormatException catch (error) {
+      message = error.message;
+    } catch (_) {
+      message = 'Could not rename this recording.';
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _deleteRecording(LocalAudio item) async {
+    final library = _library;
+    if (library == null || _importing || _preparing) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this recording?'),
+        content: Text(
+          '“${item.title}” will be removed from this device’s OCF Library. '
+          'Original files and exported copies won’t be changed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete recording'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        confirmed != true ||
+        _importing ||
+        _preparing ||
+        _state == PlaybackState.playing ||
+        _state == PlaybackState.paused)
+      return;
+    setState(() => _importing = true);
+    String message;
+    try {
+      await RecordingRemoval(library)
+          .remove(item, openMix: _mix.files.whereType<String>().toSet());
+      final media = await library.list();
+      if (mounted)
+        setState(() {
+          _media = media;
+          if (_selected == item.key) _selected = null;
+        });
+      message = 'Recording deleted.';
+    } on FormatException catch (error) {
+      message = error.message;
+    } catch (_) {
+      message = 'Could not remove the recording. Reopen Library and try again.';
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<LocalAudio?> _showExcerpt(
+    ManagedLibrary library,
+    NativeEngine engine,
+    ClipSource source, {
+    bool trimCopy = false,
+  }) => Navigator.of(context).push<LocalAudio>(
+    MaterialPageRoute(
+      builder: (_) => ClipPage(
+        library: library,
+        source: source,
+        engine: engine,
+        trimCopy: trimCopy,
+      ),
+    ),
+  );
+
   Future<void> _excerpt(LocalAudio source) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null) return;
-    final saved = await Navigator.of(context).push<LocalAudio>(
-      MaterialPageRoute(
-        builder: (_) =>
-            ClipPage(library: library, source: source, engine: engine),
-      ),
-    );
+    final saved = await _showExcerpt(library, engine, (
+      path: library.pathOf(source),
+      title: source.title,
+      seconds: source.seconds,
+      role: source.role,
+    ), trimCopy: true);
     if (saved == null || !mounted) return;
     final media = await library.list();
     if (mounted) setState(() => _media = media);
+  }
+
+  void _showTrimOpenError(String message) {
+    if (!mounted) return;
+    setState(() => _error = message);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openAudioExcerpt() async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || _importing || _preparing) return;
+    setState(() {
+      _importing = true;
+      _error = null;
+    });
+    try {
+      final saved = await library.withPickedAudio<LocalAudio>((
+        file,
+        name,
+      ) async {
+        final path = file.path;
+        final seconds = await NativeEngine.probeExcerptInBackground(path);
+        if (!seconds.isFinite || seconds <= 0 || seconds > 86400) {
+          throw const FormatException('Could not read this audio file.');
+        }
+        if (!mounted) return null;
+        return _showExcerpt(library, engine, (
+          path: path,
+          title: name,
+          seconds: seconds,
+          role: MediaRole.signalBed,
+        ));
+      });
+      if (saved == null || !mounted) return;
+      final media = await library.list();
+      if (mounted) setState(() => _media = media);
+    } on FormatException catch (error) {
+      _showTrimOpenError(error.message);
+    } on PlatformException catch (error) {
+      _showTrimOpenError(error.message ?? 'Could not open this audio file.');
+    } catch (_) {
+      _showTrimOpenError(
+        'Could not open this audio file. Check the format and available space.',
+      );
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
   }
 
   Future<void> _timeline({
@@ -395,8 +826,8 @@ class _ListeningPageState extends State<ListeningPage> {
     SessionTimeline? starter,
   }) async {
     final library = _library;
-    final engine = _engine;
-    if (engine == null || library == null || _preparing) return;
+    if (_engine == null || library == null || _preparing) return;
+    final shelf = MorningSessionStore(library);
     final selection = await Navigator.of(context).push<TimelinePlayback>(
       MaterialPageRoute(
         builder: (_) => TimelinePage(
@@ -404,76 +835,232 @@ class _ListeningPageState extends State<ListeningPage> {
           media: _media,
           imported: imported,
           starter: starter,
+          saveNamedSession: (selection) async {
+            await shelf.saveTimeline(
+              selection.timeline,
+              artwork: selection.artwork,
+            );
+          },
         ),
       ),
     );
-    if (selection == null || !mounted) return;
+    if (!mounted) return;
+    try {
+      final media = await library.list();
+      if (!mounted) return;
+      setState(() => _media = media);
+      if (selection != null) await _startCustomTimeline(selection);
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not start this timeline.');
+    }
+  }
+
+  Future<void> _startCustomTimeline(TimelinePlayback selection) async {
+    final library = _library;
+    final engine = _engine;
+    if (engine == null || library == null || _preparing) {
+      throw const FormatException(
+        'The player is not ready. Try again in a moment.',
+      );
+    }
     final chosen = selection.timeline;
     setState(() {
       _preparing = true;
       _error = null;
     });
+    _signalPlayer();
     try {
-      final catalog = {for (final item in _media) item.key: item};
-      final durations = chosen.resolveDurations(catalog);
-      final sweeps = await resolveFocusSweepAssets(
-        library.root,
-        chosen.resolveSweeps(durations),
-      );
+      final media = await library.list();
+      final plan = await buildNativeTimelinePlan(chosen, library, media);
       if (!mounted) return;
-      String path(String key) => library.pathOf(catalog[key]!);
-      final plan = [
-        for (final (i, block) in chosen.blocks.indexed)
-          (
-            bed: block.bedKey == null ? null : path(block.bedKey!),
-            frames: durations[i],
-            bedGain: block.bedGain,
-            bedOffset: block.bedOffsetFrames,
-            bedWindowStart: block.bedWindowStart,
-            bedOriginalFrames: block.bedOriginalFrames,
-            bedRepeat: block.loopBed,
-            voices: [
-              for (final voice in block.voices)
-                (
-                  path: path(voice.audioKey),
-                  startFrame: voice.startFrame,
-                  gain: voice.gain,
-                ),
-            ],
-          ),
-      ];
-      await preparePlayback();
+      final mode = chosen.templateOrigin == null
+          ? 'Custom timeline'
+          : 'Custom · based on ${chosen.templateOrigin!.label}';
+      final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
-      final limit = chosen.limitFrames / timelineRate;
-      // A limit longer than the assembly should not label a natural ending as
-      // a timer expiry; a shorter limit uses the normal device-clock fade.
-      final total = durations.fold<int>(0, (sum, length) => sum + length);
-      final cutoff = chosen.limitFrames < total ? limit : 0.0;
       engine.playTimeline(
-        plan,
-        cutoff,
-        cutoff <= 1 ? cutoff : 1,
-        sweeps: sweeps,
-        wakingC1: chosen.resolveWakingC1(durations),
+        plan.blocks,
+        plan.stop / timelineRate,
+        plan.fade / timelineRate,
+        sweeps: plan.sweeps,
+        wakingWindows: plan.waking,
       );
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = chosen.title;
-      _playingMode = 'Custom timeline';
-      final custom = CustomPresentation.fromTimeline(chosen, durations);
+      _playingMode = mode;
+      final custom = CustomPresentation.fromTimeline(chosen, plan.durations);
       _playingCustom = custom;
       _playingArtwork = selection.artwork;
       if (_playingArtwork == null) {
         _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
       }
+      _showSystemCover(token);
       _read();
+      if (_playerRoute?.isCurrent != true) _closeNowPlaying();
+      _openNowPlaying();
+    } finally {
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
+    }
+  }
+
+  Future<void> _playMorningSession(MorningSessionStore shelf, String id) async {
+    final saved = await shelf.load(id);
+    final recipe = saved.recipe;
+    if (recipe == null || !saved.playable) {
+      throw FormatException(
+        saved.unavailableReason ?? 'This saved session is missing.',
+      );
+    }
+    if (!mounted) return;
+    if (recipe.timeline case final timeline?) {
+      await _startCustomTimeline((timeline: timeline, artwork: saved.artwork));
+      return;
+    }
+    final library = _library;
+    final engine = _engine;
+    if (engine == null || library == null || _preparing) {
+      throw const FormatException(
+        'The player is not ready. Try again in a moment.',
+      );
+    }
+    final mix = recipe.mix;
+    setState(() {
+      _preparing = true;
+      _error = null;
+    });
+    _signalPlayer();
+    try {
+      final media = await library.list();
+      final token = await preparePlayback(
+        title: recipe.title,
+        subtitle: 'Saved custom mix',
+      );
+      if (!mounted) return;
+      final fade = mix.fade && mix.timer > 0
+          ? (mix.timer < 3 ? mix.timer.toDouble() : 3.0)
+          : 0.0;
+      _playMix(
+        engine,
+        fade,
+        selection: mix,
+        selectionTitle: recipe.title,
+        selectionMedia: media,
+        selectionArtwork: saved.artwork,
+      );
+      _playingOfficial = false;
+      _playingTitle = recipe.title;
+      _playingMode = 'Saved custom mix';
+      _showSystemCover(token);
+      _read();
+      if (_playerRoute?.isCurrent != true) _closeNowPlaying();
+      _openNowPlaying();
+    } finally {
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
+    }
+  }
+
+  Future<void> _saveNamedMix() async {
+    final library = _library;
+    if (library == null || _preparing) return;
+    var input = _packTitle;
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Save as named session'),
+        content: TextFormField(
+          initialValue: input,
+          maxLength: 120,
+          decoration: const InputDecoration(labelText: 'Session name'),
+          onChanged: (value) => input = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, input.trim()),
+            child: const Text('Save session'),
+          ),
+        ],
+      ),
+    );
+    if (title == null || !mounted) return;
+    try {
+      final mix = MixDraft.decode(_mix.encode())
+        ..timer = _seconds
+        ..fade = _fade
+        ..master = _volume;
+      await MorningSessionStore(library)
+          .saveMix(title, mix, artwork: _packArtwork);
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Named session saved. Add it in My Morning when you want.',
+            ),
+          ),
+        );
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _preparing = false);
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error = 'Could not save the named mix. Your draft was kept.',
+        );
     }
+  }
+
+  Future<void> _openAffirmationTrack({String? wording}) async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null || engine == null || !mounted) return;
+    final shelf = MorningSessionStore(library);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'practice/affirmation-track'),
+        builder: (_) => AffirmationTrackPage(
+          loadMedia: library.list,
+          importBed: () => library.pickAndImport(MediaRole.signalBed),
+          recordVoice: () => Navigator.of(context).push<LocalAudio>(
+            MaterialPageRoute(
+              builder: (_) => RecordingPage(
+                library: library,
+                engine: engine,
+                affirmationTrack: true,
+                readingPrompt: wording,
+              ),
+            ),
+          ),
+          preview: (timeline) =>
+              _startCustomTimeline((timeline: timeline, artwork: null)),
+          save: (timeline, pin) async {
+            final saved = await shelf.saveTimeline(timeline);
+            if (pin) {
+              try {
+                await shelf.pin(saved.id);
+              } catch (_) {
+                throw const FormatException(
+                  'Track saved, but it could not be pinned. You can add it from My Morning.',
+                );
+              }
+            }
+          },
+        ),
+      ),
+    );
+    final media = await library.list();
+    if (mounted) setState(() => _media = media);
   }
 
   Future<void> _saveMix() async {
@@ -501,20 +1088,31 @@ class _ListeningPageState extends State<ListeningPage> {
     }
   }
 
-  void _playMix(NativeEngine engine, double fade) {
+  void _playMix(
+    NativeEngine engine,
+    double fade, {
+    MixDraft? selection,
+    String? selectionTitle,
+    List<LocalAudio>? selectionMedia,
+    Uint8List? selectionArtwork,
+  }) {
+    final mix = selection ?? _mix;
+    final seconds = selection?.timer ?? _seconds;
+    final media = selectionMedia ?? _media;
+    final artwork = selection == null ? _packArtwork : selectionArtwork;
     final library = _library;
     if (library == null) throw StateError('Local storage is not available.');
     final inputs = <String?>[];
     final resolved = <LocalAudio?>[];
     double spokenLength = 0;
-    for (var lane = 0; lane < _mix.files.length; lane++) {
-      final id = _mix.files[lane];
+    for (var lane = 0; lane < mix.files.length; lane++) {
+      final id = mix.files[lane];
       if (id == null) {
         inputs.add(null);
         resolved.add(null);
         continue;
       }
-      final matches = _media.where((item) => item.key == id).toList();
+      final matches = media.where((item) => item.key == id).toList();
       if (matches.length != 1)
         throw StateError(
           'A mix source is missing. Add it again or turn that layer off.',
@@ -523,51 +1121,60 @@ class _ListeningPageState extends State<ListeningPage> {
       inputs.add(library.pathOf(matches.single));
       if (lane == 2) spokenLength = matches.single.seconds;
     }
-    if (inputs.every((file) => file == null) && _mix.noise == null) {
+    if (inputs.every((file) => file == null) && mix.noise == null) {
       throw StateError('Choose at least one layer before playing the mix.');
     }
     if (spokenLength > 0 &&
-        (!_mix.offset.isFinite || (_mix.repeats[2] && !_mix.gap.isFinite))) {
+        (!mix.offset.isFinite || (mix.repeats[2] && !mix.gap.isFinite))) {
       throw StateError('Check the spoken clip timing before playing.');
     }
     engine.playMix(
       files: inputs,
-      gains: List.generate(4, _mix.gain),
-      noise: _mix.noise,
-      loopMask: _mix.loopMask,
-      stopAfter: _seconds.toDouble(),
+      gains: List.generate(4, mix.gain),
+      noise: mix.noise,
+      loopMask: mix.loopMask,
+      stopAfter: seconds.toDouble(),
       fade: fade,
-      speechOffset: spokenLength > 0 ? _mix.offset : 0,
+      speechOffset: spokenLength > 0 ? mix.offset : 0,
       speechLength: spokenLength,
-      speechGap: spokenLength > 0 && _mix.repeats[2] ? _mix.gap : 0,
-      ambienceCrossfade: _mix.ambienceCrossfade,
+      speechGap: spokenLength > 0 && mix.repeats[2] ? mix.gap : 0,
+      ambienceCrossfade: mix.ambienceCrossfade,
     );
+    _clearArtwork();
     final custom = CustomPresentation.fromMix(
-      _playingTitle,
-      _mix,
+      selectionTitle ?? _playingTitle,
+      mix,
       resolved,
-      _seconds,
+      seconds,
     );
     _playingCustom = custom;
-    _playingArtwork = _packArtwork;
-    if (_packArtwork == null) {
+    _playingArtwork = artwork;
+    if (artwork == null) {
       _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
     }
   }
 
-  Future<void> _personalFunction() async {
+  Future<void> _personalFunction({OfficialTemplateSelection? template}) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null || _preparing) return;
     final assembled = await Navigator.of(context).push<SessionTimeline>(
       MaterialPageRoute(
-        builder: (_) => PersonalFunctionPage(library: library, engine: engine),
+        builder: (_) => PersonalFunctionPage(
+          library: library,
+          engine: engine,
+          template: template,
+        ),
       ),
     );
     if (!mounted) return;
     final media = await library.list();
+    final templateKeys = await _readTemplateKeys(library);
     if (!mounted) return;
-    setState(() => _media = media);
+    setState(() {
+      _media = media;
+      _templateKeys = templateKeys;
+    });
     if (assembled != null) await _timeline(starter: assembled);
   }
 
@@ -589,14 +1196,25 @@ class _ListeningPageState extends State<ListeningPage> {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OfficialPage(
-          library: library,
-          engine: engine,
-          onStarted: _officialStarted,
-        ),
+    final route = MaterialPageRoute<void>(
+      builder: (_) => OfficialPage(
+        library: library,
+        engine: engine,
+        onStarted: _officialStarted,
+        playVerifiedOriginal: _playVerifiedOriginal,
+        practiceChanges: _practiceChanges,
+        onCustomize: (template) =>
+            unawaited(_personalFunction(template: template)),
+        parentLabel: _tabLabels[_tab],
+        playbackActive: _activePlayback,
+        transportFooter: _miniPlayer(),
       ),
+    );
+    _officialRoute = route;
+    unawaited(
+      Navigator.of(context).push(route).whenComplete(() {
+        if (identical(_officialRoute, route)) _officialRoute = null;
+      }),
     );
   }
 
@@ -640,6 +1258,7 @@ class _ListeningPageState extends State<ListeningPage> {
         _packArtwork = selection.artwork;
         _packExtensions = recipe.extensions;
         _useMix = true;
+        _setupParent = _tab;
         _tab = 2;
         _showCreateSetup = true;
         _seconds = draft.timer;
@@ -679,6 +1298,7 @@ class _ListeningPageState extends State<ListeningPage> {
           _selected = item.key;
           _repeat = false;
           _useMix = false;
+          _setupParent = 1;
           _tab = 2;
           _showCreateSetup = true;
         });
@@ -691,9 +1311,244 @@ class _ListeningPageState extends State<ListeningPage> {
     }
   }
 
+  Widget _libraryRecording(LocalAudio item, bool ready) {
+    final theme = Theme.of(context);
+    final excerpt = item.origin == MediaOrigin.excerpt;
+    return ListTile(
+      title: Text(item.title),
+      subtitle: Wrap(
+        spacing: 8,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              child: Text(
+                _roleName(item.role),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
+            ),
+          ),
+          Text(item.extension.toUpperCase()),
+          if (excerpt) const Text('Excerpt'),
+        ],
+      ),
+      trailing: PopupMenuButton<String>(
+        enabled: ready,
+        tooltip: 'Options for ${item.title}',
+        icon: Icon(
+          Icons.adaptive.more,
+          semanticLabel: 'Options for ${item.title}',
+        ),
+        onSelected: (action) {
+          if (action == 'excerpt') unawaited(_excerpt(item));
+          if (action == 'rename') unawaited(_renameRecording(item));
+          if (action == 'delete') unawaited(_deleteRecording(item));
+        },
+        itemBuilder: (_) => [
+          if (_library?.isStandalone(item) == true)
+            const PopupMenuItem(value: 'rename', child: Text('Rename…')),
+          const PopupMenuItem(value: 'excerpt', child: Text('Trim a copy…')),
+          if (_library?.isStandalone(item) == true)
+            const PopupMenuItem(
+              value: 'delete',
+              child: Text('Delete recording…'),
+            ),
+        ],
+      ),
+      onTap: ready
+          ? () => setState(() {
+              _selected = item.key;
+              _useMix = false;
+              _repeat = false;
+              _setupParent = 1;
+              _tab = 2;
+              _showCreateSetup = true;
+            })
+          : null,
+    );
+  }
+
+  Future<void> _openWebsiteBackup() async {
+    final library = _library;
+    if (library == null || !mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'website-backup'),
+        builder: (_) => WebBackupPage(
+          store: WebBackupStore(library.root),
+          applyTheme: widget.onThemeChanged,
+        ),
+      ),
+    );
+  }
+
+  String? _pendingReminderAction;
+  Route<void>? _practiceRoute;
+  Route<void>? _reminderSettingsRoute;
+  bool _refreshingReminders = false;
+  String? _lastReminderRefresh;
+
+  Future<void> _takeReminderAction() async {
+    try {
+      final action = await NativeReminderPlatform.takeLaunchAction();
+      if (mounted && action != null) _receiveReminderAction(action);
+    } catch (_) {
+      // Unsupported or unavailable Android bridge is not an app startup error.
+    }
+  }
+
+  void _receiveReminderAction(String action) {
+    final destination = PracticeReaderDestination.fromAction(action);
+    final restore = action == NativeReminderPlatform.restoreReviewAction;
+    if (destination == null && action != 'dream' && !restore) return;
+    _pendingReminderAction = action;
+    if (!mounted || _library == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _pendingReminderAction != action) return;
+      _pendingReminderAction = null;
+      if (restore) {
+        unawaited(NativeReminderPlatform.clearRestoreReviewReady());
+        unawaited(_openNativeBackup());
+      } else if (destination == null) {
+        unawaited(_openReminderSettings());
+      } else {
+        unawaited(_openPractice(destination));
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_takeReminderAction());
+    unawaited(_refreshRemindersIfNeeded());
+  }
+
+  Future<void> _refreshRemindersIfNeeded() async {
+    final library = _library;
+    if (library == null ||
+        _refreshingReminders ||
+        _reminderSettingsRoute?.isActive == true) {
+      return;
+    }
+    final now = DateTime.now();
+    final marker = '${now.year}-${now.month}-${now.day}-${now.timeZoneOffset}';
+    if (_lastReminderRefresh == marker) return;
+    _refreshingReminders = true;
+    try {
+      const platform = NativeReminderPlatform();
+      final rules = await LocalReminderRules(library.root).load();
+      if (!mounted || _reminderSettingsRoute?.isActive == true) return;
+      if (!rules.any((rule) => rule.enabled)) return;
+      final capabilities = await platform.status();
+      if (!mounted ||
+          _reminderSettingsRoute?.isActive == true ||
+          !capabilities.supported ||
+          !capabilities.notificationsEnabled) {
+        return;
+      }
+      final events = buildReminderQueue(rules, now);
+      if (events.isNotEmpty)
+        await platform.replaceSchedule(events, rules: rules);
+      _lastReminderRefresh = marker;
+    } catch (_) {
+      // The settings page still shows availability and can retry explicitly.
+    } finally {
+      _refreshingReminders = false;
+    }
+  }
+
+  Future<void> _openReminderSettings() async {
+    final library = _library;
+    if (library == null ||
+        !mounted ||
+        _reminderSettingsRoute?.isCurrent == true)
+      return;
+    final route = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'practice/reminders'),
+      builder: (_) =>
+          ReminderSettingsPage(store: LocalReminderRules(library.root)),
+    );
+    _reminderSettingsRoute = route;
+    try {
+      await Navigator.of(context).push<void>(route);
+    } finally {
+      if (identical(_reminderSettingsRoute, route))
+        _reminderSettingsRoute = null;
+    }
+  }
+
+  Future<void> _openPractice(PracticeReaderDestination destination) async {
+    final library = _library;
+    if (library == null ||
+        !mounted ||
+        (_practiceRoute?.settings.name == destination.route &&
+            _practiceRoute?.isCurrent == true)) {
+      return;
+    }
+    final store = WebBackupStore(library.root);
+    final shelf = MorningSessionStore(library);
+    MorningTrackCard card(MorningSession item) => (
+      id: item.id,
+      title: item.title,
+      kind: item.recipe?.timeline != null ? 'Custom timeline' : 'Custom mix',
+      unavailable: item.unavailableReason,
+    );
+    final route = MaterialPageRoute<void>(
+      settings: RouteSettings(name: destination.route),
+      builder: (_) => PracticeReader(
+        destination: destination,
+        loadLibrary: store.load,
+        importBackup: _openWebsiteBackup,
+        openReminders: Platform.isAndroid ? _openReminderSettings : null,
+        saveAffirmation: store.saveCustomAffirmation,
+        removeAffirmation: store.removeCustomAffirmation,
+        setFavorite: store.setAffirmationFavorite,
+        saveRoutine: store.saveRoutine,
+        saveRoutineWithAffirmations: store.saveRoutine,
+        recordAffirmations: _openAffirmationTrack,
+        openAffirmationLibrary: destination == PracticeReaderDestination.morning
+            ? () => _openPractice(PracticeReaderDestination.affirmations)
+            : null,
+        morningPlayback: destination != PracticeReaderDestination.morning
+            ? null
+            : MorningPlayback(
+                loadPinned: () async =>
+                    (await shelf.pinned()).map(card).toList(),
+                loadAvailable: () async =>
+                    (await shelf.list()).map(card).toList(),
+                pin: shelf.pin,
+                unpin: shelf.unpin,
+                play: (id) => _playMorningSession(shelf, id),
+                createAffirmation: _openAffirmationTrack,
+              ),
+      ),
+    );
+    final previous = _practiceRoute;
+    _practiceRoute = route;
+    try {
+      await Navigator.of(context).push<void>(route);
+    } finally {
+      if (identical(_practiceRoute, route)) {
+        _practiceRoute = previous?.isActive == true ? previous : null;
+      }
+    }
+  }
+
   Widget _otherTab(bool active, bool enabled) {
-    final ready = enabled && !active && !_importing && _library != null;
+    final browsable = enabled && !_importing && _library != null;
+    final ready = browsable && !active;
     return ListView(
+      key: PageStorageKey('root-tab-$_tab'),
       padding: const EdgeInsets.all(24),
       children: [
         if (_tab == 0) ...[
@@ -702,13 +1557,32 @@ class _ListeningPageState extends State<ListeningPage> {
           const Text('Choose an official OCF recording and start listening.'),
           const SizedBox(height: 20),
           FilledButton.icon(
-            onPressed: ready ? _official : null,
+            onPressed: browsable ? _official : null,
             icon: const Icon(Icons.library_music_outlined),
             label: const Text('Browse official recordings'),
           ),
           const SizedBox(height: 20),
           const Text(
             'Use Library for audio you added, or Create to build a custom session.',
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Personal practice',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.affirmations)
+                : null,
+            icon: const Icon(Icons.notes_outlined),
+            label: const Text('Affirmations'),
+          ),
+          OutlinedButton.icon(
+            onPressed: browsable
+                ? () => _openPractice(PracticeReaderDestination.morning)
+                : null,
+            icon: const Icon(Icons.wb_sunny_outlined),
+            label: const Text('My Morning'),
           ),
           if (_showWelcome) ...[
             const SizedBox(height: 20),
@@ -749,34 +1623,32 @@ class _ListeningPageState extends State<ListeningPage> {
             onPressed: ready ? _addAudio : null,
             child: const Text('Add WAV, FLAC, or MP3'),
           ),
+          OutlinedButton.icon(
+            onPressed: ready ? _openAudioExcerpt : null,
+            icon: const Icon(Icons.content_cut),
+            label: const Text('Open audio to trim'),
+          ),
           OutlinedButton(
             onPressed: ready ? _starter : null,
             child: const Text('Add synthetic stereo reference'),
           ),
           OutlinedButton(
-            onPressed: ready ? _official : null,
+            onPressed: browsable ? _official : null,
             child: const Text('Official OCF audio'),
           ),
-          for (final item in _media)
-            ListTile(
-              title: Text(item.title),
+          for (final item in _media.where((item) => !_isTemplateTake(item)))
+            _libraryRecording(item, ready),
+          if (_media.any(_isTemplateTake))
+            ExpansionTile(
+              key: const PageStorageKey('library-template-recordings'),
+              title: const Text('Template recordings'),
               subtitle: Text(
-                '${_roleName(item.role)} · ${item.extension.toUpperCase()}',
+                '${_media.where(_isTemplateTake).length} saved takes',
               ),
-              trailing: IconButton(
-                onPressed: ready ? () => _excerpt(item) : null,
-                tooltip: 'Create excerpt from ${item.title}',
-                icon: const Icon(Icons.content_cut),
-              ),
-              onTap: ready
-                  ? () => setState(() {
-                      _selected = item.key;
-                      _useMix = false;
-                      _repeat = false;
-                      _tab = 2;
-                      _showCreateSetup = true;
-                    })
-                  : null,
+              children: [
+                for (final item in _media.where(_isTemplateTake))
+                  _libraryRecording(item, ready),
+              ],
             ),
           if (_media.isEmpty)
             const Text('Your imported or recorded audio appears here.'),
@@ -791,6 +1663,7 @@ class _ListeningPageState extends State<ListeningPage> {
             onPressed: ready
                 ? () => setState(() {
                     _useMix = true;
+                    _setupParent = 2;
                     _showCreateSetup = true;
                   })
                 : null,
@@ -806,6 +1679,7 @@ class _ListeningPageState extends State<ListeningPage> {
             onPressed: ready
                 ? () => setState(() {
                     _useMix = false;
+                    _setupParent = 2;
                     _showCreateSetup = true;
                   })
                 : null,
@@ -835,6 +1709,19 @@ class _ListeningPageState extends State<ListeningPage> {
               label: const Text('Open quick tour'),
             ),
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ListeningHelpPage(),
+                ),
+              ),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: const Text('Listening help'),
+            ),
+          ),
+          const AppBuildInfoCard(),
           const Text(
             'Appearance',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -856,6 +1743,30 @@ class _ListeningPageState extends State<ListeningPage> {
             ),
           ),
           const Text('System follows your device’s light or dark setting.'),
+          if (Platform.isAndroid)
+            OutlinedButton.icon(
+              onPressed: browsable ? _openReminderSettings : null,
+              icon: const Icon(Icons.notifications_outlined),
+              label: const Text('Practice reminders'),
+            ),
+          if (_library case final library?)
+            PracticeSettings(
+              store: WebBackupStore(library.root),
+              changes: _practiceChanges,
+            ),
+          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+            OutlinedButton(
+              onPressed: ready ? _openWebsiteBackup : null,
+              child: const Text('Import website backup'),
+            ),
+          if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
+            OutlinedButton.icon(
+              onPressed: _library != null && !_importing && !_preparing
+                  ? _openNativeBackup
+                  : null,
+              icon: const Icon(Icons.save_alt),
+              label: const Text('App backup and restore'),
+            ),
           if (widget.appearanceError case final error?)
             Semantics(liveRegion: true, child: Text(error)),
           const SizedBox(height: 16),
@@ -903,10 +1814,8 @@ class _ListeningPageState extends State<ListeningPage> {
             child: const Text('Open session import and export'),
           ),
           TextButton(
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: 'OCF Preview',
-            ),
+            onPressed: () =>
+                showLicensePage(context: context, applicationName: ocfAppName),
             child: const Text('Open-source licenses'),
           ),
         ],
@@ -919,9 +1828,21 @@ class _ListeningPageState extends State<ListeningPage> {
     );
   }
 
+  void _showSystemCover(int? token) {
+    if (token == null) return;
+    final cover = _playingArtwork;
+    if (cover != null) {
+      unawaited(updatePlaybackArtwork(token, cover));
+    } else if (_generatedCover case final generated?) {
+      unawaited(generated.then((image) => updatePlaybackArtwork(token, image)));
+    }
+  }
+
   Future<void> _playButton(LocalAudio? source) async {
-    if (_preparing) return;
-    if (_state == PlaybackState.playing) {
+    final engine = _engine;
+    if (_preparing || engine == null) return;
+    final requestedFrom = engine.state;
+    if (requestedFrom == PlaybackState.playing) {
       _control((engine) => engine.pause());
       return;
     }
@@ -929,41 +1850,55 @@ class _ListeningPageState extends State<ListeningPage> {
       _preparing = true;
       _error = null;
     });
+    _signalPlayer();
     try {
-      await preparePlayback();
-      if (!mounted) return;
-      _control((engine) {
-        if (_state == PlaybackState.paused) {
-          engine.resume();
-          return;
-        }
-        _playingTitle = _useMix
-            ? _packTitle
-            : source?.title ?? 'Generated stereo noise';
-        _playingMode = _useMix ? 'Custom mix' : 'Local audio';
-        _playingOfficial = false;
-        _tab = 2;
-        _showCreateSetup = true;
-        final fade = _fade && _seconds > 0
-            ? (_seconds < 3 ? _seconds.toDouble() : 3.0)
-            : 0.0;
-        if (_useMix) {
-          _playMix(engine, fade);
-        } else if (source != null) {
-          engine.playFile(
-            _library!.pathOf(source),
-            _repeat,
-            _seconds.toDouble(),
-            fade,
-          );
-        } else {
-          engine.playNoise(_noise, _seconds.toDouble(), fade);
-        }
-      });
+      final resuming = requestedFrom == PlaybackState.paused;
+      final title = _useMix
+          ? _packTitle
+          : source?.title ?? 'Generated stereo noise';
+      final mode = _useMix ? 'Custom mix' : 'Local audio';
+      await commitPlaybackWhenReady(
+        ready: preparePlayback(
+          title: resuming ? null : title,
+          subtitle: resuming ? null : mode,
+        ),
+        requestedFrom: requestedFrom,
+        isMounted: () => mounted,
+        engineState: () => engine.state,
+        resume: () => _control((engine) => engine.resume()),
+        start: (token) => _control((engine) {
+          _playingTitle = title;
+          _playingMode = mode;
+          _playingOfficial = false;
+          _tab = 2;
+          _showCreateSetup = true;
+          final fade = _fade && _seconds > 0
+              ? (_seconds < 3 ? _seconds.toDouble() : 3.0)
+              : 0.0;
+          if (_useMix) {
+            _playMix(engine, fade);
+            _showSystemCover(token);
+          } else if (source != null) {
+            engine.playFile(
+              _library!.pathOf(source),
+              _repeat,
+              _seconds.toDouble(),
+              fade,
+            );
+          } else {
+            engine.playNoise(_noise, _seconds.toDouble(), fade);
+          }
+        }),
+      );
+      _read();
+      if (!resuming) _openNowPlaying();
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
-      if (mounted) setState(() => _preparing = false);
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
     }
   }
 
@@ -971,6 +1906,7 @@ class _ListeningPageState extends State<ListeningPage> {
     final engine = _engine;
     if (engine == null || !mounted) return;
     final state = engine.state;
+    _collectPractice(engine);
     final remaining = engine.remaining.ceil();
     final trackElapsed = engine.trackElapsed;
     final nativeElapsed = trackElapsed < 0
@@ -996,16 +1932,20 @@ class _ListeningPageState extends State<ListeningPage> {
         elapsed != _elapsed ||
         duration != _trackDuration ||
         seekStatus != _seekStatus) {
-      setState(() {
-        _state = state;
-        _remaining = remaining;
-        _elapsed = elapsed;
-        _trackDuration = duration;
-        if (seekStatus == 2 && _seekStatus != 2) {
-          _error = 'Could not seek. Playback position was not changed.';
-        }
-        _seekStatus = seekStatus;
-      });
+      final stateChanged = state != _state;
+      _state = state;
+      _remaining = remaining;
+      _elapsed = elapsed;
+      _trackDuration = duration;
+      if (seekStatus == 2 && _seekStatus != 2) {
+        _error = 'Could not seek. Playback position was not changed.';
+      }
+      _seekStatus = seekStatus;
+      // Only the transport surfaces need clock ticks, not catalog rows or
+      // the navigation shell underneath them.
+      if (stateChanged) setState(() {});
+      _signalPlayer();
+      if (!_hasPlayback(state)) _closeNowPlaying();
     }
   }
 
@@ -1019,19 +1959,73 @@ class _ListeningPageState extends State<ListeningPage> {
     } catch (error) {
       setState(() => _error = error.toString());
       _read();
+    } finally {
+      _signalPlayer();
     }
   }
 
   @override
   void dispose() {
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.removeObserver(this);
+      NativeReminderPlatform.channel.setMethodCallHandler(null);
+    }
     _refresh?.cancel();
+    _playerChanges.dispose();
+    _practiceChanges.dispose();
+    unawaited(_backupPreparation?.close().catchError((Object _) {}));
+    _activePlayback.dispose();
+    _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
     super.dispose();
   }
 
+  Widget _buildNowPlaying() => Scaffold(
+    appBar: AppBar(
+      title: const Text('Now playing'),
+      leading: IconButton(
+        tooltip: 'Back to browsing',
+        onPressed: _closeNowPlaying,
+        icon: const Icon(
+          Icons.keyboard_arrow_down,
+          semanticLabel: 'Back to browsing',
+        ),
+      ),
+    ),
+    body: NowPlayingPanel(
+      title: _playingTitle,
+      mode: _playingMode,
+      artwork: _playingArtwork,
+      generatedCover: _generatedCover,
+      details: _playingCustom?.layers ?? const [],
+      timerLabel: _playingCustom?.timerLabel,
+      paused: _state == PlaybackState.paused,
+      preparing: _preparing,
+      remaining: _remaining,
+      elapsed: _elapsed.floor(),
+      position: _elapsed,
+      duration: _trackDuration,
+      seeking: _seekStatus == 1,
+      onSeek: _preparing || _trackDuration <= 0
+          ? null
+          : (seconds) => _control((engine) => engine.seekTo(seconds)),
+      volume: _volume,
+      onVolume: (value) {
+        _engine?.setVolume(value);
+        setState(() => _volume = value);
+        _signalPlayer();
+      },
+      onToggle: _preparing ? null : _toggleActive,
+      onStop: _preparing ? null : () => _control((engine) => engine.stop()),
+      onNewSession: _preparing ? null : _newSession,
+      error: _error,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (_backupRecoveryBlocked) return const BackupRecoveryBlockedPage();
     final active =
         _preparing ||
         _state == PlaybackState.playing ||
@@ -1062,296 +2056,336 @@ class _ListeningPageState extends State<ListeningPage> {
 
     final enabled = _engine != null;
     final source = _source;
-    if (_state == PlaybackState.playing || _state == PlaybackState.paused) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Now playing')),
-        body: NowPlayingPanel(
-          title: _playingTitle,
-          mode: _playingMode,
-          artwork: _playingArtwork,
-          generatedCover: _generatedCover,
-          details: _playingCustom?.layers ?? const [],
-          timerLabel: _playingCustom?.timerLabel,
-          paused: _state == PlaybackState.paused,
-          preparing: _preparing,
-          remaining: _remaining,
-          elapsed: _elapsed.floor(),
-          position: _elapsed,
-          duration: _trackDuration,
-          seeking: _seekStatus == 1,
-          onSeek: _preparing || _seekStatus == 1 || _trackDuration <= 0
-              ? null
-              : (seconds) => _control((engine) => engine.seekTo(seconds)),
-          volume: _volume,
-          onVolume: (value) {
-            _engine?.setVolume(value);
-            setState(() => _volume = value);
-          },
-          onToggle: _preparing ? null : () => _playButton(source),
-          onStop: _preparing ? null : () => _control((engine) => engine.stop()),
-          onNewSession: _preparing ? null : _newSession,
-          error: _error,
+    final setup = _tab == 2 && _showCreateSetup;
+    return PopScope(
+      canPop: !setup && _tab == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) return;
+        if (setup) {
+          _upFromSetup();
+        } else if (_tab != 0) {
+          setState(() => _tab = 0);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            setup ? (_useMix ? 'Custom mix' : 'Local playback') : ocfAppName,
+          ),
+          leading: setup
+              ? IconButton(
+                  onPressed: _upFromSetup,
+                  tooltip: 'Back to ${_tabLabels[_setupParent]}',
+                  icon: const Icon(Icons.arrow_back),
+                )
+              : null,
         ),
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('OCF Preview'),
-        leading: _tab == 2 && _showCreateSetup
-            ? IconButton(
-                onPressed: active
-                    ? null
-                    : () => setState(() => _showCreateSetup = false),
-                tooltip: 'Back to Create',
-                icon: const Icon(Icons.arrow_back),
-              )
-            : null,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (value) => setState(() {
-          if (value != _tab) _showCreateSetup = false;
-          _tab = value;
-        }),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.play_arrow), label: 'Play'),
-          NavigationDestination(
-            icon: Icon(Icons.library_music_outlined),
-            label: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            label: 'Create',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'Settings',
-          ),
-        ],
-      ),
-      body: _tab != 2 || !_showCreateSetup
-          ? SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: _otherTab(active, enabled),
-                ),
-              ),
-            )
-          : SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: ListView(
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      Text(
-                        _useMix ? 'Custom mix' : 'Local playback',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Local audio and stereo noise. No account or connection required.',
-                      ),
-                      const SizedBox(height: 20),
-                      OutlinedButton.icon(
-                        onPressed:
-                            enabled &&
-                                !active &&
-                                !_importing &&
-                                _library != null
-                            ? _addAudio
-                            : null,
-                        icon: const Icon(Icons.audio_file_outlined),
-                        label: Text(
-                          _importing
-                              ? 'Importing audio…'
-                              : 'Add WAV, FLAC, or MP3',
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed:
-                            enabled &&
-                                !active &&
-                                !_importing &&
-                                _library != null
-                            ? _record
-                            : null,
-                        icon: const Icon(Icons.mic_none),
-                        label: const Text('Record a spoken clip'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed:
-                            enabled &&
-                                !active &&
-                                !_importing &&
-                                _library != null
-                            ? _official
-                            : null,
-                        icon: const Icon(Icons.download_outlined),
-                        label: const Text('Official OCF audio'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed:
-                            enabled &&
-                                !active &&
-                                !_importing &&
-                                _library != null
-                            ? _sessions
-                            : null,
-                        icon: const Icon(Icons.folder_open),
-                        label: const Text('Sessions and portability'),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Mix multiple layers'),
-                        value: _useMix,
-                        onChanged: enabled && !active && _library != null
-                            ? (value) => setState(() => _useMix = value)
-                            : null,
-                      ),
-                      if (_useMix)
-                        MixPanel(
-                          media: _media,
-                          draft: _mix,
-                          active: active,
-                          onGain: (i, value) => _engine?.setGain(i, value),
-                          onSave: _saveMix,
-                        ),
-                      if (!_useMix && _media.isNotEmpty)
-                        DropdownButtonFormField<String>(
-                          key: ValueKey(_selected),
-                          isExpanded: true,
-                          initialValue: source?.key ?? '',
-                          decoration: const InputDecoration(
-                            labelText: 'Audio source',
-                          ),
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('Generated noise'),
-                            ),
-                            for (final item in _media)
-                              DropdownMenuItem(
-                                value: item.key,
-                                child: Text(
-                                  item.title,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: enabled && !active && !_importing
-                              ? (id) => setState(() {
-                                  _selected = id == '' ? null : id;
-                                  _repeat = false;
-                                })
-                              : null,
-                        ),
-                      if (!_useMix && source != null)
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Repeat whole recording'),
-                          subtitle: Text(_roleName(source.role)),
-                          value: _repeat,
-                          onChanged: enabled && !active
-                              ? (v) => setState(() => _repeat = v)
-                              : null,
-                        ),
-                      if (!_useMix && source == null)
-                        DropdownButtonFormField<NoiseColor>(
-                          initialValue: _noise,
-                          decoration: const InputDecoration(
-                            labelText: 'Noise color',
-                          ),
-                          items: NoiseColor.values
-                              .map(
-                                (n) => DropdownMenuItem(
-                                  value: n,
-                                  child: Text(
-                                    '${n.name[0].toUpperCase()}${n.name.substring(1)} noise',
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: enabled && !active
-                              ? (n) => setState(() => _noise = n!)
-                              : null,
-                        ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<int>(
-                        initialValue: _seconds,
-                        decoration: const InputDecoration(
-                          labelText: 'Stop after',
-                        ),
-                        items: timers.entries
-                            .map(
-                              (e) => DropdownMenuItem(
-                                value: e.key,
-                                child: Text(e.value),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: enabled && !active
-                            ? (s) => setState(() => _seconds = s!)
-                            : null,
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Fade out before timer ends'),
-                        value: _fade && _seconds > 0,
-                        onChanged: enabled && !active && _seconds > 0
-                            ? (v) => setState(() => _fade = v)
-                            : null,
-                      ),
-                      Semantics(
-                        label: 'Output volume',
-                        child: Slider(
-                          value: _volume,
-                          semanticFormatterCallback: (v) =>
-                              '${(v * 100).round()} percent',
-                          onChanged: enabled
-                              ? (v) {
-                                  _engine?.setVolume(v);
-                                  setState(() => _volume = v);
-                                }
-                              : null,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
+        body: AdaptiveShell(
+          selectedIndex: _tab,
+          onSelected: (value) => setState(() => _tab = value),
+          transport: _miniPlayer(),
+          content: _tab != 2 || !_showCreateSetup
+              ? SafeArea(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: _otherTab(active, enabled),
+                    ),
+                  ),
+                )
+              : SafeArea(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: ListView(
+                        key: const PageStorageKey('create-local-setup'),
+                        padding: const EdgeInsets.all(24),
                         children: [
-                          FilledButton(
-                            onPressed: enabled && !_preparing
-                                ? () => _playButton(source)
-                                : null,
-                            child: Text(switch (_state) {
-                              PlaybackState.playing => 'Pause',
-                              PlaybackState.paused => 'Resume',
-                              _ => 'Play',
-                            }),
+                          NavigationPath([
+                            _tabLabels[_setupParent],
+                            _useMix ? 'Custom mix' : 'Local playback',
+                          ]),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Local audio and stereo noise. No account or connection required.',
                           ),
-                          OutlinedButton(
-                            onPressed: active
-                                ? () => _control((engine) => engine.stop())
+                          const SizedBox(height: 20),
+                          OutlinedButton.icon(
+                            onPressed:
+                                enabled &&
+                                    !active &&
+                                    !_importing &&
+                                    _library != null
+                                ? _addAudio
                                 : null,
-                            child: const Text('Stop'),
+                            icon: const Icon(Icons.audio_file_outlined),
+                            label: Text(
+                              _importing
+                                  ? 'Importing audio…'
+                                  : 'Add WAV, FLAC, or MP3',
+                            ),
                           ),
+                          OutlinedButton.icon(
+                            onPressed:
+                                enabled &&
+                                    !active &&
+                                    !_importing &&
+                                    _library != null
+                                ? _record
+                                : null,
+                            icon: const Icon(Icons.mic_none),
+                            label: const Text('Record a spoken clip'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed:
+                                enabled &&
+                                    !active &&
+                                    !_importing &&
+                                    _library != null
+                                ? _official
+                                : null,
+                            icon: const Icon(Icons.download_outlined),
+                            label: const Text('Official OCF audio'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed:
+                                enabled &&
+                                    !active &&
+                                    !_importing &&
+                                    _library != null
+                                ? _sessions
+                                : null,
+                            icon: const Icon(Icons.folder_open),
+                            label: const Text('Sessions and portability'),
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Mix multiple layers'),
+                            value: _useMix,
+                            onChanged: enabled && !active && _library != null
+                                ? (value) => setState(() => _useMix = value)
+                                : null,
+                          ),
+                          if (_useMix)
+                            MixPanel(
+                              media: _media,
+                              draft: _mix,
+                              active: active,
+                              onLiveGain:
+                                  _hasPlayback(_state) &&
+                                      !_preparing &&
+                                      _playingMode == 'Custom mix'
+                                  ? (i, value) => _engine?.setGain(i, value)
+                                  : null,
+                              onSave: _saveMix,
+                            ),
+                          if (_useMix && !active)
+                            OutlinedButton(
+                              onPressed: enabled && !_preparing
+                                  ? _saveNamedMix
+                                  : null,
+                              child: const Text('Save mix as named session'),
+                            ),
+                          if (!_useMix && _media.isNotEmpty)
+                            DropdownButtonFormField<String>(
+                              key: ValueKey(_selected),
+                              isExpanded: true,
+                              initialValue: source?.key ?? '',
+                              decoration: const InputDecoration(
+                                labelText: 'Audio source',
+                              ),
+                              items: [
+                                const DropdownMenuItem(
+                                  value: '',
+                                  child: Text('Generated noise'),
+                                ),
+                                for (final item in _media)
+                                  DropdownMenuItem(
+                                    value: item.key,
+                                    child: Text(
+                                      item.title,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: enabled && !active && !_importing
+                                  ? (id) => setState(() {
+                                      _selected = id == '' ? null : id;
+                                      _repeat = false;
+                                    })
+                                  : null,
+                            ),
+                          if (!_useMix && source != null)
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Repeat whole recording'),
+                              subtitle: Text(_roleName(source.role)),
+                              value: _repeat,
+                              onChanged: enabled && !active
+                                  ? (v) => setState(() => _repeat = v)
+                                  : null,
+                            ),
+                          if (!_useMix && source == null)
+                            DropdownButtonFormField<NoiseColor>(
+                              isExpanded: true,
+                              initialValue: _noise,
+                              decoration: const InputDecoration(
+                                labelText: 'Noise color',
+                              ),
+                              items: NoiseColor.values
+                                  .map(
+                                    (n) => DropdownMenuItem(
+                                      value: n,
+                                      child: Text(
+                                        '${n.name[0].toUpperCase()}${n.name.substring(1)} noise',
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: enabled && !active
+                                  ? (n) => setState(() => _noise = n!)
+                                  : null,
+                            ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<int>(
+                            isExpanded: true,
+                            initialValue: _seconds,
+                            decoration: const InputDecoration(
+                              labelText: 'Sleep timer',
+                            ),
+                            items: timers.entries
+                                .map(
+                                  (e) => DropdownMenuItem(
+                                    value: e.key,
+                                    child: Text(e.value),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: enabled && !active
+                                ? (s) => setState(() => _seconds = s!)
+                                : null,
+                          ),
+                          if (_seconds > 0) const Text(sleepTimerHelp),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Fade out before timer ends'),
+                            value: _fade && _seconds > 0,
+                            onChanged: enabled && !active && _seconds > 0
+                                ? (v) => setState(() => _fade = v)
+                                : null,
+                          ),
+                          Text('$ocfVolumeLabel: ${levelDisplay(_volume)}'),
+                          LevelSlider(
+                            label: ocfVolumeLabel,
+                            value: _volume,
+                            onChanged: enabled
+                                ? (v) {
+                                    _engine?.setVolume(v);
+                                    setState(() => _volume = v);
+                                    _signalPlayer();
+                                  }
+                                : null,
+                          ),
+                          const Text(ocfVolumeHelp),
+                          if (!_hasPlayback(_state))
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton(
+                                  onPressed: enabled && !_preparing
+                                      ? () => _playButton(source)
+                                      : null,
+                                  child: Text(switch (_state) {
+                                    PlaybackState.playing => 'Pause',
+                                    PlaybackState.paused => 'Resume',
+                                    _ => 'Play',
+                                  }),
+                                ),
+                                OutlinedButton(
+                                  onPressed: active
+                                      ? () =>
+                                            _control((engine) => engine.stop())
+                                      : null,
+                                  child: const Text('Stop'),
+                                ),
+                              ],
+                            ),
+                          const SizedBox(height: 12),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _preparing ? 'Preparing playback' : status,
+                            ),
+                          ),
+                          if (time.isNotEmpty && !_hasPlayback(_state))
+                            Text(time.substring(3)),
+                          if (_error != null)
+                            Semantics(liveRegion: true, child: Text(_error!)),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(_preparing ? 'Preparing playback' : status),
-                      ),
-                      if (time.isNotEmpty) Text(time.substring(3)),
-                      if (_error != null)
-                        Semantics(liveRegion: true, child: Text(_error!)),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RenameLibraryAudio extends StatefulWidget {
+  const _RenameLibraryAudio({required this.item});
+
+  final LocalAudio item;
+
+  @override
+  State<_RenameLibraryAudio> createState() => _RenameLibraryAudioState();
+}
+
+class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
+  late final _name = TextEditingController(text: widget.item.title);
+  final _scroll = ScrollController(keepScrollOffset: false);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final valid =
+        _name.text.trim().isNotEmpty && _name.text.trim().length <= 120;
+    void save() {
+      if (valid) Navigator.pop(context, _name.text.trim());
+    }
+
+    return AlertDialog(
+      title: const Text('Rename recording'),
+      scrollable: true,
+      content: TextField(
+        controller: _name,
+        scrollController: _scroll,
+        autofocus: true,
+        maxLength: 120,
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+          labelText: 'Recording name',
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: valid ? save : null,
+          child: const Text('Rename'),
+        ),
+      ],
     );
   }
 }

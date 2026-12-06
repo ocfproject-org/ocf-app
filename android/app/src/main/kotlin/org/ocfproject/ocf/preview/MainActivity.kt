@@ -6,15 +6,22 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.StatFs
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.UUID
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
     private val executor = Executors.newSingleThreadExecutor()
@@ -26,6 +33,23 @@ class MainActivity : FlutterActivity() {
     private val exportRequest = 1004
     private val artworkRequest = 1005
     private val exportFolderRequest = 1006
+    private val webBackupRequest = 1007
+    // Keep in sync with WebBackup.maxBytes and the website exporter.
+    private val webBackupMaxBytes = (2048 + 128 + 16) * 1024
+    private val nativeBackupImportRequest = 1008
+    private val nativeBackupExportRequest = 1009
+    private val nativeBackupStreamRequest = 1011
+    private data class BackupStream(val id: String, val input: InputStream)
+    private val backupStream = AtomicReference<BackupStream?>()
+    private val reminderPermissionRequest = 1010
+    private val reminderScheduler by lazy { OcfReminders(this) }
+    private var reminderPermission: MethodChannel.Result? = null
+    private var reminderChannel: MethodChannel? = null
+    private var pendingReminderAction: String? = null
+    private var selectedRequest: Int? = null
+    private var backupSource: BackupSource? = null
+    private data class BackupSource(val file: File, val expected: BackupDocumentTransfer.Receipt)
+    private val backupMime = "application/octet-stream"
     private val exportPreferences by lazy { getSharedPreferences("ocf-export-location", MODE_PRIVATE) }
     private val exportFolderKey = "tree"
     private val exportFolderLabel = "label"
@@ -36,11 +60,87 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        reminderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/reminders")
+        reminderChannel?.setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "status" -> result.success(reminderScheduler.status())
+                    "requestNotifications" -> {
+                        if (Build.VERSION.SDK_INT < 33 ||
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                            result.success(reminderScheduler.enabled())
+                        } else if (reminderPermission != null) {
+                            result.error("busy", "A notification permission request is already open.", null)
+                        } else {
+                            reminderPermission = result
+                            try {
+                                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), reminderPermissionRequest)
+                            } catch (error: Exception) {
+                                reminderPermission = null
+                                throw error
+                            }
+                        }
+                    }
+                    "requestExactAlarms" -> {
+                        if (Build.VERSION.SDK_INT >= 31 && reminderScheduler.status()["exactAlarmAllowed"] != true) {
+                            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                        }
+                        result.success(null)
+                    }
+                    "replaceSchedule" -> {
+                        val wire = call.arguments as? Map<*, *>
+                        val events = wire?.get("events") ?: call.arguments
+                        result.success(reminderScheduler.replace(events, wire?.get("rules")))
+                    }
+                    "cancelAll" -> { reminderScheduler.cancel(); result.success(null) }
+                    "postRestoreReviewReady" -> {
+                        reminderScheduler.postRestoreReviewReady()
+                        result.success(null)
+                    }
+                    "clearRestoreReviewReady" -> {
+                        reminderScheduler.clearRestoreReviewReady()
+                        result.success(null)
+                    }
+                    "takeLaunchAction" -> {
+                        val action = pendingReminderAction ?: reminderScheduler.openAction(intent)
+                        pendingReminderAction = null
+                        result.success(action)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (problem: IllegalArgumentException) {
+                result.error("invalid_reminders", problem.message, null)
+            } catch (problem: IllegalStateException) {
+                result.error("reminders_unavailable", problem.message, null)
+            } catch (_: Exception) {
+                result.error("reminders_unavailable", "Android could not update the reminder settings.", null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf.preview/files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "appData" -> result.success(filesDir.absolutePath)
-                    "preparePlayback" -> OcfPlaybackService.prepare(this) { granted -> result.success(granted) }
+                    "appBuildInfo" -> {
+                        @Suppress("DEPRECATION")
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        @Suppress("DEPRECATION")
+                        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                        result.success(mapOf(
+                            "version" to info.versionName,
+                            "number" to code.toString(),
+                            "dateUtc" to BuildConfig.OCF_BUILD_DATE_UTC,
+                        ))
+                    }
+                    "preparePlayback" -> OcfPlaybackService.prepare(
+                        this, call.argument<Number>("token")?.toLong(),
+                        call.argument<String>("title"), call.argument<String>("subtitle")
+                    ) { granted -> result.success(granted) }
+                    "updatePlaybackArtwork" -> {
+                        val token = call.argument<Number>("token")?.toLong()
+                        val bytes = call.argument<ByteArray>("cover")
+                        if (token != null && bytes != null) OcfPlaybackService.setArtwork(token, bytes)
+                        result.success(null)
+                    }
                     "requestMicrophone" -> {
                         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                             result.success(true)
@@ -61,6 +161,92 @@ class MainActivity : FlutterActivity() {
                             if (session) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/json"))
                         }
                         choose(intent, if (session) sessionRequest else if (artwork) artworkRequest else audioRequest, result)
+                    }
+                    "pickWebBackup" -> {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+                        }
+                        choose(intent, webBackupRequest, result)
+                    }
+                    "pickNativeBackup" -> {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            // Providers may not know the OCF extension.
+                            type = "*/*"
+                        }
+                        choose(intent, nativeBackupImportRequest, result)
+                    }
+                    "pickNativeBackupStream" -> {
+                        if (backupStream.get() != null) {
+                            result.error("busy", "A backup is already open.", null)
+                        } else {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            choose(intent, nativeBackupStreamRequest, result)
+                        }
+                    }
+                    "readNativeBackupStream" -> {
+                        val id = call.argument<String>("id")
+                        val maximum = call.argument<Int>("maximum")
+                        if (maximum == null || maximum !in 1..65536) {
+                            result.error("backup_stream", "Invalid backup read size.", null)
+                        } else {
+                            executor.execute { readBackupStream(id, maximum, result) }
+                        }
+                    }
+                    "closeNativeBackupStream" -> {
+                        val id = call.argument<String>("id")
+                        executor.execute {
+                            val stream = backupStream.get()
+                            if (stream != null && stream.id == id && backupStream.compareAndSet(stream, null)) {
+                                runCatching { stream.input.close() }
+                            }
+                            runOnUiThread { result.success(null) }
+                        }
+                    }
+                    "saveNativeBackup" -> {
+                        if (selection != null) {
+                            result.error("busy", "A document picker is already open.", null)
+                        } else {
+                            try {
+                                val raw = call.argument<String>("path") ?: ""
+                                val name = call.argument<String>("name") ?: ""
+                                val size = call.argument<Number>("bytes")?.toLong() ?: 0L
+                                val sha256 = call.argument<String>("sha256") ?: ""
+                                val file = File(raw)
+                                val parent = file.parentFile
+                                val workspace = parent?.parentFile
+                                if (size !in BackupDocumentTransfer.MinBytes..BackupDocumentTransfer.MaxBytes ||
+                                    !sha256.matches(Regex("[0-9a-f]{64}")) ||
+                                    !name.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,79}\\.ocfbackup")) ||
+                                    file.name != "OCF-backup.ocfbackup" ||
+                                    file.canonicalFile != file ||
+                                    parent == null || !parent.name.startsWith("ocf-backup-write-") ||
+                                    workspace == null || !workspace.name.startsWith("ocf-backup-export-") ||
+                                    workspace.parentFile != backupDirectory("exports") ||
+                                    !file.isFile || file.length() != size) {
+                                    throw IOException("The prepared backup is unavailable.")
+                                }
+                                backupSource = BackupSource(file, BackupDocumentTransfer.Receipt(size, sha256))
+                                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = backupMime
+                                    putExtra(Intent.EXTRA_TITLE, name)
+                                    if (Build.VERSION.SDK_INT >= 26) {
+                                        retainedExportFolder()?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
+                                    }
+                                }
+                                choose(intent, nativeBackupExportRequest, result)
+                            } catch (_: Exception) {
+                                backupSource = null
+                                result.error("backup_source", "The prepared backup is unavailable. Prepare a new copy.", null)
+                            }
+                        }
                     }
                     "getExportFolder" -> {
                         val saved = exportPreferences.getString(exportFolderKey, null)
@@ -96,13 +282,18 @@ class MainActivity : FlutterActivity() {
                                 val input = File(raw).canonicalFile
                                 val own = File(filesDir, "pack-exports").canonicalPath + File.separator
                                 val extension = input.extension.lowercase()
-                                if (!input.path.startsWith(own) || !input.isFile || extension !in setOf("json", "zip")) {
+                                if (!input.path.startsWith(own) || !input.isFile || extension !in setOf("json", "zip", "flac", "wav")) {
                                     throw IOException("The export is not in app storage.")
                                 }
                                 exportSource = input
                                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                     addCategory(Intent.CATEGORY_OPENABLE)
-                                    type = if (extension == "zip") "application/zip" else "application/json"
+                                    type = when (extension) {
+                                        "zip" -> "application/zip"
+                                        "flac" -> "audio/flac"
+                                        "wav" -> "audio/wav"
+                                        else -> "application/json"
+                                    }
                                     putExtra(Intent.EXTRA_TITLE, input.name)
                                     if (Build.VERSION.SDK_INT >= 26) {
                                         retainedExportFolder()?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
@@ -140,12 +331,15 @@ class MainActivity : FlutterActivity() {
             return
         }
         selection = result
+        selectedRequest = request
         try {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, request)
         } catch (e: Exception) {
             selection = null
             exportSource = null
+            backupSource = null
+            selectedRequest = null
             result.error("no_picker", "The Android document picker could not open.", null)
         }
     }
@@ -154,13 +348,63 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode !in setOf(audioRequest, sessionRequest, exportRequest, artworkRequest, exportFolderRequest)) return
+        // Ignore stale results and duplicate callbacks while the executor is copying.
+        if (requestCode != selectedRequest) return
+        selectedRequest = null
         val result = selection ?: return
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
             selection = null
             exportSource = null
+            backupSource = null
             result.success(null)
+            return
+        }
+        if (requestCode == nativeBackupStreamRequest) {
+            executor.execute { openBackupStream(uri, result) }
+            return
+        }
+        if (requestCode == nativeBackupImportRequest || requestCode == nativeBackupExportRequest) {
+            val source = backupSource
+            backupSource = null
+            executor.execute {
+                if (requestCode == nativeBackupImportRequest) importBackup(uri, result)
+                else exportBackup(uri, source, result)
+            }
+            return
+        }
+        if (requestCode == webBackupRequest) {
+            executor.execute {
+                try {
+                    if (uri.scheme != "content") throw IOException("Select a backup from the document picker.")
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IOException("Could not read the selected backup.")
+                    val output = ByteArrayOutputStream()
+                    input.use { stream ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            if (destroyed.get()) throw IOException("Selection was cancelled.")
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            if (output.size() + count > webBackupMaxBytes) throw IOException("The website backup exceeds 2192 KiB.")
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.success(output.toByteArray())
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.error("backup_read", "Could not read this backup. Select an OCF website JSON backup up to 2192 KiB.", null)
+                        }
+                    }
+                }
+            }
             return
         }
         if (requestCode == exportFolderRequest) {
@@ -207,6 +451,9 @@ class MainActivity : FlutterActivity() {
             }
             executor.execute {
                 try {
+                    val verifyAudio = source.extension.lowercase() in setOf("flac", "wav")
+                    val expected = if (verifyAudio) MessageDigest.getInstance("SHA-256") else null
+                    var bytesWritten = 0L
                     val output = contentResolver.openOutputStream(uri, "w")
                         ?: throw IOException("The selected destination could not be opened.")
                     source.inputStream().use { input ->
@@ -217,8 +464,31 @@ class MainActivity : FlutterActivity() {
                                 val count = input.read(bytes)
                                 if (count < 0) break
                                 target.write(bytes, 0, count)
+                                expected?.update(bytes, 0, count)
+                                bytesWritten += count
                             }
                             target.flush()
+                        }
+                    }
+                    if (expected != null) {
+                        val actual = MessageDigest.getInstance("SHA-256")
+                        var bytesRead = 0L
+                        val copied = contentResolver.openInputStream(uri)
+                            ?: throw IOException("Could not verify the saved audio.")
+                        copied.use { stream ->
+                            val bytes = ByteArray(64 * 1024)
+                            while (true) {
+                                if (destroyed.get()) throw IOException("Export was cancelled.")
+                                val count = stream.read(bytes)
+                                if (count < 0) break
+                                bytesRead += count
+                                if (bytesRead > bytesWritten) throw IOException("Saved audio is larger than expected.")
+                                actual.update(bytes, 0, count)
+                            }
+                        }
+                        if (bytesRead != bytesWritten || bytesRead == 0L ||
+                            !MessageDigest.isEqual(expected.digest(), actual.digest())) {
+                            throw IOException("Saved audio did not match the rendered file.")
                         }
                     }
                     runOnUiThread { if (!destroyed.get()) { selection = null; result.success(true) } }
@@ -283,6 +553,193 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun backupDirectory(kind: String): File {
+        val root = File(filesDir.canonicalFile, "native-backup")
+        val folder = File(root, kind)
+        if (folder.canonicalFile != folder ||
+            (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory)) {
+            throw IOException("Private backup storage is unavailable.")
+        }
+        return folder
+    }
+
+    private fun checkBackupActive() {
+        if (destroyed.get() || Thread.currentThread().isInterrupted) {
+            throw IOException("The backup transfer was interrupted.")
+        }
+    }
+
+    private fun backupDocumentName(uri: Uri): String {
+        if (uri.scheme != "content" || !DocumentsContract.isDocumentUri(this, uri)) {
+            throw IOException("Choose a file from the Android document picker.")
+        }
+        return contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            ?.takeIf { it.length in 1..255 && it.none { c -> c.isISOControl() || c == '/' || c == '\\' } }
+            ?: throw IOException("The provider did not identify the backup file.")
+    }
+
+    private fun backupDocumentSize(uri: Uri): Long? = try {
+        contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+            ?.use {
+                val column = it.getColumnIndex(OpenableColumns.SIZE)
+                if (column >= 0 && it.moveToFirst() && !it.isNull(column)) it.getLong(column) else null
+            }
+    } catch (_: Exception) {
+        null // Some document providers cannot report a size before streaming.
+    }
+
+    private fun openBackupStream(uri: Uri, result: MethodChannel.Result) {
+        var opened: BackupStream? = null
+        try {
+            checkBackupActive()
+            val name = backupDocumentName(uri)
+            if (!name.endsWith(".ocfbackup", ignoreCase = true)) throw IOException("Choose an OCF backup.")
+            BackupDocumentTransfer.checkIntakeSpace(
+                backupDocumentSize(uri), StatFs(backupDirectory("work").path).availableBytes, beforeCopy = false,
+            )
+            val input = contentResolver.openInputStream(uri) ?: throw IOException("The backup could not be opened.")
+            val stream = BackupStream(UUID.randomUUID().toString(), input)
+            opened = stream
+            if (!backupStream.compareAndSet(null, stream)) throw IOException("A backup is already open.")
+            checkBackupActive()
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    result.success(mapOf("id" to stream.id, "name" to name))
+                }
+            }
+        } catch (error: Exception) {
+            opened?.let {
+                backupStream.compareAndSet(it, null)
+                runCatching { it.input.close() }
+            }
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    if (error is BackupDocumentTransfer.InsufficientSpace) {
+                        result.error("backup_space", error.message, null)
+                    } else {
+                        result.error("backup_read", "Could not open this OCF backup.", null)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun readBackupStream(id: String?, maximum: Int, result: MethodChannel.Result) {
+        val stream = backupStream.get()
+        if (stream == null || stream.id != id) {
+            runOnUiThread { result.error("backup_read", "This backup is no longer open. Select it again.", null) }
+            return
+        }
+        try {
+            checkBackupActive()
+            val buffer = ByteArray(maximum)
+            val count = stream.input.read(buffer)
+            if (count == 0) throw IOException("The document stream did not advance.")
+            val chunk = if (count == -1) ByteArray(0) else if (count == maximum) buffer else buffer.copyOf(count)
+            runOnUiThread { result.success(chunk) }
+        } catch (_: Exception) {
+            if (backupStream.compareAndSet(stream, null)) runCatching { stream.input.close() }
+            runOnUiThread { result.error("backup_read", "Could not read this OCF backup. Select it again.", null) }
+        }
+    }
+
+    private fun importBackup(uri: Uri, result: MethodChannel.Result) {
+        var owned: File? = null
+        try {
+            checkBackupActive()
+            val name = backupDocumentName(uri)
+            if (!name.endsWith(".ocfbackup", ignoreCase = true)) throw IOException("Choose an OCF backup.")
+            val intake = backupDirectory("intake")
+            BackupDocumentTransfer.checkIntakeSpace(
+                backupDocumentSize(uri), StatFs(intake.path).availableBytes, beforeCopy = true,
+            )
+            val staged = File.createTempFile("ocf-intake-", ".ocfbackup", intake)
+            owned = staged
+            val input = contentResolver.openInputStream(uri) ?: throw IOException("The backup could not be opened.")
+            val receipt = input.use { stream ->
+                staged.outputStream().use { output ->
+                    BackupDocumentTransfer.transfer(stream, output, BackupDocumentTransfer.MaxBytes, ::checkBackupActive)
+                }
+            }
+            BackupDocumentTransfer.checkIntakeSpace(
+                receipt.bytes, StatFs(intake.path).availableBytes, beforeCopy = false,
+            )
+            runOnUiThread {
+                if (destroyed.get()) staged.delete() else {
+                    selection = null
+                    result.success(mapOf("path" to staged.absolutePath, "name" to name, "bytes" to receipt.bytes))
+                }
+            }
+        } catch (error: Exception) {
+            owned?.delete()
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    if (error is BackupDocumentTransfer.InsufficientSpace) {
+                        result.error("backup_space", error.message, null)
+                    } else {
+                        result.error("backup_read", "Could not copy this OCF backup. Check the file and available space.", null)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun exportBackup(uri: Uri, source: BackupSource?, result: MethodChannel.Result) {
+        // Only this ACTION_CREATE_DOCUMENT result may be cleaned up, never
+        // a filename or URI chosen for opening an existing archive.
+        var wrote = false
+        try {
+            checkBackupActive()
+            val name = backupDocumentName(uri)
+            if (source == null || !name.endsWith(".ocfbackup", ignoreCase = true) ||
+                source.file.canonicalFile != source.file || !source.file.isFile) {
+                throw IOException("A valid backup destination and prepared file are required.")
+            }
+            val copied = source.file.inputStream().use { input ->
+                wrote = true
+                val output = contentResolver.openOutputStream(uri, "rwt")
+                    ?: throw IOException("The backup destination could not be opened.")
+                output.use { stream ->
+                    BackupDocumentTransfer.transfer(input, stream, source.expected.bytes, ::checkBackupActive)
+                }
+            }
+            if (copied != source.expected) throw IOException("The prepared backup changed.")
+            val readback = contentResolver.openInputStream(uri)
+                ?: throw IOException("The backup destination could not be reopened.")
+            val actual = readback.use {
+                BackupDocumentTransfer.transfer(it, null, source.expected.bytes, ::checkBackupActive)
+            }
+            if (actual != source.expected) throw IOException("The saved backup did not match.")
+            val savedName = backupDocumentName(uri)
+            if (!savedName.endsWith(".ocfbackup", ignoreCase = true)) {
+                throw IOException("The provider changed the backup extension.")
+            }
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    result.success(mapOf("name" to savedName, "bytes" to actual.bytes, "sha256" to actual.sha256))
+                }
+            }
+        } catch (_: Exception) {
+            val removed = wrote && runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }.getOrDefault(false)
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    val message = when {
+                        !wrote -> "Could not start saving the backup. Check the name and destination."
+                        removed -> "The saved copy could not be verified. The incomplete copy was removed."
+                        else -> "The saved copy could not be verified. The destination may contain an incomplete file; do not use it to migrate."
+                    }
+                    result.error("backup_save", message, null)
+                }
+            }
+        }
+    }
+
     private fun displayName(uri: Uri, session: Boolean, artwork: Boolean): String {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0)?.let { name -> return name }
@@ -310,20 +767,47 @@ class MainActivity : FlutterActivity() {
         return "Imported audio.$extension"
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = reminderScheduler.openAction(intent) ?: return
+        pendingReminderAction = action
+        reminderChannel?.invokeMethod("openAction", action, object : MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (pendingReminderAction == action) pendingReminderAction = null
+            }
+            override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) = Unit
+            override fun notImplemented() = Unit
+        })
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, results)
         if (requestCode == microphoneRequest) {
             microphone?.success(results.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             microphone = null
+        } else if (requestCode == reminderPermissionRequest) {
+            reminderPermission?.success(reminderScheduler.enabled())
+            reminderPermission = null
         }
     }
 
     override fun onDestroy() {
         destroyed.set(true)
-        selection?.error("activity_closed", "The audio picker was closed.", null)
+        backupStream.getAndSet(null)?.let { stream ->
+            // A provider can block in read or close. Do not hold the UI thread.
+            Thread { runCatching { stream.input.close() } }.start()
+        }
+        selection?.error("activity_closed", "The document picker or transfer was closed.", null)
+        selectedRequest = null
+        backupSource = null
         selection = null
         microphone?.success(false)
         microphone = null
+        reminderPermission?.success(false)
+        reminderPermission = null
+        reminderChannel?.setMethodCallHandler(null)
+        reminderChannel = null
         executor.shutdownNow()
         super.onDestroy()
     }
