@@ -37,6 +37,10 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_icon_name(window, APPLICATION_ID);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // Keep the Linux preview on the established Skia/GL renderer. The
+  // Impeller desktop raster thread can stall on some driver combinations.
+  // Scope this to this app; leave the system graphics configuration alone.
+  fl_dart_project_set_enable_impeller(project, FALSE);
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
 

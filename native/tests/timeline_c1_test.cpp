@@ -78,6 +78,86 @@ int main(int argc, char** argv) {
   assert(!Stream::open(blocks, 2, result, nullptr, 0, 0, &reversed));
   const ocf_timeline_sweep overlap{argv[2], 0};
   assert(!Stream::open(blocks, 2, result, &overlap, 1, 0, &c1));
+  // A two-second tail keeps the same smooth overlay inside the last block.
+  constexpr auto short_end = split + 2 * rate + 105;
+  constexpr auto short_start = short_end - 2 * rate;
+  const ocf_timeline_c1_window short_window{short_start, short_end};
+  auto dry = Stream::open(blocks, 2, result, nullptr, 0, short_end);
+  auto short_waking = Stream::open(blocks, 2, result, nullptr, 0, short_end,
+      nullptr, false, false, false, false, &short_window);
+  assert(dry && short_waking);
+  assert(!Stream::open(blocks, 2, result, nullptr, 0, short_end - 1,
+      nullptr, false, false, false, false, &short_window));
+  double short_power = 0.;
+  for (uint64_t position = 0; position < short_end;) {
+    const auto count = static_cast<unsigned>(
+        std::min<std::uint64_t>(plain.size(), short_end - position));
+    read_exact(*dry, plain.data(), count);
+    read_exact(*short_waking, mixed.data(), count);
+    for (unsigned i = 0; i < count; ++i) {
+      const auto frame = position + i;
+      const auto dl = mixed[i].left - plain[i].left;
+      const auto dr = mixed[i].right - plain[i].right;
+      if (frame <= short_start || frame == short_end - 1) {
+        assert(dl == 0 && dr == 0);
+      } else {
+        const auto phase = frame - short_start;
+        const auto fraction = std::min({1., phase / double((2 * rate) / 3),
+            (short_end - 1. - frame) / rate});
+        const auto gain = std::pow(10., -34. / 20) * std::sqrt(2. / 3) *
+            std::pow(std::sin(tau * fraction / 4), 2);
+        const double delta[]{dl, dr};
+        for (int ch = 0; ch < 2; ++ch) {
+          double target = 0.;
+          for (auto freq : hz[ch]) target += gain * std::sin((tau * freq / rate) * phase);
+          assert(std::abs(delta[ch] - target) < 2e-7);
+        }
+        short_power += dl * dl + dr * dr;
+      }
+    }
+    position += count;
+  }
+  assert(short_power > 1);
+  // Two independent windows on consecutive blocks. Exact dry audio
+  // between windows and after the last one; seeking must not change cue phase.
+  const ocf_timeline_c1_window windows[]{{split - 2 * rate, split}, short_window};
+  auto multi = Stream::open(blocks, 2, result, nullptr, 0, short_end + rate,
+      nullptr, false, false, false, false, windows, 2);
+  auto multi_dry = Stream::open(blocks, 2, result, nullptr, 0, short_end + rate);
+  assert(multi && multi_dry && multi->length() == short_end + rate);
+  auto sought = Stream::reopen(multi->plan(), windows[1].start_frame + rate, result);
+  assert(sought);
+  Stereo at_seek{};
+  read_exact(*sought, &at_seek, 1);
+  std::array<double,2> powers{};
+  for (uint64_t pos = 0; pos < multi->length();) {
+    const auto count = static_cast<unsigned>(std::min<uint64_t>(plain.size(), multi->length() - pos));
+    read_exact(*multi_dry, plain.data(), count);
+    read_exact(*multi, mixed.data(), count);
+    for (unsigned i = 0; i < count; ++i) {
+      const auto frame = pos + i;
+      const auto dl = mixed[i].left - plain[i].left;
+      const auto dr = mixed[i].right - plain[i].right;
+      int window_index = -1;
+      for (int j = 0; j < 2; ++j)
+        if (frame > windows[j].start_frame && frame < windows[j].end_frame - 1)
+          window_index = j;
+      if (window_index < 0) assert(dl == 0 && dr == 0);
+      else powers[window_index] += dl * dl + dr * dr;
+      if (frame == windows[1].start_frame + rate) {
+        assert(mixed[i].left == at_seek.left && mixed[i].right == at_seek.right);
+      }
+    }
+    pos += count;
+  }
+  assert(powers[0] > 0.1 && powers[1] > 0.1);
+  const ocf_timeline_c1_window overlapping[]{windows[0], {split - 1, short_end}};
+  assert(!Stream::open(blocks, 2, result, nullptr, 0, 0, nullptr, false, false,
+      false, false, overlapping, 2));
+  assert(!Stream::open(blocks, 2, result, nullptr, 0, 0, nullptr, false, false,
+      false, false, windows, Stream::block_limit + 2));
+  std::cout << "C1 native: two independent windows and seek parity.\n";
+  std::cout << "C1 native: two-second custom tail stayed within its bounds and faded to silence.\n";
   std::cout << "C1 native: exact profile delta including both fades and stereo channels across "
             << total << " frames; -34 dBFS on both channels, unaffected off, exact tail, rejected cutoff and overlap.\n";
 }

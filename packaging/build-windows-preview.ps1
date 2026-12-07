@@ -5,7 +5,8 @@
 [CmdletBinding()]
 param(
     [string]$OutputDirectory = "",
-    [switch]$SmokeLaunch
+    [switch]$SmokeLaunch,
+    [switch]$SmokeNativeAudio
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -17,23 +18,8 @@ $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPath
 Push-Location $root
 try {
     $null = Get-Command flutter
-    # A fresh Flutter checkout may bootstrap Dart and the Flutter tool on this
-    # first call. Keep that output out of the machine-readable version probe.
-    & flutter --version
-    if ($LASTEXITCODE -ne 0) { throw "Flutter bootstrap failed (exit $LASTEXITCODE)." }
-    $versionOutput = & flutter --version --machine
-    $versionExit = $LASTEXITCODE
-    if ($versionExit -ne 0) {
-        $versionOutput | Write-Host
-        throw "Flutter machine-version probe failed (exit $versionExit)."
-    }
-    try {
-        $versionInfo = $versionOutput | Out-String | ConvertFrom-Json -ErrorAction Stop
-    } catch {
-        $versionOutput | Write-Host
-        throw "Flutter machine-version probe returned invalid JSON: $_"
-    }
-    if ($versionInfo.frameworkVersion -ne '3.50.1') {
+    $versionInfo = (& flutter --version --machine | Out-String | ConvertFrom-Json)
+    if ($LASTEXITCODE -ne 0 -or $versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
     $versionText = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+\d+\s*$').Matches[0].Groups[1].Value
@@ -53,12 +39,18 @@ try {
     if (Test-Path -LiteralPath $archive) { throw "Refusing to overwrite $archive." }
     Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
     Get-FileHash -LiteralPath $archive -Algorithm SHA256
-    if ($SmokeLaunch) {
+    if ($SmokeLaunch -or $SmokeNativeAudio) {
         $scratch = Join-Path ([IO.Path]::GetTempPath()) ("ocf-smoke-" + [Guid]::NewGuid().ToString('N'))
         $process = $null
         $originalLocalAppData = $env:LOCALAPPDATA
         try {
             Expand-Archive -LiteralPath $archive -DestinationPath $scratch
+            if ($SmokeNativeAudio) {
+                $null = Get-Command python
+                & python (Join-Path $root 'tool\check-packaged-audio.py') (Join-Path $scratch 'ocf_engine.dll')
+                if ($LASTEXITCODE -ne 0) { throw "Packaged Windows native audio file check failed." }
+            }
+            if (!$SmokeLaunch) { return }
             $testLocalAppData = Join-Path $scratch 'test-local-app-data'
             $null = New-Item -ItemType Directory -Path $testLocalAppData
             # Only the preview child inherits this isolated profile.

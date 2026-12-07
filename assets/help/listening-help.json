@@ -1,0 +1,867 @@
+{
+  "schema": 1,
+  "source": "5c609991662703d66c94926c52c1affa0eaee374",
+  "pages": [
+    {
+      "id": "start",
+      "title": "Start here",
+      "href": "https://ocfproject.org/start/",
+      "sections": [
+        {
+          "id": "what-ocf-is",
+          "title": "What OCF is",
+          "blocks": [
+            {
+              "text": "Open Consciousness Functions (OCF) is an open-source guided audio project. Its current functions help you explore a focused practice through a guided session, then use the learned cue and its instructions in everyday life. Standalone guided meditations and connected series are planned too.",
+              "links": []
+            },
+            {
+              "text": "How OCF works explains the guidance, cues and stereo sound. See the two practice paths below, or check your left and right audio before listening.",
+              "links": [
+                {
+                  "label": "How OCF works",
+                  "href": "https://ocfproject.org/how-it-works/"
+                },
+                {
+                  "label": "See the two practice paths below",
+                  "href": "https://ocfproject.org/start/#choose-your-path"
+                },
+                {
+                  "label": "check your left and right audio",
+                  "href": "https://ocfproject.org/listening/#stereo-test"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "preparation-learning",
+          "title": "Preparation Learning",
+          "blocks": [
+            {
+              "text": "Complete Preparation Learning before using any OCF function. Only people who have already learned the official Human Plus preparation track may skip it. Preparation Learning is a separate introductory session, not one of the {{function_count}} function records. Its own published edition and matching transcript appear on its page when present in the verified release catalog.",
+              "links": [
+                {
+                  "label": "Preparation Learning",
+                  "href": "https://ocfproject.org/preparation-learning/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "choose-one-practice",
+          "title": "Choose one practice",
+          "blocks": [
+            {
+              "text": "Choose a function that fits what you want to explore. Read its guide, then listen somewhere you can give the session your attention. Do not listen while driving, operating machinery, or doing anything else that requires your attention.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "a-suggested-way-to-explore",
+          "title": "A suggested way to explore",
+          "blocks": [
+            {
+              "text": "These five functions can be approachable starting points:",
+              "links": []
+            },
+            {
+              "text": "1. Relax — OCF-FND-004 — a gentle introduction to guided relaxation and the structure of OCF listening.",
+              "links": [
+                {
+                  "label": "Relax — OCF-FND-004",
+                  "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                }
+              ]
+            },
+            {
+              "text": "2. Focus — OCF-FND-002 — an attention-oriented guided practice and a way to become familiar with its documented cues.",
+              "links": [
+                {
+                  "label": "Focus — OCF-FND-002",
+                  "href": "https://ocfproject.org/functions/OCF-FND-002/"
+                }
+              ]
+            },
+            {
+              "text": "3. Imprint — OCF-COG-004 — a practice for capturing selected information or experiences you want to retain.",
+              "links": [
+                {
+                  "label": "Imprint — OCF-COG-004",
+                  "href": "https://ocfproject.org/functions/OCF-COG-004/"
+                }
+              ]
+            },
+            {
+              "text": "4. Recall — OCF-COG-006 — a practice for bringing learned material or memories to mind.",
+              "links": [
+                {
+                  "label": "Recall — OCF-COG-006",
+                  "href": "https://ocfproject.org/functions/OCF-COG-006/"
+                }
+              ]
+            },
+            {
+              "text": "5. Think Fast — OCF-COG-007 — a thinking-oriented practice to explore through its own documented instructions.",
+              "links": [
+                {
+                  "label": "Think Fast — OCF-COG-007",
+                  "href": "https://ocfproject.org/functions/OCF-COG-007/"
+                }
+              ]
+            },
+            {
+              "text": "You can explore these functions in any order; the list is an optional browsing suggestion, not a required sequence among them. Reading a guide does not mean an audio recording is available.",
+              "links": []
+            },
+            {
+              "text": "For optional sequences organized around learning, daily life, rest, and reflection, explore Function Chains.",
+              "links": [
+                {
+                  "label": "Function Chains",
+                  "href": "https://ocfproject.org/function-chains/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "learn-the-cues-then-choose",
+          "title": "Learn the cues, then choose",
+          "blocks": [
+            {
+              "text": "The quick reference lists current cues. A cue identifies a command; it does not replace the documented steps. Browse all functions by canonical category, or review the listening guide and your device's audio settings.",
+              "links": [
+                {
+                  "label": "quick reference",
+                  "href": "https://ocfproject.org/quick-reference/"
+                },
+                {
+                  "label": "all functions",
+                  "href": "https://ocfproject.org/functions/"
+                },
+                {
+                  "label": "listening guide",
+                  "href": "https://ocfproject.org/listening/"
+                },
+                {
+                  "label": "device's audio settings",
+                  "href": "https://ocfproject.org/listening/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "after-listening",
+          "title": "After listening",
+          "blocks": [
+            {
+              "text": "There is no required report or universal schedule. Use only the function's documented instructions, and stop if uncomfortable. OCF is not a substitute for healthcare, diagnosis, treatment, or emergency help.",
+              "links": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "how-it-works",
+      "title": "How OCF works",
+      "href": "https://ocfproject.org/how-it-works/",
+      "sections": [
+        {
+          "id": "guided-practice-then-everyday-use",
+          "title": "Guided practice, then everyday use",
+          "blocks": [
+            {
+              "text": "OCF functions give a focused practice a name, a guided learning session and a short cue. Choose a purpose that matters to you, learn the practice, then use its taught procedure in daily life. For example, you might explore Focus before working with study material or Relax when you want to settle down.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "cues-are-like-human-hotkeys",
+          "title": "Cues are like human hotkeys",
+          "blocks": [
+            {
+              "text": "In the guided session, you practice a function and link it to a short phrase. That link is called anchoring. If the cue doesn’t feel anchored yet, listen to the guided session again. Repeat it as needed rather than aiming for a set number of listens. Once the cue works for you, there’s no need to keep replaying the training.",
+              "links": []
+            },
+            {
+              "text": "In everyday use, think or say the phrase silently as taught, then give the familiar state time to return. You don’t have to repeat the guided exercise or remember all its steps.",
+              "links": []
+            },
+            {
+              "text": "For example, once you’ve learned Relax, use Plus Relax as taught, then give yourself a moment to settle. It doesn’t have to happen instantly. Let it happen without checking whether it’s working.",
+              "links": [
+                {
+                  "label": "Relax",
+                  "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                }
+              ]
+            },
+            {
+              "text": "A function may teach a brief way to use its cue or a separate cue to end it. The function guide gives you those details. In some recordings, the quieter rest section repeats teaching you’ve already heard.",
+              "links": []
+            },
+            {
+              "text": "Start Here shows the learning path. Once familiar, use the Quick Reference to find a cue or explore Function Chains for optional examples.",
+              "links": [
+                {
+                  "label": "Start Here",
+                  "href": "https://ocfproject.org/start/#choose-your-path"
+                },
+                {
+                  "label": "Quick Reference",
+                  "href": "https://ocfproject.org/quick-reference/"
+                },
+                {
+                  "label": "Function Chains",
+                  "href": "https://ocfproject.org/function-chains/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "use-a-learned-cue-before-you-meditate",
+          "title": "Use a learned cue before you meditate",
+          "blocks": [
+            {
+              "text": "Before you press Play or start an unguided meditation, you can use a cue you already know to ease into the session. Try Plus Relax to start settling, Plus Focus to bring your attention to the practice, or Plus Inner Power to draw on your confidence and resolve.",
+              "links": [
+                {
+                  "label": "Plus Relax",
+                  "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                },
+                {
+                  "label": "Plus Focus",
+                  "href": "https://ocfproject.org/functions/OCF-FND-002/"
+                },
+                {
+                  "label": "Plus Inner Power",
+                  "href": "https://ocfproject.org/functions/OCF-PRF-002/"
+                }
+              ]
+            },
+            {
+              "text": "Pick whichever fits how you want to begin. These are options, not a three-step routine. Use each cue as taught and give it a moment rather than waiting for a particular feeling before you start.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "what-the-stereo-audio-does",
+          "title": "What the stereo audio does",
+          "blocks": [
+            {
+              "text": "An OCF recording can combine spoken guidance, background layers, and tones that change as the session moves from settling in to practice and return. The voice tells you what to do. The sound can give you something steady to listen to and mark a transition. OCF audio pipeline · OCF sound design",
+              "links": [
+                {
+                  "label": "OCF audio pipeline",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                },
+                {
+                  "label": "OCF sound design",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                }
+              ]
+            },
+            {
+              "text": "A binaural beat can sound like a soft pulse when you hear two slightly different pitches, one in each ear. The tones are separate in the recording; you hear the rhythm when you listen to both together. Use the stereo check to make sure each ear gets its own channel.",
+              "links": [
+                {
+                  "label": "stereo check",
+                  "href": "https://ocfproject.org/listening/#stereo-test"
+                }
+              ]
+            },
+            {
+              "text": "Amplitude modulation is different. It’s a rise and fall in the volume of the sound itself, like turning the volume up and down in a steady rhythm. A recording may use either technique or both. OCF sound design",
+              "links": [
+                {
+                  "label": "OCF sound design",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                }
+              ]
+            },
+            {
+              "text": "The narration tells you when the session moves to a different Focus level. You don’t need to pick out a change in the background tones to follow along.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "what-a-typical-function-session-looks-like",
+          "title": "What a typical function session looks like",
+          "blocks": [
+            {
+              "text": "1. Get comfortable. Set up your stereo audio and listen to the introduction. The guide tells you what you’ll practice.",
+              "links": []
+            },
+            {
+              "text": "2. Prepare. Set distractions aside with the Transmutation Box and relax. Depending on the recording or your Smart Play choice, you may then hear Resonant Tuning, Energy Ball, and an affirmation, in that order when present.",
+              "links": []
+            },
+            {
+              "text": "3. Settle into Focus 10. The narration guides you into a relaxed but attentive part of the session.",
+              "links": []
+            },
+            {
+              "text": "4. Learn the function in Focus 11. Follow the exercise and learn how to use its cue. The session may repeat the teaching so you can practice it again.",
+              "links": []
+            },
+            {
+              "text": "5. Rest and finish. Some sessions repeat the instruction more quietly in a Focus 20 rest section. The ending determines whether you’re guided back to wakefulness or invited to stay asleep.",
+              "links": []
+            },
+            {
+              "text": "Not every recording uses every step. For a concrete example, open Relax and read its guide or transcript. The Energy Ball lesson is an example with an extended guided exercise. See the Glossary and FAQ for definitions and the OCF session pipeline for the source documentation.",
+              "links": [
+                {
+                  "label": "Relax",
+                  "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                },
+                {
+                  "label": "Energy Ball lesson",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                },
+                {
+                  "label": "Glossary and FAQ",
+                  "href": "https://ocfproject.org/glossary/"
+                },
+                {
+                  "label": "OCF session pipeline",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "open-to-inspection",
+          "title": "Open to inspection",
+          "blocks": [
+            {
+              "text": "The project publishes its function resources, production tools and documentation. You can read the audio pipeline, background sound index and sound design model. Those development documents can move ahead of the released recordings; this site's guides and downloads remain tied to their published versions.",
+              "links": [
+                {
+                  "label": "audio pipeline",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/AUDIO_PIPELINE.md"
+                },
+                {
+                  "label": "background sound index",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/BACKGROUND_AUDIO_INDEX.md"
+                },
+                {
+                  "label": "sound design model",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/SEMANTIC_DSP.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "beyond-functions",
+          "title": "Beyond functions",
+          "blocks": [
+            {
+              "text": "Standalone guided meditations and connected series are planned as additional ways to explore OCF. They are not listed as available recordings yet. Unlike a function-learning session, a general meditation need not teach a reusable cue; its own guidance will explain how to take part.",
+              "links": []
+            },
+            {
+              "text": "Get involved to help shape these future paths.",
+              "links": [
+                {
+                  "label": "Get involved",
+                  "href": "https://ocfproject.org/get-involved/"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glossary",
+      "title": "Glossary and FAQ",
+      "href": "https://ocfproject.org/glossary/",
+      "sections": [
+        {
+          "id": "",
+          "title": "",
+          "blocks": [
+            {
+              "text": "Look up a term you heard in a recording, or jump to the common questions. For the order of the steps, see What a typical function session looks like.",
+              "links": [
+                {
+                  "label": "common questions",
+                  "href": "https://ocfproject.org/glossary/#common-questions"
+                },
+                {
+                  "label": "What a typical function session looks like",
+                  "href": "https://ocfproject.org/how-it-works/#what-a-typical-function-session-looks-like"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "getting-ready",
+          "title": "Getting ready",
+          "blocks": []
+        },
+        {
+          "id": "preparation-learning",
+          "title": "Preparation Learning",
+          "blocks": [
+            {
+              "text": "The starter recording that teaches the steps and cues used across OCF function sessions. Learn it before starting a function, unless you’ve already learned the official Human Plus preparation. Preparation Learning · Start Here",
+              "links": [
+                {
+                  "label": "Preparation Learning",
+                  "href": "https://ocfproject.org/preparation-learning/"
+                },
+                {
+                  "label": "Start Here",
+                  "href": "https://ocfproject.org/start/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "transmutation-box",
+          "title": "Transmutation Box",
+          "blocks": [
+            {
+              "text": "Imagine a box, or simply think of a place to set distractions aside for this session. You can come back to them later. Monroe’s related exercise is called the Energy Conversion Box. OCF Preparation Learning · Monroe Institute: Energy Conversion Box",
+              "links": [
+                {
+                  "label": "OCF Preparation Learning",
+                  "href": "https://ocfproject.org/preparation-learning/"
+                },
+                {
+                  "label": "Monroe Institute: Energy Conversion Box",
+                  "href": "https://support.monroeinstitute.org/support/solutions/articles/70000654367-emotional-responses-well-being-during-program-participation"
+                }
+              ]
+            },
+            {
+              "text": "Picture setting your keys, wallet, phone or work phone in the box. You can also put in what’s on your mind: work drama, a limiting thought, or even the boogeyman. You don’t need to see a picture. A word, a symbol, or simply the idea of putting it aside works for the exercise.",
+              "links": []
+            },
+            {
+              "text": "During the box step, even in a short reminder, you can use a cue you already know as taught: Plus Let Go for an unwanted emotion, or Plus Offload for a distracting thought or recurring pattern. The box is still the idea of setting it aside for now.",
+              "links": [
+                {
+                  "label": "Plus Let Go",
+                  "href": "https://ocfproject.org/functions/OCF-EMO-001/"
+                },
+                {
+                  "label": "Plus Offload",
+                  "href": "https://ocfproject.org/functions/OCF-EMO-002/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "relaxation",
+          "title": "Relaxation",
+          "blocks": [
+            {
+              "text": "A guided step for settling your body and attention. The narrator may guide you through relaxing your body or offer a shorter reminder of a cue you’ve already learned. OCF Preparation Learning · Smart Play choices",
+              "links": [
+                {
+                  "label": "OCF Preparation Learning",
+                  "href": "https://ocfproject.org/preparation-learning/"
+                },
+                {
+                  "label": "Smart Play choices",
+                  "href": "https://ocfproject.org/listening/#smart-play"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resonant-tuning",
+          "title": "Resonant Tuning",
+          "blocks": [
+            {
+              "text": "An optional breathing and sound exercise. In a guided version, follow the narrator’s timing and gently hum or tone as you breathe out. Some recordings skip it. Try it in the OCF Energy Ball session · Monroe Institute: free Resonant Tuning article",
+              "links": [
+                {
+                  "label": "Try it in the OCF Energy Ball session",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/#audio-editions"
+                },
+                {
+                  "label": "Monroe Institute: free Resonant Tuning article",
+                  "href": "https://www.monroeinstitute.org/blogs/blog/how-resonant-tuning-helps-you-connect-more-easily-with-higher-states"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "energy-ball",
+          "title": "Energy Ball",
+          "blocks": [
+            {
+              "text": "Imagine or sense a ball around yourself or a chosen space. You can rehearse expanding it, giving it qualities you choose, and drawing it back within. The dedicated Energy Ball session teaches the exercise and its Plus Inflate and Plus Deflate cues. Monroe’s related practice is called REBAL, short for Resonant Energy Balloon. OCF Energy Ball guide · Monroe Institute: REBAL practice",
+              "links": [
+                {
+                  "label": "OCF Energy Ball guide",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                },
+                {
+                  "label": "Monroe Institute: REBAL practice",
+                  "href": "https://www.monroeinstitute.org/blogs/blog/tips-for-strengthening-expanding-and-using-your-biofield-with-the-resonant-energy-balloon-rebal"
+                }
+              ]
+            },
+            {
+              "text": "Aphantasia-friendly tip: Think of the Energy Ball as spinning so fast it’s invisible. No picture needed. Anchor the idea to the feeling of being energized or powered up, if that helps.",
+              "links": []
+            },
+            {
+              "text": "If you like to visualize, give the ball vivid colors, light, or trails that show how it moves. You can use images, feelings, or both.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "affirmation",
+          "title": "Affirmation",
+          "blocks": [
+            {
+              "text": "A statement you repeat silently to set your intention for the practice. A recording may speak it in full, remind you to say it yourself, or skip it. Smart Play guidance choices · OCF Affirmations",
+              "links": [
+                {
+                  "label": "Smart Play guidance choices",
+                  "href": "https://ocfproject.org/listening/#smart-play"
+                },
+                {
+                  "label": "OCF Affirmations",
+                  "href": "https://ocfproject.org/affirmations/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "focus-levels-and-session-terms",
+          "title": "Focus levels and session terms",
+          "blocks": []
+        },
+        {
+          "id": "focus-levels",
+          "title": "Focus levels",
+          "blocks": [
+            {
+              "text": "Labels the narrator uses to tell you what to do at different points in a session. A number identifies a stage in the guidance. It isn’t a frequency in hertz or a reading from an EEG. OCF sound design and Focus stages",
+              "links": [
+                {
+                  "label": "OCF sound design and Focus stages",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "focus-10",
+          "title": "Focus 10",
+          "blocks": [
+            {
+              "text": "The point where you let your body relax while staying aware enough to follow the guidance. You may hear this described as “mind awake, body asleep.” You aren’t asked to fall asleep here. Monroe Institute: Mind Awake, Body Asleep · OCF Preparation Learning",
+              "links": [
+                {
+                  "label": "Monroe Institute: Mind Awake, Body Asleep",
+                  "href": "https://www.monroeinstitute.org/blogs/blog/back-to-the-basics-mind-awake-body-asleep"
+                },
+                {
+                  "label": "OCF Preparation Learning",
+                  "href": "https://ocfproject.org/preparation-learning/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "focus-11",
+          "title": "Focus 11",
+          "blocks": [
+            {
+              "text": "In OCF, the part of a function session where you learn and rehearse the function. The Access instructions guide you into and out of that part of the session. OCF Energy Ball guide · OCF session design",
+              "links": [
+                {
+                  "label": "OCF Energy Ball guide",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                },
+                {
+                  "label": "OCF session design",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "focus-20",
+          "title": "Focus 20",
+          "blocks": [
+            {
+              "text": "A sleep-oriented stage used in some OCF recordings. The voice may get quieter and repeat instruction you’ve already heard. A recording can include Focus 20 and still guide you back to wakefulness at the end. OCF audio pipeline: endings",
+              "links": [
+                {
+                  "label": "OCF audio pipeline: endings",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cue",
+          "title": "Cue",
+          "blocks": [
+            {
+              "text": "A short phrase you link to a practice while learning it, like a human hotkey. Repeat the guided session if the cue doesn’t feel anchored yet. Once it works for you, think or say it silently as taught and give the familiar state time to return. You no longer need the training recording to use it. How cues work · Quick Reference",
+              "links": [
+                {
+                  "label": "How cues work",
+                  "href": "https://ocfproject.org/how-it-works/#cues-are-like-human-hotkeys"
+                },
+                {
+                  "label": "Quick Reference",
+                  "href": "https://ocfproject.org/quick-reference/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "waking-return-and-sleep-ending",
+          "title": "Waking return and sleep ending",
+          "blocks": [
+            {
+              "text": "A waking return guides you back to ordinary alertness, sometimes called C1, with a count or a shorter prompt. A sleep ending leaves space to drift off instead of including a wake-up sequence. These describe how a recording ends, not whether it includes a quiet section earlier. OCF audio pipeline: endings",
+              "links": [
+                {
+                  "label": "OCF audio pipeline: endings",
+                  "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "common-questions",
+          "title": "Common questions",
+          "blocks": []
+        },
+        {
+          "id": "where-should-i-start",
+          "title": "Where should I start?",
+          "blocks": [
+            {
+              "text": "Check the left and right channels, then follow Start Here. After you’ve learned the preparation, pick one function and follow its guided track rather than trying to learn many cues at once. Stereo check",
+              "links": [
+                {
+                  "label": "Start Here",
+                  "href": "https://ocfproject.org/start/"
+                },
+                {
+                  "label": "Stereo check",
+                  "href": "https://ocfproject.org/listening/#stereo-test"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "do-i-need-to-see-a-mental-picture",
+          "title": "Do I need to see a mental picture?",
+          "blocks": [
+            {
+              "text": "No. OCF’s guidance is intentionally worded with aphantasia in mind, so you can follow it without seeing a mental picture. Use vivid images if you like them, or work with the idea, a feeling, or a mix of both. See the Energy Ball example for a few ways to try it. Follow the words in the track in whatever way makes sense to you. OCF Energy Ball guide",
+              "links": [
+                {
+                  "label": "Energy Ball example",
+                  "href": "https://ocfproject.org/glossary/#energy-ball"
+                },
+                {
+                  "label": "OCF Energy Ball guide",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "do-i-have-to-say-the-cue-out-loud",
+          "title": "Do I have to say the cue out loud?",
+          "blocks": [
+            {
+              "text": "No. Think it or say it silently in your mind when the function’s instructions call for it. Hearing the narrator say it isn’t the same as choosing to use it. How OCF works · Example: Energy Ball cues",
+              "links": [
+                {
+                  "label": "How OCF works",
+                  "href": "https://ocfproject.org/how-it-works/"
+                },
+                {
+                  "label": "Example: Energy Ball cues",
+                  "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "why-did-the-voice-get-quiet",
+          "title": "Why did the voice get quiet?",
+          "blocks": [
+            {
+              "text": "Some recordings lower the narration when they repeat the earlier teaching in the rest section. You don’t need to turn up the volume just to follow that repetition. See Typical function session and the Listening Guide.",
+              "links": [
+                {
+                  "label": "Typical function session",
+                  "href": "https://ocfproject.org/how-it-works/#what-a-typical-function-session-looks-like"
+                },
+                {
+                  "label": "Listening Guide",
+                  "href": "https://ocfproject.org/listening/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "why-should-i-use-stereo-headphones-or-earbuds",
+          "title": "Why should I use stereo headphones or earbuds?",
+          "blocks": [
+            {
+              "text": "They keep the left and right tones separate. That separation is how the binaural beat is presented. Use Test Audio to hear each side on its own, or read What the stereo audio does for the explanation.",
+              "links": [
+                {
+                  "label": "Test Audio",
+                  "href": "https://ocfproject.org/listening/#stereo-test"
+                },
+                {
+                  "label": "What the stereo audio does",
+                  "href": "https://ocfproject.org/how-it-works/#what-the-stereo-audio-does"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "can-i-shorten-or-skip-a-preparation-step",
+          "title": "Can I shorten or skip a preparation step?",
+          "blocks": [
+            {
+              "text": "On eligible recordings, use the gear beside the player to see which sections you can change. Choose Original recording to hear the unchanged release. Smart Play instructions and FAQ",
+              "links": [
+                {
+                  "label": "Smart Play instructions and FAQ",
+                  "href": "https://ocfproject.org/listening/#smart-play"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "smart-play",
+      "title": "Smart Play on the website",
+      "href": "https://ocfproject.org/listening/#smart-play",
+      "sections": [
+        {
+          "id": "smart-play",
+          "title": "Smart Play",
+          "blocks": [
+            {
+              "text": "Smart Play lets you change parts of a session without changing the original recording. It is optional. The player starts with Original recording unless you save a different choice.",
+              "links": []
+            },
+            {
+              "text": "1. Open an eligible edition 0.3.0 recording from Browse & Listen or from a function guide's Listen and download section.",
+              "links": [
+                {
+                  "label": "Browse & Listen",
+                  "href": "https://ocfproject.org/functions/"
+                }
+              ]
+            },
+            {
+              "text": "2. Open Smart Play settings, the gear next to the seek bar. Choose Full guidance, Shorter guidance, or Custom to select guidance section by section. Only options available for that recording are offered. Unchanged sections use the original recording.",
+              "links": []
+            },
+            {
+              "text": "3. Choose This play only, Remember for this session, or Set as default for all sessions. Select Apply. If you change the audio, it restarts paused; select Play when ready.",
+              "links": []
+            },
+            {
+              "text": "When your choices change the audio, Smart Play bookmarks appear under the player. Open them to jump to just before a changed section. Choose Original recording in the gear menu to switch back. Review or reset your default under Preferences → Smart Play settings. To export or import those choices, use Preferences → Site backup. A saved session choice takes precedence until you select Use site default for this session in that player's settings and apply it. Saved choices stay in this browser.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "common-questions",
+          "title": "Common questions",
+          "blocks": []
+        },
+        {
+          "id": "how-do-i-move-my-settings-to-another-browser",
+          "title": "How do I move my settings to another browser?",
+          "blocks": [
+            {
+              "text": "Open Preferences → Site backup and choose Export site backup. One file includes your site and audio preferences, Smart Play settings, and saved items by default. Uncheck anything you want to leave out. A backup with saved items can include personal affirmations and My Morning cues, so keep it private.",
+              "links": []
+            },
+            {
+              "text": "In the other browser, open Site backup, select the file, and review what it contains before confirming. Imports merge saved items with what is already there. Older site-settings, Smart Play, and saved-items JSON files still work here. If you pick just one category for export, the file uses its original format, which also works with earlier versions of the app that can import that category. The site does not upload backup files.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "why-don-t-i-see-smart-play-settings-or-all-the-choices",
+          "title": "Why don't I see Smart Play settings or all the choices?",
+          "blocks": [
+            {
+              "text": "The gear is available for supported edition 0.3.0 function recordings. Preparation Learning and older editions use Original recording only. If you don't see the gear, check the Audio edition in Preferences and open the player for the session you want. Not every session offers the same changes. If your browser can’t load Smart Play, you can still play the Original recording.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "does-smart-play-change-the-files-i-download",
+          "title": "Does Smart Play change the files I download?",
+          "blocks": [
+            {
+              "text": "No. Downloads still provide the original MP3 or FLAC file. A Smart Play edit is played in the site player as a single FLAC stream; edited selections aren't separate downloads. Published transcripts and timed captions are for the original recording, so timed captions aren't shown while an edit is active.",
+              "links": []
+            }
+          ]
+        },
+        {
+          "id": "what-if-a-smart-play-selection-doesn-t-play",
+          "title": "What if a Smart Play selection doesn't play?",
+          "blocks": [
+            {
+              "text": "Open Smart Play settings, choose Original recording, and apply it to listen without the edits. You can also download the original recording from the session's Listen and download section.",
+              "links": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

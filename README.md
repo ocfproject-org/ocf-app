@@ -1,7 +1,9 @@
 # OCF Preview
+
+See the [app changelog](CHANGELOG.md) for what changed in each preview and release.
 Offline native Open Consciousness Functions preview, independent of the OCF
 audio edition version. Documentation: [M1 plan](docs/milestones/M1_PLAN.md),
-[acceptance](docs/milestones/M1_ACCEPTANCE.md),
+[status](docs/milestones/M1_STATUS.md), [acceptance](docs/milestones/M1_ACCEPTANCE.md),
 and [recipe interchange](docs/SESSION_PACKS.md).
 
 ## Listening
@@ -22,6 +24,21 @@ and [recipe interchange](docs/SESSION_PACKS.md).
 - **Settings → Appearance:** System follows the device light/dark setting.
   Choose Light or Dark to set and keep an override on this device. Settings
   also lists local privacy and licenses, and opens session interchange.
+- **Settings → About OCF → App diagnostics:** review or clear a small,
+  rotating log of predefined app steps, failure codes and safe frame
+  categories. No raw error text, file paths, account or device identifiers,
+  recordings, titles or settings are logged. The report can include OS
+  version, app version/build and architecture; device make/model is
+  optional and off by default. An optional note stays in memory until you
+  leave the report. Review before copying, opening an email draft, or
+  opening a public GitHub draft (paste the reviewed text yourself).
+  Android, Linux and Windows can preview an optional PNG or JPEG in the
+  report without saving the original. On Android, Share on this device
+  opens the system share sheet with the reviewed text and selected preview
+  image after you tap it. The image is temporarily cached with read-only
+  access for the app you choose. The email and GitHub draft buttons do not
+  attach images; attach one yourself if you like. The app never sends a
+  report for you.
 
 Android foreground playback uses one shared native engine. Audio focus loss
 pauses, and reconnecting does not automatically resume private speech.
@@ -31,9 +48,15 @@ Device-specific validation status is in the acceptance matrix.
 
 ## Build and verify
 Flutter 3.50.1 (Dart 3.14.0); `pubspec.lock` locks the Dart packages.
-Use `flutter pub get --enforce-lockfile` and `flutter analyze --no-pub`.
+Run `flutter pub get --enforce-lockfile`, `flutter analyze --no-pub`, and
+`flutter test --no-pub --concurrency=2` before packaging. The **Default app
+tests** workflow runs these checks on pushes and pull requests, with a
+separate named check for the Android picker handoff regression. These tests
+do not replace the installed Android document-picker journey or other
+platform-specific device checks.
 `tool/check-native.sh` generates deterministic fixtures and tests the native
 clock, stereo mixer, bounded stream, loop/crossfade, and recorder worker.
+The default workflow runs it in a separate Linux job without audio hardware.
 FFmpeg is needed only for these developer fixtures, not for recording or playback.
 See the acceptance file for packaged/device test commands and limits.
 
@@ -81,7 +104,7 @@ development with C++** workload and Windows SDK. Verify these with
 
 The script produces an unsigned portable ZIP and SHA-256. Extract the whole
 ZIP, keep its DLLs and `data` directory together, then open `ocf_preview.exe`.
-The Microsoft Visual C++ x64 runtime must already be installed. No Flutter
+The [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) must already be installed. No Flutter
 SDK or account is needed to run the resulting app. App data is stored below
 `%LOCALAPPDATA%\OCF Preview`. Closing the window exits the app. The optional
 smoke verifies the extracted executable opens a window; real audio output,

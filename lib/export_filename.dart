@@ -3,7 +3,22 @@ import 'dart:convert';
 
 /// A suggested basename, not a user-chosen path. Preserve readable Unicode,
 /// reject path separators and platform-reserved syntax, and bound UTF-8 bytes.
-String sessionExportFilename(String title, {required bool zip}) {
+String sessionExportFilename(String title, {required bool zip}) =>
+    _exportFilename(title, zip ? 'zip' : 'json');
+
+String clipWavFilename(String title) => _exportFilename(
+  title.replaceFirst(RegExp(r'\.wav$', caseSensitive: false), ''),
+  'wav',
+);
+
+String timelineFlacFilename(String title) => _exportFilename(title, 'flac');
+
+String officialMp3ExportFilename(String title) => _exportFilename(title, 'mp3');
+
+String officialFlacExportFilename(String title) =>
+    _exportFilename(title, 'flac');
+
+String _exportFilename(String title, String extension) {
   var stem = title
       .replaceAll(
         RegExp(r'[<>:"/\\|?*\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]'),
@@ -28,5 +43,5 @@ String sessionExportFilename(String title, {required bool zip}) {
     bounded.write(char);
   }
   final name = bounded.toString().replaceAll(RegExp(r'[. ]+$'), '');
-  return '$name.${zip ? 'zip' : 'json'}';
+  return '$name.$extension';
 }

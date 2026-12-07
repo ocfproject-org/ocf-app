@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'official.dart';
 
@@ -15,7 +16,261 @@ final _digest = RegExp(r'^[a-f0-9]{64}$');
 final _revision = RegExp(r'^[a-f0-9]{16}$');
 final _control = RegExp(r'^[a-z][a-z0-9-]{0,60}$');
 const _limit = 256 * 1024 * 1024;
+const _chunkSize = 1024 * 1024;
+const _chunksPerRequest = 16;
+final _functionId = RegExp(r'^OCF-[A-Z]{3}-[0-9]{3}$');
 const _voices = {'Mike — Original Voice'};
+
+// Individual packet indexes are pinned to sealed release smart-play-release-0.3.0
+// (archive SHA-256 067b305f2635ae7cde89b1c3c610517955fe5a43908db4f25c0b4fa350280617).
+const _publishedSeal = SmartOfflineSeal(
+  edition: '0.3.0',
+  revision: 'aa0ac3fd2dc2359f',
+  registry: (
+    bytes: 365494,
+    sha: '50d392cf66cac35145ce4647ad9bc83ceb4274fad33217e509f7942f876cd42d',
+  ),
+  assetCount: 67,
+  mediaBytes: 4878010997,
+  indexes: {
+    'OCF-AUT-001': (
+      bytes: 1470920,
+      sha: 'b82dc1a07b0fa76ace361dd05795afd6efa5ebc96d03a0b462c3167016583bda',
+    ),
+    'OCF-BOD-001': (
+      bytes: 1452850,
+      sha: '9aec0f0d0671797b441eb37c65e9e73a35acc7383de3feffb4fd8b977d439599',
+    ),
+    'OCF-BOD-002': (
+      bytes: 1418233,
+      sha: '01f465a55e62c509a1a40465877395d3882657a21e6259008bd0af1fce49c0cb',
+    ),
+    'OCF-BOD-003': (
+      bytes: 1382498,
+      sha: '4e3c2378a7038c9a5673145bba80c4edae2b31ba89ed9b2bc1a0b4b239a66ab7',
+    ),
+    'OCF-BOD-004': (
+      bytes: 1384777,
+      sha: '0fcc23adfc63417d0f8979f061bb84b0f749cb6d6914161923ad6855124cd613',
+    ),
+    'OCF-BOD-005': (
+      bytes: 1438880,
+      sha: '183b10452f04b740217077ce6565d11df53acf4d556745cd59a3d5d0a7e892dd',
+    ),
+    'OCF-BOD-006': (
+      bytes: 1407131,
+      sha: 'b43685489bca9dc426b653f17bf65565bc57b647ff10db3116a7c467bf6acecc',
+    ),
+    'OCF-BOD-007': (
+      bytes: 1444887,
+      sha: 'afb9a53a57d69110b3eecbc02cc34fa99b669759a7fea9629a6eb0e0dcd9d966',
+    ),
+    'OCF-BOD-008': (
+      bytes: 1446341,
+      sha: '7eb85bb979a2d67d065ef70a49a7dffebd7051087b22d5124224c09a79bb381d',
+    ),
+    'OCF-BOD-009': (
+      bytes: 1493449,
+      sha: 'ccc0d810bcf099ddaaee8820b1f4f80b5ca942ba5ef0b8a41771c11440751ce0',
+    ),
+    'OCF-BOD-010': (
+      bytes: 1469268,
+      sha: '63c7b09f220dc0f3203d09665b2c3512c25c1a11f8c789a1beb0e81c909d0d70',
+    ),
+    'OCF-BOD-011': (
+      bytes: 1439295,
+      sha: '1adb21b4b5c6bf3c1aa6b598ea5c5a6a6979a14ec433989af709ae436f48ef3a',
+    ),
+    'OCF-BOD-012': (
+      bytes: 1493100,
+      sha: '266ee2267a41a6233f5e3acdf32d3330c66fd82c414a14e05631b8df6210392b',
+    ),
+    'OCF-BOD-013': (
+      bytes: 1488175,
+      sha: 'e35cad3c94c009b1de727cb06cfa74c1ead5147b1b8c733b1cab1bfefeef74b1',
+    ),
+    'OCF-BOD-014': (
+      bytes: 1544004,
+      sha: 'ed162026a5972ac0fa12786067967f75aad74da3f5668eed5b0193962354894d',
+    ),
+    'OCF-BOD-015': (
+      bytes: 1481032,
+      sha: 'a5cee412d2e1b1899dc7090ab7d414db26bf84e1fb15fc7b097223289a5757c1',
+    ),
+    'OCF-COG-001': (
+      bytes: 1484530,
+      sha: 'dcd712f547df2d80a93a30d4fccc968f32d5619309e3bc939f559ddd39d4c663',
+    ),
+    'OCF-COG-002': (
+      bytes: 1492415,
+      sha: 'd564f5cd746253b17ab7d138c860fdc9ccfaa890688702a889d14f046ffd8302',
+    ),
+    'OCF-COG-003': (
+      bytes: 1444587,
+      sha: '0e68e4ea4ebd84023b34e9505432289a16121fa32dfce46b45b1b6995fc3709f',
+    ),
+    'OCF-COG-004': (
+      bytes: 1429610,
+      sha: '803b66abfec1081366aa71dee986f8fcae387143c9129e0a7df1625a41222b23',
+    ),
+    'OCF-COG-005': (
+      bytes: 1460807,
+      sha: 'a54dbd558ec2b672d5912a6eff5f10c6cb3273c1d1feaf007147a5c3949fbdf8',
+    ),
+    'OCF-COG-006': (
+      bytes: 1422652,
+      sha: '84df4157ae806c8cbb19e7bcccf0eb0cf8bbcf4ec008e1ca20bdff6522b4bda7',
+    ),
+    'OCF-COG-007': (
+      bytes: 1443384,
+      sha: '751cf89b956e7c1654100cd76aae2f98997ae3139339a7a1942be4958192fa0a',
+    ),
+    'OCF-COM-001': (
+      bytes: 1457605,
+      sha: '4cdf3fa6c5290fbe95fb09f36deb60a510563a5ee5cf6c10657fb431d1f061fd',
+    ),
+    'OCF-EMG-001': (
+      bytes: 1531523,
+      sha: '21713b5c9badb1f4ea217cb64318dec1bbc1cad8fb8c8229c7cf2c228d839596',
+    ),
+    'OCF-EMG-002': (
+      bytes: 1517609,
+      sha: 'a096fa1eb4ac811de4b943681681324bf71d0cbe854c169121686207cda53b12',
+    ),
+    'OCF-EMO-001': (
+      bytes: 1385007,
+      sha: '5f12bda0b89959fa43133cb06ede0ca1ad36f5c3a243c9689ad2afff6f9df441',
+    ),
+    'OCF-EMO-002': (
+      bytes: 1485458,
+      sha: '54c89b171eab7ed26b5aac5e39cb2aa276f101aa9421223ea7dc68c13abec4e8',
+    ),
+    'OCF-EMO-003': (
+      bytes: 1492204,
+      sha: '365efd974027d98bc1bcc6115e8f31ba6ef92f56357a6b6202352c6cde7d26ce',
+    ),
+    'OCF-EXP-001': (
+      bytes: 1519970,
+      sha: '71f16cb393377787c5b640d91253b1482ce37fc101a151b84f266cbfe6a2c7a9',
+    ),
+    'OCF-EXP-002': (
+      bytes: 1580222,
+      sha: 'bcd348f0f15c1f6c6f7c4a4a728e6e6ddeda442f0ee5aed55857af35005eef0c',
+    ),
+    'OCF-EXP-003': (
+      bytes: 1458986,
+      sha: '34bd373aa772c73d8726ede1b433ca071ee1f086dee05406a4993716f0a2c136',
+    ),
+    'OCF-EXP-005': (
+      bytes: 1482041,
+      sha: '45820eed52aa021c7ed7383a0857a1a7bc537581715276867b4dab8d650411ce',
+    ),
+    'OCF-EXP-006': (
+      bytes: 1519925,
+      sha: 'b8c1d752762622cdf7a65b3fb3fb4458a28a18766c4e1019b66edf2fab29a358',
+    ),
+    'OCF-EXP-007': (
+      bytes: 1530352,
+      sha: 'd9a797c93b0ac273150ffe0fac0752f4eb6baff48f17bb6d52bfc52bab66fae1',
+    ),
+    'OCF-FND-001': (
+      bytes: 1505590,
+      sha: '002b7ef76b32b7916d30a2683f328d749e746d18421936b78727af205002915b',
+    ),
+    'OCF-FND-002': (
+      bytes: 1393240,
+      sha: '7ceebe028e1c4bf61f220acb491ccbfd36043554fb202e50a742cea6dd1b3877',
+    ),
+    'OCF-FND-003': (
+      bytes: 1439344,
+      sha: 'fdf928b338f2e473ec458768dfb54fd9dbb17824d36dd975680e58592cdfbd02',
+    ),
+    'OCF-FND-004': (
+      bytes: 1356640,
+      sha: '0f56b086eee271db073b18d778c33cec5bee9ef45cee562d72a2210a9483e106',
+    ),
+    'OCF-FND-005': (
+      bytes: 1438866,
+      sha: '8bf6641b5941ff153e37012981ddca332b6d8b702dfd99faead51d96c6555057',
+    ),
+    'OCF-FND-006': (
+      bytes: 1402416,
+      sha: 'a833f349fd321015da077b82c8678807d6574fd319bb2b9cdabc14997eadd603',
+    ),
+    'OCF-LIF-001': (
+      bytes: 1410373,
+      sha: '609f9492c7536a029c8ec0c676ced299e28aeaa60477c50994f39e776a9c5531',
+    ),
+    'OCF-PRF-001': (
+      bytes: 1458450,
+      sha: '62e79c78942e379f01d57b5e517be6f00bc1fff1c2abe073d2499cd3fc6ffbfb',
+    ),
+    'OCF-PRF-002': (
+      bytes: 1411799,
+      sha: '4ed9985d48f2901c1e5cec7b80bcf663ca8c95150cef6da45d1597c24d460c9c',
+    ),
+    'OCF-PRF-003': (
+      bytes: 1411818,
+      sha: '072fa973ecb887ca78f2422c1e43bfc8765f265a5634f5d8c0c338c6aaf5d12f',
+    ),
+    'OCF-PRF-004': (
+      bytes: 1422575,
+      sha: 'b0698be830e23b95a0c15ee10271b539d236738de8e20f3835f1f411af74ba43',
+    ),
+    'OCF-PRF-005': (
+      bytes: 1431607,
+      sha: 'b860ace7e30cde89efc2c3f80688cc34d588fb766d6318055b4f41a8155ed6be',
+    ),
+    'OCF-PRF-006': (
+      bytes: 1451644,
+      sha: '4a4b56ffd0078f5e51a5624d6e75893c2509e9d39556728d3cd9961ada53e07d',
+    ),
+    'OCF-SEN-001': (
+      bytes: 1490226,
+      sha: 'a7bfa945a8b685d3f83b69b6edecd6dd16c892518c121d047c00836a0670fc94',
+    ),
+    'OCF-SEN-002': (
+      bytes: 1440157,
+      sha: 'fbee7d4d3dc84c07d2aecd87cbea5b717d13548c127251e199b228929bef84cd',
+    ),
+    'OCF-SEN-003': (
+      bytes: 1468829,
+      sha: 'ad931e372f8ef6f6f1b769d804f7b5820bf8c22c7a26bdea0915bbb7add89037',
+    ),
+    'OCF-SEN-004': (
+      bytes: 1451200,
+      sha: 'c4902ebc86707ef14bf4d2f6c0859e561875aa30b8c8987ac763c9172e0f20b3',
+    ),
+    'OCF-SEN-005': (
+      bytes: 1486940,
+      sha: '07e9b4b4ec5350ae9c5d9466b49e767db147feb11834aa03d571820090848847',
+    ),
+    'OCF-SLP-001': (
+      bytes: 1424701,
+      sha: 'fd78f38e16d938ff27b54b64ac971e3ff6a521db7229e4a40e348b69d13c1552',
+    ),
+    'OCF-SLP-002': (
+      bytes: 1413734,
+      sha: '4401a0d414322cc8db5a1fcceee70af0c51110d0aa689ee3c46e8d6f9c9d7e81',
+    ),
+    'OCF-SLP-003': (
+      bytes: 1438423,
+      sha: '76a2ddeebe233b1d2ff78e5f06d92eb0faed90eed81a660add009143047fb149',
+    ),
+    'OCF-SLP-004': (
+      bytes: 1450387,
+      sha: '8e2386237b18a867bdebacc5e854a972bcbf22b34dd63aade0b2b8003e7b576d',
+    ),
+    'OCF-SLP-005': (
+      bytes: 1451400,
+      sha: '725b5e7ad30637aded79fbff1871905546d57c7a7e4cc752235c14058c72027c',
+    ),
+    'OCF-SLP-006': (
+      bytes: 1420153,
+      sha: 'ba6925f3d794fe2720368fdfb79e8928c113eace1f02b6db564a4b51f37061c5',
+    ),
+  },
+);
 
 bool smartEdition(OfficialAudio offer) =>
     !offer.isPreparation &&
@@ -72,50 +327,66 @@ class SmartCatalog {
   }
 }
 
-class SmartTransfer {
-  final _client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-  bool cancelled = false;
-  void close() => _client.close(force: true);
-  void cancel() {
-    cancelled = true;
-    close();
-  }
+typedef _FileProof = ({int bytes, String sha});
 
-  void _check() {
-    if (cancelled) throw const TransferCancelled();
-  }
+/// App-trusted hash pins; in shipped code the constructor is used only above.
+class SmartOfflineSeal {
+  @visibleForTesting
+  const SmartOfflineSeal({
+    required this.edition,
+    required this.revision,
+    required this.registry,
+    required this.assetCount,
+    required this.mediaBytes,
+    required this.indexes,
+  });
 
-  Future<HttpClientResponse> _get(Uri uri) async {
-    _check();
-    final request = await _client.getUrl(uri);
-    request.followRedirects = false;
-    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-    final r = await request.close().timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200)
-      throw HttpException('Smart Play server returned HTTP ${r.statusCode}.');
-    return r;
-  }
+  final String edition, revision;
+  final _FileProof registry;
+  final int assetCount, mediaBytes;
+  final Map<String, _FileProof> indexes;
 
-  Future<List<int>> _metadata(String file, int limit) async {
-    final bytes = BytesBuilder(copy: false);
-    final r = await _get(Uri.https('ocfproject.org', '$_dir$file'));
-    await for (final chunk in r.timeout(const Duration(seconds: 30))) {
-      _check();
-      if (bytes.length + chunk.length > limit) _invalid();
-      bytes.add(chunk);
-    }
-    return bytes.takeBytes();
-  }
+  int get fileCount => 1 + indexes.length + assetCount;
+  int get totalBytes =>
+      registry.bytes +
+      indexes.values.fold<int>(0, (total, item) => total + item.bytes) +
+      mediaBytes;
+}
 
-  Future<SmartCatalog> catalog() async =>
-      SmartCatalog.parse(await _metadata('registry.json', 2 * 1024 * 1024));
+bool smartOfflineSupported(String edition) => edition == _publishedSeal.edition;
 
-  Future<File> _asset(
-    Directory folder,
-    SmartCatalog catalog,
-    String key,
-  ) async {
-    final item = catalog.inventory[key];
+String? smartOfflineRevision(String edition) =>
+    smartOfflineSupported(edition) ? _publishedSeal.revision : null;
+
+/// Pinned payload size, without opening the network. Does not reserve space.
+({int totalBytes, int fileCount})? smartOfflineEstimate(String edition) =>
+    smartOfflineSupported(edition)
+    ? (
+        totalBytes: _publishedSeal.totalBytes,
+        fileCount: _publishedSeal.fileCount,
+      )
+    : null;
+
+class SmartOfflineInventory {
+  SmartOfflineInventory._(this._seal, this._registry, this._assets);
+
+  final SmartOfflineSeal _seal;
+  final List<int> _registry;
+  final Map<String, _SmartAsset> _assets;
+
+  String get edition => _seal.edition;
+  String get revision => _seal.revision;
+  int get fileCount => _seal.fileCount;
+  int get totalBytes => _seal.totalBytes;
+}
+
+class _SmartAsset {
+  _SmartAsset(this.uri, this.proof, this.chunks);
+  final Uri uri;
+  final _FileProof proof;
+  final List<String> chunks;
+
+  static _SmartAsset parse(Object? item, {bool sealed = false}) {
     if (item is! Map<String, dynamic>) _invalid();
     final sha = item['sha256'] as String;
     final length = item['bytes'] as int;
@@ -131,8 +402,367 @@ class SmartTransfer {
         uri.hasFragment ||
         !RegExp(
           r'^/ocf-smart-play-media-0[1-6]/v0\.3\.0/[a-zA-Z0-9_.-]+\.flac$',
-        ).hasMatch(uri.path))
+        ).hasMatch(uri.path)) {
       _invalid();
+    }
+    final chunks = sealed
+        ? (item['chunks'] as List).cast<String>()
+        : <String>[];
+    if (sealed &&
+        (chunks.length != (length + _chunkSize - 1) ~/ _chunkSize ||
+            chunks.any((hash) => !_digest.hasMatch(hash)))) {
+      _invalid();
+    }
+    return _SmartAsset(uri, (
+      bytes: length,
+      sha: sha,
+    ), List.unmodifiable(chunks));
+  }
+}
+
+bool _exactSet(Iterable<String> actual, Iterable<String> expected) =>
+    actual.length == expected.length && actual.toSet().containsAll(expected);
+
+Map<String, dynamic> _json(List<int> bytes) =>
+    jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+
+void _checkBytes(List<int> bytes, _FileProof proof) {
+  if (bytes.length != proof.bytes ||
+      sha256.convert(bytes).toString() != proof.sha) {
+    _invalid();
+  }
+}
+
+Future<Uint8List> _localMetadata(File file, _FileProof proof) async {
+  if (await FileSystemEntity.type(file.path, followLinks: false) !=
+          FileSystemEntityType.file ||
+      await file.length() != proof.bytes) {
+    _invalid();
+  }
+  final bytes = await file.readAsBytes();
+  _checkBytes(bytes, proof);
+  return bytes;
+}
+
+Future<bool> _hasLength(File file, int bytes) async =>
+    await FileSystemEntity.type(file.path, followLinks: false) ==
+        FileSystemEntityType.file &&
+    await file.length() == bytes;
+
+Future<bool> _matches(
+  File file,
+  _FileProof proof,
+  void Function() check,
+) async {
+  if (!await _hasLength(file, proof.bytes)) return false;
+  final hash = await sha256
+      .bind(
+        file.openRead().map((part) {
+          check();
+          return part;
+        }),
+      )
+      .first;
+  return hash.toString() == proof.sha;
+}
+
+SmartOfflineInventory _inventory(SmartOfflineSeal seal, List<int> bytes) {
+  _checkBytes(bytes, seal.registry);
+  final catalog = SmartCatalog.parse(bytes);
+  if (catalog.revision != seal.revision ||
+      !_exactSet(catalog.sessions.keys, seal.indexes.keys) ||
+      catalog.inventory.length != seal.assetCount) {
+    _invalid();
+  }
+  final assets = <String, _SmartAsset>{
+    for (final entry in catalog.inventory.entries)
+      entry.key: _SmartAsset.parse(entry.value, sealed: true),
+  };
+  if (assets.values.fold<int>(0, (total, item) => total + item.proof.bytes) !=
+          seal.mediaBytes ||
+      assets.values.map((item) => item.proof.sha).toSet().length !=
+          seal.assetCount) {
+    _invalid();
+  }
+  for (final session in seal.indexes.keys) {
+    if (!assets.containsKey('original-$session') ||
+        catalog.controls(session).isEmpty) {
+      _invalid();
+    }
+  }
+  return SmartOfflineInventory._(
+    seal,
+    List.unmodifiable(bytes),
+    Map.unmodifiable(assets),
+  );
+}
+
+Directory _smartDirectory(Directory edition) =>
+    Directory('${edition.path}/smart-play');
+File _registryFile(Directory folder) => File('${folder.path}/registry.json');
+File _indexFile(Directory folder, String id) => File('${folder.path}/$id.json');
+File _assetFile(Directory folder, _SmartAsset asset) =>
+    File('${folder.path}/assets/${asset.proof.sha}.flac');
+
+Future<void> _plainDirectory(Directory folder, {bool create = false}) async {
+  final kind = await FileSystemEntity.type(folder.path, followLinks: false);
+  if (kind == FileSystemEntityType.directory) return;
+  if (kind != FileSystemEntityType.notFound || !create) _invalid();
+  await folder.create(recursive: true);
+}
+
+/// Opens a committed pack only. An existing but damaged marker or missing
+/// local data throws, so an advertised offline session never silently streams.
+class SmartOfflineResolver {
+  const SmartOfflineResolver._(this._folder, this._seal, [this._offer]);
+  final Directory _folder;
+  final SmartOfflineSeal _seal;
+  final OfficialAudio? _offer;
+
+  bool _isFor(OfficialAudio target) =>
+      _offer?.tag == target.tag &&
+      _offer?.edition == target.edition &&
+      _offer?.manifestSha == target.manifestSha &&
+      _offer?.assetId == target.assetId &&
+      _offer?.functionId == target.functionId &&
+      _offer?.sha == target.sha;
+
+  static Future<SmartOfflineResolver?> forOffer(
+    Directory root,
+    OfficialAudio offer, {
+    @visibleForTesting SmartOfflineSeal seal = _publishedSeal,
+  }) async {
+    if (!smartEdition(offer) ||
+        offer.edition != seal.edition ||
+        !seal.indexes.containsKey(offer.functionId)) {
+      return null;
+    }
+    final editions = Directory('${root.path}/official-editions');
+    final edition = Directory('${editions.path}/${offer.tag}');
+    final marker = File('${edition.path}/ready.json');
+    final kind = await FileSystemEntity.type(marker.path, followLinks: false);
+    if (kind == FileSystemEntityType.notFound) return null;
+    await _plainDirectory(editions);
+    await _plainDirectory(edition);
+    if (kind != FileSystemEntityType.file ||
+        await marker.length() > 1024 * 1024) {
+      _invalid();
+    }
+    final data = _json(await marker.readAsBytes());
+    final assets = data['assets'];
+    if (data['schema'] != 1 ||
+        data['tag'] != offer.tag ||
+        data['edition'] != offer.edition ||
+        data['manifestSha256'] != offer.manifestSha ||
+        data['smartRevision'] != seal.revision ||
+        assets is! List ||
+        !assets.contains(offer.assetId) ||
+        assets.any(
+          (v) => v is! String || !RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(v),
+        ) ||
+        assets.toSet().length != assets.length) {
+      _invalid();
+    }
+    return SmartOfflineResolver._(_smartDirectory(edition), seal, offer);
+  }
+
+  Future<SmartOfflineInventory> _load() async {
+    await _plainDirectory(_folder);
+    return _inventory(
+      _seal,
+      await _localMetadata(_registryFile(_folder), _seal.registry),
+    );
+  }
+
+  Future<SmartCatalog> catalog() async =>
+      SmartCatalog.parse((await _load())._registry);
+
+  Future<Map<String, dynamic>> _index(String id) async {
+    final proof = _seal.indexes[id];
+    if (proof == null) _invalid();
+    return _json(await _localMetadata(_indexFile(_folder, id), proof));
+  }
+
+  Future<File> _media(_SmartAsset asset, void Function() check) async {
+    await _plainDirectory(Directory('${_folder.path}/assets'));
+    final file = _assetFile(_folder, asset);
+    if (!await _matches(file, asset.proof, check)) _invalid();
+    return file;
+  }
+}
+
+Set<String> _validateIndex(
+  Map<String, dynamic> index,
+  String id,
+  SmartCatalog catalog,
+  Map<String, _SmartAsset> assets,
+) {
+  if (index['revision'] != catalog.revision ||
+      index['rate'] != 44100 ||
+      !_functionId.hasMatch(id)) {
+    _invalid();
+  }
+  final used = <String>{};
+  final originalKey = 'original-$id';
+  int verifyRow(List<dynamic> row, {required bool original}) {
+    if (row.length != 5 || row[2] is! int || row[3] is! int || row[4] is! int) {
+      _invalid();
+    }
+    final key = row[0], start = row[1];
+    final bytes = row[2] as int,
+        frames = row[3] as int,
+        channels = row[4] as int;
+    if (bytes <= 0 ||
+        bytes > 65536 ||
+        frames <= 0 ||
+        frames > 65535 ||
+        channels < 1 ||
+        channels > 7 ||
+        (original && key != originalKey)) {
+      _invalid();
+    }
+    if (key == -1) {
+      if (start is! String ||
+          start.length > 90000 ||
+          base64Decode(start).length != bytes) {
+        _invalid();
+      }
+    } else {
+      if (key is! String ||
+          (key.startsWith('original-') && key != originalKey) ||
+          start is! int ||
+          start < 0 ||
+          assets[key] == null ||
+          start + bytes > assets[key]!.proof.bytes) {
+        _invalid();
+      }
+      used.add(key);
+    }
+    return frames;
+  }
+
+  final master = (index['master'] as List).cast<List<dynamic>>();
+  if (master.isEmpty || master.length > 100000) _invalid();
+  final cumulative = <int>[0];
+  for (final row in master) {
+    cumulative.add(cumulative.last + verifyRow(row, original: true));
+  }
+  final checks = (index['checks'] as List).cast<Map<String, dynamic>>();
+  final controls = catalog.controls(id);
+  if (checks.length != controls.length) _invalid();
+  var lastEnd = 0;
+  for (var i = 0; i < checks.length; i++) {
+    final checkpoint = checks[i];
+    final control = controls[i];
+    final options = checkpoint['options'] as Map<String, dynamic>;
+    if (checkpoint['control'] != control.id ||
+        checkpoint['name'] != control.label ||
+        checkpoint['original'] != control.original ||
+        options.isEmpty ||
+        !_exactSet(options.keys, control.options)) {
+      _invalid();
+    }
+    var end = lastEnd;
+    for (final value in options.values) {
+      final edit = value as Map<String, dynamic>;
+      final from = edit['from'] as int, to = edit['to'] as int;
+      if (from < lastEnd || from > to || to > master.length) _invalid();
+      if (to > end) end = to;
+      final packets = (edit['packets'] as List).cast<List<dynamic>>();
+      if (packets.length > 100000) _invalid();
+      final frames = packets.fold<int>(
+        0,
+        (sum, packet) => sum + verifyRow(packet, original: false),
+      );
+      if (frames - (cumulative[to] - cumulative[from]) != edit['frames']) {
+        _invalid();
+      }
+    }
+    lastEnd = end;
+  }
+  return used;
+}
+
+class SmartTransfer {
+  SmartTransfer() : this._(HttpClient(), _publishedSeal);
+
+  @visibleForTesting
+  SmartTransfer.withOfflineSealForTesting(
+    HttpClient client, [
+    SmartOfflineSeal seal = _publishedSeal,
+  ]) : this._(client, seal);
+
+  SmartTransfer._(this._client, this._seal) {
+    _client.connectionTimeout = const Duration(seconds: 20);
+    _client.autoUncompress = false;
+  }
+
+  final HttpClient _client;
+  final SmartOfflineSeal _seal;
+  bool cancelled = false;
+  void close() => _client.close(force: true);
+  void cancel() {
+    cancelled = true;
+    close();
+  }
+
+  void _check() {
+    if (cancelled) throw const TransferCancelled();
+  }
+
+  Future<HttpClientResponse> _response(Uri uri, {int? start, int? end}) async {
+    _check();
+    final request = await _client.getUrl(uri);
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    if (start != null)
+      request.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+    final response = await request.close().timeout(const Duration(seconds: 30));
+    final encoding = response.headers.value(HttpHeaders.contentEncodingHeader);
+    if (encoding != null && encoding.toLowerCase() != 'identity') {
+      await _discard(response);
+      _invalid();
+    }
+    return response;
+  }
+
+  Future<void> _discard(HttpClientResponse response) =>
+      response.listen((_) {}).cancel();
+
+  Future<HttpClientResponse> _get(Uri uri) async {
+    final response = await _response(uri);
+    if (response.statusCode != 200) {
+      await _discard(response);
+      throw HttpException(
+        'Smart Play server returned HTTP ${response.statusCode}.',
+      );
+    }
+    return response;
+  }
+
+  Future<List<int>> _metadata(String file, int limit) async {
+    final bytes = BytesBuilder(copy: false);
+    final r = await _get(Uri.https('ocfproject.org', '$_dir$file'));
+    await for (final chunk in r.timeout(const Duration(seconds: 30))) {
+      _check();
+      if (bytes.length + chunk.length > limit) _invalid();
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  }
+
+  Future<SmartCatalog> catalog({SmartOfflineResolver? offline}) async =>
+      offline == null
+      ? SmartCatalog.parse(await _metadata('registry.json', 2 * 1024 * 1024))
+      : offline.catalog();
+
+  Future<File> _asset(
+    Directory folder,
+    SmartCatalog catalog,
+    String key,
+  ) async {
+    final item = _SmartAsset.parse(catalog.inventory[key]);
+    final sha = item.proof.sha, length = item.proof.bytes, uri = item.uri;
     final target = File('${folder.path}/$sha.flac');
     if (await target.exists() &&
         await target.length() == length &&
@@ -166,30 +796,390 @@ class SmartTransfer {
     }
   }
 
+  Future<SmartOfflineInventory> offlineInventory(String edition) async {
+    if (edition != _seal.edition) {
+      throw UnsupportedError(
+        'Smart Play is not available offline for audio $edition.',
+      );
+    }
+    return _inventory(
+      _seal,
+      await _metadata('registry.json', _seal.registry.bytes),
+    );
+  }
+
+  void _checkPlan(SmartOfflineInventory inventory) {
+    if (!identical(inventory._seal, _seal)) _invalid();
+  }
+
+  /// Saves resumable data, but never publishes the parent's ready marker.
+  Future<void> downloadOffline(
+    Directory editionDirectory,
+    SmartOfflineInventory inventory, {
+    Future<void> Function()? beforeFile,
+    void Function(int verifiedBytes, int totalBytes)? progress,
+  }) async {
+    _checkPlan(inventory);
+    _check();
+    final folder = _smartDirectory(editionDirectory);
+    await _plainDirectory(editionDirectory, create: true);
+    await _plainDirectory(folder, create: true);
+    await _plainDirectory(Directory('${folder.path}/assets'), create: true);
+    var completed = 0;
+    final found = <String>{};
+    final c = SmartCatalog.parse(inventory._registry);
+
+    Future<void> gate() async {
+      _check();
+      await beforeFile?.call();
+      _check();
+    }
+
+    await gate();
+    final registry = _registryFile(folder);
+    if (!await _matches(registry, _seal.registry, _check)) {
+      await _writeMetadata(folder, registry, inventory._registry);
+    }
+    completed += _seal.registry.bytes;
+    progress?.call(completed, inventory.totalBytes);
+
+    for (final entry in _seal.indexes.entries) {
+      await gate();
+      final id = entry.key, proof = entry.value;
+      final target = _indexFile(folder, id);
+      final existing = await _matches(target, proof, _check);
+      final bytes = existing
+          ? await _localMetadata(target, proof)
+          : await _metadata('$id.json', proof.bytes);
+      _checkBytes(bytes, proof);
+      found.addAll(_validateIndex(_json(bytes), id, c, inventory._assets));
+      _check();
+      if (!existing) await _writeMetadata(folder, target, bytes);
+      completed += proof.bytes;
+      progress?.call(completed, inventory.totalBytes);
+    }
+    if (!_exactSet(found, inventory._assets.keys)) _invalid();
+
+    for (final asset in inventory._assets.values) {
+      await gate();
+      await _downloadSealedAsset(_assetFile(folder, asset), asset, (offset) {
+        progress?.call(completed + offset, inventory.totalBytes);
+      });
+      completed += asset.proof.bytes;
+      progress?.call(completed, inventory.totalBytes);
+    }
+    _check();
+  }
+
+  /// Reopens the exact staged registry, verifies every index and every complete
+  /// file, and fails on any missing or cross-edition input. Never uses HTTP.
+  Future<void> verifyOffline(
+    Directory editionDirectory,
+    SmartOfflineInventory inventory,
+  ) async {
+    _checkPlan(inventory);
+    _check();
+    final folder = _smartDirectory(editionDirectory);
+    final resolver = SmartOfflineResolver._(folder, _seal);
+    final loaded = await resolver._load();
+    final c = SmartCatalog.parse(loaded._registry);
+    final found = <String>{};
+    for (final id in _seal.indexes.keys) {
+      _check();
+      found.addAll(
+        _validateIndex(await resolver._index(id), id, c, loaded._assets),
+      );
+    }
+    if (!_exactSet(found, loaded._assets.keys)) _invalid();
+    for (final item in loaded._assets.values) {
+      await resolver._media(item, _check);
+    }
+    _check();
+  }
+
+  /// Quick layout check for an already verified pack. Only the small
+  /// registry is hashed; index and media lengths are checked without reading
+  /// their payload. This does not replace verifyOffline before readiness.
+  Future<bool> hasOfflineLayout(
+    Directory editionDirectory,
+    String edition,
+  ) async {
+    if (edition != _seal.edition) return false;
+    _check();
+    try {
+      final folder = _smartDirectory(editionDirectory);
+      final resolver = SmartOfflineResolver._(folder, _seal);
+      final inventory = await resolver._load();
+      await _plainDirectory(Directory('${folder.path}/assets'));
+      for (final entry in _seal.indexes.entries) {
+        _check();
+        if (!await _hasLength(
+          _indexFile(folder, entry.key),
+          entry.value.bytes,
+        )) {
+          return false;
+        }
+      }
+      for (final asset in inventory._assets.values) {
+        _check();
+        if (!await _hasLength(_assetFile(folder, asset), asset.proof.bytes)) {
+          return false;
+        }
+      }
+      return true;
+    } on FormatException {
+      return false;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  Future<int> missingOfflineBytes(
+    Directory editionDirectory,
+    String edition,
+  ) async {
+    if (edition != _seal.edition) return 0;
+    final registry = _registryFile(_smartDirectory(editionDirectory));
+    if (!await _matches(registry, _seal.registry, _check))
+      return _seal.totalBytes;
+    final inventory = _inventory(
+      _seal,
+      await _localMetadata(registry, _seal.registry),
+    );
+    return _seal.totalBytes -
+        await verifiedOfflineBytes(editionDirectory, inventory);
+  }
+
+  /// Bytes already stored and hash-verified, including durable partial chunks.
+  /// This is an estimate from one read-only scan, not a free-space reservation.
+  Future<int> verifiedOfflineBytes(
+    Directory editionDirectory,
+    SmartOfflineInventory inventory,
+  ) async {
+    _checkPlan(inventory);
+    _check();
+    final folder = _smartDirectory(editionDirectory);
+    final kind = await FileSystemEntity.type(folder.path, followLinks: false);
+    if (kind == FileSystemEntityType.notFound) return 0;
+    await _plainDirectory(folder);
+    var bytes = await _matches(_registryFile(folder), _seal.registry, _check)
+        ? _seal.registry.bytes
+        : 0;
+    for (final entry in _seal.indexes.entries) {
+      if (await _matches(_indexFile(folder, entry.key), entry.value, _check)) {
+        bytes += entry.value.bytes;
+      }
+    }
+    final media = Directory('${folder.path}/assets');
+    final mediaKind = await FileSystemEntity.type(
+      media.path,
+      followLinks: false,
+    );
+    if (mediaKind == FileSystemEntityType.notFound) return bytes;
+    await _plainDirectory(media);
+    for (final asset in inventory._assets.values) {
+      final target = _assetFile(folder, asset);
+      bytes += await _matches(target, asset.proof, _check)
+          ? asset.proof.bytes
+          : await _verifiedPrefix(File('${target.path}.part'), asset);
+    }
+    return bytes;
+  }
+
+  Future<void> _writeMetadata(
+    Directory folder,
+    File target,
+    List<int> bytes,
+  ) async {
+    final stage = await folder.createTemp('.metadata-');
+    try {
+      final file = File('${stage.path}/verified.json');
+      await file.writeAsBytes(bytes, flush: true);
+      _check();
+      await file.rename(target.path);
+    } finally {
+      await stage.delete(recursive: true);
+    }
+  }
+
+  Future<int> _verifiedPrefix(File partial, _SmartAsset asset) async {
+    final kind = await FileSystemEntity.type(partial.path, followLinks: false);
+    if (kind == FileSystemEntityType.notFound) return 0;
+    if (kind != FileSystemEntityType.file) _invalid();
+    final cursor = await partial.open();
+    var offset = 0;
+    try {
+      for (final expected in asset.chunks) {
+        _check();
+        final remaining = asset.proof.bytes - offset;
+        final needed = remaining < _chunkSize ? remaining : _chunkSize;
+        final chunk = await cursor.read(needed);
+        if (chunk.length != needed ||
+            sha256.convert(chunk).toString() != expected) {
+          break;
+        }
+        offset += needed;
+      }
+      return offset;
+    } finally {
+      await cursor.close();
+    }
+  }
+
+  Future<void> _downloadSealedAsset(
+    File target,
+    _SmartAsset asset,
+    void Function(int) progress,
+  ) async {
+    if (await _matches(target, asset.proof, _check)) return;
+    final partial = File('${target.path}.part');
+    var offset = await _verifiedPrefix(partial, asset);
+    final sink = await partial.open(mode: FileMode.append);
+    try {
+      // Any trailing unverified or corrupt bytes from an interrupted write
+      // are removed before requesting the next first missing byte.
+      await sink.truncate(offset);
+      await sink.setPosition(offset);
+      progress(offset);
+      while (offset < asset.proof.bytes) {
+        _check();
+        final preferredEnd = offset + _chunksPerRequest * _chunkSize - 1;
+        final end = preferredEnd < asset.proof.bytes
+            ? preferredEnd
+            : asset.proof.bytes - 1;
+        final r = await _response(asset.uri, start: offset, end: end);
+        if (r.statusCode == 200) {
+          // Range unsupported: do not consume or append the unexpected
+          // representation. Retry this asset as a fresh full request.
+          await _discard(r);
+          await sink.truncate(0);
+          await sink.setPosition(0);
+          progress(0);
+          final whole = await _get(asset.uri);
+          offset = await _saveVerifiedResponse(
+            whole,
+            sink,
+            asset,
+            0,
+            asset.proof.bytes - 1,
+            progress,
+          );
+        } else {
+          if (r.statusCode != 206 ||
+              r.headers.value(HttpHeaders.contentRangeHeader) !=
+                  'bytes $offset-$end/${asset.proof.bytes}') {
+            await _discard(r);
+            _invalid();
+          }
+          offset = await _saveVerifiedResponse(
+            r,
+            sink,
+            asset,
+            offset,
+            end,
+            progress,
+          );
+        }
+      }
+    } finally {
+      await sink.close();
+    }
+    _check();
+    if (!await _matches(partial, asset.proof, _check)) {
+      // A whole-file checksum disagreement is irrecoverable for this
+      // partial; do not leave an apparently resumable corrupt file.
+      await partial.delete();
+      _invalid();
+    }
+    await partial.rename(target.path);
+  }
+
+  Future<int> _saveVerifiedResponse(
+    HttpClientResponse response,
+    RandomAccessFile sink,
+    _SmartAsset asset,
+    int offset,
+    int end,
+    void Function(int) progress,
+  ) async {
+    if (response.contentLength >= 0 &&
+        response.contentLength != end - offset + 1) {
+      await _discard(response);
+      _invalid();
+    }
+    final buffer = BytesBuilder(copy: false);
+    await for (final fragment in response.timeout(
+      const Duration(seconds: 35),
+    )) {
+      _check();
+      if (offset + buffer.length + fragment.length > end + 1) _invalid();
+      var at = 0;
+      while (at < fragment.length) {
+        final remaining = asset.proof.bytes - offset;
+        final needed = remaining < _chunkSize ? remaining : _chunkSize;
+        final missing = needed - buffer.length;
+        final amount = fragment.length - at < missing
+            ? fragment.length - at
+            : missing;
+        buffer.add(fragment.sublist(at, at + amount));
+        at += amount;
+        if (buffer.length != needed) continue;
+        _check();
+        final chunk = buffer.takeBytes();
+        if (sha256.convert(chunk).toString() !=
+            asset.chunks[offset ~/ _chunkSize]) {
+          _invalid();
+        }
+        await sink.writeFrom(chunk);
+        await sink.flush();
+        offset += needed;
+        progress(offset);
+      }
+    }
+    if (offset != end + 1 || buffer.length != 0) _invalid();
+    return offset;
+  }
+
   Future<File> prepare(
     Directory root,
     OfficialAudio offer,
     SmartCatalog catalog,
     Map<String, String> choices, {
     void Function(String)? progress,
+    SmartOfflineResolver? offline,
   }) async {
-    if (!smartEdition(offer) || choices.isEmpty) _invalid();
     final id = offer.functionId;
+    if (!smartEdition(offer) || choices.isEmpty || !_functionId.hasMatch(id))
+      _invalid();
+    if (offline != null && !offline._isFor(offer)) _invalid();
+    final local = await offline?._load();
+    final trustedCatalog = local == null
+        ? catalog
+        : SmartCatalog.parse(local._registry);
+    final pinnedMaster = local?._assets['original-$id'];
+    if (local != null &&
+        (offer.edition != local.edition ||
+            pinnedMaster == null ||
+            (offer.flacSibling != null &&
+                offer.flacSibling!.sha != pinnedMaster.proof.sha))) {
+      _invalid();
+    }
     for (final entry in choices.entries) {
-      if (!catalog
+      if (!trustedCatalog
           .controls(id)
           .any((c) => c.id == entry.key && c.options.contains(entry.value)))
         _invalid();
     }
     final rows = planSmartPackets(
-      jsonDecode(utf8.decode(await _metadata('$id.json', 16 * 1024 * 1024)))
-          as Map<String, dynamic>,
-      catalog.revision,
+      offline == null
+          ? _json(await _metadata('$id.json', 16 * 1024 * 1024))
+          : await offline._index(id),
+      trustedCatalog.revision,
       id,
       choices,
     );
     final cache = Directory('${root.path}/smart-play-sources');
-    await cache.create(recursive: true);
+    if (offline == null) await cache.create(recursive: true);
     final sources = <String, String>{};
     for (final key
         in rows.where((r) => r[0] != -1).map((r) => r[0] as String).toSet()) {
@@ -199,7 +1189,13 @@ class SmartTransfer {
             : 'Verifying $key…',
       );
       _check();
-      sources[key] = (await _asset(cache, catalog, key)).path;
+      if (offline != null && local != null) {
+        final asset = local._assets[key];
+        if (asset == null) _invalid();
+        sources[key] = (await offline._media(asset, _check)).path;
+      } else {
+        sources[key] = (await _asset(cache, trustedCatalog, key)).path;
+      }
     }
     _check();
     progress?.call('Putting your selected sections together…');

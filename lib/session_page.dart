@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'desktop_file_selector.dart';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 
 import 'custom_presentation.dart';
+import 'engine.dart';
 import 'export_filename.dart';
 import 'export_location.dart';
 import 'media.dart';
@@ -15,6 +17,8 @@ import 'mix.dart';
 import 'session_pack.dart';
 import 'session_artwork.dart';
 import 'timeline.dart';
+import 'timeline_native_plan.dart';
+import 'listening_help.dart';
 
 typedef SessionSelection = ({PackRecipe recipe, Uint8List? artwork});
 
@@ -46,6 +50,9 @@ class _SessionPageState extends State<SessionPage> {
   late final _selected = <String>{...?widget.timeline?.sources};
   late Uint8List? _artwork = widget.initialArtwork;
   bool _working = false;
+  NativeFlacExport? _audioJob;
+  double? _audioProgress;
+  bool _cancellingAudio = false;
   bool _preferCompact = false;
   bool get _canCompact =>
       widget.timeline != null &&
@@ -79,6 +86,7 @@ class _SessionPageState extends State<SessionPage> {
               limitFrames: timeline.limitFrames,
               ending: timeline.ending,
               wakingMarkers: timeline.wakingMarkers,
+              wakingTailFrames: timeline.wakingTailFrames,
             ),
     );
   }
@@ -239,7 +247,11 @@ class _SessionPageState extends State<SessionPage> {
             initialDirectory: initial,
           ),
         );
-        if (choice == null) return;
+        if (!mounted) return;
+        if (choice == null) {
+          setState(() => _status = 'Export cancelled.');
+          return;
+        }
         final result = await SessionPack.export(
           File(choice.path),
           recipe,
@@ -264,6 +276,153 @@ class _SessionPageState extends State<SessionPage> {
     }
   }
 
+  Future<void> _exportAudio() async {
+    setState(() {
+      _working = true;
+      _audioProgress = null;
+      _cancellingAudio = false;
+      _status = null;
+    });
+    Directory? stage;
+    try {
+      final timeline = _recipe({}).timeline!;
+      if (timeline.blocks.isEmpty) {
+        throw const FormatException(
+          'Add a block to Play order before exporting audio.',
+        );
+      }
+      final plan = await buildNativeTimelinePlan(
+        timeline,
+        widget.library,
+        _items,
+      );
+      final cover =
+          _artwork ??
+          await CustomPresentation.fromTimeline(
+            timeline,
+            plan.durations,
+          ).makeCover();
+      if (cover == null)
+        throw const FormatException('Could not prepare the session cover.');
+      await verifyPortableArtwork(cover);
+      if (!mounted) return;
+      final filename = timelineFlacFilename(timeline.title);
+      String? destination;
+      if (!Platform.isAndroid) {
+        final initial = await ExportLocation(widget.library.root)
+            .desktopInitial(createDefault: true);
+        if (!mounted) return;
+        final choice = await desktopFileSelector().getSaveLocation(
+          acceptedTypeGroups: const [
+            XTypeGroup(label: 'FLAC audio', extensions: ['flac']),
+          ],
+          options: SaveDialogOptions(
+            suggestedName: filename,
+            initialDirectory: initial,
+          ),
+        );
+        if (!mounted) return;
+        if (choice == null) {
+          setState(() => _status = 'Audio export cancelled.');
+          return;
+        }
+        destination = choice.path;
+        if (!destination.toLowerCase().endsWith('.flac'))
+          destination += '.flac';
+        if (await FileSystemEntity.type(destination, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+          throw const FormatException(
+            'A file already has that name. Choose a new name.',
+          );
+        }
+        stage = await File(destination).parent.createTemp('.ocf-export-');
+      } else {
+        final parent = await Directory(
+          '${widget.library.root.path}/pack-exports',
+        ).create(recursive: true);
+        stage = await parent.createTemp('audio-');
+      }
+      if (!mounted) return;
+      final staged = File('${stage.path}/$filename');
+      // No device output is started. The worker owns its decoder instance.
+      final job = NativeFlacExport();
+      setState(() => _audioJob = job);
+      final rendered = await job.render(
+        blocks: plan.blocks,
+        sweeps: plan.sweeps,
+        waking: null,
+        wakingWindows: plan.waking,
+        stop: plan.stop,
+        fade: plan.fade,
+        path: staged.path,
+        title: timeline.templateOrigin == null
+            ? timeline.title
+            : "${timeline.title} (Custom)",
+        cover: cover,
+        onProgress: (done, total) {
+          if (mounted &&
+              !_cancellingAudio &&
+              !_audioProgressIsCurrent(done, total)) {
+            setState(() => _audioProgress = done / total);
+          }
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _audioJob = null;
+        _audioProgress = null;
+      });
+      if (!rendered || _cancellingAudio) {
+        setState(() => _status = 'Audio export cancelled.');
+        return;
+      }
+      if (Platform.isAndroid) {
+        final saved = await ManagedLibrary.channel.invokeMethod<bool>(
+          'saveSession',
+          {'path': staged.path},
+        );
+        if (mounted) {
+          setState(
+            () => _status = saved == true
+                ? 'FLAC audio saved.'
+                : 'Audio export cancelled.',
+          );
+        }
+      } else {
+        NativeFlacExport.publishFile(staged.path, destination!);
+        setState(() => _status = 'FLAC audio saved.');
+      }
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _status = e.message);
+    } on PlatformException catch (e) {
+      if (mounted)
+        setState(() => _status = e.message ?? 'Could not save the audio.');
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _status =
+              'Could not export the audio. Check the sources and free space.',
+        );
+      }
+    } finally {
+      try {
+        await stage?.delete(recursive: true);
+      } on FileSystemException {
+        // Never remove anything outside the app-created staging directory.
+      }
+      if (mounted) {
+        setState(() {
+          _audioJob = null;
+          _audioProgress = null;
+          _working = false;
+        });
+      }
+    }
+  }
+
+  bool _audioProgressIsCurrent(int done, int total) =>
+      total < 1 || _audioProgress == done / total;
+
   Future<void> _import() async {
     setState(() {
       _working = true;
@@ -277,7 +436,10 @@ class _SessionPageState extends State<SessionPage> {
       if (Platform.isAndroid) {
         final selected = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickSession');
-        if (selected == null) return;
+        if (selected == null) {
+          if (mounted) setState(() => _status = 'Import cancelled.');
+          return;
+        }
         path = selected['path'] ?? '';
         name = selected['name'] ?? '';
         if (!path.startsWith('${widget.library.root.path}/intake/')) {
@@ -292,7 +454,10 @@ class _SessionPageState extends State<SessionPage> {
             XTypeGroup(label: 'OCF session', extensions: ['zip', 'json']),
           ],
         );
-        if (selected == null) return;
+        if (selected == null) {
+          if (mounted) setState(() => _status = 'Import cancelled.');
+          return;
+        }
         path = selected.path;
         name = selected.name;
       }
@@ -351,7 +516,11 @@ class _SessionPageState extends State<SessionPage> {
           ],
         ),
       );
-      if (accept != true || !mounted) return;
+      if (!mounted) return;
+      if (accept != true) {
+        setState(() => _status = 'Import cancelled.');
+        return;
+      }
       await preview.install(widget.library);
       if (mounted)
         Navigator.of(context)
@@ -372,6 +541,7 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   void dispose() {
+    _audioJob?.cancel();
     _title.dispose();
     super.dispose();
   }
@@ -379,7 +549,10 @@ class _SessionPageState extends State<SessionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sessions and portability')),
+      appBar: AppBar(
+        title: const Text('Sessions and portability'),
+        actions: const [AppHelpButton(AppHelpTopic.sessionFiles)],
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -464,14 +637,40 @@ class _SessionPageState extends State<SessionPage> {
               onPressed: _working ? null : () => _export(true),
               child: const Text('Export session ZIP'),
             ),
+            if (widget.timeline != null) ...[
+              OutlinedButton(
+                onPressed: _working ? null : _exportAudio,
+                child: const Text('Export combined audio (FLAC)'),
+              ),
+              const Text(
+                'One audio file with the session cover. Use a ZIP to keep the session editable.',
+              ),
+            ],
+            if (_audioJob != null)
+              TextButton(
+                onPressed: _cancellingAudio
+                    ? null
+                    : () {
+                        _audioJob?.cancel();
+                        setState(() => _cancellingAudio = true);
+                      },
+                child: Text(
+                  _cancellingAudio
+                      ? 'Cancelling audio export…'
+                      : 'Cancel audio export',
+                ),
+              ),
             if (widget.timeline == null)
               FilledButton(
                 onPressed: _working ? null : _import,
                 child: const Text('Open recipe JSON or session ZIP'),
               ),
             if (_working)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Working on session file',
+              LinearProgressIndicator(
+                value: _audioProgress,
+                semanticsLabel: _audioJob == null
+                    ? 'Working on session file'
+                    : 'Rendering combined audio',
               ),
             if (_status != null)
               Semantics(liveRegion: true, child: Text(_status!)),

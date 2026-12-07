@@ -26,6 +26,27 @@ OcfPreview _app(WelcomeStore store) => OcfPreview(
 );
 
 void main() {
+  for (final (layout, width) in [('compact', 380.0), ('wide', 800.0)]) {
+    testWidgets('system Back from Settings returns to Play ($layout)', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(width, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_app(_MemoryWelcome()..dismissed = true));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(NavigationRail),
+        width > 640 ? findsOneWidget : findsNothing,
+      );
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open quick tour'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Browse official recordings'), findsOneWidget);
+    });
+  }
+
   test(
     'local marker starts absent and persists independently of the store',
     () async {

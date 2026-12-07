@@ -14,9 +14,13 @@ import 'session_artwork.dart';
 
 import 'timeline.dart';
 import 'timeline_ranges.dart';
+import 'portable_store_access.dart';
 
 const _timelineCapability = 'ocf.timeline.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
+const _originCapability = 'ocf.timeline.official-template.v1';
+const _blockExitCapability = 'ocf.timeline.block-exit.v1';
+const _c1TailCapability = 'ocf.timeline.ending-tail.v1';
 const _c1Capability = 'ocf.timeline.ending.v1';
 const _sweepCapability = 'ocf.timeline.focus-sweep.v1';
 const _maxTimelineMedia = 128;
@@ -27,6 +31,9 @@ const _capabilities = {
   _timelineRangesCapability,
   _sweepCapability,
   _c1Capability,
+  _c1TailCapability,
+  _blockExitCapability,
+  _originCapability,
   'ocf.whole-file-repeat.v1',
   'ocf.speech-gap.v1',
   'ocf.relative-timer.v1',
@@ -59,6 +66,9 @@ class PackRecipe {
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
+      if (timeline?.wakingTailFrames != null) _c1TailCapability,
+      if (timeline?.hasExitSignals == true) _blockExitCapability,
+      if (timeline?.templateOrigin != null) _originCapability,
       if (mix.repeats.any((value) => value)) 'ocf.whole-file-repeat.v1',
       if (mix.files[2] != null) 'ocf.speech-gap.v1',
       if (mix.timer > 0) 'ocf.relative-timer.v1',
@@ -133,6 +143,20 @@ class PackRecipe {
         'Invalid timeline ending playback capability.',
       );
     }
+    if ((timeline?.wakingTailFrames != null) !=
+        required.contains(_c1TailCapability)) {
+      throw const FormatException('Invalid end-relative C1 capability.');
+    }
+    if ((timeline?.hasExitSignals == true) !=
+        required.contains(_blockExitCapability)) {
+      throw const FormatException('Invalid block exit signal capability.');
+    }
+    if ((timeline?.templateOrigin != null) !=
+        required.contains(_originCapability)) {
+      throw const FormatException(
+        'Invalid official template provenance capability.',
+      );
+    }
     final draft = timeline == null
         ? MixDraft.decode(mix as Map<String, Object?>)
         : (MixDraft()..noise = null);
@@ -192,7 +216,10 @@ class PackPreview {
 
   /// Commit the prepared directory with a single rename. It already contains
   /// all verified media and the recipe. Cancel never touches existing data.
-  Future<void> install(ManagedLibrary library) async {
+  Future<void> install(ManagedLibrary library) =>
+      PortableStoreAccess.write(library.root, () => _install(library));
+
+  Future<void> _install(ManagedLibrary library) async {
     final packs = await Directory('${library.root.path}/session-packs')
         .create(recursive: true);
     final destination = Directory('${packs.path}/$_digest');
@@ -454,14 +481,17 @@ class SessionPack {
           tailFrames: block.tailFrames,
           focusLevel: block.focusLevel,
           sweepToNext: block.sweepToNext,
+          exitSignalFrames: block.exitSignalFrames,
         ),
       );
     }
     final planned = SessionTimeline(
+      templateOrigin: timeline.templateOrigin,
       title: timeline.title,
       limitFrames: timeline.limitFrames,
       ending: timeline.ending,
       wakingMarkers: timeline.wakingMarkers,
+      wakingTailFrames: timeline.wakingTailFrames,
       blocks: blocks,
     );
     if (planned.sources.length > _maxTimelineMedia) return null;
@@ -496,10 +526,16 @@ class SessionPack {
         await input.copy('${stage.path}/session.json');
       }
       final manifestFile = File('${stage.path}/session.json');
-      final body = await manifestFile.readAsString();
-      final data = jsonDecode(body);
-      if (data is! Map<String, Object?>)
-        throw const FormatException('Invalid recipe JSON.');
+      const invalidRecipe = FormatException(
+        'This file does not contain a valid OCF session recipe. Choose a recipe JSON or session ZIP exported from OCF.',
+      );
+      final Object? data;
+      try {
+        data = jsonDecode(await manifestFile.readAsString());
+      } on FormatException {
+        throw invalidRecipe;
+      }
+      if (data is! Map<String, Object?>) throw invalidRecipe;
       final recipe = PackRecipe.decode(data);
       final coverMeta = data['artwork'];
       if (data.containsKey('artwork') &&

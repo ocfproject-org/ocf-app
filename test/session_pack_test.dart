@@ -7,10 +7,37 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/custom_presentation.dart';
 import 'package:ocf_preview/session_zip.dart';
 import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/portable_store_access.dart';
 import 'package:ocf_preview/session_pack.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('invalid recipe gives an actionable error and cleans staging', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-invalid-recipe-');
+    addTearDown(() => root.delete(recursive: true));
+    final libraryRoot = await Directory('${root.path}/library').create();
+    final draft = File('${libraryRoot.path}/session-timeline.json');
+    await draft.writeAsString('fixture draft');
+    final input = File('${root.path}/sample.json');
+    for (final invalid in ['{broken json', '[]']) {
+      await input.writeAsString(invalid);
+      await expectLater(
+        SessionPack.preview(input, ManagedLibrary(libraryRoot), zip: false),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('Choose a recipe JSON or session ZIP exported from OCF'),
+          ),
+        ),
+      );
+      expect(await draft.readAsString(), 'fixture draft');
+      expect(await libraryRoot.list().map((file) => file.path).toList(), [
+        draft.path,
+      ]);
+    }
+  });
+
   test(
     'ZIP carries the same cover; JSON and legacy ZIP remain artwork-free',
     () async {
@@ -70,6 +97,30 @@ void main() {
       }
     },
   );
+  test('reviewed pack stays staged until the backup lease releases', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-pack-lease-');
+    addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
+    final source = File('${root.path}/fixture.json');
+    await SessionPack.export(
+      source,
+      PackRecipe('Local fixture', MixDraft(), [], {}),
+      library,
+      zip: false,
+    );
+    final staged = await SessionPack.preview(source, library, zip: false);
+    final packs = Directory('${root.path}/session-packs');
+    await PortableStoreAccess.exclusive(root, () async {
+      await expectLater(
+        staged.install(library),
+        throwsA(isA<PortableStoreBusy>()),
+      );
+      expect(await packs.exists(), isFalse);
+    });
+    await staged.install(library);
+    expect(await packs.list().length, 1);
+  });
+
   final fixtures = Platform.environment['OCF_MEDIA_FIXTURES'];
   test(
     'Pack preview verifies media; accept commits it and cancel preserves data',

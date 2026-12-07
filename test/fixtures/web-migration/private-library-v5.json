@@ -1,0 +1,83 @@
+{
+  "schema": 5,
+  "records": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "subject": "preparation:human-plus",
+      "markedAt": "2026-01-01T00:00:00.000Z",
+      "guide": null,
+      "recording": null,
+      "external": {
+        "edition": "Synthetic edition",
+        "date": "2026-01-01"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "subject": "preparation:ocf",
+      "markedAt": "2026-01-01T00:00:00.000Z",
+      "guide": null,
+      "external": null,
+      "recording": {
+        "tag": "audio-0.2.0",
+        "edition": "0.2.0",
+        "locale": "en-US",
+        "voice": "Synthetic",
+        "source_commit": null,
+        "master_sha256": null,
+        "render_source": null,
+        "assets": [
+          {
+            "id": "asset-2222222222222222222222222222222222222222222222222222222222222222",
+            "format": "flac",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "subject": "preparation:ocf",
+      "markedAt": "2026-01-01T00:00:00.000Z",
+      "guide": null,
+      "external": null,
+      "recording": {
+        "tag": "audio-0.3.0",
+        "edition": "0.3.0",
+        "locale": "en-US",
+        "voice": "Synthetic",
+        "source_commit": null,
+        "master_sha256": null,
+        "render_source": null,
+        "assets": [
+          {
+            "id": "asset-3333333333333333333333333333333333333333333333333333333333333333",
+            "format": "flac",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ]
+      }
+    }
+  ],
+  "flags": [],
+  "affirmations": {
+    "custom": [
+      {
+        "id": "custom:00000000-0000-4000-8000-000000000004",
+        "text": "Café 漢字 🧠 é",
+        "category": "letting-go"
+      }
+    ],
+    "favorites": [
+      "custom:00000000-0000-4000-8000-000000000004"
+    ]
+  },
+  "routine": [
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "hplus",
+      "command": "hplus-attention-booklet",
+      "text": "Plus Focus"
+    }
+  ]
+}

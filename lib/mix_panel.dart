@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'level_slider.dart';
 import 'media.dart';
 import 'mix.dart';
 
@@ -11,13 +12,13 @@ class MixPanel extends StatefulWidget {
     required this.media,
     required this.draft,
     required this.active,
-    required this.onGain,
+    this.onLiveGain,
     required this.onSave,
   });
   final List<LocalAudio> media;
   final MixDraft draft;
   final bool active;
-  final void Function(int, double) onGain;
+  final void Function(int, double)? onLiveGain;
   final Future<void> Function() onSave;
 
   @override
@@ -48,30 +49,37 @@ class _MixPanelState extends State<MixPanel> {
 
   Widget _levels(int i) {
     final draft = widget.draft;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Semantics(
-            label: '${titles[i]} level',
-            child: Slider(
-              value: draft.gains[i],
-              semanticFormatterCallback: (v) => '${(v * 100).round()} percent',
-              onChanged: draft.muted[i]
-                  ? null
-                  : (value) {
-                      setState(() => draft.gains[i] = value);
-                      widget.onGain(i, draft.gain(i));
-                    },
-            ),
-          ),
+        Text(
+          'Layer level: ${levelDisplay(draft.gains[i])}${draft.muted[i] ? ' (muted)' : ''}',
         ),
-        IconButton(
-          tooltip: draft.muted[i] ? 'Unmute ${titles[i]}' : 'Mute ${titles[i]}',
-          icon: Icon(draft.muted[i] ? Icons.volume_off : Icons.volume_up),
-          onPressed: () {
-            setState(() => draft.muted[i] = !draft.muted[i]);
-            widget.onGain(i, draft.gain(i));
-          },
+        Row(
+          children: [
+            Expanded(
+              child: LevelSlider(
+                label: '${titles[i]} level',
+                value: draft.gains[i],
+                onChanged: draft.muted[i]
+                    ? null
+                    : (value) {
+                        setState(() => draft.gains[i] = value);
+                        widget.onLiveGain?.call(i, draft.gain(i));
+                      },
+              ),
+            ),
+            IconButton(
+              tooltip: draft.muted[i]
+                  ? 'Unmute ${titles[i]}'
+                  : 'Mute ${titles[i]}',
+              icon: Icon(draft.muted[i] ? Icons.volume_off : Icons.volume_up),
+              onPressed: () {
+                setState(() => draft.muted[i] = !draft.muted[i]);
+                widget.onLiveGain?.call(i, draft.gain(i));
+              },
+            ),
+          ],
         ),
       ],
     );
@@ -182,9 +190,16 @@ class _MixPanelState extends State<MixPanel> {
         const Text(
           'Add files above and choose a source for each layer. Complete recordings are not split into stems.',
         ),
+        const SizedBox(height: 8),
+        Text(
+          widget.onLiveGain == null
+              ? 'Layer levels apply to the next custom mix you play.'
+              : 'Layer levels update the playing mix and your draft.',
+        ),
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _fileLane(i),
         DropdownButtonFormField<int>(
+          isExpanded: true,
           initialValue: draft.noise?.index ?? -1,
           decoration: const InputDecoration(labelText: 'Generated noise'),
           items: [

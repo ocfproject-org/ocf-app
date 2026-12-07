@@ -46,7 +46,7 @@ void main() {
   test('starts at the closer, after sleep and return, and uses actual marked word end', () {
     final t = timeline();
     final d = t.resolveDurations(library);
-    expect(t.resolveWakingC1(d), (start: s(95), lastWord: s(100)));
+    expect(t.resolveWakingC1(d), (start: s(95), end: s(130)));
     expect(d.reduce((a, b) => a + b), s(130));
     for (final ending in [
       TimelineEnding.unchanged,
@@ -89,6 +89,80 @@ void main() {
         () => timeline(
           times: (returned: s(93), closer: s(100), lastWord: s(100)),
         ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('tail follows the final playable block and can be shorter than the chosen duration', () {
+    SessionTimeline tail(
+      List<SessionSegment> blocks, {
+      int limit = 0,
+      int seconds = 30,
+    }) => SessionTimeline(
+      title: 'Custom',
+      blocks: blocks,
+      limitFrames: s(limit),
+      ending: TimelineEnding.wakingC1,
+      wakingTailFrames: s(seconds),
+    );
+    for (final (t, start, end) in [
+      (tail([block(30), block(10)]), 30, 40),
+      (tail([block(30), block(20)], limit: 38, seconds: 4), 34, 38),
+      (tail([block(20, focus: 20), block(60)], seconds: 60), 20, 80),
+    ]) {
+      expect(t.resolveWakingC1(t.resolveDurations(library)), (
+        start: s(start),
+        end: s(end),
+      ));
+    }
+    for (final t in [
+      tail([block(20), block(10, focus: 20)]),
+      tail([block(20, focus: 20), block(10)], limit: 20),
+      tail([block(40, focus: 10, sweep: true), block(8, focus: 11)]),
+    ]) {
+      expect(() => t.resolveDurations(library), throwsFormatException);
+    }
+  });
+
+  test(
+    'end-relative C1 round trips through separate local and portable versions',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-c1-tail-test-');
+      addTearDown(() => root.delete(recursive: true));
+      final session = SessionTimeline(
+        title: 'Custom',
+        blocks: [block(10)],
+        ending: TimelineEnding.wakingC1,
+        wakingTailFrames: s(2),
+      );
+      final store = TimelineStore(root);
+      await store.write(session, []);
+      expect((await store.read()).timeline.wakingTailFrames, s(2));
+      expect(session.toJson()['schemaVersion'], 5);
+      final recipe = PackRecipe(
+        session.title,
+        MixDraft()..noise = null,
+        [audio],
+        {},
+        {},
+        session,
+      );
+      final payload = recipe.encode();
+      const cap = 'ocf.timeline.ending-tail.v1';
+      final capabilities = payload['requiredCapabilities'] as List<String>;
+      expect(capabilities, contains(cap));
+      expect(PackRecipe.decode(payload).timeline!.toJson(), session.toJson());
+      expect(
+        () => PackRecipe.decode({
+          ...payload,
+          'requiredCapabilities': capabilities.where((v) => v != cap).toList(),
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () =>
+            SessionTimeline.fromJson({...session.toJson(), 'schemaVersion': 4}),
         throwsFormatException,
       );
     },

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Builds a diagnostic unsigned bundle. Never signs, uploads, or picks a release version.
+set -euo pipefail
+[[ $# == 1 || ( $# == 2 && $2 == --offline ) ]] || exit 2
+: "${FLUTTER_SDK:?Set the pinned Flutter SDK path}"
+: "${ANDROID_HOME:?Set the Android SDK path}"
+: "${GRADLE_BIN:?Set the pinned Gradle executable}"
+: "${SOURCE_DATE_EPOCH:?Set the source commit timestamp}"
+[[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
+for path in "$FLUTTER_SDK" "$ANDROID_HOME" "$GRADLE_BIN"; do
+  [[ $path == /* && $path != *[$'\r\n\\']* ]]
+done
+[[ "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" == ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
+[[ "$("$GRADLE_BIN" --version)" == *'Gradle 9.5.0'* ]]
+cd "$(realpath -e -- "$1")"
+[[ ! -e .git && ! -e build && ! -L build && ! -e android/local.properties && ! -L android/local.properties ]]
+export SOURCE_DATE_EPOCH ANDROID_HOME CI=true FLUTTER_SUPPRESS_ANALYTICS=true
+unset OCF_ANDROID_SIGNING_DIR
+offline=()
+if [[ ${2-} == --offline ]]; then offline=(--offline); fi
+lock=$(sha256sum pubspec.lock)
+"$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
+[[ "$(sha256sum pubspec.lock)" == "$lock" ]]
+printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=0.0.0-rehearsal\nflutter.versionCode=1\n' \
+  "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+(
+  cd android
+  "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
+    -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
+    -Ptarget-platform=android-arm64,android-x64 \
+    -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+)
+bundle=build/app/outputs/bundle/release/app-release.aab
+python3 - "$bundle" <<'PY'
+from pathlib import PurePosixPath
+import re
+import sys
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as bundle:
+    paths = bundle.namelist()
+    assert len(paths) == len(set(paths)), "Duplicate bundle paths"
+    assert "base/manifest/AndroidManifest.xml" in paths, "Missing packaged manifest"
+    assert not any(re.fullmatch(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)", p, re.I) for p in paths), "Unexpected signature"
+    assert not any(PurePosixPath(p).suffix.lower() in {".p12", ".jks", ".keystore", ".pass", ".pem", ".ocfbackup"} for p in paths), "Unexpected private-file type"
+    required = {"libapp.so", "libflutter.so", "libocf_engine.so"}
+    libraries = set(p for p in paths if re.fullmatch(r"base/lib/[^/]+/[^/]+\.so", p))
+    abis = {p.split("/")[2] for p in libraries}
+    assert abis == {"arm64-v8a", "x86_64"}, f"Unexpected ABI set: {abis}"
+    for abi in abis:
+        present = {p.rsplit("/", 1)[-1] for p in libraries if p.split("/")[2] == abi}
+        assert required <= present, f"{abi} missing {required - present}"
+    assert bundle.testzip() is None, "Corrupt bundle ZIP entry"
+PY
+sha256sum "$bundle"

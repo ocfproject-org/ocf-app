@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'official.dart';
+import 'navigation_path.dart';
 import 'smart.dart';
+import 'imported_smart.dart';
+import 'web_backup.dart';
+import 'web_backup_store.dart';
 import 'local_storage.dart';
 import 'transport_platform.dart';
+import 'portable_store_access.dart';
+import 'smart_choice_store.dart';
+import 'listening_help.dart';
 
 class SmartPage extends StatefulWidget {
   const SmartPage({
@@ -18,12 +25,18 @@ class SmartPage extends StatefulWidget {
     required this.offer,
     required this.engine,
     required this.onStarted,
+    this.transportFooter,
+    this.playbackActive,
+    this.playVerifiedSmart,
   });
 
   final Directory root;
   final OfficialAudio offer;
   final NativeEngine engine;
-  final void Function(OfficialAudio, String, {File? temporary}) onStarted;
+  final OfficialPlaybackStarted onStarted;
+  final Widget? transportFooter;
+  final ValueListenable<bool>? playbackActive;
+  final void Function(OfficialAudio offer, String path)? playVerifiedSmart;
 
   @override
   State<SmartPage> createState() => _SmartPageState();
@@ -32,14 +45,15 @@ class SmartPage extends StatefulWidget {
 class _SmartPageState extends State<SmartPage> {
   SmartTransfer? _transfer;
   SmartCatalog? _catalog;
+  bool _loadedOffline = false;
+  ImportedSmartChoice? _imported;
+  int _formRevision = 0;
   final Map<String, String> _choices = {};
   String _status = '';
   bool _save = true;
 
-  Directory get _settings =>
-      Directory('${widget.root.path}/smart-play-settings');
-  File get _preferences =>
-      File('${_settings.path}/${widget.offer.assetId}.json');
+  SmartChoiceStore get _preferences =>
+      SmartChoiceStore(widget.root, widget.offer.assetId);
   List<SmartControl> get _controls =>
       _catalog?.controls(widget.offer.functionId) ?? [];
 
@@ -57,26 +71,35 @@ class _SmartPageState extends State<SmartPage> {
       _status = 'Loading available Smart Play options…';
     });
     try {
-      final catalog = await transfer.catalog();
+      final (catalog, offline) = await officialCacheAccess.use(() async {
+        final resolver = await SmartOfflineResolver.forOffer(
+          widget.root,
+          widget.offer,
+        );
+        return (await transfer.catalog(offline: resolver), resolver != null);
+      });
       final controls = catalog.controls(widget.offer.functionId);
-      final saved = <String, String>{};
-      if (await _preferences.exists() && await _preferences.length() < 8192) {
-        try {
-          final raw = jsonDecode(await _preferences.readAsString());
-          if (raw is Map) {
-            for (final c in controls) {
-              final choice = raw[c.id];
-              if (choice is String && c.options.contains(choice))
-                saved[c.id] = choice;
-            }
-          }
-        } on FormatException {
-          // A malformed local preference does not prevent a new session.
-        }
+      final raw = await _preferences.load();
+      final saved = <String, String>{
+        for (final c in controls)
+          if (c.options.contains(raw[c.id])) c.id: raw[c.id]!,
+      };
+      ImportedSmartChoice? imported;
+      try {
+        final library = await WebBackupStore(widget.root).load();
+        imported = resolveImportedSmart(
+          library['smart'] as JsonObject?,
+          widget.offer,
+          controls,
+        );
+      } catch (_) {
+        // Local backup errors must not block ordinary Smart Play.
       }
       if (mounted) {
         setState(() {
           _catalog = catalog;
+          _loadedOffline = offline;
+          _imported = imported;
           _choices
             ..clear()
             ..addAll(saved);
@@ -85,10 +108,12 @@ class _SmartPageState extends State<SmartPage> {
               : '';
         });
       }
+    } on PortableStoreBusy catch (error) {
+      if (mounted) setState(() => _status = error.toString());
     } catch (_) {
       if (mounted)
         setState(
-          () => _status = 'Could not load the published Smart Play options. Original playback is unchanged.',
+          () => _status = 'Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.',
         );
     } finally {
       transfer.close();
@@ -100,7 +125,11 @@ class _SmartPageState extends State<SmartPage> {
 
   Future<void> _playLeased() async {
     final catalog = _catalog;
-    if (_transfer != null || catalog == null || _choices.isEmpty) return;
+    if (_transfer != null ||
+        catalog == null ||
+        _choices.isEmpty ||
+        widget.playbackActive?.value == true)
+      return;
     final transfer = SmartTransfer();
     final choices = Map<String, String>.of(_choices);
     setState(() {
@@ -110,33 +139,46 @@ class _SmartPageState extends State<SmartPage> {
     File? ready;
     var playing = false;
     try {
+      final offline = await SmartOfflineResolver.forOffer(
+        widget.root,
+        widget.offer,
+      );
+      if (_loadedOffline && offline == null) {
+        throw const FormatException(
+          'The offline edition is no longer available.',
+        );
+      }
       ready = await transfer.prepare(
         widget.root,
         widget.offer,
         catalog,
         choices,
+        offline: offline,
         progress: (status) {
           if (mounted) setState(() => _status = status);
         },
       );
       if (!mounted || transfer.cancelled) return;
-      if (_save) {
-        await _settings.create(recursive: true);
-        final temporary = await _settings.createTemp('.save-');
-        try {
-          final file = File('${temporary.path}/choices.json');
-          await file.writeAsString(jsonEncode(choices), flush: true);
-          await file.rename(_preferences.path);
-        } finally {
-          await temporary.delete(recursive: true);
-        }
+      if (_save) await _preferences.save(choices);
+      if (!mounted || transfer.cancelled) return;
+      final metadataToken = await preparePlayback(
+        title: widget.offer.title,
+        subtitle: '${widget.offer.voice} · Smart Play',
+      );
+      if (!mounted || transfer.cancelled) return;
+      if (widget.playbackActive?.value == true) return;
+      final start = widget.playVerifiedSmart;
+      if (start == null) {
+        widget.engine.playFile(ready.path, false, 0, 0);
+      } else {
+        start(widget.offer, ready.path);
       }
-      if (!mounted || transfer.cancelled) return;
-      await preparePlayback();
-      if (!mounted || transfer.cancelled) return;
-      widget.engine.playFile(ready.path, false, 0, 0);
       playing = true;
-      widget.onStarted(widget.offer, 'Smart Play');
+      widget.onStarted(
+        widget.offer,
+        'Smart Play',
+        metadataToken: metadataToken,
+      );
       final parent = ready.parent;
       await for (final item in parent.parent.list(followLinks: false)) {
         if (item is Directory &&
@@ -152,6 +194,8 @@ class _SmartPageState extends State<SmartPage> {
           }
         }
       }
+    } on PortableStoreBusy catch (error) {
+      if (mounted) setState(() => _status = error.toString());
     } catch (_) {
       if (mounted)
         setState(
@@ -184,74 +228,121 @@ class _SmartPageState extends State<SmartPage> {
 
   @override
   Widget build(BuildContext context) {
+    final playback = widget.playbackActive;
+    if (playback == null) return _buildSettings(false);
+    return ValueListenableBuilder<bool>(
+      valueListenable: playback,
+      builder: (_, active, _) => _buildSettings(active),
+    );
+  }
+
+  Widget _buildSettings(bool playbackActive) {
     final busy = _transfer != null;
     final controls = _controls;
     return Scaffold(
-      appBar: AppBar(title: Text('Smart Play: ${widget.offer.title}')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const Text(
-            'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.',
-          ),
-          for (final c in controls)
-            DropdownButtonFormField<String>(
-              key: ValueKey(c.id),
-              initialValue: _choices[c.id] ?? '',
-              isExpanded: true,
-              decoration: InputDecoration(labelText: c.label),
-              items: [
-                DropdownMenuItem(
-                  value: '',
-                  child: Text('Original (${label(c.original)})'),
+      bottomNavigationBar: widget.transportFooter == null
+          ? null
+          : SafeArea(top: false, child: widget.transportFooter!),
+      appBar: AppBar(
+        title: Text('Smart Play: ${widget.offer.title}'),
+        actions: const [AppHelpButton(AppHelpTopic.smartPlay)],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            if (playbackActive)
+              const Text('Stop the current session to start another.'),
+            NavigationPath([
+              'Official OCF audio',
+              widget.offer.title,
+              'Smart Play',
+            ]),
+            const Text(
+              'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.',
+            ),
+            if (_imported case final imported?) ...[
+              OutlinedButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        _choices
+                          ..clear()
+                          ..addAll(imported.choices);
+                        _formRevision++;
+                        _status = imported.choices.isEmpty
+                            ? 'The website selection uses the original recording. Go back to play it.'
+                            : 'Website choices loaded for review. Play to use them.';
+                      }),
+                child: Text(
+                  imported.sessionSpecific
+                      ? 'Use imported choices for this session'
+                      : 'Use imported website default',
                 ),
-                for (final value in c.options)
-                  DropdownMenuItem(value: value, child: Text(label(value))),
-              ],
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() {
-                      if (value == null || value.isEmpty) {
-                        _choices.remove(c.id);
-                      } else {
-                        _choices[c.id] = value;
-                      }
-                    }),
-            ),
-          if (controls.isNotEmpty) ...[
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Remember these choices for this session'),
-              value: _save,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() => _save = value ?? false),
-            ),
-            FilledButton(
-              onPressed: busy || _choices.isEmpty ? null : _play,
-              child: const Text('Play with these choices'),
-            ),
-            if (_choices.isEmpty)
-              const Text(
-                'To use Smart Play, change at least one section. For the original recording, go back.',
               ),
+            ],
+            for (final c in controls)
+              DropdownButtonFormField<String>(
+                key: ValueKey((c.id, _formRevision)),
+                initialValue: _choices[c.id] ?? '',
+                isExpanded: true,
+                decoration: InputDecoration(labelText: c.label),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Original (${label(c.original)})'),
+                  ),
+                  for (final value in c.options)
+                    DropdownMenuItem(value: value, child: Text(label(value))),
+                ],
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        if (value == null || value.isEmpty) {
+                          _choices.remove(c.id);
+                        } else {
+                          _choices[c.id] = value;
+                        }
+                      }),
+              ),
+            if (controls.isNotEmpty) ...[
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Remember these choices for this session'),
+                value: _save,
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() => _save = value ?? false),
+              ),
+              FilledButton(
+                onPressed: busy || playbackActive || _choices.isEmpty
+                    ? null
+                    : _play,
+                child: const Text('Play with these choices'),
+              ),
+              if (_choices.isEmpty)
+                const Text(
+                  'To use Smart Play, change at least one section. For the original recording, go back.',
+                ),
+            ],
+            if (busy) ...[
+              const LinearProgressIndicator(
+                semanticsLabel: 'Preparing Smart Play',
+              ),
+              OutlinedButton(
+                onPressed: () => _transfer?.cancel(),
+                child: const Text('Cancel'),
+              ),
+            ] else if (_catalog == null)
+              OutlinedButton(
+                onPressed: _load,
+                child: const Text('Retry loading Smart Play options'),
+              ),
+            if (_status.isNotEmpty)
+              Semantics(liveRegion: true, child: Text(_status)),
           ],
-          if (busy) ...[
-            const LinearProgressIndicator(
-              semanticsLabel: 'Preparing Smart Play',
-            ),
-            OutlinedButton(
-              onPressed: () => _transfer?.cancel(),
-              child: const Text('Cancel'),
-            ),
-          ] else if (_catalog == null)
-            OutlinedButton(
-              onPressed: _load,
-              child: const Text('Retry loading Smart Play options'),
-            ),
-          if (_status.isNotEmpty)
-            Semantics(liveRegion: true, child: Text(_status)),
-        ],
+        ),
       ),
     );
   }

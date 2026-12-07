@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'offline_editions.dart';
+import 'official.dart';
+import 'official_edition_transcripts.dart';
+import 'official_function_guide.dart';
+import 'smart.dart';
+
+OfflineEditionSupplement? offlineEditionContent(
+  OfflineEdition pack,
+  OfficialFunctionGuides guides,
+) {
+  final text = OfficialEditionTranscripts.inventory(guides, pack.recordings);
+  final revision = smartOfflineRevision(pack.version);
+  final smartSize = smartOfflineEstimate(pack.version)?.totalBytes ?? 0;
+  final transcripts = text.fold<int>(0, (total, entry) => total + entry.bytes);
+  if (revision == null && text.isEmpty) return null;
+
+  SmartTransfer? transfer;
+  SmartOfflineInventory? inventory;
+  HttpClient? client;
+  var cancelled = false;
+  void check() {
+    if (cancelled) throw const TransferCancelled();
+  }
+
+  return OfflineEditionSupplement(
+    revision: revision,
+    bytes: smartSize + transcripts,
+    fetch: (folder, beforeFile, progress) async {
+      check();
+      var done = 0;
+      if (text.isNotEmpty) {
+        client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+        for (final item in text) {
+          await OfficialEditionTranscripts.verifyOrFetch(
+            folder,
+            item,
+            client: client!,
+            beforeFile: beforeFile,
+            cancelled: () => cancelled,
+          );
+          check();
+          done += item.bytes;
+          progress(done);
+        }
+      }
+      if (revision != null) {
+        await beforeFile();
+        check();
+        transfer ??= SmartTransfer();
+        inventory = await transfer!.offlineInventory(pack.version);
+        if (inventory!.revision != revision ||
+            inventory!.totalBytes != smartSize) {
+          throw const FormatException(
+            'The Smart Play inventory did not match this recording edition.',
+          );
+        }
+        await transfer!.downloadOffline(
+          folder,
+          inventory!,
+          beforeFile: beforeFile,
+          progress: (verified, _) => progress(done + verified),
+        );
+      }
+    },
+    verify: (folder) async {
+      for (final item in text) {
+        check();
+        if (!await OfficialEditionTranscripts.checkStored(folder, item)) {
+          throw const FormatException(
+            'An edition transcript changed during verification.',
+          );
+        }
+      }
+      if (revision != null) await transfer!.verifyOffline(folder, inventory!);
+    },
+    quickVerify: (folder) async {
+      if (revision != null) {
+        final local = SmartTransfer();
+        try {
+          if (!await local.hasOfflineLayout(folder, pack.version)) return false;
+        } finally {
+          local.close();
+        }
+      }
+      for (final item in text) {
+        if (!await OfficialEditionTranscripts.checkStored(folder, item))
+          return false;
+      }
+      return true;
+    },
+    remaining: (folder) async {
+      var missing = 0;
+      for (final item in text) {
+        check();
+        if (!await OfficialEditionTranscripts.checkStored(folder, item))
+          missing += item.bytes;
+      }
+      if (revision != null) {
+        transfer ??= SmartTransfer();
+        missing += await transfer!.missingOfflineBytes(folder, pack.version);
+      }
+      return missing;
+    },
+    cancel: () {
+      cancelled = true;
+      transfer?.cancel();
+      client?.close(force: true);
+    },
+  );
+}

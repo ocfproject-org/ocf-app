@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -22,6 +25,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import java.util.concurrent.Executors
 
 class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     private val handler = Handler(Looper.getMainLooper())
@@ -34,6 +38,15 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     private var lastState = -1
     private var idleDeadline = 0L
     private var foreground = false
+    private val coverDecoder = Executors.newSingleThreadExecutor()
+    private var presentationToken: Long? = null
+    private val appLabel: String by lazy {
+        packageManager.getApplicationLabel(applicationInfo).toString()
+    }
+    private lateinit var title: String
+    private var subtitle = "Open Consciousness Functions"
+    private lateinit var brandedCover: Bitmap
+    private lateinit var cover: Bitmap
 
     private external fun nativeState(): Int
     private external fun nativePause(): Int
@@ -72,10 +85,17 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
                 NotificationChannel(CHANNEL, "OCF playback", NotificationManager.IMPORTANCE_LOW)
             )
         }
-        session = MediaSession(this, "OCF Preview")
+        title = appLabel
+        session = MediaSession(this, appLabel)
         session.setSessionActivity(openApp())
-        session.setMetadata(MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, "OCF Preview").build())
+        brandedCover = Bitmap.createBitmap(COVER_SIZE, COVER_SIZE, Bitmap.Config.ARGB_8888)
+        packageManager.getApplicationIcon(applicationInfo).mutate().apply {
+            setBounds(0, 0, COVER_SIZE, COVER_SIZE)
+            draw(Canvas(brandedCover))
+        }
+        cover = brandedCover
+        current = this
+        publishMetadata()
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() { resumeDeliberately() }
             override fun onPause() { nativePause(); update() }
@@ -99,6 +119,15 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
             PREPARE -> {
                 try {
                     idleDeadline = SystemClock.elapsedRealtime() + 12_000L
+                    if (intent.hasExtra(TOKEN)) {
+                        presentationToken = intent.getLongExtra(TOKEN, 0)
+                        title = intent.getStringExtra(TITLE)?.take(250)
+                            ?.takeIf { it.isNotBlank() } ?: appLabel
+                        subtitle = intent.getStringExtra(SUBTITLE)?.take(250)
+                            ?.takeIf { it.isNotBlank() } ?: "Open Consciousness Functions"
+                        cover = brandedCover
+                        publishMetadata()
+                    }
                     if (!foreground) {
                         val n = notification(nativeState())
                         if (Build.VERSION.SDK_INT >= 29) {
@@ -187,6 +216,52 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         hasFocus = false
     }
 
+    private fun publishMetadata() {
+        session.setMetadata(MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
+            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover)
+            .build())
+    }
+
+    private fun decodeArtwork(token: Long, bytes: ByteArray) {
+        if (token != presentationToken || bytes.size !in 1..(2 * 1024 * 1024)) return
+        coverDecoder.execute {
+            val resized = try {
+                val original = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, original)
+                val longest = maxOf(original.outWidth, original.outHeight)
+                if (original.outWidth < 1 || original.outHeight < 1 || longest > 4096 ||
+                    original.outWidth.toLong() * original.outHeight > 12_000_000L) {
+                    null
+                } else {
+                    val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+                    while (longest / options.inSampleSize > 2 * COVER_SIZE) {
+                        options.inSampleSize *= 2
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.let { decoded ->
+                        val ratio = minOf(1.0, COVER_SIZE.toDouble() / maxOf(decoded.width, decoded.height))
+                        Bitmap.createScaledBitmap(decoded, maxOf(1, (decoded.width * ratio).toInt()),
+                            maxOf(1, (decoded.height * ratio).toInt()), true)
+                    }
+                }
+            } catch (_: RuntimeException) {
+                null
+            }
+            handler.post {
+                if (resized != null && current === this && presentationToken == token &&
+                    (nativeState() == PLAYING || nativeState() == PAUSED)) {
+                    cover = resized
+                    publishMetadata()
+                    if (foreground) getSystemService(NotificationManager::class.java)
+                        .notify(NOTIFICATION, notification(nativeState()))
+                }
+            }
+        }
+    }
+
     private fun update() {
         val state = nativeState()
         if (state == PLAYING) {
@@ -228,12 +303,9 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
                 Notification.Builder(this)
             }
         builder.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("OCF Preview")
-            .setContentText(when (state) {
-                PLAYING -> "Playing local audio"
-                PAUSED -> "Paused"
-                else -> "Preparing playback"
-            })
+            .setContentTitle(title)
+            .setContentText(subtitle)
+            .setLargeIcon(cover)
             .setContentIntent(openApp())
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
@@ -256,6 +328,8 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        if (current === this) current = null
+        coverDecoder.shutdownNow()
         handler.removeCallbacks(heartbeat)
         if (receiverRegistered) unregisterReceiver(receiver)
         val state = nativeState()
@@ -270,6 +344,11 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
 
     companion object {
         private const val CHANNEL = "ocf_playback"
+        private const val COVER_SIZE = 256
+        private const val TOKEN = "ocf_presentation"
+        private const val TITLE = "ocf_title"
+        private const val SUBTITLE = "ocf_subtitle"
+        private var current: OcfPlaybackService? = null
         private const val NOTIFICATION = 1200
         private const val PREPARE = "org.ocfproject.ocf.preview.PREPARE"
         private const val PLAY = "org.ocfproject.ocf.preview.PLAY"
@@ -283,10 +362,17 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         private val main = Handler(Looper.getMainLooper())
         private var pending: ((Boolean) -> Unit)? = null
 
-        fun prepare(context: Context, result: (Boolean) -> Unit) {
+        fun setArtwork(token: Long, bytes: ByteArray) {
+            current?.decodeArtwork(token, bytes)
+        }
+
+        fun prepare(context: Context, token: Long?, title: String?, subtitle: String?,
+                    result: (Boolean) -> Unit) {
             if (pending != null) { result(false); return }
             pending = result
             val intent = Intent(context, OcfPlaybackService::class.java).setAction(PREPARE)
+            if (token != null) intent.putExtra(TOKEN, token).putExtra(TITLE, title)
+                .putExtra(SUBTITLE, subtitle)
             try {
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
                 else context.startService(intent)

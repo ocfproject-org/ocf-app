@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'media.dart';
 import 'personal_plan.dart';
 import 'timeline.dart';
+import 'template_origin.dart';
 
 /// Converts a source-clock placement plan into editable native audio blocks.
 /// Playback/export consume these same immutable content keys, not live take
@@ -15,6 +16,7 @@ SessionTimeline assemblePersonalFunction({
   required LocalAudio focus11,
   required String title,
   LocalAudio? premixedPreparation,
+  TemplateOrigin? templateOrigin,
   bool playSleep = true,
   bool leaveAsleep = false,
 }) {
@@ -137,6 +139,7 @@ SessionTimeline assemblePersonalFunction({
     cursor = end;
   }
   final timeline = SessionTimeline(
+    templateOrigin: templateOrigin,
     title: title,
     blocks: blocks,
     ending: leaveAsleep ? TimelineEnding.leaveAsleep : TimelineEnding.unchanged,
