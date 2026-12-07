@@ -111,6 +111,11 @@ smoke verifies the extracted executable opens a window; real audio output,
 sleep timer, recording, and Windows file dialogs need separate native tests.
 Cross-compiling the engine library alone does not verify the app.
 
+## Translations
+
+See [Contribute translations](localization/CONTRIBUTING.md) for draft PRs,
+review and release rules.
+
 ## Privacy and licensing
 The app makes network requests only on explicit official catalog/download
 actions. It has no login, telemetry, required backend, voice model, subscription

@@ -24,15 +24,17 @@ class AndroidDeliveryTest(TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         self.metadata = {}
+        self.manifests = {}
 
     def apk(self, name, abis=(), *, split=None, signer=CERT, version="7",
             package="org.ocfproject.ocf", skip=None, elf_alignment="0x4000",
-            compression=ZIP_STORED):
+            compression=ZIP_STORED, manifest="E: application (line=9)\n"):
         path = self.root / f"{name}.apk"
         badging = f"package: name='{package}' versionCode='{version}'"
         if split:
             badging += f" split='{split}'"
         self.metadata[path.name] = signer, badging
+        self.manifests[path.name] = manifest
         with ZipFile(path, "w", compression=compression) as archive:
             for abi in abis:
                 for lib in sorted(delivery.REQUIRED.difference({skip})):
@@ -45,6 +47,9 @@ class AndroidDeliveryTest(TestCase):
             signer, _ = self.metadata[args[-1].name]
             return f"Signer #1 certificate SHA-256 digest: {signer}\n"
         if tool == "aapt2":
+            if args[1] == "xmltree":
+                self.assertEqual(args[2:4], ("--file", "AndroidManifest.xml"))
+                return self.manifests[args[-1].name]
             return self.metadata[args[-1].name][1]
         if tool == "zipalign":
             self.assertEqual(args[:-1], ("-c", "-P", "16", "4"))
@@ -70,6 +75,17 @@ class AndroidDeliveryTest(TestCase):
         self.verify(self.apk("universal", delivery.ABI_MACHINES), universal=True)
         self.verify(self.apk("base"),
                     self.apk("arm", ["arm64-v8a"], split="config.arm64_v8a"))
+
+    def test_rejects_unapproved_platform_language_picker(self):
+        base = self.apk("base", ["arm64-v8a"], manifest=(
+            "E: application (line=9)\n"
+            "  A: android:localeConfig(0x0101063c)=@0x7f120001\n"
+        ))
+        with self.assertRaisesRegex(ValueError, "app-language settings are not approved"):
+            self.verify(base)
+        invalid = self.apk("invalid", ["arm64-v8a"], manifest="")
+        with self.assertRaisesRegex(ValueError, "invalid base Android manifest"):
+            self.verify(invalid)
 
     def test_rejects_wrong_signer_package_and_version_on_any_split(self):
         base = self.apk("base")

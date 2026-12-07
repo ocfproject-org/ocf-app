@@ -5,20 +5,28 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/reminder_schedule.dart';
 
+Map<String, String> androidRealityCopy(String suffix) {
+  final resources = File('android/app/src/main/res/values/ocf_reminders.xml')
+      .readAsStringSync();
+  return {
+    for (final match in RegExp(
+      '<string name="ocf_reminder_reality_([a-z_]+)_$suffix">([^<]+)</string>',
+    ).allMatches(resources))
+      match[1]!: match[2]!,
+  };
+}
+
+String androidResourceId(RealityCheckType check) => check.name.replaceAllMapped(
+  RegExp('[A-Z]'),
+  (match) => '_${match[0]!.toLowerCase()}',
+);
+
 void main() {
   test('Dart and native expanded labels cover the same bundled checks', () {
-    final native = File(
-      'android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfReminderPlan.kt',
-    ).readAsStringSync().split('realityLabels = mapOf(')[1].split('    )')[0];
-    expect(
-      {
-        for (final match in RegExp(
-          r'"([^"]+)" to "([^"]+)"',
-        ).allMatches(native))
-          match[1]!: match[2]!,
-      },
-      {for (final check in RealityCheckType.values) check.name: check.label},
-    );
+    expect(androidRealityCopy('label'), {
+      for (final check in RealityCheckType.values)
+        androidResourceId(check): check.label,
+    });
   });
 
   test('selections round-trip without changing legacy singles or timings', () {
@@ -126,19 +134,9 @@ void main() {
   test(
     'all reality picker instructions match Android native notification text',
     () {
-      final kotlin = File(
-        'android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfReminderPlan.kt',
-      ).readAsStringSync();
-      final map = kotlin
-          .split('realityInstructions = mapOf(')[1]
-          .split('    )')[0];
-      final native = {
-        for (final match in RegExp(r'"([^"]+)" to "([^"]+)"').allMatches(map))
-          match[1]!: match[2]!,
-      };
-      expect(native, {
+      expect(androidRealityCopy('prompt'), {
         for (final check in RealityCheckType.values)
-          check.name: check.instruction,
+          androidResourceId(check): check.instruction,
       });
       for (final name in [
         'fingerThroughPalm',

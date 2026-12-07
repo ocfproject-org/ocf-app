@@ -62,6 +62,17 @@ def check(args):
                 split_names.add(split)
             else:
                 base_count += 1
+                # The English-only baseline deliberately does not expose an
+                # Android Settings language picker. Dependency translations
+                # must not turn on a merged/generated locale policy silently.
+                manifest = run(
+                    args.build_tools / "aapt2", "dump", "xmltree",
+                    "--file", "AndroidManifest.xml", apk,
+                )
+                require(re.search(r"(?m)^\s*E: application\b", manifest),
+                        f"{apk.name}: invalid base Android manifest output")
+                require(not re.search(r"(?m)^\s*A: (?:android:)?localeConfig\b", manifest),
+                        f"{apk.name}: Android app-language settings are not approved")
             run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
             with zipfile.ZipFile(apk) as archive:
                 for item in archive.infolist():

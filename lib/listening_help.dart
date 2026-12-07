@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'reality_practice.dart';
 
 typedef HelpLink = ({String label, Uri uri});
@@ -30,25 +32,41 @@ HelpSection _nativeSection(String id, String title, List<String> paragraphs) =>
     );
 
 enum AppHelpTopic {
-  listen('app-start', 'getting started'),
-  player('app-player', 'playback and timers'),
-  smartPlay('app-smart-play', 'Smart Play'),
-  offline('app-offline', 'official recordings and offline listening'),
-  stereo('app-stereo', 'the stereo check'),
-  library('app-library', 'your Library'),
-  trim('app-trim', 'trimming audio'),
-  create('app-create', 'mixes and timelines'),
-  voices('app-voices', 'recording and reusable voices'),
-  practice('app-practice', 'Affirmations and My Morning'),
-  reminders('app-reminders', 'practice reminders'),
-  reality('app-reality', 'reality checks'),
-  sessionFiles('app-session-files', 'session files and exports'),
-  appBackup('app-backup', 'app backup and restore'),
-  websiteBackup('app-website-backup', 'website backup import');
+  listen('app-start'),
+  player('app-player'),
+  smartPlay('app-smart-play'),
+  offline('app-offline'),
+  stereo('app-stereo'),
+  library('app-library'),
+  trim('app-trim'),
+  create('app-create'),
+  voices('app-voices'),
+  practice('app-practice'),
+  reminders('app-reminders'),
+  reality('app-reality'),
+  sessionFiles('app-session-files'),
+  appBackup('app-backup'),
+  websiteBackup('app-website-backup');
 
-  const AppHelpTopic(this.id, this.label);
+  const AppHelpTopic(this.id);
   final String id;
-  final String label;
+  String label(AppLocalizations strings) => switch (this) {
+    listen => strings.helpTopicListen,
+    player => strings.helpTopicPlayer,
+    smartPlay => strings.helpTopicSmartPlay,
+    offline => strings.helpTopicOffline,
+    stereo => strings.helpTopicStereo,
+    library => strings.helpTopicLibrary,
+    trim => strings.helpTopicTrim,
+    create => strings.helpTopicCreate,
+    voices => strings.helpTopicVoices,
+    practice => strings.helpTopicPractice,
+    reminders => strings.helpTopicReminders,
+    reality => strings.helpTopicReality,
+    sessionFiles => strings.helpTopicSessionFiles,
+    appBackup => strings.helpTopicAppBackup,
+    websiteBackup => strings.helpTopicWebsiteBackup,
+  };
 }
 
 /// An accessible in-app link. It opens the same offline article shown in the
@@ -67,7 +85,8 @@ class AppHelpButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = 'Help: ${topic.label}';
+    final l10n = ocfStrings(context);
+    final label = l10n.helpTopic(topic.label(l10n));
     return IconButton(
       tooltip: label,
       icon: Icon(Icons.help_outline, semanticLabel: label),
@@ -85,7 +104,6 @@ class AppHelpButton extends StatelessWidget {
                     openLink: (_, _) async {},
                     openStereo: null,
                     openRelated: null,
-                    openRelatedLabel: '',
                     openWebsiteGuide: null,
                   ),
                 ),
@@ -391,9 +409,6 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
             'app-create' => widget.openCreate,
             _ => null,
           },
-          openRelatedLabel: article.id == 'app-create'
-              ? 'Open Create'
-              : 'Browse official recordings in the app',
           openWebsiteGuide: article.id == 'app-smart-play'
               ? () => _read(
                   help,
@@ -423,7 +438,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
             }
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not open the website.')),
+                SnackBar(content: Text(ocfStrings(context).helpOpenFailed)),
               );
             }
           },
@@ -433,76 +448,74 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Listening help'),
-      leading: _helpBack(context, 'Back to Settings'),
-    ),
-    body: SafeArea(
-      child: FutureBuilder(
-        future: snapshot,
-        builder: (context, result) {
-          final help = result.data;
-          if (result.hasError) {
-            return const Center(
-              child: Text('The bundled guides could not be read.'),
+  Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.helpTitle),
+        leading: _helpBack(context, l10n.helpBackSettings),
+      ),
+      body: SafeArea(
+        child: FutureBuilder(
+          future: snapshot,
+          builder: (context, result) {
+            final help = result.data;
+            if (result.hasError) {
+              return Center(child: Text(l10n.helpLoadFailed));
+            }
+            if (help == null)
+              return const Center(child: CircularProgressIndicator());
+            final references = help.articles.where(
+              (article) =>
+                  article.id == 'how-it-works' || article.id == 'glossary',
             );
-          }
-          if (help == null)
-            return const Center(child: CircularProgressIndicator());
-          final references = help.articles.where(
-            (article) =>
-                article.id == 'how-it-works' || article.id == 'glossary',
-          );
-          final searching = query.trim().isNotEmpty;
-          final results = searching
-              ? help.search(query, within: [..._appGuides, ...references])
-              : const <({HelpArticle article, HelpSection section})>[];
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                'Find out how to listen, use Smart Play, and make sessions in this app. These guides are available offline.',
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Search listening help',
+            final searching = query.trim().isNotEmpty;
+            final results = searching
+                ? help.search(query, within: [..._appGuides, ...references])
+                : const <({HelpArticle article, HelpSection section})>[];
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(l10n.helpIntro),
+                if (!l10n.localeName.startsWith('en'))
+                  Text(l10n.helpEnglishGuideNotice),
+                const SizedBox(height: 12),
+                TextField(
+                  decoration: InputDecoration(labelText: l10n.helpSearch),
+                  onChanged: (value) => setState(() => query = value),
                 ),
-                onChanged: (value) => setState(() => query = value),
-              ),
-              if (!searching) ...[
-                for (final article in _appGuides)
+                if (!searching) ...[
+                  for (final article in _appGuides)
+                    ListTile(
+                      title: Text(article.title),
+                      onTap: () => _read(help, article),
+                    ),
+                  const Divider(),
+                  Semantics(header: true, child: Text(l10n.helpReference)),
+                  for (final article in references)
+                    ListTile(
+                      title: Text(article.title),
+                      onTap: () => _read(help, article),
+                    ),
+                ],
+                if (searching && results.isEmpty) Text(l10n.helpNoMatch),
+                for (final match in results)
                   ListTile(
-                    title: Text(article.title),
-                    onTap: () => _read(help, article),
-                  ),
-                const Divider(),
-                Semantics(header: true, child: const Text('OCF reference')),
-                for (final article in references)
-                  ListTile(
-                    title: Text(article.title),
-                    onTap: () => _read(help, article),
+                    title: Text(
+                      match.section.title.isEmpty
+                          ? match.article.title
+                          : match.section.title,
+                    ),
+                    subtitle: Text(match.article.title),
+                    onTap: () => _read(help, match.article, match.section.id),
                   ),
               ],
-              if (searching && results.isEmpty)
-                const Text('No matching guide sections.'),
-              for (final match in results)
-                ListTile(
-                  title: Text(
-                    match.section.title.isEmpty
-                        ? match.article.title
-                        : match.section.title,
-                  ),
-                  subtitle: Text(match.article.title),
-                  onTap: () => _read(help, match.article, match.section.id),
-                ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Widget? _helpBack(BuildContext context, String label) =>
@@ -522,7 +535,6 @@ class _ArticlePage extends StatelessWidget {
     required this.openOriginal,
     required this.openStereo,
     required this.openRelated,
-    required this.openRelatedLabel,
     required this.openWebsiteGuide,
   });
   final HelpArticle article;
@@ -530,12 +542,12 @@ class _ArticlePage extends StatelessWidget {
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
-  final String openRelatedLabel;
   final VoidCallback? openWebsiteGuide;
   final Future<void> Function(BuildContext, Uri) openLink;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
     final sectionOnly = fragment != null;
     final sections = sectionOnly
         ? article.sections.where((section) => section.id == fragment)
@@ -543,7 +555,7 @@ class _ArticlePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(article.title),
-        leading: _helpBack(context, 'Back to previous help page'),
+        leading: _helpBack(context, l10n.helpBackArticle),
       ),
       body: SafeArea(
         child: ListView(
@@ -553,17 +565,24 @@ class _ArticlePage extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: stereo,
                 icon: const Icon(Icons.headphones),
-                label: const Text('Open stereo check'),
+                label: Text(l10n.helpOpenStereo),
               ),
             if (openRelated case final action?)
-              OutlinedButton(onPressed: action, child: Text(openRelatedLabel)),
-            if (article.id == 'smart-play')
-              const Padding(
-                padding: EdgeInsets.only(bottom: 16),
+              OutlinedButton(
+                onPressed: action,
                 child: Text(
-                  'This reference describes the website player. In this app, open Smart Play settings from an eligible recording’s details instead.',
+                  article.id == 'app-create'
+                      ? l10n.helpOpenCreate
+                      : l10n.helpOpenOfficial,
                 ),
               ),
+            if (article.id == 'smart-play')
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(l10n.helpWebsitePlayerNote),
+              ),
+            if (!l10n.localeName.startsWith('en'))
+              Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
                 Semantics(
@@ -592,7 +611,7 @@ class _ArticlePage extends StatelessWidget {
             if (openWebsiteGuide case final openWebsite?)
               TextButton(
                 onPressed: openWebsite,
-                child: const Text('Website Smart Play reference'),
+                child: Text(l10n.helpWebsiteSmartPlay),
               ),
             if (article.uri case final original?)
               TextButton.icon(
@@ -603,14 +622,14 @@ class _ArticlePage extends StatelessWidget {
                   } catch (_) {}
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Could not open the website.'),
+                      SnackBar(
+                        content: Text(ocfStrings(context).helpOpenFailed),
                       ),
                     );
                   }
                 },
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('Open original on the OCF website'),
+                label: Text(l10n.helpWebsiteOriginal),
               ),
           ],
         ),

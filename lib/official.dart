@@ -743,28 +743,37 @@ class OfficialTransfer {
   static const _guideFile = 'documentation-index.json';
   static const _guideMaxBytes = 256 * 1024;
 
-  Future<Map<String, OfficialGuide>> refreshGuides(Directory root) async {
+  Future<Map<String, OfficialGuide>> refreshGuides(Directory root) async =>
+      (await refreshGuideSnapshot(root)).guides;
+
+  Future<OfficialGuideSnapshot> refreshGuideSnapshot(Directory root) async {
     final raw = await _read(officialGuideIndexUri, _guideMaxBytes);
-    final guides = OfficialGuide.read(raw);
+    final snapshot = OfficialGuideSnapshot.read(raw);
     _check();
     final folder = Directory('${root.path}/catalog-cache');
     await folder.create(recursive: true);
-    await _write(folder, _guideFile, utf8.decode(raw));
-    return guides;
+    await _writeBytes(folder, _guideFile, raw);
+    return snapshot;
   }
 
-  static Future<Map<String, OfficialGuide>> cachedGuides(Directory root) async {
+  static Future<Map<String, OfficialGuide>> cachedGuides(
+    Directory root,
+  ) async => (await cachedGuideSnapshot(root))?.guides ?? const {};
+
+  static Future<OfficialGuideSnapshot?> cachedGuideSnapshot(
+    Directory root,
+  ) async {
     try {
       final file = File('${root.path}/catalog-cache/$_guideFile');
       if (await file.exists() && await file.length() <= _guideMaxBytes) {
-        return OfficialGuide.read(await file.readAsBytes());
+        return OfficialGuideSnapshot.read(await file.readAsBytes());
       }
     } on FormatException {
       // A damaged optional guide cache must not hide official recordings.
     } on FileSystemException {
       // Use recording metadata when local guide details cannot be read.
     }
-    return const {};
+    return null;
   }
 
   static Future<List<OfficialAudio>> cachedCatalog(Directory root) async {
@@ -1127,11 +1136,18 @@ class OfficialTransfer {
     return file;
   }
 
-  static Future<void> _write(Directory folder, String name, String text) async {
+  static Future<void> _write(Directory folder, String name, String text) =>
+      _writeBytes(folder, name, utf8.encode(text));
+
+  static Future<void> _writeBytes(
+    Directory folder,
+    String name,
+    List<int> raw,
+  ) async {
     final stage = await folder.createTemp('.metadata-');
     try {
       final file = await File('${stage.path}/new.json')
-          .writeAsString(text, flush: true);
+          .writeAsBytes(raw, flush: true);
       await file.rename('${folder.path}/$name');
     } finally {
       await stage.delete(recursive: true);

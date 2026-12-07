@@ -3298,6 +3298,7 @@
     "OCF-AUT-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-AUT-001-PRIMARY",
           "cue": "Plus Automate",
           "explanation": "",
           "primary": true,
@@ -3352,6 +3353,7 @@
     "OCF-BOD-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-001-PRIMARY",
           "cue": "Plus Brain Flow",
           "explanation": "",
           "primary": true,
@@ -3409,6 +3411,7 @@
     "OCF-BOD-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-002-PRIMARY",
           "cue": "Plus Circulate",
           "explanation": "",
           "primary": true,
@@ -3460,6 +3463,7 @@
     "OCF-BOD-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-003-PRIMARY",
           "cue": "Plus Comfort",
           "explanation": "",
           "primary": true,
@@ -3517,6 +3521,7 @@
     "OCF-BOD-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-004-PRIMARY",
           "cue": "Plus Detox",
           "explanation": "",
           "primary": true,
@@ -3568,6 +3573,7 @@
     "OCF-BOD-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-005-PRIMARY",
           "cue": "Plus Satisfied",
           "explanation": "",
           "primary": true,
@@ -3627,6 +3633,7 @@
     "OCF-BOD-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-006-PRIMARY",
           "cue": "Plus Heart Flow",
           "explanation": "",
           "primary": true,
@@ -3683,6 +3690,7 @@
     "OCF-BOD-007": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-007-PRIMARY",
           "cue": "Plus Balance Blood Pressure",
           "explanation": "",
           "primary": true,
@@ -3737,6 +3745,7 @@
     "OCF-BOD-008": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-008-PRIMARY",
           "cue": "Plus Immune Ready",
           "explanation": "",
           "primary": true,
@@ -3787,6 +3796,7 @@
     "OCF-BOD-009": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-009-PRIMARY",
           "cue": "Plus Breathe Better",
           "explanation": "",
           "primary": true,
@@ -3842,6 +3852,7 @@
     "OCF-BOD-010": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-010-PRIMARY",
           "cue": "Plus Food More",
           "explanation": "",
           "primary": true,
@@ -3855,6 +3866,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-BOD-010-FOOD-LESS",
           "cue": "Plus Food Less",
           "explanation": "Selects the alternative retention response; it does not decrement or modify a Food More intensity level.",
           "primary": false,
@@ -3908,6 +3920,7 @@
     "OCF-BOD-011": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-011-PRIMARY",
           "cue": "Plus Hormone Balance",
           "explanation": "",
           "primary": true,
@@ -3961,6 +3974,7 @@
     "OCF-BOD-012": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-012-PRIMARY",
           "cue": "Plus Sex More",
           "explanation": "",
           "primary": true,
@@ -3976,6 +3990,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-BOD-012-SEX-LESS",
           "cue": "Plus Sex Less",
           "explanation": "This command selects the decrease mode.",
           "primary": false,
@@ -4028,6 +4043,7 @@
     "OCF-BOD-013": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-013-PRIMARY",
           "cue": "Plus Tune Up",
           "explanation": "",
           "primary": true,
@@ -4089,6 +4105,7 @@
     "OCF-BOD-014": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-014-PRIMARY",
           "cue": "Plus Regenerate",
           "explanation": "",
           "primary": true,
@@ -4142,6 +4159,7 @@
     "OCF-BOD-015": {
       "commands": [
         {
+          "command_id": "OCF-CMD-BOD-015-PRIMARY",
           "cue": "Plus Numb",
           "explanation": "",
           "primary": true,
@@ -4157,6 +4175,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-BOD-015-LEGACY-02",
           "cue": "Plus Release",
           "explanation": "This command releases or suspends the current application as documented.",
           "primary": false,
@@ -4211,6 +4230,7 @@
     "OCF-COG-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-001-PRIMARY",
           "cue": "Plus Access Info",
           "explanation": "",
           "primary": true,
@@ -4262,6 +4282,7 @@
     "OCF-COG-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-002-PRIMARY",
           "cue": "Plus Calculate",
           "explanation": "",
           "primary": true,
@@ -4317,6 +4338,7 @@
     "OCF-COG-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-003-PRIMARY",
           "cue": "Plus Open",
           "explanation": "",
           "primary": true,
@@ -4332,6 +4354,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-COG-003-CLOSED",
           "cue": "Plus Closed",
           "explanation": "This command closes the current function state.",
           "primary": false,
@@ -4385,6 +4408,7 @@
     "OCF-COG-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-004-PRIMARY",
           "cue": "Plus Imprint",
           "explanation": "",
           "primary": true,
@@ -4400,6 +4424,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-COG-004-RECALL",
           "cue": "Plus Recall",
           "explanation": "This command retrieves selected or imprinted information.",
           "primary": false,
@@ -4455,6 +4480,7 @@
     "OCF-COG-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-005-PRIMARY",
           "cue": "Plus Options",
           "explanation": "",
           "primary": true,
@@ -4515,6 +4541,7 @@
     "OCF-COG-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-006-PRIMARY",
           "cue": "Plus Recall",
           "explanation": "",
           "primary": true,
@@ -4572,6 +4599,7 @@
     "OCF-COG-007": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COG-007-PRIMARY",
           "cue": "Plus Think",
           "explanation": "",
           "primary": true,
@@ -4627,6 +4655,7 @@
     "OCF-COM-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-COM-001-PRIMARY",
           "cue": "Plus Speak Up",
           "explanation": "",
           "primary": true,
@@ -4677,6 +4706,7 @@
     "OCF-EMG-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EMG-001-PRIMARY",
           "cue": "Plus Injury Response",
           "explanation": "",
           "primary": true,
@@ -4731,6 +4761,7 @@
     "OCF-EMG-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EMG-002-PRIMARY",
           "cue": "Plus Toxic Clear",
           "explanation": "",
           "primary": true,
@@ -4785,6 +4816,7 @@
     "OCF-EMO-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EMO-001-PRIMARY",
           "cue": "Plus Let Go",
           "explanation": "",
           "primary": true,
@@ -4837,6 +4869,7 @@
     "OCF-EMO-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EMO-002-PRIMARY",
           "cue": "Plus Offload",
           "explanation": "",
           "primary": true,
@@ -4895,6 +4928,7 @@
     "OCF-EMO-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EMO-003-PRIMARY",
           "cue": "Plus Empathize",
           "explanation": "",
           "primary": true,
@@ -4951,6 +4985,7 @@
     "OCF-EXP-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-001-PRIMARY",
           "cue": "Plus Manifest",
           "explanation": "",
           "primary": true,
@@ -5014,6 +5049,7 @@
     "OCF-EXP-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-002-PRIMARY",
           "cue": "Plus Insulate",
           "explanation": "",
           "primary": true,
@@ -5027,6 +5063,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-EXP-002-CANCEL",
           "cue": "Plus Cancel",
           "explanation": "This command cancels the current adjustment.",
           "primary": false,
@@ -5040,6 +5077,7 @@
           "usage": "Use to cancel the current adjustment."
         },
         {
+          "command_id": "OCF-CMD-EXP-002-RELEASE",
           "cue": "Plus Release",
           "explanation": "This command releases or suspends the current application as documented.",
           "primary": false,
@@ -5093,6 +5131,7 @@
     "OCF-EXP-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-003-PRIMARY",
           "cue": "Plus Dissolve",
           "explanation": "Consciously dissolve a selected unwanted belief, expectation, emotional response or recurring life pattern while preserving useful learning.",
           "primary": true,
@@ -5152,6 +5191,7 @@
     "OCF-EXP-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-005-PRIMARY",
           "cue": "Plus Clear Zone",
           "explanation": "Establish an ongoing intention to discourage unwanted insect contact while maintaining calm awareness.",
           "primary": true,
@@ -5162,6 +5202,7 @@
           "usage": "Follow the steps below."
         },
         {
+          "command_id": "OCF-CMD-EXP-005-OBSERVE",
           "cue": "Plus Clear Zone, Observe",
           "explanation": "Pause outward-directed insect-discouragement intention while calm awareness remains.",
           "primary": false,
@@ -5172,6 +5213,7 @@
           "usage": "Follow the steps below."
         },
         {
+          "command_id": "OCF-CMD-EXP-005-SUSPEND",
           "cue": "Plus Clear Zone, Suspend",
           "explanation": "Pause the entire application while ordinary awareness and natural bodily responses remain intact.",
           "primary": false,
@@ -5223,6 +5265,7 @@
     "OCF-EXP-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-006-PRIMARY",
           "cue": "Plus Intuition",
           "explanation": "Calm discernment and constructive purposeful response; impressions are not unquestionable evidence of external facts.",
           "primary": true,
@@ -5274,6 +5317,7 @@
     "OCF-EXP-007": {
       "commands": [
         {
+          "command_id": "OCF-CMD-EXP-007-PRIMARY",
           "cue": "Plus Inflate",
           "explanation": "A fresh invocation establishes the familiar personal ball. Repeating the cue renews the same active ball at its chosen extent and with its chosen qualities, without stacking or enlarging it. It can have any color or appearance, or no mental image.",
           "primary": true,
@@ -5284,6 +5328,7 @@
           "usage": "Deliberately think or say in your mind, \"Plus Inflate.\" No special breath, posture, movement, eye closure, image or sensation is required. A comfortable breath and imagined push are optional aids. Choose any change in size, speed, color or imagined quality yourself. Hearing or reading the cue does not invoke it."
         },
         {
+          "command_id": "OCF-CMD-EXP-007-DEFLATE",
           "cue": "Plus Deflate",
           "explanation": "Draw the entire current ball back within, even if enlarged. Only this application ends; learned availability and other functions are unchanged.",
           "primary": false,
@@ -5340,6 +5385,7 @@
     "OCF-FND-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-001-PRIMARY",
           "cue": "Plus Energize",
           "explanation": "",
           "primary": true,
@@ -5390,6 +5436,7 @@
     "OCF-FND-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-002-PRIMARY",
           "cue": "Plus Focus",
           "explanation": "",
           "primary": true,
@@ -5450,6 +5497,7 @@
     "OCF-FND-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-003-PRIMARY",
           "cue": "Plus Recharge",
           "explanation": "",
           "primary": true,
@@ -5506,6 +5554,7 @@
     "OCF-FND-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-004-PRIMARY",
           "cue": "Plus Relax",
           "explanation": "",
           "primary": true,
@@ -5562,6 +5611,7 @@
     "OCF-FND-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-005-PRIMARY",
           "cue": "Plus Reset",
           "explanation": "",
           "primary": true,
@@ -5615,6 +5665,7 @@
     "OCF-FND-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-FND-006-PRIMARY",
           "cue": "Plus Release",
           "explanation": "",
           "primary": true,
@@ -5667,6 +5718,7 @@
     "OCF-LIF-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-LIF-001-PRIMARY",
           "cue": "Plus Free This Habit",
           "explanation": "",
           "primary": true,
@@ -5726,6 +5778,7 @@
     "OCF-PRF-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-001-PRIMARY",
           "cue": "Plus Do This Now",
           "explanation": "",
           "primary": true,
@@ -5783,6 +5836,7 @@
     "OCF-PRF-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-002-PRIMARY",
           "cue": "Plus Inner Power",
           "explanation": "",
           "primary": true,
@@ -5838,6 +5892,7 @@
     "OCF-PRF-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-003-PRIMARY",
           "cue": "Plus Coordinate",
           "explanation": "",
           "primary": true,
@@ -5893,6 +5948,7 @@
     "OCF-PRF-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-004-PRIMARY",
           "cue": "Plus Light Step",
           "explanation": "",
           "primary": true,
@@ -5946,6 +6002,7 @@
     "OCF-PRF-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-005-PRIMARY",
           "cue": "Plus This Day",
           "explanation": "",
           "primary": true,
@@ -6005,6 +6062,7 @@
     "OCF-PRF-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-PRF-006-PRIMARY",
           "cue": "Plus Strong Quick",
           "explanation": "",
           "primary": true,
@@ -6058,6 +6116,7 @@
     "OCF-SEN-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SEN-001-PRIMARY",
           "cue": "Plus Hear More",
           "explanation": "",
           "primary": true,
@@ -6073,6 +6132,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-SEN-001-HEAR-LESS",
           "cue": "Plus Hear Less",
           "explanation": "This command selects the decrease mode.",
           "primary": false,
@@ -6125,6 +6185,7 @@
     "OCF-SEN-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SEN-002-PRIMARY",
           "cue": "Plus See Better",
           "explanation": "",
           "primary": true,
@@ -6180,6 +6241,7 @@
     "OCF-SEN-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SEN-003-PRIMARY",
           "cue": "Plus Smell More",
           "explanation": "",
           "primary": true,
@@ -6195,6 +6257,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-SEN-003-SMELL-LESS",
           "cue": "Plus Smell Less",
           "explanation": "This command selects the decrease mode.",
           "primary": false,
@@ -6252,6 +6315,7 @@
     "OCF-SEN-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SEN-004-PRIMARY",
           "cue": "Plus Taste More",
           "explanation": "",
           "primary": true,
@@ -6267,6 +6331,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-SEN-004-TASTE-LESS",
           "cue": "Plus Taste Less",
           "explanation": "This command selects the decrease mode.",
           "primary": false,
@@ -6319,6 +6384,7 @@
     "OCF-SEN-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SEN-005-PRIMARY",
           "cue": "Plus Touch More",
           "explanation": "",
           "primary": true,
@@ -6334,6 +6400,7 @@
           "usage": ""
         },
         {
+          "command_id": "OCF-CMD-SEN-005-TOUCH-LESS",
           "cue": "Plus Touch Less",
           "explanation": "This command selects the decrease mode.",
           "primary": false,
@@ -6391,6 +6458,7 @@
     "OCF-SLP-001": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-001-PRIMARY",
           "cue": "Plus Restorative Sleep",
           "explanation": "",
           "primary": true,
@@ -6446,6 +6514,7 @@
     "OCF-SLP-002": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-002-PRIMARY",
           "cue": "Plus Sleep",
           "explanation": "",
           "primary": true,
@@ -6504,6 +6573,7 @@
     "OCF-SLP-003": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-003-PRIMARY",
           "cue": "Plus Dream",
           "explanation": "",
           "primary": true,
@@ -6562,6 +6632,7 @@
     "OCF-SLP-004": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-004-PRIMARY",
           "cue": "Plus Sleep Insight",
           "explanation": "",
           "primary": true,
@@ -6619,6 +6690,7 @@
     "OCF-SLP-005": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-005-PRIMARY",
           "cue": "Plus Sleep Easy",
           "explanation": "",
           "primary": true,
@@ -6677,6 +6749,7 @@
     "OCF-SLP-006": {
       "commands": [
         {
+          "command_id": "OCF-CMD-SLP-006-PRIMARY",
           "cue": "Plus Awake",
           "explanation": "",
           "primary": true,

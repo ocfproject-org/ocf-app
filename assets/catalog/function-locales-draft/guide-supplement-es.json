@@ -1,0 +1,1435 @@
+{
+  "schema_version": 1,
+  "locale": "es",
+  "status": "translation-draft",
+  "source_locale": "en-US",
+  "source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4",
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "fields": [
+    {
+      "address": "/guides/OCF-AUT-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to develop automatic skills remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad de desarrollar habilidades automáticas sigue disponible."
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Learned selected skill patterns are retained; each performance remains observable, adjustable, and stoppable.",
+      "translation": "Base duradera / efecto conservado (permanente): Se conservan los patrones aprendidos de las habilidades elegidas. Cada ejecución se puede observar, ajustar y detener."
+    },
+    {
+      "address": "/guides/OCF-AUT-001/duration/3",
+      "source": "Individual invocation / application — temporary: One deliberate cue invocation or chosen performance; not continuously performing an action.",
+      "translation": "Invocación / aplicación individual (temporal): Una sola invocación deliberada de la frase o una ejecución elegida, no la realización continua de una acción."
+    },
+    {
+      "address": "/guides/OCF-BOD-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-001/related/0/reason",
+      "source": "Compare brain-and-neck circulation imagery with whole-body circulation imagery; these are wellness intentions, not proven vascular treatments.",
+      "translation": "Compara la visualización de la circulación en el cerebro y el cuello con la de todo el cuerpo. Son prácticas de bienestar, no tratamientos vasculares probados.",
+      "function_id_do_not_change": "OCF-BOD-002"
+    },
+    {
+      "address": "/guides/OCF-BOD-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-BOD-003/related/0/reason",
+      "source": "Area-focused comfort and whole-body relaxation offer separate intentions for ease, without dismissing symptoms or replacing care.",
+      "translation": "El confort en una zona concreta y la relajación de todo el cuerpo ofrecen distintas formas de buscar alivio, sin restar importancia a los síntomas ni sustituir la atención médica.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/guides/OCF-BOD-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to recognize unnecessary cravings and choose deliberately remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de reconocer antojos innecesarios y elegir de forma deliberada."
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Appetite awareness and deliberate eating choices persist while genuine nutritional needs and freedom to eat remain intact.",
+      "translation": "Base duradera / efecto conservado (permanente): Se mantienen la conciencia del apetito y las decisiones deliberadas sobre qué comer, sin alterar las necesidades nutricionales reales ni la libertad de comer."
+    },
+    {
+      "address": "/guides/OCF-BOD-005/duration/3",
+      "source": "Individual invocation / application — temporary: Conscious release of one selected unnecessary craving; not permanent hunger suppression.",
+      "translation": "Invocación / aplicación individual (temporal): Soltar conscientemente un solo antojo innecesario que hayas elegido, no suprimir el hambre de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-005/related/0/reason",
+      "source": "Compare deliberate eating choices that preserve nourishment needs with changing a selected unwanted habit; neither justifies ignoring hunger.",
+      "translation": "Compara elegir conscientemente qué comer sin descuidar tus necesidades de nutrición con cambiar un hábito no deseado. Ninguna práctica justifica ignorar el hambre.",
+      "function_id_do_not_change": "OCF-LIF-001"
+    },
+    {
+      "address": "/guides/OCF-BOD-006/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-006/related/0/reason",
+      "source": "Compare heart-oriented calm and steadiness with broader circulation-oriented comfort. These are independently selectable wellness exercises, not a combined treatment or a proven way to improve cardiovascular function.",
+      "translation": "Compara la calma y la estabilidad centradas en el corazón con el bienestar asociado a la circulación en general. Son ejercicios de bienestar independientes, no un tratamiento combinado ni una forma probada de mejorar la función cardiovascular.",
+      "function_id_do_not_change": "OCF-BOD-002"
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to reinforce cardiovascular awareness and relaxation remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de reforzar la atención al sistema cardiovascular y la relajación."
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The narrated adaptive cardiovascular maintenance baseline persists, adjusting to rest and activity; not fixed pressure or continuous lowering.",
+      "translation": "Base duradera / efecto conservado (permanente): La base adaptativa de mantenimiento cardiovascular descrita en la narración se mantiene y se ajusta al descanso y a la actividad. No implica una presión fija ni una reducción continua."
+    },
+    {
+      "address": "/guides/OCF-BOD-007/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of the adaptive baseline; not a permanently intensified state.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo consciente y opcional de la base adaptativa, no un estado intensificado de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-008/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-009/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-009/related/0/reason",
+      "source": "Comfortable breathing awareness and relaxation offer distinct wellness intentions; breathing difficulty still requires appropriate medical attention.",
+      "translation": "Prestar atención a una respiración cómoda y relajarse tienen objetivos de bienestar distintos. Si te cuesta respirar, sigue siendo necesario buscar atención médica adecuada.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/0",
+      "source": "Activation: manual. Persistence: persistent.",
+      "translation": "Activación: manual. Persistencia: persistente."
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to choose and change either food-energy mode remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de elegir y cambiar cualquiera de los dos modos de aprovechamiento de la energía de los alimentos."
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/2",
+      "source": "Lasting baseline / retained effect — persistent: No mode is active by default. After a deliberate selection, the last chosen mode remains active until deliberately changed.",
+      "translation": "Base duradera / efecto conservado (persistente): No hay ningún modo activo de forma predeterminada. Tras una elección deliberada, el último modo elegido sigue activo hasta que se cambie deliberadamente."
+    },
+    {
+      "address": "/guides/OCF-BOD-010/duration/3",
+      "source": "Individual invocation / application — persistent: The selected mode persists across meals, activities, rest, and sleep; it is not reapplied automatically before each meal.",
+      "translation": "Invocación / aplicación individual (persistente): El modo elegido se mantiene durante las comidas, las actividades, el descanso y el sueño. No se vuelve a aplicar automáticamente antes de cada comida."
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to reinforce hormonal balance remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de reforzar el equilibrio hormonal."
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The narrated regulation and adaptation baseline persists as hormonal needs change; not fixed levels or heightened endocrine activity.",
+      "translation": "Base duradera / efecto conservado (permanente): La base de regulación y adaptación descrita en la narración se mantiene a medida que cambian las necesidades hormonales. No implica niveles fijos ni mayor actividad endocrina."
+    },
+    {
+      "address": "/guides/OCF-BOD-011/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of regulation and adaptation.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo consciente y opcional de la regulación y la adaptación."
+    },
+    {
+      "address": "/guides/OCF-BOD-012/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to direct attention toward a selected body area remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de dirigir la atención a una zona del cuerpo que elijas."
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The whole body maintenance and renewal baseline persists; no selected area is required.",
+      "translation": "Base duradera / efecto conservado (permanente): Se mantiene la base de mantenimiento y renovación de todo el cuerpo. No es necesario elegir una zona."
+    },
+    {
+      "address": "/guides/OCF-BOD-013/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of a selected area; otherwise reinforcement applies throughout the whole body. This is not continuous intensified repair in one area.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo consciente y opcional de una zona elegida. Si no se elige ninguna, el refuerzo se aplica a todo el cuerpo. No se trata de una reparación intensificada y continua en una sola zona."
+    },
+    {
+      "address": "/guides/OCF-BOD-013/related/0/reason",
+      "source": "Compare general maintenance imagery with more specific regeneration imagery, without claiming healing or tissue regrowth.",
+      "translation": "Compara la visualización del mantenimiento general del cuerpo con la de una regeneración más específica, sin afirmar que curen o regeneren tejidos.",
+      "function_id_do_not_change": "OCF-BOD-014"
+    },
+    {
+      "address": "/guides/OCF-BOD-014/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to activate and release a selected-area numbing response remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de activar y desactivar una respuesta de adormecimiento en una zona elegida."
+    },
+    {
+      "address": "/guides/OCF-BOD-015/duration/2",
+      "source": "Individual invocation / application — temporary: Each selected-area numbing response is temporary and can be released to restore ordinary sensitivity.",
+      "translation": "Invocación / aplicación individual (temporal): Cada respuesta de adormecimiento en una zona elegida es temporal y puede desactivarse para recuperar la sensibilidad habitual."
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/1",
+      "source": "Learned capability / readiness — permanent: Access to the personal knowledge library remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible el acceso a tu biblioteca personal de conocimientos."
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Personal knowledge continues to be organized and connected in the background.",
+      "translation": "Base duradera / efecto conservado (permanente): Los conocimientos personales siguen organizándose y conectándose en segundo plano."
+    },
+    {
+      "address": "/guides/OCF-COG-001/duration/3",
+      "source": "Individual invocation / application — temporary: One consciously chosen information request; not a permanently active search or stream of answers.",
+      "translation": "Invocación / aplicación individual (temporal): Una sola solicitud de información elegida conscientemente, no una búsqueda ni un flujo de respuestas activos de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-COG-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-COG-002/related/0/reason",
+      "source": "Number practice and directed attention address calculation and concentration respectively; either may be practiced independently.",
+      "translation": "La práctica con números se centra en el cálculo y la atención dirigida en la concentración. Puedes hacerlas por separado.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/guides/OCF-COG-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-COG-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-COG-003/related/0/reason",
+      "source": "Compare a deliberately opened and closed reflective space with ongoing intuitive awareness and discernment.",
+      "translation": "Compara abrir y cerrar deliberadamente un espacio de reflexión con mantener la atención intuitiva y el discernimiento.",
+      "function_id_do_not_change": "OCF-EXP-006"
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/1",
+      "source": "Learned capability / readiness — permanent: Learned imprinting ability remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad aprendida de fijar información en la memoria."
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Deliberately imprinted material is retained and maintained; storage is distinct from an individual recall action.",
+      "translation": "Base duradera / efecto conservado (permanente): El material fijado deliberadamente se conserva y se mantiene. Almacenarlo es distinto de recuperarlo en una ocasión concreta."
+    },
+    {
+      "address": "/guides/OCF-COG-004/duration/3",
+      "source": "Individual invocation / application — temporary: A single deliberate imprint or recall invocation; no continuously running imprinting or recall.",
+      "translation": "Invocación / aplicación individual (temporal): Una sola invocación deliberada para fijar o recuperar información, no un proceso continuo de fijación o recuperación."
+    },
+    {
+      "address": "/guides/OCF-COG-004/related/0/reason",
+      "source": "Compare deliberate capture and retention with separately chosen retrieval of learned material. The Imprint recall command is not the same function identity as Recall.",
+      "translation": "Compara registrar y conservar información de forma deliberada con elegir por separado recuperar lo aprendido. El comando de evocación de Imprint no pertenece a la misma función que Recall.",
+      "function_id_do_not_change": "OCF-COG-006"
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to explore possibilities remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de explorar posibilidades."
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Connections and insights continue forming in the background; no selected situation remains permanently active.",
+      "translation": "Base duradera / efecto conservado (permanente): Las conexiones y las ideas siguen surgiendo en segundo plano. Ninguna situación elegida permanece activa de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-COG-005/duration/3",
+      "source": "Individual invocation / application — temporary: One consciously chosen, situation-focused exploration.",
+      "translation": "Invocación / aplicación individual (temporal): Una sola exploración elegida conscientemente y centrada en la situación."
+    },
+    {
+      "address": "/guides/OCF-COG-005/related/0/reason",
+      "source": "Exploring alternative choices and considering intuitive impressions offer different optional perspectives on a question; check facts independently.",
+      "translation": "Considerar alternativas y examinar impresiones intuitivas ofrecen perspectivas opcionales distintas sobre una pregunta. Comprueba los hechos por separado.",
+      "function_id_do_not_change": "OCF-EXP-006"
+    },
+    {
+      "address": "/guides/OCF-COG-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-COG-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-COG-006/related/0/reason",
+      "source": "Compare bringing a specific memory to mind with broader reflection on personal knowledge and experience; neither guarantees accurate information.",
+      "translation": "Compara traer a la mente un recuerdo concreto con reflexionar de forma más amplia sobre tus conocimientos y experiencias. Ninguna práctica garantiza información exacta.",
+      "function_id_do_not_change": "OCF-COG-001"
+    },
+    {
+      "address": "/guides/OCF-COG-007/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-COG-007/related/0/reason",
+      "source": "Reasoning about details and exploring alternatives offer distinct approaches to considering a problem, without requiring a combined exercise.",
+      "translation": "Razonar sobre los detalles y explorar alternativas son maneras distintas de considerar un problema. No hace falta combinar los ejercicios.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/guides/OCF-COM-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/0",
+      "source": "Activation: conditional. Persistence: temporary.",
+      "translation": "Activación: condicional. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/1",
+      "source": "Learned capability / readiness — permanent: Narrated injury-response readiness remains available, including when conscious invocation is unavailable.",
+      "translation": "Capacidad aprendida / disposición (permanente): La disposición para responder a lesiones que describe la narración sigue disponible, incluso cuando no es posible una invocación consciente."
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/2",
+      "source": "Individual invocation / application — temporary: Optional manual reinforcement when conscious and able.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo manual opcional cuando estés consciente y en condiciones de hacerlo."
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/3",
+      "source": "Conditional response episode — temporary: The narrated adaptive response lasts for the injury episode and adjusts as the injury stabilizes.",
+      "translation": "Episodio de respuesta condicional (temporal): La respuesta adaptativa descrita en la narración dura lo que dure el episodio de lesión y se ajusta a medida que la lesión se estabiliza."
+    },
+    {
+      "address": "/guides/OCF-EMG-001/duration/4",
+      "source": "Declared trigger conditions: physical injury occurs",
+      "translation": "Condiciones de activación declaradas: Se produce una lesión física."
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/0",
+      "source": "Activation: conditional. Persistence: temporary.",
+      "translation": "Activación: condicional. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/1",
+      "source": "Learned capability / readiness — permanent: Narrated harmful-exposure response readiness remains available, including when conscious invocation is unavailable.",
+      "translation": "Capacidad aprendida / disposición (permanente): La disposición para responder a exposiciones nocivas que describe la narración sigue disponible, incluso cuando no es posible una invocación consciente."
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/2",
+      "source": "Individual invocation / application — temporary: Optional manual reinforcement when conscious and able.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo manual opcional cuando estés consciente y en condiciones de hacerlo."
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/3",
+      "source": "Conditional response episode — temporary: The narrated exposure response operates only as strongly and for as long as needed for the actual substance and exposure.",
+      "translation": "Episodio de respuesta condicional (temporal): Según la narración, la respuesta a la exposición actúa solo con la intensidad y durante el tiempo necesarios para la sustancia y la exposición concretas."
+    },
+    {
+      "address": "/guides/OCF-EMG-002/duration/4",
+      "source": "Declared trigger conditions: a harmful foreign substance enters or contacts the body",
+      "translation": "Condiciones de activación declaradas: Una sustancia extraña nociva entra en contacto con el cuerpo o ingresa en él."
+    },
+    {
+      "address": "/guides/OCF-EMO-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EMO-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-EMO-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EMO-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-EMO-002/related/0/reason",
+      "source": "Compare recurring thought and emotional-pattern interference with a broader selected belief, expectation or recurring life pattern; useful learning remains valued.",
+      "translation": "Compara la interferencia de un pensamiento o patrón emocional recurrente con una creencia, expectativa o pauta de vida recurrente más amplia que hayas elegido. En ambos casos se valora lo que has aprendido y te resulta útil.",
+      "function_id_do_not_change": "OCF-EXP-003"
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to establish empathetic and intuitive communication remains permanently available.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad de establecer una comunicación empática e intuitiva sigue disponible de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/2",
+      "source": "Individual invocation / application — conditional: Each selected-being connection is a separate deliberate, breath-independent application.",
+      "translation": "Invocación / aplicación individual (condicional): Cada conexión con el ser elegido es una aplicación deliberada e independiente que no depende de la respiración."
+    },
+    {
+      "address": "/guides/OCF-EMO-003/duration/3",
+      "source": "Declared trigger conditions: Select another being before deliberately invoking Plus Empathize.",
+      "translation": "Condiciones de activación declaradas: Elige a otro ser antes de invocar deliberadamente Plus Empathize."
+    },
+    {
+      "address": "/guides/OCF-EMO-003/related/0/reason",
+      "source": "Considering another being's perspective and practicing clear expression offer distinct intentions for communication; neither establishes knowledge of another's private thoughts.",
+      "translation": "Considerar la perspectiva de otro ser y practicar la expresión clara tienen fines distintos en la comunicación. Ninguna práctica permite saber lo que la otra persona piensa en privado.",
+      "function_id_do_not_change": "OCF-COM-001"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability to direct intention through the total self remains permanently available.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad aprendida de dirigir la intención a través de todo tu ser sigue disponible de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/2",
+      "source": "Individual invocation / application — conditional: Each deliberate application is defined by its selected outcome and desired completion timeframe.",
+      "translation": "Invocación / aplicación individual (condicional): Cada aplicación deliberada se define por el resultado elegido y el plazo en que se desea lograrlo."
+    },
+    {
+      "address": "/guides/OCF-EXP-001/duration/3",
+      "source": "Declared trigger conditions: Select an outcome and its desired completion time before invoking Plus Manifest.",
+      "translation": "Condiciones de activación declaradas: Elige un resultado y el plazo en que quieres lograrlo antes de invocar Plus Manifest."
+    },
+    {
+      "address": "/guides/OCF-EXP-001/related/0/reason",
+      "source": "Compare intention-setting with releasing a selected unwanted pattern. These remain independent exercises, not a required sequence.",
+      "translation": "Compara fijar una intención con soltar un patrón no deseado que hayas elegido. Son ejercicios independientes, no una secuencia obligatoria.",
+      "function_id_do_not_change": "OCF-EXP-003"
+    },
+    {
+      "address": "/guides/OCF-EXP-001/related/1/reason",
+      "source": "Intuition offers a separately chosen exercise for exploring understanding alongside purposeful intention-setting. Intuitive impressions are not proof or instructions that must be followed.",
+      "translation": "La intuición ofrece un ejercicio independiente para explorar la comprensión, además de fijar una intención deliberadamente. Las impresiones intuitivas no son pruebas ni instrucciones que debas seguir.",
+      "function_id_do_not_change": "OCF-EXP-006"
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to apply adaptive physical, environmental, emotional, and energetic insulation remains available for future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad de aplicar un aislamiento adaptativo físico, ambiental, emocional y energético sigue disponible para usos futuros."
+    },
+    {
+      "address": "/guides/OCF-EXP-002/duration/2",
+      "source": "Individual invocation / application — persistent: The adaptive insulation remains active until Plus Cancel ends the current adjustment or Plus Release places the application on hold.",
+      "translation": "Invocación / aplicación individual (persistente): El aislamiento adaptativo sigue activo hasta que Plus Cancel dé por terminado el ajuste actual o Plus Release ponga en pausa la aplicación."
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability is intended to remain available for deliberate use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La intención es que la capacidad aprendida siga disponible para usarla deliberadamente."
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/2",
+      "source": "Individual invocation / application — conditional: Each activation selects one unwanted belief, expectation, emotional response or recurring pattern; useful learning remains.",
+      "translation": "Invocación / aplicación individual (condicional): En cada activación se elige una creencia, expectativa, respuesta emocional o patrón recurrente no deseado. Se conserva el aprendizaje útil."
+    },
+    {
+      "address": "/guides/OCF-EXP-003/duration/3",
+      "source": "Declared trigger conditions: Deliberate selection of an unwanted pattern followed by the command procedure.",
+      "translation": "Condiciones de activación declaradas: Elige deliberadamente un patrón no deseado y luego sigue el procedimiento del comando."
+    },
+    {
+      "address": "/guides/OCF-EXP-003/related/0/reason",
+      "source": "Distinguish releasing a selected unwanted pattern from exploring intuitive understanding. Either exercise may be chosen independently; neither is a prerequisite for the other.",
+      "translation": "Distingue entre soltar un patrón no deseado que hayas elegido y explorar la comprensión intuitiva. Puedes elegir cada ejercicio por separado; ninguno es requisito del otro.",
+      "function_id_do_not_change": "OCF-EXP-006"
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/0",
+      "source": "Activation: automatic. Persistence: permanent.",
+      "translation": "Activación: automática. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/1",
+      "source": "Learned capability / readiness — permanent: Intended learned availability persists in every mode.",
+      "translation": "Capacidad aprendida / disposición (permanente): La intención es que lo aprendido siga disponible en todos los modos."
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: Intended automatic non-destructive insect discouragement and calm awareness.",
+      "translation": "Base duradera / efecto conservado (permanente): La intención es disuadir automáticamente a los insectos sin dañarlos y mantener la atención en calma."
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/3",
+      "source": "Individual invocation / application — conditional: Mutually exclusive Observe and Suspend overrides replace the prior mode and end at normal sleep onset, loss of consciousness or deliberate primary invocation.",
+      "translation": "Invocación / aplicación individual (condicional): Los modos alternativos Observe y Suspend son mutuamente excluyentes y reemplazan el modo anterior. Terminan al conciliar el sueño normalmente, perder la conciencia o invocar deliberadamente el modo principal."
+    },
+    {
+      "address": "/guides/OCF-EXP-005/duration/4",
+      "source": "Declared trigger conditions: Automatic is the intended baseline; deliberate primary invocation strengthens or restores it.; Observe pauses outward-directed insect-discouragement intention while calm awareness remains.; Suspend pauses the entire Clear Zone application, preserving ordinary awareness and natural bodily responses.; Modes are mutually exclusive; each deliberate selection replaces the prior mode.; Either override ends at normal sleep onset, loss of consciousness or deliberate primary invocation.; Relaxation, Focus-state labels and hearing a cue during narration are not reset or selection triggers.; These are exercise instructions, not executable detection or physiological control.",
+      "translation": "Condiciones de activación declaradas: Automatic es el modo de base previsto; una invocación deliberada del modo principal lo refuerza o restablece. Observe pausa la intención de disuadir a los insectos hacia el exterior, pero conserva la atención en calma. Suspend pausa toda la aplicación Clear Zone, manteniendo la conciencia habitual y las respuestas corporales naturales. Los modos son mutuamente excluyentes: cada elección deliberada sustituye al modo anterior. Ambos modos alternativos terminan al conciliar el sueño normalmente, perder la conciencia o invocar deliberadamente el modo principal. La relajación, las etiquetas de los estados de Focus y oír una frase durante la narración no reinician ni seleccionan un modo. Son indicaciones de un ejercicio, no mecanismos de detección ejecutables ni de control fisiológico."
+    },
+    {
+      "address": "/guides/OCF-EXP-006/duration/0",
+      "source": "Activation: automatic. Persistence: permanent.",
+      "translation": "Activación: automática. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-EXP-006/duration/1",
+      "source": "Declared trigger conditions: Ongoing beneficial intuitive development is the intended baseline.; Deliberate command use reinforces deeper understanding without compulsory impressions.",
+      "translation": "Condiciones de activación declaradas: El desarrollo intuitivo continuo y beneficioso es la base prevista. Usar deliberadamente el comando refuerza una comprensión más profunda sin imponer impresiones."
+    },
+    {
+      "address": "/guides/OCF-EXP-007/tip",
+      "source": "Think of the Energy Ball as spinning so fast it’s invisible. No picture needed. Anchor the idea to the feeling of being energized or powered up, if that helps.",
+      "translation": "Imagina que la Bola de Energía gira tan rápido que se vuelve invisible. No hace falta visualizarla. Si te ayuda, asocia la idea con la sensación de llenarte de energía o sentirte con más fuerza."
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/1",
+      "source": "Learned capability / readiness — permanent: Learned availability remains after the current ball is drawn back within.",
+      "translation": "Capacidad aprendida / disposición (permanente): Lo aprendido sigue disponible después de volver a recoger la bola actual dentro de ti."
+    },
+    {
+      "address": "/guides/OCF-EXP-007/duration/2",
+      "source": "Individual invocation / application — temporary: One temporary Energy Ball may remain around you after playback. Only deliberately drawing it back within ends that application.",
+      "translation": "Invocación / aplicación individual (temporal): Una Bola de Energía temporal puede permanecer a tu alrededor después de la reproducción. Esa aplicación solo termina al volver a recogerla deliberadamente dentro de ti."
+    },
+    {
+      "address": "/guides/OCF-EXP-007/related/0/reason",
+      "source": "for the optional energizing practice.",
+      "translation": "para la práctica opcional de energización.",
+      "function_id_do_not_change": "OCF-FND-001"
+    },
+    {
+      "address": "/guides/OCF-FND-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-FND-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-FND-002/related/0/reason",
+      "source": "Directed attention and deliberate memory capture have different learning intentions that may be explored as separate practices.",
+      "translation": "Dirigir la atención y registrar deliberadamente un recuerdo tienen propósitos de aprendizaje distintos. Puedes explorarlos por separado.",
+      "function_id_do_not_change": "OCF-COG-004"
+    },
+    {
+      "address": "/guides/OCF-FND-002/related/1/reason",
+      "source": "Compare directed-attention practice with thinking-oriented practice. Choose either independently; neither is required to activate or benefit from the other. The Focus function is not a Focus 10/11 audio stage.",
+      "translation": "Compara la práctica de atención dirigida con la centrada en el pensamiento. Elige cualquiera por separado; ninguna es necesaria para activar o aprovechar la otra. La función Focus no es una etapa de audio Focus 10/11.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/guides/OCF-FND-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-FND-003/related/0/reason",
+      "source": "Compare a short restorative rest with general sleep onset and a desired waking time; neither replaces adequate sleep or a needed alarm.",
+      "translation": "Compara un descanso reparador breve con conciliar el sueño en general y elegir una hora para despertar. Ninguna alternativa sustituye dormir lo suficiente ni una alarma cuando la necesites.",
+      "function_id_do_not_change": "OCF-SLP-002"
+    },
+    {
+      "address": "/guides/OCF-FND-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-004/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-FND-004/related/0/reason",
+      "source": "Physical and mental relaxation differs from releasing a selected interfering emotion; choose whichever intention fits the situation.",
+      "translation": "Relajarse física y mentalmente no es lo mismo que soltar una emoción concreta que interfiere. Elige la intención que mejor encaje con la situación.",
+      "function_id_do_not_change": "OCF-EMO-001"
+    },
+    {
+      "address": "/guides/OCF-FND-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-FND-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-FND-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to change selected unwanted habits remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de cambiar hábitos no deseados que hayas elegido."
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The intended change to the deliberately selected habit is lasting; useful memories, knowledge and skills remain intact.",
+      "translation": "Base duradera / efecto conservado (permanente): Se busca que el cambio en el hábito elegido deliberadamente sea duradero, sin alterar los recuerdos, los conocimientos ni las habilidades útiles."
+    },
+    {
+      "address": "/guides/OCF-LIF-001/duration/3",
+      "source": "Individual invocation / application — temporary: One deliberate intervention when the selected habit arises; not continuous behavioral suppression or cancellation of other functions.",
+      "translation": "Invocación / aplicación individual (temporal): Una sola intervención deliberada cuando surge el hábito elegido. No supone suprimir conductas de forma continua ni cancelar otras funciones."
+    },
+    {
+      "address": "/guides/OCF-LIF-001/related/0/reason",
+      "source": "Compare changing an unwanted repeated habit with cultivating a desired automatic way of responding; these are different intentions, not a required sequence.",
+      "translation": "Compara cambiar un hábito repetido no deseado con cultivar una forma automática de responder que sí deseas. Son intenciones distintas, no una secuencia obligatoria.",
+      "function_id_do_not_change": "OCF-AUT-001"
+    },
+    {
+      "address": "/guides/OCF-PRF-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-PRF-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-PRF-001/related/0/reason",
+      "source": "Starting or completing a task and sustaining attention address different aspects of chosen activity; no combined activation is required.",
+      "translation": "Empezar o completar una tarea y mantener la atención abordan aspectos distintos de una actividad elegida. No es necesario activar ambas funciones juntas.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/guides/OCF-PRF-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-PRF-002/related/0/reason",
+      "source": "Compare ongoing recognition of inner resources with a deliberately invoked shift from weariness toward renewed confidence.",
+      "translation": "Compara el reconocimiento continuo de tus recursos internos con un cambio deliberado del cansancio hacia una confianza renovada.",
+      "function_id_do_not_change": "OCF-FND-005"
+    },
+    {
+      "address": "/guides/OCF-PRF-003/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-PRF-003/related/0/reason",
+      "source": "Whole-body coordination and attention to lighter, quieter steps offer separate movement intentions; both remain subject to physical limits.",
+      "translation": "La coordinación de todo el cuerpo y la atención a dar pasos más ligeros y silenciosos tienen objetivos de movimiento distintos. Ambos están sujetos a tus límites físicos.",
+      "function_id_do_not_change": "OCF-PRF-004"
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned movement ability remains available.",
+      "translation": "Capacidad aprendida / disposición (permanente): Sigue disponible la capacidad de movimiento aprendida."
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/2",
+      "source": "Lasting baseline / retained effect — permanent: The everyday movement pattern continues without conscious cue use.",
+      "translation": "Base duradera / efecto conservado (permanente): El patrón de movimiento cotidiano continúa sin usar conscientemente la frase."
+    },
+    {
+      "address": "/guides/OCF-PRF-004/duration/3",
+      "source": "Individual invocation / application — temporary: Optional conscious reinforcement of the movement baseline; not permanently intensified movement.",
+      "translation": "Invocación / aplicación individual (temporal): Refuerzo consciente y opcional del patrón de movimiento de base, no movimiento intensificado de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/1",
+      "source": "Learned capability / readiness — permanent: The ability to shape daily experiences through conscious intention remains permanently available.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad de dar forma a las experiencias diarias mediante la intención consciente sigue disponible de forma permanente."
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/2",
+      "source": "Individual invocation / application — temporary: Each selected daily pattern applies to the current day; fresh intentions may be chosen the next day.",
+      "translation": "Invocación / aplicación individual (temporal): Cada patrón diario elegido se aplica al día en curso. Al día siguiente se pueden elegir nuevas intenciones."
+    },
+    {
+      "address": "/guides/OCF-PRF-005/duration/3",
+      "source": "Declared trigger conditions: Select day-specific intended outcomes; each application applies to the current day.",
+      "translation": "Condiciones de activación declaradas: Elige resultados para un día concreto. Cada aplicación se limita al día en curso."
+    },
+    {
+      "address": "/guides/OCF-PRF-005/related/0/reason",
+      "source": "Compare a day-oriented intention with selecting a particular future condition and completion time; neither guarantees external events.",
+      "translation": "Compara fijar una intención para el día con elegir una situación futura concreta y un plazo. Ninguna práctica garantiza acontecimientos externos.",
+      "function_id_do_not_change": "OCF-EXP-001"
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-PRF-006/duration/2",
+      "source": "Declared trigger conditions: The temporary enhanced response ends automatically when the immediate need passes.",
+      "translation": "Condiciones de activación declaradas: La respuesta temporalmente reforzada termina automáticamente cuando pasa la necesidad inmediata."
+    },
+    {
+      "address": "/guides/OCF-SEN-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SEN-002/duration/0",
+      "source": "Activation: manual. Persistence: permanent.",
+      "translation": "Activación: manual. Persistencia: permanente."
+    },
+    {
+      "address": "/guides/OCF-SEN-002/related/0/reason",
+      "source": "Visual imagery and inner sound offer different optional modes of imaginative awareness; vivid imagery is not required and sensory restoration is not claimed.",
+      "translation": "La imaginación visual y el sonido interno ofrecen formas opcionales distintas de usar la imaginación. No se necesitan imágenes vívidas ni se afirma que se recupere ningún sentido.",
+      "function_id_do_not_change": "OCF-SEN-001"
+    },
+    {
+      "address": "/guides/OCF-SEN-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SEN-003/related/0/reason",
+      "source": "Compare aroma memory with flavor memory as distinct sensory intentions, not as tests of substance or food safety.",
+      "translation": "Compara el recuerdo de aromas con el de sabores. Son propósitos sensoriales distintos, no pruebas de que una sustancia o alimento sea seguro.",
+      "function_id_do_not_change": "OCF-SEN-004"
+    },
+    {
+      "address": "/guides/OCF-SEN-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SEN-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SEN-005/related/0/reason",
+      "source": "Attention to touch and attention to coordinated movement offer distinct body-awareness intentions without implying protection from injury.",
+      "translation": "Prestar atención al tacto y prestar atención al movimiento coordinado son objetivos distintos de conciencia corporal. Ninguno implica protección frente a lesiones.",
+      "function_id_do_not_change": "OCF-PRF-003"
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability to direct the total self toward restoration during sleep remains available whenever chosen.",
+      "translation": "Capacidad aprendida / disposición (permanente): La capacidad aprendida de orientar todo tu ser hacia la recuperación durante el sueño sigue disponible de forma permanente cuando decidas usarla."
+    },
+    {
+      "address": "/guides/OCF-SLP-001/duration/2",
+      "source": "Individual invocation / application — temporary: Each chosen sleep period is a temporary application of the lasting learned ability.",
+      "translation": "Invocación / aplicación individual (temporal): Cada período de sueño elegido es una aplicación temporal de la capacidad aprendida y duradera."
+    },
+    {
+      "address": "/guides/OCF-SLP-002/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-002/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-SLP-002/related/0/reason",
+      "source": "Compare general sleep onset with rest amid unfamiliar or distracting surroundings; first ensure the surroundings are safe.",
+      "translation": "Compara conciliar el sueño en general con descansar en un entorno desconocido o con distracciones. Primero asegúrate de que el lugar sea seguro.",
+      "function_id_do_not_change": "OCF-SLP-005"
+    },
+    {
+      "address": "/guides/OCF-SLP-003/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-003/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-SLP-003/related/0/reason",
+      "source": "Compare choosing a dream theme with inviting ideas about a question through sleep; dreams and morning impressions are not verified facts.",
+      "translation": "Compara elegir un tema para un sueño con buscar ideas sobre una pregunta durante el sueño. Los sueños y las impresiones al despertar no son hechos verificados.",
+      "function_id_do_not_change": "OCF-SLP-004"
+    },
+    {
+      "address": "/guides/OCF-SLP-004/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-004/related/0/reason",
+      "source": "Sleep-oriented reflection and waking exploration of alternatives offer separate ways to consider a question without prescribing an order.",
+      "translation": "La reflexión orientada al sueño y la exploración de alternativas mientras estás despierto son distintas maneras de considerar una pregunta. No se prescribe un orden.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/guides/OCF-SLP-005/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-005/related/0/reason",
+      "source": "Compare sleep support for unfamiliar or distracting surroundings with an exercise oriented toward restorative rest. Choose independently; this link does not prescribe combining or stacking recordings.",
+      "translation": "Compara el apoyo para dormir en un entorno desconocido o con distracciones con un ejercicio orientado al descanso reparador. Elige por separado: esta relación no indica que debas combinar o encadenar grabaciones.",
+      "function_id_do_not_change": "OCF-SLP-001"
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/0",
+      "source": "Activation: manual. Persistence: temporary.",
+      "translation": "Activación: manual. Persistencia: temporal."
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/1",
+      "source": "Learned capability / readiness — permanent: The learned ability remains permanently available for deliberate future use.",
+      "translation": "Capacidad aprendida / disposición (permanente): La habilidad aprendida queda disponible de forma permanente para usarla deliberadamente en el futuro."
+    },
+    {
+      "address": "/guides/OCF-SLP-006/duration/2",
+      "source": "Declared trigger conditions: The temporary alertness ends naturally when the immediate need passes.",
+      "translation": "Condiciones de activación declaradas: El estado de alerta temporal termina naturalmente cuando pasa la necesidad inmediata."
+    },
+    {
+      "address": "/chains/0/title",
+      "source": "Learning",
+      "translation": "Aprendizaje"
+    },
+    {
+      "address": "/chains/0/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/0/steps/1/reason",
+      "source": "Direct attention toward the material you want to learn.",
+      "translation": "Centra la atención en el material que quieres aprender.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/0/steps/2/reason",
+      "source": "Explore thinking speed while working with that material.",
+      "translation": "Explora la velocidad de tu pensamiento mientras trabajas con ese material.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/0/steps/3/reason",
+      "source": "Choose the information or experience you want to retain.",
+      "translation": "Elige la información o experiencia que quieres retener.",
+      "function_id_do_not_change": "OCF-COG-004"
+    },
+    {
+      "address": "/chains/0/steps/4/reason",
+      "source": "Return to the material you want to bring to mind.",
+      "translation": "Vuelve al material que quieres recordar.",
+      "function_id_do_not_change": "OCF-COG-006"
+    },
+    {
+      "address": "/chains/1/title",
+      "source": "Performance",
+      "translation": "Rendimiento"
+    },
+    {
+      "address": "/chains/1/steps/0/reason",
+      "source": "Begin with relaxation before approaching the task.",
+      "translation": "Empieza por relajarte antes de abordar la tarea.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/1/steps/1/reason",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "Explora la velocidad de pensamiento y el procesamiento mental para la tarea.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/1/steps/2/reason",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "Pasa a la práctica que se centra en la estabilidad y el ritmo interno.",
+      "function_id_do_not_change": "OCF-PRF-003"
+    },
+    {
+      "address": "/chains/1/steps/3/reason",
+      "source": "Direct attention toward the task you have chosen.",
+      "translation": "Centra la atención en la tarea que elegiste.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/2/title",
+      "source": "Communication",
+      "translation": "Comunicación"
+    },
+    {
+      "address": "/chains/2/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/2/steps/1/reason",
+      "source": "Bring attention to the conversation or message.",
+      "translation": "Centra la atención en la conversación o el mensaje.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/2/steps/2/reason",
+      "source": "Explore clear, confident verbal expression.",
+      "translation": "Explora cómo expresarte verbalmente con claridad y confianza.",
+      "function_id_do_not_change": "OCF-COM-001"
+    },
+    {
+      "address": "/chains/2/steps/3/reason",
+      "source": "Reflect on the personal strength and resources you bring to the exchange.",
+      "translation": "Reflexiona sobre la fortaleza personal y los recursos que aportas al intercambio.",
+      "function_id_do_not_change": "OCF-PRF-002"
+    },
+    {
+      "address": "/chains/2/steps/4/reason",
+      "source": "Explore thinking speed as you consider what to say next.",
+      "translation": "Explora la velocidad de tu pensamiento mientras consideras qué decir después.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/3/title",
+      "source": "Emotional reset",
+      "translation": "Reajuste emocional"
+    },
+    {
+      "address": "/chains/3/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/3/steps/1/reason",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "Explora cómo soltar el apego, la tensión o un foco mental no deseado.",
+      "function_id_do_not_change": "OCF-EMO-001"
+    },
+    {
+      "address": "/chains/3/steps/2/reason",
+      "source": "Turn toward renewed wakefulness, clarity, energy, and confidence.",
+      "translation": "Busca recuperar el estado de alerta, la claridad, la energía y la confianza.",
+      "function_id_do_not_change": "OCF-FND-005"
+    },
+    {
+      "address": "/chains/4/title",
+      "source": "Decision",
+      "translation": "Toma de decisiones"
+    },
+    {
+      "address": "/chains/4/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/4/steps/1/reason",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "Explora cómo soltar el apego, la tensión o un foco mental no deseado.",
+      "function_id_do_not_change": "OCF-EMO-001"
+    },
+    {
+      "address": "/chains/4/steps/2/reason",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "Considera las opciones y alternativas que tienes a tu alcance.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/chains/4/steps/3/reason",
+      "source": "Clarify a future condition you want to work toward and its intended timing.",
+      "translation": "Aclara qué situación futura quieres alcanzar y en qué plazo.",
+      "function_id_do_not_change": "OCF-EXP-001"
+    },
+    {
+      "address": "/chains/4/variations/0/reason",
+      "source": "Optional variation: before Manifest for quiet reflection on the choices.",
+      "translation": "Variación opcional: antes de Manifest, para reflexionar con calma sobre las opciones.",
+      "function_id_do_not_change": "OCF-COG-003"
+    },
+    {
+      "address": "/chains/5/title",
+      "source": "Morning",
+      "translation": "Mañana"
+    },
+    {
+      "address": "/chains/5/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/5/steps/1/reason",
+      "source": "Reflect on the personal strength and resources you bring to the day.",
+      "translation": "Reflexiona sobre la fortaleza personal y los recursos que aportas a tu día.",
+      "function_id_do_not_change": "OCF-PRF-002"
+    },
+    {
+      "address": "/chains/5/steps/2/reason",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "Explora la velocidad de pensamiento y el procesamiento mental para la tarea.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/5/steps/3/reason",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "Centra la atención en lo que decidiste hacer.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/5/steps/4/reason",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "Considera las opciones y alternativas que tienes a tu alcance.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/chains/5/steps/5/reason",
+      "source": "Clarify a future condition you want to work toward and its intended timing.",
+      "translation": "Aclara qué situación futura quieres alcanzar y en qué plazo.",
+      "function_id_do_not_change": "OCF-EXP-001"
+    },
+    {
+      "address": "/chains/6/title",
+      "source": "Work",
+      "translation": "Trabajo"
+    },
+    {
+      "address": "/chains/6/steps/0/reason",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "Explora la velocidad de pensamiento y el procesamiento mental para la tarea.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/6/steps/1/reason",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "Centra la atención en lo que decidiste hacer.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/6/steps/2/reason",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "Pasa a la práctica que se centra en la estabilidad y el ritmo interno.",
+      "function_id_do_not_change": "OCF-PRF-003"
+    },
+    {
+      "address": "/chains/6/steps/3/reason",
+      "source": "Explore the transition from deliberation into present action.",
+      "translation": "Explora el paso de la reflexión a la acción en el momento presente.",
+      "function_id_do_not_change": "OCF-PRF-001"
+    },
+    {
+      "address": "/chains/7/title",
+      "source": "Recovery",
+      "translation": "Recuperación"
+    },
+    {
+      "address": "/chains/7/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/7/steps/1/reason",
+      "source": "Include a whole-body balance-oriented practice rather than one focused on a particular body area.",
+      "translation": "Incluye una práctica orientada al equilibrio de todo el cuerpo, en vez de centrarte en una zona concreta.",
+      "function_id_do_not_change": "OCF-BOD-013"
+    },
+    {
+      "address": "/chains/7/steps/2/reason",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "Haz que el descanso y la recuperación sean el propósito de la práctica final.",
+      "function_id_do_not_change": "OCF-SLP-001"
+    },
+    {
+      "address": "/chains/8/title",
+      "source": "Sleep preparation",
+      "translation": "Preparación para dormir"
+    },
+    {
+      "address": "/chains/8/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/8/steps/1/reason",
+      "source": "Explore settling into sleep through the function’s own instructions.",
+      "translation": "Explora cómo prepararte para dormir siguiendo las indicaciones de la propia función.",
+      "function_id_do_not_change": "OCF-SLP-002"
+    },
+    {
+      "address": "/chains/8/steps/2/reason",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "Haz que el descanso y la recuperación sean el propósito de la práctica final.",
+      "function_id_do_not_change": "OCF-SLP-001"
+    },
+    {
+      "address": "/chains/9/title",
+      "source": "Dreams",
+      "translation": "Sueños"
+    },
+    {
+      "address": "/chains/9/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/9/steps/1/reason",
+      "source": "Choose the dream theme you want to explore.",
+      "translation": "Elige el tema que quieres explorar en tus sueños.",
+      "function_id_do_not_change": "OCF-SLP-003"
+    },
+    {
+      "address": "/chains/9/steps/2/reason",
+      "source": "Explore settling into sleep through the function’s own instructions.",
+      "translation": "Explora cómo prepararte para dormir siguiendo las indicaciones de la propia función.",
+      "function_id_do_not_change": "OCF-SLP-002"
+    },
+    {
+      "address": "/chains/10/title",
+      "source": "Problem-solving",
+      "translation": "Resolución de problemas"
+    },
+    {
+      "address": "/chains/10/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/10/steps/1/reason",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "Considera las opciones y alternativas que tienes a tu alcance.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/chains/10/steps/2/reason",
+      "source": "Make room for quiet reflection on the possibilities.",
+      "translation": "Haz espacio para reflexionar con calma sobre las posibilidades.",
+      "function_id_do_not_change": "OCF-COG-003"
+    },
+    {
+      "address": "/chains/10/steps/3/reason",
+      "source": "Frame a question or problem for reflection through sleep and on waking.",
+      "translation": "Formula una pregunta o un problema para reflexionar durante el sueño y al despertar.",
+      "function_id_do_not_change": "OCF-SLP-004"
+    },
+    {
+      "address": "/chains/11/title",
+      "source": "Habits",
+      "translation": "Hábitos"
+    },
+    {
+      "address": "/chains/11/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/11/steps/1/reason",
+      "source": "Identify the repeated behavior pattern you want to step away from.",
+      "translation": "Identifica el patrón de conducta repetido que quieres dejar atrás.",
+      "function_id_do_not_change": "OCF-LIF-001"
+    },
+    {
+      "address": "/chains/11/steps/2/reason",
+      "source": "Explore releasing clinging, tension, or an unwanted mental focus.",
+      "translation": "Explora cómo soltar el apego, la tensión o un foco mental no deseado.",
+      "function_id_do_not_change": "OCF-EMO-001"
+    },
+    {
+      "address": "/chains/11/steps/3/reason",
+      "source": "Explore reducing interference from a recurring thought or emotional pattern while retaining useful memories.",
+      "translation": "Explora cómo reducir la interferencia de un pensamiento o patrón emocional recurrente sin perder los recuerdos útiles.",
+      "function_id_do_not_change": "OCF-EMO-002"
+    },
+    {
+      "address": "/chains/12/title",
+      "source": "Action",
+      "translation": "Acción"
+    },
+    {
+      "address": "/chains/12/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/12/steps/1/reason",
+      "source": "Explore the transition from deliberation into present action.",
+      "translation": "Explora el paso de la reflexión a la acción en el momento presente.",
+      "function_id_do_not_change": "OCF-PRF-001"
+    },
+    {
+      "address": "/chains/12/steps/2/reason",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "Explora la velocidad de pensamiento y el procesamiento mental para la tarea.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/12/steps/3/reason",
+      "source": "Turn to the practice concerned with steadiness and internal rhythm.",
+      "translation": "Pasa a la práctica que se centra en la estabilidad y el ritmo interno.",
+      "function_id_do_not_change": "OCF-PRF-003"
+    },
+    {
+      "address": "/chains/13/title",
+      "source": "Physical maintenance",
+      "translation": "Mantenimiento físico"
+    },
+    {
+      "address": "/chains/13/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/13/steps/1/reason",
+      "source": "Include a whole-body balance-oriented practice rather than one focused on a particular body area.",
+      "translation": "Incluye una práctica orientada al equilibrio de todo el cuerpo, en vez de centrarte en una zona concreta.",
+      "function_id_do_not_change": "OCF-BOD-013"
+    },
+    {
+      "address": "/chains/13/steps/2/reason",
+      "source": "Explore the Circulation practice’s intended focus on smooth, comfortable circulation.",
+      "translation": "Explora la intención de la práctica de Circulación: centrarte en una circulación fluida y cómoda.",
+      "function_id_do_not_change": "OCF-BOD-002"
+    },
+    {
+      "address": "/chains/13/steps/3/reason",
+      "source": "Make rest and recovery the purpose of the closing practice.",
+      "translation": "Haz que el descanso y la recuperación sean el propósito de la práctica final.",
+      "function_id_do_not_change": "OCF-SLP-001"
+    },
+    {
+      "address": "/chains/14/title",
+      "source": "Daily learning",
+      "translation": "Aprendizaje diario"
+    },
+    {
+      "address": "/chains/14/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/14/steps/1/reason",
+      "source": "Direct attention toward what you have chosen to work on.",
+      "translation": "Centra la atención en lo que decidiste hacer.",
+      "function_id_do_not_change": "OCF-FND-002"
+    },
+    {
+      "address": "/chains/14/steps/2/reason",
+      "source": "Explore thinking speed and mental processing for the task.",
+      "translation": "Explora la velocidad de pensamiento y el procesamiento mental para la tarea.",
+      "function_id_do_not_change": "OCF-COG-007"
+    },
+    {
+      "address": "/chains/14/steps/3/reason",
+      "source": "Choose the information or experience you want to retain.",
+      "translation": "Elige la información o experiencia que quieres retener.",
+      "function_id_do_not_change": "OCF-COG-004"
+    },
+    {
+      "address": "/chains/14/steps/4/reason",
+      "source": "Return to the material you want to bring to mind.",
+      "translation": "Vuelve al material que quieres recordar.",
+      "function_id_do_not_change": "OCF-COG-006"
+    },
+    {
+      "address": "/chains/14/steps/5/reason",
+      "source": "Explore intuition, memory, and inner knowledge as further sources of ideas.",
+      "translation": "Explora la intuición, la memoria y el conocimiento interior como otras fuentes de ideas.",
+      "function_id_do_not_change": "OCF-COG-001"
+    },
+    {
+      "address": "/chains/15/title",
+      "source": "Evening problem-solving",
+      "translation": "Resolución de problemas por la noche"
+    },
+    {
+      "address": "/chains/15/steps/0/reason",
+      "source": "Begin with physical and mental relaxation.",
+      "translation": "Empieza con relajación física y mental.",
+      "function_id_do_not_change": "OCF-FND-004"
+    },
+    {
+      "address": "/chains/15/steps/1/reason",
+      "source": "Consider the choices and alternatives available to you.",
+      "translation": "Considera las opciones y alternativas que tienes a tu alcance.",
+      "function_id_do_not_change": "OCF-COG-005"
+    },
+    {
+      "address": "/chains/15/steps/2/reason",
+      "source": "Frame a question or problem for reflection through sleep and on waking.",
+      "translation": "Formula una pregunta o un problema para reflexionar durante el sueño y al despertar.",
+      "function_id_do_not_change": "OCF-SLP-004"
+    },
+    {
+      "address": "/chains/16/title",
+      "source": "Weight management",
+      "translation": "Control del peso"
+    },
+    {
+      "address": "/chains/16/steps/0/reason",
+      "source": "Use the Food Less mode for this sequence.",
+      "translation": "Usa el modo Food Less para esta secuencia.",
+      "function_id_do_not_change": "OCF-BOD-010",
+      "spoken_cue_do_not_translate": "Plus Food Less"
+    },
+    {
+      "address": "/chains/16/steps/1/reason",
+      "source": "For moments when cravings arise.",
+      "translation": "Para los momentos en que surjan antojos.",
+      "function_id_do_not_change": "OCF-BOD-005"
+    },
+    {
+      "address": "/chains/16/steps/2/reason",
+      "source": "Use if an unwanted repeated eating pattern has already begun.",
+      "translation": "Úsala si ya ha empezado un patrón repetido de alimentación que no deseas.",
+      "function_id_do_not_change": "OCF-LIF-001"
+    },
+    {
+      "address": "/chains/16/steps/3/reason",
+      "source": "Optional after overeating or indulging.",
+      "translation": "Opcional después de comer de más o darte un gusto.",
+      "function_id_do_not_change": "OCF-BOD-004"
+    }
+  ]
+}

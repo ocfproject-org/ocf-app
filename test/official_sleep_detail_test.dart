@@ -153,7 +153,7 @@ void main() {
     // Widen the search: the learned filter still leaves only Sleep eligible.
     await tester.enterText(find.byType(TextFormField), '');
     await tester.pumpAndSettle();
-    expect(find.text('1 sessions'), findsOneWidget);
+    expect(find.text('1 session'), findsOneWidget);
     await tester.ensureVisible(surprise);
     await tester.tap(surprise);
     await tester.pumpAndSettle();

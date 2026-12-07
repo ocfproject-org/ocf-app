@@ -1,0 +1,58 @@
+{
+  "locale": "es",
+  "status": "translation-draft",
+  "strings": {
+    "stereoCheckTitle": {
+      "source": "Stereo check",
+      "translation": "Prueba de estéreo"
+    },
+    "stereoCheckBack": {
+      "source": "Back from stereo check",
+      "translation": "Volver de la prueba de estéreo"
+    },
+    "stereoCheckInstructions": {
+      "source": "Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.",
+      "translation": "Ponte los auriculares y ajusta el volumen a un nivel cómodo. Reproduce los tonos uno por uno. Debes oír cada tono solo en el oído indicado."
+    },
+    "stereoCheckPlayLeft": {
+      "source": "Play left tone",
+      "translation": "Reproducir el tono del canal izquierdo"
+    },
+    "stereoCheckPlayRight": {
+      "source": "Play right tone",
+      "translation": "Reproducir el tono del canal derecho"
+    },
+    "stereoCheckStop": {
+      "source": "Stop test",
+      "translation": "Detener la prueba"
+    },
+    "stereoCheckStopped": {
+      "source": "Stereo test stopped.",
+      "translation": "Prueba de estéreo detenida."
+    },
+    "stereoCheckBusy": {
+      "source": "Stop the current session before testing stereo.",
+      "translation": "Detén la sesión actual antes de hacer la prueba de estéreo."
+    },
+    "stereoCheckLeftSent": {
+      "source": "Left tone sent. You should hear it only on the left.",
+      "translation": "Se reprodujo el tono izquierdo. Debes oírlo solo en el oído izquierdo."
+    },
+    "stereoCheckRightSent": {
+      "source": "Right tone sent. You should hear it only on the right.",
+      "translation": "Se reprodujo el tono derecho. Debes oírlo solo en el oído derecho."
+    },
+    "stereoCheckNotStarted": {
+      "source": "The tone did not start. Stop any active audio and try again.",
+      "translation": "No se reprodujo el tono. Detén cualquier audio activo e inténtalo de nuevo."
+    },
+    "stereoCheckFailed": {
+      "source": "Could not play the test tone. Check your audio output and try again.",
+      "translation": "No se pudo reproducir el tono de prueba. Revisa la salida de audio e inténtalo de nuevo."
+    },
+    "stereoCheckTroubleshooting": {
+      "source": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.",
+      "translation": "Si oyes ambos tonos en los dos oídos, comprueba si el audio mono está activado. Si los canales están invertidos, revisa cómo llevas puestos los auriculares. Esta prueba es opcional y no requiere conexión."
+    }
+  }
+}

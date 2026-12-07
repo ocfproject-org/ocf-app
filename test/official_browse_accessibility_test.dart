@@ -64,7 +64,7 @@ void main() {
         expect(find.bySemanticsLabel('Back to sessions'), findsOneWidget);
         await tester.tap(find.byTooltip('Back to sessions'));
         await tester.pumpAndSettle();
-        expect(find.text('1 sessions'), findsOneWidget);
+        expect(find.text('1 session'), findsOneWidget);
         expect(find.widgetWithText(ListTile, 'Energy Ball'), findsOneWidget);
         await tester.tap(find.byTooltip('Back to Play'));
         await tester.pumpAndSettle();

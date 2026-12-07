@@ -4,7 +4,39 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
 
+private fun fixtureRealityCopy(path: String): OcfReminderPlan.RealityCopy {
+    val root = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(java.io.File(path)).documentElement
+    val strings = root.getElementsByTagName("string")
+    val resource = (0 until strings.length).associate { i ->
+        val row = strings.item(i) as org.w3c.dom.Element
+        row.getAttribute("name") to row.textContent.replace("\\'", "'")
+    }
+    val count = root.getElementsByTagName("item").item(0).textContent
+    fun lookup(id: String, suffix: String): String {
+        val key = id.replace(Regex("[A-Z]")) { "_${it.value.lowercase()}" }
+        return resource.getValue("ocf_reminder_reality_${key}_$suffix")
+    }
+    return OcfReminderPlan.RealityCopy(
+        prompt = { lookup(it, "prompt") },
+        label = { lookup(it, "label") },
+        countSummary = { String.format(java.util.Locale.ROOT, count, it) },
+        customLine = { title, prompt ->
+            String.format(java.util.Locale.ROOT, resource.getValue("ocf_reminder_reality_custom_line"), title, prompt)
+        },
+        missingCustom = { resource.getValue("ocf_reminder_reality_missing_custom") },
+    )
+}
+
 fun main() {
+    val copy = fixtureRealityCopy("android/app/src/main/res/values/ocf_reminders.xml")
+    val spanish = fixtureRealityCopy("localization/android-reminders-draft/es.xml")
+    val portuguese = fixtureRealityCopy("localization/android-reminders-draft/pt-BR.xml")
+    check(OcfReminderPlan.isRealityCard("reality", "Prueba de realidad"))
+    check(OcfReminderPlan.isRealityCard(null, "Reality check"))
+    check(!OcfReminderPlan.isRealityCard("bedtime", "Reality check"))
+    check(!OcfReminderPlan.isRealityCard(null, "My Morning"))
+
     val now = 1_800_000_000_000L
     fun row(
         at: Long = now + 10_000,
@@ -47,15 +79,15 @@ fun main() {
 
     val typed = OcfReminderPlan.decode(listOf(normal + ("realityType" to "readTwice")), now).single()
     check(typed.id == accepted[0].id && typed.realityType == "readTwice")
-    check(OcfReminderPlan.realityInstruction(typed.realityType) ==
+    check(copy.prompt(checkNotNull(typed.realityType)) ==
         "Read a short line. Look away, then reread it. Did anything change?")
     listOf("fingerThroughPalm", "stretchFinger", "pinchNose", "mentalFlight", "personalTotem").forEach { id ->
         val event = OcfReminderPlan.decode(listOf(normal + ("realityType" to id)), now).single()
         check(event.id == accepted[0].id && event.realityType == id)
-        check(OcfReminderPlan.realityInstruction(event.realityType) != OcfReminderPlan.realityInstruction(null))
+        check(copy.prompt(checkNotNull(event.realityType)) != copy.prompt("standard"))
     }
     val fallback = OcfReminderPlan.decode(listOf(normal + ("realityType" to "unknown")), now).single()
-    check(fallback == accepted[0] && OcfReminderPlan.realityInstruction(fallback.realityType) ==
+    check(fallback == accepted[0] && OcfReminderPlan.realityNotice(fallback, copy).summary ==
         "Am I dreaming? Pause and notice what is happening around you.")
     rejects { OcfReminderPlan.decode(listOf(dream + ("realityType" to "readTwice")), now) }
     rejects { OcfReminderPlan.decode(listOf(normal + ("realityType" to 7)), now) }
@@ -64,16 +96,16 @@ fun main() {
     val candidates = listOf("standard", "readTwice", "countFingers", "personalTotem")
     fun select(mode: String) = mapOf("realityTypes" to candidates, "realityDelivery" to mode)
     val multiple = OcfReminderPlan.decode(listOf(normal + select("together")), now).single()
-    check(OcfReminderPlan.realityNotice(multiple) == OcfReminderPlan.RealityNotice(
+    check(OcfReminderPlan.realityNotice(multiple, copy) == OcfReminderPlan.RealityNotice(
         "4 checks · Expand to see them", "Ask and observe • Read twice • Count your fingers • Personal totem",
     ))
-    check(OcfReminderPlan.realityNotice(typed).expanded == OcfReminderPlan.realityNotice(typed).summary)
+    check(OcfReminderPlan.realityNotice(typed, copy).expanded == OcfReminderPlan.realityNotice(typed, copy).summary)
     for ((mode, count) in listOf("shuffleTwo" to 2, "shuffleThree" to 3)) {
         val combinations = (1..32).map { offset ->
             val at = now + offset * 1800_000L
             val chosen = OcfReminderPlan.decode(listOf(row(at) + select(mode)), now).single()
-            val actual = OcfReminderPlan.realityNotice(chosen)
-            check(actual == OcfReminderPlan.realityNotice(chosen))
+            val actual = OcfReminderPlan.realityNotice(chosen, copy)
+            check(actual == OcfReminderPlan.realityNotice(chosen, copy))
             check(actual.expanded.split(" • ").toSet().size == count)
             check(actual.summary.startsWith("$count checks"))
             check(chosen.realitySelection!!.shown(chosen).all { it in candidates })
@@ -94,13 +126,13 @@ fun main() {
     val recurring = OcfReminderRecurrence.plan(listOf(multiRule), now, zone)
     check(recurring.isNotEmpty() && recurring.all { it.realitySelection == multiRule.realitySelection })
     val refill = OcfReminderRecurrence.replenish(recurring, listOf(multiRule), emptySet(), now, zone, false)
-    check(recurring.map { OcfReminderPlan.realityNotice(it) } == refill.map { OcfReminderPlan.realityNotice(it) })
+    check(recurring.map { OcfReminderPlan.realityNotice(it, copy) } == refill.map { OcfReminderPlan.realityNotice(it, copy) })
     println("PASS native daytime expanded text, distinct shuffled counts, validation and recurrence persistence")
-    checkRecurrence()
+    checkRecurrence(copy, spanish, portuguese)
 
 }
 
-private fun checkRecurrence() {
+private fun checkRecurrence(copy: OcfReminderPlan.RealityCopy, spanish: OcfReminderPlan.RealityCopy, portuguese: OcfReminderPlan.RealityCopy) {
     val ny = TimeZone.getTimeZone("America/New_York")
     val la = TimeZone.getTimeZone("America/Los_Angeles")
     fun epoch(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0, zone: TimeZone = ny) =
@@ -277,10 +309,20 @@ private fun checkRecurrence() {
         "realityType" to "readTwice", "realityTypes" to listOf(customId, "readTwice"),
         "realityDelivery" to "together",
     )), now).single()
-    val privateNotice = OcfReminderPlan.realityNotice(customEvent, customSpec.customChecks)
+    val privateNotice = OcfReminderPlan.realityNotice(customEvent, copy, customSpec.customChecks)
     check(privateNotice.expanded.contains(privatePrompt) && privateNotice.expanded.contains("Read twice"))
     check(!privateNotice.summary.contains(privatePrompt))
-    val noCustom = OcfReminderPlan.realityNotice(customEvent)
+    for ((localized, readLabel, summary) in listOf(
+        Triple(spanish, "Leer dos veces", "2 comprobaciones · Expande para verlas"),
+        Triple(portuguese, "Ler duas vezes", "2 verificações · Expanda para vê-las"),
+    )) {
+        val notice = OcfReminderPlan.realityNotice(customEvent, localized, customSpec.customChecks)
+        check(notice.expanded.contains(privatePrompt) && notice.expanded.contains(readLabel))
+        check(notice.summary == summary && !notice.summary.contains(privatePrompt))
+        val legacy = OcfReminderPlan.realityNotice(customEvent.copy(realitySelection = null), localized)
+        check(legacy.summary == legacy.expanded && legacy.summary == localized.prompt("readTwice"))
+    }
+    val noCustom = OcfReminderPlan.realityNotice(customEvent, copy)
     check(!noCustom.expanded.contains(privatePrompt))
     rejects { OcfReminderRecurrence.decode(listOf(customRule - OcfReminderPlan.CUSTOM_CHECKS)) }
     rejects { OcfReminderRecurrence.decode(listOf(customRule + (

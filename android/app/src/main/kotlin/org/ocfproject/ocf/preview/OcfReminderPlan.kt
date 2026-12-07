@@ -23,35 +23,20 @@ internal object OcfReminderPlan {
     val tones = setOf(DEFAULT_TONE, "soft-chime", "soft-bell")
     private val idPattern = Regex("[A-Za-z0-9._:@+\\-]{1,160}")
 
-    // Match the built-in Dart picker. User-written checks are bounded separately.
-    private val realityInstructions = mapOf(
-        "standard" to "Am I dreaming? Pause and notice what is happening around you.",
-        "fingerThroughPalm" to "Gently press one finger against your opposite palm. Does it pass through unexpectedly? Never force it.",
-        "stretchFinger" to "Lightly tug a finger without bending or forcing it. Does it seem to stretch in an impossible way?",
-        "pinchNose" to "Gently pinch your nostrils and try one light breath through your nose. Let go right away. Does air still pass?",
-        "checkTime" to "Look at a clock, look away, then check again. Did the time or display change unexpectedly?",
-        "simpleMath" to "Try a simple sum in your head, then check it again. Does the answer stay consistent?",
-        "mentalFlight" to "With your feet on the ground, imagine floating or flying. Notice what happens. Never actually jump.",
-        "checkReflection" to "If a mirror is nearby, look away and back. Does anything about the reflection seem off?",
-        "readTwice" to "Read a short line. Look away, then reread it. Did anything change?",
-        "countFingers" to "Look at one hand and count your fingers slowly. Look again. Is anything unusual?",
-        "personalTotem" to "Think of your usual reality-check object. Does it look or behave the way you expect?",
-        "traceSteps" to "Think back a few minutes. What were you doing, and how did you get here?",
-    )
-
-    private val realityLabels = mapOf(
-        "standard" to "Ask and observe",
-        "fingerThroughPalm" to "Finger through palm",
-        "stretchFinger" to "Finger stretch",
-        "pinchNose" to "Pinch nose and breathe",
-        "readTwice" to "Read twice",
-        "countFingers" to "Count your fingers",
-        "checkTime" to "Check the time twice",
-        "simpleMath" to "Do simple math",
-        "mentalFlight" to "Imagine floating",
-        "checkReflection" to "Check a reflection",
-        "personalTotem" to "Personal totem",
-        "traceSteps" to "Trace your steps",
+    // Stable IDs shared with the Flutter picker and existing saved schedules.
+    private val realityTypes = setOf(
+        "standard",
+        "fingerThroughPalm",
+        "stretchFinger",
+        "pinchNose",
+        "checkTime",
+        "simpleMath",
+        "mentalFlight",
+        "checkReflection",
+        "readTwice",
+        "countFingers",
+        "personalTotem",
+        "traceSteps",
     )
 
     data class RealitySelection(val types: List<String>, val delivery: String) {
@@ -104,11 +89,11 @@ internal object OcfReminderPlan {
         if (row.keys.none { it in realityFields }) return null
         require(action == "reality") { "Multiple checks require a daytime reality reminder." }
         val raw = row["realityTypes"] as? List<*> ?: throw IllegalArgumentException("Invalid check list.")
-        require(raw.size in 1..(realityLabels.size + 8) && raw.distinct().size == raw.size)
+        require(raw.size in 1..(realityTypes.size + 8) && raw.distinct().size == raw.size)
         val types = raw.map {
-            (it as? String)?.takeIf { id -> id in realityLabels || customId.matches(id) } ?: throw IllegalArgumentException("Unknown check.")
+            (it as? String)?.takeIf { id -> id in realityTypes || customId.matches(id) } ?: throw IllegalArgumentException("Unknown check.")
         }
-        require((types.firstOrNull(realityLabels::containsKey) ?: "standard") == (legacy ?: "standard")) { "Inconsistent first reality check." }
+        require((types.firstOrNull(realityTypes::contains) ?: "standard") == (legacy ?: "standard")) { "Inconsistent first reality check." }
         val delivery = when (val value = row["realityDelivery"]) {
             "together", "shuffleTwo", "shuffleThree" -> value as String
             else -> throw IllegalArgumentException("Invalid check delivery mode.")
@@ -116,38 +101,50 @@ internal object OcfReminderPlan {
         return RealitySelection(types, delivery).also { require(it.count <= types.size) }
     }
 
+    // Existing cards from before action metadata used this exact English title.
+    internal fun isRealityCard(action: String?, title: CharSequence?): Boolean =
+        if (action == null) title?.toString() == "Reality check" else action == "reality"
+
     data class RealityNotice(val summary: String, val expanded: String)
 
-    fun realityNotice(event: OcfReminderEvent, custom: Map<String, CustomCheck> = emptyMap()): RealityNotice {
+    /** Resolve text at delivery; saved schedules carry IDs, never rendered copy. */
+    class RealityCopy(
+        val prompt: (String) -> String,
+        val label: (String) -> String,
+        val countSummary: (Int) -> String,
+        val customLine: (String, String) -> String,
+        val missingCustom: () -> String,
+    )
+
+    fun realityNotice(
+        event: OcfReminderEvent,
+        copy: RealityCopy,
+        custom: Map<String, CustomCheck> = emptyMap(),
+    ): RealityNotice {
         val selection = event.realitySelection
         if (selection == null) {
-            val legacy = realityInstruction(event.realityType)
+            val legacy = copy.prompt(event.realityType ?: "standard")
             return RealityNotice(legacy, legacy)
         }
         val shown = selection.shown(event)
-        if (shown.size == 1) {
-            val id = shown.single()
+        fun line(id: String, single: Boolean): String {
             val check = custom[id]
-            val text = if (check == null) realityInstruction(id) else "${check.title}: ${check.prompt}"
+            if (check != null) return copy.customLine(check.title, check.prompt)
+            if (id in realityTypes) return if (single) copy.prompt(id) else copy.label(id)
+            return if (single) copy.prompt("standard") else copy.missingCustom()
+        }
+        if (shown.size == 1) {
+            val text = line(shown.single(), true)
             return RealityNotice(text, text)
         }
-        return RealityNotice(
-            "${shown.size} checks · Expand to see them",
-            shown.joinToString(" • ") { id ->
-                val check = custom[id]
-                if (check != null) "${check.title}: ${check.prompt}" else realityLabels[id] ?: "Custom check"
-            },
-        )
+        return RealityNotice(copy.countSummary(shown.size), shown.joinToString(" • ") { line(it, false) })
     }
 
     fun retainedRealityType(action: String, value: Any?): String? {
         if (value == null) return null
         require((action == "reality" || action == "bedtime") && value is String) { "Invalid reality check type." }
-        return value.takeIf { it != "standard" && it in realityInstructions }
+        return value.takeIf { it != "standard" && it in realityTypes }
     }
-
-    fun realityInstruction(type: String?): String =
-        realityInstructions[type] ?: realityInstructions.getValue("standard")
 
     fun event(id: String?, action: String?, epoch: Long, tone: String, exact: Boolean, realityType: Any? = null, row: Map<*, *> = emptyMap<String, Any>()): OcfReminderEvent {
         require(id != null && idPattern.matches(id)) { "Invalid reminder ID." }

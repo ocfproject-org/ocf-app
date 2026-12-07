@@ -4,6 +4,8 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/listening_help.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/app_localizations_en.dart';
 
 void main() {
   const titles = {
@@ -51,7 +53,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final label = 'Help: ${entry.key.label}';
+        final label = 'Help: ${entry.key.label(AppLocalizationsEn())}';
         expect(
           tester
               .getSemantics(find.bySemanticsLabel(label))
@@ -95,4 +97,47 @@ void main() {
     expect(opened, isFalse);
     expect(find.text(titles[AppHelpTopic.trim]!), findsNothing);
   });
+
+  for (final draft in [
+    (
+      locale: const Locale('es'),
+      tip: 'Ayuda: recorte de audio',
+      back: 'Volver a la página de ayuda anterior',
+      fallback:
+          'Por ahora, el texto de las guías y la búsqueda están en inglés.',
+    ),
+    (
+      locale: const Locale('pt', 'BR'),
+      tip: 'Ajuda: recorte de áudio',
+      back: 'Voltar para a página de ajuda anterior',
+      fallback: 'Por enquanto, o texto dos guias e a pesquisa estão em inglês.',
+    ),
+  ]) {
+    testWidgets(
+      'draft help (${draft.locale}) keeps stable routes and labels English fallback',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: draft.locale,
+            supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: Scaffold(
+              appBar: AppBar(actions: const [AppHelpButton(AppHelpTopic.trim)]),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(draft.tip));
+        await tester.pumpAndSettle();
+        expect(find.text(titles[AppHelpTopic.trim]!), findsOneWidget);
+        expect(find.text(draft.fallback), findsOneWidget);
+        await tester.tap(find.byTooltip(draft.back));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip(draft.tip), findsOneWidget);
+      },
+    );
+  }
 }

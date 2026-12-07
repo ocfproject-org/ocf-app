@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "source_locale": "en-US",
+  "locales": [
+    {"tag":"en-US","direction":"ltr","content":"canonical"},
+    {"tag":"es","direction":"ltr","content":"priority"},
+    {"tag":"pt-BR","direction":"ltr","content":"priority"},
+    {"tag":"ar","direction":"rtl","content":"scaffold"},
+    {"tag":"bn","direction":"ltr","content":"scaffold"},
+    {"tag":"fr","direction":"ltr","content":"scaffold"},
+    {"tag":"hi","direction":"ltr","content":"scaffold"},
+    {"tag":"id","direction":"ltr","content":"scaffold"},
+    {"tag":"ru","direction":"ltr","content":"scaffold"},
+    {"tag":"ur","direction":"rtl","content":"scaffold"},
+    {"tag":"zh-Hans","direction":"ltr","content":"scaffold"}
+  ]
+}

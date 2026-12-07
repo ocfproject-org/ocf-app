@@ -1,0 +1,1453 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Portuguese (`pt`).
+class AppLocalizationsPt extends AppLocalizations {
+  AppLocalizationsPt([String locale = 'pt']) : super(locale);
+
+  @override
+  String get tabPlay => 'Ouvir';
+
+  @override
+  String get tabLibrary => 'Biblioteca';
+
+  @override
+  String get tabCreate => 'Criar';
+
+  @override
+  String get tabSettings => 'Configurações';
+
+  @override
+  String get listenHeading => 'Ouvir';
+
+  @override
+  String get listenDescription =>
+      'Escolha uma gravação oficial do OCF e comece a ouvir.';
+
+  @override
+  String get checkStereo => 'Testar os canais esquerdo e direito';
+
+  @override
+  String get hideStereoTip => 'Ocultar dica de estéreo';
+
+  @override
+  String get browseOfficial => 'Explorar gravações oficiais';
+
+  @override
+  String get playTabPaths =>
+      'Use a Biblioteca para ouvir seus áudios ou Criar para montar uma sessão personalizada.';
+
+  @override
+  String get personalPractice => 'Prática pessoal';
+
+  @override
+  String get affirmations => 'Afirmações';
+
+  @override
+  String get myMorning => 'Minha manhã';
+
+  @override
+  String get newToOcf => 'É a sua primeira vez no OCF?';
+
+  @override
+  String get quickTourDescription =>
+      'Veja onde ouvir, criar e mudar as configurações.';
+
+  @override
+  String get takeQuickTour => 'Fazer um tour rápido';
+
+  @override
+  String get dismiss => 'Fechar';
+
+  @override
+  String get realityChecks => 'Testes de realidade';
+
+  @override
+  String get addAudio => 'Adicionar WAV, FLAC ou MP3';
+
+  @override
+  String get trimAudio => 'Abrir áudio para recortar';
+
+  @override
+  String get addSyntheticReference => 'Adicionar referência estéreo sintética';
+
+  @override
+  String get officialAudio => 'Áudio oficial do OCF';
+
+  @override
+  String get templateRecordings => 'Gravações de modelos';
+
+  @override
+  String get libraryEmpty => 'Os áudios importados ou gravados aparecem aqui.';
+
+  @override
+  String get createDescription =>
+      'Misture um fundo sonoro com seu áudio, monte uma linha do tempo ou abra uma sessão salva.';
+
+  @override
+  String get customMix => 'Mixagem personalizada';
+
+  @override
+  String get buildMix => 'Criar uma mixagem personalizada';
+
+  @override
+  String get buildTimeline => 'Montar uma linha do tempo para a sessão';
+
+  @override
+  String get playLocal => 'Reproduzir áudio local ou ruído';
+
+  @override
+  String get buildPersonalFunction => 'Criar uma função pessoal';
+
+  @override
+  String get sharedVoice => 'Configurar a voz compartilhada';
+
+  @override
+  String get recordClip => 'Gravar um trecho de voz';
+
+  @override
+  String get importExportSession => 'Importar ou exportar uma sessão';
+
+  @override
+  String get openQuickTour => 'Abrir o tour rápido';
+
+  @override
+  String get listeningHelp => 'Ajuda para ouvir';
+
+  @override
+  String get appearance => 'Aparência';
+
+  @override
+  String get appTheme => 'Tema do aplicativo';
+
+  @override
+  String get systemTheme => 'Sistema';
+
+  @override
+  String get lightTheme => 'Claro';
+
+  @override
+  String get darkTheme => 'Escuro';
+
+  @override
+  String get themeDescription =>
+      'A opção Sistema segue o tema claro ou escuro do dispositivo.';
+
+  @override
+  String get stereoCheck => 'Teste estéreo';
+
+  @override
+  String get practiceReminders => 'Lembretes de prática';
+
+  @override
+  String get importWebsiteBackup => 'Importar backup do site';
+
+  @override
+  String get backupRestore => 'Backup e restauração do aplicativo';
+
+  @override
+  String get manageStorage => 'Gerenciar armazenamento local';
+
+  @override
+  String get openSessionPortability =>
+      'Abrir importação e exportação de sessões';
+
+  @override
+  String get licenses => 'Licenças de código aberto';
+
+  @override
+  String get nowPlaying => 'Em reprodução';
+
+  @override
+  String get backToBrowsing => 'Voltar à navegação';
+
+  @override
+  String get preparingPlayback => 'Preparando a reprodução';
+
+  @override
+  String get playing => 'Reproduzindo';
+
+  @override
+  String get paused => 'Em pausa';
+
+  @override
+  String get stopped => 'Parado';
+
+  @override
+  String get timerEnded => 'Temporizador encerrado';
+
+  @override
+  String get decodeFailed =>
+      'A reprodução parou porque não foi possível decodificar uma fonte.';
+
+  @override
+  String get localPlayback => 'Reprodução local';
+
+  @override
+  String get localPlaybackIntro =>
+      'Áudio local e ruído estéreo. Não é preciso ter conta nem conexão.';
+
+  @override
+  String get importingAudio => 'Importando áudio…';
+
+  @override
+  String get sessionsPortability => 'Sessões e portabilidade';
+
+  @override
+  String get mixLayers => 'Misturar várias camadas';
+
+  @override
+  String get saveMix => 'Salvar a mixagem como sessão com nome';
+
+  @override
+  String get repeatRecording => 'Repetir toda a gravação';
+
+  @override
+  String get fadeSleep => 'Reduzir o volume antes do fim do temporizador';
+
+  @override
+  String get stop => 'Parar';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get languageLabel => 'Idioma do aplicativo';
+
+  @override
+  String get systemLanguage => 'Usar idioma do dispositivo';
+
+  @override
+  String get languageHelp =>
+      'Muda os menus e controles traduzidos do aplicativo. Não muda o idioma das gravações nem o texto dos comandos de ativação.';
+
+  @override
+  String get languageLoadError =>
+      'Não foi possível ler o idioma salvo do aplicativo.';
+
+  @override
+  String get languageSaveError =>
+      'Não foi possível salvar o idioma do aplicativo. Tente novamente.';
+
+  @override
+  String get couldNotSavePreference =>
+      'Não foi possível salvar essa preferência. Tente novamente.';
+
+  @override
+  String backToDestination(String destination) {
+    return 'Voltar para $destination';
+  }
+
+  @override
+  String savedTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tomadas salvas',
+      one: '1 tomada salva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guideIndexTitle => 'Guias de funções';
+
+  @override
+  String get guideIndexButton => 'Guias e sequências de funções';
+
+  @override
+  String get guideHowTo => 'Como usar esta função';
+
+  @override
+  String get guideStackCue => 'Comando selecionado para a sequência';
+
+  @override
+  String get guidePrimaryCue => 'Ativação principal';
+
+  @override
+  String get guideSecondaryCue => 'Comando secundário';
+
+  @override
+  String get guideStepsPending =>
+      'Não foram publicados passos de ativação para este comando.';
+
+  @override
+  String get guideStepsAbsent =>
+      'Não há passos de ativação especificados. Não deduza o procedimento pelo comando.';
+
+  @override
+  String get guideDuration => 'Uso e duração';
+
+  @override
+  String get guideAphantasia => 'Dica para pessoas com afantasia';
+
+  @override
+  String get guidePreparationTitle => 'Aprendizado de preparação';
+
+  @override
+  String get guidePreparationFirst => 'Primeiro, a preparação';
+
+  @override
+  String get guideOpenPreparation => 'Abrir Aprendizado de preparação';
+
+  @override
+  String get guidePrior => 'Prática prévia opcional';
+
+  @override
+  String get guideEnergyPrior =>
+      'Se você já conhece essa prática, pode usá-la durante a Esfera de energia. Também é possível aprender a Esfera de energia separadamente.';
+
+  @override
+  String get guideRelated => 'Explorar práticas relacionadas';
+
+  @override
+  String get guideNoRelated =>
+      'Não há práticas relacionadas na lista. Você pode escolher esta separadamente.';
+
+  @override
+  String get guideRelatedOptional =>
+      'Esses links são sugestões opcionais em um único sentido, não pré-requisitos.';
+
+  @override
+  String get guideChains => 'Sequências de funções';
+
+  @override
+  String get guideChainDescription =>
+      'Sequências opcionais. Você pode usar a sequência completa ou escolher práticas individuais. Nada é reproduzido automaticamente.';
+
+  @override
+  String get guideHistory => 'Histórico de alterações da função';
+
+  @override
+  String guideHistoryNotes(String revision) {
+    return 'Até cinco revisões do arquivo-fonte canônico, até $revision. Isso não inclui alterações antigas ou de arquivos compartilhados e não confirma a publicação de uma nova gravação.';
+  }
+
+  @override
+  String get guideNoHistory =>
+      'Não há registros de alterações do código-fonte para esta revisão.';
+
+  @override
+  String get guideOpenRecordings => 'Abrir gravações disponíveis';
+
+  @override
+  String get guideNoRecordings =>
+      'Nenhuma gravação publicada consta no catálogo deste aplicativo.';
+
+  @override
+  String get guideAll => 'Todos os guias de funções';
+
+  @override
+  String get guideEnglishProse =>
+      'Alguns detalhes do guia estão em inglês por enquanto.';
+
+  @override
+  String get guideEnglishOnly =>
+      'Este guia ainda não foi traduzido. Ele é exibido em inglês.';
+
+  @override
+  String guideNumberedEntry(int index, String title) {
+    final intl.NumberFormat indexNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String indexString = indexNumberFormat.format(index);
+
+    return '$indexString. $title';
+  }
+
+  @override
+  String get browseHelp =>
+      'Reproduza a gravação mais recente da lista ou abra uma sessão para ver edições anteriores e o Smart Play. Salvar para ouvir offline mantém uma cópia.';
+
+  @override
+  String get browseRetryFormat =>
+      'Tentar ler novamente a preferência de formato de áudio';
+
+  @override
+  String get browseCatalogOpening => 'Abrindo o catálogo oficial';
+
+  @override
+  String get browseCatalogLoad => 'Carregar catálogo oficial';
+
+  @override
+  String get browseCatalogRefresh => 'Atualizar catálogo';
+
+  @override
+  String get browseEditionDownload => 'Baixar uma edição completa';
+
+  @override
+  String get browseExternalPreparationLearned =>
+      'A preparação oficial do Human Plus está marcada como aprendida';
+
+  @override
+  String get browseSearch => 'Buscar sessões';
+
+  @override
+  String get browseFilter => 'Filtrar sessões';
+
+  @override
+  String get browseSurprise => 'Surpreenda-me';
+
+  @override
+  String get browseLearnedDescription =>
+      'Mostra a edição marcada mais recente de cada sessão.';
+
+  @override
+  String get browseUnlearnedDescription =>
+      'Mostra as sessões cuja edição mais recente não está marcada como aprendida.';
+
+  @override
+  String get browseNoMatches =>
+      'Nenhuma sessão corresponde à busca e ao filtro.';
+
+  @override
+  String browseCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sessões',
+      one: '1 sessão',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browseBack => 'Voltar às sessões';
+
+  @override
+  String browsePlayLatest(String title) {
+    return 'Reproduzir a edição mais recente de $title';
+  }
+
+  @override
+  String browsePlayEdition(String title, String edition) {
+    return 'Reproduzir $title, edição $edition';
+  }
+
+  @override
+  String get browseAll => 'Todas as sessões';
+
+  @override
+  String get browseUnlearned => 'Não aprendidas';
+
+  @override
+  String get browseLearned => 'Aprendidas';
+
+  @override
+  String get browseTodo => 'A fazer';
+
+  @override
+  String get browseFavorites => 'Favoritas';
+
+  @override
+  String get browseNoListens => 'Sem escutas completas';
+
+  @override
+  String get browseListenedOnce => 'Uma escuta completa';
+
+  @override
+  String get browseListenedAgain => 'Duas ou mais escutas completas';
+
+  @override
+  String get detailCuesAndPractice => 'Comandos e formas de praticar';
+
+  @override
+  String get detailCues => 'Comandos';
+
+  @override
+  String get detailEditionLabel => 'Edição da gravação';
+
+  @override
+  String detailEditionIdentity(String edition, String locale, String voice) {
+    return 'Edição $edition · $locale · $voice';
+  }
+
+  @override
+  String get detailReadingFormat => 'Lendo o formato de áudio preferido…';
+
+  @override
+  String detailOriginal(String format, double size) {
+    final intl.NumberFormat sizeNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String sizeString = sizeNumberFormat.format(size);
+
+    return 'Gravação original · $format · $sizeString MB';
+  }
+
+  @override
+  String detailFormatUnavailable(String format) {
+    return 'Esta gravação não está disponível em $format. Você pode escolher outro formato publicado abaixo.';
+  }
+
+  @override
+  String detailSource(String revision) {
+    return 'Revisão da fonte $revision';
+  }
+
+  @override
+  String get detailPlayOffline => 'Reproduzir gravação offline';
+
+  @override
+  String detailWillFetch(String format) {
+    return 'Ao reproduzir, $format será baixado, a menos que você o salve antes para ouvir offline.';
+  }
+
+  @override
+  String detailPlaySavedFormat(String format) {
+    return 'Reproduzir o $format salvo';
+  }
+
+  @override
+  String detailPlayPublishedFormat(String format) {
+    return 'Reproduzir o $format publicado';
+  }
+
+  @override
+  String detailReadTranscript(String edition) {
+    return 'Ler transcrição · edição $edition';
+  }
+
+  @override
+  String get detailNoTranscript =>
+      'O aplicativo não tem uma transcrição verificada para esta gravação.';
+
+  @override
+  String get detailReleaseNotes => 'Notas da versão de áudio';
+
+  @override
+  String detailReleaseScope(String release) {
+    return 'Versão de áudio: $release. Estas notas se referem à versão, não necessariamente a esta função.';
+  }
+
+  @override
+  String get detailNoReleaseNotes =>
+      'O aplicativo não tem notas da versão de áudio para esta edição.';
+
+  @override
+  String detailSavedFormats(String formats) {
+    return 'Salvo neste dispositivo: $formats.';
+  }
+
+  @override
+  String get detailFavorite => 'Favorita';
+
+  @override
+  String get detailImportedLearned =>
+      'Esta edição foi marcada como aprendida em uma biblioteca importada.';
+
+  @override
+  String get detailUnmarkLearned => 'Desmarcar esta edição como aprendida';
+
+  @override
+  String get detailMarkLearned => 'Marcar esta edição como aprendida';
+
+  @override
+  String get detailPlaybackActive => 'Pare a sessão atual para iniciar outra.';
+
+  @override
+  String get detailEditableCopy => 'Criar uma cópia editável';
+
+  @override
+  String get detailSmartSettings => 'Configurações do Smart Play';
+
+  @override
+  String get detailCopyToFolder => 'Copiar gravação para uma pasta';
+
+  @override
+  String get detailKeepOffline => 'Salvar para ouvir offline';
+
+  @override
+  String detailVerifyFormat(String format) {
+    return 'Verificar ou baixar $format novamente';
+  }
+
+  @override
+  String detailKeepFormat(String format) {
+    return 'Salvar $format para ouvir offline';
+  }
+
+  @override
+  String detailKeepAlternate(String format) {
+    return 'Salvar $format para ouvir offline em vez disso';
+  }
+
+  @override
+  String get detailProgress => 'Progresso do download oficial';
+
+  @override
+  String get transcriptTitle => 'Transcrição da gravação';
+
+  @override
+  String get transcriptFailed =>
+      'Não foi possível carregar a transcrição verificada desta edição. Verifique a conexão e tente novamente. Nenhuma outra edição será usada no lugar.';
+
+  @override
+  String get transcriptRetry => 'Tentar carregar a transcrição novamente';
+
+  @override
+  String get transcriptProgress => 'Carregando a transcrição desta edição';
+
+  @override
+  String get detailCopyTitle => 'Copiar gravação';
+
+  @override
+  String get detailCopyIntro =>
+      'Escolha o formato desta cópia. Sua preferência de áudio não será alterada.';
+
+  @override
+  String get detailCopyFormat => 'Formato da cópia';
+
+  @override
+  String detailCopyNotPublished(String format) {
+    return 'Esta gravação não foi publicada em $format.';
+  }
+
+  @override
+  String detailCopyDownloadFirst(String format) {
+    return 'Baixe e salve o $format original para ouvir offline. Depois, escolha onde copiá-lo.';
+  }
+
+  @override
+  String detailCopyWithoutConversion(String format) {
+    return 'Copie o $format original sem convertê-lo.';
+  }
+
+  @override
+  String get detailCopyChooseFolder => 'Escolher pasta';
+
+  @override
+  String get detailCopyDownloadAndCopy => 'Baixar e copiar';
+
+  @override
+  String get offlineEditionTitle => 'Baixar uma edição offline';
+
+  @override
+  String get offlineEditionMissing =>
+      'Carregue o catálogo oficial para escolher uma edição das gravações.';
+
+  @override
+  String get offlineEditionIntro =>
+      'Escolha uma edição para guardar no OCF. Mantenha o app aberto durante o download ou pause e retome depois. Após a verificação, você poderá ouvir as gravações sem internet.';
+
+  @override
+  String get offlineEditionSelector => 'Edição das gravações';
+
+  @override
+  String offlineEditionInventory(int count, String size) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString MP3 originais',
+      one: '$countString MP3 original',
+    );
+    return '$_temp0 · $size no total';
+  }
+
+  @override
+  String get offlineEditionTranscripts =>
+      'Inclui as transcrições publicadas correspondentes quando disponíveis.';
+
+  @override
+  String get offlineEditionSmartIncluded =>
+      'Também inclui o áudio e os índices das opções do Smart Play desta edição.';
+
+  @override
+  String get offlineEditionNoSmart =>
+      'Esta edição não oferece um download compatível com o Smart Play.';
+
+  @override
+  String get offlineEditionSmartUnavailable =>
+      'O inventário verificado do Smart Play desta edição não está disponível nesta versão do app.';
+
+  @override
+  String get offlineEditionMetered => 'Permitir download em rede limitada';
+
+  @override
+  String get offlineEditionMeteredHelp =>
+      'Desativado por padrão. Os dados móveis podem consumir a franquia do seu plano.';
+
+  @override
+  String get offlineEditionVerified => 'Download concluído e verificado.';
+
+  @override
+  String get offlineEditionResume => 'Retomar ou reparar a edição';
+
+  @override
+  String get offlineEditionDownload => 'Baixar esta edição';
+
+  @override
+  String get offlineEditionPause => 'Pausar download';
+
+  @override
+  String get offlineEditionCopy => 'Copiar MP3 para uma pasta';
+
+  @override
+  String get offlineEditionRemoveDownload => 'Remover o download da edição';
+
+  @override
+  String get offlineEditionPausing =>
+      'Pausando. Os arquivos concluídos serão mantidos.';
+
+  @override
+  String get offlineEditionPaused =>
+      'Download pausado. Você pode retomar sem baixar novamente os arquivos concluídos.';
+
+  @override
+  String get offlineEditionInternet =>
+      'Conecte-se a uma rede com acesso à internet para continuar.';
+
+  @override
+  String get offlineEditionUnmetered =>
+      'Use uma rede sem limite de dados ou permita o download em rede limitada.';
+
+  @override
+  String offlineEditionSpace(String size) {
+    return 'Não há espaço livre suficiente. O download ainda precisa de cerca de $size, além de espaço de trabalho.';
+  }
+
+  @override
+  String get offlineEditionCheck =>
+      'Verificando a edição e o espaço disponível…';
+
+  @override
+  String get offlineEditionConnectionChanged =>
+      'A conexão mudou. Os arquivos concluídos foram mantidos. Retome em uma rede permitida.';
+
+  @override
+  String offlineEditionReady(String version) {
+    return 'A edição $version está pronta para uso offline.';
+  }
+
+  @override
+  String get offlineEditionFailed =>
+      'O download parou. Verifique a conexão e o espaço livre e depois retome. Os arquivos concluídos foram mantidos.';
+
+  @override
+  String offlineEditionRemoveTitle(String version) {
+    return 'Remover a edição $version?';
+  }
+
+  @override
+  String get offlineEditionRemoveHelp =>
+      'Isso remove o download dentro do app. As gravações salvas separadamente e as pastas exportadas serão mantidas.';
+
+  @override
+  String get offlineEditionKeep => 'Manter';
+
+  @override
+  String get offlineEditionRemove => 'Remover edição';
+
+  @override
+  String get offlineEditionRemoved => 'Edição removida.';
+
+  @override
+  String get offlineEditionRemoveFailed =>
+      'Não foi possível remover esta edição. Pare a reprodução ou as transferências e tente novamente.';
+
+  @override
+  String get offlineEditionCopyFailed =>
+      'Não foi possível copiar a edição. Verifique a pasta de destino e o espaço livre.';
+
+  @override
+  String offlineEditionTrack(int current, int total, String title) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Gravação $currentString de $totalString: $title';
+  }
+
+  @override
+  String get offlineEditionSmartProgress =>
+      'Salvando o Smart Play para uso offline';
+
+  @override
+  String get offlineEditionVerifiedProgress => 'Edição verificada';
+
+  @override
+  String get officialStatusCheckOffline =>
+      'Não foi possível verificar a cópia offline.';
+
+  @override
+  String get officialStatusListFailed =>
+      'Não foi possível salvar a alteração na lista. Tente novamente.';
+
+  @override
+  String get officialStatusMissingCatalog =>
+      'Não há catálogo local disponível. Tente carregar o catálogo oficial.';
+
+  @override
+  String officialStatusCheckRelease(String format) {
+    return 'Verificando a edição e iniciando o download em $format…';
+  }
+
+  @override
+  String get officialStatusCheckCatalog => 'Verificando o catálogo oficial…';
+
+  @override
+  String officialStatusDownloading(String format) {
+    return 'Baixando o arquivo $format verificado…';
+  }
+
+  @override
+  String officialStatusSaved(String format) {
+    return 'Arquivo $format salvo para ouvir offline.';
+  }
+
+  @override
+  String get officialStatusCatalogCheckingGuides =>
+      'Catálogo atualizado. Verificando os guias das sessões…';
+
+  @override
+  String get officialStatusCatalogUpdated =>
+      'Catálogo e guias atualizados. Nenhum áudio foi baixado.';
+
+  @override
+  String get officialStatusGuidesCancelled =>
+      'Atualização dos guias cancelada. Os guias existentes foram mantidos.';
+
+  @override
+  String get officialStatusGuidesFailed =>
+      'Catálogo atualizado. Não foi possível atualizar os guias das sessões.';
+
+  @override
+  String get officialStatusCancelled =>
+      'Operação cancelada. O áudio offline foi mantido.';
+
+  @override
+  String get officialStatusReleaseFailed =>
+      'Não foi possível acessar a edição oficial. O áudio offline foi mantido.';
+
+  @override
+  String get officialStatusReleaseInvalid =>
+      'Não foi possível verificar a edição oficial. O áudio offline foi mantido.';
+
+  @override
+  String get officialStatusEditionInvalid =>
+      'Não foi possível abrir as edições offline. Atualize o catálogo oficial e tente novamente.';
+
+  @override
+  String officialStatusVerifyingCopy(String format) {
+    return 'Verificando o arquivo $format salvo…';
+  }
+
+  @override
+  String officialStatusCopyFailed(String format) {
+    return 'Não foi possível copiar o arquivo $format. Verifique o destino e o espaço livre.';
+  }
+
+  @override
+  String officialStatusCopyInvalid(String format) {
+    return 'Não foi possível verificar o arquivo $format salvo. Baixe-o novamente antes de copiar.';
+  }
+
+  @override
+  String officialStatusCopyOne(String name, String folder) {
+    return '$name foi copiado para $folder.';
+  }
+
+  @override
+  String officialStatusCopyMany(int count, String folder) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString arquivos MP3 foram copiados para $folder.';
+  }
+
+  @override
+  String officialStatusCopyPartial(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Foram copiados $countString antes de a cópia parar. Verifique os arquivos offline, o acesso à pasta e o espaço livre. Pode haver um arquivo incompleto na pasta selecionada.';
+  }
+
+  @override
+  String officialStatusPreparing(String format) {
+    return 'Preparando o arquivo $format…';
+  }
+
+  @override
+  String officialStatusSavedInvalid(String format) {
+    return 'Não foi possível verificar o arquivo $format salvo. Nenhum download foi iniciado.';
+  }
+
+  @override
+  String officialStatusDownloadingTemporary(String format) {
+    return 'Baixando o arquivo $format apenas para esta reprodução…';
+  }
+
+  @override
+  String get officialStatusPlaybackCancelled =>
+      'Download para reprodução cancelado.';
+
+  @override
+  String officialStatusPlaybackFailed(String format) {
+    return 'Não foi possível reproduzir a gravação em $format. Verifique a conexão ou escolha um formato salvo.';
+  }
+
+  @override
+  String officialStatusPlaybackInvalid(String format) {
+    return 'Não foi possível verificar a gravação em $format. Tente atualizar o catálogo ou escolha um formato salvo.';
+  }
+
+  @override
+  String get officialStatusTemplateInvalid =>
+      'Não foi possível abrir uma cópia editável desta gravação.';
+
+  @override
+  String helpTopic(String topic) {
+    return 'Ajuda: $topic';
+  }
+
+  @override
+  String get helpTitle => 'Ajuda para ouvir';
+
+  @override
+  String get helpBackSettings => 'Voltar para Configurações';
+
+  @override
+  String get helpBackArticle => 'Voltar para a página de ajuda anterior';
+
+  @override
+  String get helpLoadFailed =>
+      'Não foi possível ler os guias incluídos no app.';
+
+  @override
+  String get helpIntro =>
+      'Aprenda a ouvir, usar o Smart Play e criar sessões no app. Os guias estão disponíveis offline.';
+
+  @override
+  String get helpSearch => 'Pesquisar na ajuda';
+
+  @override
+  String get helpReference => 'Referência do OCF';
+
+  @override
+  String get helpNoMatch => 'Nenhuma seção correspondente foi encontrada.';
+
+  @override
+  String get helpOpenCreate => 'Abrir Criar';
+
+  @override
+  String get helpOpenOfficial => 'Explorar gravações oficiais no app';
+
+  @override
+  String get helpOpenStereo => 'Abrir o teste de som estéreo';
+
+  @override
+  String get helpOpenFailed => 'Não foi possível abrir o site.';
+
+  @override
+  String get helpWebsitePlayerNote =>
+      'Esta referência descreve o player do site. No app, abra as configurações do Smart Play nos detalhes de uma gravação compatível.';
+
+  @override
+  String get helpWebsiteSmartPlay => 'Referência do Smart Play no site';
+
+  @override
+  String get helpWebsiteOriginal => 'Abrir o original no site do OCF';
+
+  @override
+  String get helpEnglishGuideNotice =>
+      'Por enquanto, o texto dos guias e a pesquisa estão em inglês.';
+
+  @override
+  String get helpTopicListen => 'primeiros passos';
+
+  @override
+  String get helpTopicPlayer => 'reprodução e temporizadores';
+
+  @override
+  String get helpTopicSmartPlay => 'Smart Play';
+
+  @override
+  String get helpTopicOffline => 'gravações oficiais e reprodução offline';
+
+  @override
+  String get helpTopicStereo => 'teste de som estéreo';
+
+  @override
+  String get helpTopicLibrary => 'sua biblioteca';
+
+  @override
+  String get helpTopicTrim => 'recorte de áudio';
+
+  @override
+  String get helpTopicCreate => 'mixagens e linhas do tempo';
+
+  @override
+  String get helpTopicVoices => 'gravação e vozes reutilizáveis';
+
+  @override
+  String get helpTopicPractice => 'Afirmações e Minha manhã';
+
+  @override
+  String get helpTopicReminders => 'lembretes de prática';
+
+  @override
+  String get helpTopicReality => 'testes de realidade';
+
+  @override
+  String get helpTopicSessionFiles => 'arquivos de sessão e exportações';
+
+  @override
+  String get helpTopicAppBackup => 'backup e restauração do app';
+
+  @override
+  String get helpTopicWebsiteBackup => 'importação do backup do site';
+
+  @override
+  String get reminderBack => 'Voltar para a página anterior';
+
+  @override
+  String get reminderRealityPage => 'Lembretes de testes de realidade';
+
+  @override
+  String get reminderTitle => 'Lembretes de prática';
+
+  @override
+  String get reminderRealityPath => 'Teste de realidade';
+
+  @override
+  String get reminderPath => 'Lembretes';
+
+  @override
+  String get reminderPrivacy =>
+      'Todos os lembretes são opcionais. Eles ficam neste dispositivo e não exibem seu texto pessoal na tela de bloqueio.';
+
+  @override
+  String get reminderChecking => 'Verificando lembretes';
+
+  @override
+  String get reminderAndroidOnly =>
+      'O envio de lembretes está disponível no Android.';
+
+  @override
+  String get reminderAffirmation => 'Lembrete diário de afirmações';
+
+  @override
+  String get reminderAffirmationTime => 'Horário das afirmações';
+
+  @override
+  String get reminderMorning => 'Lembrete diário de Minha manhã';
+
+  @override
+  String get reminderMorningTime => 'Horário de Minha manhã';
+
+  @override
+  String get reminderReality => 'Testes de realidade';
+
+  @override
+  String get reminderSafeCheck =>
+      'Escolha um teste que você possa fazer com segurança onde estiver. Os lembretes mostrarão as instruções dele.';
+
+  @override
+  String get reminderChooseChecks => 'Escolher testes de realidade';
+
+  @override
+  String get reminderChecksPer => 'Testes por notificação';
+
+  @override
+  String get reminderAllChecks => 'Todos os testes selecionados';
+
+  @override
+  String reminderShuffle(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Sortear $countString testes';
+  }
+
+  @override
+  String get reminderNotificationPreview => 'Prévia da notificação';
+
+  @override
+  String get reminderNotificationExample => 'Prévia da notificação (exemplo)';
+
+  @override
+  String get reminderCadence => 'Frequência';
+
+  @override
+  String get reminderHourly => 'A cada hora';
+
+  @override
+  String get reminderRandom => 'Em horários aleatórios';
+
+  @override
+  String get reminderDayStart => 'Início do período de testes';
+
+  @override
+  String get reminderDayEnd => 'Fim do período de testes';
+
+  @override
+  String get reminderRandomCount => 'Testes aleatórios por dia';
+
+  @override
+  String get reminderQuietDay =>
+      'Não haverá testes de realidade fora do período diurno escolhido.';
+
+  @override
+  String get reminderBedtime => 'Sinais noturnos';
+
+  @override
+  String get reminderEnableBedtime => 'Ativar sinais noturnos';
+
+  @override
+  String get reminderBedtimeHelp =>
+      'Tons curtos opcionais no horário que você escolher. OCF não detecta o sono. O Android pode atrasar ou pular um sinal. O volume das notificações e o modo Não perturbe continuam valendo.';
+
+  @override
+  String get reminderBedtimeTone => 'Tom noturno';
+
+  @override
+  String get reminderPreviewTone => 'Ouvir o tom';
+
+  @override
+  String get reminderPreviewPolicy =>
+      'As amostras usam o volume de mídia e a saída de áudio atual. Os sinais programados usam as configurações de notificação do Android.';
+
+  @override
+  String get reminderBedtimeStart => 'Início do período noturno';
+
+  @override
+  String get reminderBedtimeEnd => 'Fim do período noturno';
+
+  @override
+  String get reminderInterval => 'Intervalo';
+
+  @override
+  String reminderMinutes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString minutos',
+      one: '$countString minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderCap => 'Máximo de sinais por noite';
+
+  @override
+  String get reminderPair => 'Combinar com um teste (opcional)';
+
+  @override
+  String get reminderNoPreference => 'Sem preferência';
+
+  @override
+  String get reminderBedtimeQuiet =>
+      'O primeiro sinal é programado um intervalo após o início. Nenhum sinal toca no horário final.';
+
+  @override
+  String get reminderDream => 'Lembrete de sonhos';
+
+  @override
+  String get reminderDreamOnce => 'Tom único para sonhos';
+
+  @override
+  String get reminderDreamHelp =>
+      'Toca um tom curto uma vez, sem repetir nem exigir que você o dispense. As configurações de volume, notificações e Não perturbe do celular continuam valendo.';
+
+  @override
+  String get reminderChooseDate => 'Escolher data e horário';
+
+  @override
+  String get reminderDreamTone => 'Tom para sonhos';
+
+  @override
+  String get reminderPrecise => 'Configurações de alarmes exatos do Android';
+
+  @override
+  String get reminderDeliveryLate => 'O Android pode atrasar lembretes comuns.';
+
+  @override
+  String get reminderRefill =>
+      'Lembretes diários e testes de realidade são programados com até 18 dias de antecedência. Abra o OCF para atualizá-los. O Android pode atrasar lembretes comuns.';
+
+  @override
+  String get reminderSave => 'Salvar lembretes';
+
+  @override
+  String get reminderDeviceTone => 'Tom de notificação do dispositivo';
+
+  @override
+  String get reminderChime => 'Sino suave';
+
+  @override
+  String get reminderBell => 'Campainha suave';
+
+  @override
+  String reminderPreviewing(String tone) {
+    return 'Reproduzindo amostra: $tone…';
+  }
+
+  @override
+  String get reminderMuted =>
+      'O volume de mídia está silenciado. Aumente o volume e tente ouvir o tom novamente.';
+
+  @override
+  String get reminderPreviewFailed =>
+      'Não foi possível reproduzir a amostra. Verifique a saída de áudio e tente novamente.';
+
+  @override
+  String reminderClockLabel(String label, String time) {
+    return '$label: $time';
+  }
+
+  @override
+  String get reminderOpenFailed =>
+      'Não foi possível abrir as configurações de lembretes. Nada foi alterado.';
+
+  @override
+  String get reminderBedtimeOff =>
+      'Os sinais noturnos estão desativados. Para salvar outras alterações, permita as notificações.';
+
+  @override
+  String get reminderRealityOff =>
+      'Teste de realidade salvo. Os lembretes estão desativados.';
+
+  @override
+  String get reminderOff => 'Os lembretes estão desativados.';
+
+  @override
+  String get reminderInexact =>
+      'Alterações salvas. O tom para sonhos pode atrasar se você não permitir alarmes exatos no Android.';
+
+  @override
+  String get reminderSaved => 'Lembretes salvos.';
+
+  @override
+  String get reminderSaveFailed =>
+      'Não foi possível programar os lembretes. Verifique as configurações de notificação e tente novamente.';
+
+  @override
+  String get reminderAlarmSettingsFailed =>
+      'Não foi possível abrir as configurações de alarmes do Android.';
+
+  @override
+  String get reminderClockSkipped =>
+      'Esse horário não existe por causa de uma mudança no relógio. Escolha outro.';
+
+  @override
+  String get reminderInvalidDraft =>
+      'Não foi possível salvar essas configurações. Revise suas escolhas e tente novamente.';
+
+  @override
+  String get reminderUnsupported =>
+      'Esta versão não oferece suporte a notificações.';
+
+  @override
+  String get reminderDenied =>
+      'As notificações não foram ativadas. Suas configurações anteriores não mudaram.';
+
+  @override
+  String get reminderDreamFuture =>
+      'Escolha um lembrete de sonhos para os próximos 30 dias.';
+
+  @override
+  String get reminderShortWindow =>
+      'Escolha um período de pelo menos 15 minutos no mesmo dia.';
+
+  @override
+  String get reminderRandomFit =>
+      'Escolha de 1 a 12 testes aleatórios que caibam no período selecionado.';
+
+  @override
+  String get reminderWindowAndCap =>
+      'Escolha um período noturno maior que o intervalo, com até quatro sinais.';
+
+  @override
+  String get reminderCheckDialog => 'Testes de realidade nos lembretes';
+
+  @override
+  String get reminderCheckDialogHelp =>
+      'Escolha pelo menos um. A notificação pode mostrar todos os testes selecionados ou sortear alguns deles.';
+
+  @override
+  String reminderManageCheck(String name) {
+    return 'Gerenciar $name';
+  }
+
+  @override
+  String get reminderEditCheck => 'Editar';
+
+  @override
+  String get reminderRemoveCheck => 'Remover';
+
+  @override
+  String get reminderAddCheck => 'Adicionar teste personalizado';
+
+  @override
+  String get reminderCancel => 'Cancelar';
+
+  @override
+  String get reminderUseChecks => 'Usar testes selecionados';
+
+  @override
+  String reminderDateTime(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String get realityCheckStandardLabel => 'Perguntar e observar';
+
+  @override
+  String get realityCheckStandardPrompt =>
+      'Estou sonhando? Faça uma pausa e perceba o que acontece ao redor.';
+
+  @override
+  String get realityCheckFingerThroughPalmLabel => 'Dedo contra a palma';
+
+  @override
+  String get realityCheckFingerThroughPalmPrompt =>
+      'Pressione levemente um dedo contra a palma da outra mão. Ele atravessa de forma inesperada? Nunca force.';
+
+  @override
+  String get realityCheckStretchFingerLabel => 'Esticar um dedo';
+
+  @override
+  String get realityCheckStretchFingerPrompt =>
+      'Puxe levemente um dedo, sem dobrá-lo nem forçá-lo. Ele parece se esticar de um jeito impossível?';
+
+  @override
+  String get realityCheckPinchNoseLabel => 'Tapar o nariz e respirar';
+
+  @override
+  String get realityCheckPinchNosePrompt =>
+      'Aperte suavemente as narinas e tente respirar de leve uma única vez pelo nariz. Solte na hora. O ar ainda passa?';
+
+  @override
+  String get realityCheckReadTwiceLabel => 'Ler duas vezes';
+
+  @override
+  String get realityCheckReadTwicePrompt =>
+      'Leia uma linha curta. Desvie o olhar e leia de novo. Algo mudou?';
+
+  @override
+  String get realityCheckCountFingersLabel => 'Contar os dedos';
+
+  @override
+  String get realityCheckCountFingersPrompt =>
+      'Olhe para uma mão e conte os dedos devagar. Olhe de novo. Algo está estranho?';
+
+  @override
+  String get realityCheckCheckTimeLabel => 'Conferir a hora duas vezes';
+
+  @override
+  String get realityCheckCheckTimePrompt =>
+      'Olhe para um relógio, desvie o olhar e confira de novo. A hora ou o visor mudou de forma inesperada?';
+
+  @override
+  String get realityCheckSimpleMathLabel => 'Fazer uma conta simples';
+
+  @override
+  String get realityCheckSimpleMathPrompt =>
+      'Faça uma soma simples de cabeça e confira de novo. O resultado continua igual?';
+
+  @override
+  String get realityCheckMentalFlightLabel => 'Imaginar que está flutuando';
+
+  @override
+  String get realityCheckMentalFlightPrompt =>
+      'Com os pés no chão, imagine que está flutuando ou voando. Perceba o que acontece. Nunca pule de verdade.';
+
+  @override
+  String get realityCheckCheckReflectionLabel => 'Conferir um reflexo';
+
+  @override
+  String get realityCheckCheckReflectionPrompt =>
+      'Se houver um espelho por perto, desvie o olhar e volte a olhar. Algo no reflexo parece estranho?';
+
+  @override
+  String get realityCheckPersonalTotemLabel => 'Totem pessoal';
+
+  @override
+  String get realityCheckPersonalTotemPrompt =>
+      'Pense no objeto que costuma usar para testar se está sonhando. Ele parece ou se comporta como você espera?';
+
+  @override
+  String get realityCheckTraceStepsLabel => 'Relembrar seus passos';
+
+  @override
+  String get realityCheckTraceStepsPrompt =>
+      'Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?';
+
+  @override
+  String get stereoCheckTitle => 'Stereo check';
+
+  @override
+  String get stereoCheckBack => 'Back from stereo check';
+
+  @override
+  String get stereoCheckInstructions =>
+      'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.';
+
+  @override
+  String get stereoCheckPlayLeft => 'Play left tone';
+
+  @override
+  String get stereoCheckPlayRight => 'Play right tone';
+
+  @override
+  String get stereoCheckStop => 'Stop test';
+
+  @override
+  String get stereoCheckStopped => 'Stereo test stopped.';
+
+  @override
+  String get stereoCheckBusy =>
+      'Stop the current session before testing stereo.';
+
+  @override
+  String get stereoCheckLeftSent =>
+      'Left tone sent. You should hear it only on the left.';
+
+  @override
+  String get stereoCheckRightSent =>
+      'Right tone sent. You should hear it only on the right.';
+
+  @override
+  String get stereoCheckNotStarted =>
+      'The tone did not start. Stop any active audio and try again.';
+
+  @override
+  String get stereoCheckFailed =>
+      'Could not play the test tone. Check your audio output and try again.';
+
+  @override
+  String get stereoCheckTroubleshooting =>
+      'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+}
+
+/// The translations for Portuguese, as used in Brazil (`pt_BR`).
+class AppLocalizationsPtBr extends AppLocalizationsPt {
+  AppLocalizationsPtBr() : super('pt_BR');
+}

@@ -7,6 +7,9 @@ import 'custom_reality_editor.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'listening_help.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
+import 'l10n/reality_check_strings.dart';
 
 class ReminderSettingsPage extends StatefulWidget {
   const ReminderSettingsPage({
@@ -25,10 +28,11 @@ class ReminderSettingsPage extends StatefulWidget {
 }
 
 class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
-  static const _tones = {
-    'device': 'Device notification tone',
-    'soft-chime': 'Soft chime',
-    'soft-bell': 'Soft bell',
+  static const _toneIds = ['device', 'soft-chime', 'soft-bell'];
+  String _toneLabel(AppLocalizations strings, String id) => switch (id) {
+    'soft-chime' => strings.reminderChime,
+    'soft-bell' => strings.reminderBell,
+    _ => strings.reminderDeviceTone,
   };
   bool _busy = true;
   bool _blocked = false;
@@ -60,8 +64,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   DateTime? _dreamAt;
   String _tone = 'soft-chime';
   int _previewRequest = 0;
-  String? _tonePreviewStatus;
-  String? _status;
+  String Function(AppLocalizations)? _tonePreviewStatus;
+  String Function(AppLocalizations)? _status;
   ReminderCapabilities? _capabilities;
 
   @override
@@ -122,7 +126,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (mounted) {
         setState(() {
           _blocked = true;
-          _status = 'Could not open reminder settings. Nothing was changed.';
+          _status = (l10n) => l10n.reminderOpenFailed;
         });
       }
     } finally {
@@ -183,7 +187,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
             _dreamAt!.isAfter(
               now.add(const Duration(days: dreamScheduleDays)),
             ))) {
-      throw const FormatException(
+      throw const ReminderValidationFailure(
+        ReminderValidationCode.dreamFuture,
         'Choose a future dream reminder within 30 days.',
       );
     }
@@ -231,7 +236,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       final hasAlerts = events.isNotEmpty || hasBedtimeSchedule(rules);
       final initial = await widget.platform.status();
       if (!initial.supported) {
-        throw const FormatException(
+        throw const ReminderValidationFailure(
+          ReminderValidationCode.unsupported,
           'Notifications aren’t supported on this build.',
         );
       }
@@ -245,16 +251,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
           old.where((rule) => rule.action != ReminderAction.bedtime).toList(),
         );
         if (mounted) {
-          setState(
-            () => _status = 'Bedtime cues are off. Other changes need notification permission to save.',
-          );
+          setState(() => _status = (l10n) => l10n.reminderBedtimeOff);
         }
         return;
       }
       if (hasAlerts &&
           !initial.notificationsEnabled &&
           !await widget.platform.requestNotifications()) {
-        throw const FormatException(
+        throw const ReminderValidationFailure(
+          ReminderValidationCode.denied,
           'Notifications weren’t enabled. Your previous settings are unchanged.',
         );
       }
@@ -274,47 +279,56 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (mounted) {
         setState(() {
           _capabilities = capabilities;
-          _status = !hasAlerts
+          _status = (l10n) => !hasAlerts
               ? (widget.realityOnly
-                    ? 'Reality check saved. Reminders are off.'
-                    : 'Reminders are off.')
+                    ? l10n.reminderRealityOff
+                    : l10n.reminderOff)
               : (receipt?.inexactFallback ?? 0) > 0
-              ? 'Saved. The dream tone may be delayed unless you allow precise alarms in Android settings.'
-              : 'Reminders saved.';
+              ? l10n.reminderInexact
+              : l10n.reminderSaved;
         });
       }
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
-    } catch (_) {
+    } on ReminderValidationFailure catch (error) {
       if (mounted)
         setState(
-          () => _status = 'Could not schedule reminders. Check notification settings and try again.',
+          () => _status = (l10n) => switch (error.code) {
+            ReminderValidationCode.unsupported => l10n.reminderUnsupported,
+            ReminderValidationCode.denied => l10n.reminderDenied,
+            ReminderValidationCode.dreamFuture => l10n.reminderDreamFuture,
+            ReminderValidationCode.shortWindow => l10n.reminderShortWindow,
+            ReminderValidationCode.randomFit => l10n.reminderRandomFit,
+            ReminderValidationCode.windowAndCap => l10n.reminderWindowAndCap,
+          },
         );
+    } on FormatException {
+      if (mounted)
+        setState(() => _status = (l10n) => l10n.reminderInvalidDraft);
+    } catch (_) {
+      if (mounted) setState(() => _status = (l10n) => l10n.reminderSaveFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _chooseRealityChecks() async {
+    final l10n = ocfStrings(context);
     final selected = _realityChecks.toSet();
     final custom = [..._customChecks];
     final result = await showDialog<List<String>>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: const Text('Reality checks in reminders'),
+          title: Text(l10n.reminderCheckDialog),
           scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Choose at least one. A notification can show all selected checks or shuffle a smaller mix.',
-              ),
+              Text(l10n.reminderCheckDialogHelp),
               for (final type in RealityCheckType.values)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(type.label),
+                  title: Text(realityCheckCopy(l10n, type).label),
                   value: selected.contains(type.name),
                   onChanged: (value) => update(() {
                     if (value == true) {
@@ -345,7 +359,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: 'Manage ${check.title}',
+                      tooltip: l10n.reminderManageCheck(check.title),
                       onSelected: (choice) async {
                         if (choice == 'edit') {
                           final edited = await editCustomRealityCheck(
@@ -363,9 +377,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                           });
                         }
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'remove', child: Text('Remove')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(l10n.reminderEditCheck),
+                        ),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(l10n.reminderRemoveCheck),
+                        ),
                       ],
                     ),
                   ],
@@ -382,20 +402,20 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         });
                       },
                 icon: const Icon(Icons.add),
-                label: const Text('Add custom check'),
+                label: Text(l10n.reminderAddCheck),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(l10n.reminderCancel),
             ),
             FilledButton(
               onPressed: selected.isEmpty
                   ? null
                   : () => Navigator.of(context).pop(selected.toList()),
-              child: const Text('Use selected checks'),
+              child: Text(l10n.reminderUseChecks),
             ),
           ],
         ),
@@ -415,20 +435,19 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     final request = ++_previewRequest;
     setState(() {
       _bedtimeTone = tone;
-      _tonePreviewStatus = 'Previewing ${_tones[tone]}…';
+      _tonePreviewStatus = (l10n) =>
+          l10n.reminderPreviewing(_toneLabel(l10n, tone));
     });
-    String? status;
+    String Function(AppLocalizations)? status;
     try {
       final outcome = await widget.platform.previewGentleTone(tone);
       status = switch (outcome) {
         TonePreviewResult.played => null,
-        TonePreviewResult.mediaMuted =>
-          'Media volume is muted. Turn it up and try Preview tone again.',
+        TonePreviewResult.mediaMuted => (l10n) => l10n.reminderMuted,
         TonePreviewResult.interrupted => null,
       };
     } catch (_) {
-      status =
-          'Could not play that sample. Check your audio output and try again.';
+      status = (l10n) => l10n.reminderPreviewFailed;
     }
     if (mounted && request == _previewRequest) {
       setState(() => _tonePreviewStatus = status);
@@ -442,7 +461,10 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
 
   String _formatDate(DateTime value) {
     final l10n = MaterialLocalizations.of(context);
-    return '${l10n.formatMediumDate(value)}, ${TimeOfDay.fromDateTime(value).format(context)}';
+    return ocfStrings(context).reminderDateTime(
+      l10n.formatMediumDate(value),
+      TimeOfDay.fromDateTime(value).format(context),
+    );
   }
 
   Future<void> _exactAlarmSettings() async {
@@ -450,7 +472,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       await widget.platform.requestExactAlarms();
     } catch (_) {
       if (mounted) {
-        setState(() => _status = 'Could not open Android alarm settings.');
+        setState(() => _status = (l10n) => l10n.reminderAlarmSettingsFailed);
       }
     }
   }
@@ -484,7 +506,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     );
     setState(() {
       if (instant.hour != picked.hour || instant.minute != picked.minute) {
-        _status = 'That local time is skipped by a clock change. Choose another time.';
+        _status = (l10n) => l10n.reminderClockSkipped;
       } else {
         _dreamAt = instant;
         _status = null;
@@ -498,7 +520,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     ValueChanged<TimeOfDay> callback,
   ) => OutlinedButton(
     onPressed: _editable ? () => _time(value, callback) : null,
-    child: Text('$label: ${value.format(context)}'),
+    child: Text(
+      ocfStrings(context).reminderClockLabel(label, value.format(context)),
+    ),
   );
 
   Widget _toggle(String title, bool value, ValueChanged<bool> setter) =>
@@ -513,13 +537,14 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
     final style = Theme.of(context).textTheme.titleMedium;
     final available = _capabilities?.supported == true;
     return Scaffold(
       appBar: AppBar(
-        leading: const NamedPageBack('Back to previous page'),
+        leading: NamedPageBack(l10n.reminderBack),
         title: Text(
-          widget.realityOnly ? 'Reality check reminders' : 'Practice reminders',
+          widget.realityOnly ? l10n.reminderRealityPage : l10n.reminderTitle,
         ),
         actions: [
           AppHelpButton(
@@ -534,71 +559,64 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
           children: [
             NavigationPath(
               widget.realityOnly
-                  ? const ['Reality check', 'Reminders']
-                  : const ['Settings', 'Practice reminders'],
+                  ? [l10n.reminderRealityPath, l10n.reminderPath]
+                  : [l10n.tabSettings, l10n.reminderTitle],
             ),
-            const Text(
-              'All reminders are optional. They stay on this device and don’t show your personal text on the lock screen.',
-            ),
+            Text(l10n.reminderPrivacy),
             if (_busy)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Checking reminders',
-              ),
+              LinearProgressIndicator(semanticsLabel: l10n.reminderChecking),
             if (!_busy && !available && !_blocked)
-              const Text(
-                'Reminder delivery is currently available on Android.',
-              ),
+              Text(l10n.reminderAndroidOnly),
             if (available) ...[
               const SizedBox(height: 12),
               if (!widget.realityOnly) ...[
                 _toggle(
-                  'Daily affirmation reminder',
+                  l10n.reminderAffirmation,
                   _affirmations,
                   (v) => _affirmations = v,
                 ),
                 if (_affirmations)
                   _localTime(
-                    'Affirmations time',
+                    l10n.reminderAffirmationTime,
                     _affirmationTime,
                     (v) => _affirmationTime = v,
                   ),
-                _toggle(
-                  'Daily My Morning reminder',
-                  _morning,
-                  (v) => _morning = v,
-                ),
+                _toggle(l10n.reminderMorning, _morning, (v) => _morning = v),
                 if (_morning)
                   _localTime(
-                    'My Morning time',
+                    l10n.reminderMorningTime,
                     _morningTime,
                     (v) => _morningTime = v,
                   ),
                 const SizedBox(height: 20),
               ],
-              Text('Reality checks', style: style),
-              if (widget.realityOnly)
-                const Text(
-                  'Choose a check you can do safely where you are. Your reminders use its instruction.',
-                ),
+              Text(l10n.reminderReality, style: style),
+              if (widget.realityOnly) Text(l10n.reminderSafeCheck),
               OutlinedButton(
                 onPressed: _editable ? _chooseRealityChecks : null,
-                child: const Text('Choose reality checks'),
+                child: Text(l10n.reminderChooseChecks),
               ),
-              Text(_realityChecks.map(_selection.label).join(' • ')),
+              Text(
+                _realityChecks
+                    .map(
+                      (id) => selectedRealityCheckLabel(l10n, _selection, id),
+                    )
+                    .join(' • '),
+              ),
               if (_realityChecks.length > 1)
                 DropdownButtonFormField<RealityDelivery>(
                   key: ValueKey(_realityChecks.length),
                   initialValue: _realityDelivery,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Checks per notification',
+                  decoration: InputDecoration(
+                    labelText: l10n.reminderChecksPer,
                   ),
                   items: [
                     for (final (delivery, label) in [
-                      (RealityDelivery.together, 'All selected checks'),
-                      (RealityDelivery.shuffleTwo, 'Shuffle 2 checks'),
+                      (RealityDelivery.together, l10n.reminderAllChecks),
+                      (RealityDelivery.shuffleTwo, l10n.reminderShuffle(2)),
                       if (_realityChecks.length >= 3)
-                        (RealityDelivery.shuffleThree, 'Shuffle 3 checks'),
+                        (RealityDelivery.shuffleThree, l10n.reminderShuffle(3)),
                     ])
                       DropdownMenuItem(value: delivery, child: Text(label)),
                   ],
@@ -614,11 +632,13 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   leading: const Icon(Icons.notifications_none),
                   title: Text(
                     _realityDelivery == RealityDelivery.together
-                        ? 'Notification preview'
-                        : 'Notification preview (example mix)',
+                        ? l10n.reminderNotificationPreview
+                        : l10n.reminderNotificationExample,
                   ),
                   subtitle: Text(
-                    _selection.expandedPreview(
+                    selectedRealityCheckPreview(
+                      l10n,
+                      _selection,
                       _realityChecks
                           .take(
                             _realityDelivery.shuffledCount ??
@@ -629,26 +649,33 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   ),
                 ),
               ),
-              _toggle('Reality check reminders', _reality, (v) => _reality = v),
+              _toggle(l10n.reminderRealityPage, _reality, (v) => _reality = v),
               if (_reality) ...[
                 DropdownButtonFormField<bool>(
+                  isExpanded: true,
                   initialValue: _random,
-                  decoration: const InputDecoration(labelText: 'How often'),
-                  items: const [
-                    DropdownMenuItem(value: false, child: Text('Hourly')),
-                    DropdownMenuItem(value: true, child: Text('Random times')),
+                  decoration: InputDecoration(labelText: l10n.reminderCadence),
+                  items: [
+                    DropdownMenuItem(
+                      value: false,
+                      child: Text(l10n.reminderHourly),
+                    ),
+                    DropdownMenuItem(
+                      value: true,
+                      child: Text(l10n.reminderRandom),
+                    ),
                   ],
                   onChanged: _editable
                       ? (value) => setState(() => _random = value ?? false)
                       : null,
                 ),
                 _localTime(
-                  'Start of check window',
+                  l10n.reminderDayStart,
                   _windowStart,
                   (v) => _windowStart = v,
                 ),
                 _localTime(
-                  'End of check window',
+                  l10n.reminderDayEnd,
                   _windowEnd,
                   (v) => _windowEnd = v,
                 ),
@@ -656,8 +683,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   DropdownButtonFormField<int>(
                     initialValue: _checks,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Random checks per day',
+                    decoration: InputDecoration(
+                      labelText: l10n.reminderRandomCount,
                     ),
                     items: [
                       for (var i = 1; i <= 12; i++)
@@ -667,23 +694,29 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                         ? (value) => setState(() => _checks = value ?? _checks)
                         : null,
                   ),
-                const Text(
-                  'No reality checks outside the selected daytime window.',
-                ),
+                Text(l10n.reminderQuietDay),
               ],
               const SizedBox(height: 20),
-              Text('Bedtime cues', style: style),
-              _toggle('Enable bedtime cues', _bedtime, (v) => _bedtime = v),
-              const Text(
-                'Optional short tones in a clock window you choose. OCF does not detect sleep. Android may delay or skip a cue; notification volume and Do Not Disturb still apply.',
+              Text(l10n.reminderBedtime, style: style),
+              _toggle(
+                l10n.reminderEnableBedtime,
+                _bedtime,
+                (v) => _bedtime = v,
               ),
+              Text(l10n.reminderBedtimeHelp),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const ValueKey('bedtime-tone'),
                 initialValue: _bedtimeTone,
-                decoration: const InputDecoration(labelText: 'Bedtime tone'),
+                decoration: InputDecoration(
+                  labelText: l10n.reminderBedtimeTone,
+                ),
                 items: [
                   for (final id in ['soft-chime', 'soft-bell'])
-                    DropdownMenuItem(value: id, child: Text(_tones[id]!)),
+                    DropdownMenuItem(
+                      value: id,
+                      child: Text(_toneLabel(l10n, id)),
+                    ),
                 ],
                 onChanged: _editable && available
                     ? (value) {
@@ -696,32 +729,31 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   onPressed: _editable
                       ? () => _previewBedtimeTone(_bedtimeTone)
                       : null,
-                  child: const Text('Preview tone'),
+                  child: Text(l10n.reminderPreviewTone),
                 ),
-              const Text(
-                'Samples use your media volume and current audio output. Scheduled cues use Android notification settings.',
-              ),
+              Text(l10n.reminderPreviewPolicy),
               if (_tonePreviewStatus case final notice?)
-                Semantics(liveRegion: true, child: Text(notice)),
+                Semantics(liveRegion: true, child: Text(notice(l10n))),
               if (_bedtime) ...[
                 _localTime(
-                  'Bedtime window start',
+                  l10n.reminderBedtimeStart,
                   _bedtimeStart,
                   (v) => _bedtimeStart = v,
                 ),
                 _localTime(
-                  'Bedtime window end',
+                  l10n.reminderBedtimeEnd,
                   _bedtimeEnd,
                   (v) => _bedtimeEnd = v,
                 ),
                 DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: _bedtimeInterval,
-                  decoration: const InputDecoration(labelText: 'Interval'),
+                  decoration: InputDecoration(labelText: l10n.reminderInterval),
                   items: [
                     for (final minutes in [30, 45, 60, 90, 120, 180])
                       DropdownMenuItem(
                         value: minutes,
-                        child: Text('$minutes minutes'),
+                        child: Text(l10n.reminderMinutes(minutes)),
                       ),
                   ],
                   onChanged: _editable
@@ -731,10 +763,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       : null,
                 ),
                 DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: _bedtimeCap,
-                  decoration: const InputDecoration(
-                    labelText: 'Maximum cues per night',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.reminderCap),
                   items: [
                     for (var count = 1; count <= 4; count++)
                       DropdownMenuItem(value: count, child: Text('$count')),
@@ -746,17 +777,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 DropdownButtonFormField<RealityCheckType>(
                   initialValue: _bedtimeCheck,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Pair with a check (optional)',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.reminderPair),
                   items: [
                     for (final check in RealityCheckType.values)
                       DropdownMenuItem(
                         value: check,
                         child: Text(
                           check == RealityCheckType.standard
-                              ? 'No preference'
-                              : check.label,
+                              ? l10n.reminderNoPreference
+                              : realityCheckCopy(l10n, check).label,
                         ),
                       ),
                   ],
@@ -766,36 +795,34 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       : null,
                 ),
                 if (_bedtimeCheck != RealityCheckType.standard)
-                  Text(_bedtimeCheck.instruction),
-                const Text(
-                  'The first cue is planned one interval after the window opens. The end time is quiet.',
-                ),
+                  Text(realityCheckCopy(l10n, _bedtimeCheck).prompt),
+                Text(l10n.reminderBedtimeQuiet),
               ],
               if (!widget.realityOnly) ...[
                 const SizedBox(height: 20),
-                Text('Dream reminder', style: style),
-                _toggle('One-time dream tone', _dream, (v) => _dream = v),
+                Text(l10n.reminderDream, style: style),
+                _toggle(l10n.reminderDreamOnce, _dream, (v) => _dream = v),
                 if (_dream) ...[
-                  const Text(
-                    'Plays one short tone, with no looping or dismissal needed. Your phone’s volume, notification, and Do Not Disturb settings still apply.',
-                  ),
+                  Text(l10n.reminderDreamHelp),
                   OutlinedButton(
                     onPressed: _editable ? _dreamDate : null,
                     child: Text(
                       _dreamAt == null
-                          ? 'Choose date and time'
+                          ? l10n.reminderChooseDate
                           : _formatDate(_dreamAt!),
                     ),
                   ),
                   DropdownButtonFormField<String>(
                     initialValue: _tone,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Dream tone'),
+                    decoration: InputDecoration(
+                      labelText: l10n.reminderDreamTone,
+                    ),
                     items: [
-                      for (final tone in _tones.entries)
+                      for (final tone in _toneIds)
                         DropdownMenuItem(
-                          value: tone.key,
-                          child: Text(tone.value),
+                          value: tone,
+                          child: Text(_toneLabel(l10n, tone)),
                         ),
                     ],
                     onChanged: _editable
@@ -805,26 +832,26 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   if (_capabilities?.exactAlarmAllowed == false)
                     TextButton(
                       onPressed: _editable ? _exactAlarmSettings : null,
-                      child: const Text('Android precise alarm settings'),
+                      child: Text(l10n.reminderPrecise),
                     ),
                 ],
               ],
               const SizedBox(height: 24),
               Text(
                 _capabilities?.recurrenceSupported == true
-                    ? 'Android may deliver ordinary reminders late.'
-                    : 'Daily reminders and reality checks are scheduled up to 18 days ahead. Opening OCF refreshes them. Android may deliver ordinary reminders late.',
+                    ? l10n.reminderDeliveryLate
+                    : l10n.reminderRefill,
               ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _editable ? _save : null,
-                child: const Text('Save reminders'),
+                child: Text(l10n.reminderSave),
               ),
             ],
             if (_status case final message?)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Semantics(liveRegion: true, child: Text(message)),
+                child: Semantics(liveRegion: true, child: Text(message(l10n))),
               ),
           ],
         ),
