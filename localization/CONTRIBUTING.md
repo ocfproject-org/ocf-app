@@ -103,3 +103,14 @@ own language, exact text, and source version explicit. The English fixture
 for Nutricia Weight management still uses the Food Less command, not Food
 More. A translated phrase must keep the same intended mode. This draft PR
 does not enable a new spoken cue or claim a translated recording exists.
+
+Core per-locale function resources are the authoring source. Use the
+[existing locale function templates](https://github.com/ocfproject-org/open-consciousness-functions/blob/971dcbba822ff1070de304b70ce35e037aa3efb4/locales/README.md),
+stable function and command IDs, and explicit display and spoken cue
+fields. Derive app and website presentation from those reviewed records;
+do not maintain a separate canonical phrase table in Flutter. Translate
+the entire phrase in its own language rather than joining English tokens
+to a translated title. Treat an existing recording's versioned transcript
+as evidence of what that recording says, not the authority for translated
+guide text. In Nutricia, OCF-CMD-BOD-010-FOOD-LESS and the Food More
+primary are different modes in every locale.
