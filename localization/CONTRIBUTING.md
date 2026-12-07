@@ -114,3 +114,20 @@ to a translated title. Treat an existing recording's versioned transcript
 as evidence of what that recording says, not the authority for translated
 guide text. In Nutricia, OCF-CMD-BOD-010-FOOD-LESS and the Food More
 primary are different modes in every locale.
+
+## Preview text and personal recording
+
+Use the [developer and user workflow](https://github.com/ocfproject-org/open-consciousness-functions/blob/bc795436e9b23cd0d0c58a413cf367d4989860a1/docs/LOCALE_PREVIEW_WORKFLOW.md).
+The [Nutricia core preview](https://github.com/ocfproject-org/open-consciousness-functions/pull/49)
+translates both mode phrases and the opener, body and closer. Preview
+wording may merge after technical checks with visibly provisional status
+and an issue-report route; it must not masquerade as reviewed copy.
+
+A localized personal-function template is not an official audio edition.
+Before making it available, test that a user explicitly selects the
+language and mode, sees the complete provisional script, records takes
+locally, hears those takes with the session bed, and reopens and exports
+the saved session. Show an explicit English fallback when a translation
+is missing and do not fill missing speech from another language. Keep
+the current recording language and learned cue intact. No automatic
+localized-template picker is included in this PR.
