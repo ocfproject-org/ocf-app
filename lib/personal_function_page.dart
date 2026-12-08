@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'complete_text_preview.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'navigation_path.dart';
@@ -12,6 +13,11 @@ import 'personal_plan.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
+import 'l10n/strings.dart';
+
+const spanishPersonalRecordingPreview = bool.fromEnvironment(
+  'OCF_SPANISH_PERSONAL_RECORDING_PREVIEW',
+);
 
 enum _Ending { waking, wakingWithoutSleep, leaveAsleep }
 
@@ -21,10 +27,12 @@ class PersonalFunctionPage extends StatefulWidget {
     required this.library,
     required this.engine,
     this.template,
-  });
+    this.spanishDraft = false,
+  }) : assert(!spanishDraft || template == null);
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
+  final bool spanishDraft;
 
   @override
   State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
@@ -61,11 +69,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     });
     try {
       final catalog =
-          _catalog ??
-          widget.template?.catalog ??
-          PersonalFunctionCatalog.decode(
-            await rootBundle.loadString('assets/personal/en-US.json'),
-          );
+          _catalog ?? widget.template?.catalog ?? await _loadCatalog();
       final media = await widget.library.list();
       final accepted = await _index.entries();
       if (!mounted) return;
@@ -74,12 +78,17 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         _media = {for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
-          final starter = catalog.functions.firstWhere(
-            (f) =>
-                f.id == (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
-          );
+          final starter = widget.spanishDraft
+              ? catalog.functions.single
+              : catalog.functions.firstWhere(
+                  (f) =>
+                      f.id ==
+                      (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
+                );
           _id = starter.id;
-          _title.text = 'My ${starter.title}';
+          _title.text = widget.spanishDraft
+              ? 'Nutricia (es)'
+              : 'My ${starter.title}';
         }
       });
     } catch (_) {
@@ -90,6 +99,27 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<PersonalFunctionCatalog> _loadCatalog() async {
+    const timingAsset = 'assets/personal/en-US.json';
+    if (!widget.spanishDraft) {
+      return PersonalFunctionCatalog.decode(
+        await rootBundle.loadString(timingAsset),
+      );
+    }
+    final timing = await rootBundle.load(timingAsset);
+    final script = await rootBundle.load(nativeScriptPreviewAsset);
+    return PersonalFunctionCatalog.spanishNutriciaPreview(
+      canonicalBytes: timing.buffer.asUint8List(
+        timing.offsetInBytes,
+        timing.lengthInBytes,
+      ),
+      scriptBytes: script.buffer.asUint8List(
+        script.offsetInBytes,
+        script.lengthInBytes,
+      ),
+    );
   }
 
   String _words(PersonalPromptRow p) => _edits[p.key] ?? p.text;
@@ -271,18 +301,17 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
   @override
   Widget build(BuildContext context) {
     final catalog = _catalog;
+    final l10n = ocfStrings(context);
+    final heading = widget.spanishDraft
+        ? l10n.spanishRecordingPreview
+        : (widget.template == null ? 'Personal Function' : 'Custom function');
     final back = Navigator.canPop(context)
         ? NamedPageBack(widget.template == null ? 'Back to Create' : 'Back')
         : null;
     final plan = catalog?.functions.where((f) => f.id == _id).firstOrNull;
     if (catalog == null || plan == null)
       return Scaffold(
-        appBar: AppBar(
-          leading: back,
-          title: Text(
-            widget.template == null ? 'Personal Function' : 'Custom function',
-          ),
-        ),
+        appBar: AppBar(leading: back, title: Text(heading)),
         body: Center(
           child: _error == null
               ? const CircularProgressIndicator()
@@ -340,9 +369,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     return Scaffold(
       appBar: AppBar(
         leading: back,
-        title: Text(
-          widget.template == null ? 'Personal Function' : 'Custom function',
-        ),
+        title: Text(heading),
         actions: const [AppHelpButton(AppHelpTopic.voices)],
       ),
       body: SafeArea(
@@ -354,7 +381,9 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
             ),
             const SizedBox(height: 12),
-            if (widget.template case final seed?)
+            if (widget.spanishDraft)
+              Text(l10n.spanishRecordingPreviewDetail)
+            else if (widget.template case final seed?)
               Text(
                 'Custom based on ${seed.origin.label}. Use your own recordings and sound beds. This does not change the official recording.',
               )
@@ -408,34 +437,35 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               (k) => _focus11 = k,
               focus: 11,
             ),
-            DropdownButtonFormField<_Ending>(
-              initialValue: _ending,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Ending'),
-              items: const [
-                DropdownMenuItem(
-                  value: _Ending.waking,
-                  child: Text('Sleep reinforcement, then waking return'),
-                ),
-                DropdownMenuItem(
-                  value: _Ending.wakingWithoutSleep,
-                  child: Text('Waking return without sleep'),
-                ),
-                DropdownMenuItem(
-                  value: _Ending.leaveAsleep,
-                  child: Text('Leave asleep'),
-                ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (v) {
-                      if (v != null)
-                        setState(() {
-                          _ending = v;
-                          _confirmedSleepCloser = false;
-                        });
-                    },
-            ),
+            if (!widget.spanishDraft)
+              DropdownButtonFormField<_Ending>(
+                initialValue: _ending,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Ending'),
+                items: const [
+                  DropdownMenuItem(
+                    value: _Ending.waking,
+                    child: Text('Sleep reinforcement, then waking return'),
+                  ),
+                  DropdownMenuItem(
+                    value: _Ending.wakingWithoutSleep,
+                    child: Text('Waking return without sleep'),
+                  ),
+                  DropdownMenuItem(
+                    value: _Ending.leaveAsleep,
+                    child: Text('Leave asleep'),
+                  ),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (v) {
+                        if (v != null)
+                          setState(() {
+                            _ending = v;
+                            _confirmedSleepCloser = false;
+                          });
+                      },
+              ),
             if (_leave)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -450,7 +480,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                     ? null
                     : (v) => setState(() => _confirmedSleepCloser = v == true),
               ),
-            if (plan.supportsPremixedPreparation)
+            if (!widget.spanishDraft && plan.supportsPremixedPreparation)
               ExpansionTile(
                 title: const Text('Use a premixed preparation instead'),
                 children: [

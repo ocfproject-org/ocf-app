@@ -1278,7 +1278,10 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) setState(() => _media = media);
   }
 
-  Future<void> _personalFunction({OfficialTemplateSelection? template}) async {
+  Future<void> _personalFunction({
+    OfficialTemplateSelection? template,
+    bool spanishDraft = false,
+  }) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null || _preparing) return;
@@ -1288,6 +1291,7 @@ class _ListeningPageState extends State<ListeningPage>
           library: library,
           engine: engine,
           template: template,
+          spanishDraft: spanishDraft,
         ),
       ),
     );
@@ -1957,6 +1961,14 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.record_voice_over_outlined),
             label: Text(l10n.buildPersonalFunction),
           ),
+          if (spanishPersonalRecordingPreview)
+            OutlinedButton.icon(
+              onPressed: ready && !_preparing
+                  ? () => _personalFunction(spanishDraft: true)
+                  : null,
+              icon: const Icon(Icons.record_voice_over_outlined),
+              label: Text(l10n.spanishRecordingPreview),
+            ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _sharedVoiceSetup : null,
             icon: const Icon(Icons.playlist_add_check),

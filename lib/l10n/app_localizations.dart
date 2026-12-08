@@ -282,6 +282,18 @@ abstract class AppLocalizations {
   /// **'Build a Personal Function'**
   String get buildPersonalFunction;
 
+  /// No description provided for @spanishRecordingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Nutricia in Spanish (preview)'**
+  String get spanishRecordingPreview;
+
+  /// No description provided for @spanishRecordingPreviewDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional Spanish prompts for your own recordings. This preview uses the default waking ending and includes no official Spanish audio.'**
+  String get spanishRecordingPreviewDetail;
+
   /// No description provided for @sharedVoice.
   ///
   /// In en, this message translates to:

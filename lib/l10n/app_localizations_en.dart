@@ -106,6 +106,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildPersonalFunction => 'Build a Personal Function';
 
   @override
+  String get spanishRecordingPreview => 'Record Nutricia in Spanish (preview)';
+
+  @override
+  String get spanishRecordingPreviewDetail =>
+      'Provisional Spanish prompts for your own recordings. This preview uses the default waking ending and includes no official Spanish audio.';
+
+  @override
   String get sharedVoice => 'Set up shared voice';
 
   @override

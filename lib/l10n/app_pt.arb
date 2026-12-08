@@ -30,6 +30,8 @@
   "buildTimeline": "Montar uma linha do tempo para a sessão",
   "playLocal": "Reproduzir áudio local ou ruído",
   "buildPersonalFunction": "Criar uma função pessoal",
+  "spanishRecordingPreview": "Gravar Nutricia em espanhol (prévia)",
+  "spanishRecordingPreviewDetail": "Roteiro provisório em espanhol para você fazer suas próprias gravações. Esta prévia usa o encerramento padrão para despertar e não inclui áudio oficial em espanhol.",
   "sharedVoice": "Configurar a voz compartilhada",
   "recordClip": "Gravar um trecho de voz",
   "importExportSession": "Importar ou exportar uma sessão",
