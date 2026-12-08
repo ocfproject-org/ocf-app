@@ -55,8 +55,8 @@ void main() {
     expect(find.text('Use a premixed preparation instead'), findsNothing);
     final body = find.text('Function body');
     await tester.scrollUntilVisible(body, 120);
-      await tester.ensureVisible(body);
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(body);
+    await tester.pumpAndSettle();
     await tester.tap(body);
     await tester.pumpAndSettle();
     final words = tester.widget<TextField>(find.byType(TextField));

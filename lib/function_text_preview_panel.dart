@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'complete_text_preview.dart';
 import 'function_text_preview.dart';
+import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 
 const functionTextPreviewEnabled = bool.fromEnvironment(
@@ -52,6 +53,7 @@ class FunctionTextPreviewPanel extends StatelessWidget {
           builder: (context) {
             final s = ocfStrings(context);
             final theme = Theme.of(context).textTheme;
+            final language = narrationLanguage(locale);
             return Scaffold(
               appBar: AppBar(title: Text(s.previewTextTitle)),
               body: SafeArea(
@@ -61,22 +63,39 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                     children: [
                       Text(s.previewTextNotice),
                       const SizedBox(height: 12),
-                      Text(
-                        '${preview.title} · ${source.name}',
+                      Text.rich(
+                        TextSpan(
+                          text: '${preview.title} · ${source.name}',
+                          locale: language,
+                        ),
                         style: theme.titleLarge,
                       ),
-                      Text(preview.description),
+                      Text.rich(
+                        TextSpan(text: preview.description, locale: language),
+                      ),
                       for (final cue in preview.cues) ...[
                         const SizedBox(height: 16),
-                        Text(cue.display, style: theme.titleMedium),
+                        Text.rich(
+                          TextSpan(text: cue.display, locale: language),
+                          style: theme.titleMedium,
+                        ),
                         if (cue.spoken != cue.display)
-                          Text('${s.previewTextSpoken}: ${cue.spoken}'),
+                          Text.rich(
+                            TextSpan(
+                              text: '${s.previewTextSpoken}: ',
+                              children: [
+                                TextSpan(text: cue.spoken, locale: language),
+                              ],
+                            ),
+                          ),
                       ],
                       const SizedBox(height: 16),
                       Text(s.previewTextScript, style: theme.titleLarge),
                       for (final section in preview.sections) ...[
                         const SizedBox(height: 12),
-                        Text(section.text),
+                        Text.rich(
+                          TextSpan(text: section.text, locale: language),
+                        ),
                         if (section.repetitions > 1)
                           Text('×${section.repetitions}'),
                       ],
@@ -123,7 +142,15 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                         for (final paragraph in preview.paragraphs)
                           Padding(
                             padding: const EdgeInsets.only(top: 16),
-                            child: Text(paragraph),
+                            child: Semantics(
+                              container: true,
+                              child: Text.rich(
+                                TextSpan(
+                                  text: paragraph,
+                                  locale: narrationLanguage('es'),
+                                ),
+                              ),
+                            ),
                           ),
                       ],
                     ),

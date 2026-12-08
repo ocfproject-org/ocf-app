@@ -14,6 +14,7 @@ import 'voice_adjustment.dart';
 import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'listening_help.dart';
+import 'l10n/narration_language.dart';
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({
@@ -395,6 +396,7 @@ class _RecordingPageState extends State<RecordingPage> {
         body: guided != null || widget.readingPrompt != null
             ? GuidedRecordingLayout(
                 wording: guided?.wording ?? widget.readingPrompt!,
+                wordingLocale: narrationLanguage(guided?.prompt.locale),
                 controls: _controls(pinPrimary: true),
                 primary: _guidedPrimary(),
               )
@@ -569,9 +571,11 @@ class GuidedRecordingLayout extends StatefulWidget {
     required this.wording,
     required this.controls,
     this.primary,
+    this.wordingLocale,
   });
 
   final String wording;
+  final Locale? wordingLocale;
   final List<Widget> controls;
   final Widget? primary;
 
@@ -633,8 +637,15 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: SelectableText(
-                  widget.wording,
+                child: SelectableText.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: widget.wording,
+                        locale: widget.wordingLocale,
+                      ),
+                    ],
+                  ),
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontSize: _textSizes[_size],
                     height: 1.45,

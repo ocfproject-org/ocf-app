@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
+import 'dart:ui' show LocaleStringAttribute;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,50 @@ import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/recording.dart';
 
 void main() {
+  for (final (words, locale) in [
+    ('Plus Focus', const Locale('en', 'US')),
+    ('Activa la concentración', const Locale('es')),
+    ('Ative a concentração', const Locale('pt', 'BR')),
+  ]) {
+    testWidgets(
+      'recorder keeps selectable words and tags ${locale.toLanguageTag()}',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: GuidedRecordingLayout(
+                  wording: words,
+                  wordingLocale: locale,
+                  controls: const [],
+                ),
+              ),
+            ),
+          );
+          final selectable = find.byType(SelectableText);
+          expect(selectable, findsOneWidget);
+          final span = tester.widget<SelectableText>(selectable).textSpan!;
+          expect(span.toPlainText(), words);
+          final editable = find.descendant(
+            of: selectable,
+            matching: find.byType(EditableText),
+          );
+          final data = tester.getSemantics(editable).getSemanticsData();
+          expect(data.attributedValue.string, words);
+          final language = data.attributedValue.attributes
+              .whereType<LocaleStringAttribute>()
+              .single;
+          expect(language.locale, locale);
+          expect(language.range, TextRange(start: 0, end: words.length));
+          expect(tester.widget<EditableText>(editable).readOnly, isTrue);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
+
   testWidgets('search by title or ID and return a non-starter function', (
     tester,
   ) async {
