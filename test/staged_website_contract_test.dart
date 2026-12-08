@@ -97,6 +97,7 @@ void main() {
       final sealed = await smart.offlineInventory('0.3.0');
       expect(sealed.revision, smartOfflineRevision('0.3.0'));
       expect(sealed.totalBytes, smartOfflineEstimate('0.3.0')!.totalBytes);
+      expect(SmartOfflineOriginals(catalog).bytes, 4853512559);
       expect(
         client.seen,
         containsAll(['/catalog.json', '/documentation-index.json']),

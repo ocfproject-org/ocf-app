@@ -43,10 +43,20 @@ void main() {
       );
       expect(content, isNotNull);
       expect(content!.revision, isNotNull);
+      final reuse = SmartOfflineOriginals(recent.recordings);
+      expect(reuse.bytes, 4853512559);
       expect(
-        content.bytes,
-        greaterThan(smartOfflineEstimate('0.3.0')!.totalBytes),
+        recent.recordingBytes(OfficialRecordingFormat.flac) + content.bytes,
+        5059750355,
       );
+      final row = recent.recordings.firstWhere(smartEdition);
+      final data = row.toJson();
+      final encoding = data['flacEncoding']! as Map<String, Object?>;
+      final different = OfficialAudio.fromJson({
+        ...data,
+        'flacEncoding': {...encoding, 'sha256': '0' * 64},
+      });
+      expect(SmartOfflineOriginals([different]).bytes, 0);
       final mp3Content = offlineEditionContent(
         recent,
         guides,
@@ -55,7 +65,7 @@ void main() {
       expect(mp3Content.revision, isNull);
       expect(
         mp3Content.bytes,
-        content.bytes - smartOfflineEstimate('0.3.0')!.totalBytes,
+        content.bytes + reuse.bytes - smartOfflineEstimate('0.3.0')!.totalBytes,
       );
       await tester.runAsync(() async {
         await tester.pumpWidget(

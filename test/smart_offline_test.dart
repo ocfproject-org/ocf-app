@@ -197,6 +197,7 @@ class _Fixture {
       edition: '0.3.0',
       revision: revision,
       registry: proof(registry),
+      originalProofs: {id: (bytes: original.length, sha: digest(original))},
       assetCount: 2,
       mediaBytes: original.length + clip.length,
       indexes: {id: proof(index)},
@@ -364,21 +365,34 @@ void main() {
           return _Reply(200, bytes.length, Stream.value(bytes));
         }),
       );
+      final reused = SmartOfflineOriginals([recording], seal: fixture.seal);
+      expect(reused.bytes, flac.length);
       final smart = fixture.transfer();
       final plan = await smart.offlineInventory('0.3.0');
       final pack = OfflineEdition([recording]);
       final store = OfflineEditionStore(root);
       final transcriptClient = HttpClient();
+      expect(
+        await smart.missingOfflineBytes(stage, '0.3.0', originals: reused),
+        plan.totalBytes - flac.length,
+      );
+      final totalBytes =
+          flac.length + plan.totalBytes - reused.bytes + words.length;
+      final progressValues = <int>[];
       await store.download(
         pack,
         originals: originals,
         format: format,
         checkEnvironment: (_) async {},
         checkCancelled: () {},
-        progress: (_, _, _) {},
+        progress: (current, total, _) {
+          expect(total, totalBytes);
+          expect(current, inInclusiveRange(0, total));
+          progressValues.add(current);
+        },
         supplement: OfflineEditionSupplement(
           revision: plan.revision,
-          bytes: plan.totalBytes + words.length,
+          bytes: plan.totalBytes - reused.bytes + words.length,
           fetch: (folder, check, progress) async {
             await OfficialEditionTranscripts.verifyOrFetch(
               folder,
@@ -391,6 +405,7 @@ void main() {
             await smart.downloadOffline(
               folder,
               plan,
+              originals: reused,
               beforeFile: check,
               progress: (actual, _) => progress(words.length + actual),
             );
@@ -400,10 +415,21 @@ void main() {
               await OfficialEditionTranscripts.checkStored(folder, item),
               isTrue,
             );
-            await smart.verifyOffline(folder, plan);
+            await smart.verifyOffline(folder, plan, originals: reused);
           },
           cancel: smart.cancel,
         ),
+      );
+      expect(progressValues.last, totalBytes);
+      expect(await fixture.master(stage).exists(), isFalse);
+      expect(fixture.requests.map((r) => r.$1), isNot(contains('master.flac')));
+      expect(
+        await smart.missingOfflineBytes(stage, '0.3.0', originals: reused),
+        0,
+      );
+      expect(
+        await smart.hasOfflineLayout(stage, '0.3.0', originals: reused),
+        isTrue,
       );
       originals.close();
       smart.close();
@@ -466,6 +492,14 @@ void main() {
             'return': 'short',
           }, offline: resolver);
           expect((await output.readAsBytes()).take(4), ascii.encode('fLaC'));
+          final damaged = List<int>.of(flac)..[flac.length - 1] ^= 1;
+          await audio.writeAsBytes(damaged);
+          await expectLater(
+            local.prepare(root, saved, options, {
+              'return': 'short',
+            }, offline: resolver),
+            throwsFormatException,
+          );
         } finally {
           local.close();
         }

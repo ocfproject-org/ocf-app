@@ -13,12 +13,17 @@ OfflineEditionSupplement? offlineEditionContent(
   required OfficialRecordingFormat format,
 }) {
   final text = OfficialEditionTranscripts.inventory(guides, pack.recordings);
-  final revision = format == OfficialRecordingFormat.flac
+  final revision =
+      format == OfficialRecordingFormat.flac &&
+          pack.recordings.any(smartEdition)
       ? smartOfflineRevision(pack.version)
       : null;
   final smartSize = revision == null
       ? 0
       : smartOfflineEstimate(pack.version)!.totalBytes;
+  final originals = revision == null
+      ? null
+      : SmartOfflineOriginals(pack.recordings);
   final transcripts = text.fold<int>(0, (total, entry) => total + entry.bytes);
   if (revision == null && text.isEmpty) return null;
 
@@ -32,7 +37,7 @@ OfflineEditionSupplement? offlineEditionContent(
 
   return OfflineEditionSupplement(
     revision: revision,
-    bytes: smartSize + transcripts,
+    bytes: smartSize - (originals?.bytes ?? 0) + transcripts,
     fetch: (folder, beforeFile, progress) async {
       check();
       var done = 0;
@@ -65,6 +70,7 @@ OfflineEditionSupplement? offlineEditionContent(
         await transfer!.downloadOffline(
           folder,
           inventory!,
+          originals: originals,
           beforeFile: beforeFile,
           progress: (verified, _) => progress(done + verified),
         );
@@ -79,13 +85,19 @@ OfflineEditionSupplement? offlineEditionContent(
           );
         }
       }
-      if (revision != null) await transfer!.verifyOffline(folder, inventory!);
+      if (revision != null)
+        await transfer!.verifyOffline(folder, inventory!, originals: originals);
     },
     quickVerify: (folder) async {
       if (revision != null) {
         final local = SmartTransfer();
         try {
-          if (!await local.hasOfflineLayout(folder, pack.version)) return false;
+          if (!await local.hasOfflineLayout(
+            folder,
+            pack.version,
+            originals: originals,
+          ))
+            return false;
         } finally {
           local.close();
         }
@@ -105,7 +117,11 @@ OfflineEditionSupplement? offlineEditionContent(
       }
       if (revision != null) {
         transfer ??= SmartTransfer();
-        missing += await transfer!.missingOfflineBytes(folder, pack.version);
+        missing += await transfer!.missingOfflineBytes(
+          folder,
+          pack.version,
+          originals: originals,
+        );
       }
       return missing;
     },
