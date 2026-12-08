@@ -2417,6 +2417,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.'**
   String get stereoCheckTroubleshooting;
+
+  /// No description provided for @previewTextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation preview'**
+  String get previewTextTitle;
+
+  /// No description provided for @previewTextNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional text only. The official recording and its cues are still in English.'**
+  String get previewTextNotice;
+
+  /// No description provided for @previewTextNoAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'No official translated audio is included.'**
+  String get previewTextNoAudio;
+
+  /// No description provided for @previewTextUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation could not be opened.'**
+  String get previewTextUnavailable;
+
+  /// No description provided for @previewTextSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken cue'**
+  String get previewTextSpoken;
+
+  /// No description provided for @previewTextScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get previewTextScript;
 }
 
 class _AppLocalizationsDelegate

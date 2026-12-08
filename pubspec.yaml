@@ -30,6 +30,7 @@ flutter:
     - assets/catalog/catalog.json
     - assets/catalog/documentation-index.json
     - assets/catalog/function-guides.json
+    - assets/previews/
     - assets/starter/stereo-reference.wav
     - assets/starter/stereo-check-left.wav
     - assets/starter/stereo-check-right.wav

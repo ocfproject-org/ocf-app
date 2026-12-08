@@ -1445,9 +1445,47 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get previewTextTitle => 'Prévia da tradução';
+
+  @override
+  String get previewTextNotice =>
+      'Apenas texto provisório. A gravação oficial e seus comandos continuam em inglês.';
+
+  @override
+  String get previewTextNoAudio => 'Não há áudio oficial traduzido.';
+
+  @override
+  String get previewTextUnavailable => 'Não foi possível abrir a tradução.';
+
+  @override
+  String get previewTextSpoken => 'Comando falado';
+
+  @override
+  String get previewTextScript => 'Roteiro';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
 class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
+
+  @override
+  String get previewTextTitle => 'Prévia da tradução';
+
+  @override
+  String get previewTextNotice =>
+      'Apenas texto provisório. A gravação oficial e seus comandos continuam em inglês.';
+
+  @override
+  String get previewTextNoAudio => 'Não há áudio oficial traduzido.';
+
+  @override
+  String get previewTextUnavailable => 'Não foi possível abrir a tradução.';
+
+  @override
+  String get previewTextSpoken => 'Comando falado';
+
+  @override
+  String get previewTextScript => 'Roteiro';
 }

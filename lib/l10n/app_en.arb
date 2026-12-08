@@ -818,5 +818,11 @@
   "stereoCheckRightSent": "Right tone sent. You should hear it only on the right.",
   "stereoCheckNotStarted": "The tone did not start. Stop any active audio and try again.",
   "stereoCheckFailed": "Could not play the test tone. Check your audio output and try again.",
-  "stereoCheckTroubleshooting": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test."
+  "stereoCheckTroubleshooting": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.",
+  "previewTextTitle": "Translation preview",
+  "previewTextNotice": "Provisional text only. The official recording and its cues are still in English.",
+  "previewTextNoAudio": "No official translated audio is included.",
+  "previewTextUnavailable": "The translation could not be opened.",
+  "previewTextSpoken": "Spoken cue",
+  "previewTextScript": "Script"
 }

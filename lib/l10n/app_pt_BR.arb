@@ -1,1 +1,8 @@
-{"@@locale":"pt_BR"}
+{"@@locale":"pt_BR",
+  "previewTextTitle": "Prévia da tradução",
+  "previewTextNotice": "Apenas texto provisório. A gravação oficial e seus comandos continuam em inglês.",
+  "previewTextNoAudio": "Não há áudio oficial traduzido.",
+  "previewTextUnavailable": "Não foi possível abrir a tradução.",
+  "previewTextSpoken": "Comando falado",
+  "previewTextScript": "Roteiro"
+}
