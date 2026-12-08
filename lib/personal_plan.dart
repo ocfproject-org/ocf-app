@@ -2,6 +2,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+
+import 'complete_text_preview.dart';
+
 import 'personal_takes.dart';
 import 'timeline.dart';
 
@@ -309,6 +313,77 @@ class PersonalFunctionCatalog {
       );
     }
   }
+
+  /// Joins one pinned draft to the current native template's event structure.
+  /// Timing is determined from measured takes, never from the English audio.
+  /// This internal catalog is not selected by normal playback or locale settings.
+  static PersonalFunctionCatalog spanishNutriciaPreview({
+    required List<int> canonicalBytes,
+    required List<int> scriptBytes,
+  }) {
+    const timingDigest =
+        'fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c';
+    if (canonicalBytes.length > 2 * 1024 * 1024 ||
+        sha256.convert(canonicalBytes).toString() != timingDigest) {
+      throw const FormatException(
+        'Unexpected native timing template snapshot.',
+      );
+    }
+    final canonical = PersonalFunctionCatalog.decode(
+      utf8.decode(canonicalBytes),
+    );
+    const functionId = 'OCF-BOD-010';
+    final script = CompleteTextPreview.read(
+      scriptBytes,
+      expectedDigest: nativeScriptPreviewDigest,
+    );
+    final plan = canonical.functions
+        .where((f) => f.id == functionId)
+        .firstOrNull;
+    if (plan == null ||
+        canonical.upstream != '971dcbba822ff1070de304b70ce35e037aa3efb4') {
+      throw const FormatException(
+        'Unexpected native timing template snapshot.',
+      );
+    }
+    final bindings = [
+      for (final section in plan._sections)
+        for (final event in section.events)
+          if (event.resource case final key?)
+            (id: event.id, section: section.id, key: key),
+    ];
+    if (bindings.length != script.events.length) {
+      throw const FormatException('The Spanish draft is incomplete.');
+    }
+    final prompts = <String, PersonalPromptRow>{};
+    for (var i = 0; i < bindings.length; i++) {
+      final binding = bindings[i];
+      final row = script.events[i];
+      if ((id: row.id, section: row.section, key: row.key) != binding ||
+          canonical.prompts[row.key]?.text == row.text ||
+          (prompts.containsKey(row.key) &&
+              prompts[row.key]!.text != row.text)) {
+        throw const FormatException(
+          'The Spanish draft does not match the native plan.',
+        );
+      }
+      prompts.putIfAbsent(
+        row.key,
+        () => PersonalPromptRow.fromJson(row.key, 'es', {
+          'revision': sha256.convert(utf8.encode(row.text)).toString(),
+          'text': row.text,
+        }),
+      );
+    }
+    return PersonalFunctionCatalog._(
+      nativeScriptPreviewSourceRevision,
+      List.unmodifiable([plan]),
+      Map.unmodifiable(prompts),
+    );
+  }
+
+  PersonalFunctionCatalog._(this.upstream, this.functions, this.prompts);
+
   late final String upstream;
   late final List<PersonalFunctionPlan> functions;
   late final Map<String, PersonalPromptRow> prompts;

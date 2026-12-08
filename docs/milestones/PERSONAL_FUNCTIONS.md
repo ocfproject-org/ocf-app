@@ -53,3 +53,19 @@ PYTHONPATH="$OCF_SOURCE/scripts" "$OCF_PYTHON" tool/export-personal-prompts.py \
 The exporter checks each compact plan against the canonical expansion before
 writing. Tests check the exact event clock and assemble each plan with
 synthetic takes; no audio, generated voice, or user takes go into the catalog.
+
+### Spanish Nutricia recording integration (internal)
+
+The opt-in guide script is a reading preview. The personal-plan adapter now
+matches its default Locked-008 events in order to the pinned native template
+before handing the wording to the existing recorder and assembler. Both
+inputs are verified; English wording and published audio durations are not
+used. Recordings are matched by resource, locale and exact wording digest.
+Nutricia's default script needs 40 distinct takes, not 43: 37 shared prompts
+and three specific to Nutricia. One body take is placed four times. Measured
+speech length controls the timeline.
+
+No new recorder entry point is exposed yet. Only the default narration was
+validated; alternate endings and premixed preparation are not part of this
+initial integration. Spanish official audio is not included. Existing
+English takes and saved sessions are unchanged.

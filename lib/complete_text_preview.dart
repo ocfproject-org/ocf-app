@@ -14,11 +14,20 @@ final _unsafe = RegExp(
   r'[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]',
 );
 
-/// A reading-only view of a versioned public draft, not a personal plan.
-final class CompleteTextPreview {
-  const CompleteTextPreview._(this.paragraphs);
+typedef ScriptPreviewEvent = ({
+  String id,
+  String section,
+  String key,
+  String text,
+});
 
-  final List<String> paragraphs;
+/// A versioned public draft. Its entries contain no timing or audio.
+final class CompleteTextPreview {
+  const CompleteTextPreview._(this.events);
+
+  final List<ScriptPreviewEvent> events;
+
+  List<String> get paragraphs => List.unmodifiable(events.map((e) => e.text));
 
   static CompleteTextPreview read(
     List<int> bytes, {
@@ -57,7 +66,7 @@ final class CompleteTextPreview {
       );
     }
     final ids = <String>{};
-    final paragraphs = <String>[];
+    final rows = <ScriptPreviewEvent>[];
     for (final event in events) {
       if (event is! Map<String, Object?> ||
           event.length != 6 ||
@@ -78,12 +87,17 @@ final class CompleteTextPreview {
           text.contains('}}')) {
         throw const FormatException('Unresolved or invalid full-script text.');
       }
-      paragraphs.add(text);
+      rows.add((
+        id: event['id']! as String,
+        section: event['section']! as String,
+        key: event['key']! as String,
+        text: text,
+      ));
     }
     if (ids.first != 'function-opener.block' ||
         ids.last != 'function-closer.block') {
       throw const FormatException('Unexpected full-script boundaries.');
     }
-    return CompleteTextPreview._(List.unmodifiable(paragraphs));
+    return CompleteTextPreview._(List.unmodifiable(rows));
   }
 }
