@@ -824,5 +824,7 @@
   "previewTextNoAudio": "No official translated audio is included.",
   "previewTextUnavailable": "The translation could not be opened.",
   "previewTextSpoken": "Spoken cue",
-  "previewTextScript": "Script"
+  "previewTextScript": "Script",
+  "previewFullSpanishTitle": "Full Spanish session script",
+  "previewFullSpanishNotice": "Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included."
 }

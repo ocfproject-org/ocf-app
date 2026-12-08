@@ -2453,6 +2453,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Script'**
   String get previewTextScript;
+
+  /// No description provided for @previewFullSpanishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Spanish session script'**
+  String get previewFullSpanishTitle;
+
+  /// No description provided for @previewFullSpanishNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included.'**
+  String get previewFullSpanishNotice;
 }
 
 class _AppLocalizationsDelegate

@@ -1454,4 +1454,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewTextScript => 'Script';
+
+  @override
+  String get previewFullSpanishTitle => 'Full Spanish session script';
+
+  @override
+  String get previewFullSpanishNotice =>
+      'Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included.';
 }

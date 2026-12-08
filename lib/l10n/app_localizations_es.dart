@@ -1473,4 +1473,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get previewTextScript => 'Guion';
+
+  @override
+  String get previewFullSpanishTitle =>
+      'Guion completo de la sesión en español';
+
+  @override
+  String get previewFullSpanishNotice =>
+      'Texto provisional de la sesión predeterminada de Nutricia. No incluye etapas opcionales, reproducción ni grabación.';
 }

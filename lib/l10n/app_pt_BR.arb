@@ -4,5 +4,7 @@
   "previewTextNoAudio": "Não há áudio oficial traduzido.",
   "previewTextUnavailable": "Não foi possível abrir a tradução.",
   "previewTextSpoken": "Comando falado",
-  "previewTextScript": "Roteiro"
+  "previewTextScript": "Roteiro",
+  "previewFullSpanishTitle": "Roteiro completo da sessão em espanhol",
+  "previewFullSpanishNotice": "Texto provisório da sessão padrão de Nutricia. Não inclui etapas opcionais, reprodução nem gravação."
 }
