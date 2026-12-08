@@ -688,6 +688,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Also includes the audio and indexes for this edition’s Smart Play choices.';
 
   @override
+  String get offlineEditionNoMp3Smart =>
+      'MP3 Smart Play is not published for this edition. No FLAC Smart Play files will be downloaded.';
+
+  @override
   String get offlineEditionNoSmart =>
       'This edition has no supported Smart Play download.';
 

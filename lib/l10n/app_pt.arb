@@ -184,6 +184,7 @@
   "offlineEditionTotalSize": "Tamanho total do pacote · {size}",
   "offlineEditionTranscripts": "Inclui as transcrições publicadas correspondentes quando disponíveis.",
   "offlineEditionSmartIncluded": "Também inclui o áudio e os índices das opções do Smart Play desta edição.",
+  "offlineEditionNoMp3Smart": "Esta edição não oferece reprodução inteligente em MP3. Nenhum arquivo FLAC de reprodução inteligente será baixado.",
   "offlineEditionNoSmart": "Esta edição não oferece um download compatível com o Smart Play.",
   "offlineEditionSmartUnavailable": "O inventário verificado do Smart Play desta edição não está disponível nesta versão do app.",
   "offlineEditionMetered": "Permitir download em rede limitada",

@@ -504,7 +504,10 @@ class _OfficialPageState extends State<OfficialPage> {
             root: widget.library.root,
             packs: editions,
             preferredFormat: preferred,
-            supplementFor: (pack) => offlineEditionContent(pack, guides),
+            supplementFor: (pack, format) =>
+                offlineEditionContent(pack, guides, format: format),
+            legacySmartRevisionFor: (pack) =>
+                smartOfflineRevision(pack.version),
             smartRequired: (pack) => pack.recordings.any(smartEdition),
             export: _canCopyOffline ? _copyRecordings : null,
           ),

@@ -1206,6 +1206,12 @@ abstract class AppLocalizations {
   /// **'Also includes the audio and indexes for this edition’s Smart Play choices.'**
   String get offlineEditionSmartIncluded;
 
+  /// No description provided for @offlineEditionNoMp3Smart.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3 Smart Play is not published for this edition. No FLAC Smart Play files will be downloaded.'**
+  String get offlineEditionNoMp3Smart;
+
   /// No description provided for @offlineEditionNoSmart.
   ///
   /// In en, this message translates to:

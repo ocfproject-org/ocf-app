@@ -539,7 +539,10 @@ class SmartOfflineResolver {
     }
     final editions = Directory('${root.path}/official-editions');
     final edition = Directory('${editions.path}/${offer.tag}');
-    final marker = await OfficialTransfer.editionSupplementReceipt(edition);
+    final marker = await OfficialTransfer.editionSupplementReceipt(
+      edition,
+      preferFlac: true,
+    );
     final kind = await FileSystemEntity.type(marker.path, followLinks: false);
     if (kind == FileSystemEntityType.notFound) return null;
     await _plainDirectory(editions);
@@ -554,7 +557,6 @@ class SmartOfflineResolver {
         data['tag'] != offer.tag ||
         data['edition'] != offer.edition ||
         data['manifestSha256'] != offer.manifestSha ||
-        data['smartRevision'] != seal.revision ||
         assets is! List ||
         !assets.contains(offer.assetId) ||
         assets.any(
@@ -563,6 +565,10 @@ class SmartOfflineResolver {
         assets.toSet().length != assets.length) {
       _invalid();
     }
+    // A valid originals-only MP3 edition has no offline Smart Play assets.
+    final revision = data['smartRevision'];
+    if (revision == null) return null;
+    if (revision != seal.revision) _invalid();
     return SmartOfflineResolver._(_smartDirectory(edition), seal, offer);
   }
 

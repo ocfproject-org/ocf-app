@@ -411,6 +411,18 @@ void main() {
       expect(requests, ['publication.json', 'offline-test.flac']);
       expect(await File('${stage.path}/ready.json').exists(), isFalse);
 
+      // The new MP3 cache carries only original tracks/transcripts.
+      // It must not mask the later or earlier complete FLAC Smart Play cache.
+      await File('${stage.path}/ready.json').writeAsString(
+        jsonEncode({
+          'schema': 1,
+          'tag': recording.tag,
+          'edition': recording.edition,
+          'manifestSha256': recording.manifestSha,
+          'assets': [recording.assetId],
+          'smartRevision': null,
+        }),
+      );
       final older = OfficialTransfer.editionPath(root, 'audio-0.2.0');
       await older.create(recursive: true);
       await store.removeDownload('audio-0.2.0');
@@ -460,6 +472,24 @@ void main() {
       }, createHttpClient: (_) => throw StateError('Network is disabled'));
     },
   );
+
+  test('MP3-only receipt never claims Smart Play is cached', () async {
+    await stage.create(recursive: true);
+    await File('${stage.path}/ready.json').writeAsString(
+      jsonEncode({
+        'schema': 1,
+        'tag': 'audio-0.3.0',
+        'edition': '0.3.0',
+        'manifestSha256': _manifest,
+        'assets': [_assetId],
+        'smartRevision': null,
+      }),
+    );
+    expect(
+      await SmartOfflineResolver.forOffer(root, _offer(), seal: fixture.seal),
+      isNull,
+    );
+  });
 
   test('committed sealed edition cold-reopens and renders offline; corruption never streams', () async {
     final transfer = fixture.transfer();

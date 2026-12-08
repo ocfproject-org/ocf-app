@@ -82,12 +82,18 @@ class OfflineEditionsPage extends StatefulWidget {
     required this.supplementFor,
     required this.smartRequired,
     this.preferredFormat = OfficialRecordingFormat.mp3,
+    this.legacySmartRevisionFor,
     this.export,
     this.environment,
   });
   final Directory root;
   final List<OfflineEdition> packs;
-  final OfflineEditionSupplement? Function(OfflineEdition pack) supplementFor;
+  final OfflineEditionSupplement? Function(
+    OfflineEdition pack,
+    OfficialRecordingFormat format,
+  )
+  supplementFor;
+  final String? Function(OfflineEdition pack)? legacySmartRevisionFor;
   final bool Function(OfflineEdition pack) smartRequired;
   final OfficialRecordingFormat preferredFormat;
   final EditionExport? export;
@@ -125,13 +131,14 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     setState(() => _loading = true);
     try {
       final downloads = await _store.downloadedTags();
-      final s = pack == null ? null : widget.supplementFor(pack);
+      final s = pack == null ? null : widget.supplementFor(pack, format);
       final ready =
           pack != null &&
-          !(widget.smartRequired(pack) && s == null) &&
+          !(_needsSmart(pack, format) && s == null) &&
           await _store.isReady(
             pack,
             smartRevision: s?.revision,
+            legacySmartRevision: widget.legacySmartRevisionFor?.call(pack),
             format: format,
           ) &&
           (s?.quickVerify == null ||
@@ -160,6 +167,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       if (mounted && query == _statusRevision) setState(() => _loading = false);
     }
   }
+
+  bool _needsSmart(OfflineEdition pack, OfficialRecordingFormat format) =>
+      format == OfficialRecordingFormat.flac && widget.smartRequired(pack);
 
   String _downloadVersion(String tag) =>
       widget.packs.where((pack) => pack.tag == tag).firstOrNull?.version ??
@@ -208,8 +218,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
     final format = _format;
-    final supplement = widget.supplementFor(pack);
-    if (widget.smartRequired(pack) && supplement == null) return;
+    final supplement = widget.supplementFor(pack, format);
+    if (_needsSmart(pack, format) && supplement == null) return;
     final transfer = OfficialTransfer();
     diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
     _transfer = transfer;
@@ -368,9 +378,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   Widget build(BuildContext context) {
     final l10n = ocfStrings(context);
     final pack = _pack;
-    final supplement = pack == null ? null : widget.supplementFor(pack);
+    final supplement = pack == null
+        ? null
+        : widget.supplementFor(pack, _format);
     final blocked =
-        pack != null && widget.smartRequired(pack) && supplement == null;
+        pack != null && _needsSmart(pack, _format) && supplement == null;
     final supported = pack?.supports(_format) ?? false;
     final originals = supported ? pack!.recordingBytes(_format) : 0;
     final additional = supplement?.bytes ?? 0;
@@ -483,6 +495,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 Text(l10n.offlineEditionTranscripts),
                 if (supplement?.revision != null)
                   Text(l10n.offlineEditionSmartIncluded)
+                else if (_format == OfficialRecordingFormat.mp3 &&
+                    widget.smartRequired(pack))
+                  Text(l10n.offlineEditionNoMp3Smart)
                 else if (!blocked)
                   Text(l10n.offlineEditionNoSmart),
                 if (blocked) Text(l10n.offlineEditionSmartUnavailable),

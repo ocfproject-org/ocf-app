@@ -9,11 +9,16 @@ import 'smart.dart';
 
 OfflineEditionSupplement? offlineEditionContent(
   OfflineEdition pack,
-  OfficialFunctionGuides guides,
-) {
+  OfficialFunctionGuides guides, {
+  required OfficialRecordingFormat format,
+}) {
   final text = OfficialEditionTranscripts.inventory(guides, pack.recordings);
-  final revision = smartOfflineRevision(pack.version);
-  final smartSize = smartOfflineEstimate(pack.version)?.totalBytes ?? 0;
+  final revision = format == OfficialRecordingFormat.flac
+      ? smartOfflineRevision(pack.version)
+      : null;
+  final smartSize = revision == null
+      ? 0
+      : smartOfflineEstimate(pack.version)!.totalBytes;
   final transcripts = text.fold<int>(0, (total, entry) => total + entry.bytes);
   if (revision == null && text.isEmpty) return null;
 

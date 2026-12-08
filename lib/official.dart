@@ -837,13 +837,17 @@ class OfficialTransfer {
   );
 
   /// Transcripts and Smart Play use the exact edition, not its recording encoding.
-  static Future<File> editionSupplementReceipt(Directory folder) async {
+  static Future<File> editionSupplementReceipt(
+    Directory folder, {
+    bool preferFlac = false,
+  }) async {
     final mp3 = editionReadyPath(folder, OfficialRecordingFormat.mp3);
-    if (await FileSystemEntity.type(mp3.path, followLinks: false) !=
-        FileSystemEntityType.notFound) {
-      return mp3;
-    }
-    return editionReadyPath(folder, OfficialRecordingFormat.flac);
+    final flac = editionReadyPath(folder, OfficialRecordingFormat.flac);
+    final preferred = preferFlac ? flac : mp3;
+    if (await FileSystemEntity.type(preferred.path, followLinks: false) !=
+        FileSystemEntityType.notFound)
+      return preferred;
+    return preferFlac ? mp3 : flac;
   }
 
   static File editionAudioPath(

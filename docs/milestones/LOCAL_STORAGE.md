@@ -49,7 +49,10 @@ recording bytes, additional transcript/Smart Play bytes, and total package
 size separately; a resume may transfer less than the full package.
 
 Downloaded copies of each format get their own verified receipt, while
-edition transcripts and Smart Play files are shared. A FLAC download does
+an edition's transcripts are shared. Offline Smart Play currently has only
+FLAC assets; only the FLAC pack offers them. The MP3 pack includes original
+MP3s and transcripts without fetching FLAC. Previously cached Smart Play
+files are not removed when the user changes format. A FLAC download does
 not replace an existing MP3. To save portable files, select a completed
 format and use its copy button.
 

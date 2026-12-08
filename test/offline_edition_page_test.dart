@@ -36,12 +36,26 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       int environmentReads = 0;
       final recent = fixtures.firstWhere((item) => item.version == '0.3.0');
-      final content = offlineEditionContent(recent, guides);
+      final content = offlineEditionContent(
+        recent,
+        guides,
+        format: OfficialRecordingFormat.flac,
+      );
       expect(content, isNotNull);
       expect(content!.revision, isNotNull);
       expect(
         content.bytes,
         greaterThan(smartOfflineEstimate('0.3.0')!.totalBytes),
+      );
+      final mp3Content = offlineEditionContent(
+        recent,
+        guides,
+        format: OfficialRecordingFormat.mp3,
+      )!;
+      expect(mp3Content.revision, isNull);
+      expect(
+        mp3Content.bytes,
+        content.bytes - smartOfflineEstimate('0.3.0')!.totalBytes,
       );
       await tester.runAsync(() async {
         await tester.pumpWidget(
@@ -50,7 +64,8 @@ void main() {
               root: root,
               packs: fixtures,
               preferredFormat: OfficialRecordingFormat.flac,
-              supplementFor: (pack) => offlineEditionContent(pack, guides),
+              supplementFor: (pack, format) =>
+                  offlineEditionContent(pack, guides, format: format),
               smartRequired: (pack) => pack.recordings.any(smartEdition),
               environment: () async {
                 environmentReads++;
@@ -76,6 +91,37 @@ void main() {
       expect(find.textContaining('Total package size ·'), findsOneWidget);
       expect(find.text('Download this edition'), findsOneWidget);
       expect(environmentReads, 0);
+      Future<void> chooseFormat(String label) async {
+        await tester.runAsync(() async {
+          final format = find.byType(DropdownButton<OfficialRecordingFormat>);
+          await tester.ensureVisible(format);
+          await tester.tap(format);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(label).last);
+          for (var i = 0; i < 20; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      await chooseFormat('MP3');
+      expect(
+        find.textContaining('60 original recordings (MP3) · 3.68 GiB'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Total package size · 3.68 GiB'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('No FLAC Smart Play files will be downloaded.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Smart Play and transcripts ·'), findsNothing);
+      await chooseFormat('FLAC');
+
       await tester.runAsync(() async {
         final selector = find.byType(DropdownButton<OfflineEdition>);
         await tester.ensureVisible(selector);
@@ -100,18 +146,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      await tester.runAsync(() async {
-        final format = find.byType(DropdownButton<OfficialRecordingFormat>);
-        await tester.ensureVisible(format);
-        await tester.tap(format);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('MP3').last);
-        for (var i = 0; i < 20; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-      });
-      await tester.pumpAndSettle();
+      await chooseFormat('MP3');
       expect(
         find.textContaining('59 original recordings (MP3)'),
         findsOneWidget,
@@ -143,7 +178,7 @@ void main() {
             home: OfflineEditionsPage(
               root: root,
               packs: const [],
-              supplementFor: (_) => null,
+              supplementFor: (_, _) => null,
               smartRequired: (_) => false,
             ),
           ),
@@ -223,7 +258,7 @@ void main() {
               home: OfflineEditionsPage(
                 root: root,
                 packs: [pack],
-                supplementFor: (_) => null,
+                supplementFor: (_, _) => null,
                 smartRequired: (_) => false,
                 environment: () async {
                   checks++;

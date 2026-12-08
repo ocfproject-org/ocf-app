@@ -278,6 +278,10 @@ void main() {
     );
     expect(await store.isReady(pack), isFalse);
     expect(
+      await store.isReady(pack, legacySmartRevision: supplement.revision),
+      isTrue,
+    );
+    expect(
       await (await OfficialTransfer.availableOfflineFile(
         root,
         b,

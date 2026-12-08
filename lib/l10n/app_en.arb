@@ -422,6 +422,7 @@
   },
   "offlineEditionTranscripts": "Includes matching published transcripts when listed.",
   "offlineEditionSmartIncluded": "Also includes the audio and indexes for this edition’s Smart Play choices.",
+  "offlineEditionNoMp3Smart": "MP3 Smart Play is not published for this edition. No FLAC Smart Play files will be downloaded.",
   "offlineEditionNoSmart": "This edition has no supported Smart Play download.",
   "offlineEditionSmartUnavailable": "The verified Smart Play inventory for this edition is not available in this build.",
   "offlineEditionMetered": "Allow a metered download",

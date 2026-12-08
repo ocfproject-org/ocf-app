@@ -135,6 +135,7 @@ class OfflineEditionStore {
   Future<bool> isReady(
     OfflineEdition pack, {
     String? smartRevision,
+    String? legacySmartRevision,
     OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
   }) async {
     if (!pack.supports(format)) return false;
@@ -146,9 +147,17 @@ class OfflineEditionStore {
           await receipt.length() > 49152)
         return false;
       final row = jsonDecode(await receipt.readAsString());
-      if (row is! Map<String, Object?> ||
-          jsonEncode(row) != jsonEncode(_receipt(pack, smartRevision, format)))
-        return false;
+      if (row is! Map<String, Object?>) return false;
+      final actual = jsonEncode(row);
+      final expected = jsonEncode(_receipt(pack, smartRevision, format));
+      // Existing MP3 packs may already contain Smart Play. Treat the original
+      // recordings as complete without re-downloading or removing those files.
+      final legacy =
+          format == OfficialRecordingFormat.mp3 &&
+          smartRevision == null &&
+          legacySmartRevision != null &&
+          actual == jsonEncode(_receipt(pack, legacySmartRevision, format));
+      if (actual != expected && !legacy) return false;
       for (final recording in pack.recordings) {
         final file = OfficialTransfer.editionAudioPath(
           folder,
