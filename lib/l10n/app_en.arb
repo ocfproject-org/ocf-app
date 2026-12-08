@@ -42,6 +42,8 @@
   "buildTimeline": "Build a session timeline",
   "playLocal": "Play local audio or noise",
   "buildPersonalFunction": "Build a Personal Function",
+  "spanishRecordingPreview": "Record Nutricia in Spanish (preview)",
+  "spanishRecordingPreviewDetail": "Provisional Spanish prompts for your own recordings. This preview uses the default waking ending and includes no official Spanish audio.",
   "sharedVoice": "Set up shared voice",
   "recordClip": "Record a spoken clip",
   "importExportSession": "Import or export a session",

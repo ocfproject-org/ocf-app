@@ -69,3 +69,17 @@ No new recorder entry point is exposed yet. Only the default narration was
 validated; alternate endings and premixed preparation are not part of this
 initial integration. Spanish official audio is not included. Existing
 English takes and saved sessions are unchanged.
+
+### Opt-in builder route
+
+Use a private build with
+`--dart-define=OCF_SPANISH_PERSONAL_RECORDING_PREVIEW=true`, then open
+**Create → Record Nutricia in Spanish (preview)**. Nothing is selected
+automatically. Choose the two sound beds and record or reuse exact takes.
+The list shows the count of distinct required takes; the timeline reuses
+the same body audio at each of the four placements. Review in the timeline
+before saving. This route uses the default waking ending only. It does not
+download Spanish audio or touch the original official recording.
+
+Ordinary builds omit this entry. The Spanish draft is independent of the
+system or app language and of the opt-in reading preview.
