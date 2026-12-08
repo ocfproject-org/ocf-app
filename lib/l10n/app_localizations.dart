@@ -1200,11 +1200,23 @@ abstract class AppLocalizations {
   /// **'Includes matching published transcripts when listed.'**
   String get offlineEditionTranscripts;
 
-  /// No description provided for @offlineEditionSmartIncluded.
+  /// No description provided for @offlineEditionAddSmart.
   ///
   /// In en, this message translates to:
-  /// **'Also includes the audio and indexes for this edition’s Smart Play choices.'**
-  String get offlineEditionSmartIncluded;
+  /// **'Add Smart Play'**
+  String get offlineEditionAddSmart;
+
+  /// No description provided for @offlineEditionIncludeSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Include Smart Play'**
+  String get offlineEditionIncludeSmart;
+
+  /// No description provided for @offlineEditionSmartDownloadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.'**
+  String get offlineEditionSmartDownloadHelp;
 
   /// No description provided for @offlineEditionNoMp3Smart.
   ///

@@ -421,7 +421,9 @@
     }
   },
   "offlineEditionTranscripts": "Includes matching published transcripts when listed.",
-  "offlineEditionSmartIncluded": "Also includes the audio and indexes for this edition’s Smart Play choices.",
+  "offlineEditionAddSmart": "Add Smart Play",
+  "offlineEditionIncludeSmart": "Include Smart Play",
+  "offlineEditionSmartDownloadHelp": "Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.",
   "offlineEditionNoMp3Smart": "MP3 Smart Play is not published for this edition. No FLAC Smart Play files will be downloaded.",
   "offlineEditionNoSmart": "This edition has no supported Smart Play download.",
   "offlineEditionSmartUnavailable": "The verified Smart Play inventory for this edition is not available in this build.",

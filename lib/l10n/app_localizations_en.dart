@@ -684,8 +684,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Includes matching published transcripts when listed.';
 
   @override
-  String get offlineEditionSmartIncluded =>
-      'Also includes the audio and indexes for this edition’s Smart Play choices.';
+  String get offlineEditionAddSmart => 'Add Smart Play';
+
+  @override
+  String get offlineEditionIncludeSmart => 'Include Smart Play';
+
+  @override
+  String get offlineEditionSmartDownloadHelp =>
+      'Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.';
 
   @override
   String get offlineEditionNoMp3Smart =>

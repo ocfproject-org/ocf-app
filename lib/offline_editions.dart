@@ -150,10 +150,9 @@ class OfflineEditionStore {
       if (row is! Map<String, Object?>) return false;
       final actual = jsonEncode(row);
       final expected = jsonEncode(_receipt(pack, smartRevision, format));
-      // Existing MP3 packs may already contain Smart Play. Treat the original
-      // recordings as complete without re-downloading or removing those files.
+      // A complete Smart Play edition also satisfies originals-only.
+      // Legacy MP3 receipts may include Smart Play as well.
       final legacy =
-          format == OfficialRecordingFormat.mp3 &&
           smartRevision == null &&
           legacySmartRevision != null &&
           actual == jsonEncode(_receipt(pack, legacySmartRevision, format));
@@ -294,6 +293,7 @@ class OfflineEditionStore {
     required OfficialTransfer originals,
     OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     OfflineEditionSupplement? supplement,
+    String? existingSmartRevision,
     required Future<void> Function(int neededBytes) checkEnvironment,
     required void Function() checkCancelled,
     required EditionProgress progress,
@@ -361,6 +361,19 @@ class OfflineEditionStore {
       }
       checkCancelled();
     }
+    // Repairing just the originals/transcripts must not revoke a prior
+    // Smart Play download (its own resolver still verifies assets at use).
+    final smartRevision =
+        supplement?.revision ??
+        (existingSmartRevision != null &&
+                await isReady(
+                  pack,
+                  smartRevision: existingSmartRevision,
+                  format: format,
+                )
+            ? existingSmartRevision
+            : null);
+    checkCancelled();
     // A separate, atomic receipt is the only offline playback admission.
     final stage = await folder.createTemp('.receipt-');
     try {
@@ -379,7 +392,7 @@ class OfflineEditionStore {
       );
       await catalog.rename('${folder.path}/catalog.json');
       final tmp = await File('${stage.path}/receipt.json').writeAsString(
-        jsonEncode(_receipt(pack, supplement?.revision, format)),
+        jsonEncode(_receipt(pack, smartRevision, format)),
         flush: true,
       );
       checkCancelled();

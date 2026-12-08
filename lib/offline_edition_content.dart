@@ -11,10 +11,12 @@ OfflineEditionSupplement? offlineEditionContent(
   OfflineEdition pack,
   OfficialFunctionGuides guides, {
   required OfficialRecordingFormat format,
+  required bool includeSmartPlay,
 }) {
   final text = OfficialEditionTranscripts.inventory(guides, pack.recordings);
   final revision =
-      format == OfficialRecordingFormat.flac &&
+      includeSmartPlay &&
+          format == OfficialRecordingFormat.flac &&
           pack.recordings.any(smartEdition)
       ? smartOfflineRevision(pack.version)
       : null;

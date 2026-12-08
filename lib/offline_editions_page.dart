@@ -80,9 +80,9 @@ class OfflineEditionsPage extends StatefulWidget {
     required this.root,
     required this.packs,
     required this.supplementFor,
-    required this.smartRequired,
+    required this.hasSmartPlay,
     this.preferredFormat = OfficialRecordingFormat.mp3,
-    this.legacySmartRevisionFor,
+    this.smartRevisionFor,
     this.export,
     this.environment,
   });
@@ -91,10 +91,11 @@ class OfflineEditionsPage extends StatefulWidget {
   final OfflineEditionSupplement? Function(
     OfflineEdition pack,
     OfficialRecordingFormat format,
+    bool includeSmartPlay,
   )
   supplementFor;
-  final String? Function(OfflineEdition pack)? legacySmartRevisionFor;
-  final bool Function(OfflineEdition pack) smartRequired;
+  final String? Function(OfflineEdition pack)? smartRevisionFor;
+  final bool Function(OfflineEdition pack) hasSmartPlay;
   final OfficialRecordingFormat preferredFormat;
   final EditionExport? export;
   final Future<EditionEnvironment> Function()? environment;
@@ -107,8 +108,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   late final _store = OfflineEditionStore(widget.root);
   late OfflineEdition? _pack = widget.packs.firstOrNull;
   late OfficialRecordingFormat _format = widget.preferredFormat;
-  bool _partial = false;
-  bool _busy = false, _loading = false, _ready = false;
+  bool _includeSmartPlay = false, _partial = false;
+  bool _busy = false, _loading = false, _ready = false, _originalsReady = false;
   List<String> _downloads = const [];
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
@@ -131,18 +132,31 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     setState(() => _loading = true);
     try {
       final downloads = await _store.downloadedTags();
-      final s = pack == null ? null : widget.supplementFor(pack, format);
-      final ready =
+      final wantsSmart = pack != null && _needsSmart(pack, format);
+      final base = pack == null
+          ? null
+          : widget.supplementFor(pack, format, false);
+      final s = wantsSmart ? _supplement(pack, format) : null;
+      final originalsReady =
           pack != null &&
-          !(_needsSmart(pack, format) && s == null) &&
           await _store.isReady(
             pack,
-            smartRevision: s?.revision,
-            legacySmartRevision: widget.legacySmartRevisionFor?.call(pack),
+            legacySmartRevision: widget.smartRevisionFor?.call(pack),
             format: format,
           ) &&
-          (s?.quickVerify == null ||
-              await s!.quickVerify!(_store.directory(pack)));
+          (base?.quickVerify == null ||
+              await base!.quickVerify!(_store.directory(pack)));
+      final ready =
+          originalsReady &&
+          (!wantsSmart ||
+              (s?.revision != null &&
+                  await _store.isReady(
+                    pack,
+                    smartRevision: s!.revision,
+                    format: format,
+                  ) &&
+                  (s.quickVerify == null ||
+                      await s.quickVerify!(_store.directory(pack)))));
       final partial =
           pack != null &&
           pack.supports(format) &&
@@ -151,6 +165,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       if (mounted && query == _statusRevision) {
         setState(() {
           _ready = ready;
+          _originalsReady = originalsReady;
           _downloads = downloads;
           _partial = partial;
         });
@@ -158,7 +173,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     } on FileSystemException {
       if (mounted && query == _statusRevision) {
         setState(() {
-          _ready = _partial = false;
+          _ready = _originalsReady = _partial = false;
           _downloads = const [];
           _status = (l10n) => l10n.offlineEditionFailed;
         });
@@ -168,8 +183,19 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     }
   }
 
+  bool _canIncludeSmart(OfflineEdition pack, OfficialRecordingFormat format) =>
+      format == OfficialRecordingFormat.flac &&
+      widget.hasSmartPlay(pack) &&
+      pack.supports(format) &&
+      widget.smartRevisionFor?.call(pack) != null;
+
   bool _needsSmart(OfflineEdition pack, OfficialRecordingFormat format) =>
-      format == OfficialRecordingFormat.flac && widget.smartRequired(pack);
+      _includeSmartPlay && _canIncludeSmart(pack, format);
+
+  OfflineEditionSupplement? _supplement(
+    OfflineEdition pack,
+    OfficialRecordingFormat format,
+  ) => widget.supplementFor(pack, format, _needsSmart(pack, format));
 
   String _downloadVersion(String tag) =>
       widget.packs.where((pack) => pack.tag == tag).firstOrNull?.version ??
@@ -218,7 +244,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
     final format = _format;
-    final supplement = widget.supplementFor(pack, format);
+    final supplement = _supplement(pack, format);
     if (_needsSmart(pack, format) && supplement == null) return;
     final transfer = OfficialTransfer();
     diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
@@ -256,6 +282,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           originals: transfer,
           format: format,
           supplement: supplement,
+          existingSmartRevision: widget.smartRevisionFor?.call(pack),
           checkEnvironment: _checkEnvironment,
           checkCancelled: _checkCancelled,
           progress: (done, total, phase) {
@@ -351,7 +378,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   Future<void> _export() async {
     final pack = _pack;
     final export = widget.export;
-    if (pack == null || export == null || !_ready || _busy) return;
+    if (pack == null || export == null || !_originalsReady || _busy) return;
     setState(() => _busy = true);
     try {
       final result = await officialCacheAccess.use(
@@ -378,9 +405,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   Widget build(BuildContext context) {
     final l10n = ocfStrings(context);
     final pack = _pack;
-    final supplement = pack == null
-        ? null
-        : widget.supplementFor(pack, _format);
+    final supplement = pack == null ? null : _supplement(pack, _format);
     final blocked =
         pack != null && _needsSmart(pack, _format) && supplement == null;
     final supported = pack?.supports(_format) ?? false;
@@ -434,7 +459,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           if (value == null) return;
                           setState(() {
                             _pack = value;
-                            _ready = false;
+                            _ready = _originalsReady = false;
                             _partial = false;
                             _done = 0;
                             _total = 0;
@@ -462,7 +487,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           if (format == null || format == _format) return;
                           setState(() {
                             _format = format;
-                            _ready = _partial = false;
+                            _ready = _originalsReady = _partial = false;
                             _done = _total = 0;
                             _status = null;
                           });
@@ -493,10 +518,26 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ] else
                   Text(l10n.offlineEditionFormatUnavailable(_format.label)),
                 Text(l10n.offlineEditionTranscripts),
-                if (supplement?.revision != null)
-                  Text(l10n.offlineEditionSmartIncluded)
+                if (_canIncludeSmart(pack, _format))
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.offlineEditionIncludeSmart),
+                    subtitle: Text(l10n.offlineEditionSmartDownloadHelp),
+                    value: _includeSmartPlay,
+                    onChanged: _busy || _loading
+                        ? null
+                        : (value) {
+                            setState(() {
+                              _includeSmartPlay = value ?? false;
+                              _ready = _partial = false;
+                              _done = _total = 0;
+                              _status = null;
+                            });
+                            unawaited(_reload());
+                          },
+                  )
                 else if (_format == OfficialRecordingFormat.mp3 &&
-                    widget.smartRequired(pack))
+                    widget.hasSmartPlay(pack))
                   Text(l10n.offlineEditionNoMp3Smart)
                 else if (!blocked)
                   Text(l10n.offlineEditionNoSmart),
@@ -527,7 +568,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         ? null
                         : _start,
                     child: Text(
-                      _partial
+                      _originalsReady && _needsSmart(pack, _format)
+                          ? l10n.offlineEditionAddSmart
+                          : _partial
                           ? l10n.offlineEditionResume
                           : l10n.offlineEditionDownload,
                     ),
@@ -537,7 +580,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                     onPressed: _cancelled ? null : () => _cancel(),
                     child: Text(l10n.offlineEditionPause),
                   ),
-                if (_ready && widget.export != null)
+                if (_originalsReady && widget.export != null)
                   FilledButton(
                     onPressed: _busy ? null : _export,
                     child: Text(l10n.offlineEditionCopy(_format.label)),

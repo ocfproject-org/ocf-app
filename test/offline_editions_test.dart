@@ -93,10 +93,15 @@ void main() {
         ..expected = [a.assetId]
         ..flacBytes = payload;
       final needed = <int>[];
-      Future<void> fetch(OfficialRecordingFormat format) => store.download(
+      Future<void> fetch(
+        OfficialRecordingFormat format, {
+        OfflineEditionSupplement? supplement,
+      }) => store.download(
         pack,
         originals: transfer,
         format: format,
+        supplement: supplement,
+        existingSmartRevision: '1234567890abcdef',
         checkEnvironment: (bytes) async => needed.add(bytes),
         checkCancelled: () {},
         progress: (_, _, _) {},
@@ -127,9 +132,47 @@ void main() {
             .path,
         endsWith('ready-flac.json'),
       );
+      const revision = '1234567890abcdef';
+      expect(
+        await store.isReady(pack, format: flac, smartRevision: revision),
+        isFalse,
+      );
+      var smartDownloads = 0;
+      await fetch(
+        flac,
+        supplement: OfflineEditionSupplement(
+          revision: revision,
+          bytes: 1,
+          fetch: (_, _, progress) async {
+            smartDownloads++;
+            progress(1);
+          },
+          verify: (_) async {},
+          cancel: () {},
+        ),
+      );
+      expect(smartDownloads, 1);
+      expect(transfer.seen, [
+        a.assetId,
+      ]); // Upgrading does not fetch the original again.
+      expect(
+        await store.isReady(pack, format: flac, legacySmartRevision: revision),
+        isTrue,
+      );
+      await fetch(
+        flac,
+      ); // Originals-only repair does not remove the Smart receipt.
+      expect(smartDownloads, 1);
+      expect(
+        await store.isReady(pack, format: flac, smartRevision: revision),
+        isTrue,
+      );
       await fetch(mp3);
       expect(await store.isReady(pack, format: mp3), isTrue);
-      expect(await store.isReady(pack, format: flac), isTrue);
+      expect(
+        await store.isReady(pack, format: flac, legacySmartRevision: revision),
+        isTrue,
+      );
       expect(await verified.readAsBytes(), payload);
     },
   );

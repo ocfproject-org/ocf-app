@@ -504,11 +504,15 @@ class _OfficialPageState extends State<OfficialPage> {
             root: widget.library.root,
             packs: editions,
             preferredFormat: preferred,
-            supplementFor: (pack, format) =>
-                offlineEditionContent(pack, guides, format: format),
-            legacySmartRevisionFor: (pack) =>
-                smartOfflineRevision(pack.version),
-            smartRequired: (pack) => pack.recordings.any(smartEdition),
+            supplementFor: (pack, format, includeSmartPlay) =>
+                offlineEditionContent(
+                  pack,
+                  guides,
+                  format: format,
+                  includeSmartPlay: includeSmartPlay,
+                ),
+            smartRevisionFor: (pack) => smartOfflineRevision(pack.version),
+            hasSmartPlay: (pack) => pack.recordings.any(smartEdition),
             export: _canCopyOffline ? _copyRecordings : null,
           ),
         ),

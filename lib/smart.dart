@@ -597,42 +597,45 @@ class SmartOfflineResolver {
     }
     final editions = Directory('${root.path}/official-editions');
     final edition = Directory('${editions.path}/${offer.tag}');
-    final marker = await OfficialTransfer.editionSupplementReceipt(
-      edition,
-      preferFlac: true,
-    );
-    final kind = await FileSystemEntity.type(marker.path, followLinks: false);
-    if (kind == FileSystemEntityType.notFound) return null;
-    await _plainDirectory(editions);
-    await _plainDirectory(edition);
-    if (kind != FileSystemEntityType.file ||
-        await marker.length() > 1024 * 1024) {
-      _invalid();
+    for (final format in [
+      OfficialRecordingFormat.flac,
+      OfficialRecordingFormat.mp3,
+    ]) {
+      final marker = OfficialTransfer.editionReadyPath(edition, format);
+      final kind = await FileSystemEntity.type(marker.path, followLinks: false);
+      if (kind == FileSystemEntityType.notFound) continue;
+      await _plainDirectory(editions);
+      await _plainDirectory(edition);
+      if (kind != FileSystemEntityType.file ||
+          await marker.length() > 1024 * 1024) {
+        _invalid();
+      }
+      final data = _json(await marker.readAsBytes());
+      final assets = data['assets'];
+      if (data['schema'] != 1 ||
+          data['tag'] != offer.tag ||
+          data['edition'] != offer.edition ||
+          data['manifestSha256'] != offer.manifestSha ||
+          assets is! List ||
+          !assets.contains(offer.assetId) ||
+          assets.any(
+            (v) => v is! String || !RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(v),
+          ) ||
+          assets.toSet().length != assets.length) {
+        _invalid();
+      }
+      final revision = data['smartRevision'];
+      // An originals-only FLAC pack must not hide legacy Smart Play.
+      if (revision == null) continue;
+      if (revision != seal.revision) _invalid();
+      return SmartOfflineResolver._(
+        _smartDirectory(edition),
+        seal,
+        offer,
+        SmartOfflineOriginals([offer], seal: seal),
+      );
     }
-    final data = _json(await marker.readAsBytes());
-    final assets = data['assets'];
-    if (data['schema'] != 1 ||
-        data['tag'] != offer.tag ||
-        data['edition'] != offer.edition ||
-        data['manifestSha256'] != offer.manifestSha ||
-        assets is! List ||
-        !assets.contains(offer.assetId) ||
-        assets.any(
-          (v) => v is! String || !RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(v),
-        ) ||
-        assets.toSet().length != assets.length) {
-      _invalid();
-    }
-    // A valid originals-only MP3 edition has no offline Smart Play assets.
-    final revision = data['smartRevision'];
-    if (revision == null) return null;
-    if (revision != seal.revision) _invalid();
-    return SmartOfflineResolver._(
-      _smartDirectory(edition),
-      seal,
-      offer,
-      SmartOfflineOriginals([offer], seal: seal),
-    );
+    return null;
   }
 
   Future<SmartOfflineInventory> _load() async {

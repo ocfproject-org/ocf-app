@@ -552,6 +552,13 @@ void main() {
       isNull,
     );
     await fixture.ready(stage);
+    final originalsOnly = File('${stage.path}/ready-flac.json');
+    final data = jsonDecode(
+      await File('${stage.path}/ready.json').readAsString(),
+    );
+    data['smartRevision'] = null;
+    await originalsOnly.writeAsString(jsonEncode(data));
+
     final cold = fixture.transfer(
       (_, _) => throw StateError('Network must not be used'),
     );
