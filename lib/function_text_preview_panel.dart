@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'complete_text_preview.dart';
 import 'function_text_preview.dart';
 import 'l10n/strings.dart';
 
@@ -96,6 +97,50 @@ class FunctionTextPreviewPanel extends StatelessWidget {
     }
   }
 
+  Future<void> _showFullSpanish(BuildContext context) async {
+    try {
+      final bytes = await rootBundle.load(nativeScriptPreviewAsset);
+      final preview = CompleteTextPreview.read(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        expectedDigest: nativeScriptPreviewDigest,
+      );
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (context) {
+            final s = ocfStrings(context);
+            return Scaffold(
+              appBar: AppBar(title: Text(s.previewFullSpanishTitle)),
+              body: SafeArea(
+                child: SelectionArea(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('full-spanish-script-scroll'),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(s.previewFullSpanishNotice),
+                        for (final paragraph in preview.paragraphs)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: Text(paragraph),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    } on FormatException {
+      if (context.mounted) _unavailable(context);
+    } on FlutterError {
+      if (context.mounted) _unavailable(context);
+    }
+  }
+
   void _unavailable(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(ocfStrings(context).previewTextUnavailable)),
@@ -114,6 +159,11 @@ class FunctionTextPreviewPanel extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Text(s.previewTextNotice),
         ),
+        if (functionId == 'OCF-BOD-010')
+          ListTile(
+            title: Text(s.previewFullSpanishTitle),
+            onTap: () => _showFullSpanish(context),
+          ),
         for (final entry in sources.entries)
           ListTile(
             title: Text(entry.value.name),

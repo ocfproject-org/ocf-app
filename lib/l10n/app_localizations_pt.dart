@@ -1464,6 +1464,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get previewTextScript => 'Roteiro';
+
+  @override
+  String get previewFullSpanishTitle =>
+      'Roteiro completo da sessão em espanhol';
+
+  @override
+  String get previewFullSpanishNotice =>
+      'Texto provisório da sessão padrão de Nutricia. Não inclui etapas opcionais, reprodução nem gravação.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -1488,4 +1496,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get previewTextScript => 'Roteiro';
+
+  @override
+  String get previewFullSpanishTitle =>
+      'Roteiro completo da sessão em espanhol';
+
+  @override
+  String get previewFullSpanishNotice =>
+      'Texto provisório da sessão padrão de Nutricia. Não inclui etapas opcionais, reprodução nem gravação.';
 }

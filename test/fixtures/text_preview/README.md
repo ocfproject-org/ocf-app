@@ -24,3 +24,15 @@ This opens selectable reference text with both modes and the function
 script in order. Back returns to the unchanged English guide and cue.
 No translated audio, shared preparation, or automatic self-recording
 template is enabled in this first preview.
+
+The optional full Spanish Nutricia script is generated, not hand-edited.
+On core commit `101bb666ca87afffac54ffa39f9b120f2e84e571`:
+
+```bash
+PYTHONPATH=scripts python -m ocf_tools.complete_text_preview es OCF-BOD-010 --template OCF-TPL-SESSION-HPLUS-LOCKED-008
+```
+
+Pin the exact JSON bytes in `lib/complete_text_preview.dart`. The 43
+default spoken events do not include optional stages, audio, timing,
+recording, or a replacement for the official guide. Portuguese remains
+a function-section preview in this build.

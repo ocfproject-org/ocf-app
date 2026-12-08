@@ -1,0 +1,413 @@
+{
+  "schema": "ocf-complete-session-text-preview/v1",
+  "status": "provisional",
+  "locale": "es",
+  "function_id": "OCF-BOD-010",
+  "scope": "default-narration-text-only",
+  "production_authorized": false,
+  "official_audio_available": false,
+  "template": {
+    "id": "OCF-TPL-SESSION-HPLUS-LOCKED-008",
+    "version": "8.0.0",
+    "revision": "OCF-SHARED-SESSION-003"
+  },
+  "sources": {
+    "function": {
+      "file": "OCF-BOD-010-Nutricia.yaml",
+      "sha256": "29a0c73d18f86676b94c320c4155edf8c21f0a9093c3580b3be1047a0635c5eb"
+    },
+    "shared-session-003.yaml": {
+      "file": "shared-session-003.yaml",
+      "sha256": "1ebc9683414ff48ac1b31c9bb5898c0ce04d5df461ef9d2bd9ecbf1417402696",
+      "comparison_sha256": "01125ce5f56c676e9386bdcfabd11505a571026f7b3978d4f2c6e4b30320b765",
+      "revision": "OCF-SHARED-SESSION-003",
+      "translation_source_verified": false
+    },
+    "ordered-preparation-001.yaml": {
+      "file": "ordered-preparation-001.yaml",
+      "sha256": "2e09784f5f4cc0bbc2439cefecca7c64bf82daa297f4dd8e27d0a565acc7a8ab",
+      "selected_keys": [
+        "hplus.shared.settling.begin",
+        "hplus.shared.settling.support",
+        "hplus.shared.settling.face",
+        "hplus.shared.settling.jaw-neck",
+        "hplus.shared.settling.shoulders",
+        "hplus.shared.settling.hands",
+        "hplus.shared.settling.chest-breathing",
+        "hplus.shared.settling.abdomen-lower-back",
+        "hplus.shared.settling.hips-thighs",
+        "hplus.shared.settling.lower-legs-feet",
+        "hplus.shared.settling.whole-body-awareness",
+        "hplus.shared.focus10.approach"
+      ]
+    },
+    "relaxation-short-001.yaml": {
+      "file": "relaxation-short-001.yaml",
+      "sha256": "56071adea137a2a86d4174e386be8ac344a003530a7477f854deb8c1cab22fc4"
+    },
+    "hplus-shared-session-002.yaml": {
+      "file": "hplus-shared-session-002.yaml",
+      "sha256": "bff5a7acd496f5b9e7cec265f19e85156cd2af51a4729bc8a54bf0d50ad6c98b"
+    },
+    "hplus-waking-return.yaml": {
+      "file": "hplus-waking-return.yaml",
+      "sha256": "c89e6c76c739b1857533ea3da27112c5d99a584c86da6640211ab18368d75625"
+    }
+  },
+  "events": [
+    {
+      "id": "function-opener.block",
+      "section": "function-opener",
+      "key": "hplus.function.ocf-bod-010.opener",
+      "source": "function",
+      "text": "Este ejercicio de OCF te enseñará a dirigir cómo tu cuerpo aprovecha la energía y los nutrientes de los alimentos que comes, estableciendo un patrón duradero que permanece activo hasta que decidas cambiarlo.",
+      "state_cues": []
+    },
+    {
+      "id": "body-comfort.begin",
+      "section": "body-comfort",
+      "key": "hplus.shared.body-comfort",
+      "source": "shared-session-003.yaml",
+      "text": "Antes de comenzar, prepara todo para dedicarte este tiempo.\nElige una postura en la que tu cuerpo esté bien apoyado.\nAfloja la ropa que te apriete y ajústate como te resulte más cómodo.\nDeja que tu respiración encuentre un ritmo cómodo.\nTómate unos instantes de calma para acomodarte.\nEsperaré mientras lo haces.",
+      "state_cues": []
+    },
+    {
+      "id": "transmutation-box.begin",
+      "section": "transmutation-box",
+      "key": "hplus.shared.transmutation-box.begin",
+      "source": "shared-session-003.yaml",
+      "text": "Dirige ahora tu atención a la caja de transmutación.\nPuede ser cualquier tipo de caja que elijas.\nPuedes imaginarla, sentir su presencia o simplemente saber que está allí.\nNo importa su aspecto.\nYa es lo bastante espaciosa y resistente\npara guardar todo lo que quieras poner dentro.\nLevanta la tapa o simplemente reconoce que tu caja está abierta y lista.",
+      "state_cues": []
+    },
+    {
+      "id": "transmutation-box.place",
+      "section": "transmutation-box",
+      "key": "hplus.shared.transmutation-box.place",
+      "source": "shared-session-003.yaml",
+      "text": "Pon dentro de la caja cualquier preocupación, ansiedad,\ninquietud, tensión o distracción que tengas en este momento.\nPuedes poner cada una allí como una imagen, una palabra,\nuna sensación, un símbolo o simplemente una intención.\nNo hace falta que la resuelvas ni la examines ahora.\nDeja a un lado todo lo que pueda esperar\npara dedicar tu atención a esta experiencia.\nHazlo ahora.\nEsperaré mientras lo haces.",
+      "state_cues": []
+    },
+    {
+      "id": "transmutation-box.complete",
+      "section": "transmutation-box",
+      "key": "hplus.shared.transmutation-box.complete",
+      "source": "shared-session-003.yaml",
+      "text": "Cierra bien tu caja de transmutación.\nRecuerda que todo lo que pusiste dentro puede descansar allí\ny que lo que te sea útil seguirá disponible cuando decidas volver.\nAparta tu atención de la caja\ny déjala en segundo plano, en calma.\nCualquier otra distracción que pueda esperar\nse acomodará en la caja por sí sola\nsin interrumpir tu experiencia.\nRespira lenta y profundamente.\nRelájate y continúa con la mente tranquila, clara y abierta.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.begin",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.begin",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Ponte en una posición cómoda y tómate un momento para acomodarte.\nSi un pequeño ajuste te ayuda, hazlo ahora.\nDeja que tu respiración sea cómoda y pausada.\nPuedes cerrar los ojos o dejar que la mirada descanse suavemente.\n\nEn esta parte del ejercicio no hay nada que resolver.\nSolo tienes que escuchar.\nDate un poco de tiempo para acomodarte sin perder la claridad de tu atención.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.support",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.support",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Siente el apoyo firme que tienes debajo.\nNota dónde descansa ya tu cuerpo y deja que ese apoyo sostenga tu peso.\nAl soltar el aire, acomódate un poco más.\nNo hay prisa por relajarte.\nDeja que la relajación se desarrolle, respiración a respiración, mientras te concedes este tiempo de descanso.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.face",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.face",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Lleva la atención a tu rostro.\nDeja que se alise tu frente al relajarse tu expresión.\nAfloja los músculos alrededor de los ojos y deja que tus ojos descansen.\nRelaja las mejillas y suelta las pequeñas tensiones alrededor de la boca.\nA medida que se relaja tu rostro, deja que esa calma se extienda.\nUn poco menos de esfuerzo. Un poco más de comodidad.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.jaw-neck",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.jaw-neck",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Deja que se afloje la mandíbula.\nDeja que la lengua descanse con naturalidad y afloja cualquier tensión bajo la mandíbula.\nPermite que esta relajación continúe por los lados y la parte posterior del cuello.\nTu cabeza descansa cómodamente sobre su apoyo.\nRelaja el cuello tanto como el rostro.\nDeja que estos músculos se aflojen al exhalar y disfruta de la sensación de acomodarte un poco más.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.shoulders",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.shoulders",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Relaja los hombros.\nAl exhalar, deja que se acomoden con naturalidad.\nDeja que la calma se extienda por la parte superior de la espalda y entre los omóplatos.\nSuelta la tensión que llevabas allí.\nDeja que descansar te resulte un poco más fácil.\nTus hombros están cómodos y la parte superior de tu espalda está relajada.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.hands",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.hands",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Sigue esta relajación por ambos brazos.\nDesde la parte superior de los brazos hasta los codos, y luego por los antebrazos y las muñecas, deja que se aflojen los músculos.\nDeja que tus manos descansen cómodamente.\nTus dedos se aflojan y desaparece cualquier pequeño esfuerzo por agarrar algo.\nNada que alcanzar. Nada que sostener.\nSolo la sensación cómoda de tus brazos y manos en reposo.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.chest-breathing",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.chest-breathing",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Nota el movimiento suave de tu pecho al respirar.\nDeja que cada respiración entre y salga a su propio ritmo cómodo.\nNo hace falta respirar más profundo ni más despacio.\nSolo deja que tu cuerpo se relaje con este ritmo familiar.\nInspira, exhala.\nCon calma y facilidad.\nCon cada exhalación, descansa un poco más cómodamente.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.abdomen-lower-back",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.abdomen-lower-back",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Deja que se relaje el abdomen.\nPermite que se mueva con naturalidad al respirar, sin meterlo ni apretarlo.\nRelaja también los músculos alrededor de la cintura y la parte baja de la espalda.\nDeja que tu espalda descanse cómodamente mientras se relaja el abdomen.\nCon cada respiración suave, hay menos tensión que sostener y más comodidad para descansar.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.hips-thighs",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.hips-thighs",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Lleva la atención a las caderas y los muslos.\nDeja que sus músculos suelten todo esfuerzo innecesario.\nPermite que ambas piernas descansen cómodamente, cada una en su posición natural.\nSiente cómo su peso descansa sobre el apoyo que tienes debajo.\nPuedes dejarlas allí, relajadas y cómodas, mientras tu atención sigue bajando por el cuerpo.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.lower-legs-feet",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.lower-legs-feet",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Deja que la relajación continúe por las rodillas, las pantorrillas y alrededor de los tobillos.\nAfloja los pies y relaja los dedos.\nDeja que descansen los músculos pequeños de cada pie.\nDesde las caderas hasta la punta de los dedos, la parte inferior de tu cuerpo descansa cómodamente.\nQuédate un momento con esa sensación.",
+      "state_cues": []
+    },
+    {
+      "id": "relaxation.whole-body-awareness",
+      "section": "relaxation",
+      "key": "hplus.shared.settling.whole-body-awareness",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Ahora descansa con todo el cuerpo relajado.\nDeja que la relajación se asiente más profundamente, de la cabeza a los pies.\nTu rostro está relajado. Tus hombros están cómodos.\nTus brazos, tu espalda y tus piernas descansan sobre un apoyo cómodo.\nSigues respirando con naturalidad.\nTu mente está tranquila, clara y atenta.\n\nSi pasa un pensamiento, déjalo pasar.\nVuelve suavemente al sonido de mi voz y a la comodidad del cuerpo en reposo.\nDeja que la relajación se profundice sin necesidad de provocar nada.\nPermanece aquí, con el cuerpo relajado y la atención clara, mientras seguimos con la siguiente parte del ejercicio.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.begin",
+      "section": "focus-ten",
+      "key": "hplus.shared.focus10.approach",
+      "source": "ordered-preparation-001.yaml",
+      "text": "Ahora pasa a Focus Diez. Mientras cuento del uno al diez, permanece cómodamente relajado y mantén clara tu atención.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.one",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.one",
+      "source": "relaxation-short-001.yaml",
+      "text": "Uno.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.two",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.two",
+      "source": "relaxation-short-001.yaml",
+      "text": "Dos.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.three",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.three",
+      "source": "relaxation-short-001.yaml",
+      "text": "Tres.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.four",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.four",
+      "source": "relaxation-short-001.yaml",
+      "text": "Cuatro.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.five",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.five",
+      "source": "relaxation-short-001.yaml",
+      "text": "Cinco.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.six",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.six",
+      "source": "relaxation-short-001.yaml",
+      "text": "Seis.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.seven",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.seven",
+      "source": "relaxation-short-001.yaml",
+      "text": "Siete.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.eight",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.eight",
+      "source": "relaxation-short-001.yaml",
+      "text": "Ocho.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.nine",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.nine",
+      "source": "relaxation-short-001.yaml",
+      "text": "Nueve.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.ten",
+      "section": "focus-ten",
+      "key": "hplus.shared.relaxation.short.ten",
+      "source": "relaxation-short-001.yaml",
+      "text": "Diez.",
+      "state_cues": []
+    },
+    {
+      "id": "focus-ten.ready",
+      "section": "focus-ten",
+      "key": "hplus.shared.focus10.ready",
+      "source": "shared-session-003.yaml",
+      "text": "Ahora estás en Enfoque Diez.\nTu cuerpo está profundamente relajado y tu mente permanece tranquila y atenta.\nDeja que el aire entre y salga con naturalidad.\nDescansa en este equilibrio cómodo.",
+      "state_cues": []
+    },
+    {
+      "id": "open.prepare",
+      "section": "open",
+      "key": "hplus.shared.focus11.open.prepare",
+      "source": "shared-session-003.yaml",
+      "text": "Conserva la calma de Enfoque Diez al dirigir tu atención a todo tu ser.\nElige abrir tu Canal de Acceso,\nuna conexión entre tu mente consciente, tu conciencia subconsciente,\ntus emociones, tu cuerpo físico y tu yo superior.\nPiensa o di mentalmente: «Activa el acceso a Once».\nDeja que se abra mientras tu cuerpo sigue relajado y cómodo.",
+      "state_cues": [
+        {
+          "symbol": "state.access.open",
+          "id": "OCF-SHARED-CUE-ACCESS-OPEN"
+        }
+      ]
+    },
+    {
+      "id": "open.open",
+      "section": "open",
+      "key": "hplus.shared.focus11.open",
+      "source": "shared-session-003.yaml",
+      "text": "Once.",
+      "state_cues": []
+    },
+    {
+      "id": "open.ready",
+      "section": "open",
+      "key": "hplus.shared.focus11.ready",
+      "source": "shared-session-003.yaml",
+      "text": "Tu Canal de Acceso está abierto.\nTu cuerpo sigue relajado y tu conciencia está clara y receptiva.\nDeja que cada parte de tu ser participe en el aprendizaje que elegiste.\nAl escuchar, las palabras cobran sentido\ny se enlazan con tu comprensión y con los cambios que quieres hacer.\nEscucha ahora.",
+      "state_cues": []
+    },
+    {
+      "id": "focus11-body.pass-1",
+      "section": "focus11-body",
+      "key": "hplus.function.ocf-bod-010.function-body",
+      "source": "function",
+      "text": "A partir de ahora, permite que los procesos naturales de digestión, nutrición y aprovechamiento de la energía de tu cuerpo funcionen juntos con fluidez y eficiencia.\n\nTu cuerpo recibe los nutrientes que necesita, utiliza de forma adecuada la energía disponible y mantiene sus procesos naturales de equilibrio y renovación.\n\nDispones de dos comandos para dirigir este patrón.\n\nEl primero es «Activa el modo de mayor aprovechamiento».\n\nEste modo anima a tu cuerpo a extraer y aprovechar mejor la energía disponible y los nutrientes útiles de los alimentos que comes.\n\nEl segundo es «Activa el modo de menor retención».\n\nEste modo anima a tu cuerpo a obtener suficientes nutrientes para un funcionamiento saludable, reduciendo la retención y el almacenamiento innecesarios de energía.\n\nEn ambos modos se tienen en cuenta las necesidades nutricionales esenciales de tu cuerpo.\n\nEl modo que elijas pasa a ser tu patrón activo.\n\nEl modo elegido continúa automáticamente durante tu vida cotidiana, al comer, realizar tus actividades, descansar y dormir, sin necesidad de activarlo repetidamente.\n\nPermanece activo hasta que elijas deliberadamente el otro modo.\n\nAl cambiar de modo, la nueva elección sustituye a la anterior.\n\nPara elegir o cambiar de modo, decide qué respuesta prefieres.\n\nInspira profundamente y contén la respiración con suavidad.\n\nMientras contienes la respiración, repite mentalmente «Activa el modo de mayor aprovechamiento» o «Activa el modo de menor retención», según tu elección.\n\nLuego exhala despacio por la boca.\n\nEl modo que has elegido queda establecido y permanece activo hasta que lo cambies.\n\nNo hace falta repetir el comando antes de cada comida.\n\nSi deseas reforzar tu elección actual, puedes volver a usar su comando.\n\nCuanto más te familiarices con estos comandos, más fácil y natural te resultará elegir y reforzar el modo que prefieras.\n\nLos procesos naturales de nutrición, aprovechamiento de la energía y mantenimiento de tu cuerpo continúan automáticamente de acuerdo con el patrón que has elegido.",
+      "state_cues": []
+    },
+    {
+      "id": "focus11-body.pass-2",
+      "section": "focus11-body",
+      "key": "hplus.function.ocf-bod-010.function-body",
+      "source": "function",
+      "text": "A partir de ahora, permite que los procesos naturales de digestión, nutrición y aprovechamiento de la energía de tu cuerpo funcionen juntos con fluidez y eficiencia.\n\nTu cuerpo recibe los nutrientes que necesita, utiliza de forma adecuada la energía disponible y mantiene sus procesos naturales de equilibrio y renovación.\n\nDispones de dos comandos para dirigir este patrón.\n\nEl primero es «Activa el modo de mayor aprovechamiento».\n\nEste modo anima a tu cuerpo a extraer y aprovechar mejor la energía disponible y los nutrientes útiles de los alimentos que comes.\n\nEl segundo es «Activa el modo de menor retención».\n\nEste modo anima a tu cuerpo a obtener suficientes nutrientes para un funcionamiento saludable, reduciendo la retención y el almacenamiento innecesarios de energía.\n\nEn ambos modos se tienen en cuenta las necesidades nutricionales esenciales de tu cuerpo.\n\nEl modo que elijas pasa a ser tu patrón activo.\n\nEl modo elegido continúa automáticamente durante tu vida cotidiana, al comer, realizar tus actividades, descansar y dormir, sin necesidad de activarlo repetidamente.\n\nPermanece activo hasta que elijas deliberadamente el otro modo.\n\nAl cambiar de modo, la nueva elección sustituye a la anterior.\n\nPara elegir o cambiar de modo, decide qué respuesta prefieres.\n\nInspira profundamente y contén la respiración con suavidad.\n\nMientras contienes la respiración, repite mentalmente «Activa el modo de mayor aprovechamiento» o «Activa el modo de menor retención», según tu elección.\n\nLuego exhala despacio por la boca.\n\nEl modo que has elegido queda establecido y permanece activo hasta que lo cambies.\n\nNo hace falta repetir el comando antes de cada comida.\n\nSi deseas reforzar tu elección actual, puedes volver a usar su comando.\n\nCuanto más te familiarices con estos comandos, más fácil y natural te resultará elegir y reforzar el modo que prefieras.\n\nLos procesos naturales de nutrición, aprovechamiento de la energía y mantenimiento de tu cuerpo continúan automáticamente de acuerdo con el patrón que has elegido.",
+      "state_cues": []
+    },
+    {
+      "id": "close.prepare",
+      "section": "close",
+      "key": "hplus.shared.focus11.close.prepare",
+      "source": "shared-session-003.yaml",
+      "text": "Deja que lo aprendido se asiente en tu comprensión.\nEl significado y las frases que practicaste siguen a tu disposición.\nConserva ese aprendizaje mientras dejas que termine este período de trabajo.",
+      "state_cues": []
+    },
+    {
+      "id": "close.close",
+      "section": "close",
+      "key": "hplus.shared.focus11.close",
+      "source": "shared-session-003.yaml",
+      "text": "Elige ahora cerrar tu Canal de Acceso.\nPiensa o di mentalmente: «Activa el cierre del acceso a Once».\nDiez.\nDiez.\nDeja que tu atención vuelva al reposo tranquilo de Enfoque Diez.\nDiez.\nDeja que se asiente la actividad de este período de trabajo\ny permanece en calma y con el cuerpo relajado.\nDiez.",
+      "state_cues": [
+        {
+          "symbol": "state.access.close",
+          "id": "OCF-SHARED-CUE-ACCESS-CLOSE"
+        }
+      ]
+    },
+    {
+      "id": "close.confirmed",
+      "section": "close",
+      "key": "hplus.shared.focus11.closed",
+      "source": "shared-session-003.yaml",
+      "text": "Tu Canal de Acceso está cerrado.\nSeguirá cerrado hasta que elijas abrirlo de nuevo de forma deliberada.",
+      "state_cues": []
+    },
+    {
+      "id": "close.ready",
+      "section": "close",
+      "key": "hplus.shared.focus10.return.ready",
+      "source": "shared-session-003.yaml",
+      "text": "Has vuelto a Enfoque Diez.\nDeja que tu atención repose en la comodidad de tu cuerpo\ny en el ritmo tranquilo de tu respiración.\nPor ahora no tienes nada en lo que trabajar.\nSimplemente descansa, con calma y atención.",
+      "state_cues": []
+    },
+    {
+      "id": "focus20-enter.enter",
+      "section": "focus20-enter",
+      "key": "hplus.shared.focus20.enter",
+      "source": "shared-session-003.yaml",
+      "text": "Deja que lo aprendido repose en ti.\nNo hay nada más en lo que tengas que trabajar ahora.\nMientras cuento de Diez a Veinte, deja que tu atención se aquiete\ny permítete entrar en un sueño natural y tranquilo.\nMi voz te guiará de vuelta a la vigilia al final del ejercicio.\n\nDiez.\nOnce.\nDoce.\nTrece.\nCatorce.\nQuince.\nDieciséis.\nDiecisiete.\nDieciocho.\nDiecinueve.\nVeinte.\nVeinte.",
+      "state_cues": []
+    },
+    {
+      "id": "focus20-enter.calm",
+      "section": "focus20-enter",
+      "key": "hplus.shared.focus20.close.ready",
+      "source": "hplus-shared-session-002.yaml",
+      "text": "Relájate y siente calma y serenidad en el vigésimo estado.",
+      "state_cues": []
+    },
+    {
+      "id": "sleep20-body.pass-1",
+      "section": "sleep20-body",
+      "key": "hplus.function.ocf-bod-010.function-body",
+      "source": "function",
+      "text": "A partir de ahora, permite que los procesos naturales de digestión, nutrición y aprovechamiento de la energía de tu cuerpo funcionen juntos con fluidez y eficiencia.\n\nTu cuerpo recibe los nutrientes que necesita, utiliza de forma adecuada la energía disponible y mantiene sus procesos naturales de equilibrio y renovación.\n\nDispones de dos comandos para dirigir este patrón.\n\nEl primero es «Activa el modo de mayor aprovechamiento».\n\nEste modo anima a tu cuerpo a extraer y aprovechar mejor la energía disponible y los nutrientes útiles de los alimentos que comes.\n\nEl segundo es «Activa el modo de menor retención».\n\nEste modo anima a tu cuerpo a obtener suficientes nutrientes para un funcionamiento saludable, reduciendo la retención y el almacenamiento innecesarios de energía.\n\nEn ambos modos se tienen en cuenta las necesidades nutricionales esenciales de tu cuerpo.\n\nEl modo que elijas pasa a ser tu patrón activo.\n\nEl modo elegido continúa automáticamente durante tu vida cotidiana, al comer, realizar tus actividades, descansar y dormir, sin necesidad de activarlo repetidamente.\n\nPermanece activo hasta que elijas deliberadamente el otro modo.\n\nAl cambiar de modo, la nueva elección sustituye a la anterior.\n\nPara elegir o cambiar de modo, decide qué respuesta prefieres.\n\nInspira profundamente y contén la respiración con suavidad.\n\nMientras contienes la respiración, repite mentalmente «Activa el modo de mayor aprovechamiento» o «Activa el modo de menor retención», según tu elección.\n\nLuego exhala despacio por la boca.\n\nEl modo que has elegido queda establecido y permanece activo hasta que lo cambies.\n\nNo hace falta repetir el comando antes de cada comida.\n\nSi deseas reforzar tu elección actual, puedes volver a usar su comando.\n\nCuanto más te familiarices con estos comandos, más fácil y natural te resultará elegir y reforzar el modo que prefieras.\n\nLos procesos naturales de nutrición, aprovechamiento de la energía y mantenimiento de tu cuerpo continúan automáticamente de acuerdo con el patrón que has elegido.",
+      "state_cues": []
+    },
+    {
+      "id": "sleep20-body.pass-2",
+      "section": "sleep20-body",
+      "key": "hplus.function.ocf-bod-010.function-body",
+      "source": "function",
+      "text": "A partir de ahora, permite que los procesos naturales de digestión, nutrición y aprovechamiento de la energía de tu cuerpo funcionen juntos con fluidez y eficiencia.\n\nTu cuerpo recibe los nutrientes que necesita, utiliza de forma adecuada la energía disponible y mantiene sus procesos naturales de equilibrio y renovación.\n\nDispones de dos comandos para dirigir este patrón.\n\nEl primero es «Activa el modo de mayor aprovechamiento».\n\nEste modo anima a tu cuerpo a extraer y aprovechar mejor la energía disponible y los nutrientes útiles de los alimentos que comes.\n\nEl segundo es «Activa el modo de menor retención».\n\nEste modo anima a tu cuerpo a obtener suficientes nutrientes para un funcionamiento saludable, reduciendo la retención y el almacenamiento innecesarios de energía.\n\nEn ambos modos se tienen en cuenta las necesidades nutricionales esenciales de tu cuerpo.\n\nEl modo que elijas pasa a ser tu patrón activo.\n\nEl modo elegido continúa automáticamente durante tu vida cotidiana, al comer, realizar tus actividades, descansar y dormir, sin necesidad de activarlo repetidamente.\n\nPermanece activo hasta que elijas deliberadamente el otro modo.\n\nAl cambiar de modo, la nueva elección sustituye a la anterior.\n\nPara elegir o cambiar de modo, decide qué respuesta prefieres.\n\nInspira profundamente y contén la respiración con suavidad.\n\nMientras contienes la respiración, repite mentalmente «Activa el modo de mayor aprovechamiento» o «Activa el modo de menor retención», según tu elección.\n\nLuego exhala despacio por la boca.\n\nEl modo que has elegido queda establecido y permanece activo hasta que lo cambies.\n\nNo hace falta repetir el comando antes de cada comida.\n\nSi deseas reforzar tu elección actual, puedes volver a usar su comando.\n\nCuanto más te familiarices con estos comandos, más fácil y natural te resultará elegir y reforzar el modo que prefieras.\n\nLos procesos naturales de nutrición, aprovechamiento de la energía y mantenimiento de tu cuerpo continúan automáticamente de acuerdo con el patrón que has elegido.",
+      "state_cues": []
+    },
+    {
+      "id": "return.begin",
+      "section": "return",
+      "key": "hplus.shared.waking.begin",
+      "source": "hplus-waking-return.yaml",
+      "text": "Ahora voy a contar del veinte al uno.\nCon cada número despertarás un poco más,\ncon más energía y mayor conciencia de tu cuerpo y de lo que te rodea.\n\nCuando llegue al uno, estarás en plena vigilia,\ncon el cuerpo y la mente descansados y renovados.\nPodrás percibir con plena claridad todo lo que te indiquen tus sentidos.\n\nVeinte. Diecinueve. Dieciocho. Diecisiete. Dieciséis.\nQuince. Catorce. Trece. Doce. Once.\nDiez. Nueve. Ocho. Siete. Seis.\nCinco. Cuatro. Tres. Dos.\n\nUno. Despierta. Despierta.\nAbre los ojos.\nYa estás en plena vigilia, con la mente clara y alerta,\ncon una energía renovada\npara continuar tu día.",
+      "state_cues": []
+    },
+    {
+      "id": "function-closer.block",
+      "section": "function-closer",
+      "key": "hplus.function.ocf-bod-010.closer",
+      "source": "function",
+      "text": "Recuerda que Nutricia te permite elegir entre aprovechar mejor los nutrientes y la energía con «Activa el modo de mayor aprovechamiento», u obtener suficientes nutrientes con menos retención y almacenamiento innecesarios con «Activa el modo de menor retención». El último modo elegido permanece activo hasta que lo cambies deliberadamente.\n\nPara elegir, cambiar o reforzar tu modo, inspira profundamente y contén la respiración con suavidad.\n\nRepite mentalmente «Activa el modo de mayor aprovechamiento» o «Activa el modo de menor retención».\n\nLuego exhala despacio por la boca.\n\nAquí termina tu ejercicio de OCF.",
+      "state_cues": []
+    }
+  ]
+}

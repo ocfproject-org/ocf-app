@@ -378,5 +378,7 @@
   "previewTextNoAudio": "No se incluye audio oficial traducido.",
   "previewTextUnavailable": "No se pudo abrir la traducción.",
   "previewTextSpoken": "Clave hablada",
-  "previewTextScript": "Guion"
+  "previewTextScript": "Guion",
+  "previewFullSpanishTitle": "Guion completo de la sesión en español",
+  "previewFullSpanishNotice": "Texto provisional de la sesión predeterminada de Nutricia. No incluye etapas opcionales, reproducción ni grabación."
 }

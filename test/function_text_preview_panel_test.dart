@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/complete_text_preview.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 
 const _enabled = bool.fromEnvironment('OCF_PROVISIONAL_TEXT_PREVIEW');
@@ -39,10 +40,46 @@ void main() {
     if (!_enabled) {
       expect(preview, findsNothing);
       expect(find.text('Español'), findsNothing);
+      expect(find.text('Full Spanish session script'), findsNothing);
       return;
     }
     expect(preview, findsOneWidget);
     await tester.tap(preview);
+    await tester.pumpAndSettle();
+    final full = find.text('Full Spanish session script').hitTestable();
+    await tester.scrollUntilVisible(full, 190);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(full);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AppBar, 'Full Spanish session script'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'Optional stages, playback, and recording are not included.',
+      ),
+      findsOneWidget,
+    );
+    final fullScript = CompleteTextPreview.read(
+      File(nativeScriptPreviewAsset).readAsBytesSync(),
+      expectedDigest: nativeScriptPreviewDigest,
+    );
+    final reader = find.byKey(const ValueKey('full-spanish-script-scroll'));
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: reader, matching: find.byType(Scrollable)),
+    );
+    final last = find.text(fullScript.paragraphs.last);
+    expect(last, findsOneWidget);
+    expect(tester.getRect(reader).overlaps(tester.getRect(last)), isFalse);
+    scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(reader).overlaps(tester.getRect(last)), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     for (final (language, cue) in [
       ('Español', 'Activa el modo de menor retención'),
