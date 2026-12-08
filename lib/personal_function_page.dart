@@ -13,6 +13,7 @@ import 'personal_plan.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
+import 'l10n/narration_language.dart';
 import 'l10n/strings.dart';
 
 const spanishPersonalRecordingPreview = bool.fromEnvironment(
@@ -162,6 +163,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               label: label,
               original: prompt.text,
               initial: _words(prompt),
+              wordingLocale: narrationLanguage(prompt.locale),
               variants: variants,
             ),
           ),
@@ -626,9 +628,11 @@ class _PromptEditor extends StatefulWidget {
     required this.original,
     required this.initial,
     required this.variants,
+    required this.wordingLocale,
   });
   final String label, original, initial;
   final Map<String, String> variants;
+  final Locale? wordingLocale;
 
   @override
   State<_PromptEditor> createState() => _PromptEditorState();
@@ -661,13 +665,16 @@ class _PromptEditorState extends State<_PromptEditor> {
           const Text(
             'Edit the wording before recording. Changes match only recordings accepted for these exact words.',
           ),
-          TextField(
-            controller: _input,
-            minLines: 4,
-            maxLines: 12,
-            maxLength: 16000,
-            decoration: const InputDecoration(labelText: 'Words to read'),
-            onChanged: (_) => setState(() {}),
+          Semantics(
+            localeForSubtree: widget.wordingLocale,
+            child: TextField(
+              controller: _input,
+              minLines: 4,
+              maxLines: 12,
+              maxLength: 16000,
+              decoration: const InputDecoration(labelText: 'Words to read'),
+              onChanged: (_) => setState(() {}),
+            ),
           ),
           TextButton(
             onPressed: () => setState(() => _input.text = widget.original),

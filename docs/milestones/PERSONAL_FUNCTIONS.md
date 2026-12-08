@@ -83,3 +83,12 @@ download Spanish audio or touch the original official recording.
 
 Ordinary builds omit this entry. The Spanish draft is independent of the
 system or app language and of the opt-in reading preview.
+
+### Script language and screen readers
+
+The guide reader tags draft cue and script text as Spanish or Brazilian
+Portuguese without changing the controls' language. The recorder tags the
+read-along and wording editor from the selected prompt; the read-along
+remains selectable. Language announcements depend on the platform and its
+installed screen-reader voices. Widget tests check language metadata, not
+the spoken output of TalkBack, VoiceOver, or Orca.
