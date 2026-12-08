@@ -477,15 +477,19 @@ class _OfficialPageState extends State<OfficialPage> {
 
   Future<OfficialAudioExportResult?> _copyRecordings(
     List<OfficialAudio> assets,
+    OfficialRecordingFormat format,
   ) => exportOfflineOfficialRecordings(
     widget.library.root,
     assets,
+    format: format,
     resolveSource: OfficialTransfer.resolveVerifiedOfflineFile,
   );
 
   Future<void> _openOfflineEditions() async {
     final guides = _fullGuides;
-    if (guides == null ||
+    final preferred = _preferredFormat;
+    if (preferred == null ||
+        guides == null ||
         _catalog.isEmpty ||
         _working ||
         _transfer != null ||
@@ -499,6 +503,7 @@ class _OfficialPageState extends State<OfficialPage> {
           builder: (_) => OfflineEditionsPage(
             root: widget.library.root,
             packs: editions,
+            preferredFormat: preferred,
             supplementFor: (pack) => offlineEditionContent(pack, guides),
             smartRequired: (pack) => pack.recordings.any(smartEdition),
             export: _canCopyOffline ? _copyRecordings : null,
@@ -945,7 +950,8 @@ class _OfficialPageState extends State<OfficialPage> {
                     ),
                     if (_catalog.isNotEmpty && _fullGuides != null)
                       OutlinedButton.icon(
-                        onPressed: busy || playbackActive
+                        onPressed:
+                            busy || playbackActive || _preferredFormat == null
                             ? null
                             : _openOfflineEditions,
                         icon: const Icon(Icons.download_for_offline_outlined),

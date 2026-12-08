@@ -652,7 +652,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get offlineEditionSelector => 'Edição das gravações';
 
   @override
-  String offlineEditionInventory(int count, String size) {
+  String get offlineEditionFormat => 'Formato das gravações originais';
+
+  @override
+  String offlineEditionInventory(String format, int count, String size) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -660,10 +663,25 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString MP3 originais',
-      one: '$countString MP3 original',
+      other: '$countString gravações originais',
+      one: '$countString gravação original',
     );
-    return '$_temp0 · $size no total';
+    return '$_temp0 ($format) · $size';
+  }
+
+  @override
+  String offlineEditionFormatUnavailable(String format) {
+    return 'Nem todas as gravações desta edição estão disponíveis em $format. Escolha outro formato para baixá-la.';
+  }
+
+  @override
+  String offlineEditionExtrasSize(String size) {
+    return 'Reprodução inteligente e transcrições · $size';
+  }
+
+  @override
+  String offlineEditionTotalSize(String size) {
+    return 'Tamanho total do pacote · $size';
   }
 
   @override
@@ -702,7 +720,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get offlineEditionPause => 'Pausar download';
 
   @override
-  String get offlineEditionCopy => 'Copiar MP3 para uma pasta';
+  String offlineEditionCopy(String format) {
+    return 'Copiar gravações $format para uma pasta';
+  }
+
+  @override
+  String offlineEditionTranscriptSize(String size) {
+    return 'Transcrições · $size';
+  }
 
   @override
   String get offlineEditionRemoveDownload => 'Remover o download da edição';
@@ -751,8 +776,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionDownloadedHeading => 'Edições baixadas';
+
+  @override
   String get offlineEditionRemoveHelp =>
-      'Isso remove o download dentro do app. As gravações salvas separadamente e as pastas exportadas serão mantidas.';
+      'Isso remove os downloads desta edição no app, incluindo ambos os formatos, os arquivos de reprodução inteligente e as transcrições. As gravações salvas separadamente e as pastas exportadas serão mantidas. Suas sessões personalizadas, modelos, gravações e outras edições serão mantidos.';
 
   @override
   String get offlineEditionKeep => 'Manter';

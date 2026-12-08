@@ -19,11 +19,16 @@ void main() {
       tester.view.physicalSize = const Size(420, 800);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final fixtures = OfflineEdition.fromCatalog(
-        OfficialAudio.browse(
-          File('assets/catalog/catalog.json').readAsBytesSync(),
-        ),
+      final rows = OfficialAudio.browse(
+        File('assets/catalog/catalog.json').readAsBytesSync(),
       );
+      final fixtures = OfflineEdition.fromCatalog([
+        for (final row in rows)
+          if (row.edition == '0.2.0')
+            OfficialAudio.fromJson(row.toJson()..remove('flacEncoding'))
+          else
+            row,
+      ]);
       final guides = OfficialFunctionGuides.read(
         File('assets/catalog/function-guides.json').readAsStringSync(),
       );
@@ -38,43 +43,79 @@ void main() {
         content.bytes,
         greaterThan(smartOfflineEstimate('0.3.0')!.totalBytes),
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: OfflineEditionsPage(
-            root: root,
-            packs: fixtures,
-            supplementFor: (pack) => offlineEditionContent(pack, guides),
-            smartRequired: (pack) => pack.recordings.any(smartEdition),
-            environment: () async {
-              environmentReads++;
-              return (available: 0, validated: false, unmetered: false);
-            },
-          ),
-        ),
-      );
       await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfflineEditionsPage(
+              root: root,
+              packs: fixtures,
+              preferredFormat: OfficialRecordingFormat.flac,
+              supplementFor: (pack) => offlineEditionContent(pack, guides),
+              smartRequired: (pack) => pack.recordings.any(smartEdition),
+              environment: () async {
+                environmentReads++;
+                return (available: 0, validated: false, unmetered: false);
+              },
+            ),
+          ),
+        );
         for (var i = 0; i < 20; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump();
         }
       });
-      expect(find.textContaining('60 original MP3s'), findsOneWidget);
+      expect(
+        find.textContaining('60 original recordings (FLAC)'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Smart Play choices'), findsOneWidget);
+      expect(
+        find.textContaining('Smart Play and transcripts ·'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Total package size ·'), findsOneWidget);
       expect(find.text('Download this edition'), findsOneWidget);
       expect(environmentReads, 0);
-      final selector = find.byType(DropdownButton<OfflineEdition>);
-      await tester.ensureVisible(selector);
-      await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('0.2.0').last);
       await tester.runAsync(() async {
+        final selector = find.byType(DropdownButton<OfflineEdition>);
+        await tester.ensureVisible(selector);
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('0.2.0').last);
         for (var i = 0; i < 20; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 16));
         }
       });
       await tester.pumpAndSettle();
-      expect(find.textContaining('59 original MP3s'), findsOneWidget);
+      expect(
+        find.textContaining('FLAC is not available for every recording'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Download this edition'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.runAsync(() async {
+        final format = find.byType(DropdownButton<OfficialRecordingFormat>);
+        await tester.ensureVisible(format);
+        await tester.tap(format);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('MP3').last);
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('59 original recordings (MP3)'),
+        findsOneWidget,
+      );
       expect(
         find.text('This edition has no supported Smart Play download.'),
         findsOneWidget,
@@ -83,19 +124,75 @@ void main() {
     },
   );
 
+  testWidgets(
+    'older local edition can be removed even after leaving the catalog',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-edition-remove-widget-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final old = OfficialTransfer.editionPath(root, 'audio-0.1.0');
+      final recent = OfficialTransfer.editionPath(root, 'audio-0.3.0');
+      old.createSync(recursive: true);
+      recent.createSync(recursive: true);
+      final custom = File('${root.path}/session-timeline.json')
+        ..writeAsStringSync('keep');
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfflineEditionsPage(
+              root: root,
+              packs: const [],
+              supplementFor: (_) => null,
+              smartRequired: (_) => false,
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      });
+      expect(find.text('Downloaded editions'), findsOneWidget);
+      final remove = find.widgetWithText(
+        OutlinedButton,
+        'Remove edition 0.1.0?',
+      );
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          'Your custom sessions, templates, voice recordings',
+        ),
+        findsOneWidget,
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Remove edition'));
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(remove, findsNothing);
+      expect(find.text('Remove edition 0.3.0?'), findsOneWidget);
+      expect(old.existsSync(), isFalse);
+      expect(recent.existsSync(), isTrue);
+      expect(custom.readAsStringSync(), 'keep');
+    },
+  );
+
   for (final fixture in [
     (
       locale: const Locale('es'),
       title: 'Descargar una edición sin conexión',
       download: 'Descargar esta edición',
-      count: '60 MP3 originales',
+      count: '60 grabaciones originales (MP3)',
       failed: 'Conéctate a una red con acceso a internet para continuar.',
     ),
     (
       locale: const Locale('pt', 'BR'),
       title: 'Baixar uma edição offline',
       download: 'Baixar esta edição',
-      count: '60 MP3 originais',
+      count: '60 gravações originais (MP3)',
       failed: 'Conecte-se a uma rede com acesso à internet para continuar.',
     ),
   ]) {
@@ -114,27 +211,27 @@ void main() {
         final root = Directory.systemTemp.createTempSync('ocf-edition-draft');
         addTearDown(() => root.deleteSync(recursive: true));
         var checks = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: fixture.locale,
-            supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            home: OfflineEditionsPage(
-              root: root,
-              packs: [pack],
-              supplementFor: (_) => null,
-              smartRequired: (_) => false,
-              environment: () async {
-                checks++;
-                return (available: null, validated: false, unmetered: false);
-              },
-            ),
-          ),
-        );
         await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: fixture.locale,
+              supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              home: OfflineEditionsPage(
+                root: root,
+                packs: [pack],
+                supplementFor: (_) => null,
+                smartRequired: (_) => false,
+                environment: () async {
+                  checks++;
+                  return (available: null, validated: false, unmetered: false);
+                },
+              ),
+            ),
+          );
           for (var i = 0; i < 20; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
             await tester.pump();

@@ -539,7 +539,7 @@ class SmartOfflineResolver {
     }
     final editions = Directory('${root.path}/official-editions');
     final edition = Directory('${editions.path}/${offer.tag}');
-    final marker = File('${edition.path}/ready.json');
+    final marker = await OfficialTransfer.editionSupplementReceipt(edition);
     final kind = await FileSystemEntity.type(marker.path, followLinks: false);
     if (kind == FileSystemEntityType.notFound) return null;
     await _plainDirectory(editions);

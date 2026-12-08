@@ -1164,11 +1164,35 @@ abstract class AppLocalizations {
   /// **'Recording edition'**
   String get offlineEditionSelector;
 
+  /// No description provided for @offlineEditionFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recording format'**
+  String get offlineEditionFormat;
+
   /// No description provided for @offlineEditionInventory.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} original MP3} other{{count} original MP3s}} · {size} total'**
-  String offlineEditionInventory(int count, String size);
+  /// **'{count, plural, one{{count} original recording} other{{count} original recordings}} ({format}) · {size}'**
+  String offlineEditionInventory(String format, int count, String size);
+
+  /// No description provided for @offlineEditionFormatUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} is not available for every recording in this edition. Choose another format to download it.'**
+  String offlineEditionFormatUnavailable(String format);
+
+  /// No description provided for @offlineEditionExtrasSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play and transcripts · {size}'**
+  String offlineEditionExtrasSize(String size);
+
+  /// No description provided for @offlineEditionTotalSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Total package size · {size}'**
+  String offlineEditionTotalSize(String size);
 
   /// No description provided for @offlineEditionTranscripts.
   ///
@@ -1233,8 +1257,14 @@ abstract class AppLocalizations {
   /// No description provided for @offlineEditionCopy.
   ///
   /// In en, this message translates to:
-  /// **'Copy MP3s to a folder'**
-  String get offlineEditionCopy;
+  /// **'Copy {format} recordings to a folder'**
+  String offlineEditionCopy(String format);
+
+  /// No description provided for @offlineEditionTranscriptSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts · {size}'**
+  String offlineEditionTranscriptSize(String size);
 
   /// No description provided for @offlineEditionRemoveDownload.
   ///
@@ -1302,10 +1332,16 @@ abstract class AppLocalizations {
   /// **'Remove edition {version}?'**
   String offlineEditionRemoveTitle(String version);
 
+  /// No description provided for @offlineEditionDownloadedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded editions'**
+  String get offlineEditionDownloadedHeading;
+
   /// No description provided for @offlineEditionRemoveHelp.
   ///
   /// In en, this message translates to:
-  /// **'This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.'**
+  /// **'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.'**
   String get offlineEditionRemoveHelp;
 
   /// No description provided for @offlineEditionKeep.

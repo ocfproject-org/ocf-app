@@ -54,6 +54,22 @@ class OfflineEdition {
   List<String> get assetIds =>
       recordings.map((a) => a.assetId).toList()..sort();
 
+  bool supports(OfficialRecordingFormat format) {
+    final ids = <String>{};
+    return recordings.every((row) {
+      final proof = row.encoding(format);
+      return proof != null && ids.add(proof.assetId);
+    });
+  }
+
+  int recordingBytes(OfficialRecordingFormat format) {
+    if (!supports(format)) throw OfficialFormatUnavailable(format);
+    return recordings.fold(
+      0,
+      (total, row) => total + row.encoding(format)!.bytes,
+    );
+  }
+
   static List<OfflineEdition> fromCatalog(List<OfficialAudio> catalog) {
     final grouped = <String, List<OfficialAudio>>{};
     for (final recording in catalog) {
@@ -95,20 +111,35 @@ class OfflineEditionStore {
   Directory directory(OfflineEdition pack) =>
       OfficialTransfer.editionPath(root, pack.tag);
 
-  Map<String, Object?> _receipt(OfflineEdition pack, String? smartRevision) => {
+  Map<String, Object?> _receipt(
+    OfflineEdition pack,
+    String? smartRevision,
+    OfficialRecordingFormat format,
+  ) => {
     'schema': 1,
     'tag': pack.tag,
     'edition': pack.version,
     'manifestSha256': pack.manifest,
     'smartRevision': smartRevision,
     'assets': pack.assetIds,
+    if (format == OfficialRecordingFormat.flac) ...{
+      'recordingFormat': format.extension,
+      'encodingAssets':
+          pack.recordings.map((r) => r.encoding(format)!.assetId).toList()
+            ..sort(),
+    },
   };
 
   /// Cheap reopened status. The full hashes are checked at commit and each
   /// asset is rechecked at play/export. Missing files never look complete.
-  Future<bool> isReady(OfflineEdition pack, {String? smartRevision}) async {
+  Future<bool> isReady(
+    OfflineEdition pack, {
+    String? smartRevision,
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    if (!pack.supports(format)) return false;
     final folder = directory(pack);
-    final receipt = File('${folder.path}/ready.json');
+    final receipt = OfficialTransfer.editionReadyPath(folder, format);
     try {
       if (await FileSystemEntity.type(receipt.path, followLinks: false) !=
               FileSystemEntityType.file ||
@@ -116,13 +147,17 @@ class OfflineEditionStore {
         return false;
       final row = jsonDecode(await receipt.readAsString());
       if (row is! Map<String, Object?> ||
-          jsonEncode(row) != jsonEncode(_receipt(pack, smartRevision)))
+          jsonEncode(row) != jsonEncode(_receipt(pack, smartRevision, format)))
         return false;
       for (final recording in pack.recordings) {
-        final file = OfficialTransfer.editionAudioPath(folder, recording);
+        final file = OfficialTransfer.editionAudioPath(
+          folder,
+          recording,
+          format: format,
+        );
         if (await FileSystemEntity.type(file.path, followLinks: false) !=
                 FileSystemEntityType.file ||
-            await file.length() != recording.bytes)
+            await file.length() != recording.encoding(format)!.bytes)
           return false;
       }
       return true;
@@ -190,16 +225,33 @@ class OfflineEditionStore {
         }
         final pack = OfflineEdition(rows);
         if (directory(pack).absolute.path != folder.absolute.path) continue;
-        final marker = File('${folder.path}/ready.json');
-        if (await FileSystemEntity.type(marker.path, followLinks: false) !=
-                FileSystemEntityType.file ||
-            await marker.length() > 49152)
-          continue;
-        final state = jsonDecode(await marker.readAsString());
-        if (state is! Map<String, Object?>) continue;
-        final revision = state['smartRevision'];
-        if (revision != null && revision is! String) continue;
-        if (!await isReady(pack, smartRevision: revision as String?)) continue;
+        var ready = false;
+        for (final format in OfficialRecordingFormat.values) {
+          try {
+            final marker = OfficialTransfer.editionReadyPath(folder, format);
+            if (await FileSystemEntity.type(marker.path, followLinks: false) !=
+                    FileSystemEntityType.file ||
+                await marker.length() > 49152)
+              continue;
+            final state = jsonDecode(await marker.readAsString());
+            if (state is! Map<String, Object?>) continue;
+            final revision = state['smartRevision'];
+            if (revision != null && revision is! String) continue;
+            if (await isReady(
+              pack,
+              smartRevision: revision as String?,
+              format: format,
+            )) {
+              ready = true;
+              break;
+            }
+          } on FormatException {
+            // An invalid receipt must not hide the other complete format.
+          } on FileSystemException {
+            // A concurrent removal makes this format unavailable.
+          }
+        }
+        if (!ready) continue;
         results.addAll(rows);
       } on FormatException {
         // Broken local metadata is not allowed to override the bundled catalog.
@@ -210,15 +262,19 @@ class OfflineEditionStore {
     return results;
   }
 
-  Future<int> remainingOriginalBytes(OfflineEdition pack) async {
+  Future<int> remainingOriginalBytes(
+    OfflineEdition pack, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    if (!pack.supports(format)) throw OfficialFormatUnavailable(format);
     final folder = directory(pack);
     var remaining = 0;
     for (final a in pack.recordings) {
-      final file = OfficialTransfer.editionAudioPath(folder, a);
+      final file = OfficialTransfer.editionAudioPath(folder, a, format: format);
       if (await FileSystemEntity.type(file.path, followLinks: false) !=
               FileSystemEntityType.file ||
-          await file.length() != a.bytes) {
-        remaining += a.bytes;
+          await file.length() != a.encoding(format)!.bytes) {
+        remaining += a.encoding(format)!.bytes;
       }
     }
     return remaining;
@@ -227,41 +283,52 @@ class OfflineEditionStore {
   Future<void> download(
     OfflineEdition pack, {
     required OfficialTransfer originals,
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     OfflineEditionSupplement? supplement,
     required Future<void> Function(int neededBytes) checkEnvironment,
     required void Function() checkCancelled,
     required EditionProgress progress,
   }) async {
     final folder = directory(pack);
-    final total = pack.originalBytes + (supplement?.bytes ?? 0);
+    final total = pack.recordingBytes(format) + (supplement?.bytes ?? 0);
     final remaining =
-        await remainingOriginalBytes(pack) +
+        await remainingOriginalBytes(pack, format: format) +
         (supplement == null
             ? 0
             : await (supplement.remaining?.call(folder) ??
                   Future<int>.value(supplement.bytes)));
     checkCancelled();
     await checkEnvironment(remaining);
-    await originals.verifyEditionManifest(pack.recordings);
+    await originals.verifyEditionManifest(pack.recordings, format: format);
     checkCancelled();
     var verified = 0;
     var track = 0;
     for (final asset in pack.recordings) {
+      final bytes = asset.encoding(format)!.bytes;
       final phase = EditionTrack(++track, pack.recordings.length, asset.title);
       // Re-use cryptographically verified files from interrupted runs.
-      final target = OfficialTransfer.editionAudioPath(folder, asset);
-      if (!await OfficialTransfer.verifyEditionFile(target, asset)) {
-        await checkEnvironment(asset.bytes);
+      final target = OfficialTransfer.editionAudioPath(
+        folder,
+        asset,
+        format: format,
+      );
+      if (!await OfficialTransfer.verifyEditionFile(
+        target,
+        asset,
+        format: format,
+      )) {
+        await checkEnvironment(bytes);
         checkCancelled();
         await originals.downloadVerifiedEditionRecording(
           root,
           folder,
           asset,
+          format: format,
           progress: (done, _) => progress(verified + done, total, phase),
         );
       }
       checkCancelled();
-      verified += asset.bytes;
+      verified += bytes;
       progress(verified, total, phase);
     }
     if (supplement != null) {
@@ -275,8 +342,9 @@ class OfflineEditionStore {
     checkCancelled();
     for (final asset in pack.recordings) {
       if (!await OfficialTransfer.verifyEditionFile(
-        OfficialTransfer.editionAudioPath(folder, asset),
+        OfficialTransfer.editionAudioPath(folder, asset, format: format),
         asset,
+        format: format,
       )) {
         throw const FormatException(
           'An edition recording changed during verification.',
@@ -302,19 +370,49 @@ class OfflineEditionStore {
       );
       await catalog.rename('${folder.path}/catalog.json');
       final tmp = await File('${stage.path}/receipt.json').writeAsString(
-        jsonEncode(_receipt(pack, supplement?.revision)),
+        jsonEncode(_receipt(pack, supplement?.revision, format)),
         flush: true,
       );
       checkCancelled();
-      await tmp.rename('${folder.path}/ready.json');
+      await tmp.rename(OfficialTransfer.editionReadyPath(folder, format).path);
     } finally {
       await stage.delete(recursive: true);
     }
     progress(total, total, const EditionVerified());
   }
 
-  Future<void> remove(OfflineEdition pack) async {
-    final folder = directory(pack);
+  /// Include older and unfinished packs even if the catalog no longer lists them.
+  Future<List<String>> downloadedTags() async {
+    final editions = Directory('${root.path}/official-editions');
+    if (await FileSystemEntity.type(editions.path, followLinks: false) !=
+        FileSystemEntityType.directory)
+      return [];
+    final tags = <String>[];
+    await for (final entry in editions.list(followLinks: false)) {
+      final segments = entry.uri.pathSegments.where(
+        (value) => value.isNotEmpty,
+      );
+      if (entry is! Directory || segments.isEmpty) continue;
+      final tag = segments.last;
+      try {
+        if (OfficialTransfer.editionPath(root, tag).absolute.path ==
+            entry.absolute.path) {
+          tags.add(tag);
+        }
+      } on FormatException {
+        // Unknown names are not exposed as removable downloads.
+      }
+    }
+    return tags..sort((a, b) => b.compareTo(a));
+  }
+
+  Future<void> remove(OfflineEdition pack) => removeDownload(pack.tag);
+
+  Future<void> removeDownload(String tag) async {
+    final folder = OfficialTransfer.editionPath(root, tag);
+    if (await FileSystemEntity.type(folder.parent.path, followLinks: false) !=
+        FileSystemEntityType.directory)
+      return;
     if (await FileSystemEntity.type(folder.path, followLinks: false) ==
         FileSystemEntityType.directory) {
       await folder.delete(recursive: true);

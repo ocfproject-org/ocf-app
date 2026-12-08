@@ -37,3 +37,31 @@ and [initial location behavior](https://developer.android.com/reference/android/
 
 Changing the export folder does not migrate app data. There is no in-app
 managed-root migration in this preview.
+
+### Whole offline recording editions
+
+Under **Play → Browse official recordings → Download an offline edition**,
+the recording-format selector starts with the setting from the app.
+Choosing another format here does not change that setting. FLAC is offered
+as a complete edition only when every original recording has a verified,
+same-source FLAC. There is no silent format substitution. The app lists
+recording bytes, additional transcript/Smart Play bytes, and total package
+size separately; a resume may transfer less than the full package.
+
+Downloaded copies of each format get their own verified receipt, while
+edition transcripts and Smart Play files are shared. A FLAC download does
+not replace an existing MP3. To save portable files, select a completed
+format and use its copy button.
+
+Use **Downloaded editions** on that same page to remove one specific
+edition, even if it no longer appears in the catalog. Confirm the version
+before removing. Both formats and the shared files for that edition are
+removed. Other editions, individually saved recordings, exported folders,
+custom sessions, templates, and personal recordings stay in place.
+
+The cold-cache regression downloads a compact sealed test release in FLAC,
+then removes a different edition, blocks HTTP, and reconstructs the cache
+reader from disk. It verifies the original FLAC, the right transcript, and
+Smart Play assembly. The published edition fixture exercises proof and
+format availability for the real catalog without downloading gigabytes of
+release audio. Device runtime validation is separate.

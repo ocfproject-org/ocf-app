@@ -18,6 +18,7 @@ import 'official_audio_export.dart';
 typedef EditionEnvironment = ({int? available, bool validated, bool unmetered});
 typedef EditionExport = Future<OfficialAudioExportResult?> Function(
   List<OfficialAudio> recordings,
+  OfficialRecordingFormat format,
 );
 
 typedef _EditionMessage = String Function(AppLocalizations strings);
@@ -80,6 +81,7 @@ class OfflineEditionsPage extends StatefulWidget {
     required this.packs,
     required this.supplementFor,
     required this.smartRequired,
+    this.preferredFormat = OfficialRecordingFormat.mp3,
     this.export,
     this.environment,
   });
@@ -87,6 +89,7 @@ class OfflineEditionsPage extends StatefulWidget {
   final List<OfflineEdition> packs;
   final OfflineEditionSupplement? Function(OfflineEdition pack) supplementFor;
   final bool Function(OfflineEdition pack) smartRequired;
+  final OfficialRecordingFormat preferredFormat;
   final EditionExport? export;
   final Future<EditionEnvironment> Function()? environment;
 
@@ -97,7 +100,10 @@ class OfflineEditionsPage extends StatefulWidget {
 class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   late final _store = OfflineEditionStore(widget.root);
   late OfflineEdition? _pack = widget.packs.firstOrNull;
-  bool _busy = false, _loading = false, _ready = false, _exists = false;
+  late OfficialRecordingFormat _format = widget.preferredFormat;
+  bool _partial = false;
+  bool _busy = false, _loading = false, _ready = false;
+  List<String> _downloads = const [];
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
   _EditionMessage? _status;
@@ -114,32 +120,50 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
 
   Future<void> _reload() async {
     final pack = _pack;
-    if (pack == null) return;
+    final format = _format;
     final query = ++_statusRevision;
     setState(() => _loading = true);
-    final s = widget.supplementFor(pack);
     try {
+      final downloads = await _store.downloadedTags();
+      final s = pack == null ? null : widget.supplementFor(pack);
       final ready =
+          pack != null &&
           !(widget.smartRequired(pack) && s == null) &&
-          await _store.isReady(pack, smartRevision: s?.revision) &&
+          await _store.isReady(
+            pack,
+            smartRevision: s?.revision,
+            format: format,
+          ) &&
           (s?.quickVerify == null ||
               await s!.quickVerify!(_store.directory(pack)));
-      final exists =
-          await FileSystemEntity.type(
-            _store.directory(pack).path,
-            followLinks: false,
-          ) ==
-          FileSystemEntityType.directory;
+      final partial =
+          pack != null &&
+          pack.supports(format) &&
+          await _store.remainingOriginalBytes(pack, format: format) <
+              pack.recordingBytes(format);
       if (mounted && query == _statusRevision) {
         setState(() {
           _ready = ready;
-          _exists = exists;
+          _downloads = downloads;
+          _partial = partial;
+        });
+      }
+    } on FileSystemException {
+      if (mounted && query == _statusRevision) {
+        setState(() {
+          _ready = _partial = false;
+          _downloads = const [];
+          _status = (l10n) => l10n.offlineEditionFailed;
         });
       }
     } finally {
       if (mounted && query == _statusRevision) setState(() => _loading = false);
     }
   }
+
+  String _downloadVersion(String tag) =>
+      widget.packs.where((pack) => pack.tag == tag).firstOrNull?.version ??
+      tag.substring('audio-'.length);
 
   void _cancel({bool connectionChanged = false}) {
     if (_transfer == null || _cancelled) return;
@@ -182,7 +206,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
 
   Future<void> _start() async {
     final pack = _pack;
-    if (pack == null || _busy || _loading) return;
+    if (pack == null || _busy || _loading || !pack.supports(_format)) return;
+    final format = _format;
     final supplement = widget.supplementFor(pack);
     if (widget.smartRequired(pack) && supplement == null) return;
     final transfer = OfficialTransfer();
@@ -219,6 +244,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         () => _store.download(
           pack,
           originals: transfer,
+          format: format,
           supplement: supplement,
           checkEnvironment: _checkEnvironment,
           checkCancelled: _checkCancelled,
@@ -275,15 +301,13 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     }
   }
 
-  Future<void> _remove() async {
-    final pack = _pack;
-    if (pack == null || _busy || _loading) return;
+  Future<void> _remove(String tag) async {
+    if (!_downloads.contains(tag) || _busy || _loading) return;
+    final version = _downloadVersion(tag);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          ocfStrings(context).offlineEditionRemoveTitle(pack.version),
-        ),
+        title: Text(ocfStrings(context).offlineEditionRemoveTitle(version)),
         content: Text(ocfStrings(context).offlineEditionRemoveHelp),
         actions: [
           TextButton(
@@ -297,10 +321,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _busy) return;
     setState(() => _busy = true);
     try {
-      await officialCacheAccess.clear(() => _store.remove(pack));
+      await officialCacheAccess.clear(() => _store.removeDownload(tag));
       if (mounted)
         setState(() => _status = (l10n) => l10n.offlineEditionRemoved);
     } catch (_) {
@@ -321,7 +345,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     setState(() => _busy = true);
     try {
       final result = await officialCacheAccess.use(
-        () => export(pack.recordings),
+        () => export(pack.recordings, _format),
       );
       if (mounted && result != null)
         setState(() => _status = (l10n) => officialCopyStatus(l10n, result));
@@ -347,7 +371,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final supplement = pack == null ? null : widget.supplementFor(pack);
     final blocked =
         pack != null && widget.smartRequired(pack) && supplement == null;
-    final total = (pack?.originalBytes ?? 0) + (supplement?.bytes ?? 0);
+    final supported = pack?.supports(_format) ?? false;
+    final originals = supported ? pack!.recordingBytes(_format) : 0;
+    final additional = supplement?.bytes ?? 0;
+    final total = originals + additional;
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -357,9 +384,26 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              if (pack == null)
-                Text(l10n.offlineEditionMissing)
-              else ...[
+              if (_downloads.isNotEmpty) ...[
+                Text(
+                  l10n.offlineEditionDownloadedHeading,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                for (final tag in _downloads)
+                  OutlinedButton.icon(
+                    onPressed: _busy || _loading ? null : () => _remove(tag),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(
+                      l10n.offlineEditionRemoveTitle(_downloadVersion(tag)),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+              ],
+              if (pack == null) ...[
+                Text(l10n.offlineEditionMissing),
+                if (_status != null)
+                  Semantics(liveRegion: true, child: Text(_status!(l10n))),
+              ] else ...[
                 Text(l10n.offlineEditionIntro),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<OfflineEdition>(
@@ -379,7 +423,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           setState(() {
                             _pack = value;
                             _ready = false;
-                            _exists = false;
+                            _partial = false;
                             _done = 0;
                             _total = 0;
                             _status = null;
@@ -388,12 +432,54 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         },
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  l10n.offlineEditionInventory(
-                    pack.recordings.length,
-                    _size(l10n, total),
+                DropdownButtonFormField<OfficialRecordingFormat>(
+                  initialValue: _format,
+                  decoration: InputDecoration(
+                    labelText: l10n.offlineEditionFormat,
                   ),
+                  items: [
+                    for (final format in OfficialRecordingFormat.values)
+                      DropdownMenuItem(
+                        value: format,
+                        child: Text(format.label),
+                      ),
+                  ],
+                  onChanged: _busy || _loading
+                      ? null
+                      : (format) {
+                          if (format == null || format == _format) return;
+                          setState(() {
+                            _format = format;
+                            _ready = _partial = false;
+                            _done = _total = 0;
+                            _status = null;
+                          });
+                          unawaited(_reload());
+                        },
                 ),
+                const SizedBox(height: 12),
+                if (supported) ...[
+                  Text(
+                    l10n.offlineEditionInventory(
+                      _format.label,
+                      pack.recordings.length,
+                      _size(l10n, originals),
+                    ),
+                  ),
+                  if (additional > 0)
+                    Text(
+                      supplement?.revision == null
+                          ? l10n.offlineEditionTranscriptSize(
+                              _size(l10n, additional),
+                            )
+                          : l10n.offlineEditionExtrasSize(
+                              _size(l10n, additional),
+                            ),
+                    ),
+                  if (!blocked)
+                    Text(l10n.offlineEditionTotalSize(_size(l10n, total))),
+                ] else
+                  Text(l10n.offlineEditionFormatUnavailable(_format.label)),
                 Text(l10n.offlineEditionTranscripts),
                 if (supplement?.revision != null)
                   Text(l10n.offlineEditionSmartIncluded)
@@ -422,9 +508,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 if (_ready) Text(l10n.offlineEditionVerified),
                 if (!_ready)
                   FilledButton(
-                    onPressed: _busy || _loading || blocked ? null : _start,
+                    onPressed: _busy || _loading || blocked || !supported
+                        ? null
+                        : _start,
                     child: Text(
-                      _exists
+                      _partial
                           ? l10n.offlineEditionResume
                           : l10n.offlineEditionDownload,
                     ),
@@ -437,12 +525,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 if (_ready && widget.export != null)
                   FilledButton(
                     onPressed: _busy ? null : _export,
-                    child: Text(l10n.offlineEditionCopy),
-                  ),
-                if (_exists)
-                  TextButton(
-                    onPressed: _busy || _loading ? null : _remove,
-                    child: Text(l10n.offlineEditionRemoveDownload),
+                    child: Text(l10n.offlineEditionCopy(_format.label)),
                   ),
               ],
             ],

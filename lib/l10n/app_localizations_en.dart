@@ -647,7 +647,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineEditionSelector => 'Recording edition';
 
   @override
-  String offlineEditionInventory(int count, String size) {
+  String get offlineEditionFormat => 'Original recording format';
+
+  @override
+  String offlineEditionInventory(String format, int count, String size) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -655,10 +658,25 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString original MP3s',
-      one: '$countString original MP3',
+      other: '$countString original recordings',
+      one: '$countString original recording',
     );
-    return '$_temp0 · $size total';
+    return '$_temp0 ($format) · $size';
+  }
+
+  @override
+  String offlineEditionFormatUnavailable(String format) {
+    return '$format is not available for every recording in this edition. Choose another format to download it.';
+  }
+
+  @override
+  String offlineEditionExtrasSize(String size) {
+    return 'Smart Play and transcripts · $size';
+  }
+
+  @override
+  String offlineEditionTotalSize(String size) {
+    return 'Total package size · $size';
   }
 
   @override
@@ -697,7 +715,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineEditionPause => 'Pause download';
 
   @override
-  String get offlineEditionCopy => 'Copy MP3s to a folder';
+  String offlineEditionCopy(String format) {
+    return 'Copy $format recordings to a folder';
+  }
+
+  @override
+  String offlineEditionTranscriptSize(String size) {
+    return 'Transcripts · $size';
+  }
 
   @override
   String get offlineEditionRemoveDownload => 'Remove edition download';
@@ -744,8 +769,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionDownloadedHeading => 'Downloaded editions';
+
+  @override
   String get offlineEditionRemoveHelp =>
-      'This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.';
+      'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.';
 
   @override
   String get offlineEditionKeep => 'Keep it';

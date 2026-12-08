@@ -400,9 +400,17 @@
   "offlineEditionMissing": "Load the official catalog to choose a recording edition.",
   "offlineEditionIntro": "Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.",
   "offlineEditionSelector": "Recording edition",
-  "offlineEditionInventory": "{count, plural, one{{count} original MP3} other{{count} original MP3s}} · {size} total",
+  "offlineEditionFormat": "Original recording format",
+  "offlineEditionInventory": "{count, plural, one{{count} original recording} other{{count} original recordings}} ({format}) · {size}",
+  "offlineEditionFormatUnavailable": "{format} is not available for every recording in this edition. Choose another format to download it.",
+  "offlineEditionExtrasSize": "Smart Play and transcripts · {size}",
+  "offlineEditionTotalSize": "Total package size · {size}",
+  "@offlineEditionFormatUnavailable": {"placeholders": {"format": {"type": "String"}}},
+  "@offlineEditionExtrasSize": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineEditionTotalSize": {"placeholders": {"size": {"type": "String"}}},
   "@offlineEditionInventory": {
     "placeholders": {
+      "format": {"type": "String"},
       "count": {
         "type": "int",
         "format": "decimalPattern"
@@ -422,7 +430,10 @@
   "offlineEditionResume": "Resume or repair edition",
   "offlineEditionDownload": "Download this edition",
   "offlineEditionPause": "Pause download",
-  "offlineEditionCopy": "Copy MP3s to a folder",
+  "offlineEditionCopy": "Copy {format} recordings to a folder",
+  "offlineEditionTranscriptSize": "Transcripts · {size}",
+  "@offlineEditionCopy": {"placeholders": {"format": {"type": "String"}}},
+  "@offlineEditionTranscriptSize": {"placeholders": {"size": {"type": "String"}}},
   "offlineEditionRemoveDownload": "Remove edition download",
   "offlineEditionPausing": "Pausing. Completed files will be kept.",
   "offlineEditionPaused": "Paused. You can resume without re-downloading completed files.",
@@ -455,7 +466,8 @@
       }
     }
   },
-  "offlineEditionRemoveHelp": "This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.",
+  "offlineEditionDownloadedHeading": "Downloaded editions",
+  "offlineEditionRemoveHelp": "This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.",
   "offlineEditionKeep": "Keep it",
   "offlineEditionRemove": "Remove edition",
   "offlineEditionRemoved": "Edition removed.",

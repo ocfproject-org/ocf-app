@@ -829,6 +829,23 @@ class OfficialTransfer {
     return Directory('${root.path}/official-editions/$tag');
   }
 
+  static File editionReadyPath(
+    Directory folder,
+    OfficialRecordingFormat format,
+  ) => File(
+    '${folder.path}/${format == OfficialRecordingFormat.mp3 ? 'ready.json' : 'ready-flac.json'}',
+  );
+
+  /// Transcripts and Smart Play use the exact edition, not its recording encoding.
+  static Future<File> editionSupplementReceipt(Directory folder) async {
+    final mp3 = editionReadyPath(folder, OfficialRecordingFormat.mp3);
+    if (await FileSystemEntity.type(mp3.path, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      return mp3;
+    }
+    return editionReadyPath(folder, OfficialRecordingFormat.flac);
+  }
+
   static File editionAudioPath(
     Directory edition,
     OfficialAudio asset, {
@@ -857,7 +874,7 @@ class OfficialTransfer {
     if (await _matchesLength(manual, proof.bytes)) return manual;
     final edition = editionPath(root, asset.tag);
     if (await FileSystemEntity.type(
-          '${edition.path}/ready.json',
+          editionReadyPath(edition, format).path,
           followLinks: false,
         ) !=
         FileSystemEntityType.file) {
@@ -877,7 +894,7 @@ class OfficialTransfer {
     if (await verifyEditionFile(manual, asset, format: format)) return manual;
     final edition = editionPath(root, asset.tag);
     if (await FileSystemEntity.type(
-          '${edition.path}/ready.json',
+          editionReadyPath(edition, format).path,
           followLinks: false,
         ) !=
         FileSystemEntityType.file) {
@@ -907,12 +924,21 @@ class OfficialTransfer {
   }
 
   /// Reject incomplete catalog subsets regardless of how many files arrived.
-  Future<void> verifyEditionManifest(List<OfficialAudio> offers) async {
+  Future<void> verifyEditionManifest(
+    List<OfficialAudio> offers, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
     if (offers.isEmpty)
       throw const FormatException('The edition has no recordings.');
     final first = offers.first;
     final body = await _read(first.manifestUrl, 2 * 1024 * 1024);
     validateCompleteEditionManifest(offers, body);
+    if (format != OfficialRecordingFormat.mp3) {
+      for (final offer in offers) {
+        offer.verifyManifest(body, format: format);
+        _check();
+      }
+    }
     _check();
   }
 
@@ -922,20 +948,22 @@ class OfficialTransfer {
     Directory root,
     Directory edition,
     OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     void Function(int, int)? progress,
   }) async {
-    final target = editionAudioPath(edition, asset);
-    if (await verifyEditionFile(target, asset)) {
+    final proof = asset._requireEncoding(format);
+    final target = editionAudioPath(edition, asset, format: format);
+    if (await verifyEditionFile(target, asset, format: format)) {
       _check();
       return target;
     }
-    final original = pinnedPath(root, asset);
-    if (await verifyEditionFile(original, asset)) {
+    final original = pinnedPath(root, asset, format: format);
+    if (await verifyEditionFile(original, asset, format: format)) {
       await target.parent.create(recursive: true);
       final stage = await target.parent.createTemp('.download-');
       try {
         final copy = await original.copy('${stage.path}/audio.part');
-        if (!await verifyEditionFile(copy, asset)) {
+        if (!await verifyEditionFile(copy, asset, format: format)) {
           throw const FormatException(
             'The saved source changed during copying.',
           );
@@ -949,9 +977,9 @@ class OfficialTransfer {
     _check();
     return _downloadVerified(
       target,
-      asset.url,
-      asset.bytes,
-      asset.sha,
+      proof.url,
+      proof.bytes,
+      proof.sha,
       progress,
     );
   }
