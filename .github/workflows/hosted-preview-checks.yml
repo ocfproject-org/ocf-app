@@ -1,13 +1,24 @@
-name: Apple native FLAC playback verification
+name: Private iPhone personal re-signing preview
 
 on:
   workflow_dispatch:
+    inputs:
+      playback_run:
+        description: Successful exact-source Apple native playback run ID
+        required: true
+      official_run:
+        description: Successful exact-source iPhone Simulator offline parity run ID
+        required: true
+      recipient_certificate:
+        description: Base64 DER public transport certificate (never a private key)
+        required: true
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
-  group: apple-native-playback-${{ github.ref }}
+  group: apple-private-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -18,7 +29,7 @@ env:
 
 jobs:
   apple:
-    name: Apple native FLAC and unsigned iPhone device compile
+    name: Verify unsigned iPhone IPA and encrypt private handoff
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -27,6 +38,34 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Require both verified runtime runs on this exact app source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAYBACK_RUN: ${{ inputs.playback_run }}
+          OFFICIAL_RUN: ${{ inputs.official_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in "$PLAYBACK_RUN" "$OFFICIAL_RUN"; do
+            case "$run" in
+              "$PLAYBACK_RUN") branch=ci/apple-native-playback-20261209 ;;
+              "$OFFICIAL_RUN") branch=ci/apple-offline-parity-20261209 ;;
+            esac
+            [[ "$run" =~ ^[0-9]+$ ]]
+            payload=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run")
+            test "$(jq -r .conclusion <<<"$payload")" = success
+            test "$(jq -r .head_branch <<<"$payload")" = "$branch"
+            head=$(jq -r .head_sha <<<"$payload")
+            git fetch --no-tags --depth=1 origin "$head"
+            git diff --exit-code "$head" HEAD -- lib native ios macos assets
+            if [[ "$branch" == ci/apple-native-playback-20261209 ]]; then
+              git diff --exit-code "$head" HEAD -- pubspec.yaml pubspec.lock
+              echo "TESTED_APP_SHA=$head" >> "$GITHUB_ENV"
+            else
+              git show "$head:pubspec.yaml" | awk '/^  integration_test:$/ {getline; if ($0 != "    sdk: flutter") exit 1; next} {print}' | diff -u pubspec.yaml -
+            fi
+          done
+          test "$PLAYBACK_RUN" != "$OFFICIAL_RUN"
       - name: Install pinned Flutter
         shell: bash
         run: |
@@ -47,33 +86,37 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
-      - name: Build macOS probe and verify native symbols
+      - name: Build regular unsigned device app, structurally verify, and encrypt IPA
+        env:
+          RECIPIENT_DER: ${{ inputs.recipient_certificate }}
+        shell: bash
         run: |
           set -euo pipefail
-          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
-          flutter build macos --debug --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
-          nm -gU build/macos/Build/Products/Debug/*.app/Contents/MacOS/ocf_preview >"$RUNNER_TEMP/ocf-mac-symbols"
-          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-mac-symbols"
-      - name: Play synthetic stereo FLAC on macOS
-        run: python3 packaging/check-apple-audio.py macos
-      - name: Compile regular unsigned iPhone device app
-        if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          flutter build ios --release --no-codesign --no-pub
-          nm -gU build/ios/iphoneos/Runner.app/Runner >"$RUNNER_TEMP/ocf-ios-symbols"
-          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-ios-symbols"
-          xcrun lipo -archs build/ios/iphoneos/Runner.app/Runner
-      - name: Play synthetic stereo FLAC on iPhone Simulator
-        if: ${{ !cancelled() }}
-        timeout-minutes: 18
-        run: |
-          set -euo pipefail
-          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
-          flutter build ios --debug --simulator --no-codesign --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
-          xcrun lipo -archs build/ios/iphonesimulator/Runner.app/Runner
-          python3 packaging/check-apple-audio.py ios "$udid"
+          umask 077
+          stage=$(mktemp -d "$RUNNER_TEMP/ocf-private-device.XXXXXX")
+          trap 'rm -rf "$stage"' EXIT
+          ssl="$(brew --prefix openssl@3)/bin/openssl"
+          test -x "$ssl"
+          mkdir "$stage/Payload" "$stage/verified" "$RUNNER_TEMP/ocf-encrypted"
+          printf '%s' "$RECIPIENT_DER" | base64 -D > "$stage/recipient.der"
+          "$ssl" x509 -inform DER -in "$stage/recipient.der" -out "$stage/recipient.pem"
+          flutter build ios --release --no-codesign --no-pub --build-name=0.1.0 --build-number=11602 \
+            --dart-define=OCF_APP_VERSION=0.1.0-alpha.116-apple-preview --dart-define=OCF_APP_BUILD=11602
+          ditto --norsrc --noextattr build/ios/iphoneos/Runner.app "$stage/Payload/Runner.app"
+          ipa="$stage/verified/OCF-0.1.0-11602-iPhone-arm64-personal-resign.ipa"
+          ditto -c -k --norsrc --noextattr --keepParent "$stage/Payload" "$ipa"
+          python3 packaging/verify-apple-device-ipa.py "$ipa" "$stage/Payload/Runner.app" \
+            "$TESTED_APP_SHA" 0.1.0 11602 > "$stage/verified/ipa-validation.json"
+          (cd "$stage/verified" && shasum -a 256 ./*.ipa ./ipa-validation.json >SHA256SUMS.txt)
+          tar -C "$stage/verified" -cf "$stage/verified-handoff.tar" .
+          "$ssl" cms -encrypt -binary -aes-256-gcm -in "$stage/verified-handoff.tar" \
+            -outform DER -out "$RUNNER_TEMP/ocf-encrypted/ocf-iphone-handoff.cms" \
+            -recip "$stage/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
           git diff --exit-code -- pubspec.lock
+      - name: Retain only the authenticated ciphertext (no plaintext artifacts)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-iphone-encrypted-private-handoff-${{ github.sha }}
+          path: ${{ runner.temp }}/ocf-encrypted/ocf-iphone-handoff.cms
+          if-no-files-found: error
+          retention-days: 1
