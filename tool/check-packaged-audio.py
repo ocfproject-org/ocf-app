@@ -56,6 +56,13 @@ def read_float_stereo(path):
 
 def run(library_path):
     library = ctypes.CDLL(str(library_path))
+    play_recording = library.ocf_play_recording
+    play_recording.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int,
+                               ctypes.c_double, ctypes.c_double]
+    play_recording.restype = ctypes.c_int
+    require(play_recording(None, b"fixture.flac", 0, 0, 0) != 0,
+            "Direct playback ABI did not reject a missing engine")
+    print("PASS: direct-recording playback ABI resolves and rejects a missing engine.")
     inspect = library.ocf_inspect_file
     inspect.argtypes, inspect.restype = [ctypes.c_char_p], ctypes.c_double
     extract = library.ocf_extract_clip

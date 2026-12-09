@@ -1,0 +1,54 @@
+name: Alpha.116 Windows preview
+on:
+  push:
+    branches: ['release/alpha116-windows']
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  windows:
+    name: Build and verify Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) { throw 'Unexpected Flutter revision.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Build ZIP and verify packaged native ABI
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
+          .\packaging\build-windows-preview.ps1 -OutputDirectory $out -SmokeNativeAudio
+          git diff --exit-code -- pubspec.lock
+          if ($LASTEXITCODE -ne 0) { throw 'The build modified locked dependencies.' }
+          $zip = Join-Path $out 'ocf-preview_0.1.0-alpha.116_windows-x64.zip'
+          if (!(Test-Path -LiteralPath $zip)) { throw 'Expected Alpha.116 ZIP missing.' }
+          $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+          $env:GITHUB_SHA | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding ascii
+          Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+      - name: Retain verified private test artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-preview_0.1.0-alpha.116_windows-x64
+          path: |
+            ${{ runner.temp }}/ocf-windows/*.zip
+            ${{ runner.temp }}/ocf-windows/*.txt
+          if-no-files-found: error
+          retention-days: 7
