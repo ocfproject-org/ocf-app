@@ -1,0 +1,1227 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "locale": "es",
+  "sourceLocale": "en",
+  "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
+  "sourceAppVersion": "0.1.0-alpha.120+120",
+  "messageCount": 215,
+  "groups": [
+    {
+      "sourceFile": "lib/timeline_page.dart",
+      "group": "timelineEditor",
+      "messages": [
+        {
+          "id": "timelineEditor.timeFormat",
+          "source": "Use seconds or minutes:seconds, for example 5:00.",
+          "esDraft": "Usa segundos o minutos:segundos, por ejemplo, 5:00."
+        },
+        {
+          "id": "timelineEditor.defaultTitle",
+          "source": "My timeline",
+          "esDraft": "Mi línea de tiempo"
+        },
+        {
+          "id": "timelineEditor.openError",
+          "source": "Could not open the saved timeline. The existing file was not changed.",
+          "esDraft": "No se pudo abrir la línea de tiempo guardada. El archivo existente no cambió."
+        },
+        {
+          "id": "timelineEditor.needBlockSave",
+          "source": "Add a block before saving a session.",
+          "esDraft": "Añade un bloque antes de guardar una sesión."
+        },
+        {
+          "id": "timelineEditor.namedSaved",
+          "source": "Named session saved. Add it in My Morning when you want.",
+          "esDraft": "Se guardó la sesión con su nombre. Puedes añadirla a Mi mañana cuando quieras."
+        },
+        {
+          "id": "timelineEditor.namedSaveError",
+          "source": "Could not save the named session. Your draft was kept.",
+          "esDraft": "No se pudo guardar la sesión con su nombre. Se conservó tu borrador."
+        },
+        {
+          "id": "timelineEditor.needBlockPlay",
+          "source": "Add a building block before playing.",
+          "esDraft": "Añade un bloque antes de reproducir."
+        },
+        {
+          "id": "timelineEditor.blocksSaved",
+          "source": "Building blocks saved. Add them to Play order to listen.",
+          "esDraft": "Se guardaron los bloques. Añádelos al orden de reproducción para escucharlos."
+        },
+        {
+          "id": "timelineEditor.timelineSaved",
+          "source": "Timeline and reusable blocks saved on this device.",
+          "esDraft": "Se guardaron en este dispositivo la línea de tiempo y los bloques reutilizables."
+        },
+        {
+          "id": "timelineEditor.timelineSaveError",
+          "source": "Could not save the timeline.",
+          "esDraft": "No se pudo guardar la línea de tiempo."
+        },
+        {
+          "id": "timelineEditor.needBlockExport",
+          "source": "Add a building block before exporting.",
+          "esDraft": "Añade un bloque antes de exportar."
+        },
+        {
+          "id": "timelineEditor.coverUpdated",
+          "source": "Cover and name updated. Save timeline to keep them on this device.",
+          "esDraft": "Se actualizaron la portada y el nombre. Guarda la línea de tiempo para conservarlos en este dispositivo."
+        },
+        {
+          "id": "timelineEditor.keepBlock",
+          "source": "Block kept in your library. Add it to Play order to listen.",
+          "esDraft": "Se guardó el bloque en tu biblioteca. Añádelo al orden de reproducción para escucharlo."
+        },
+        {
+          "id": "timelineEditor.browseBlocks",
+          "source": "Browse saved blocks",
+          "esDraft": "Explorar bloques guardados"
+        },
+        {
+          "id": "timelineEditor.addedToOrder",
+          "source": "Added {title} to play order.",
+          "esDraft": "Se añadió {title} al orden de reproducción.",
+          "sourceBindings": {
+            "title": "selected.title"
+          }
+        },
+        {
+          "id": "timelineEditor.setLevels",
+          "source": "Set timeline levels",
+          "esDraft": "Ajustar los niveles de la línea de tiempo"
+        },
+        {
+          "id": "timelineEditor.setLevelsHelp",
+          "source": "Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.",
+          "esDraft": "Aplica el mismo nivel cada vez que se usa ese audio en el orden de reproducción y sustituye los niveles individuales. No cambia las grabaciones ya mezcladas ni los bloques guardados."
+        },
+        {
+          "id": "timelineEditor.setBed",
+          "source": "Set background bed level",
+          "esDraft": "Ajustar el nivel de la pista de fondo"
+        },
+        {
+          "id": "timelineEditor.bedPercent",
+          "source": "Background bed: {percent}%",
+          "esDraft": "Pista de fondo: {percent}%",
+          "sourceBindings": {
+            "percent": "(bed * 100).round() or (value * 100).round()"
+          }
+        },
+        {
+          "id": "timelineEditor.setVoice",
+          "source": "Set voice clip level",
+          "esDraft": "Ajustar el nivel de los fragmentos de voz"
+        },
+        {
+          "id": "timelineEditor.voicePercent",
+          "source": "Voice clips: {percent}%",
+          "esDraft": "Fragmentos de voz: {percent}%",
+          "sourceBindings": {
+            "percent": "(voice * 100).round() or (value * 100).round()"
+          }
+        },
+        {
+          "id": "timelineEditor.applyLevels",
+          "source": "Apply levels",
+          "esDraft": "Aplicar niveles"
+        },
+        {
+          "id": "timelineEditor.levelsUpdated",
+          "source": "Play order levels updated. Save timeline to keep them.",
+          "esDraft": "Se actualizaron los niveles del orden de reproducción. Guarda la línea de tiempo para conservarlos."
+        },
+        {
+          "id": "timelineEditor.startsAndLasts",
+          "source": "Starts {start} · {duration} long",
+          "esDraft": "Empieza en {start} · Dura {duration}",
+          "sourceBindings": {
+            "start": "_time(running)",
+            "duration": "_time(d)"
+          }
+        },
+        {
+          "id": "timelineEditor.duration",
+          "source": "Duration {duration}",
+          "esDraft": "Duración: {duration}",
+          "sourceBindings": {
+            "duration": "_time(d)"
+          }
+        },
+        {
+          "id": "timelineEditor.title",
+          "source": "Session timeline",
+          "esDraft": "Línea de tiempo de la sesión"
+        },
+        {
+          "id": "timelineEditor.needQueue",
+          "source": "Add a saved block to Play order to enable playback.",
+          "esDraft": "Añade un bloque guardado al orden de reproducción para poder escuchar la sesión."
+        },
+        {
+          "id": "timelineEditor.keepCurrent",
+          "source": "Keep as current timeline",
+          "esDraft": "Conservar como línea de tiempo actual"
+        },
+        {
+          "id": "timelineEditor.save",
+          "source": "Save timeline",
+          "esDraft": "Guardar línea de tiempo"
+        },
+        {
+          "id": "timelineEditor.saveNamed",
+          "source": "Save as named session",
+          "esDraft": "Guardar como sesión con nombre"
+        },
+        {
+          "id": "timelineEditor.play",
+          "source": "Play timeline",
+          "esDraft": "Reproducir línea de tiempo"
+        },
+        {
+          "id": "timelineEditor.customBasedOn",
+          "source": "Custom based on {source}",
+          "esDraft": "Personalizada a partir de {source}",
+          "sourceBindings": {
+            "source": "source.label"
+          }
+        },
+        {
+          "id": "timelineEditor.explanation",
+          "source": "Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.",
+          "esDraft": "Crea bloques reutilizables y añádelos en el orden que quieras. Si añades un bloque dos veces, se reproducirá dos veces."
+        },
+        {
+          "id": "timelineEditor.importedHelp",
+          "source": "Imported timeline. Play it without replacing your current draft.",
+          "esDraft": "Línea de tiempo importada. Puedes reproducirla sin sustituir tu borrador actual."
+        },
+        {
+          "id": "timelineEditor.customHelp",
+          "source": "Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.",
+          "esDraft": "Copia personalizada. Empieza solo con los bloques de esta plantilla. Puedes reproducirla sin sustituir tu borrador actual."
+        },
+        {
+          "id": "timelineEditor.name",
+          "source": "Timeline name",
+          "esDraft": "Nombre de la línea de tiempo"
+        },
+        {
+          "id": "timelineEditor.timeLimit",
+          "source": "Overall time limit (optional)",
+          "esDraft": "Límite de tiempo total (opcional)"
+        },
+        {
+          "id": "timelineEditor.limitExample",
+          "source": "For example 15:00",
+          "esDraft": "Por ejemplo, 15:00"
+        },
+        {
+          "id": "timelineEditor.limitHelp",
+          "source": "Leave blank to play every block in full.",
+          "esDraft": "Déjalo vacío para reproducir todos los bloques completos."
+        },
+        {
+          "id": "timelineEditor.noSignal",
+          "source": "No extra signal",
+          "esDraft": "Sin señal adicional"
+        },
+        {
+          "id": "timelineEditor.leaveAsleep",
+          "source": "Leave asleep",
+          "esDraft": "Continuar en sueño"
+        },
+        {
+          "id": "timelineEditor.wakeSignal",
+          "source": "Waking C1 signal",
+          "esDraft": "Señal C1 para despertar"
+        },
+        {
+          "id": "timelineEditor.wakeLast",
+          "source": "Play waking signal for the last",
+          "esDraft": "Reproducir la señal de despertar durante los últimos"
+        },
+        {
+          "id": "timelineEditor.secondsMinutes",
+          "source": "Seconds or minutes:seconds",
+          "esDraft": "Segundos o minutos:segundos"
+        },
+        {
+          "id": "timelineEditor.wakeLastHelp",
+          "source": "For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.",
+          "esDraft": "Por ejemplo, 30 o 1:00. La señal entra y sale gradualmente dentro del último bloque que se reproduce, sin añadir tiempo. No añade instrucciones habladas."
+        },
+        {
+          "id": "timelineEditor.exactMarkers",
+          "source": "This timeline already has exact timing markers. Keep them or switch to a duration from the end.",
+          "esDraft": "Esta línea de tiempo ya tiene marcas de tiempo exactas. Consérvalas o cambia a una duración calculada desde el final."
+        },
+        {
+          "id": "timelineEditor.useLastDuration",
+          "source": "Use last-block duration instead",
+          "esDraft": "Usar en su lugar la duración del último bloque"
+        },
+        {
+          "id": "timelineEditor.returnComplete",
+          "source": "Waking return complete",
+          "esDraft": "Regreso a la vigilia completado"
+        },
+        {
+          "id": "timelineEditor.closerStarts",
+          "source": "First closer word starts",
+          "esDraft": "Inicio de la primera palabra del cierre"
+        },
+        {
+          "id": "timelineEditor.closerEnds",
+          "source": "Last closer word ends",
+          "esDraft": "Fin de la última palabra del cierre"
+        },
+        {
+          "id": "timelineEditor.markerExample",
+          "source": "For example 1:35",
+          "esDraft": "Por ejemplo, 1:35"
+        },
+        {
+          "id": "timelineEditor.exportCover",
+          "source": "Export timeline or choose cover",
+          "esDraft": "Exportar la línea de tiempo o elegir una portada"
+        },
+        {
+          "id": "timelineEditor.order",
+          "source": "Play order",
+          "esDraft": "Orden de reproducción"
+        },
+        {
+          "id": "timelineEditor.emptyQueue",
+          "source": "Nothing is queued. Create a block or choose one from your library.",
+          "esDraft": "No hay bloques en el orden de reproducción. Crea uno o elige uno de tu biblioteca."
+        },
+        {
+          "id": "timelineEditor.total",
+          "source": "Total before time limit: {total}",
+          "esDraft": "Total antes del límite de tiempo: {total}",
+          "sourceBindings": {
+            "total": "_time(running)"
+          }
+        },
+        {
+          "id": "timelineEditor.focus",
+          "source": "Focus {level}",
+          "esDraft": "Focus {level}",
+          "sourceBindings": {
+            "level": "level"
+          }
+        },
+        {
+          "id": "timelineEditor.focusSweep",
+          "source": "Focus {level} · Stereo sweep into next block",
+          "esDraft": "Focus {level} · Barrido estéreo hacia el siguiente bloque",
+          "sourceBindings": {
+            "level": "level"
+          }
+        },
+        {
+          "id": "timelineEditor.moveUp",
+          "source": "Move block {number} up",
+          "esDraft": "Subir el bloque {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.moveDown",
+          "source": "Move block {number} down",
+          "esDraft": "Bajar el bloque {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.editBlock",
+          "source": "Edit block {number}",
+          "esDraft": "Editar el bloque {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.removeBlock",
+          "source": "Remove block {number}",
+          "esDraft": "Quitar el bloque {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.reusable",
+          "source": "Reusable building blocks",
+          "esDraft": "Bloques de construcción reutilizables"
+        },
+        {
+          "id": "timelineEditor.reusableEmptyHelp",
+          "source": "Saved blocks stay in your library until you choose one.",
+          "esDraft": "Los bloques guardados permanecen en tu biblioteca hasta que elijas uno."
+        },
+        {
+          "id": "timelineEditor.reusableEditHelp",
+          "source": "Edits here do not change blocks already added to your timeline.",
+          "esDraft": "Los cambios aquí no afectan los bloques que ya añadiste a tu línea de tiempo."
+        },
+        {
+          "id": "timelineEditor.newBlock",
+          "source": "New building block",
+          "esDraft": "Nuevo bloque de construcción"
+        },
+        {
+          "id": "timelineEditor.bedHelp",
+          "source": "Choose an official Focus bed in a new block, or add local audio to your Library.",
+          "esDraft": "Elige una pista de fondo oficial de Focus en un bloque nuevo o añade audio local a tu biblioteca."
+        },
+        {
+          "id": "timelineEditor.editSaved",
+          "source": "Edit saved block {title}",
+          "esDraft": "Editar el bloque guardado {title}",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineEditor.addedAs",
+          "source": "Added {title} as block {number}.",
+          "esDraft": "Se añadió {title} como bloque {number}.",
+          "sourceBindings": {
+            "title": "block.title",
+            "number": "_blocks.length"
+          }
+        },
+        {
+          "id": "timelineEditor.addSaved",
+          "source": "Add {title} to play order",
+          "esDraft": "Añadir {title} al orden de reproducción",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineEditor.removeSaved",
+          "source": "Remove saved {title}",
+          "esDraft": "Eliminar el bloque guardado {title}",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineEditor.none",
+          "source": "None",
+          "esDraft": "Ninguno"
+        },
+        {
+          "id": "timelineEditor.missingAudio",
+          "source": "Missing audio",
+          "esDraft": "Falta el audio"
+        },
+        {
+          "id": "timelineEditor.voiceRequired",
+          "source": "Pick an audio file for each voice clip.",
+          "esDraft": "Elige un archivo de audio para cada fragmento de voz."
+        },
+        {
+          "id": "timelineEditor.blockTitle",
+          "source": "Building block",
+          "esDraft": "Bloque de construcción"
+        },
+        {
+          "id": "timelineEditor.blockName",
+          "source": "Block name",
+          "esDraft": "Nombre del bloque"
+        },
+        {
+          "id": "timelineEditor.soundBed",
+          "source": "Sound bed",
+          "esDraft": "Pista de fondo"
+        },
+        {
+          "id": "timelineEditor.bedStart",
+          "source": "Start within bed (seconds or mm:ss)",
+          "esDraft": "Inicio dentro de la pista de fondo (segundos o mm:ss)"
+        },
+        {
+          "id": "timelineEditor.bedStartRelative",
+          "source": "Time is relative to the included compact audio.",
+          "esDraft": "El tiempo se mide desde el inicio del audio recortado incluido."
+        },
+        {
+          "id": "timelineEditor.bedStartExample",
+          "source": "For example, 5:00 skips the first five minutes.",
+          "esDraft": "Por ejemplo, 5:00 omite los primeros cinco minutos."
+        },
+        {
+          "id": "timelineEditor.loopBed",
+          "source": "Loop the bed if it ends early",
+          "esDraft": "Repetir la pista de fondo si termina antes"
+        },
+        {
+          "id": "timelineEditor.loopBedHelp",
+          "source": "The start offset applies only on entry. Loops restart at the beginning of the source.",
+          "esDraft": "El punto de inicio solo se aplica la primera vez. Las repeticiones vuelven al principio del archivo de audio."
+        },
+        {
+          "id": "timelineEditor.bedVolume",
+          "source": "Bed volume",
+          "esDraft": "Volumen de la pista de fondo"
+        },
+        {
+          "id": "timelineEditor.focusOptional",
+          "source": "Focus level (optional)",
+          "esDraft": "Nivel de Focus (opcional)"
+        },
+        {
+          "id": "timelineEditor.focus20",
+          "source": "Focus 20 (sleep)",
+          "esDraft": "Focus 20 (sueño)"
+        },
+        {
+          "id": "timelineEditor.sweep",
+          "source": "Stereo sweep into next block",
+          "esDraft": "Barrido estéreo hacia el siguiente bloque"
+        },
+        {
+          "id": "timelineEditor.sweepHelp",
+          "source": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+          "esDraft": "Para pasar de un nivel de Focus en vigilia a otro. Mezcla las pistas de fondo en la unión y desvanece el barrido durante los 4 segundos siguientes."
+        },
+        {
+          "id": "timelineEditor.exitSignal",
+          "source": "Exit signal",
+          "esDraft": "Señal de salida"
+        },
+        {
+          "id": "timelineEditor.exitHelp",
+          "source": "Play the waking C1 tone near the end of this block. The next block still plays.",
+          "esDraft": "Reproduce el tono C1 de despertar cerca del final de este bloque. Después se reproduce el bloque siguiente."
+        },
+        {
+          "id": "timelineEditor.exitDuration",
+          "source": "Exit signal duration (seconds or mm:ss)",
+          "esDraft": "Duración de la señal de salida (segundos o mm:ss)"
+        },
+        {
+          "id": "timelineEditor.exitExample",
+          "source": "For example, 30 or 1:00.",
+          "esDraft": "Por ejemplo, 30 o 1:00."
+        },
+        {
+          "id": "timelineEditor.voiceClip",
+          "source": "Voice clip {number}",
+          "esDraft": "Fragmento de voz {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.voiceStart",
+          "source": "Voice starts at (seconds or mm:ss)",
+          "esDraft": "Inicio de la voz (segundos o mm:ss)"
+        },
+        {
+          "id": "timelineEditor.voiceVolume",
+          "source": "Voice clip {number} volume",
+          "esDraft": "Volumen del fragmento de voz {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.removeVoice",
+          "source": "Remove voice clip {number}",
+          "esDraft": "Quitar el fragmento de voz {number}",
+          "sourceBindings": {
+            "number": "i + 1"
+          }
+        },
+        {
+          "id": "timelineEditor.addVoice",
+          "source": "Add voice clip",
+          "esDraft": "Añadir fragmento de voz"
+        },
+        {
+          "id": "timelineEditor.fitVoice",
+          "source": "Fit duration to voice",
+          "esDraft": "Ajustar la duración a la voz"
+        },
+        {
+          "id": "timelineEditor.fitVoiceHelp",
+          "source": "Use the last voice ending plus your chosen tail.",
+          "esDraft": "Usa el final del último fragmento de voz más el tiempo adicional que elijas."
+        },
+        {
+          "id": "timelineEditor.tail",
+          "source": "Tail after last voice (seconds or mm:ss)",
+          "esDraft": "Tiempo adicional tras la última voz (segundos o mm:ss)"
+        },
+        {
+          "id": "timelineEditor.blockLength",
+          "source": "Block length (seconds or mm:ss)",
+          "esDraft": "Duración del bloque (segundos o mm:ss)"
+        },
+        {
+          "id": "timelineEditor.keepAndAdd",
+          "source": "Keep block and add to play order",
+          "esDraft": "Guardar el bloque y añadirlo al orden de reproducción"
+        },
+        {
+          "id": "timelineEditor.keepOnly",
+          "source": "Keep in building blocks only",
+          "esDraft": "Guardar solo en los bloques de construcción"
+        },
+        {
+          "id": "timelineEditor.saveBlock",
+          "source": "Save block",
+          "esDraft": "Guardar bloque"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/timeline.dart",
+      "group": "timelineErrors",
+      "messages": [
+        {
+          "id": "timelineErrors.name",
+          "source": "Use a name between 1 and 120 characters.",
+          "esDraft": "Usa un nombre de entre 1 y 120 caracteres."
+        },
+        {
+          "id": "timelineErrors.selectAudio",
+          "source": "Select an audio file from the library.",
+          "esDraft": "Elige un archivo de audio de tu biblioteca."
+        },
+        {
+          "id": "timelineErrors.timeRange",
+          "source": "Set a time between zero and 24 hours.",
+          "esDraft": "Indica un tiempo de entre cero y 24 horas."
+        },
+        {
+          "id": "timelineErrors.levelRange",
+          "source": "Set audio levels between zero and 100%.",
+          "esDraft": "Ajusta los niveles de audio entre cero y el 100 %."
+        },
+        {
+          "id": "timelineErrors.itemInvalid",
+          "source": "This timeline item has an invalid format.",
+          "esDraft": "El formato de este elemento de la línea de tiempo no es válido."
+        },
+        {
+          "id": "timelineErrors.tooMany",
+          "source": "This timeline has too many items or is invalid.",
+          "esDraft": "La línea de tiempo tiene demasiados elementos o no es válida."
+        },
+        {
+          "id": "timelineErrors.bedOrVoice",
+          "source": "Choose a bed and duration, or add voice to fit.",
+          "esDraft": "Elige una pista de fondo y una duración, o añade voz y ajusta la duración a ella."
+        },
+        {
+          "id": "timelineErrors.awakeSweep",
+          "source": "Choose a supported awake Focus level for the outgoing sweep.",
+          "esDraft": "Elige un nivel de Focus en vigilia compatible con el barrido de salida."
+        },
+        {
+          "id": "timelineErrors.sweepOrExit",
+          "source": "Choose either an exit signal or a stereo sweep at this block’s end.",
+          "esDraft": "Elige una señal de salida o un barrido estéreo para el final de este bloque, pero no ambos."
+        },
+        {
+          "id": "timelineErrors.restoreBed",
+          "source": "Restore the missing bed for “{title}”.",
+          "esDraft": "Recupera la pista de fondo que falta en «{title}».",
+          "sourceBindings": {
+            "title": "title"
+          }
+        },
+        {
+          "id": "timelineErrors.bedRange",
+          "source": "The bed start or range is unavailable in “{title}”.",
+          "esDraft": "No está disponible el inicio o el tramo de la pista de fondo en «{title}».",
+          "sourceBindings": {
+            "title": "title"
+          }
+        },
+        {
+          "id": "timelineErrors.restoreVoice",
+          "source": "Restore the missing voice clip for “{title}”.",
+          "esDraft": "Recupera el fragmento de voz que falta en «{title}».",
+          "sourceBindings": {
+            "title": "title"
+          }
+        },
+        {
+          "id": "timelineErrors.loopInvalid",
+          "source": "This segment has invalid loop settings.",
+          "esDraft": "Los ajustes de repetición de este segmento no son válidos."
+        },
+        {
+          "id": "timelineErrors.chooseOneC1",
+          "source": "Choose one Waking C1 timing method.",
+          "esDraft": "Elige un solo método para programar la señal C1 de despertar."
+        },
+        {
+          "id": "timelineErrors.closerOrder",
+          "source": "Put the closer after the waking return, and its last word after the closer starts.",
+          "esDraft": "Coloca el cierre después del regreso a la vigilia, y la última palabra después de que empiece el cierre."
+        },
+        {
+          "id": "timelineErrors.timingIncomplete",
+          "source": "The timeline timing is incomplete.",
+          "esDraft": "Faltan tiempos en la línea de tiempo."
+        },
+        {
+          "id": "timelineErrors.sweepOverlap",
+          "source": "The sweep after “{title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.",
+          "esDraft": "El barrido después de «{title}» se superpone con otro barrido o con el límite de tiempo. Ajusta la línea de tiempo o desactiva el barrido.",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineErrors.leaveAsleepExit",
+          "source": "Turn off the last block’s exit signal to leave the session asleep.",
+          "esDraft": "Desactiva la señal de salida del último bloque para terminar la sesión sin despertar."
+        },
+        {
+          "id": "timelineErrors.exitSweep",
+          "source": "The exit signal in “{title}” overlaps a stereo sweep.",
+          "esDraft": "La señal de salida de «{title}» se superpone con un barrido estéreo.",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineErrors.exitWake",
+          "source": "The exit signal in “{title}” overlaps the session’s waking return.",
+          "esDraft": "La señal de salida de «{title}» se superpone con el regreso a la vigilia de la sesión.",
+          "sourceBindings": {
+            "title": "block.title"
+          }
+        },
+        {
+          "id": "timelineErrors.lastFocus20",
+          "source": "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
+          "esDraft": "El último bloque que se puede reproducir es Focus 20 (sueño). Elige Continuar en sueño o añade un final en vigilia."
+        },
+        {
+          "id": "timelineErrors.wakeSweep",
+          "source": "The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.",
+          "esDraft": "La señal de despertar se superpondría con un barrido estéreo. Acorta la señal o desactiva el barrido."
+        },
+        {
+          "id": "timelineErrors.needFinalBlock",
+          "source": "Add a final block for the Waking C1 signal.",
+          "esDraft": "Añade un bloque final para la señal C1 de despertar."
+        },
+        {
+          "id": "timelineErrors.needTail",
+          "source": "Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {short} more seconds, or turn the signal off.",
+          "esDraft": "La señal C1 de despertar necesita 30 segundos tras la última palabra hablada. Añade o deja al menos {short} segundos más, o desactiva la señal.",
+          "sourceBindings": {
+            "short": "short"
+          }
+        },
+        {
+          "id": "timelineErrors.duringFocus20",
+          "source": "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
+          "esDraft": "La señal C1 de despertar no puede sonar durante ni antes de un bloque Focus 20 (sueño). Coloca el regreso a la vigilia después de ese bloque o elige Continuar en sueño."
+        },
+        {
+          "id": "timelineErrors.c1Overlap",
+          "source": "Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.",
+          "esDraft": "La señal C1 de despertar se superpone con un barrido estéreo. Ajusta los tiempos del final o desactiva ese barrido."
+        },
+        {
+          "id": "timelineErrors.formatUnsupported",
+          "source": "This timeline format is not supported.",
+          "esDraft": "Este formato de línea de tiempo no es compatible."
+        },
+        {
+          "id": "timelineErrors.endingUnknown",
+          "source": "Unknown timeline ending.",
+          "esDraft": "No se reconoce el final de la línea de tiempo."
+        },
+        {
+          "id": "timelineErrors.endingInvalid",
+          "source": "Invalid ending settings for this timeline format.",
+          "esDraft": "Los ajustes del final no son válidos para este formato de línea de tiempo."
+        },
+        {
+          "id": "timelineErrors.provenanceInvalid",
+          "source": "Invalid custom template provenance format.",
+          "esDraft": "El formato de la información de origen de la plantilla personalizada no es válido."
+        },
+        {
+          "id": "timelineErrors.bedRequiresV2",
+          "source": "Bed ranges require timeline format 2.",
+          "esDraft": "Los tramos de la pista de fondo requieren el formato 2 de línea de tiempo."
+        },
+        {
+          "id": "timelineErrors.focusRequiresV3",
+          "source": "Focus settings require timeline format 3.",
+          "esDraft": "Los ajustes de Focus requieren el formato 3 de línea de tiempo."
+        },
+        {
+          "id": "timelineErrors.exitFormat",
+          "source": "Invalid per-block exit signal format.",
+          "esDraft": "El formato de la señal de salida por bloque no es válido."
+        },
+        {
+          "id": "timelineErrors.defaultName",
+          "source": "My timeline",
+          "esDraft": "Mi línea de tiempo"
+        },
+        {
+          "id": "timelineErrors.tooLarge",
+          "source": "The saved timeline is too large.",
+          "esDraft": "La línea de tiempo guardada es demasiado grande."
+        },
+        {
+          "id": "timelineErrors.libraryVersion",
+          "source": "The timeline library version is not supported.",
+          "esDraft": "La versión de la biblioteca de líneas de tiempo no es compatible."
+        },
+        {
+          "id": "timelineErrors.invalidCover",
+          "source": "The timeline cover is invalid.",
+          "esDraft": "La portada de la línea de tiempo no es válida."
+        },
+        {
+          "id": "timelineErrors.libraryTooLarge",
+          "source": "The timeline library is too large.",
+          "esDraft": "La biblioteca de líneas de tiempo es demasiado grande."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/clip_page.dart",
+      "group": "trimEditor",
+      "messages": [
+        {
+          "id": "trimEditor.previewSubtitle",
+          "source": "Trim preview",
+          "esDraft": "Vista previa del recorte"
+        },
+        {
+          "id": "trimEditor.playError",
+          "source": "Could not play from this point.",
+          "esDraft": "No se pudo reproducir desde este punto."
+        },
+        {
+          "id": "trimEditor.rangeError",
+          "source": "Choose a start and end within the original audio. End must be after start.",
+          "esDraft": "Elige un inicio y un final dentro del audio original. El final debe ir después del inicio."
+        },
+        {
+          "id": "trimEditor.nameError",
+          "source": "Enter a name up to 120 characters.",
+          "esDraft": "Escribe un nombre de hasta 120 caracteres."
+        },
+        {
+          "id": "trimEditor.saving",
+          "source": "Saving excerpt…",
+          "esDraft": "Guardando el fragmento…"
+        },
+        {
+          "id": "trimEditor.exporting",
+          "source": "Exporting excerpt…",
+          "esDraft": "Exportando el fragmento…"
+        },
+        {
+          "id": "trimEditor.wavType",
+          "source": "WAV audio",
+          "esDraft": "Audio WAV"
+        },
+        {
+          "id": "trimEditor.exportCancelled",
+          "source": "Export cancelled.",
+          "esDraft": "Se canceló la exportación."
+        },
+        {
+          "id": "trimEditor.nameConflict",
+          "source": "A file already has that name. Choose a new name.",
+          "esDraft": "Ya hay un archivo con ese nombre. Elige otro."
+        },
+        {
+          "id": "trimEditor.wavSaved",
+          "source": "WAV excerpt saved.",
+          "esDraft": "Se guardó el fragmento en WAV."
+        },
+        {
+          "id": "trimEditor.saveFailed",
+          "source": "Could not save the excerpt.",
+          "esDraft": "No se pudo guardar el fragmento."
+        },
+        {
+          "id": "trimEditor.prepareFailed",
+          "source": "Could not prepare this excerpt. Check available storage.",
+          "esDraft": "No se pudo preparar este fragmento. Revisa el espacio disponible."
+        },
+        {
+          "id": "trimEditor.playbackPosition",
+          "source": "Playback position: {seconds} s",
+          "esDraft": "Posición de reproducción: {seconds} s",
+          "sourceBindings": {
+            "seconds": "_playhead.toStringAsFixed(2)"
+          }
+        },
+        {
+          "id": "trimEditor.plot",
+          "source": "Audio plot",
+          "esDraft": "Gráfico de audio"
+        },
+        {
+          "id": "trimEditor.plotHint",
+          "source": "Use the range slider or Precise times to adjust the cut.",
+          "esDraft": "Usa el control de rango o Tiempos exactos para ajustar el recorte."
+        },
+        {
+          "id": "trimEditor.viewUnavailable",
+          "source": "Audio view unavailable",
+          "esDraft": "Vista de audio no disponible"
+        },
+        {
+          "id": "trimEditor.readingView",
+          "source": "Reading audio view…",
+          "esDraft": "Cargando la vista de audio…"
+        },
+        {
+          "id": "trimEditor.spectrogram",
+          "source": "Spectrogram (0–12 kHz)",
+          "esDraft": "Espectrograma (0–12 kHz)"
+        },
+        {
+          "id": "trimEditor.waveform",
+          "source": "Stereo waveform",
+          "esDraft": "Forma de onda estéreo"
+        },
+        {
+          "id": "trimEditor.range",
+          "source": "Start {start} s · End {end} s",
+          "esDraft": "Inicio: {start} s · Final: {end} s",
+          "sourceBindings": {
+            "start": "_rangeTime(_selection.start)",
+            "end": "_rangeTime(_selection.end)"
+          }
+        },
+        {
+          "id": "trimEditor.previewError",
+          "source": "Choose a valid start and end to preview.",
+          "esDraft": "Elige un inicio y un final válidos para escuchar la vista previa."
+        },
+        {
+          "id": "trimEditor.pause",
+          "source": "Pause",
+          "esDraft": "Pausar"
+        },
+        {
+          "id": "trimEditor.playFrom",
+          "source": "Play from playhead",
+          "esDraft": "Reproducir desde el cursor"
+        },
+        {
+          "id": "trimEditor.previewSelection",
+          "source": "Preview selection",
+          "esDraft": "Escuchar la selección"
+        },
+        {
+          "id": "trimEditor.zoomIn",
+          "source": "Zoom in around playhead",
+          "esDraft": "Acercar alrededor del cursor"
+        },
+        {
+          "id": "trimEditor.zoomOut",
+          "source": "Zoom out around playhead",
+          "esDraft": "Alejar alrededor del cursor"
+        },
+        {
+          "id": "trimEditor.moreTools",
+          "source": "More timeline tools",
+          "esDraft": "Más herramientas de tiempo"
+        },
+        {
+          "id": "trimEditor.earlier",
+          "source": "View earlier",
+          "esDraft": "Ver la parte anterior"
+        },
+        {
+          "id": "trimEditor.later",
+          "source": "View later",
+          "esDraft": "Ver la parte siguiente"
+        },
+        {
+          "id": "trimEditor.fit",
+          "source": "Fit track",
+          "esDraft": "Ver toda la pista"
+        },
+        {
+          "id": "trimEditor.markStart",
+          "source": "Set start at playhead",
+          "esDraft": "Marcar el inicio en el cursor"
+        },
+        {
+          "id": "trimEditor.markEnd",
+          "source": "Set end at playhead",
+          "esDraft": "Marcar el final en el cursor"
+        },
+        {
+          "id": "trimEditor.preciseTimes",
+          "source": "Precise times",
+          "esDraft": "Tiempos exactos"
+        },
+        {
+          "id": "trimEditor.playhead",
+          "source": "Playhead position",
+          "esDraft": "Posición del cursor"
+        },
+        {
+          "id": "trimEditor.startTime",
+          "source": "Start time",
+          "esDraft": "Tiempo de inicio"
+        },
+        {
+          "id": "trimEditor.endTime",
+          "source": "End time",
+          "esDraft": "Tiempo final"
+        },
+        {
+          "id": "trimEditor.timeFormat",
+          "source": "Use seconds or minutes:seconds, such as 1:30.5.",
+          "esDraft": "Usa segundos o minutos:segundos, por ejemplo, 1:30.5."
+        },
+        {
+          "id": "trimEditor.details",
+          "source": "Excerpt details",
+          "esDraft": "Detalles del fragmento"
+        },
+        {
+          "id": "trimEditor.excerptName",
+          "source": "Excerpt name",
+          "esDraft": "Nombre del fragmento"
+        },
+        {
+          "id": "trimEditor.useAs",
+          "source": "Use excerpt as",
+          "esDraft": "Usar fragmento como"
+        },
+        {
+          "id": "trimEditor.bedRole",
+          "source": "Binaural or sound bed",
+          "esDraft": "Pista binaural o de fondo"
+        },
+        {
+          "id": "trimEditor.voiceRole",
+          "source": "Spoken clip",
+          "esDraft": "Fragmento de voz"
+        },
+        {
+          "id": "trimEditor.saveCopy",
+          "source": "Save a trimmed copy",
+          "esDraft": "Guardar una copia recortada"
+        },
+        {
+          "id": "trimEditor.saveExcerpt",
+          "source": "Save excerpt to library",
+          "esDraft": "Guardar fragmento en la biblioteca"
+        },
+        {
+          "id": "trimEditor.exportWav",
+          "source": "Export WAV excerpt",
+          "esDraft": "Exportar fragmento en WAV"
+        },
+        {
+          "id": "trimEditor.trimCopy",
+          "source": "Trim a copy",
+          "esDraft": "Recortar una copia"
+        },
+        {
+          "id": "trimEditor.create",
+          "source": "Create audio excerpt",
+          "esDraft": "Crear fragmento de audio"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/clip_graph.dart",
+      "group": "trimGraph",
+      "messages": [
+        {
+          "id": "trimGraph.dragStart",
+          "source": "Drag start marker",
+          "esDraft": "Arrastrar la marca de inicio"
+        },
+        {
+          "id": "trimGraph.dragEnd",
+          "source": "Drag end marker",
+          "esDraft": "Arrastrar la marca de final"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/mix_panel.dart",
+      "group": "mixer",
+      "messages": [
+        {
+          "id": "mixer.ambience",
+          "source": "Ambience",
+          "esDraft": "Ambiente"
+        },
+        {
+          "id": "mixer.bed",
+          "source": "Recorded bed or complete recording",
+          "esDraft": "Pista de fondo grabada o grabación completa"
+        },
+        {
+          "id": "mixer.voice",
+          "source": "Spoken clip",
+          "esDraft": "Fragmento de voz"
+        },
+        {
+          "id": "mixer.noise",
+          "source": "Generated noise",
+          "esDraft": "Ruido generado"
+        },
+        {
+          "id": "mixer.level",
+          "source": "Layer level: {level}",
+          "esDraft": "Nivel de la capa: {level}",
+          "sourceBindings": {
+            "level": "levelDisplay(draft.gains[i])"
+          }
+        },
+        {
+          "id": "mixer.levelMuted",
+          "source": "Layer level: {level} (muted)",
+          "esDraft": "Nivel de la capa: {level} (silenciada)",
+          "sourceBindings": {
+            "level": "levelDisplay(draft.gains[i])"
+          }
+        },
+        {
+          "id": "mixer.levelLabel",
+          "source": "{layer} level",
+          "esDraft": "Nivel de la capa: {layer}",
+          "sourceBindings": {
+            "layer": "titles[i]"
+          }
+        },
+        {
+          "id": "mixer.unmute",
+          "source": "Unmute {layer}",
+          "esDraft": "Quitar silencio a {layer}",
+          "sourceBindings": {
+            "layer": "titles[i]"
+          }
+        },
+        {
+          "id": "mixer.mute",
+          "source": "Mute {layer}",
+          "esDraft": "Silenciar {layer}",
+          "sourceBindings": {
+            "layer": "titles[i]"
+          }
+        },
+        {
+          "id": "mixer.off",
+          "source": "Off",
+          "esDraft": "Desactivado"
+        },
+        {
+          "id": "mixer.missing",
+          "source": "Missing source",
+          "esDraft": "Falta el archivo de audio"
+        },
+        {
+          "id": "mixer.repeatGap",
+          "source": "Repeat after gap",
+          "esDraft": "Repetir después de la pausa"
+        },
+        {
+          "id": "mixer.loop",
+          "source": "Loop whole file",
+          "esDraft": "Repetir el archivo completo"
+        },
+        {
+          "id": "mixer.ambienceFade",
+          "source": "Crossfade ambience loop",
+          "esDraft": "Suavizar la unión al repetir el ambiente"
+        },
+        {
+          "id": "mixer.ambienceFadeHelp",
+          "source": "Blend up to 0.2 seconds at each wrap.",
+          "esDraft": "Combina las pistas durante un máximo de 0,2 segundos al reiniciar cada repetición."
+        },
+        {
+          "id": "mixer.voiceDelay",
+          "source": "First spoken clip after (seconds)",
+          "esDraft": "Retraso antes del primer fragmento de voz (segundos)"
+        },
+        {
+          "id": "mixer.voiceGap",
+          "source": "Gap after the clip ends (seconds)",
+          "esDraft": "Pausa después de que termina el fragmento (segundos)"
+        },
+        {
+          "id": "mixer.secondsRange",
+          "source": "0 to 86,400 seconds",
+          "esDraft": "De 0 a 86 400 segundos"
+        },
+        {
+          "id": "mixer.secondsError",
+          "source": "Enter valid seconds.",
+          "esDraft": "Indica una cantidad válida de segundos."
+        },
+        {
+          "id": "mixer.filesHelp",
+          "source": "Add files above and choose a source for each layer. Complete recordings are not split into stems.",
+          "esDraft": "Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas individuales."
+        },
+        {
+          "id": "mixer.levelsNext",
+          "source": "Layer levels apply to the next custom mix you play.",
+          "esDraft": "Los niveles de las capas se aplican a la próxima mezcla personalizada que reproduzcas."
+        },
+        {
+          "id": "mixer.levelsNow",
+          "source": "Layer levels update the playing mix and your draft.",
+          "esDraft": "Los niveles de las capas actualizan la mezcla en reproducción y tu borrador."
+        },
+        {
+          "id": "mixer.save",
+          "source": "Save mix on this device",
+          "esDraft": "Guardar mezcla en este dispositivo"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/mix.dart",
+      "group": "mixerErrors",
+      "messages": [
+        {
+          "id": "mixerErrors.unsupported",
+          "source": "This mix format is not supported.",
+          "esDraft": "Este formato de mezcla no es compatible."
+        },
+        {
+          "id": "mixerErrors.invalid",
+          "source": "This mix contains invalid settings.",
+          "esDraft": "Esta mezcla contiene ajustes no válidos."
+        },
+        {
+          "id": "mixerErrors.tooLarge",
+          "source": "The saved mix is too large.",
+          "esDraft": "La mezcla guardada es demasiado grande."
+        }
+      ]
+    }
+  ]
+}
