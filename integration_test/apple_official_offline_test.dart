@@ -80,6 +80,12 @@ void main() {
         expect(await sentinel.readAsString(), 'unrelated-fixture');
         expect(await file.length(), _bytes);
         expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
+        final verified = await OfficialTransfer.verifiedOfflineFile(
+          library.root, recording, format: _format,
+        );
+        expect(verified.path, file.path);
+        expect(NativeEngine.fileDuration(verified.path), closeTo(1743.4371, 0.2));
+        debugPrint('OCF_APPLE_COLD_FILE_AND_ISOLATE_DECODE_PASS');
       }
     });
 
@@ -111,7 +117,8 @@ void main() {
         }
       });
     }
-    var didStart = false;
+    String? startedAsset;
+    bool? startedTemporary;
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -120,9 +127,8 @@ void main() {
         library: library,
         engine: engine,
         onStarted: (offer, _, {temporary, metadataToken}) {
-          expect(offer.assetId, recording.assetId);
-          expect(temporary, isNull);
-          didStart = true;
+          startedAsset = offer.assetId;
+          startedTemporary = temporary != null;
         },
       ),
     ));
@@ -172,8 +178,45 @@ void main() {
       await until(() => play.evaluate().isNotEmpty && tester.widget<FilledButton>(play).onPressed != null);
       await tester.ensureVisible(play);
       await tester.pumpAndSettle();
+      expect(play.hitTestable(), findsOneWidget);
       await tester.tap(play);
-      await until(() => didStart && engine.trackElapsed >= 1, seconds: 55);
+      await tester.runAsync(() async {
+        final clock = Stopwatch()..start();
+        while (clock.elapsed < const Duration(seconds: 35) &&
+            (startedAsset == null || engine.trackElapsed < 1)) {
+          await Future<void>.delayed(const Duration(milliseconds: 80));
+          await tester.pump();
+        }
+      });
+      if (startedAsset == null || engine.trackElapsed < 1) {
+        final visible = tester.widgetList<Text>(find.byType(Text))
+            .map((text) => text.data)
+            .whereType<String>()
+            .where((data) => data.length < 130 &&
+                RegExp(r'play|verif|download|prepar|flac', caseSensitive: false)
+                    .hasMatch(data))
+            .take(30)
+            .join(' | ');
+        debugPrint('OCF_APPLE_COLD_UI_FAIL started=${startedAsset != null} '
+            'state=${engine.state.name} elapsed=${engine.trackElapsed} visible=$visible');
+        await tester.runAsync(() async {
+          try {
+            engine.stop();
+            engine.playRecording(file.path, false, 0, 0);
+            final clock = Stopwatch()..start();
+            while (engine.trackElapsed < 1 && clock.elapsed < const Duration(seconds: 10)) {
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+            debugPrint('OCF_APPLE_COLD_DIRECT_RESULT '
+                'state=${engine.state.name} elapsed=${engine.trackElapsed}');
+          } on Object catch (error) {
+            debugPrint('OCF_APPLE_COLD_DIRECT_FAIL $error');
+          }
+        });
+        fail('The actual Play offline control did not start verified playback.');
+      }
+      expect(startedAsset, recording.assetId);
+      expect(startedTemporary, isFalse);
       expect(engine.trackDuration, closeTo(1743.4371, 0.2));
       engine.stop();
       await tester.runAsync(() async {

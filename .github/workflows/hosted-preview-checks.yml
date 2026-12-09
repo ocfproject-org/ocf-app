@@ -82,7 +82,8 @@ jobs:
           done
           test "$ready" = true
           flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
-            --target="$target" --use-existing-app="http://127.0.0.1:$port/"
+            --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
+            2>&1 | grep --line-buffered -E 'OCF_APPLE|VMServiceFlutterDriver|failure|Failure|Exception|expected|Expected:|Actual:|apple_official_offline_test|All tests passed|Leaving the application' 
           jq . "$OCF_PARITY_RECEIPT"
           test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
           jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
