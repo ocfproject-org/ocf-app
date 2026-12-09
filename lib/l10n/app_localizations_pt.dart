@@ -2805,759 +2805,769 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get personalFunctionLocalLoadError =>
-      'Could not load local prompts or recordings. Your saved materials were not changed.';
+      'Não foi possível carregar os roteiros ou as gravações locais. Seu material salvo não foi alterado.';
 
   @override
-  String get personalFunctionFunctionOpener => 'Function opener';
+  String get personalFunctionFunctionOpener => 'Abertura da função';
 
   @override
-  String get personalFunctionFunctionBody => 'Function body';
+  String get personalFunctionFunctionBody => 'Parte principal da função';
 
   @override
-  String get personalFunctionFunctionCloser => 'Function closer';
+  String get personalFunctionFunctionCloser => 'Encerramento da função';
 
   @override
   String get personalFunctionDifferentRole =>
-      'That file is already in the library with a different role.';
+      'Esse arquivo já está na Biblioteca com outra função.';
 
   @override
   String get personalFunctionImportError =>
-      'This local audio could not be imported.';
+      'Não foi possível importar este áudio local.';
 
   @override
   String personalFunctionImportLabeled(String label) {
-    return 'Import $label';
+    return 'Importar $label';
   }
 
   @override
-  String get personalFunctionTitle => 'Personal Function';
+  String get personalFunctionTitle => 'Função pessoal';
 
   @override
-  String get personalFunctionCustom => 'Custom function';
+  String get personalFunctionCustom => 'Função personalizada';
 
   @override
-  String get personalFunctionBackToCreate => 'Back to Create';
+  String get personalFunctionBackToCreate => 'Voltar para Criar';
 
   @override
-  String get personalFunctionBack => 'Back';
+  String get personalFunctionBack => 'Voltar';
 
   @override
-  String get personalFunctionRetry => 'Retry';
+  String get personalFunctionRetry => 'Tentar novamente';
 
   @override
-  String get personalFunctionTakeReady => 'Accepted take ready';
+  String get personalFunctionTakeReady => 'Tomada aprovada pronta';
 
   @override
-  String get personalFunctionTakeNeeded => 'Needs a take';
+  String get personalFunctionTakeNeeded => 'Falta gravar uma tomada';
 
   @override
   String get personalFunctionSharedIntro =>
-      'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.';
+      'Grave os trechos de voz compartilhados uma vez. Cada função mantém sua própria abertura, parte principal e encerramento. Tudo fica neste dispositivo.';
 
   @override
   String personalFunctionCustomBasedOn(String source) {
-    return 'Custom based on $source. Use your own recordings and sound beds. This does not change the official recording.';
+    return 'Sessão personalizada com base em $source. Use suas próprias gravações e fundos sonoros. Isso não altera a gravação oficial.';
   }
 
   @override
-  String get personalFunctionTemplate => 'Function template';
+  String get personalFunctionTemplate => 'Modelo de função';
 
   @override
-  String get personalFunctionName => 'Session name';
+  String get personalFunctionName => 'Nome da sessão';
 
   @override
-  String get personalFunctionFocus10Bed => 'Focus 10 bed';
+  String get personalFunctionFocus10Bed => 'Fundo sonoro de Focus 10';
 
   @override
-  String get personalFunctionFocus11Bed => 'Focus 11 bed';
+  String get personalFunctionFocus11Bed => 'Fundo sonoro de Focus 11';
 
   @override
-  String get personalFunctionEnding => 'Ending';
+  String get personalFunctionEnding => 'Encerramento';
 
   @override
   String get personalFunctionSleepThenWake =>
-      'Sleep reinforcement, then waking return';
+      'Reforço durante o sono, seguido de retorno à vigília';
 
   @override
-  String get personalFunctionWakingNoSleep => 'Waking return without sleep';
+  String get personalFunctionWakingNoSleep =>
+      'Retorno à vigília sem etapa de sono';
 
   @override
   String get personalFunctionVerifyCloser =>
-      'I checked that the function closer is suitable for sleep';
+      'Conferi se o encerramento da função é adequado para dormir';
 
   @override
   String get personalFunctionCloserStillPlays =>
-      'The closer still plays, but the waking return and C1 signal do not.';
+      'O encerramento ainda é reproduzido, mas não o retorno à vigília nem o sinal C1.';
 
   @override
-  String get personalFunctionPremixed => 'Use a premixed preparation instead';
+  String get personalFunctionPremixed => 'Usar uma preparação já mixada';
 
   @override
   String get personalFunctionPremixedHelp =>
-      'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.';
+      'Escolha apenas um trecho de preparação que termine em Focus 10. Não use uma sessão completa com retorno à vigília. Isso substitui o trecho entre o início da preparação e a contagem de Focus 10, mas não as outras partes da narração compartilhada.';
 
   @override
-  String get personalFunctionPreparationExcerpt => 'Preparation excerpt';
+  String get personalFunctionPreparationExcerpt => 'Trecho de preparação';
 
   @override
   String get personalFunctionVerifyPremix =>
-      'The excerpt ends in Focus 10 without a waking return';
+      'O trecho termina em Focus 10, sem retorno à vigília';
 
   @override
-  String get personalFunctionUsePrompts => 'Use recorded preparation prompts';
+  String get personalFunctionUsePrompts =>
+      'Usar trechos gravados de preparação';
 
   @override
   String personalFunctionRequiredTakes(String ready, String total) {
-    return '$ready of $total required takes ready';
+    return 'Tomadas obrigatórias prontas: $ready de $total';
   }
 
   @override
   String personalFunctionGuidedCount(String ready, String total) {
-    return 'Function-specific guided practice ($ready/$total)';
+    return 'Prática guiada específica da função ($ready/$total)';
   }
 
   @override
   String personalFunctionSharedCount(String ready, String total) {
-    return 'Reusable shared speech ($ready/$total)';
+    return 'Trechos de voz compartilhados reutilizáveis ($ready/$total)';
   }
 
   @override
-  String get personalFunctionReviewTimeline => 'Review in timeline';
+  String get personalFunctionReviewTimeline => 'Revisar na linha do tempo';
 
   @override
-  String get personalFunctionChooseFunction => 'Choose a function';
+  String get personalFunctionChooseFunction => 'Escolher uma função';
 
   @override
-  String get personalFunctionSearch => 'Search functions';
+  String get personalFunctionSearch => 'Pesquisar funções';
 
   @override
-  String get personalFunctionNoMatches => 'No matching functions';
+  String get personalFunctionNoMatches => 'Nenhuma função encontrada';
 
   @override
-  String get personalFunctionBackToFunction => 'Back to function setup';
+  String get personalFunctionBackToFunction =>
+      'Voltar à configuração da função';
 
   @override
   String get personalFunctionWordingHelp =>
-      'Edit the wording before recording. Changes match only recordings accepted for these exact words.';
+      'Edite o texto antes de gravar. Se mudar as palavras, só poderá usar gravações aprovadas para esse texto exato.';
 
   @override
-  String get personalFunctionWords => 'Words to read';
+  String get personalFunctionWords => 'Texto para ler';
 
   @override
-  String get personalFunctionRestoreWording => 'Restore OCF wording';
+  String get personalFunctionRestoreWording => 'Restaurar o texto do OCF';
 
   @override
   String personalFunctionPriorWording(String wording) {
-    return 'Load previously accepted wording: $wording';
+    return 'Carregar texto aprovado anteriormente: $wording';
   }
 
   @override
-  String get personalFunctionUseWording => 'Use this wording';
+  String get personalFunctionUseWording => 'Usar este texto';
 
   @override
-  String get personalFunctionOpenRecorder => 'Open recorder';
+  String get personalFunctionOpenRecorder => 'Abrir gravador';
 
   @override
   String get sharedVoiceSetupLoadError =>
-      'Could not check your saved takes. Try again.';
+      'Não foi possível verificar suas tomadas salvas. Tente novamente.';
 
   @override
   String get sharedVoiceSetupRecordError =>
-      'Could not open the recorder. Your saved takes are unchanged.';
+      'Não foi possível abrir o gravador. Suas tomadas salvas não foram alteradas.';
 
   @override
-  String get sharedVoiceSetupDone => 'Done for now';
+  String get sharedVoiceSetupDone => 'Concluir por enquanto';
 
   @override
   String sharedVoiceSetupProgress(String ready, String total) {
-    return '$ready of $total shared takes ready';
+    return 'Tomadas compartilhadas prontas: $ready de $total';
   }
 
   @override
-  String get sharedVoiceSetupRetry => 'Try again';
+  String get sharedVoiceSetupRetry => 'Tentar novamente';
 
   @override
   String sharedVoiceSetupRecordNext(String prompt) {
-    return 'Record next: $prompt';
+    return 'Gravar a seguir: $prompt';
   }
 
   @override
-  String get sharedVoiceSetupAllReady => 'All standard shared takes are ready.';
+  String get sharedVoiceSetupAllReady =>
+      'Todas as tomadas compartilhadas padrão estão prontas.';
 
   @override
   String get sharedVoiceSetupHelp =>
-      'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.';
+      'Grave estes trechos padrão uma vez e reutilize-os nas Funções pessoais. Grave quantos quiser e volte quando quiser. Os roteiros específicos de cada função ficam no editor.';
 
   @override
-  String get sharedVoiceSetupShowPrompts => 'See individual shared prompts';
+  String get sharedVoiceSetupShowPrompts =>
+      'Ver trechos compartilhados individuais';
 
   @override
-  String get recordingAffirmationsTitle => 'Record affirmations';
+  String get recordingAffirmationsTitle => 'Gravar afirmações';
 
   @override
   String get recordingLocalPrivacy =>
-      'Recordings stay on this device. Use headphones for auditioning.';
+      'As gravações ficam neste dispositivo. Use fones de ouvido para conferir o áudio.';
 
   @override
-  String get recordingStopRecording => 'Stop recording';
+  String get recordingStopRecording => 'Parar gravação';
 
   @override
-  String get recordingRecord => 'Record';
+  String get recordingRecord => 'Gravar';
 
   @override
-  String get recordingStopAudition => 'Stop audition';
+  String get recordingStopAudition => 'Parar reprodução de teste';
 
   @override
-  String get recordingAudition => 'Audition recording';
+  String get recordingAudition => 'Ouvir gravação';
 
   @override
-  String get recordingSave => 'Save recording';
+  String get recordingSave => 'Salvar gravação';
 
   @override
-  String get recordingAccept => 'Accept this take';
+  String get recordingAccept => 'Aprovar esta tomada';
 
   @override
-  String get recordingRecordingMic => 'Recording microphone';
+  String get recordingRecordingMic => 'Gravando pelo microfone';
 
   @override
-  String get recordingClipName => 'Clip name';
+  String get recordingClipName => 'Nome do trecho';
 
   @override
-  String get recordingIsAffirmation => 'This clip is an affirmation';
+  String get recordingIsAffirmation => 'Este trecho é uma afirmação';
 
   @override
-  String get recordingAffirmationNote => 'Affirmation text or note (optional)';
+  String get recordingAffirmationNote =>
+      'Texto da afirmação ou observação (opcional)';
 
   @override
-  String get recordingResumeAudition => 'Resume audition';
+  String get recordingResumeAudition => 'Retomar reprodução de teste';
 
   @override
-  String get recordingPauseAudition => 'Pause audition';
+  String get recordingPauseAudition => 'Pausar reprodução de teste';
 
   @override
-  String get recordingAuditionProgress => 'Recording audition progress';
+  String get recordingAuditionProgress => 'Progresso da reprodução de teste';
 
   @override
-  String get recordingStarting => 'Starting';
+  String get recordingStarting => 'Iniciando';
 
   @override
   String recordingProgressTime(String elapsed, String duration) {
-    return '$elapsed of $duration';
+    return '$elapsed de $duration';
   }
 
   @override
-  String get recordingStartingAudition => 'Starting audition…';
+  String get recordingStartingAudition => 'Iniciando a reprodução de teste…';
 
   @override
   String get recordingAuditionComplete =>
-      'Audition complete. You can accept this take.';
+      'Reprodução de teste concluída. Você já pode aprovar esta tomada.';
 
   @override
   String get recordingAuditionRequired =>
-      'Play the draft to the end to enable Accept this take.';
+      'Ouça a gravação provisória até o fim para ativar Aprovar esta tomada.';
 
   @override
-  String get recordingVoiceAdjustments => 'Optional voice adjustments';
+  String get recordingVoiceAdjustments => 'Ajustes opcionais de voz';
 
   @override
-  String get recordingAdjustedAudition => 'Audition adjusted audio';
+  String get recordingAdjustedAudition => 'Ouvir áudio ajustado';
 
   @override
-  String get recordingOriginalAudio => 'Original audio';
+  String get recordingOriginalAudio => 'Áudio original';
 
   @override
-  String get recordingReduceRumble => 'Reduce low rumble';
+  String get recordingReduceRumble => 'Reduzir ruído grave';
 
   @override
   String get recordingReduceRumbleHelp =>
-      'Reduces low-frequency noise, not background voices.';
+      'Reduz ruídos de baixa frequência, mas não vozes ao fundo.';
 
   @override
-  String get recordingNormalizeTake => 'Even out take volume';
+  String get recordingNormalizeTake => 'Uniformizar o volume da tomada';
 
   @override
   String get recordingNormalizeTakeHelp =>
-      'Adjusts the whole take without cutting pauses.';
+      'Ajusta toda a tomada sem cortar as pausas.';
 
   @override
   String get recordingReAudition =>
-      'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.';
+      'Ouça novamente após uma mudança. Se aprovar o áudio ajustado, o original também será mantido na Biblioteca.';
 
   @override
-  String get recordingDiscard => 'Discard this draft';
+  String get recordingDiscard => 'Descartar esta gravação provisória';
 
   @override
-  String get recordingSmallerScript => 'Smaller script text';
+  String get recordingSmallerScript => 'Diminuir fonte do roteiro';
 
   @override
-  String get recordingLargerScript => 'Larger script text';
+  String get recordingLargerScript => 'Aumentar fonte do roteiro';
 
   @override
   String get affirmationTrackFinishFailed =>
-      'Could not finish. Your recordings and saved sessions are unchanged.';
+      'Não foi possível concluir. Suas gravações e sessões salvas não foram alteradas.';
 
   @override
-  String get affirmationTrackTitle => 'Recorded affirmation track';
+  String get affirmationTrackTitle => 'Faixa de afirmações gravada';
 
   @override
-  String get affirmationTrackBreadcrumb => 'Record a track';
+  String get affirmationTrackBreadcrumb => 'Gravar uma faixa';
 
   @override
   String get affirmationTrackInstructions =>
-      'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.';
+      'Grave suas próprias palavras ou escolha um trecho de voz já gravado. Se quiser, use um fundo sonoro local ou binaural.';
 
   @override
-  String get affirmationTrackTrackName => 'Track name';
+  String get affirmationTrackTrackName => 'Nome da faixa';
 
   @override
-  String get affirmationTrackRecordVoice => 'Record your voice';
+  String get affirmationTrackRecordVoice => 'Gravar sua voz';
 
   @override
-  String get affirmationTrackRecording => 'Affirmation recording';
+  String get affirmationTrackRecording => 'Gravação de afirmações';
 
   @override
-  String get affirmationTrackVoiceLevel => 'Voice level';
+  String get affirmationTrackVoiceLevel => 'Volume da voz';
 
   @override
-  String get affirmationTrackBackground => 'Background bed';
+  String get affirmationTrackBackground => 'Fundo sonoro';
 
   @override
-  String get affirmationTrackNoBackground => 'No background';
+  String get affirmationTrackNoBackground => 'Sem fundo sonoro';
 
   @override
-  String get affirmationTrackImportBed => 'Import a sound bed';
+  String get affirmationTrackImportBed => 'Importar fundo sonoro';
 
   @override
-  String get affirmationTrackBackgroundLevel => 'Background level';
+  String get affirmationTrackBackgroundLevel => 'Volume do fundo';
 
   @override
   String get affirmationTrackRepeatExplanation =>
-      'The bed repeats if needed and ends with the recording.';
+      'O fundo sonoro se repete se necessário e termina junto com a gravação.';
 
   @override
   String get affirmationTrackPinWhenSaved =>
-      'Pin this track to My Morning when saved';
+      'Fixar esta faixa em Minha manhã ao salvar';
 
   @override
-  String get affirmationTrackPreview => 'Preview track';
+  String get affirmationTrackPreview => 'Ouvir prévia da faixa';
 
   @override
   String get affirmationTrackSavedPinned =>
-      'Track saved and pinned to My Morning.';
+      'Faixa salva e fixada em Minha manhã.';
 
   @override
-  String get affirmationTrackSavedLocal => 'Track saved on this device.';
+  String get affirmationTrackSavedLocal => 'Faixa salva neste dispositivo.';
 
   @override
-  String get affirmationTrackSave => 'Save affirmation track';
+  String get affirmationTrackSave => 'Salvar faixa de afirmações';
 
   @override
-  String get affirmationTrackWorking => 'Working on affirmation track';
+  String get affirmationTrackWorking => 'Preparando a faixa de afirmações';
 
   @override
-  String get practiceReaderAdded => 'Affirmation added.';
+  String get practiceReaderAdded => 'Afirmação adicionada.';
 
   @override
-  String get practiceReaderUpdated => 'Affirmation updated.';
+  String get practiceReaderUpdated => 'Afirmação atualizada.';
 
   @override
-  String get practiceReaderFavoriteError => 'Could not change the favorite.';
+  String get practiceReaderFavoriteError =>
+      'Não foi possível alterar o favorito.';
 
   @override
-  String get practiceReaderDeleteConfirm => 'Delete this affirmation?';
+  String get practiceReaderDeleteConfirm => 'Excluir esta afirmação?';
 
   @override
   String get practiceReaderDeleteExplanation =>
-      'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.';
+      'Isso remove a frase pessoal e sua marca de favorito neste dispositivo. As cópias nos backups permanecem intactas.';
 
   @override
-  String get practiceReaderDelete => 'Delete affirmation';
+  String get practiceReaderDelete => 'Excluir afirmação';
 
   @override
-  String get practiceReaderDeleted => 'Affirmation deleted.';
+  String get practiceReaderDeleted => 'Afirmação excluída.';
 
   @override
   String get practiceReaderDeleteError =>
-      'Could not delete the affirmation. Check your saved items before retrying.';
+      'Não foi possível excluir a afirmação. Confira seus itens salvos antes de tentar novamente.';
 
   @override
   String get practiceReaderSavedOpenError =>
-      'Could not open saved items. No changes were made.';
+      'Não foi possível abrir os itens salvos. Nada foi alterado.';
 
   @override
   String get practiceReaderCatalogOpenError =>
-      'Could not open the offline public affirmation library.';
+      'Não foi possível abrir o catálogo público de afirmações offline.';
 
   @override
-  String get practiceReaderLoading => 'Loading practice items';
+  String get practiceReaderLoading => 'Carregando itens de prática';
 
   @override
   String get practiceReaderEditHelp =>
-      'Edit personal lines or make a copy of a published line.';
+      'Edite frases pessoais ou faça uma cópia de uma frase publicada.';
 
   @override
-  String get practiceReaderAdd => 'Add affirmation';
+  String get practiceReaderAdd => 'Adicionar afirmação';
 
   @override
-  String get practiceReaderRecordTrack => 'Record an affirmation track';
+  String get practiceReaderRecordTrack => 'Gravar uma faixa de afirmações';
 
   @override
-  String get practiceReaderSearch => 'Search affirmations';
+  String get practiceReaderSearch => 'Pesquisar afirmações';
 
   @override
-  String get practiceReaderBrowse => 'Browse';
+  String get practiceReaderBrowse => 'Explorar';
 
   @override
-  String get practiceReaderPersonal => 'My affirmations';
+  String get practiceReaderPersonal => 'Minhas afirmações';
 
   @override
-  String get practiceReaderCategory => 'Category';
+  String get practiceReaderCategory => 'Categoria';
 
   @override
-  String get practiceReaderAllCategories => 'All categories';
+  String get practiceReaderAllCategories => 'Todas as categorias';
 
   @override
-  String get practiceReaderSort => 'Sort by';
+  String get practiceReaderSort => 'Ordenar por';
 
   @override
   String practiceReaderUnresolved(String count) {
-    return '$count saved favorite(s) aren’t in this offline catalog. Their references are still saved.';
+    return 'Favoritos salvos que não estão neste catálogo offline: $count. As referências continuam salvas.';
   }
 
   @override
-  String get practiceReaderNoMatching => 'No matching affirmations.';
+  String get practiceReaderNoMatching => 'Nenhuma afirmação encontrada.';
 
   @override
-  String get practiceReaderNoFavorites => 'No favorites to show.';
+  String get practiceReaderNoFavorites => 'Nenhum favorito para mostrar.';
 
   @override
-  String get practiceReaderNoPersonal => 'No personal affirmations yet.';
+  String get practiceReaderNoPersonal => 'Ainda não há afirmações pessoais.';
 
   @override
-  String get practiceReaderNone => 'No affirmations available.';
+  String get practiceReaderNone => 'Nenhuma afirmação disponível.';
 
   @override
-  String get practiceReaderPersonalOptions => 'Personal affirmation options';
+  String get practiceReaderPersonalOptions => 'Opções da afirmação pessoal';
 
   @override
-  String get practiceReaderOptions => 'Affirmation options';
+  String get practiceReaderOptions => 'Opções da afirmação';
 
   @override
-  String get practiceReaderEdit => 'Edit affirmation';
+  String get practiceReaderEdit => 'Editar afirmação';
 
   @override
-  String get practiceReaderMakeCopy => 'Make a personal copy';
+  String get practiceReaderMakeCopy => 'Fazer uma cópia pessoal';
 
   @override
-  String get practiceReaderRemoveFavorite => 'Remove from favorites';
+  String get practiceReaderRemoveFavorite => 'Remover dos favoritos';
 
   @override
-  String get practiceReaderAddFavorite => 'Add to favorites';
+  String get practiceReaderAddFavorite => 'Adicionar aos favoritos';
 
   @override
-  String get practiceReaderRecordThis => 'Record this affirmation';
+  String get practiceReaderRecordThis => 'Gravar esta afirmação';
 
   @override
-  String get practiceReaderUnavailableCue => 'Cue text unavailable';
+  String get practiceReaderUnavailableCue => 'Texto do comando indisponível';
 
   @override
-  String get practiceReaderOcfFunction => 'OCF function';
+  String get practiceReaderOcfFunction => 'Função do OCF';
 
   @override
   String get practiceReaderMorningIntro =>
-      'Your morning cues in the order you saved them.';
+      'Seus comandos matinais na ordem em que você os salvou.';
 
   @override
-  String get practiceReaderEditRoutine => 'Edit morning routine';
+  String get practiceReaderEditRoutine => 'Editar rotina da manhã';
 
   @override
   String get practiceReaderNoRoutineReadOnly =>
-      'No routine yet. Import a website backup with your My Morning routine.';
+      'Ainda não há uma rotina. Importe um backup do site com sua rotina de Minha manhã.';
 
   @override
   String get practiceReaderNoRoutine =>
-      'No routine yet. Edit to add a personal cue, or import a website backup.';
+      'Ainda não há uma rotina. Edite para adicionar um comando pessoal ou importe um backup do site.';
 
   @override
-  String get practiceReaderMorningAffirmations => 'Morning affirmations';
+  String get practiceReaderMorningAffirmations => 'Afirmações da manhã';
 
   @override
   String get practiceReaderFavoriteHelp =>
-      'Favorite a line in Affirmations to show it here.';
+      'Marque uma frase como favorita em Afirmações para mostrá-la aqui.';
 
   @override
   String get practiceReaderChooseRoutineHelp =>
-      'Use Edit morning routine to choose the lines you want here.';
+      'Use Editar rotina da manhã para escolher as frases que quer mostrar aqui.';
 
   @override
-  String get practiceReaderOpenAffirmations => 'Open Affirmations';
+  String get practiceReaderOpenAffirmations => 'Abrir Afirmações';
 
   @override
-  String get practiceReaderDreaming => 'Am I dreaming?';
+  String get practiceReaderDreaming => 'Estou sonhando?';
 
   @override
   String get practiceReaderDreamCheckSafety =>
-      'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.';
+      'Faça uma pausa e repare no que você realmente observa. Só tente um teste quando puder parar e prestar atenção com segurança.';
 
   @override
-  String get practiceReaderChooseCheck => 'Choose check and reminders';
+  String get practiceReaderChooseCheck => 'Escolher teste e lembretes';
 
   @override
-  String get practiceReaderHabit => 'Build the habit';
+  String get practiceReaderHabit => 'Criar o hábito';
 
   @override
-  String get practiceReaderOtherChecks => 'Other checks to try';
+  String get practiceReaderOtherChecks => 'Outros testes para experimentar';
 
   @override
-  String get practiceReaderAffirmationRequired => 'Enter your affirmation.';
+  String get practiceReaderAffirmationRequired => 'Digite sua afirmação.';
 
   @override
-  String get practiceReaderAffirmationLength => 'Use 500 characters or fewer.';
+  String get practiceReaderAffirmationLength => 'Use 500 caracteres ou menos.';
 
   @override
   String get practiceReaderSaveError =>
-      'Could not save. Your draft is still here.';
+      'Não foi possível salvar. Seu rascunho continua aqui.';
 
   @override
-  String get practiceReaderNewAffirmation => 'New affirmation';
+  String get practiceReaderNewAffirmation => 'Nova afirmação';
 
   @override
   String get practiceReaderPrivateWords =>
-      'Your words stay on this device unless you export a backup.';
+      'Suas palavras ficam neste dispositivo, a menos que você exporte um backup.';
 
   @override
-  String get practiceReaderYourAffirmation => 'Your affirmation';
+  String get practiceReaderYourAffirmation => 'Sua afirmação';
 
   @override
-  String get practiceReaderAffirmationCategory => 'Affirmation category';
+  String get practiceReaderAffirmationCategory => 'Categoria da afirmação';
 
   @override
-  String get practiceReaderSaving => 'Saving…';
+  String get practiceReaderSaving => 'Salvando…';
 
   @override
-  String get practiceReaderSave => 'Save affirmation';
+  String get practiceReaderSave => 'Salvar afirmação';
 
   @override
-  String get morningEditorAddCue => 'Add personal cue';
+  String get morningEditorAddCue => 'Adicionar comando pessoal';
 
   @override
-  String get morningEditorEditPersonal => 'Edit personal cue';
+  String get morningEditorEditPersonal => 'Editar comando pessoal';
 
   @override
-  String get morningEditorCueText => 'Cue text';
+  String get morningEditorCueText => 'Texto do comando';
 
   @override
-  String get morningEditorKeepCue => 'Keep cue';
+  String get morningEditorKeepCue => 'Manter comando';
 
   @override
   String get morningEditorSaveError =>
-      'Could not save. Your changes are still here.';
+      'Não foi possível salvar. Suas alterações continuam aqui.';
 
   @override
-  String get morningEditorChooseGuide => 'Choose a guide cue';
+  String get morningEditorChooseGuide => 'Escolher um comando do guia';
 
   @override
-  String get morningEditorSave => 'Save routine';
+  String get morningEditorSave => 'Salvar rotina';
 
   @override
   String get morningEditorReorderHelp =>
-      'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.';
+      'Reordene ou remova qualquer comando. O texto oficial permanece igual, mas você pode editar comandos pessoais. Nada muda até você salvar.';
 
   @override
   String morningEditorCueOptions(String cue) {
-    return 'Options for $cue';
+    return 'Opções de $cue';
   }
 
   @override
-  String get morningEditorEditCue => 'Edit cue';
+  String get morningEditorEditCue => 'Editar comando';
 
   @override
-  String get morningEditorRemove => 'Remove from routine';
+  String get morningEditorRemove => 'Remover da rotina';
 
   @override
   String get morningEditorAffirmationHelp =>
-      'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.';
+      'Escolha e ordene as frases que deseja ler aqui. Remover uma frase de Minha manhã não a remove de Afirmações.';
 
   @override
-  String get morningEditorAddAffirmations => 'Add affirmations';
+  String get morningEditorAddAffirmations => 'Adicionar afirmações';
 
   @override
-  String get morningEditorUnavailable => 'Unavailable affirmation';
+  String get morningEditorUnavailable => 'Afirmação indisponível';
 
   @override
   String morningEditorAffirmationOptions(String wording) {
-    return 'Options for $wording';
+    return 'Opções de $wording';
   }
 
   @override
   String morningEditorMoveUp(String wording) {
-    return 'Move up: $wording';
+    return 'Mover para cima: $wording';
   }
 
   @override
   String morningEditorMoveDown(String wording) {
-    return 'Move down: $wording';
+    return 'Mover para baixo: $wording';
   }
 
   @override
-  String get morningEditorChooseAffirmations => 'Choose affirmations';
+  String get morningEditorChooseAffirmations => 'Escolher afirmações';
 
   @override
-  String get morningEditorNoMatching => 'No more matching affirmations to add.';
+  String get morningEditorNoMatching =>
+      'Nenhuma outra afirmação correspondente para adicionar.';
 
   @override
   String morningEditorAddSelected(String count) {
-    return 'Add selected ($count)';
+    return 'Adicionar selecionadas ($count)';
   }
 
   @override
   String get morningPlaybackActionFailed =>
-      'Could not complete that action. Check your saved sessions.';
+      'Não foi possível concluir essa ação. Confira suas sessões salvas.';
 
   @override
   String get morningPlaybackNoAdditional =>
-      'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.';
+      'Não há outras sessões salvas. Salve primeiro uma mixagem personalizada, uma linha do tempo ou uma faixa de afirmações gravada.';
 
   @override
-  String get morningPlaybackAdded => 'Session added to My Morning.';
+  String get morningPlaybackAdded => 'Sessão adicionada a Minha manhã.';
 
   @override
   String morningPlaybackRemove(String title) {
-    return 'Remove $title from My Morning';
+    return 'Remover $title de Minha manhã';
   }
 
   @override
-  String get morningPlaybackPlay => 'Play session';
+  String get morningPlaybackPlay => 'Reproduzir sessão';
 
   @override
   String get morningPlaybackRemoved =>
-      'Shortcut removed. The saved session is still in your library.';
+      'Atalho removido. A sessão continua salva na Biblioteca.';
 
   @override
-  String get morningPlaybackHeading => 'Pinned sessions';
+  String get morningPlaybackHeading => 'Sessões fixadas';
 
   @override
   String get morningPlaybackGuidance =>
-      'Start any saved session you added here. Nothing plays automatically.';
+      'Inicie qualquer sessão salva que adicionou aqui. Nada é reproduzido automaticamente.';
 
   @override
-  String get morningPlaybackEmpty => 'No sessions pinned yet.';
+  String get morningPlaybackEmpty => 'Nenhuma sessão fixada ainda.';
 
   @override
-  String get morningPlaybackAdd => 'Add a saved session';
+  String get morningPlaybackAdd => 'Adicionar sessão salva';
 
   @override
-  String get morningPlaybackPinPicker => 'Pin a saved session';
+  String get morningPlaybackPinPicker => 'Fixar uma sessão salva';
 
   @override
-  String get morningPlaybackSearch => 'Search saved sessions';
+  String get morningPlaybackSearch => 'Pesquisar sessões salvas';
 
   @override
-  String get morningPlaybackNoMatches => 'No matches.';
+  String get morningPlaybackNoMatches => 'Nenhum resultado.';
 
   @override
-  String get morningPlaybackNarrow => 'Search to narrow the results.';
+  String get morningPlaybackNarrow => 'Pesquise para filtrar os resultados.';
 
   @override
-  String get sessionPortabilityImportCanceled => 'Import cancelled.';
+  String get sessionPortabilityImportCanceled => 'Importação cancelada.';
 
   @override
   String sessionPortabilityIncludedCount(String included) {
-    return '$included verified audio file(s) in this session.';
+    return 'Total de arquivos de áudio verificados nesta sessão: $included.';
   }
 
   @override
   String sessionPortabilityBlockCount(String blockCount) {
-    return '$blockCount ordered timeline blocks';
+    return 'Blocos ordenados na linha do tempo: $blockCount';
   }
 
   @override
   String get sessionPortabilityMissingSources =>
-      'Missing sources. Add matching files in Library to relink them:';
+      'Há arquivos de origem ausentes. Adicione os arquivos correspondentes à Biblioteca para vinculá-los novamente:';
 
   @override
   String get sessionPortabilityOpenWithoutPlay =>
-      'This will open the session without starting playback.';
+      'A sessão será aberta sem iniciar a reprodução.';
 
   @override
-  String get sessionPortabilityImport => 'Import session';
+  String get sessionPortabilityImport => 'Importar sessão';
 
   @override
   String get sessionPortabilityImportFailed =>
-      'Could not import this session. Nothing in your library was replaced.';
+      'Não foi possível importar esta sessão. Nada na Biblioteca foi substituído.';
 
   @override
-  String get sessionPortabilityHeading => 'Sessions and portability';
+  String get sessionPortabilityHeading => 'Sessões e portabilidade';
 
   @override
   String get sessionPortabilityMixRecipe =>
-      'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.';
+      'A receita salva as configurações da mixagem. O ZIP da sessão leva a capa e apenas os áudios escolhidos abaixo.';
 
   @override
   String get sessionPortabilityTimelineRecipe =>
-      'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.';
+      'A receita salva a ordem de reprodução. Inclua todos os áudios abaixo para reproduzir o ZIP offline sem os arquivos originais.';
 
   @override
-  String get sessionPortabilityChosenCover => 'Selected session cover';
+  String get sessionPortabilityChosenCover => 'Capa da sessão selecionada';
 
   @override
-  String get sessionPortabilityGeneratedCover =>
-      'Cover: generated from this session';
+  String get sessionPortabilityGeneratedCover => 'Capa gerada para esta sessão';
 
   @override
-  String get sessionPortabilityChooseCover => 'Choose cover image';
+  String get sessionPortabilityChooseCover => 'Escolher imagem de capa';
 
   @override
   String get sessionPortabilityWillGenerate =>
-      'This session will use a generated cover.';
+      'A sessão usará uma capa gerada automaticamente.';
 
   @override
-  String get sessionPortabilityUseGenerated => 'Use generated cover';
+  String get sessionPortabilityUseGenerated =>
+      'Usar capa gerada automaticamente';
 
   @override
-  String get sessionPortabilityApply => 'Apply to current session';
+  String get sessionPortabilityApply => 'Aplicar à sessão atual';
 
   @override
-  String get sessionPortabilityIncludeAudio => 'Include this audio in ZIP';
+  String get sessionPortabilityIncludeAudio => 'Incluir este áudio no ZIP';
 
   @override
-  String get sessionPortabilityCompact => 'Prefer a smaller session ZIP';
+  String get sessionPortabilityCompact => 'Preferir um ZIP de sessão menor';
 
   @override
   String get sessionPortabilityCompactHelp =>
-      'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.';
+      'Copia só os trechos usados do fundo sonoro quando isso preserva a reprodução e economiza espaço. Trechos de voz e fundos que precisam ser repetidos por inteiro ficam intactos. Deixe a opção desativada para incluir os arquivos completos.';
 
   @override
   String get sessionPortabilityCompactUnavailable =>
-      'Include all session audio to use this option.';
+      'Inclua todos os áudios da sessão para usar esta opção.';
 
   @override
-  String get sessionPortabilityExportJson => 'Export recipe JSON';
+  String get sessionPortabilityExportJson => 'Exportar receita em JSON';
 
   @override
-  String get sessionPortabilityExportZip => 'Export session ZIP';
+  String get sessionPortabilityExportZip => 'Exportar sessão em ZIP';
 
   @override
-  String get sessionPortabilityExportFlac => 'Export combined audio (FLAC)';
+  String get sessionPortabilityExportFlac => 'Exportar áudio combinado em FLAC';
 
   @override
   String get sessionPortabilityFlacVsZip =>
-      'One audio file with the session cover. Use a ZIP to keep the session editable.';
+      'Um arquivo de áudio com a capa da sessão. Use o ZIP para manter a sessão editável.';
 
   @override
-  String get sessionPortabilityCancelling => 'Cancelling audio export…';
+  String get sessionPortabilityCancelling =>
+      'Cancelando a exportação de áudio…';
 
   @override
-  String get sessionPortabilityCancelAudio => 'Cancel audio export';
+  String get sessionPortabilityCancelAudio => 'Cancelar exportação de áudio';
 
   @override
-  String get sessionPortabilityOpenRecipe => 'Open recipe JSON or session ZIP';
+  String get sessionPortabilityOpenRecipe =>
+      'Abrir receita em JSON ou sessão em ZIP';
 
   @override
-  String get sessionPortabilityWorkingFile => 'Working on session file';
+  String get sessionPortabilityWorkingFile => 'Processando o arquivo da sessão';
 
   @override
-  String get sessionPortabilityRenderingAudio => 'Rendering combined audio';
+  String get sessionPortabilityRenderingAudio => 'Gerando o áudio combinado';
 
   @override
   String get playerResume => 'Retomar';
