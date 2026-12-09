@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 /// A second presentation of the same transport, never a second player.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
@@ -19,6 +21,7 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = ocfStrings(context);
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: colors.surfaceContainerHigh,
@@ -26,7 +29,7 @@ class MiniPlayer extends StatelessWidget {
         children: [
           Expanded(
             child: Tooltip(
-              message: 'Open Now Playing',
+              message: s.playerOpen,
               child: InkWell(
                 onTap: open,
                 child: Semantics(
@@ -41,7 +44,7 @@ class MiniPlayer extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          semanticsLabel: 'Open Now Playing: $title',
+                          semanticsLabel: s.playerOpenTitled(title),
                           style: TextStyle(
                             color: colors.onSurface,
                             fontWeight: FontWeight.w600,
@@ -57,11 +60,11 @@ class MiniPlayer extends StatelessWidget {
           ),
           IconButton(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            tooltip: paused ? 'Resume' : 'Pause',
+            tooltip: paused ? s.playerResume : s.playerPause,
             onPressed: toggle,
             icon: Icon(
               paused ? Icons.play_arrow : Icons.pause,
-              semanticLabel: paused ? 'Resume' : 'Pause',
+              semanticLabel: paused ? s.playerResume : s.playerPause,
             ),
           ),
         ],

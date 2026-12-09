@@ -3619,4 +3619,124 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sessionPortabilityRenderingAudio => 'Generando el audio combinado';
+
+  @override
+  String get playerResume => 'Reanudar';
+
+  @override
+  String get playerPause => 'Pausar';
+
+  @override
+  String get playerOpen => 'Abrir En reproducción';
+
+  @override
+  String playerOpenTitled(String title) {
+    return 'Abrir En reproducción: $title';
+  }
+
+  @override
+  String playerRemaining(String clock) {
+    return 'Quedan $clock';
+  }
+
+  @override
+  String playerCover(String title) {
+    return 'Portada de $title';
+  }
+
+  @override
+  String playerElapsed(String clock) {
+    return 'Tiempo transcurrido: $clock';
+  }
+
+  @override
+  String playerSleepTimer(String time) {
+    return 'Temporizador de apagado: $time';
+  }
+
+  @override
+  String get playerVolume => 'Volumen de OCF';
+
+  @override
+  String playerVolumeMuted(String name) {
+    return '$name: silenciado (0 %)';
+  }
+
+  @override
+  String playerVolumeActive(String name, String volume) {
+    return '$name: $volume';
+  }
+
+  @override
+  String get playerVolumeHelp =>
+      'Cambia solo el audio de OCF. Usa los controles de tu dispositivo para ajustar el volumen del sistema.';
+
+  @override
+  String get playerStartNew => 'Detener y preparar una sesión nueva';
+
+  @override
+  String get playerSessionDetails => 'Detalles de la sesión';
+
+  @override
+  String get playerSleepHelp =>
+      'Solo cuenta mientras se reproduce audio. Al pausar la reproducción, también se pausa el temporizador.';
+
+  @override
+  String get playerPosition => 'Posición de reproducción';
+
+  @override
+  String playerPositionOf(String position, String duration) {
+    return '$position de $duration';
+  }
+
+  @override
+  String playerElapsedSpoken(String time) {
+    return 'Tiempo transcurrido: $time';
+  }
+
+  @override
+  String playerTotalSpoken(String time) {
+    return 'Duración total: $time';
+  }
+
+  @override
+  String get playerSeeking => 'Cambiando la posición…';
+
+  @override
+  String playerHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count segundos',
+      one: '1 segundo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerPercentSpoken(int percent) {
+    return '$percent por ciento';
+  }
 }

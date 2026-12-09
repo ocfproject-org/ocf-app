@@ -2000,5 +2000,133 @@
   "sessionPortabilityCancelAudio": "Cancel audio export",
   "sessionPortabilityOpenRecipe": "Open recipe JSON or session ZIP",
   "sessionPortabilityWorkingFile": "Working on session file",
-  "sessionPortabilityRenderingAudio": "Rendering combined audio"
+  "sessionPortabilityRenderingAudio": "Rendering combined audio",
+  "playerResume": "Resume",
+  "playerPause": "Pause",
+  "playerOpen": "Open Now Playing",
+  "playerOpenTitled": "Open Now Playing: {title}",
+  "@playerOpenTitled": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerRemaining": "{clock} remaining",
+  "@playerRemaining": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "playerCover": "Cover artwork for {title}",
+  "@playerCover": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsed": "Elapsed: {clock}",
+  "@playerElapsed": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepTimer": "Sleep timer: {time}",
+  "@playerSleepTimer": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolume": "OCF volume",
+  "playerVolumeMuted": "{name}: Muted (0%)",
+  "@playerVolumeMuted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolumeActive": "{name}: {volume}",
+  "@playerVolumeActive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolumeHelp": "Changes OCF audio only. Use your device controls for system volume.",
+  "playerStartNew": "Stop and set up a new session",
+  "playerSessionDetails": "Session details",
+  "playerSleepHelp": "Counts down only while playback runs. Pausing also pauses the timer.",
+  "playerPosition": "Playback position",
+  "playerPositionOf": "{position} of {duration}",
+  "@playerPositionOf": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsedSpoken": "Elapsed time: {time}",
+  "@playerElapsedSpoken": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTotalSpoken": "Total duration: {time}",
+  "@playerTotalSpoken": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeeking": "Seeking…",
+  "playerHours": "{count, plural, one{1 hour} other{{count} hours}}",
+  "@playerHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMinutes": "{count, plural, one{1 minute} other{{count} minutes}}",
+  "@playerMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSeconds": "{count, plural, one{1 second} other{{count} seconds}}",
+  "@playerSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerPercentSpoken": "{percent} percent",
+  "@playerPercentSpoken": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

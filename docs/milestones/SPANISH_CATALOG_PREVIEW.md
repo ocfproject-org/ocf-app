@@ -38,3 +38,27 @@ catalog digest before updating the pin in `lib/spanish_catalog_preview.dart`.
 The native timing asset is independently hashed before recording prompts
 are exposed. No build, tests, audio generation, app launch or runtime
 validation was performed in this source-only checkpoint.
+
+## Native Android language boundary
+
+The enabled Flutter locale is resolved by `OcfLanguage` from the approved
+locale list and the managed `app-language-v1.txt` preference. That effective
+locale is not passed to the Android app process or stored in a native-readable
+language preference. Android receivers may boot cold with no Flutter engine:
+`OcfReminderReceiver` uses the Android context in `OcfReminders` for alarm
+and reminder copy (including redacted lock-screen versions, notification
+channel labels, and the backup review notification). `OcfPlaybackService`
+also runs without the Flutter UI. Native picker/share/transfer strings are
+constructed at the bridge and some standard picker/chooser text belongs to
+the operating system.
+
+Do not add `values-es` to production as a standalone step: Android would
+resolve it from the Android locale even though Flutter Spanish is not yet
+approved. A later implementation needs a validated effective-locale handoff
+from Flutter, an English fail-closed default for absent/invalid/stale native
+state, and scoped app-owned native strings. Resolve separately for foreground
+prompts and cold/background delivery; do not persist notification body text
+or private data with a language setting. Verify legacy reality-card cleanup,
+locked/unlocked notification payloads, channel IDs, permission handling,
+cold boot/restore, chooser behavior and existing alarm scheduling before
+shipping. The existing approved locale list and Android sources are unchanged.

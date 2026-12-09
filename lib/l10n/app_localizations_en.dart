@@ -3538,4 +3538,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionPortabilityRenderingAudio => 'Rendering combined audio';
+
+  @override
+  String get playerResume => 'Resume';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerOpen => 'Open Now Playing';
+
+  @override
+  String playerOpenTitled(String title) {
+    return 'Open Now Playing: $title';
+  }
+
+  @override
+  String playerRemaining(String clock) {
+    return '$clock remaining';
+  }
+
+  @override
+  String playerCover(String title) {
+    return 'Cover artwork for $title';
+  }
+
+  @override
+  String playerElapsed(String clock) {
+    return 'Elapsed: $clock';
+  }
+
+  @override
+  String playerSleepTimer(String time) {
+    return 'Sleep timer: $time';
+  }
+
+  @override
+  String get playerVolume => 'OCF volume';
+
+  @override
+  String playerVolumeMuted(String name) {
+    return '$name: Muted (0%)';
+  }
+
+  @override
+  String playerVolumeActive(String name, String volume) {
+    return '$name: $volume';
+  }
+
+  @override
+  String get playerVolumeHelp =>
+      'Changes OCF audio only. Use your device controls for system volume.';
+
+  @override
+  String get playerStartNew => 'Stop and set up a new session';
+
+  @override
+  String get playerSessionDetails => 'Session details';
+
+  @override
+  String get playerSleepHelp =>
+      'Counts down only while playback runs. Pausing also pauses the timer.';
+
+  @override
+  String get playerPosition => 'Playback position';
+
+  @override
+  String playerPositionOf(String position, String duration) {
+    return '$position of $duration';
+  }
+
+  @override
+  String playerElapsedSpoken(String time) {
+    return 'Elapsed time: $time';
+  }
+
+  @override
+  String playerTotalSpoken(String time) {
+    return 'Total duration: $time';
+  }
+
+  @override
+  String get playerSeeking => 'Seeking…';
+
+  @override
+  String playerHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seconds',
+      one: '1 second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerPercentSpoken(int percent) {
+    return '$percent percent';
+  }
 }

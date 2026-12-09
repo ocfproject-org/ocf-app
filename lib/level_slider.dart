@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 const ocfVolumeLabel = 'OCF volume';
 const ocfVolumeHelp =
     'Changes OCF audio only. Use your device controls for system volume.';
@@ -25,13 +27,14 @@ class LevelSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final change = onChanged;
+    final s = ocfStrings(context);
     return MergeSemantics(
       child: Semantics(
         label: label,
         child: Slider(
           value: value,
           semanticFormatterCallback: (level) =>
-              '${(level * 100).round()} percent',
+              s.playerPercentSpoken((level * 100).round()),
           // Repeated keyboard or assistive-technology steps can leave a tiny
           // positive remainder at 0%. Treat only numeric noise as exact mute.
           onChanged: change == null
