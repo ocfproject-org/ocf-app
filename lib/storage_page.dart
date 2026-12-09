@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:io';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
@@ -23,6 +27,14 @@ class StoragePage extends StatefulWidget {
 }
 
 class _StoragePageState extends State<StoragePage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final _storage = LocalAudioStorage(widget.root);
   late final _location = ExportLocation(widget.root);
   StorageUsage? _usage;
@@ -57,19 +69,19 @@ class _StoragePageState extends State<StoragePage> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(() => _status = 'Could not finish the storage action.');
+      if (mounted) setState(() => _status = _s.storageActionFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   String _size(int? bytes) {
-    if (bytes == null) return 'Checking…';
+    if (bytes == null) return _s.storageChecking;
     if (bytes == 0) return '0 B';
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KiB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
+    if (bytes < 1024) return _s.storageSizeBytes((bytes).toString());
+    if (bytes < 1024 * 1024)
+      return _s.storageSizeKiB((bytes / 1024).toStringAsFixed(1));
+    return _s.storageSizeMiB((bytes / (1024 * 1024)).toStringAsFixed(1));
   }
 
   void _clear({required bool offline}) => _run(() async {
@@ -77,18 +89,16 @@ class _StoragePageState extends State<StoragePage> {
       final yes = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Remove offline recordings?'),
-          content: const Text(
-            'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.',
-          ),
+          title: Text(_s.storageRemoveTitle),
+          content: Text(_s.storageRemoveExplanation),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(_s.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Remove downloads'),
+              child: Text(_s.storageRemoveDownloads),
             ),
           ],
         ),
@@ -103,8 +113,11 @@ class _StoragePageState extends State<StoragePage> {
     if (mounted)
       setState(() {
         _status = result.skipped == 0
-            ? 'Freed ${_size(result.bytes)}.'
-            : 'Freed ${_size(result.bytes)}. ${result.skipped} files could not be removed.';
+            ? _s.storageFreed((_size(result.bytes)).toString())
+            : _s.storageFreedPartial(
+                (_size(result.bytes)).toString(),
+                (result.skipped).toString(),
+              );
       });
   });
 
@@ -113,20 +126,16 @@ class _StoragePageState extends State<StoragePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Copy app data to another folder?'),
-        content: const Text(
-          'OCF will use the new folder after you quit and reopen the app. '
-          'Your existing data stays where it is as a backup. The copy '
-          'needs room for all your app data, including offline recordings.',
-        ),
+        title: Text(_s.storageCopyTitle),
+        content: Text(_s.storageCopyExplanation),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(_s.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Choose parent folder'),
+            child: Text(_s.storageChooseParent),
           ),
         ],
       ),
@@ -142,14 +151,14 @@ class _StoragePageState extends State<StoragePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Local storage'),
+      title: Text(_s.storageHeading),
       leading: Navigator.canPop(context)
           ? IconButton(
               onPressed: () => Navigator.maybePop(context),
-              tooltip: 'Back to Settings',
+              tooltip: _s.storageBack,
               icon: Icon(
                 Icons.adaptive.arrow_back,
-                semanticLabel: 'Back to Settings',
+                semanticLabel: _s.storageBack,
               ),
             )
           : null,
@@ -159,63 +168,54 @@ class _StoragePageState extends State<StoragePage> {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const Text(
-            'Temporary official audio',
+          Text(
+            _s.storageTemporaryHeading,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           Text(_size(_usage?.temporary)),
-          const Text(
-            'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.',
-          ),
+          Text(_s.storageTemporaryExplanation),
           OutlinedButton(
             onPressed: _busy || (_usage?.temporary ?? 0) == 0
                 ? null
                 : () => _clear(offline: false),
-            child: const Text('Clear temporary audio'),
+            child: Text(_s.storageClearTemporary),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Individually kept offline',
+          Text(
+            _s.storageIndividualHeading,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           Text(_size(_usage?.offline)),
-          const Text(
-            'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.',
-          ),
+          Text(_s.storageWholePath),
 
-          const Text('Official recordings you explicitly kept on this device.'),
+          Text(_s.storageIndividualExplanation),
           OutlinedButton(
             onPressed: _busy || (_usage?.offline ?? 0) == 0
                 ? null
                 : () => _clear(offline: true),
-            child: const Text('Remove offline downloads'),
+            child: Text(_s.storageRemoveOffline),
           ),
           TextButton(
             onPressed: _busy ? null : () => _run(_refresh),
-            child: const Text('Refresh storage sizes'),
+            child: Text(_s.storageRefresh),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Session export folder',
+          Text(
+            _s.storageExportHeading,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           if (_folder case final folder?) ...[
             Text(folder.label),
-            if (folder.unavailable)
-              const Text(
-                'This folder is unavailable. Save As will use another location.',
-              ),
+            if (folder.unavailable) Text(_s.storageExportUnavailable),
           ],
-          const Text(
-            'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.',
-          ),
+          Text(_s.storageExportExplanation),
           OutlinedButton(
             onPressed: _busy
                 ? null
                 : () => _run(() async {
                     if (await _location.choose()) await _refresh();
                   }),
-            child: const Text('Choose export folder'),
+            child: Text(_s.storageChooseExport),
           ),
           if (_folder?.custom == true)
             TextButton(
@@ -225,42 +225,38 @@ class _StoragePageState extends State<StoragePage> {
                       await _location.reset();
                       await _refresh();
                     }),
-              child: const Text('Reset export folder'),
+              child: Text(_s.storageResetExport),
             ),
           const SizedBox(height: 16),
           if (!Platform.isAndroid) ...[
-            const Text(
-              'App data folder',
+            Text(
+              _s.storageDataHeading,
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             SelectableText(widget.root.path),
             if (ManagedLibrary.desktopDataRoot case final location?) ...[
               if (location.previousPath case final previous?) ...[
-                const Text('Previous folder, kept as a backup:'),
+                Text(_s.storagePreviousFolder),
                 SelectableText(previous),
               ],
               if (location.pendingPath case final next?) ...[
-                const Text(
-                  'Quit and reopen OCF to copy app data and switch to:',
-                ),
+                Text(_s.storagePendingFolder),
                 SelectableText(next),
                 TextButton(
                   onPressed: _busy ? null : () => _run(location.cancel),
-                  child: const Text('Cancel folder change'),
+                  child: Text(_s.storageCancelFolder),
                 ),
               ] else
                 OutlinedButton(
                   onPressed: _busy ? null : _chooseDataFolder,
-                  child: const Text('Choose app data folder'),
+                  child: Text(_s.storageChooseData),
                 ),
             ],
           ] else
-            const Text(
-              'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.',
-            ),
+            Text(_s.storageAndroidStorage),
           if (_busy)
-            const LinearProgressIndicator(
-              semanticsLabel: 'Checking local storage',
+            LinearProgressIndicator(
+              semanticsLabel: _s.storageCheckingSemantics,
             ),
           if (_status case final status?)
             Semantics(liveRegion: true, child: Text(status)),

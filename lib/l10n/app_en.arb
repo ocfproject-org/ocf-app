@@ -959,5 +959,315 @@
   "diagnosticsCopy": "Copy report",
   "diagnosticsEmail": "Open email draft",
   "diagnosticsGithub": "Open GitHub draft",
-  "aboutNotRecorded": "Not recorded"
+  "aboutNotRecorded": "Not recorded",
+  "storageActionFailed": "Could not finish the storage action.",
+  "storageChecking": "Checking…",
+  "storageSizeBytes": "{bytes} B",
+  "@storageSizeBytes": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "storageSizeKiB": "{size} KiB",
+  "@storageSizeKiB": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageSizeMiB": "{size} MiB",
+  "@storageSizeMiB": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRemoveTitle": "Remove offline recordings?",
+  "storageRemoveExplanation": "Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.",
+  "storageRemoveDownloads": "Remove downloads",
+  "storageFreed": "Freed {size}.",
+  "@storageFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFreedPartial": "Freed {size}. {skipped} files could not be removed.",
+  "@storageFreedPartial": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "storageCopyTitle": "Copy app data to another folder?",
+  "storageCopyExplanation": "OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.",
+  "storageChooseParent": "Choose parent folder",
+  "storageHeading": "Local storage",
+  "storageBack": "Back to Settings",
+  "storageTemporaryHeading": "Temporary official audio",
+  "storageTemporaryExplanation": "Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.",
+  "storageClearTemporary": "Clear temporary audio",
+  "storageIndividualHeading": "Individually kept offline",
+  "storageWholePath": "To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.",
+  "storageIndividualExplanation": "Official recordings you explicitly kept on this device.",
+  "storageRemoveOffline": "Remove offline downloads",
+  "storageRefresh": "Refresh storage sizes",
+  "storageExportHeading": "Session export folder",
+  "storageExportUnavailable": "This folder is unavailable. Save As will use another location.",
+  "storageExportExplanation": "The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.",
+  "storageChooseExport": "Choose export folder",
+  "storageResetExport": "Reset export folder",
+  "storageDataHeading": "App data folder",
+  "storagePreviousFolder": "Previous folder, kept as a backup:",
+  "storagePendingFolder": "Quit and reopen OCF to copy app data and switch to:",
+  "storageCancelFolder": "Cancel folder change",
+  "storageChooseData": "Choose app data folder",
+  "storageAndroidStorage": "Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.",
+  "storageCheckingSemantics": "Checking local storage",
+  "nativeBackupCancelled": "Backup operation cancelled.",
+  "nativeBackupDataBusy": "Local data is busy. Finish the other change and try again.",
+  "nativeBackupPickerFailed": "The document picker could not finish.",
+  "nativeBackupOperationFailed": "Could not complete the backup operation. Check available storage and try again.",
+  "nativeBackupPreparing": "Preparing and verifying your backup",
+  "nativeBackupSaving": "Saving and verifying your backup",
+  "nativeBackupSaveCanceled": "Save cancelled. You can choose another location.",
+  "nativeBackupSaved": "Saved and verified {name}.",
+  "@nativeBackupSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupOpening": "Opening backup",
+  "nativeBackupOpenCanceled": "Open cancelled.",
+  "nativeBackupRestoring": "Restoring reviewed data",
+  "nativeBackupRestorePlayback": "Stop playback before restoring an app backup.",
+  "nativeBackupRestoreReopen": "Backup restored. Reopen OCF to refresh the restored data.",
+  "nativeBackupRestoreFinished": "Restore finished. Added {files} files and {takes} reusable voice takes.",
+  "@nativeBackupRestoreFinished": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "takes": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupOpeningReview": "Opening saved backup review",
+  "nativeBackupReviewingChanges": "Reviewing local changes",
+  "nativeBackupCheckingChanges": "Checking backup and reviewing changes",
+  "nativeBackupGuidance": "Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.",
+  "nativeBackupPrepare": "Prepare an app backup",
+  "nativeBackupOpen": "Open an app backup",
+  "nativeBackupNotify": "Notify when the next backup can be reviewed",
+  "nativeBackupNotifyHelp": "Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.",
+  "nativeBackupRecheck": "Recheck saved backup",
+  "nativeBackupDiscardSavedProgress": "Discarding saved backup review",
+  "nativeBackupDiscardSaved": "Discard saved backup review",
+  "nativeBackupCancelPreparation": "Cancel preparation",
+  "nativeBackupReadyToSave": "Ready to save: {sessions} sessions and {reusableTakes} reusable voice takes.",
+  "@nativeBackupReadyToSave": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "reusableTakes": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupUnresolvedExport": "{unresolvedMedia} media references could not be included.",
+  "@nativeBackupUnresolvedExport": {
+    "placeholders": {
+      "unresolvedMedia": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupSaveAs": "Save backup as…",
+  "nativeBackupReview": "Review: {reviewName}",
+  "@nativeBackupReview": {
+    "placeholders": {
+      "reviewName": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupConflictPreservation": "Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.",
+  "nativeBackupRestoreSummary": "{sessions} sessions in the backup · {reusableTakes} new reusable voice takes",
+  "@nativeBackupRestoreSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "reusableTakes": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupRestoreConflict": "{conflictingGroups} conflicting file groups and {conflictingTakes} conflicting takes kept as-is",
+  "@nativeBackupRestoreConflict": {
+    "placeholders": {
+      "conflictingGroups": {
+        "type": "String"
+      },
+      "conflictingTakes": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupUnresolvedRestore": "{unresolvedMedia} media references still need their source files.",
+  "@nativeBackupUnresolvedRestore": {
+    "placeholders": {
+      "unresolvedMedia": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupLibraryCounts": "Library records: {added} new, {duplicates} already present, {conflicts} conflicting.",
+  "@nativeBackupLibraryCounts": {
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "duplicates": {
+        "type": "String"
+      },
+      "conflicts": {
+        "type": "String"
+      }
+    }
+  },
+  "nativeBackupRestore": "Restore reviewed data",
+  "nativeBackupClosingReview": "Closing backup review",
+  "nativeBackupDiscardReview": "Discard backup review",
+  "nativeBackupRecoveryTitle": "Interrupted backup restore",
+  "nativeBackupRecoveryBlocked": "OCF could not safely finish recovering an interrupted restore, so it did not open your library.",
+  "nativeBackupRecoverySafety": "Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.",
+  "webBackupShowSection": "Show {name} ({count})",
+  "@webBackupShowSection": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupHideSection": "Hide {name} ({count})",
+  "@webBackupHideSection": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupImportFailed": "Could not import this backup. Check the file or review it again. Saved data was not replaced.",
+  "webBackupPickerFailed": "The document picker could not read the backup.",
+  "webBackupOperationFailed": "Could not finish the backup action.",
+  "webBackupReviewedAndSaved": "Website backup reviewed and saved on this device.",
+  "webBackupHumanPlusPrep": "Official Human Plus preparation",
+  "webBackupOcfPrep": "OCF Preparation Learning",
+  "webBackupUnknown": "Unknown entry",
+  "webBackupPrivateLibrary": "Private library",
+  "webBackupSitePreferences": "Site and audio preferences",
+  "webBackupSiteBackup": "Site backup",
+  "webBackupCounts": "{added} new · {duplicates} already saved · {conflicts} conflicts",
+  "@webBackupCounts": {
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "duplicates": {
+        "type": "String"
+      },
+      "conflicts": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupHeading": "Website backups",
+  "webBackupGuidance": "Bring your OCF website data into the app from a backup file. Nothing is uploaded.",
+  "webBackupChoose": "Choose website backup",
+  "webBackupChecking": "Checking backup",
+  "webBackupSectionCounts": "{section}: {counts}",
+  "@webBackupSectionCounts": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "counts": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupLibraryPreserve": "Existing items stay. A conflicting personal line is kept as a separate copy.",
+  "webBackupSitePreserve": "Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.",
+  "webBackupSmartPreserve": "Web Smart Play selections are kept for review, not automatically applied to the player.",
+  "webBackupReplaceConflicting": "Replace conflicting copies of imported website settings",
+  "webBackupReplaceHelp": "Does not replace native audio settings or learned history.",
+  "webBackupConfirm": "Confirm import",
+  "webBackupCancel": "Cancel import",
+  "webBackupSummaryHelp": "This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.",
+  "webBackupSavedSettings": "Saved website settings",
+  "webBackupSiteDetails": "Theme: {theme} · Edition: {edition} · Format: {format}",
+  "@webBackupSiteDetails": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "edition": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupThemeUnavailable": "This theme is saved as a preference from the website. It is not available in the app.",
+  "webBackupApplyTheme": "Use this theme in the app",
+  "webBackupSavedSmart": "Saved website Smart Play selections (not active in the player)",
+  "webBackupSmartDefault": "Default: {mode}",
+  "@webBackupSmartDefault": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupSessionSettings": "session settings",
+  "webBackupLearnedHistory": "learned history",
+  "webBackupGuideDetails": "Guide · {locale} · {fingerprint}",
+  "@webBackupGuideDetails": {
+    "placeholders": {
+      "locale": {
+        "type": "String"
+      },
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "webBackupAffirmations": "affirmations",
+  "webBackupSavedWebsiteFavorite": "Saved website favorite",
+  "webBackupFlaggedSessions": "favorite and to-do sessions",
+  "webBackupToDo": "To do",
+  "webBackupRoutineCues": "routine cues",
+  "webBackupHistoricalHumanPlus": "Historical Human Plus",
+  "webBackupCustomCue": "Custom cue"
 }

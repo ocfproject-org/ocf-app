@@ -1769,4 +1769,456 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aboutNotRecorded => 'Sin registrar';
+
+  @override
+  String get storageActionFailed =>
+      'No se pudo completar la acción de almacenamiento.';
+
+  @override
+  String get storageChecking => 'Comprobando…';
+
+  @override
+  String storageSizeBytes(String bytes) {
+    return '$bytes B';
+  }
+
+  @override
+  String storageSizeKiB(String size) {
+    return '$size KiB';
+  }
+
+  @override
+  String storageSizeMiB(String size) {
+    return '$size MiB';
+  }
+
+  @override
+  String get storageRemoveTitle =>
+      '¿Quieres eliminar las grabaciones sin conexión?';
+
+  @override
+  String get storageRemoveExplanation =>
+      'Se eliminarán las grabaciones que guardaste individualmente. Se conservarán las ediciones completas, las copias exportadas, tu propio audio, tus sesiones y tus ajustes.';
+
+  @override
+  String get storageRemoveDownloads => 'Eliminar descargas';
+
+  @override
+  String storageFreed(String size) {
+    return 'Se liberaron $size.';
+  }
+
+  @override
+  String storageFreedPartial(String size, String skipped) {
+    return 'Se liberaron $size. No se pudieron eliminar $skipped archivos.';
+  }
+
+  @override
+  String get storageCopyTitle =>
+      '¿Quieres copiar los datos de la aplicación a otra carpeta?';
+
+  @override
+  String get storageCopyExplanation =>
+      'OCF usará la nueva carpeta cuando cierres y vuelvas a abrir la aplicación. Tus datos actuales se quedan donde están como respaldo. La copia necesita espacio para todos los datos de la aplicación, incluidas las grabaciones sin conexión.';
+
+  @override
+  String get storageChooseParent => 'Elegir carpeta contenedora';
+
+  @override
+  String get storageHeading => 'Almacenamiento local';
+
+  @override
+  String get storageBack => 'Volver a Ajustes';
+
+  @override
+  String get storageTemporaryHeading => 'Audio oficial temporal';
+
+  @override
+  String get storageTemporaryExplanation =>
+      'Borra el audio temporal de las reproducciones y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
+
+  @override
+  String get storageClearTemporary => 'Borrar audio temporal';
+
+  @override
+  String get storageIndividualHeading =>
+      'Guardadas individualmente sin conexión';
+
+  @override
+  String get storageWholePath =>
+      'Para eliminar o copiar una edición completa, ve a Escuchar → Explorar grabaciones oficiales → Descargar una edición sin conexión.';
+
+  @override
+  String get storageIndividualExplanation =>
+      'Grabaciones oficiales que elegiste guardar en este dispositivo.';
+
+  @override
+  String get storageRemoveOffline => 'Eliminar descargas sin conexión';
+
+  @override
+  String get storageRefresh => 'Actualizar tamaños de almacenamiento';
+
+  @override
+  String get storageExportHeading => 'Carpeta de exportación de sesiones';
+
+  @override
+  String get storageExportUnavailable =>
+      'Esta carpeta no está disponible. Guardar como usará otra ubicación.';
+
+  @override
+  String get storageExportExplanation =>
+      'Carpeta sugerida para exportar sesiones en ZIP o JSON. Puedes elegir otra carpeta al guardar. No se mueven los archivos que ya existen ni los datos de la aplicación.';
+
+  @override
+  String get storageChooseExport => 'Elegir carpeta de exportación';
+
+  @override
+  String get storageResetExport => 'Restablecer carpeta de exportación';
+
+  @override
+  String get storageDataHeading => 'Carpeta de datos de la aplicación';
+
+  @override
+  String get storagePreviousFolder =>
+      'Carpeta anterior, conservada como respaldo:';
+
+  @override
+  String get storagePendingFolder =>
+      'Cierra y vuelve a abrir OCF para copiar los datos de la aplicación y cambiar a:';
+
+  @override
+  String get storageCancelFolder => 'Cancelar cambio de carpeta';
+
+  @override
+  String get storageChooseData => 'Elegir carpeta de datos de la aplicación';
+
+  @override
+  String get storageAndroidStorage =>
+      'Android guarda las grabaciones, los ajustes y las sesiones en el espacio privado de la aplicación. Exporta las sesiones que quieras trasladar a otra ubicación.';
+
+  @override
+  String get storageCheckingSemantics => 'Comprobando el almacenamiento local';
+
+  @override
+  String get nativeBackupCancelled =>
+      'Se canceló la operación de copia de seguridad.';
+
+  @override
+  String get nativeBackupDataBusy =>
+      'Los datos locales están en uso. Termina el otro cambio y vuelve a intentarlo.';
+
+  @override
+  String get nativeBackupPickerFailed =>
+      'El selector de documentos no pudo completar la operación.';
+
+  @override
+  String get nativeBackupOperationFailed =>
+      'No se pudo completar la operación de copia de seguridad. Revisa el espacio disponible y vuelve a intentarlo.';
+
+  @override
+  String get nativeBackupPreparing =>
+      'Preparando y verificando tu copia de seguridad';
+
+  @override
+  String get nativeBackupSaving =>
+      'Guardando y verificando tu copia de seguridad';
+
+  @override
+  String get nativeBackupSaveCanceled =>
+      'Se canceló el guardado. Puedes elegir otra ubicación.';
+
+  @override
+  String nativeBackupSaved(String name) {
+    return 'Se guardó y verificó $name.';
+  }
+
+  @override
+  String get nativeBackupOpening => 'Abriendo la copia de seguridad';
+
+  @override
+  String get nativeBackupOpenCanceled => 'Se canceló la apertura.';
+
+  @override
+  String get nativeBackupRestoring => 'Restaurando los datos revisados';
+
+  @override
+  String get nativeBackupRestorePlayback =>
+      'Detén la reproducción antes de restaurar una copia de seguridad de la aplicación.';
+
+  @override
+  String get nativeBackupRestoreReopen =>
+      'Se restauró la copia de seguridad. Vuelve a abrir OCF para ver los datos restaurados.';
+
+  @override
+  String nativeBackupRestoreFinished(String files, String takes) {
+    return 'Terminó la restauración. Se añadieron $files archivos y $takes tomas de voz reutilizables.';
+  }
+
+  @override
+  String get nativeBackupOpeningReview =>
+      'Abriendo la revisión guardada de la copia de seguridad';
+
+  @override
+  String get nativeBackupReviewingChanges => 'Revisando cambios locales';
+
+  @override
+  String get nativeBackupCheckingChanges =>
+      'Comprobando la copia de seguridad y revisando los cambios';
+
+  @override
+  String get nativeBackupGuidance =>
+      'Guarda una copia de seguridad fuera de la aplicación antes de desinstalarla o de cambiar entre la versión preliminar y la de la tienda. La copia puede incluir tus grabaciones de voz, sesiones, ajustes y datos de práctica. No incluye el audio oficial descargado.';
+
+  @override
+  String get nativeBackupPrepare => 'Preparar una copia de seguridad';
+
+  @override
+  String get nativeBackupOpen => 'Abrir una copia de seguridad';
+
+  @override
+  String get nativeBackupNotify =>
+      'Avisarme cuando pueda revisar la próxima copia de seguridad';
+
+  @override
+  String get nativeBackupNotifyHelp =>
+      'Opcional. El aviso no incluye datos de la copia. Si Android cierra la aplicación antes de que termine la preparación, vuelve a abrir la copia para intentarlo de nuevo.';
+
+  @override
+  String get nativeBackupRecheck => 'Volver a comprobar la copia guardada';
+
+  @override
+  String get nativeBackupDiscardSavedProgress =>
+      'Descartando la revisión guardada de la copia de seguridad';
+
+  @override
+  String get nativeBackupDiscardSaved =>
+      'Descartar la revisión guardada de la copia de seguridad';
+
+  @override
+  String get nativeBackupCancelPreparation => 'Cancelar la preparación';
+
+  @override
+  String nativeBackupReadyToSave(String sessions, String reusableTakes) {
+    return 'Listo para guardar: $sessions sesiones y $reusableTakes tomas de voz reutilizables.';
+  }
+
+  @override
+  String nativeBackupUnresolvedExport(String unresolvedMedia) {
+    return 'No se pudieron incluir $unresolvedMedia referencias a archivos multimedia.';
+  }
+
+  @override
+  String get nativeBackupSaveAs => 'Guardar copia de seguridad como…';
+
+  @override
+  String nativeBackupReview(String reviewName) {
+    return 'Revisión: $reviewName';
+  }
+
+  @override
+  String get nativeBackupConflictPreservation =>
+      'Se conservarán los archivos y las grabaciones existentes que tengan conflictos. Solo se restaurarán los elementos nuevos que revisaste y los registros compatibles.';
+
+  @override
+  String nativeBackupRestoreSummary(String sessions, String reusableTakes) {
+    return '$sessions sesiones en la copia · $reusableTakes tomas de voz reutilizables nuevas';
+  }
+
+  @override
+  String nativeBackupRestoreConflict(
+    String conflictingGroups,
+    String conflictingTakes,
+  ) {
+    return 'Se conservaron sin cambios $conflictingGroups grupos de archivos y $conflictingTakes tomas que tenían conflictos.';
+  }
+
+  @override
+  String nativeBackupUnresolvedRestore(String unresolvedMedia) {
+    return 'Aún faltan los archivos originales de $unresolvedMedia referencias multimedia.';
+  }
+
+  @override
+  String nativeBackupLibraryCounts(
+    String added,
+    String duplicates,
+    String conflicts,
+  ) {
+    return 'Registros de la biblioteca: $added nuevos, $duplicates que ya existían y $conflicts con conflictos.';
+  }
+
+  @override
+  String get nativeBackupRestore => 'Restaurar los datos revisados';
+
+  @override
+  String get nativeBackupClosingReview =>
+      'Cerrando la revisión de la copia de seguridad';
+
+  @override
+  String get nativeBackupDiscardReview =>
+      'Descartar la revisión de la copia de seguridad';
+
+  @override
+  String get nativeBackupRecoveryTitle => 'Restauración interrumpida';
+
+  @override
+  String get nativeBackupRecoveryBlocked =>
+      'OCF no pudo completar con seguridad la recuperación de una restauración interrumpida, así que no abrió tu biblioteca.';
+
+  @override
+  String get nativeBackupRecoverySafety =>
+      'No desinstales OCF, no borres los datos de la aplicación ni elimines la copia de seguridad. Si los datos de la aplicación están en una unidad desconectada, vuelve a conectarla y abre OCF de nuevo. Si el problema persiste, deja intactas la carpeta de datos y la copia de seguridad externa.';
+
+  @override
+  String webBackupShowSection(String name, String count) {
+    return 'Mostrar $name ($count)';
+  }
+
+  @override
+  String webBackupHideSection(String name, String count) {
+    return 'Ocultar $name ($count)';
+  }
+
+  @override
+  String get webBackupImportFailed =>
+      'No se pudo importar esta copia de seguridad. Comprueba el archivo o revísalo de nuevo. No se reemplazaron los datos guardados.';
+
+  @override
+  String get webBackupPickerFailed =>
+      'El selector de documentos no pudo leer la copia de seguridad.';
+
+  @override
+  String get webBackupOperationFailed =>
+      'No se pudo completar la operación con la copia de seguridad.';
+
+  @override
+  String get webBackupReviewedAndSaved =>
+      'La copia de seguridad del sitio web se revisó y guardó en este dispositivo.';
+
+  @override
+  String get webBackupHumanPlusPrep => 'Preparación oficial de Human Plus';
+
+  @override
+  String get webBackupOcfPrep => 'Aprender la preparación de OCF';
+
+  @override
+  String get webBackupUnknown => 'Elemento desconocido';
+
+  @override
+  String get webBackupPrivateLibrary => 'Biblioteca privada';
+
+  @override
+  String get webBackupSitePreferences => 'Preferencias del sitio y de audio';
+
+  @override
+  String get webBackupSiteBackup => 'Copia de seguridad del sitio';
+
+  @override
+  String webBackupCounts(String added, String duplicates, String conflicts) {
+    return '$added nuevos · $duplicates ya guardados · $conflicts conflictos';
+  }
+
+  @override
+  String get webBackupHeading => 'Copias de seguridad del sitio web';
+
+  @override
+  String get webBackupGuidance =>
+      'Importa tus datos del sitio web de OCF desde una copia de seguridad. No se sube nada.';
+
+  @override
+  String get webBackupChoose => 'Elegir copia de seguridad del sitio web';
+
+  @override
+  String get webBackupChecking => 'Comprobando la copia de seguridad';
+
+  @override
+  String webBackupSectionCounts(String section, String counts) {
+    return '$section: $counts';
+  }
+
+  @override
+  String get webBackupLibraryPreserve =>
+      'Se conservan los elementos que ya existen. Si una afirmación personal tiene un conflicto, se guarda como copia aparte.';
+
+  @override
+  String get webBackupSitePreserve =>
+      'Las preferencias del sitio y de audio se conservan para que las revises. Puedes aplicar por separado un tema compatible. La edición y el formato no cambian.';
+
+  @override
+  String get webBackupSmartPreserve =>
+      'Las selecciones de Smart Play del sitio web se conservan para que las revises. No se aplican automáticamente al reproductor.';
+
+  @override
+  String get webBackupReplaceConflicting =>
+      'Reemplazar las copias en conflicto de los ajustes importados del sitio web';
+
+  @override
+  String get webBackupReplaceHelp =>
+      'No reemplaza los ajustes de audio de la aplicación ni el historial de funciones aprendidas.';
+
+  @override
+  String get webBackupConfirm => 'Confirmar importación';
+
+  @override
+  String get webBackupCancel => 'Cancelar importación';
+
+  @override
+  String get webBackupSummaryHelp =>
+      'Este es un resumen de la copia de seguridad. Edita tus claves en Escuchar → Mi mañana y tus afirmaciones personales en Escuchar → Afirmaciones.';
+
+  @override
+  String get webBackupSavedSettings => 'Ajustes guardados del sitio web';
+
+  @override
+  String webBackupSiteDetails(String theme, String edition, String format) {
+    return 'Tema: $theme · Edición: $edition · Formato: $format';
+  }
+
+  @override
+  String get webBackupThemeUnavailable =>
+      'Este tema se guarda como preferencia del sitio web. No está disponible en la aplicación.';
+
+  @override
+  String get webBackupApplyTheme => 'Usar este tema en la aplicación';
+
+  @override
+  String get webBackupSavedSmart =>
+      'Selecciones guardadas de Smart Play del sitio web (no activas en el reproductor)';
+
+  @override
+  String webBackupSmartDefault(String mode) {
+    return 'Predeterminado: $mode';
+  }
+
+  @override
+  String get webBackupSessionSettings => 'ajustes de las sesiones';
+
+  @override
+  String get webBackupLearnedHistory => 'historial de funciones aprendidas';
+
+  @override
+  String webBackupGuideDetails(String locale, String fingerprint) {
+    return 'Guía · $locale · $fingerprint';
+  }
+
+  @override
+  String get webBackupAffirmations => 'afirmaciones';
+
+  @override
+  String get webBackupSavedWebsiteFavorite =>
+      'Favorito guardado en el sitio web';
+
+  @override
+  String get webBackupFlaggedSessions => 'sesiones favoritas y pendientes';
+
+  @override
+  String get webBackupToDo => 'Pendiente';
+
+  @override
+  String get webBackupRoutineCues => 'claves de la rutina';
+
+  @override
+  String get webBackupHistoricalHumanPlus => 'Human Plus histórico';
+
+  @override
+  String get webBackupCustomCue => 'Clave personalizada';
 }

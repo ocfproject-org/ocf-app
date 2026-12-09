@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -46,6 +50,14 @@ class NativeBackupPage extends StatefulWidget {
 }
 
 class _NativeBackupPageState extends State<NativeBackupPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   static const _fileType = XTypeGroup(
     label: 'OCF app backup',
     extensions: ['ocfbackup'],
@@ -95,15 +107,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     try {
       await action();
     } on NativeBackupCancelled {
-      _status = 'Backup operation cancelled.';
+      _status = _s.nativeBackupCancelled;
     } on PortableStoreBusy {
-      _status = 'Local data is busy. Finish the other change and try again.';
+      _status = _s.nativeBackupDataBusy;
     } on FormatException catch (error) {
       _status = error.message;
     } on PlatformException catch (error) {
-      _status = error.message ?? 'The document picker could not finish.';
+      _status = error.message ?? _s.nativeBackupPickerFailed;
     } catch (_) {
-      _status = 'Could not complete the backup operation. Check available storage and try again.';
+      _status = _s.nativeBackupOperationFailed;
     } finally {
       _busy = null;
       if (mounted) setState(() {});
@@ -155,34 +167,33 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     }
   }
 
-  Future<void> _prepare() =>
-      _run('Preparing and verifying your backup', () async {
-        await _clearReviews();
-        final work = await _workParent(export: true);
-        final prepared = await prepareNativeBackup(
-          source: widget.root,
-          workParent: work,
-          cancelled: () => _cancelled || !mounted,
-        );
-        if (!mounted || _cancelled) {
-          await prepared.dispose();
-          _checkCancel();
-        }
-        _export = prepared;
-      }, canCancel: true);
+  Future<void> _prepare() => _run(_s.nativeBackupPreparing, () async {
+    await _clearReviews();
+    final work = await _workParent(export: true);
+    final prepared = await prepareNativeBackup(
+      source: widget.root,
+      workParent: work,
+      cancelled: () => _cancelled || !mounted,
+    );
+    if (!mounted || _cancelled) {
+      await prepared.dispose();
+      _checkCancel();
+    }
+    _export = prepared;
+  }, canCancel: true);
 
   Future<void> _savePrepared(PreparedNativeBackup backup) =>
-      _run('Saving and verifying your backup', () async {
+      _run(_s.nativeBackupSaving, () async {
         final name = await (widget.save ?? _save)(backup);
         if (name == null) {
-          _status = 'Save cancelled. You can choose another location.';
+          _status = _s.nativeBackupSaveCanceled;
           return;
         }
         await _clearReviews();
-        _status = 'Saved and verified $name.';
+        _status = _s.nativeBackupSaved(name);
       });
 
-  Future<void> _open() => _run('Opening backup', () async {
+  Future<void> _open() => _run(_s.nativeBackupOpening, () async {
     await _clearReviews();
     if (widget.pick == null && Platform.isAndroid) {
       Future<void> Function()? notifyWhenReady;
@@ -199,7 +210,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _notifyWhenReady = false;
       final stream = await _android.pickStream();
       if (stream == null) {
-        _status = 'Open cancelled.';
+        _status = _s.nativeBackupOpenCanceled;
         return;
       }
       try {
@@ -217,7 +228,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     }
     final result = await (widget.pick ?? _pick)();
     if (result == null) {
-      _status = 'Open cancelled.';
+      _status = _s.nativeBackupOpenCanceled;
       return;
     }
     try {
@@ -235,27 +246,28 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     }
   });
 
-  Future<void> _restoreReviewed(
-    PreparedNativeRestore review,
-  ) => _run('Restoring reviewed data', () async {
-    if (widget.playbackBusy?.call() ?? false) {
-      _status = 'Stop playback before restoring an app backup.';
-      return;
-    }
-    final changes = await review.apply();
-    if (Platform.isAndroid)
-      unawaited(NativeReminderPlatform.clearRestoreReviewReady());
-    _job.takeReview();
-    try {
-      await review.dispose();
-      await widget.onRestored();
-    } catch (_) {
-      _status = 'Backup restored. Reopen OCF to refresh the restored data.';
-      return;
-    }
-    _status =
-        'Restore finished. Added ${changes.files} files and ${changes.takes} reusable voice takes.';
-  });
+  Future<void> _restoreReviewed(PreparedNativeRestore review) =>
+      _run(_s.nativeBackupRestoring, () async {
+        if (widget.playbackBusy?.call() ?? false) {
+          _status = _s.nativeBackupRestorePlayback;
+          return;
+        }
+        final changes = await review.apply();
+        if (Platform.isAndroid)
+          unawaited(NativeReminderPlatform.clearRestoreReviewReady());
+        _job.takeReview();
+        try {
+          await review.dispose();
+          await widget.onRestored();
+        } catch (_) {
+          _status = _s.nativeBackupRestoreReopen;
+          return;
+        }
+        _status = _s.nativeBackupRestoreFinished(
+          (changes.files).toString(),
+          (changes.takes).toString(),
+        );
+      });
 
   @override
   void initState() {
@@ -269,7 +281,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   }
 
   Future<void> _resumeSavedReview() =>
-      _run('Opening saved backup review', () async {
+      _run(_s.nativeBackupOpeningReview, () async {
         await _job.reopen(_workParent);
         if (Platform.isAndroid && _job.review != null) {
           await NativeReminderPlatform.clearRestoreReviewReady();
@@ -296,8 +308,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     final progress = _job.progress;
     final busy = _job.running
         ? (progress?.verified == true
-              ? 'Reviewing local changes'
-              : 'Checking backup and reviewing changes')
+              ? _s.nativeBackupReviewingChanges
+              : _s.nativeBackupCheckingChanges)
         : _busy;
     final restore = _job.review;
     // Verified archive bytes are not the same as a completed restore review.
@@ -309,26 +321,24 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       canPop: busy == null || (_job.running && widget.preparation != null),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('App backup and restore'),
+          title: Text(_s.backupRestore),
           actions: const [AppHelpButton(AppHelpTopic.appBackup)],
         ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.',
-              ),
+              Text(_s.nativeBackupGuidance),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: busy == null && restore == null ? _prepare : null,
-                child: const Text('Prepare an app backup'),
+                child: Text(_s.nativeBackupPrepare),
               ),
               OutlinedButton(
                 onPressed: busy == null && restore == null && !_job.pending
                     ? _open
                     : null,
-                child: const Text('Open an app backup'),
+                child: Text(_s.nativeBackupOpen),
               ),
               if (Platform.isAndroid &&
                   _job.retainReady &&
@@ -336,12 +346,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                   !_job.pending)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Notify when the next backup can be reviewed',
-                  ),
-                  subtitle: const Text(
-                    'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.',
-                  ),
+                  title: Text(_s.nativeBackupNotify),
+                  subtitle: Text(_s.nativeBackupNotifyHelp),
                   value: _notifyWhenReady,
                   onChanged: busy == null
                       ? (value) => setState(() => _notifyWhenReady = value)
@@ -350,18 +356,18 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               if (_job.pending && restore == null) ...[
                 OutlinedButton(
                   onPressed: busy == null ? _resumeSavedReview : null,
-                  child: const Text('Recheck saved backup'),
+                  child: Text(_s.nativeBackupRecheck),
                 ),
                 TextButton(
                   onPressed: busy == null
-                      ? () => _run('Discarding saved backup review', () async {
+                      ? () => _run(_s.nativeBackupDiscardSavedProgress, () async {
                           await _job.discardPending(_workParent);
                           if (Platform.isAndroid) {
                             await NativeReminderPlatform.clearRestoreReviewReady();
                           }
                         })
                       : null,
-                  child: const Text('Discard saved backup review'),
+                  child: Text(_s.nativeBackupDiscardSaved),
                 ),
               ],
               if (busy != null) ...[
@@ -370,66 +376,88 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                 if (_job.running)
                   TextButton(
                     onPressed: _job.cancelling ? null : _job.cancel,
-                    child: const Text('Cancel preparation'),
+                    child: Text(_s.nativeBackupCancelPreparation),
                   )
                 else if (_canCancel)
                   TextButton(
                     onPressed: _cancelled
                         ? null
                         : () => setState(() => _cancelled = true),
-                    child: const Text('Cancel preparation'),
+                    child: Text(_s.nativeBackupCancelPreparation),
                   ),
               ],
               if (_export case final backup?) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Ready to save: ${backup.sessions} sessions and ${backup.reusableTakes} reusable voice takes.',
+                  _s.nativeBackupReadyToSave(
+                    (backup.sessions).toString(),
+                    (backup.reusableTakes).toString(),
+                  ),
                 ),
                 if (backup.unresolvedMedia != 0)
                   Text(
-                    '${backup.unresolvedMedia} media references could not be included.',
+                    _s.nativeBackupUnresolvedExport(
+                      (backup.unresolvedMedia).toString(),
+                    ),
                   ),
                 FilledButton(
                   onPressed: busy == null ? () => _savePrepared(backup) : null,
-                  child: const Text('Save backup as…'),
+                  child: Text(_s.nativeBackupSaveAs),
                 ),
               ],
               if (restore != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Review: ${_job.reviewName}',
+                  _s.nativeBackupReview((_job.reviewName).toString()),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const Text(
-                  'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.',
+                Text(_s.nativeBackupConflictPreservation),
+                Text(
+                  _s.nativeBackupRestoreSummary(
+                    (restore.sessions).toString(),
+                    (restore.reusableTakes).toString(),
+                  ),
                 ),
                 Text(
-                  '${restore.sessions} sessions in the backup · ${restore.reusableTakes} new reusable voice takes',
-                ),
-                Text(
-                  '${restore.groups.where((group) => group.disposition == BackupRestoreDisposition.keepExisting).length} conflicting file groups and ${restore.conflictingTakes} conflicting takes kept as-is',
+                  _s.nativeBackupRestoreConflict(
+                    (restore.groups
+                            .where(
+                              (group) =>
+                                  group.disposition ==
+                                  BackupRestoreDisposition.keepExisting,
+                            )
+                            .length)
+                        .toString(),
+                    (restore.conflictingTakes).toString(),
+                  ),
                 ),
                 if (restore.unresolvedMedia != 0)
                   Text(
-                    '${restore.unresolvedMedia} media references still need their source files.',
+                    _s.nativeBackupUnresolvedRestore(
+                      (restore.unresolvedMedia).toString(),
+                    ),
                   ),
                 if (restore.websiteCounts case final counts?)
                   Text(
-                    'Library records: ${counts.added} new, ${counts.duplicates} already present, ${counts.conflicts} conflicting.',
+                    _s.nativeBackupLibraryCounts(
+                      (counts.added).toString(),
+                      (counts.duplicates).toString(),
+                      (counts.conflicts).toString(),
+                    ),
                   ),
                 FilledButton(
                   onPressed: busy == null
                       ? () => _restoreReviewed(restore)
                       : null,
-                  child: const Text('Restore reviewed data'),
+                  child: Text(_s.nativeBackupRestore),
                 ),
               ],
               if (_export != null || restore != null)
                 TextButton(
                   onPressed: busy == null
-                      ? () => _run('Closing backup review', _clearReviews)
+                      ? () => _run(_s.nativeBackupClosingReview, _clearReviews)
                       : null,
-                  child: const Text('Discard backup review'),
+                  child: Text(_s.nativeBackupDiscardReview),
                 ),
               if ((_status ?? _job.failure) case final status?)
                 Semantics(liveRegion: true, child: Text(status)),
@@ -460,18 +488,14 @@ class BackupRecoveryBlockedPage extends StatelessWidget {
                 header: true,
                 liveRegion: true,
                 child: Text(
-                  'Interrupted backup restore',
+                  ocfStrings(context).nativeBackupRecoveryTitle,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'OCF could not safely finish recovering an interrupted restore, so it did not open your library.',
-              ),
+              Text(ocfStrings(context).nativeBackupRecoveryBlocked),
               const SizedBox(height: 12),
-              const Text(
-                'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.',
-              ),
+              Text(ocfStrings(context).nativeBackupRecoverySafety),
               const SizedBox(height: 24),
               const AppBuildInfoCard(),
             ],

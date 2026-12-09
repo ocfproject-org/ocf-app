@@ -2933,6 +2933,721 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not recorded'**
   String get aboutNotRecorded;
+
+  /// No description provided for @storageActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the storage action.'**
+  String get storageActionFailed;
+
+  /// No description provided for @storageChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get storageChecking;
+
+  /// No description provided for @storageSizeBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{bytes} B'**
+  String storageSizeBytes(String bytes);
+
+  /// No description provided for @storageSizeKiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KiB'**
+  String storageSizeKiB(String size);
+
+  /// No description provided for @storageSizeMiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MiB'**
+  String storageSizeMiB(String size);
+
+  /// No description provided for @storageRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove offline recordings?'**
+  String get storageRemoveTitle;
+
+  /// No description provided for @storageRemoveExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.'**
+  String get storageRemoveExplanation;
+
+  /// No description provided for @storageRemoveDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove downloads'**
+  String get storageRemoveDownloads;
+
+  /// No description provided for @storageFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}.'**
+  String storageFreed(String size);
+
+  /// No description provided for @storageFreedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}. {skipped} files could not be removed.'**
+  String storageFreedPartial(String size, String skipped);
+
+  /// No description provided for @storageCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy app data to another folder?'**
+  String get storageCopyTitle;
+
+  /// No description provided for @storageCopyExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.'**
+  String get storageCopyExplanation;
+
+  /// No description provided for @storageChooseParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose parent folder'**
+  String get storageChooseParent;
+
+  /// No description provided for @storageHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get storageHeading;
+
+  /// No description provided for @storageBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Settings'**
+  String get storageBack;
+
+  /// No description provided for @storageTemporaryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary official audio'**
+  String get storageTemporaryHeading;
+
+  /// No description provided for @storageTemporaryExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.'**
+  String get storageTemporaryExplanation;
+
+  /// No description provided for @storageClearTemporary.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear temporary audio'**
+  String get storageClearTemporary;
+
+  /// No description provided for @storageIndividualHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Individually kept offline'**
+  String get storageIndividualHeading;
+
+  /// No description provided for @storageWholePath.
+  ///
+  /// In en, this message translates to:
+  /// **'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.'**
+  String get storageWholePath;
+
+  /// No description provided for @storageIndividualExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recordings you explicitly kept on this device.'**
+  String get storageIndividualExplanation;
+
+  /// No description provided for @storageRemoveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove offline downloads'**
+  String get storageRemoveOffline;
+
+  /// No description provided for @storageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh storage sizes'**
+  String get storageRefresh;
+
+  /// No description provided for @storageExportHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Session export folder'**
+  String get storageExportHeading;
+
+  /// No description provided for @storageExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is unavailable. Save As will use another location.'**
+  String get storageExportUnavailable;
+
+  /// No description provided for @storageExportExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.'**
+  String get storageExportExplanation;
+
+  /// No description provided for @storageChooseExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose export folder'**
+  String get storageChooseExport;
+
+  /// No description provided for @storageResetExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset export folder'**
+  String get storageResetExport;
+
+  /// No description provided for @storageDataHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'App data folder'**
+  String get storageDataHeading;
+
+  /// No description provided for @storagePreviousFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous folder, kept as a backup:'**
+  String get storagePreviousFolder;
+
+  /// No description provided for @storagePendingFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit and reopen OCF to copy app data and switch to:'**
+  String get storagePendingFolder;
+
+  /// No description provided for @storageCancelFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel folder change'**
+  String get storageCancelFolder;
+
+  /// No description provided for @storageChooseData.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose app data folder'**
+  String get storageChooseData;
+
+  /// No description provided for @storageAndroidStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.'**
+  String get storageAndroidStorage;
+
+  /// No description provided for @storageCheckingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking local storage'**
+  String get storageCheckingSemantics;
+
+  /// No description provided for @nativeBackupCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup operation cancelled.'**
+  String get nativeBackupCancelled;
+
+  /// No description provided for @nativeBackupDataBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Local data is busy. Finish the other change and try again.'**
+  String get nativeBackupDataBusy;
+
+  /// No description provided for @nativeBackupPickerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document picker could not finish.'**
+  String get nativeBackupPickerFailed;
+
+  /// No description provided for @nativeBackupOperationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the backup operation. Check available storage and try again.'**
+  String get nativeBackupOperationFailed;
+
+  /// No description provided for @nativeBackupPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing and verifying your backup'**
+  String get nativeBackupPreparing;
+
+  /// No description provided for @nativeBackupSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and verifying your backup'**
+  String get nativeBackupSaving;
+
+  /// No description provided for @nativeBackupSaveCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Save cancelled. You can choose another location.'**
+  String get nativeBackupSaveCanceled;
+
+  /// No description provided for @nativeBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}.'**
+  String nativeBackupSaved(String name);
+
+  /// No description provided for @nativeBackupOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening backup'**
+  String get nativeBackupOpening;
+
+  /// No description provided for @nativeBackupOpenCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Open cancelled.'**
+  String get nativeBackupOpenCanceled;
+
+  /// No description provided for @nativeBackupRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring reviewed data'**
+  String get nativeBackupRestoring;
+
+  /// No description provided for @nativeBackupRestorePlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback before restoring an app backup.'**
+  String get nativeBackupRestorePlayback;
+
+  /// No description provided for @nativeBackupRestoreReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored. Reopen OCF to refresh the restored data.'**
+  String get nativeBackupRestoreReopen;
+
+  /// No description provided for @nativeBackupRestoreFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore finished. Added {files} files and {takes} reusable voice takes.'**
+  String nativeBackupRestoreFinished(String files, String takes);
+
+  /// No description provided for @nativeBackupOpeningReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening saved backup review'**
+  String get nativeBackupOpeningReview;
+
+  /// No description provided for @nativeBackupReviewingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing local changes'**
+  String get nativeBackupReviewingChanges;
+
+  /// No description provided for @nativeBackupCheckingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking backup and reviewing changes'**
+  String get nativeBackupCheckingChanges;
+
+  /// No description provided for @nativeBackupGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.'**
+  String get nativeBackupGuidance;
+
+  /// No description provided for @nativeBackupPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare an app backup'**
+  String get nativeBackupPrepare;
+
+  /// No description provided for @nativeBackupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an app backup'**
+  String get nativeBackupOpen;
+
+  /// No description provided for @nativeBackupNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when the next backup can be reviewed'**
+  String get nativeBackupNotify;
+
+  /// No description provided for @nativeBackupNotifyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.'**
+  String get nativeBackupNotifyHelp;
+
+  /// No description provided for @nativeBackupRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck saved backup'**
+  String get nativeBackupRecheck;
+
+  /// No description provided for @nativeBackupDiscardSavedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarding saved backup review'**
+  String get nativeBackupDiscardSavedProgress;
+
+  /// No description provided for @nativeBackupDiscardSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard saved backup review'**
+  String get nativeBackupDiscardSaved;
+
+  /// No description provided for @nativeBackupCancelPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel preparation'**
+  String get nativeBackupCancelPreparation;
+
+  /// No description provided for @nativeBackupReadyToSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to save: {sessions} sessions and {reusableTakes} reusable voice takes.'**
+  String nativeBackupReadyToSave(String sessions, String reusableTakes);
+
+  /// No description provided for @nativeBackupUnresolvedExport.
+  ///
+  /// In en, this message translates to:
+  /// **'{unresolvedMedia} media references could not be included.'**
+  String nativeBackupUnresolvedExport(String unresolvedMedia);
+
+  /// No description provided for @nativeBackupSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save backup as…'**
+  String get nativeBackupSaveAs;
+
+  /// No description provided for @nativeBackupReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review: {reviewName}'**
+  String nativeBackupReview(String reviewName);
+
+  /// No description provided for @nativeBackupConflictPreservation.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.'**
+  String get nativeBackupConflictPreservation;
+
+  /// No description provided for @nativeBackupRestoreSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} sessions in the backup · {reusableTakes} new reusable voice takes'**
+  String nativeBackupRestoreSummary(String sessions, String reusableTakes);
+
+  /// No description provided for @nativeBackupRestoreConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'{conflictingGroups} conflicting file groups and {conflictingTakes} conflicting takes kept as-is'**
+  String nativeBackupRestoreConflict(
+    String conflictingGroups,
+    String conflictingTakes,
+  );
+
+  /// No description provided for @nativeBackupUnresolvedRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'{unresolvedMedia} media references still need their source files.'**
+  String nativeBackupUnresolvedRestore(String unresolvedMedia);
+
+  /// No description provided for @nativeBackupLibraryCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Library records: {added} new, {duplicates} already present, {conflicts} conflicting.'**
+  String nativeBackupLibraryCounts(
+    String added,
+    String duplicates,
+    String conflicts,
+  );
+
+  /// No description provided for @nativeBackupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore reviewed data'**
+  String get nativeBackupRestore;
+
+  /// No description provided for @nativeBackupClosingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing backup review'**
+  String get nativeBackupClosingReview;
+
+  /// No description provided for @nativeBackupDiscardReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard backup review'**
+  String get nativeBackupDiscardReview;
+
+  /// No description provided for @nativeBackupRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted backup restore'**
+  String get nativeBackupRecoveryTitle;
+
+  /// No description provided for @nativeBackupRecoveryBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF could not safely finish recovering an interrupted restore, so it did not open your library.'**
+  String get nativeBackupRecoveryBlocked;
+
+  /// No description provided for @nativeBackupRecoverySafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.'**
+  String get nativeBackupRecoverySafety;
+
+  /// No description provided for @webBackupShowSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name} ({count})'**
+  String webBackupShowSection(String name, String count);
+
+  /// No description provided for @webBackupHideSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name} ({count})'**
+  String webBackupHideSection(String name, String count);
+
+  /// No description provided for @webBackupImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import this backup. Check the file or review it again. Saved data was not replaced.'**
+  String get webBackupImportFailed;
+
+  /// No description provided for @webBackupPickerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document picker could not read the backup.'**
+  String get webBackupPickerFailed;
+
+  /// No description provided for @webBackupOperationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the backup action.'**
+  String get webBackupOperationFailed;
+
+  /// No description provided for @webBackupReviewedAndSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Website backup reviewed and saved on this device.'**
+  String get webBackupReviewedAndSaved;
+
+  /// No description provided for @webBackupHumanPlusPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Human Plus preparation'**
+  String get webBackupHumanPlusPrep;
+
+  /// No description provided for @webBackupOcfPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF Preparation Learning'**
+  String get webBackupOcfPrep;
+
+  /// No description provided for @webBackupUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown entry'**
+  String get webBackupUnknown;
+
+  /// No description provided for @webBackupPrivateLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Private library'**
+  String get webBackupPrivateLibrary;
+
+  /// No description provided for @webBackupSitePreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Site and audio preferences'**
+  String get webBackupSitePreferences;
+
+  /// No description provided for @webBackupSiteBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Site backup'**
+  String get webBackupSiteBackup;
+
+  /// No description provided for @webBackupCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{added} new · {duplicates} already saved · {conflicts} conflicts'**
+  String webBackupCounts(String added, String duplicates, String conflicts);
+
+  /// No description provided for @webBackupHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Website backups'**
+  String get webBackupHeading;
+
+  /// No description provided for @webBackupGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your OCF website data into the app from a backup file. Nothing is uploaded.'**
+  String get webBackupGuidance;
+
+  /// No description provided for @webBackupChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose website backup'**
+  String get webBackupChoose;
+
+  /// No description provided for @webBackupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking backup'**
+  String get webBackupChecking;
+
+  /// No description provided for @webBackupSectionCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{section}: {counts}'**
+  String webBackupSectionCounts(String section, String counts);
+
+  /// No description provided for @webBackupLibraryPreserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing items stay. A conflicting personal line is kept as a separate copy.'**
+  String get webBackupLibraryPreserve;
+
+  /// No description provided for @webBackupSitePreserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.'**
+  String get webBackupSitePreserve;
+
+  /// No description provided for @webBackupSmartPreserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Smart Play selections are kept for review, not automatically applied to the player.'**
+  String get webBackupSmartPreserve;
+
+  /// No description provided for @webBackupReplaceConflicting.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace conflicting copies of imported website settings'**
+  String get webBackupReplaceConflicting;
+
+  /// No description provided for @webBackupReplaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not replace native audio settings or learned history.'**
+  String get webBackupReplaceHelp;
+
+  /// No description provided for @webBackupConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm import'**
+  String get webBackupConfirm;
+
+  /// No description provided for @webBackupCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel import'**
+  String get webBackupCancel;
+
+  /// No description provided for @webBackupSummaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.'**
+  String get webBackupSummaryHelp;
+
+  /// No description provided for @webBackupSavedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website settings'**
+  String get webBackupSavedSettings;
+
+  /// No description provided for @webBackupSiteDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme: {theme} · Edition: {edition} · Format: {format}'**
+  String webBackupSiteDetails(String theme, String edition, String format);
+
+  /// No description provided for @webBackupThemeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This theme is saved as a preference from the website. It is not available in the app.'**
+  String get webBackupThemeUnavailable;
+
+  /// No description provided for @webBackupApplyTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this theme in the app'**
+  String get webBackupApplyTheme;
+
+  /// No description provided for @webBackupSavedSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website Smart Play selections (not active in the player)'**
+  String get webBackupSavedSmart;
+
+  /// No description provided for @webBackupSmartDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {mode}'**
+  String webBackupSmartDefault(String mode);
+
+  /// No description provided for @webBackupSessionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'session settings'**
+  String get webBackupSessionSettings;
+
+  /// No description provided for @webBackupLearnedHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'learned history'**
+  String get webBackupLearnedHistory;
+
+  /// No description provided for @webBackupGuideDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide · {locale} · {fingerprint}'**
+  String webBackupGuideDetails(String locale, String fingerprint);
+
+  /// No description provided for @webBackupAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'affirmations'**
+  String get webBackupAffirmations;
+
+  /// No description provided for @webBackupSavedWebsiteFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website favorite'**
+  String get webBackupSavedWebsiteFavorite;
+
+  /// No description provided for @webBackupFlaggedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'favorite and to-do sessions'**
+  String get webBackupFlaggedSessions;
+
+  /// No description provided for @webBackupToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get webBackupToDo;
+
+  /// No description provided for @webBackupRoutineCues.
+  ///
+  /// In en, this message translates to:
+  /// **'routine cues'**
+  String get webBackupRoutineCues;
+
+  /// No description provided for @webBackupHistoricalHumanPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical Human Plus'**
+  String get webBackupHistoricalHumanPlus;
+
+  /// No description provided for @webBackupCustomCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom cue'**
+  String get webBackupCustomCue;
 }
 
 class _AppLocalizationsDelegate

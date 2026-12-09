@@ -1751,6 +1751,444 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutNotRecorded => 'Not recorded';
+
+  @override
+  String get storageActionFailed => 'Could not finish the storage action.';
+
+  @override
+  String get storageChecking => 'Checking…';
+
+  @override
+  String storageSizeBytes(String bytes) {
+    return '$bytes B';
+  }
+
+  @override
+  String storageSizeKiB(String size) {
+    return '$size KiB';
+  }
+
+  @override
+  String storageSizeMiB(String size) {
+    return '$size MiB';
+  }
+
+  @override
+  String get storageRemoveTitle => 'Remove offline recordings?';
+
+  @override
+  String get storageRemoveExplanation =>
+      'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.';
+
+  @override
+  String get storageRemoveDownloads => 'Remove downloads';
+
+  @override
+  String storageFreed(String size) {
+    return 'Freed $size.';
+  }
+
+  @override
+  String storageFreedPartial(String size, String skipped) {
+    return 'Freed $size. $skipped files could not be removed.';
+  }
+
+  @override
+  String get storageCopyTitle => 'Copy app data to another folder?';
+
+  @override
+  String get storageCopyExplanation =>
+      'OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.';
+
+  @override
+  String get storageChooseParent => 'Choose parent folder';
+
+  @override
+  String get storageHeading => 'Local storage';
+
+  @override
+  String get storageBack => 'Back to Settings';
+
+  @override
+  String get storageTemporaryHeading => 'Temporary official audio';
+
+  @override
+  String get storageTemporaryExplanation =>
+      'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
+
+  @override
+  String get storageClearTemporary => 'Clear temporary audio';
+
+  @override
+  String get storageIndividualHeading => 'Individually kept offline';
+
+  @override
+  String get storageWholePath =>
+      'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.';
+
+  @override
+  String get storageIndividualExplanation =>
+      'Official recordings you explicitly kept on this device.';
+
+  @override
+  String get storageRemoveOffline => 'Remove offline downloads';
+
+  @override
+  String get storageRefresh => 'Refresh storage sizes';
+
+  @override
+  String get storageExportHeading => 'Session export folder';
+
+  @override
+  String get storageExportUnavailable =>
+      'This folder is unavailable. Save As will use another location.';
+
+  @override
+  String get storageExportExplanation =>
+      'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
+
+  @override
+  String get storageChooseExport => 'Choose export folder';
+
+  @override
+  String get storageResetExport => 'Reset export folder';
+
+  @override
+  String get storageDataHeading => 'App data folder';
+
+  @override
+  String get storagePreviousFolder => 'Previous folder, kept as a backup:';
+
+  @override
+  String get storagePendingFolder =>
+      'Quit and reopen OCF to copy app data and switch to:';
+
+  @override
+  String get storageCancelFolder => 'Cancel folder change';
+
+  @override
+  String get storageChooseData => 'Choose app data folder';
+
+  @override
+  String get storageAndroidStorage =>
+      'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.';
+
+  @override
+  String get storageCheckingSemantics => 'Checking local storage';
+
+  @override
+  String get nativeBackupCancelled => 'Backup operation cancelled.';
+
+  @override
+  String get nativeBackupDataBusy =>
+      'Local data is busy. Finish the other change and try again.';
+
+  @override
+  String get nativeBackupPickerFailed =>
+      'The document picker could not finish.';
+
+  @override
+  String get nativeBackupOperationFailed =>
+      'Could not complete the backup operation. Check available storage and try again.';
+
+  @override
+  String get nativeBackupPreparing => 'Preparing and verifying your backup';
+
+  @override
+  String get nativeBackupSaving => 'Saving and verifying your backup';
+
+  @override
+  String get nativeBackupSaveCanceled =>
+      'Save cancelled. You can choose another location.';
+
+  @override
+  String nativeBackupSaved(String name) {
+    return 'Saved and verified $name.';
+  }
+
+  @override
+  String get nativeBackupOpening => 'Opening backup';
+
+  @override
+  String get nativeBackupOpenCanceled => 'Open cancelled.';
+
+  @override
+  String get nativeBackupRestoring => 'Restoring reviewed data';
+
+  @override
+  String get nativeBackupRestorePlayback =>
+      'Stop playback before restoring an app backup.';
+
+  @override
+  String get nativeBackupRestoreReopen =>
+      'Backup restored. Reopen OCF to refresh the restored data.';
+
+  @override
+  String nativeBackupRestoreFinished(String files, String takes) {
+    return 'Restore finished. Added $files files and $takes reusable voice takes.';
+  }
+
+  @override
+  String get nativeBackupOpeningReview => 'Opening saved backup review';
+
+  @override
+  String get nativeBackupReviewingChanges => 'Reviewing local changes';
+
+  @override
+  String get nativeBackupCheckingChanges =>
+      'Checking backup and reviewing changes';
+
+  @override
+  String get nativeBackupGuidance =>
+      'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+
+  @override
+  String get nativeBackupPrepare => 'Prepare an app backup';
+
+  @override
+  String get nativeBackupOpen => 'Open an app backup';
+
+  @override
+  String get nativeBackupNotify =>
+      'Notify when the next backup can be reviewed';
+
+  @override
+  String get nativeBackupNotifyHelp =>
+      'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.';
+
+  @override
+  String get nativeBackupRecheck => 'Recheck saved backup';
+
+  @override
+  String get nativeBackupDiscardSavedProgress =>
+      'Discarding saved backup review';
+
+  @override
+  String get nativeBackupDiscardSaved => 'Discard saved backup review';
+
+  @override
+  String get nativeBackupCancelPreparation => 'Cancel preparation';
+
+  @override
+  String nativeBackupReadyToSave(String sessions, String reusableTakes) {
+    return 'Ready to save: $sessions sessions and $reusableTakes reusable voice takes.';
+  }
+
+  @override
+  String nativeBackupUnresolvedExport(String unresolvedMedia) {
+    return '$unresolvedMedia media references could not be included.';
+  }
+
+  @override
+  String get nativeBackupSaveAs => 'Save backup as…';
+
+  @override
+  String nativeBackupReview(String reviewName) {
+    return 'Review: $reviewName';
+  }
+
+  @override
+  String get nativeBackupConflictPreservation =>
+      'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.';
+
+  @override
+  String nativeBackupRestoreSummary(String sessions, String reusableTakes) {
+    return '$sessions sessions in the backup · $reusableTakes new reusable voice takes';
+  }
+
+  @override
+  String nativeBackupRestoreConflict(
+    String conflictingGroups,
+    String conflictingTakes,
+  ) {
+    return '$conflictingGroups conflicting file groups and $conflictingTakes conflicting takes kept as-is';
+  }
+
+  @override
+  String nativeBackupUnresolvedRestore(String unresolvedMedia) {
+    return '$unresolvedMedia media references still need their source files.';
+  }
+
+  @override
+  String nativeBackupLibraryCounts(
+    String added,
+    String duplicates,
+    String conflicts,
+  ) {
+    return 'Library records: $added new, $duplicates already present, $conflicts conflicting.';
+  }
+
+  @override
+  String get nativeBackupRestore => 'Restore reviewed data';
+
+  @override
+  String get nativeBackupClosingReview => 'Closing backup review';
+
+  @override
+  String get nativeBackupDiscardReview => 'Discard backup review';
+
+  @override
+  String get nativeBackupRecoveryTitle => 'Interrupted backup restore';
+
+  @override
+  String get nativeBackupRecoveryBlocked =>
+      'OCF could not safely finish recovering an interrupted restore, so it did not open your library.';
+
+  @override
+  String get nativeBackupRecoverySafety =>
+      'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.';
+
+  @override
+  String webBackupShowSection(String name, String count) {
+    return 'Show $name ($count)';
+  }
+
+  @override
+  String webBackupHideSection(String name, String count) {
+    return 'Hide $name ($count)';
+  }
+
+  @override
+  String get webBackupImportFailed =>
+      'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+
+  @override
+  String get webBackupPickerFailed =>
+      'The document picker could not read the backup.';
+
+  @override
+  String get webBackupOperationFailed => 'Could not finish the backup action.';
+
+  @override
+  String get webBackupReviewedAndSaved =>
+      'Website backup reviewed and saved on this device.';
+
+  @override
+  String get webBackupHumanPlusPrep => 'Official Human Plus preparation';
+
+  @override
+  String get webBackupOcfPrep => 'OCF Preparation Learning';
+
+  @override
+  String get webBackupUnknown => 'Unknown entry';
+
+  @override
+  String get webBackupPrivateLibrary => 'Private library';
+
+  @override
+  String get webBackupSitePreferences => 'Site and audio preferences';
+
+  @override
+  String get webBackupSiteBackup => 'Site backup';
+
+  @override
+  String webBackupCounts(String added, String duplicates, String conflicts) {
+    return '$added new · $duplicates already saved · $conflicts conflicts';
+  }
+
+  @override
+  String get webBackupHeading => 'Website backups';
+
+  @override
+  String get webBackupGuidance =>
+      'Bring your OCF website data into the app from a backup file. Nothing is uploaded.';
+
+  @override
+  String get webBackupChoose => 'Choose website backup';
+
+  @override
+  String get webBackupChecking => 'Checking backup';
+
+  @override
+  String webBackupSectionCounts(String section, String counts) {
+    return '$section: $counts';
+  }
+
+  @override
+  String get webBackupLibraryPreserve =>
+      'Existing items stay. A conflicting personal line is kept as a separate copy.';
+
+  @override
+  String get webBackupSitePreserve =>
+      'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.';
+
+  @override
+  String get webBackupSmartPreserve =>
+      'Web Smart Play selections are kept for review, not automatically applied to the player.';
+
+  @override
+  String get webBackupReplaceConflicting =>
+      'Replace conflicting copies of imported website settings';
+
+  @override
+  String get webBackupReplaceHelp =>
+      'Does not replace native audio settings or learned history.';
+
+  @override
+  String get webBackupConfirm => 'Confirm import';
+
+  @override
+  String get webBackupCancel => 'Cancel import';
+
+  @override
+  String get webBackupSummaryHelp =>
+      'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.';
+
+  @override
+  String get webBackupSavedSettings => 'Saved website settings';
+
+  @override
+  String webBackupSiteDetails(String theme, String edition, String format) {
+    return 'Theme: $theme · Edition: $edition · Format: $format';
+  }
+
+  @override
+  String get webBackupThemeUnavailable =>
+      'This theme is saved as a preference from the website. It is not available in the app.';
+
+  @override
+  String get webBackupApplyTheme => 'Use this theme in the app';
+
+  @override
+  String get webBackupSavedSmart =>
+      'Saved website Smart Play selections (not active in the player)';
+
+  @override
+  String webBackupSmartDefault(String mode) {
+    return 'Default: $mode';
+  }
+
+  @override
+  String get webBackupSessionSettings => 'session settings';
+
+  @override
+  String get webBackupLearnedHistory => 'learned history';
+
+  @override
+  String webBackupGuideDetails(String locale, String fingerprint) {
+    return 'Guide · $locale · $fingerprint';
+  }
+
+  @override
+  String get webBackupAffirmations => 'affirmations';
+
+  @override
+  String get webBackupSavedWebsiteFavorite => 'Saved website favorite';
+
+  @override
+  String get webBackupFlaggedSessions => 'favorite and to-do sessions';
+
+  @override
+  String get webBackupToDo => 'To do';
+
+  @override
+  String get webBackupRoutineCues => 'routine cues';
+
+  @override
+  String get webBackupHistoricalHumanPlus => 'Historical Human Plus';
+
+  @override
+  String get webBackupCustomCue => 'Custom cue';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
