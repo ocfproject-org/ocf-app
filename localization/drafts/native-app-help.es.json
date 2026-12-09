@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "locale": "es",
+  "sourceLocale": "en",
+  "sourceCommit": "0ad10582348535525166e8ccb99a2ac547584668",
+  "sourcePaths": [
+    "lib/listening_help.dart",
+    "lib/reality_practice.dart"
+  ],
+  "pages": [
+    {
+      "id": "app-start",
+      "title": "Empieza aquí en la aplicación",
+      "sections": [
+        {
+          "id": "first-listen",
+          "title": "Elige tu primera grabación",
+          "blocks": [
+            "Abre Reproducir → Explorar grabaciones oficiales. Busca Aprendizaje de preparación, abre los detalles de la grabación y pulsa Reproducir. Empieza ahí antes de aprender una función, salvo que su guía indique otra cosa.",
+            "Abre los detalles de una función para ver su descripción, sus claves y cómo practicar. Pendientes y Favoritos te ayudan a encontrarla de nuevo. Si escuchas completa una grabación oficial, la edición exacta queda marcada como aprendida, también con Smart Play. Iniciar, detener antes del final o saltar partes no escuchadas no la marca. Puedes marcarla o desmarcarla a mano.",
+            "Antes de reproducir, usa Prueba estéreo en Ajustes o el aviso estéreo de Reproducir, si aún aparece. Usa auriculares estéreo, mantén un volumen cómodo y elige un lugar donde puedas prestar atención."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-smart-play",
+      "title": "Usa Smart Play en la aplicación",
+      "sections": [
+        {
+          "id": "choose-guidance",
+          "title": "Cambia la guía de una sesión",
+          "blocks": [
+            "Abre Reproducir → Explorar grabaciones oficiales, elige una sesión y abre los ajustes de Smart Play en sus detalles. Si no aparecen, comprueba la edición. Solo las grabaciones compatibles ofrecen Smart Play; Aprendizaje de preparación y las ediciones antiguas usan el original.",
+            "Cambia las secciones disponibles que quieras y pulsa Reproducir con estas opciones. Deja una sección en Original para mantenerla intacta. Antes de reproducir, activa Recordar estas opciones para esta sesión si quieres que se guarden.",
+            "La aplicación prepara la versión en tu dispositivo y descarga el audio necesario la primera vez. Para oír el original, vuelve a los detalles y pulsa Reproducir o Reproducir grabación sin conexión. Guardar sin conexión conserva el original, no una edición completa de Smart Play."
+          ]
+        },
+        {
+          "id": "website-choices",
+          "title": "Recupera las opciones que guardaste en el sitio web",
+          "blocks": [
+            "En la aplicación, entra en Ajustes → Importar copia del sitio web y revisa el archivo antes de importarlo. En Smart Play de la grabación correspondiente, elige Usar opciones importadas para esta sesión o Usar opciones predeterminadas importadas del sitio web, si aparecen. Revisa las opciones y pulsa Reproducir con estas opciones."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-offline",
+      "title": "Guarda una grabación para escuchar sin conexión",
+      "sections": [
+        {
+          "id": "keep-offline",
+          "title": "Guarda una grabación original",
+          "blocks": [
+            "Con conexión, abre los detalles de la grabación y pulsa Guardar sin conexión. Cuando se confirme la descarga, usa Reproducir grabación sin conexión. Reproducir la más reciente desde la lista sirve para empezar rápido, no para conservar una copia.",
+            "La Biblioteca guarda el audio que añades o grabas. Guardar sin conexión no crea una copia editable ni descarga una edición entera."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-create",
+      "title": "Crea una sesión personalizada",
+      "sections": [
+        {
+          "id": "timeline",
+          "title": "Crea una mezcla o una línea de tiempo",
+          "blocks": [
+            "Abre Crear → Crear una mezcla personalizada para superponer pistas, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade audio de tu Biblioteca o elige un fondo oficial de Focus en un bloque editable.",
+            "Los detalles de algunas grabaciones oficiales ofrecen Crear copia editable. Esto abre una plantilla independiente y no cambia la grabación original. Para cambiar la guía de una grabación compatible solo esta vez, usa los ajustes de Smart Play."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-player",
+      "title": "Reproducción y temporizadores",
+      "sections": [
+        {
+          "id": "transport",
+          "title": "Controla el audio actual",
+          "blocks": [
+            "En reproducción muestra el audio actual. Pausar conserva tu posición; Reanudar continúa. Detener termina la sesión. Si la grabación tiene una sola línea de tiempo navegable, arrastra el control de posición para avanzar o retroceder.",
+            "En Crear → Reproducir audio local o ruido, elige un temporizador de sueño antes de empezar. Mientras está en pausa, el tiempo no avanza; se reanuda al pulsar Reanudar. El minirreproductor mantiene a mano los controles básicos mientras exploras."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-stereo",
+      "title": "Comprueba tus auriculares",
+      "sections": [
+        {
+          "id": "left-right",
+          "title": "Prueba ambos canales antes de escuchar",
+          "blocks": [
+            "Usa auriculares estéreo y un volumen cómodo. Pulsa Reproducir tono izquierdo y luego Reproducir tono derecho. Deberías oír cada tono solo por el lado indicado.",
+            "Si cada tono suena por ambos lados, revisa si tu dispositivo tiene el audio mono activado. Si los lados están invertidos, comprueba cómo llevas puestos los auriculares. La prueba es opcional y no inicia una sesión."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-library",
+      "title": "Organiza tu Biblioteca",
+      "sections": [
+        {
+          "id": "audio-files",
+          "title": "Añade audio que ya tienes",
+          "blocks": [
+            "Usa Añadir WAV, FLAC o MP3 para copiar un archivo a tu Biblioteca. Abrir audio para recortar te permite crear un fragmento sin guardar el archivo completo en la Biblioteca.",
+            "Usa tu audio en una mezcla o línea de tiempo desde Crear. Para copiar todos los datos locales de práctica, entra en Ajustes → Copia de seguridad y restauración de la aplicación."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-trim",
+      "title": "Recorta audio sin editar el original",
+      "sections": [
+        {
+          "id": "select-a-range",
+          "title": "Elige y escucha un intervalo",
+          "blocks": [
+            "Arrastra los marcadores de inicio y fin o usa Tiempos precisos. Toca el gráfico para mover el cursor de reproducción. Amplía la vista y arrastra horizontalmente para desplazarla sin mover los marcadores de corte.",
+            "Usa Escuchar selección antes de guardar. Guarda un fragmento en la Biblioteca o exporta un WAV para conservar solo el intervalo seleccionado. El archivo original no cambia."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-voices",
+      "title": "Graba y reutiliza audio hablado",
+      "sections": [
+        {
+          "id": "voice-takes",
+          "title": "Graba una vez y reutiliza lo que encaje",
+          "blocks": [
+            "Abre Crear → Grabar un fragmento de voz para añadir audio a una mezcla. Detén la grabación y escucha la toma antes de guardarla. Puedes descartarla y grabar otra.",
+            "Abre Crear → Configurar voz compartida para grabar frases comunes por adelantado o continuar donde lo dejaste. Puedes parar en cualquier momento; las tomas aceptadas siguen disponibles. Crear una función personal también te guía por las frases. Las tomas compartidas se reutilizan cuando aparece la misma frase. El texto específico de cada función se mantiene separado.",
+            "Tras grabar una toma guiada, abre Ajustes de voz opcionales. Reducir ruido grave y Nivelar el volumen de la toma funcionan por separado. Escucha la versión elegida antes de aceptarla. Si aceptas una copia ajustada, el original se conserva en la Biblioteca."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-practice",
+      "title": "Usa Afirmaciones y Mi mañana",
+      "sections": [
+        {
+          "id": "morning-routine",
+          "title": "Elige qué quieres tener a mano",
+          "blocks": [
+            "Abre Reproducir → Afirmaciones para buscar una frase, marcarla como favorita o crear la tuya. Mi mañana muestra las afirmaciones y claves que elijas en el orden que prefieras.",
+            "Fija en Mi mañana solo las pistas guardadas que quieras. Cada una se reproduce al pulsarla; la aplicación no reproduce toda la lista automáticamente. Quitar una pista de Mi mañana no borra la sesión guardada."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-reminders",
+      "title": "Configura recordatorios de práctica",
+      "sections": [
+        {
+          "id": "reminder-controls",
+          "title": "Elige cuándo te convienen los recordatorios",
+          "blocks": [
+            "En Android, abre Ajustes → Recordatorios de práctica. Activa solo los que quieras y permite las notificaciones si Android te lo pide. Usa los controles de horario para indicar cuándo pueden llegar.",
+            "Un recordatorio no inicia audio. Desactiva los que ya no quieras. Los ajustes y horarios se quedan en el dispositivo."
+          ]
+        },
+        {
+          "id": "bedtime-cues",
+          "title": "Usa una señal suave dentro de un horario nocturno",
+          "blocks": [
+            "En Android, abre Ajustes → Recordatorios de práctica → Señales nocturnas. Actívalas solo si quieres recibir notificaciones en el intervalo elegido. Define cada cuánto suenan, cuántas como máximo por noche y elige Campanilla suave o Campana suave. Primero escucha una muestra.",
+            "Puedes combinar el tono con una prueba como Tótem personal. La primera señal llega como mínimo un intervalo después de que empiece el horario. Android puede retrasarla u omitirla; se respetan el volumen de notificaciones y No molestar. Es un horario de reloj, no detección del sueño ni de la fase REM.",
+            "Para cancelar señales futuras, desactiva Señales nocturnas y guarda los cambios. Esta opción es independiente de las pruebas de realidad diurnas y del tono de sueño de una sola vez."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-reality",
+      "title": "Practica una prueba de realidad",
+      "sections": [
+        {
+          "id": "reminder-practice",
+          "title": "Elige una prueba y hazla",
+          "blocks": [
+            "Una prueba de realidad es una pausa breve para considerar si podrías estar soñando. Detente, mira a tu alrededor y haz una prueba en vez de limitarte a descartar el recordatorio.",
+            "Por ejemplo, lee una línea corta, aparta la vista y vuelve a leerla; o piensa cómo llegaste donde estás. Hazlo solo si es seguro detenerte.",
+            "En Android, abre Reproducir → Pruebas de realidad → Elegir pruebas y recordatorios. Elige un tipo, revisa la vista previa, fija el horario y guarda. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales; las tarjetas funcionan sin ellas."
+          ]
+        },
+        {
+          "id": "check-combinations",
+          "title": "Combina varias pruebas en un recordatorio",
+          "blocks": [
+            "En Android, ve a Reproducir → Pruebas de realidad → Elegir pruebas y recordatorios. Selecciona varias para mostrarlas juntas o para sortear dos o tres en cada recordatorio. Expande la notificación para ver la lista.",
+            "Usa Añadir prueba personalizada para escribir un nombre y una instrucción; después guarda tus recordatorios. El texto se queda en este dispositivo. Si Android oculta los detalles en la pantalla bloqueada, solo se muestra Prueba de realidad."
+          ]
+        },
+        {
+          "id": "odd-moments",
+          "title": "Toma los momentos raros como señal",
+          "blocks": [
+            "Si algo te parece extraño, haz una pausa y compruébalo aunque tengas claro que estás despierto. El recordatorio es otra ocasión de practicar; la meta es acordarte sin él. Busca un resultado inesperado sin dar por hecho que una sola prueba demuestra algo."
+          ]
+        },
+        {
+          "id": "mental-flight",
+          "title": "Un techo como señal mental",
+          "blocks": [
+            "Cuando veas un techo, quédate en el suelo e imagina que flotas hacia él. Es solo un ejercicio mental: no saltes, no trepes ni te acerques a un borde. Repetirlo puede ayudarte a recordar la prueba dentro de un sueño."
+          ]
+        },
+        {
+          "id": "nightmares",
+          "title": "Cuando una pesadilla te resulta familiar",
+          "blocks": [
+            "Una pesadilla recurrente o una escena imposible puede ser una señal para preguntarte si estás soñando. Si te das cuenta y te sientes capaz, intenta cambiar un detalle o imaginar un lugar más tranquilo. No tienes que quedarte en una escena que te asusta, y darte cuenta no garantiza poder controlarla."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-session-files",
+      "title": "Elige cómo exportar una sesión",
+      "sections": [
+        {
+          "id": "export-types",
+          "title": "Receta, ZIP o audio terminado",
+          "blocks": [
+            "Exporta la receta JSON para guardar las instrucciones de la línea de tiempo o la mezcla. Exporta un ZIP de la sesión para llevar la receta y el audio seleccionado a otra instalación. Revisa lo que vas a incluir.",
+            "Exportar audio combinado genera un solo FLAC para escuchar, no una sesión editable. Para guardar los ajustes y otros datos locales de práctica, usa la copia de seguridad y restauración de la aplicación."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-backup",
+      "title": "Haz una copia de seguridad o restaura los datos de la aplicación",
+      "sections": [
+        {
+          "id": "safe-restore",
+          "title": "Revisa antes de restaurar",
+          "blocks": [
+            "Crea una copia de seguridad de la aplicación y guárdala donde puedas volver a encontrarla. Mantenla en privado: puede contener tus propios ajustes y grabaciones.",
+            "Para restaurar, elige una copia y deja que la aplicación la compruebe. Revisa qué se añadirá a tu Biblioteca antes de confirmar. Abrir la revisión no restaura nada."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-website-backup",
+      "title": "Importa los ajustes del sitio web a la aplicación",
+      "sections": [
+        {
+          "id": "website-import",
+          "title": "Importa sin reemplazar los datos de la aplicación",
+          "blocks": [
+            "En el sitio web, exporta desde Preferencias → Copia de seguridad del sitio. En la aplicación, abre Ajustes → Importar copia del sitio web, elige el archivo y revisa su contenido antes de confirmar.",
+            "Esto sirve para los ajustes y elementos guardados del sitio web, no para grabaciones de la aplicación o el audio de sesiones personalizadas. Para trasladar los datos de la aplicación, usa su copia de seguridad y restauración."
+          ]
+        }
+      ]
+    }
+  ]
+}
