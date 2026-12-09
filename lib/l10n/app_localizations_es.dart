@@ -2221,4 +2221,626 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get webBackupCustomCue => 'Clave personalizada';
+
+  @override
+  String get timelineEditorOpenError =>
+      'No se pudo abrir la línea de tiempo guardada. El archivo existente no cambió.';
+
+  @override
+  String get timelineEditorNamedSaved =>
+      'Se guardó la sesión con su nombre. Puedes añadirla a Mi mañana cuando quieras.';
+
+  @override
+  String get timelineEditorNamedSaveError =>
+      'No se pudo guardar la sesión con su nombre. Se conservó tu borrador.';
+
+  @override
+  String get timelineEditorBlocksSaved =>
+      'Se guardaron los bloques. Añádelos al orden de reproducción para escucharlos.';
+
+  @override
+  String get timelineEditorTimelineSaved =>
+      'Se guardaron en este dispositivo la línea de tiempo y los bloques reutilizables.';
+
+  @override
+  String get timelineEditorTimelineSaveError =>
+      'No se pudo guardar la línea de tiempo.';
+
+  @override
+  String get timelineEditorCoverUpdated =>
+      'Se actualizaron la portada y el nombre. Guarda la línea de tiempo para conservarlos en este dispositivo.';
+
+  @override
+  String get timelineEditorKeepBlock =>
+      'Se guardó el bloque en tu biblioteca. Añádelo al orden de reproducción para escucharlo.';
+
+  @override
+  String get timelineEditorBrowseBlocks => 'Explorar bloques guardados';
+
+  @override
+  String timelineEditorAddedToOrder(String title) {
+    return 'Se añadió $title al orden de reproducción.';
+  }
+
+  @override
+  String get timelineEditorSetLevels =>
+      'Ajustar los niveles de la línea de tiempo';
+
+  @override
+  String get timelineEditorSetLevelsHelp =>
+      'Aplica el mismo nivel cada vez que se usa ese audio en el orden de reproducción y sustituye los niveles individuales. No cambia las grabaciones ya mezcladas ni los bloques guardados.';
+
+  @override
+  String get timelineEditorSetBed => 'Ajustar el nivel de la pista de fondo';
+
+  @override
+  String get timelineEditorSetVoice =>
+      'Ajustar el nivel de los fragmentos de voz';
+
+  @override
+  String get timelineEditorApplyLevels => 'Aplicar niveles';
+
+  @override
+  String get timelineEditorLevelsUpdated =>
+      'Se actualizaron los niveles del orden de reproducción. Guarda la línea de tiempo para conservarlos.';
+
+  @override
+  String timelineEditorStartsAndLasts(String start, String duration) {
+    return 'Empieza en $start · Dura $duration';
+  }
+
+  @override
+  String timelineEditorDuration(String duration) {
+    return 'Duración: $duration';
+  }
+
+  @override
+  String get timelineEditorTitle => 'Línea de tiempo de la sesión';
+
+  @override
+  String get timelineEditorNeedQueue =>
+      'Añade un bloque guardado al orden de reproducción para poder escuchar la sesión.';
+
+  @override
+  String get timelineEditorKeepCurrent =>
+      'Conservar como línea de tiempo actual';
+
+  @override
+  String get timelineEditorSave => 'Guardar línea de tiempo';
+
+  @override
+  String get timelineEditorSaveNamed => 'Guardar como sesión con nombre';
+
+  @override
+  String get timelineEditorPlay => 'Reproducir línea de tiempo';
+
+  @override
+  String timelineEditorCustomBasedOn(String source) {
+    return 'Personalizada a partir de $source';
+  }
+
+  @override
+  String get timelineEditorExplanation =>
+      'Crea bloques reutilizables y añádelos en el orden que quieras. Si añades un bloque dos veces, se reproducirá dos veces.';
+
+  @override
+  String get timelineEditorImportedHelp =>
+      'Línea de tiempo importada. Puedes reproducirla sin sustituir tu borrador actual.';
+
+  @override
+  String get timelineEditorCustomHelp =>
+      'Copia personalizada. Empieza solo con los bloques de esta plantilla. Puedes reproducirla sin sustituir tu borrador actual.';
+
+  @override
+  String get timelineEditorName => 'Nombre de la línea de tiempo';
+
+  @override
+  String get timelineEditorTimeLimit => 'Límite de tiempo total (opcional)';
+
+  @override
+  String get timelineEditorLimitExample => 'Por ejemplo, 15:00';
+
+  @override
+  String get timelineEditorLimitHelp =>
+      'Déjalo vacío para reproducir todos los bloques completos.';
+
+  @override
+  String get timelineEditorNoSignal => 'Sin señal adicional';
+
+  @override
+  String get timelineEditorLeaveAsleep => 'Seguir durmiendo';
+
+  @override
+  String get timelineEditorWakeSignal => 'Señal C1 para despertar';
+
+  @override
+  String get timelineEditorWakeLast =>
+      'Reproducir la señal de despertar durante los últimos';
+
+  @override
+  String get timelineEditorSecondsMinutes => 'Segundos o minutos:segundos';
+
+  @override
+  String get timelineEditorWakeLastHelp =>
+      'Por ejemplo, 30 o 1:00. La señal entra y sale gradualmente dentro del último bloque que se reproduce, sin añadir tiempo. No añade instrucciones habladas.';
+
+  @override
+  String get timelineEditorExactMarkers =>
+      'Esta línea de tiempo ya tiene marcas de tiempo exactas. Consérvalas o cambia a una duración calculada desde el final.';
+
+  @override
+  String get timelineEditorUseLastDuration =>
+      'Usar en su lugar la duración del último bloque';
+
+  @override
+  String get timelineEditorReturnComplete => 'Regreso a la vigilia completado';
+
+  @override
+  String get timelineEditorCloserStarts =>
+      'Inicio de la primera palabra del cierre';
+
+  @override
+  String get timelineEditorCloserEnds => 'Fin de la última palabra del cierre';
+
+  @override
+  String get timelineEditorMarkerExample => 'Por ejemplo, 1:35';
+
+  @override
+  String get timelineEditorExportCover =>
+      'Exportar la línea de tiempo o elegir una portada';
+
+  @override
+  String get timelineEditorOrder => 'Orden de reproducción';
+
+  @override
+  String get timelineEditorEmptyQueue =>
+      'No hay bloques en el orden de reproducción. Crea uno o elige uno de tu biblioteca.';
+
+  @override
+  String timelineEditorTotal(String total) {
+    return 'Total antes del límite de tiempo: $total';
+  }
+
+  @override
+  String timelineEditorMoveUp(String number) {
+    return 'Subir el bloque $number';
+  }
+
+  @override
+  String timelineEditorMoveDown(String number) {
+    return 'Bajar el bloque $number';
+  }
+
+  @override
+  String timelineEditorEditBlock(String number) {
+    return 'Editar el bloque $number';
+  }
+
+  @override
+  String timelineEditorRemoveBlock(String number) {
+    return 'Quitar el bloque $number';
+  }
+
+  @override
+  String get timelineEditorReusable => 'Bloques de construcción reutilizables';
+
+  @override
+  String get timelineEditorReusableEmptyHelp =>
+      'Los bloques guardados permanecen en tu biblioteca hasta que elijas uno.';
+
+  @override
+  String get timelineEditorReusableEditHelp =>
+      'Los cambios aquí no afectan los bloques que ya añadiste a tu línea de tiempo.';
+
+  @override
+  String get timelineEditorNewBlock => 'Nuevo bloque de construcción';
+
+  @override
+  String get timelineEditorBedHelp =>
+      'Elige una pista de fondo oficial de Focus en un bloque nuevo o añade audio local a tu biblioteca.';
+
+  @override
+  String timelineEditorEditSaved(String title) {
+    return 'Editar el bloque guardado $title';
+  }
+
+  @override
+  String timelineEditorAddedAs(String title, String number) {
+    return 'Se añadió $title como bloque $number.';
+  }
+
+  @override
+  String timelineEditorAddSaved(String title) {
+    return 'Añadir $title al orden de reproducción';
+  }
+
+  @override
+  String timelineEditorRemoveSaved(String title) {
+    return 'Eliminar el bloque guardado $title';
+  }
+
+  @override
+  String get timelineEditorSoundBed => 'Pista de fondo';
+
+  @override
+  String get timelineEditorNone => 'Ninguno';
+
+  @override
+  String get timelineEditorMissingAudio => 'Falta el audio';
+
+  @override
+  String get timelineEditorBlockTitle => 'Bloque de construcción';
+
+  @override
+  String get timelineEditorBlockName => 'Nombre del bloque';
+
+  @override
+  String get timelineEditorBedStart =>
+      'Inicio dentro de la pista de fondo (segundos o mm:ss)';
+
+  @override
+  String get timelineEditorBedStartRelative =>
+      'El tiempo se mide desde el inicio del audio recortado incluido.';
+
+  @override
+  String get timelineEditorBedStartExample =>
+      'Por ejemplo, 5:00 omite los primeros cinco minutos.';
+
+  @override
+  String get timelineEditorLoopBed =>
+      'Repetir la pista de fondo si termina antes';
+
+  @override
+  String get timelineEditorLoopBedHelp =>
+      'El punto de inicio solo se aplica la primera vez. Las repeticiones vuelven al principio del archivo de audio.';
+
+  @override
+  String get timelineEditorBedVolume => 'Volumen de la pista de fondo';
+
+  @override
+  String get timelineEditorFocusOptional => 'Nivel de Focus (opcional)';
+
+  @override
+  String get timelineEditorFocus20 => 'Focus 20 (sueño)';
+
+  @override
+  String timelineEditorFocus(String level) {
+    return 'Focus $level';
+  }
+
+  @override
+  String get timelineEditorSweep => 'Barrido estéreo hacia el siguiente bloque';
+
+  @override
+  String get timelineEditorSweepHelp =>
+      'Para pasar de un nivel de Focus en vigilia a otro. Mezcla las pistas de fondo en la unión y desvanece el barrido durante los 4 segundos siguientes.';
+
+  @override
+  String get timelineEditorExitSignal => 'Señal de salida';
+
+  @override
+  String get timelineEditorExitHelp =>
+      'Reproduce el tono C1 de despertar cerca del final de este bloque. Después se reproduce el bloque siguiente.';
+
+  @override
+  String get timelineEditorExitDuration =>
+      'Duración de la señal de salida (segundos o mm:ss)';
+
+  @override
+  String get timelineEditorExitExample => 'Por ejemplo, 30 o 1:00.';
+
+  @override
+  String timelineEditorVoiceClip(String number) {
+    return 'Fragmento de voz $number';
+  }
+
+  @override
+  String get timelineEditorVoiceStart => 'Inicio de la voz (segundos o mm:ss)';
+
+  @override
+  String timelineEditorVoiceVolume(String number) {
+    return 'Volumen del fragmento de voz $number';
+  }
+
+  @override
+  String timelineEditorRemoveVoice(String number) {
+    return 'Quitar el fragmento de voz $number';
+  }
+
+  @override
+  String get timelineEditorAddVoice => 'Añadir fragmento de voz';
+
+  @override
+  String get timelineEditorFitVoice => 'Ajustar la duración a la voz';
+
+  @override
+  String get timelineEditorFitVoiceHelp =>
+      'Usa el final del último fragmento de voz más el tiempo adicional que elijas.';
+
+  @override
+  String get timelineEditorTail =>
+      'Tiempo adicional tras la última voz (segundos o mm:ss)';
+
+  @override
+  String get timelineEditorBlockLength =>
+      'Duración del bloque (segundos o mm:ss)';
+
+  @override
+  String get timelineEditorKeepAndAdd =>
+      'Guardar el bloque y añadirlo al orden de reproducción';
+
+  @override
+  String get timelineEditorKeepOnly =>
+      'Guardar solo en los bloques de construcción';
+
+  @override
+  String get timelineEditorSaveBlock => 'Guardar bloque';
+
+  @override
+  String get trimEditorPreviewSubtitle => 'Vista previa del recorte';
+
+  @override
+  String get trimEditorPlayError => 'No se pudo reproducir desde este punto.';
+
+  @override
+  String get trimEditorRangeError =>
+      'Elige un inicio y un final dentro del audio original. El final debe ir después del inicio.';
+
+  @override
+  String get trimEditorNameError =>
+      'Escribe un nombre de hasta 120 caracteres.';
+
+  @override
+  String get trimEditorSaving => 'Guardando el fragmento…';
+
+  @override
+  String get trimEditorExporting => 'Exportando el fragmento…';
+
+  @override
+  String get trimEditorExportCancelled => 'Se canceló la exportación.';
+
+  @override
+  String get trimEditorWavSaved => 'Se guardó el fragmento en WAV.';
+
+  @override
+  String get trimEditorSaveFailed => 'No se pudo guardar el fragmento.';
+
+  @override
+  String get trimEditorPrepareFailed =>
+      'No se pudo preparar este fragmento. Revisa el espacio disponible.';
+
+  @override
+  String trimEditorPlaybackPosition(String seconds) {
+    return 'Posición de reproducción: $seconds s';
+  }
+
+  @override
+  String get trimEditorPlot => 'Gráfico de audio';
+
+  @override
+  String get trimEditorPlotHint =>
+      'Usa el control de rango o Tiempos exactos para ajustar el recorte.';
+
+  @override
+  String trimEditorRange(String start, String end) {
+    return 'Inicio: $start s · Final: $end s';
+  }
+
+  @override
+  String get trimEditorPreviewError =>
+      'Elige un inicio y un final válidos para escuchar la vista previa.';
+
+  @override
+  String get trimEditorPause => 'Pausar';
+
+  @override
+  String get trimEditorPlayFrom => 'Reproducir desde el cursor';
+
+  @override
+  String get trimEditorPreviewSelection => 'Escuchar la selección';
+
+  @override
+  String get trimEditorZoomIn => 'Acercar alrededor del cursor';
+
+  @override
+  String get trimEditorZoomOut => 'Alejar alrededor del cursor';
+
+  @override
+  String get trimEditorMoreTools => 'Más herramientas de tiempo';
+
+  @override
+  String get trimEditorEarlier => 'Ver la parte anterior';
+
+  @override
+  String get trimEditorLater => 'Ver la parte siguiente';
+
+  @override
+  String get trimEditorFit => 'Ver toda la pista';
+
+  @override
+  String get trimEditorMarkStart => 'Marcar el inicio en el cursor';
+
+  @override
+  String get trimEditorMarkEnd => 'Marcar el final en el cursor';
+
+  @override
+  String get trimEditorPreciseTimes => 'Tiempos exactos';
+
+  @override
+  String get trimEditorPlayhead => 'Posición del cursor';
+
+  @override
+  String get trimEditorStartTime => 'Tiempo de inicio';
+
+  @override
+  String get trimEditorEndTime => 'Tiempo final';
+
+  @override
+  String get trimEditorTimeFormat =>
+      'Usa segundos o minutos:segundos, por ejemplo, 1:30.5.';
+
+  @override
+  String get trimEditorDetails => 'Detalles del fragmento';
+
+  @override
+  String get trimEditorExcerptName => 'Nombre del fragmento';
+
+  @override
+  String get trimEditorUseAs => 'Usar fragmento como';
+
+  @override
+  String get trimEditorBedRole => 'Pista binaural o de fondo';
+
+  @override
+  String get trimEditorVoiceRole => 'Fragmento de voz';
+
+  @override
+  String get trimEditorSaveCopy => 'Guardar una copia recortada';
+
+  @override
+  String get trimEditorSaveExcerpt => 'Guardar fragmento en la biblioteca';
+
+  @override
+  String get trimEditorExportWav => 'Exportar fragmento en WAV';
+
+  @override
+  String get trimEditorTrimCopy => 'Recortar una copia';
+
+  @override
+  String get trimEditorCreate => 'Crear fragmento de audio';
+
+  @override
+  String get trimEditorViewUnavailable => 'Vista de audio no disponible';
+
+  @override
+  String get trimEditorReadingView => 'Cargando la vista de audio…';
+
+  @override
+  String get trimEditorSpectrogram => 'Espectrograma (0–12 kHz)';
+
+  @override
+  String get trimEditorWaveform => 'Forma de onda estéreo';
+
+  @override
+  String get trimGraphDragStart => 'Arrastrar la marca de inicio';
+
+  @override
+  String get trimGraphDragEnd => 'Arrastrar la marca de final';
+
+  @override
+  String get mixerAmbience => 'Ambiente';
+
+  @override
+  String get mixerBed => 'Pista de fondo grabada o grabación completa';
+
+  @override
+  String get mixerNoise => 'Ruido generado';
+
+  @override
+  String mixerLevelLabel(String layer) {
+    return 'Nivel de la capa: $layer';
+  }
+
+  @override
+  String mixerUnmute(String layer) {
+    return 'Quitar silencio a $layer';
+  }
+
+  @override
+  String mixerMute(String layer) {
+    return 'Silenciar $layer';
+  }
+
+  @override
+  String get mixerOff => 'Desactivado';
+
+  @override
+  String get mixerMissing => 'Falta el archivo de audio';
+
+  @override
+  String get mixerRepeatGap => 'Repetir después de la pausa';
+
+  @override
+  String get mixerLoop => 'Repetir el archivo completo';
+
+  @override
+  String get mixerAmbienceFade => 'Suavizar la unión al repetir el ambiente';
+
+  @override
+  String get mixerAmbienceFadeHelp =>
+      'Superpone el final y el inicio del ambiente durante un máximo de 0,2 segundos al repetirlo.';
+
+  @override
+  String get mixerVoiceDelay =>
+      'Retraso antes del primer fragmento de voz (segundos)';
+
+  @override
+  String get mixerVoiceGap =>
+      'Pausa después de que termina el fragmento (segundos)';
+
+  @override
+  String get mixerSecondsRange => 'De 0 a 86 400 segundos';
+
+  @override
+  String get mixerSecondsError => 'Indica una cantidad válida de segundos.';
+
+  @override
+  String get mixerFilesHelp =>
+      'Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas individuales.';
+
+  @override
+  String get mixerLevelsNext =>
+      'Los niveles de las capas se aplican a la próxima mezcla personalizada que reproduzcas.';
+
+  @override
+  String get mixerLevelsNow =>
+      'Los niveles de las capas actualizan la mezcla en reproducción y tu borrador.';
+
+  @override
+  String get mixerSave => 'Guardar mezcla en este dispositivo';
+
+  @override
+  String mixerLevel(String level) {
+    return 'Nivel de la capa: $level';
+  }
+
+  @override
+  String mixerLevelMuted(String level) {
+    return 'Nivel de la capa: $level (silenciada)';
+  }
+
+  @override
+  String get timelineEditorNeedBlockSave =>
+      'Añade un bloque antes de guardar una sesión.';
+
+  @override
+  String get timelineEditorNeedBlockPlay =>
+      'Añade un bloque antes de reproducir.';
+
+  @override
+  String get timelineEditorNeedBlockExport =>
+      'Añade un bloque antes de exportar.';
+
+  @override
+  String get timelineEditorVoiceRequired =>
+      'Elige un archivo de audio para cada fragmento de voz.';
+
+  @override
+  String timelineEditorBedPercent(String percent) {
+    return 'Pista de fondo: $percent%';
+  }
+
+  @override
+  String timelineEditorVoicePercent(String percent) {
+    return 'Fragmentos de voz: $percent%';
+  }
+
+  @override
+  String timelineEditorFocusSweep(String level) {
+    return 'Focus $level · Barrido estéreo hacia el siguiente bloque';
+  }
+
+  @override
+  String get trimEditorNameConflict =>
+      'Ya hay un archivo con ese nombre. Elige otro.';
 }

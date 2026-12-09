@@ -3648,6 +3648,1026 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom cue'**
   String get webBackupCustomCue;
+
+  /// No description provided for @timelineEditorOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the saved timeline. The existing file was not changed.'**
+  String get timelineEditorOpenError;
+
+  /// No description provided for @timelineEditorNamedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Named session saved. Add it in My Morning when you want.'**
+  String get timelineEditorNamedSaved;
+
+  /// No description provided for @timelineEditorNamedSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the named session. Your draft was kept.'**
+  String get timelineEditorNamedSaveError;
+
+  /// No description provided for @timelineEditorBlocksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Building blocks saved. Add them to Play order to listen.'**
+  String get timelineEditorBlocksSaved;
+
+  /// No description provided for @timelineEditorTimelineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline and reusable blocks saved on this device.'**
+  String get timelineEditorTimelineSaved;
+
+  /// No description provided for @timelineEditorTimelineSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the timeline.'**
+  String get timelineEditorTimelineSaveError;
+
+  /// No description provided for @timelineEditorCoverUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover and name updated. Save timeline to keep them on this device.'**
+  String get timelineEditorCoverUpdated;
+
+  /// No description provided for @timelineEditorKeepBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block kept in your library. Add it to Play order to listen.'**
+  String get timelineEditorKeepBlock;
+
+  /// No description provided for @timelineEditorBrowseBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse saved blocks'**
+  String get timelineEditorBrowseBlocks;
+
+  /// No description provided for @timelineEditorAddedToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {title} to play order.'**
+  String timelineEditorAddedToOrder(String title);
+
+  /// No description provided for @timelineEditorSetLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Set timeline levels'**
+  String get timelineEditorSetLevels;
+
+  /// No description provided for @timelineEditorSetLevelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.'**
+  String get timelineEditorSetLevelsHelp;
+
+  /// No description provided for @timelineEditorSetBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Set background bed level'**
+  String get timelineEditorSetBed;
+
+  /// No description provided for @timelineEditorSetVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set voice clip level'**
+  String get timelineEditorSetVoice;
+
+  /// No description provided for @timelineEditorApplyLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply levels'**
+  String get timelineEditorApplyLevels;
+
+  /// No description provided for @timelineEditorLevelsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Play order levels updated. Save timeline to keep them.'**
+  String get timelineEditorLevelsUpdated;
+
+  /// No description provided for @timelineEditorStartsAndLasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {start} · {duration} long'**
+  String timelineEditorStartsAndLasts(String start, String duration);
+
+  /// No description provided for @timelineEditorDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String timelineEditorDuration(String duration);
+
+  /// No description provided for @timelineEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session timeline'**
+  String get timelineEditorTitle;
+
+  /// No description provided for @timelineEditorNeedQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a saved block to Play order to enable playback.'**
+  String get timelineEditorNeedQueue;
+
+  /// No description provided for @timelineEditorKeepCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as current timeline'**
+  String get timelineEditorKeepCurrent;
+
+  /// No description provided for @timelineEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save timeline'**
+  String get timelineEditorSave;
+
+  /// No description provided for @timelineEditorSaveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as named session'**
+  String get timelineEditorSaveNamed;
+
+  /// No description provided for @timelineEditorPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play timeline'**
+  String get timelineEditorPlay;
+
+  /// No description provided for @timelineEditorCustomBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom based on {source}'**
+  String timelineEditorCustomBasedOn(String source);
+
+  /// No description provided for @timelineEditorExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.'**
+  String get timelineEditorExplanation;
+
+  /// No description provided for @timelineEditorImportedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported timeline. Play it without replacing your current draft.'**
+  String get timelineEditorImportedHelp;
+
+  /// No description provided for @timelineEditorCustomHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.'**
+  String get timelineEditorCustomHelp;
+
+  /// No description provided for @timelineEditorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline name'**
+  String get timelineEditorName;
+
+  /// No description provided for @timelineEditorTimeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall time limit (optional)'**
+  String get timelineEditorTimeLimit;
+
+  /// No description provided for @timelineEditorLimitExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 15:00'**
+  String get timelineEditorLimitExample;
+
+  /// No description provided for @timelineEditorLimitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to play every block in full.'**
+  String get timelineEditorLimitHelp;
+
+  /// No description provided for @timelineEditorNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra signal'**
+  String get timelineEditorNoSignal;
+
+  /// No description provided for @timelineEditorLeaveAsleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave asleep'**
+  String get timelineEditorLeaveAsleep;
+
+  /// No description provided for @timelineEditorWakeSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking C1 signal'**
+  String get timelineEditorWakeSignal;
+
+  /// No description provided for @timelineEditorWakeLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Play waking signal for the last'**
+  String get timelineEditorWakeLast;
+
+  /// No description provided for @timelineEditorSecondsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds or minutes:seconds'**
+  String get timelineEditorSecondsMinutes;
+
+  /// No description provided for @timelineEditorWakeLastHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.'**
+  String get timelineEditorWakeLastHelp;
+
+  /// No description provided for @timelineEditorExactMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'This timeline already has exact timing markers. Keep them or switch to a duration from the end.'**
+  String get timelineEditorExactMarkers;
+
+  /// No description provided for @timelineEditorUseLastDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Use last-block duration instead'**
+  String get timelineEditorUseLastDuration;
+
+  /// No description provided for @timelineEditorReturnComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking return complete'**
+  String get timelineEditorReturnComplete;
+
+  /// No description provided for @timelineEditorCloserStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'First closer word starts'**
+  String get timelineEditorCloserStarts;
+
+  /// No description provided for @timelineEditorCloserEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Last closer word ends'**
+  String get timelineEditorCloserEnds;
+
+  /// No description provided for @timelineEditorMarkerExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1:35'**
+  String get timelineEditorMarkerExample;
+
+  /// No description provided for @timelineEditorExportCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Export timeline or choose cover'**
+  String get timelineEditorExportCover;
+
+  /// No description provided for @timelineEditorOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Play order'**
+  String get timelineEditorOrder;
+
+  /// No description provided for @timelineEditorEmptyQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is queued. Create a block or choose one from your library.'**
+  String get timelineEditorEmptyQueue;
+
+  /// No description provided for @timelineEditorTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total before time limit: {total}'**
+  String timelineEditorTotal(String total);
+
+  /// No description provided for @timelineEditorMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move block {number} up'**
+  String timelineEditorMoveUp(String number);
+
+  /// No description provided for @timelineEditorMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move block {number} down'**
+  String timelineEditorMoveDown(String number);
+
+  /// No description provided for @timelineEditorEditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block {number}'**
+  String timelineEditorEditBlock(String number);
+
+  /// No description provided for @timelineEditorRemoveBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove block {number}'**
+  String timelineEditorRemoveBlock(String number);
+
+  /// No description provided for @timelineEditorReusable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable building blocks'**
+  String get timelineEditorReusable;
+
+  /// No description provided for @timelineEditorReusableEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved blocks stay in your library until you choose one.'**
+  String get timelineEditorReusableEmptyHelp;
+
+  /// No description provided for @timelineEditorReusableEditHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edits here do not change blocks already added to your timeline.'**
+  String get timelineEditorReusableEditHelp;
+
+  /// No description provided for @timelineEditorNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'New building block'**
+  String get timelineEditorNewBlock;
+
+  /// No description provided for @timelineEditorBedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an official Focus bed in a new block, or add local audio to your Library.'**
+  String get timelineEditorBedHelp;
+
+  /// No description provided for @timelineEditorEditSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit saved block {title}'**
+  String timelineEditorEditSaved(String title);
+
+  /// No description provided for @timelineEditorAddedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {title} as block {number}.'**
+  String timelineEditorAddedAs(String title, String number);
+
+  /// No description provided for @timelineEditorAddSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {title} to play order'**
+  String timelineEditorAddSaved(String title);
+
+  /// No description provided for @timelineEditorRemoveSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved {title}'**
+  String timelineEditorRemoveSaved(String title);
+
+  /// No description provided for @timelineEditorSoundBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound bed'**
+  String get timelineEditorSoundBed;
+
+  /// No description provided for @timelineEditorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineEditorNone;
+
+  /// No description provided for @timelineEditorMissingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing audio'**
+  String get timelineEditorMissingAudio;
+
+  /// No description provided for @timelineEditorBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Building block'**
+  String get timelineEditorBlockTitle;
+
+  /// No description provided for @timelineEditorBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block name'**
+  String get timelineEditorBlockName;
+
+  /// No description provided for @timelineEditorBedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start within bed (seconds or mm:ss)'**
+  String get timelineEditorBedStart;
+
+  /// No description provided for @timelineEditorBedStartRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is relative to the included compact audio.'**
+  String get timelineEditorBedStartRelative;
+
+  /// No description provided for @timelineEditorBedStartExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 5:00 skips the first five minutes.'**
+  String get timelineEditorBedStartExample;
+
+  /// No description provided for @timelineEditorLoopBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop the bed if it ends early'**
+  String get timelineEditorLoopBed;
+
+  /// No description provided for @timelineEditorLoopBedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The start offset applies only on entry. Loops restart at the beginning of the source.'**
+  String get timelineEditorLoopBedHelp;
+
+  /// No description provided for @timelineEditorBedVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed volume'**
+  String get timelineEditorBedVolume;
+
+  /// No description provided for @timelineEditorFocusOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus level (optional)'**
+  String get timelineEditorFocusOptional;
+
+  /// No description provided for @timelineEditorFocus20.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 20 (sleep)'**
+  String get timelineEditorFocus20;
+
+  /// No description provided for @timelineEditorFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {level}'**
+  String timelineEditorFocus(String level);
+
+  /// No description provided for @timelineEditorSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo sweep into next block'**
+  String get timelineEditorSweep;
+
+  /// No description provided for @timelineEditorSweepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.'**
+  String get timelineEditorSweepHelp;
+
+  /// No description provided for @timelineEditorExitSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit signal'**
+  String get timelineEditorExitSignal;
+
+  /// No description provided for @timelineEditorExitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the waking C1 tone near the end of this block. The next block still plays.'**
+  String get timelineEditorExitHelp;
+
+  /// No description provided for @timelineEditorExitDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit signal duration (seconds or mm:ss)'**
+  String get timelineEditorExitDuration;
+
+  /// No description provided for @timelineEditorExitExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 30 or 1:00.'**
+  String get timelineEditorExitExample;
+
+  /// No description provided for @timelineEditorVoiceClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clip {number}'**
+  String timelineEditorVoiceClip(String number);
+
+  /// No description provided for @timelineEditorVoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice starts at (seconds or mm:ss)'**
+  String get timelineEditorVoiceStart;
+
+  /// No description provided for @timelineEditorVoiceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clip {number} volume'**
+  String timelineEditorVoiceVolume(String number);
+
+  /// No description provided for @timelineEditorRemoveVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove voice clip {number}'**
+  String timelineEditorRemoveVoice(String number);
+
+  /// No description provided for @timelineEditorAddVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add voice clip'**
+  String get timelineEditorAddVoice;
+
+  /// No description provided for @timelineEditorFitVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit duration to voice'**
+  String get timelineEditorFitVoice;
+
+  /// No description provided for @timelineEditorFitVoiceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the last voice ending plus your chosen tail.'**
+  String get timelineEditorFitVoiceHelp;
+
+  /// No description provided for @timelineEditorTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Tail after last voice (seconds or mm:ss)'**
+  String get timelineEditorTail;
+
+  /// No description provided for @timelineEditorBlockLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Block length (seconds or mm:ss)'**
+  String get timelineEditorBlockLength;
+
+  /// No description provided for @timelineEditorKeepAndAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep block and add to play order'**
+  String get timelineEditorKeepAndAdd;
+
+  /// No description provided for @timelineEditorKeepOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep in building blocks only'**
+  String get timelineEditorKeepOnly;
+
+  /// No description provided for @timelineEditorSaveBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Save block'**
+  String get timelineEditorSaveBlock;
+
+  /// No description provided for @trimEditorPreviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim preview'**
+  String get trimEditorPreviewSubtitle;
+
+  /// No description provided for @trimEditorPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play from this point.'**
+  String get trimEditorPlayError;
+
+  /// No description provided for @trimEditorRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a start and end within the original audio. End must be after start.'**
+  String get trimEditorRangeError;
+
+  /// No description provided for @trimEditorNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name up to 120 characters.'**
+  String get trimEditorNameError;
+
+  /// No description provided for @trimEditorSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving excerpt…'**
+  String get trimEditorSaving;
+
+  /// No description provided for @trimEditorExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting excerpt…'**
+  String get trimEditorExporting;
+
+  /// No description provided for @trimEditorExportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled.'**
+  String get trimEditorExportCancelled;
+
+  /// No description provided for @trimEditorWavSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'WAV excerpt saved.'**
+  String get trimEditorWavSaved;
+
+  /// No description provided for @trimEditorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the excerpt.'**
+  String get trimEditorSaveFailed;
+
+  /// No description provided for @trimEditorPrepareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare this excerpt. Check available storage.'**
+  String get trimEditorPrepareFailed;
+
+  /// No description provided for @trimEditorPlaybackPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position: {seconds} s'**
+  String trimEditorPlaybackPosition(String seconds);
+
+  /// No description provided for @trimEditorPlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio plot'**
+  String get trimEditorPlot;
+
+  /// No description provided for @trimEditorPlotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the range slider or Precise times to adjust the cut.'**
+  String get trimEditorPlotHint;
+
+  /// No description provided for @trimEditorRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {start} s · End {end} s'**
+  String trimEditorRange(String start, String end);
+
+  /// No description provided for @trimEditorPreviewError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid start and end to preview.'**
+  String get trimEditorPreviewError;
+
+  /// No description provided for @trimEditorPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get trimEditorPause;
+
+  /// No description provided for @trimEditorPlayFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from playhead'**
+  String get trimEditorPlayFrom;
+
+  /// No description provided for @trimEditorPreviewSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview selection'**
+  String get trimEditorPreviewSelection;
+
+  /// No description provided for @trimEditorZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in around playhead'**
+  String get trimEditorZoomIn;
+
+  /// No description provided for @trimEditorZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out around playhead'**
+  String get trimEditorZoomOut;
+
+  /// No description provided for @trimEditorMoreTools.
+  ///
+  /// In en, this message translates to:
+  /// **'More timeline tools'**
+  String get trimEditorMoreTools;
+
+  /// No description provided for @trimEditorEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'View earlier'**
+  String get trimEditorEarlier;
+
+  /// No description provided for @trimEditorLater.
+  ///
+  /// In en, this message translates to:
+  /// **'View later'**
+  String get trimEditorLater;
+
+  /// No description provided for @trimEditorFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit track'**
+  String get trimEditorFit;
+
+  /// No description provided for @trimEditorMarkStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start at playhead'**
+  String get trimEditorMarkStart;
+
+  /// No description provided for @trimEditorMarkEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set end at playhead'**
+  String get trimEditorMarkEnd;
+
+  /// No description provided for @trimEditorPreciseTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise times'**
+  String get trimEditorPreciseTimes;
+
+  /// No description provided for @trimEditorPlayhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Playhead position'**
+  String get trimEditorPlayhead;
+
+  /// No description provided for @trimEditorStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get trimEditorStartTime;
+
+  /// No description provided for @trimEditorEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End time'**
+  String get trimEditorEndTime;
+
+  /// No description provided for @trimEditorTimeFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Use seconds or minutes:seconds, such as 1:30.5.'**
+  String get trimEditorTimeFormat;
+
+  /// No description provided for @trimEditorDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt details'**
+  String get trimEditorDetails;
+
+  /// No description provided for @trimEditorExcerptName.
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt name'**
+  String get trimEditorExcerptName;
+
+  /// No description provided for @trimEditorUseAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Use excerpt as'**
+  String get trimEditorUseAs;
+
+  /// No description provided for @trimEditorBedRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Binaural or sound bed'**
+  String get trimEditorBedRole;
+
+  /// No description provided for @trimEditorVoiceRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken clip'**
+  String get trimEditorVoiceRole;
+
+  /// No description provided for @trimEditorSaveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a trimmed copy'**
+  String get trimEditorSaveCopy;
+
+  /// No description provided for @trimEditorSaveExcerpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Save excerpt to library'**
+  String get trimEditorSaveExcerpt;
+
+  /// No description provided for @trimEditorExportWav.
+  ///
+  /// In en, this message translates to:
+  /// **'Export WAV excerpt'**
+  String get trimEditorExportWav;
+
+  /// No description provided for @trimEditorTrimCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim a copy'**
+  String get trimEditorTrimCopy;
+
+  /// No description provided for @trimEditorCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create audio excerpt'**
+  String get trimEditorCreate;
+
+  /// No description provided for @trimEditorViewUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio view unavailable'**
+  String get trimEditorViewUnavailable;
+
+  /// No description provided for @trimEditorReadingView.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading audio view…'**
+  String get trimEditorReadingView;
+
+  /// No description provided for @trimEditorSpectrogram.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrogram (0–12 kHz)'**
+  String get trimEditorSpectrogram;
+
+  /// No description provided for @trimEditorWaveform.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo waveform'**
+  String get trimEditorWaveform;
+
+  /// No description provided for @trimGraphDragStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag start marker'**
+  String get trimGraphDragStart;
+
+  /// No description provided for @trimGraphDragEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag end marker'**
+  String get trimGraphDragEnd;
+
+  /// No description provided for @mixerAmbience.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambience'**
+  String get mixerAmbience;
+
+  /// No description provided for @mixerBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded bed or complete recording'**
+  String get mixerBed;
+
+  /// No description provided for @mixerNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated noise'**
+  String get mixerNoise;
+
+  /// No description provided for @mixerLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{layer} level'**
+  String mixerLevelLabel(String layer);
+
+  /// No description provided for @mixerUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute {layer}'**
+  String mixerUnmute(String layer);
+
+  /// No description provided for @mixerMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {layer}'**
+  String mixerMute(String layer);
+
+  /// No description provided for @mixerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get mixerOff;
+
+  /// No description provided for @mixerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing source'**
+  String get mixerMissing;
+
+  /// No description provided for @mixerRepeatGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat after gap'**
+  String get mixerRepeatGap;
+
+  /// No description provided for @mixerLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop whole file'**
+  String get mixerLoop;
+
+  /// No description provided for @mixerAmbienceFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade ambience loop'**
+  String get mixerAmbienceFade;
+
+  /// No description provided for @mixerAmbienceFadeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend up to 0.2 seconds at each wrap.'**
+  String get mixerAmbienceFadeHelp;
+
+  /// No description provided for @mixerVoiceDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'First spoken clip after (seconds)'**
+  String get mixerVoiceDelay;
+
+  /// No description provided for @mixerVoiceGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap after the clip ends (seconds)'**
+  String get mixerVoiceGap;
+
+  /// No description provided for @mixerSecondsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 86,400 seconds'**
+  String get mixerSecondsRange;
+
+  /// No description provided for @mixerSecondsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid seconds.'**
+  String get mixerSecondsError;
+
+  /// No description provided for @mixerFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files above and choose a source for each layer. Complete recordings are not split into stems.'**
+  String get mixerFilesHelp;
+
+  /// No description provided for @mixerLevelsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer levels apply to the next custom mix you play.'**
+  String get mixerLevelsNext;
+
+  /// No description provided for @mixerLevelsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer levels update the playing mix and your draft.'**
+  String get mixerLevelsNow;
+
+  /// No description provided for @mixerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mix on this device'**
+  String get mixerSave;
+
+  /// No description provided for @mixerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer level: {level}'**
+  String mixerLevel(String level);
+
+  /// No description provided for @mixerLevelMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer level: {level} (muted)'**
+  String mixerLevelMuted(String level);
+
+  /// No description provided for @timelineEditorNeedBlockSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a block before saving a session.'**
+  String get timelineEditorNeedBlockSave;
+
+  /// No description provided for @timelineEditorNeedBlockPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a building block before playing.'**
+  String get timelineEditorNeedBlockPlay;
+
+  /// No description provided for @timelineEditorNeedBlockExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a building block before exporting.'**
+  String get timelineEditorNeedBlockExport;
+
+  /// No description provided for @timelineEditorVoiceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file for each voice clip.'**
+  String get timelineEditorVoiceRequired;
+
+  /// No description provided for @timelineEditorBedPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Background bed: {percent}%'**
+  String timelineEditorBedPercent(String percent);
+
+  /// No description provided for @timelineEditorVoicePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clips: {percent}%'**
+  String timelineEditorVoicePercent(String percent);
+
+  /// No description provided for @timelineEditorFocusSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {level} · Stereo sweep into next block'**
+  String timelineEditorFocusSweep(String level);
+
+  /// No description provided for @trimEditorNameConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A file already has that name. Choose a new name.'**
+  String get trimEditorNameConflict;
 }
 
 class _AppLocalizationsDelegate

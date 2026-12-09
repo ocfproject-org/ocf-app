@@ -1269,5 +1269,373 @@
   "webBackupToDo": "To do",
   "webBackupRoutineCues": "routine cues",
   "webBackupHistoricalHumanPlus": "Historical Human Plus",
-  "webBackupCustomCue": "Custom cue"
+  "webBackupCustomCue": "Custom cue",
+  "timelineEditorOpenError": "Could not open the saved timeline. The existing file was not changed.",
+  "timelineEditorNamedSaved": "Named session saved. Add it in My Morning when you want.",
+  "timelineEditorNamedSaveError": "Could not save the named session. Your draft was kept.",
+  "timelineEditorBlocksSaved": "Building blocks saved. Add them to Play order to listen.",
+  "timelineEditorTimelineSaved": "Timeline and reusable blocks saved on this device.",
+  "timelineEditorTimelineSaveError": "Could not save the timeline.",
+  "timelineEditorCoverUpdated": "Cover and name updated. Save timeline to keep them on this device.",
+  "timelineEditorKeepBlock": "Block kept in your library. Add it to Play order to listen.",
+  "timelineEditorBrowseBlocks": "Browse saved blocks",
+  "timelineEditorAddedToOrder": "Added {title} to play order.",
+  "@timelineEditorAddedToOrder": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorSetLevels": "Set timeline levels",
+  "timelineEditorSetLevelsHelp": "Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.",
+  "timelineEditorSetBed": "Set background bed level",
+  "timelineEditorSetVoice": "Set voice clip level",
+  "timelineEditorApplyLevels": "Apply levels",
+  "timelineEditorLevelsUpdated": "Play order levels updated. Save timeline to keep them.",
+  "timelineEditorStartsAndLasts": "Starts {start} · {duration} long",
+  "@timelineEditorStartsAndLasts": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorDuration": "Duration {duration}",
+  "@timelineEditorDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorTitle": "Session timeline",
+  "timelineEditorNeedQueue": "Add a saved block to Play order to enable playback.",
+  "timelineEditorKeepCurrent": "Keep as current timeline",
+  "timelineEditorSave": "Save timeline",
+  "timelineEditorSaveNamed": "Save as named session",
+  "timelineEditorPlay": "Play timeline",
+  "timelineEditorCustomBasedOn": "Custom based on {source}",
+  "@timelineEditorCustomBasedOn": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorExplanation": "Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.",
+  "timelineEditorImportedHelp": "Imported timeline. Play it without replacing your current draft.",
+  "timelineEditorCustomHelp": "Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.",
+  "timelineEditorName": "Timeline name",
+  "timelineEditorTimeLimit": "Overall time limit (optional)",
+  "timelineEditorLimitExample": "For example 15:00",
+  "timelineEditorLimitHelp": "Leave blank to play every block in full.",
+  "timelineEditorNoSignal": "No extra signal",
+  "timelineEditorLeaveAsleep": "Leave asleep",
+  "timelineEditorWakeSignal": "Waking C1 signal",
+  "timelineEditorWakeLast": "Play waking signal for the last",
+  "timelineEditorSecondsMinutes": "Seconds or minutes:seconds",
+  "timelineEditorWakeLastHelp": "For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.",
+  "timelineEditorExactMarkers": "This timeline already has exact timing markers. Keep them or switch to a duration from the end.",
+  "timelineEditorUseLastDuration": "Use last-block duration instead",
+  "timelineEditorReturnComplete": "Waking return complete",
+  "timelineEditorCloserStarts": "First closer word starts",
+  "timelineEditorCloserEnds": "Last closer word ends",
+  "timelineEditorMarkerExample": "For example 1:35",
+  "timelineEditorExportCover": "Export timeline or choose cover",
+  "timelineEditorOrder": "Play order",
+  "timelineEditorEmptyQueue": "Nothing is queued. Create a block or choose one from your library.",
+  "timelineEditorTotal": "Total before time limit: {total}",
+  "@timelineEditorTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorMoveUp": "Move block {number} up",
+  "@timelineEditorMoveUp": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorMoveDown": "Move block {number} down",
+  "@timelineEditorMoveDown": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorEditBlock": "Edit block {number}",
+  "@timelineEditorEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorRemoveBlock": "Remove block {number}",
+  "@timelineEditorRemoveBlock": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorReusable": "Reusable building blocks",
+  "timelineEditorReusableEmptyHelp": "Saved blocks stay in your library until you choose one.",
+  "timelineEditorReusableEditHelp": "Edits here do not change blocks already added to your timeline.",
+  "timelineEditorNewBlock": "New building block",
+  "timelineEditorBedHelp": "Choose an official Focus bed in a new block, or add local audio to your Library.",
+  "timelineEditorEditSaved": "Edit saved block {title}",
+  "@timelineEditorEditSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorAddedAs": "Added {title} as block {number}.",
+  "@timelineEditorAddedAs": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorAddSaved": "Add {title} to play order",
+  "@timelineEditorAddSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorRemoveSaved": "Remove saved {title}",
+  "@timelineEditorRemoveSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorSoundBed": "Sound bed",
+  "timelineEditorNone": "None",
+  "timelineEditorMissingAudio": "Missing audio",
+  "timelineEditorBlockTitle": "Building block",
+  "timelineEditorBlockName": "Block name",
+  "timelineEditorBedStart": "Start within bed (seconds or mm:ss)",
+  "timelineEditorBedStartRelative": "Time is relative to the included compact audio.",
+  "timelineEditorBedStartExample": "For example, 5:00 skips the first five minutes.",
+  "timelineEditorLoopBed": "Loop the bed if it ends early",
+  "timelineEditorLoopBedHelp": "The start offset applies only on entry. Loops restart at the beginning of the source.",
+  "timelineEditorBedVolume": "Bed volume",
+  "timelineEditorFocusOptional": "Focus level (optional)",
+  "timelineEditorFocus20": "Focus 20 (sleep)",
+  "timelineEditorFocus": "Focus {level}",
+  "@timelineEditorFocus": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorSweep": "Stereo sweep into next block",
+  "timelineEditorSweepHelp": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+  "timelineEditorExitSignal": "Exit signal",
+  "timelineEditorExitHelp": "Play the waking C1 tone near the end of this block. The next block still plays.",
+  "timelineEditorExitDuration": "Exit signal duration (seconds or mm:ss)",
+  "timelineEditorExitExample": "For example, 30 or 1:00.",
+  "timelineEditorVoiceClip": "Voice clip {number}",
+  "@timelineEditorVoiceClip": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorVoiceStart": "Voice starts at (seconds or mm:ss)",
+  "timelineEditorVoiceVolume": "Voice clip {number} volume",
+  "@timelineEditorVoiceVolume": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorRemoveVoice": "Remove voice clip {number}",
+  "@timelineEditorRemoveVoice": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorAddVoice": "Add voice clip",
+  "timelineEditorFitVoice": "Fit duration to voice",
+  "timelineEditorFitVoiceHelp": "Use the last voice ending plus your chosen tail.",
+  "timelineEditorTail": "Tail after last voice (seconds or mm:ss)",
+  "timelineEditorBlockLength": "Block length (seconds or mm:ss)",
+  "timelineEditorKeepAndAdd": "Keep block and add to play order",
+  "timelineEditorKeepOnly": "Keep in building blocks only",
+  "timelineEditorSaveBlock": "Save block",
+  "trimEditorPreviewSubtitle": "Trim preview",
+  "trimEditorPlayError": "Could not play from this point.",
+  "trimEditorRangeError": "Choose a start and end within the original audio. End must be after start.",
+  "trimEditorNameError": "Enter a name up to 120 characters.",
+  "trimEditorSaving": "Saving excerpt…",
+  "trimEditorExporting": "Exporting excerpt…",
+  "trimEditorExportCancelled": "Export cancelled.",
+  "trimEditorWavSaved": "WAV excerpt saved.",
+  "trimEditorSaveFailed": "Could not save the excerpt.",
+  "trimEditorPrepareFailed": "Could not prepare this excerpt. Check available storage.",
+  "trimEditorPlaybackPosition": "Playback position: {seconds} s",
+  "@trimEditorPlaybackPosition": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "trimEditorPlot": "Audio plot",
+  "trimEditorPlotHint": "Use the range slider or Precise times to adjust the cut.",
+  "trimEditorRange": "Start {start} s · End {end} s",
+  "@trimEditorRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "trimEditorPreviewError": "Choose a valid start and end to preview.",
+  "trimEditorPause": "Pause",
+  "trimEditorPlayFrom": "Play from playhead",
+  "trimEditorPreviewSelection": "Preview selection",
+  "trimEditorZoomIn": "Zoom in around playhead",
+  "trimEditorZoomOut": "Zoom out around playhead",
+  "trimEditorMoreTools": "More timeline tools",
+  "trimEditorEarlier": "View earlier",
+  "trimEditorLater": "View later",
+  "trimEditorFit": "Fit track",
+  "trimEditorMarkStart": "Set start at playhead",
+  "trimEditorMarkEnd": "Set end at playhead",
+  "trimEditorPreciseTimes": "Precise times",
+  "trimEditorPlayhead": "Playhead position",
+  "trimEditorStartTime": "Start time",
+  "trimEditorEndTime": "End time",
+  "trimEditorTimeFormat": "Use seconds or minutes:seconds, such as 1:30.5.",
+  "trimEditorDetails": "Excerpt details",
+  "trimEditorExcerptName": "Excerpt name",
+  "trimEditorUseAs": "Use excerpt as",
+  "trimEditorBedRole": "Binaural or sound bed",
+  "trimEditorVoiceRole": "Spoken clip",
+  "trimEditorSaveCopy": "Save a trimmed copy",
+  "trimEditorSaveExcerpt": "Save excerpt to library",
+  "trimEditorExportWav": "Export WAV excerpt",
+  "trimEditorTrimCopy": "Trim a copy",
+  "trimEditorCreate": "Create audio excerpt",
+  "trimEditorViewUnavailable": "Audio view unavailable",
+  "trimEditorReadingView": "Reading audio view…",
+  "trimEditorSpectrogram": "Spectrogram (0–12 kHz)",
+  "trimEditorWaveform": "Stereo waveform",
+  "trimGraphDragStart": "Drag start marker",
+  "trimGraphDragEnd": "Drag end marker",
+  "mixerAmbience": "Ambience",
+  "mixerBed": "Recorded bed or complete recording",
+  "mixerNoise": "Generated noise",
+  "mixerLevelLabel": "{layer} level",
+  "@mixerLevelLabel": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixerUnmute": "Unmute {layer}",
+  "@mixerUnmute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixerMute": "Mute {layer}",
+  "@mixerMute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixerOff": "Off",
+  "mixerMissing": "Missing source",
+  "mixerRepeatGap": "Repeat after gap",
+  "mixerLoop": "Loop whole file",
+  "mixerAmbienceFade": "Crossfade ambience loop",
+  "mixerAmbienceFadeHelp": "Blend up to 0.2 seconds at each wrap.",
+  "mixerVoiceDelay": "First spoken clip after (seconds)",
+  "mixerVoiceGap": "Gap after the clip ends (seconds)",
+  "mixerSecondsRange": "0 to 86,400 seconds",
+  "mixerSecondsError": "Enter valid seconds.",
+  "mixerFilesHelp": "Add files above and choose a source for each layer. Complete recordings are not split into stems.",
+  "mixerLevelsNext": "Layer levels apply to the next custom mix you play.",
+  "mixerLevelsNow": "Layer levels update the playing mix and your draft.",
+  "mixerSave": "Save mix on this device",
+  "mixerLevel": "Layer level: {level}",
+  "@mixerLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "mixerLevelMuted": "Layer level: {level} (muted)",
+  "@mixerLevelMuted": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorNeedBlockSave": "Add a block before saving a session.",
+  "timelineEditorNeedBlockPlay": "Add a building block before playing.",
+  "timelineEditorNeedBlockExport": "Add a building block before exporting.",
+  "timelineEditorVoiceRequired": "Pick an audio file for each voice clip.",
+  "timelineEditorBedPercent": "Background bed: {percent}%",
+  "@timelineEditorBedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorVoicePercent": "Voice clips: {percent}%",
+  "@timelineEditorVoicePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEditorFocusSweep": "Focus {level} · Stereo sweep into next block",
+  "@timelineEditorFocusSweep": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "trimEditorNameConflict": "A file already has that name. Choose a new name."
 }

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -54,6 +58,14 @@ class ClipGraph extends StatefulWidget {
 }
 
 class _ClipGraphState extends State<ClipGraph> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   ClipViewport? _original;
   double _initialFraction = 0, _scaleAtRebase = 1;
   int _pointerCount = 0;
@@ -166,8 +178,8 @@ class _ClipGraphState extends State<ClipGraph> {
                     height: 48,
                     child: Tooltip(
                       message: isStart
-                          ? 'Drag start marker'
-                          : 'Drag end marker',
+                          ? _s.trimGraphDragStart
+                          : _s.trimGraphDragEnd,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         excludeFromSemantics: true,

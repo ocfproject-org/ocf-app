@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -70,6 +74,14 @@ class ClipPage extends StatefulWidget {
 enum _ClipAction { library, export }
 
 class _ClipPageState extends State<ClipPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   final _from = TextEditingController(text: '0');
   late final _to = TextEditingController(
     text: widget.source.seconds.toStringAsFixed(6),
@@ -221,7 +233,7 @@ class _ClipPageState extends State<ClipPage> {
       _stopPreview();
       await preparePlayback(
         title: widget.source.title,
-        subtitle: 'Trim preview',
+        subtitle: _s.trimEditorPreviewSubtitle,
       );
       if (!mounted) return;
       widget.engine.playFileExcerpt(widget.source.path, from, to);
@@ -234,7 +246,7 @@ class _ClipPageState extends State<ClipPage> {
         (_) => _samplePlayhead(),
       );
     } catch (_) {
-      if (mounted) _status = 'Could not play from this point.';
+      if (mounted) _status = _s.trimEditorPlayError;
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -292,20 +304,18 @@ class _ClipPageState extends State<ClipPage> {
     final title = _name.text.trim();
     final shortBy = end == null ? 1.0 : end - widget.source.seconds;
     if (start == null || end == null || end <= start || shortBy > .000001) {
-      setState(
-        () => _status = 'Choose a start and end within the original audio. End must be after start.',
-      );
+      setState(() => _status = _s.trimEditorRangeError);
       return;
     }
     if (title.isEmpty || title.length > 120) {
-      setState(() => _status = 'Enter a name up to 120 characters.');
+      setState(() => _status = _s.trimEditorNameError);
       return;
     }
     setState(() {
       _busy = true;
       _status = switch (action) {
-        _ClipAction.library => 'Saving excerpt…',
-        _ClipAction.export => 'Exporting excerpt…',
+        _ClipAction.library => _s.trimEditorSaving,
+        _ClipAction.export => _s.trimEditorExporting,
       };
     });
     Directory? folder;
@@ -329,7 +339,7 @@ class _ClipPageState extends State<ClipPage> {
         );
         if (!mounted) return;
         if (selection == null) {
-          setState(() => _status = 'Export cancelled.');
+          setState(() => _status = _s.trimEditorExportCancelled);
           return;
         }
         destination = selection.path;
@@ -338,9 +348,7 @@ class _ClipPageState extends State<ClipPage> {
         }
         if (await FileSystemEntity.type(destination, followLinks: false) !=
             FileSystemEntityType.notFound) {
-          throw const FormatException(
-            'A file already has that name. Choose a new name.',
-          );
+          throw FormatException(_s.trimEditorNameConflict);
         }
         folder = await File(destination).parent.createTemp('.ocf-excerpt-');
       } else {
@@ -368,7 +376,9 @@ class _ClipPageState extends State<ClipPage> {
         }
         if (mounted) {
           setState(
-            () => _status = saved ? 'WAV excerpt saved.' : 'Export cancelled.',
+            () => _status = saved
+                ? _s.trimEditorWavSaved
+                : _s.trimEditorExportCancelled,
           );
         }
       } else {
@@ -384,7 +394,7 @@ class _ClipPageState extends State<ClipPage> {
       if (mounted) setState(() => _status = e.message);
     } on PlatformException catch (e) {
       if (mounted)
-        setState(() => _status = e.message ?? 'Could not save the excerpt.');
+        setState(() => _status = e.message ?? _s.trimEditorSaveFailed);
     } on StateError catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (error) {
@@ -392,11 +402,7 @@ class _ClipPageState extends State<ClipPage> {
         debugPrint('Excerpt worker failed: ${error.runtimeType}');
         return true;
       }());
-      if (mounted)
-        setState(
-          () => _status =
-              'Could not prepare this excerpt. Check available storage.',
-        );
+      if (mounted) setState(() => _status = _s.trimEditorPrepareFailed);
     } finally {
       try {
         await folder?.delete(recursive: true);
@@ -443,12 +449,16 @@ class _ClipPageState extends State<ClipPage> {
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 4),
-      Text('Playback position: ${_playhead.toStringAsFixed(2)} s'),
+      Text(
+        _s.trimEditorPlaybackPosition(
+          (_playhead.toStringAsFixed(2)).toString(),
+        ),
+      ),
       const SizedBox(height: 8),
       Semantics(
         container: true,
-        label: 'Audio plot',
-        hint: 'Use the range slider or Precise times to adjust the cut.',
+        label: _s.trimEditorPlot,
+        hint: _s.trimEditorPlotHint,
         child: ClipGraph(
           key: const Key('trim-graph'),
           height: height,
@@ -474,7 +484,7 @@ class _ClipPageState extends State<ClipPage> {
       ),
       Text(
         '${_rangeTime(_low)}–${_rangeTime(_high)} s · '
-        '${_chart == null ? (_chartFailed ? 'Audio view unavailable' : 'Reading audio view…') : (_spectrogram ? 'Spectrogram (0–12 kHz)' : 'Stereo waveform')}',
+        '${_chart == null ? (_chartFailed ? _s.trimEditorViewUnavailable : _s.trimEditorReadingView) : (_spectrogram ? _s.trimEditorSpectrogram : _s.trimEditorWaveform)}',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       RangeSlider(
@@ -490,7 +500,10 @@ class _ClipPageState extends State<ClipPage> {
         onChanged: _locked ? null : _dragSelection,
       ),
       Text(
-        'Start ${_rangeTime(_selection.start)} s · End ${_rangeTime(_selection.end)} s',
+        _s.trimEditorRange(
+          (_rangeTime(_selection.start)).toString(),
+          (_rangeTime(_selection.end)).toString(),
+        ),
       ),
     ],
   );
@@ -501,7 +514,7 @@ class _ClipPageState extends State<ClipPage> {
         end == null ||
         end <= start ||
         end > widget.source.seconds + .000001) {
-      setState(() => _status = 'Choose a valid start and end to preview.');
+      setState(() => _status = _s.trimEditorPreviewError);
       return;
     }
     unawaited(_audition(start, end.clamp(start, widget.source.seconds)));
@@ -513,36 +526,35 @@ class _ClipPageState extends State<ClipPage> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         IconButton.filled(
-          tooltip: _playing ? 'Pause' : 'Play from playhead',
+          tooltip: _playing ? _s.trimEditorPause : _s.trimEditorPlayFrom,
           onPressed: _locked ? null : _togglePlayback,
           icon: Icon(
             _playing ? Icons.pause : Icons.play_arrow,
-            semanticLabel: _playing ? 'Pause' : 'Play from playhead',
+            semanticLabel: _playing
+                ? _s.trimEditorPause
+                : _s.trimEditorPlayFrom,
           ),
         ),
         OutlinedButton(
           onPressed: _locked ? null : _previewSelection,
-          child: const Text('Preview selection'),
+          child: Text(_s.trimEditorPreviewSelection),
         ),
         IconButton(
-          tooltip: 'Zoom in around playhead',
+          tooltip: _s.trimEditorZoomIn,
           onPressed: () => _view((_high - _low) / 2, _playhead),
-          icon: const Icon(
-            Icons.zoom_in,
-            semanticLabel: 'Zoom in around playhead',
-          ),
+          icon: Icon(Icons.zoom_in, semanticLabel: _s.trimEditorZoomIn),
         ),
         IconButton(
-          tooltip: 'Zoom out around playhead',
+          tooltip: _s.trimEditorZoomOut,
           onPressed: () => _view((_high - _low) * 2, _playhead),
-          icon: const Icon(
-            Icons.zoom_out,
-            semanticLabel: 'Zoom out around playhead',
-          ),
+          icon: Icon(Icons.zoom_out, semanticLabel: _s.trimEditorZoomOut),
         ),
         PopupMenuButton<String>(
-          tooltip: 'More timeline tools',
-          icon: Icon(Icons.adaptive.more, semanticLabel: 'More timeline tools'),
+          tooltip: _s.trimEditorMoreTools,
+          icon: Icon(
+            Icons.adaptive.more,
+            semanticLabel: _s.trimEditorMoreTools,
+          ),
           onSelected: (action) => switch (action) {
             'earlier' => _view(_high - _low, _low),
             'later' => _view(_high - _low, _high),
@@ -557,21 +569,15 @@ class _ClipPageState extends State<ClipPage> {
             _ => null,
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'earlier', child: Text('View earlier')),
-            const PopupMenuItem(value: 'later', child: Text('View later')),
-            const PopupMenuItem(value: 'fit', child: Text('Fit track')),
+            PopupMenuItem(value: 'earlier', child: Text(_s.trimEditorEarlier)),
+            PopupMenuItem(value: 'later', child: Text(_s.trimEditorLater)),
+            PopupMenuItem(value: 'fit', child: Text(_s.trimEditorFit)),
             PopupMenuItem(
               value: 'view',
               child: Text(_spectrogram ? 'Waveform' : 'Spectrogram'),
             ),
-            const PopupMenuItem(
-              value: 'start',
-              child: Text('Set start at playhead'),
-            ),
-            const PopupMenuItem(
-              value: 'end',
-              child: Text('Set end at playhead'),
-            ),
+            PopupMenuItem(value: 'start', child: Text(_s.trimEditorMarkStart)),
+            PopupMenuItem(value: 'end', child: Text(_s.trimEditorMarkEnd)),
           ],
         ),
       ],
@@ -579,12 +585,12 @@ class _ClipPageState extends State<ClipPage> {
     ExpansionTile(
       key: const PageStorageKey('trim-precise'),
       tilePadding: EdgeInsets.zero,
-      title: const Text('Precise times'),
+      title: Text(_s.trimEditorPreciseTimes),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MergeSemantics(
           child: Semantics(
-            label: 'Playhead position',
+            label: _s.trimEditorPlayhead,
             child: Slider(
               value: _playhead.clamp(0.0, widget.source.seconds),
               max: widget.source.seconds,
@@ -596,8 +602,8 @@ class _ClipPageState extends State<ClipPage> {
           ),
         ),
         for (final (label, controller, scroll) in [
-          ('Start time', _from, _startScroll),
-          ('End time', _to, _endScroll),
+          (_s.trimEditorStartTime, _from, _startScroll),
+          (_s.trimEditorEndTime, _to, _endScroll),
         ])
           TextField(
             controller: controller,
@@ -608,13 +614,13 @@ class _ClipPageState extends State<ClipPage> {
             enabled: !_locked,
             decoration: InputDecoration(labelText: label),
           ),
-        const Text('Use seconds or minutes:seconds, such as 1:30.5.'),
+        Text(_s.trimEditorTimeFormat),
       ],
     ),
     ExpansionTile(
       key: const PageStorageKey('trim-output'),
       tilePadding: EdgeInsets.zero,
-      title: const Text('Excerpt details'),
+      title: Text(_s.trimEditorDetails),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
@@ -622,20 +628,20 @@ class _ClipPageState extends State<ClipPage> {
           scrollController: _nameScroll,
           maxLength: 120,
           enabled: !_locked,
-          decoration: const InputDecoration(labelText: 'Excerpt name'),
+          decoration: InputDecoration(labelText: _s.trimEditorExcerptName),
         ),
         DropdownButtonFormField<MediaRole>(
           isExpanded: true,
           initialValue: _role,
-          decoration: const InputDecoration(labelText: 'Use excerpt as'),
-          items: const [
+          decoration: InputDecoration(labelText: _s.trimEditorUseAs),
+          items: [
             DropdownMenuItem(
               value: MediaRole.signalBed,
-              child: Text('Binaural or sound bed'),
+              child: Text(_s.trimEditorBedRole),
             ),
             DropdownMenuItem(
               value: MediaRole.narration,
-              child: Text('Spoken clip'),
+              child: Text(_s.trimEditorVoiceRole),
             ),
           ],
           onChanged: _locked
@@ -654,13 +660,13 @@ class _ClipPageState extends State<ClipPage> {
         FilledButton(
           onPressed: _locked ? null : () => _process(_ClipAction.library),
           child: Text(
-            widget.trimCopy ? 'Save a trimmed copy' : 'Save excerpt to library',
+            widget.trimCopy ? _s.trimEditorSaveCopy : _s.trimEditorSaveExcerpt,
           ),
         ),
         OutlinedButton.icon(
           onPressed: _locked ? null : () => _process(_ClipAction.export),
           icon: const Icon(Icons.download),
-          label: const Text('Export WAV excerpt'),
+          label: Text(_s.trimEditorExportWav),
         ),
       ],
     ),
@@ -674,7 +680,9 @@ class _ClipPageState extends State<ClipPage> {
     canPop: !_locked,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(widget.trimCopy ? 'Trim a copy' : 'Create audio excerpt'),
+        title: Text(
+          widget.trimCopy ? _s.trimEditorTrimCopy : _s.trimEditorCreate,
+        ),
         actions: [AppHelpButton(AppHelpTopic.trim, enabled: !_locked)],
       ),
       body: SafeArea(
