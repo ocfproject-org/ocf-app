@@ -32,10 +32,12 @@ try {
     if ($versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
-    $versionText = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+\d+\s*$').Matches[0].Groups[1].Value
+    $versionMatch = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+(\d+)\s*$').Matches[0]
+    $versionText = $versionMatch.Groups[1].Value
+    $buildNumber = $versionMatch.Groups[2].Value
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=116" "--dart-define=OCF_APP_BUILD_DATE_UTC=2026-12-09"
+    & flutter build windows --release --no-pub "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=2026-12-09"
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',

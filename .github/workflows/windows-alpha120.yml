@@ -1,7 +1,7 @@
-name: Alpha.116.1 Windows diagnostic preview
+name: Alpha.120 Windows preview
 on:
   push:
-    branches: ['release/alpha1161-windows-diagnostic']
+    branches: ['release/alpha120-windows']
 
 permissions:
   contents: read
@@ -39,9 +39,9 @@ jobs:
           & (Join-Path $sdk 'bin/flutter.bat') --no-version-check --version
           if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK bootstrap failed.' }
           Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: Test diagnostic privacy and format routing
+      - name: Test short-window playback controls and diagnostic privacy
         shell: pwsh
-        run: flutter test test/diagnostics_test.dart test/official_transfer_test.dart test/official_recording_format_test.dart
+        run: flutter test test/official_download_progress_test.dart test/stereo_check_test.dart test/diagnostics_test.dart test/official_transfer_test.dart test/official_recording_format_test.dart
       - name: Build ZIP and verify packaged native ABI
         shell: pwsh
         run: |
@@ -49,8 +49,8 @@ jobs:
           .\packaging\build-windows-preview.ps1 -OutputDirectory $out -SmokeNativeAudio
           git diff --exit-code -- pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified locked dependencies.' }
-          $zip = Join-Path $out 'ocf-preview_0.1.0-alpha.116.1_windows-x64.zip'
-          if (!(Test-Path -LiteralPath $zip)) { throw 'Expected Alpha.116.1 ZIP missing.' }
+          $zip = Join-Path $out 'ocf-preview_0.1.0-alpha.120_windows-x64.zip'
+          if (!(Test-Path -LiteralPath $zip)) { throw 'Expected Alpha.120 ZIP missing.' }
           $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$sha  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
           $env:GITHUB_SHA | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding ascii
@@ -58,7 +58,7 @@ jobs:
       - name: Retain verified private test artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ocf-preview_0.1.0-alpha.116.1_windows-x64
+          name: ocf-preview_0.1.0-alpha.120_windows-x64
           path: |
             ${{ runner.temp }}/ocf-windows/*.zip
             ${{ runner.temp }}/ocf-windows/*.txt
