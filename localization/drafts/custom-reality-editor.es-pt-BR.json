@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "82b585ca720dd65e32b807840b0a4c7d64ad3f7f",
+  "sourceGitBlobs": {
+    "lib/custom_reality_editor.dart": "a3163d6c780ca6e9e195624617de561e3a35da23",
+    "lib/custom_reality_check.dart": "17c794a2ef9c1a13a872411c6ab511708f056b86"
+  },
+  "messages": {
+    "realityCustomAdd": [
+      "Add custom check",
+      "Añadir comprobación personalizada",
+      "Adicionar teste personalizado"
+    ],
+    "realityCustomEdit": [
+      "Edit custom check",
+      "Editar comprobación personalizada",
+      "Editar teste personalizado"
+    ],
+    "realityCustomHelp": [
+      "Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.",
+      "Elige una comprobación segura que puedas hacer sin aplicar fuerza ni correr riesgos. El texto personalizado se queda en este dispositivo. Android controla si los detalles de las notificaciones aparecen en la pantalla de bloqueo.",
+      "Escolha um teste seguro que você possa fazer sem usar força nem correr riscos. O texto personalizado fica neste dispositivo. O Android controla se os detalhes das notificações aparecem na tela de bloqueio."
+    ],
+    "realityCustomName": [
+      "Check name",
+      "Nombre de la comprobación",
+      "Nome do teste"
+    ],
+    "realityCustomInstruction": [
+      "What to check",
+      "Qué comprobar",
+      "O que verificar"
+    ],
+    "realityCustomUse": [
+      "Use this check",
+      "Usar esta comprobación",
+      "Usar este teste"
+    ],
+    "realityCustomValidation": [
+      "Enter a short name and a one-line instruction for your check.",
+      "Escribe un nombre breve y una instrucción de una sola línea para la comprobación.",
+      "Digite um nome curto e uma instrução de uma linha para o teste."
+    ]
+  }
+}
