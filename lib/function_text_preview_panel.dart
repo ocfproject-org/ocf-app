@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'complete_text_preview.dart';
 import 'function_text_preview.dart';
+import 'spanish_catalog_preview.dart';
 import 'l10n/strings.dart';
 
 const functionTextPreviewEnabled = bool.fromEnvironment(
@@ -36,16 +37,24 @@ class FunctionTextPreviewPanel extends StatelessWidget {
   };
 
   Future<void> _show(BuildContext context, String locale) async {
-    final source = _sources[functionId]![locale]!;
     try {
-      final bytes = await rootBundle.load(source.asset);
-      final preview = FunctionTextPreview.read(
-        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-        expectedLocale: locale,
-        expectedFunctionId: functionId,
-        expectedPayloadSha256: source.digest,
-        expectedCommandIds: _commandIds[functionId]!,
-      );
+      final useCatalog = spanishCatalogPreviewEnabled && locale == 'es';
+      final source = _sources[functionId]?[locale];
+      final FunctionTextPreview preview;
+      if (useCatalog) {
+        preview = (await SpanishCatalogPreview.load()).function(functionId);
+      } else {
+        if (source == null) throw const FormatException('Unknown preview.');
+        final bytes = await rootBundle.load(source.asset);
+        preview = FunctionTextPreview.read(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          expectedLocale: locale,
+          expectedFunctionId: functionId,
+          expectedPayloadSha256: source.digest,
+          expectedCommandIds: _commandIds[functionId]!,
+        );
+      }
+      final language = useCatalog ? 'Español' : source!.name;
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -62,15 +71,37 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                       Text(s.previewTextNotice),
                       const SizedBox(height: 12),
                       Text(
-                        '${preview.title} · ${source.name}',
+                        '${preview.title} · $language',
                         style: theme.titleLarge,
                       ),
                       Text(preview.description),
+                      if (useCatalog) ...[
+                        ..._paragraphs('Usos', preview.uses),
+                        ..._paragraphs(
+                          'Cuándo usarla',
+                          preview.triggerConditions,
+                        ),
+                        ..._paragraphs(
+                          'Notas de seguridad',
+                          preview.safetyNotes,
+                        ),
+                        ..._paragraphs('Funciones relacionadas', [
+                          for (final related in preview.relatedFunctions)
+                            '${related.id} · ${related.text}',
+                        ]),
+                      ],
                       for (final cue in preview.cues) ...[
                         const SizedBox(height: 16),
                         Text(cue.display, style: theme.titleMedium),
                         if (cue.spoken != cue.display)
                           Text('${s.previewTextSpoken}: ${cue.spoken}'),
+                        if (useCatalog) ...[
+                          Text(cue.label),
+                          Text(cue.explanation),
+                          Text(cue.usage),
+                          for (var i = 0; i < cue.steps.length; i++)
+                            Text('${i + 1}. ${cue.steps[i]}'),
+                        ],
                       ],
                       const SizedBox(height: 16),
                       Text(s.previewTextScript, style: theme.titleLarge),
@@ -94,6 +125,15 @@ class FunctionTextPreviewPanel extends StatelessWidget {
       if (context.mounted) _unavailable(context);
     } on FlutterError {
       if (context.mounted) _unavailable(context);
+    }
+  }
+
+  Iterable<Widget> _paragraphs(String title, List<String> text) sync* {
+    if (text.isEmpty) return;
+    yield const SizedBox(height: 12);
+    yield Text(title, style: const TextStyle(fontWeight: FontWeight.bold));
+    for (final row in text) {
+      yield Text(row);
     }
   }
 
@@ -150,7 +190,9 @@ class FunctionTextPreviewPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sources = _sources[functionId];
-    if (sources == null) return const SizedBox.shrink();
+    if (sources == null && !spanishCatalogPreviewEnabled) {
+      return const SizedBox.shrink();
+    }
     final s = ocfStrings(context);
     return ExpansionTile(
       title: Text(s.previewTextTitle),
@@ -164,11 +206,18 @@ class FunctionTextPreviewPanel extends StatelessWidget {
             title: Text(s.previewFullSpanishTitle),
             onTap: () => _showFullSpanish(context),
           ),
-        for (final entry in sources.entries)
+        if (spanishCatalogPreviewEnabled)
           ListTile(
-            title: Text(entry.value.name),
-            onTap: () => _show(context, entry.key),
+            title: const Text('Español · borrador'),
+            onTap: () => _show(context, 'es'),
           ),
+        if (sources != null)
+          for (final entry in sources.entries)
+            if (!spanishCatalogPreviewEnabled || entry.key != 'es')
+              ListTile(
+                title: Text(entry.value.name),
+                onTap: () => _show(context, entry.key),
+              ),
       ],
     );
   }

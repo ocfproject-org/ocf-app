@@ -10,6 +10,7 @@ import 'personal_assembly.dart';
 import 'official_template_index.dart';
 import 'official_focus_beds.dart';
 import 'personal_plan.dart';
+import 'spanish_catalog_preview.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
@@ -79,7 +80,10 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         _accepted = accepted;
         if (initial && _id == null) {
           final starter = widget.spanishDraft
-              ? catalog.functions.single
+              ? catalog.functions.firstWhere(
+                  (f) => f.id == 'OCF-BOD-010',
+                  orElse: () => catalog.functions.first,
+                )
               : catalog.functions.firstWhere(
                   (f) =>
                       f.id ==
@@ -87,7 +91,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                 );
           _id = starter.id;
           _title.text = widget.spanishDraft
-              ? 'Nutricia (es)'
+              ? '${starter.title} (es)'
               : 'My ${starter.title}';
         }
       });
@@ -109,6 +113,15 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
       );
     }
     final timing = await rootBundle.load(timingAsset);
+    if (spanishCatalogPreviewEnabled) {
+      return PersonalFunctionCatalog.spanishCatalogPreview(
+        canonicalBytes: timing.buffer.asUint8List(
+          timing.offsetInBytes,
+          timing.lengthInBytes,
+        ),
+        preview: await SpanishCatalogPreview.load(),
+      );
+    }
     final script = await rootBundle.load(nativeScriptPreviewAsset);
     return PersonalFunctionCatalog.spanishNutriciaPreview(
       canonicalBytes: timing.buffer.asUint8List(
@@ -381,16 +394,19 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
             ),
             const SizedBox(height: 12),
-            if (widget.spanishDraft)
-              Text(l10n.spanishRecordingPreviewDetail)
-            else if (widget.template case final seed?)
+            if (widget.spanishDraft) Text(l10n.spanishRecordingPreviewDetail),
+            if (widget.template case final seed?)
               Text(
                 'Custom based on ${seed.origin.label}. Use your own recordings and sound beds. This does not change the official recording.',
               )
-            else
+            else if (!widget.spanishDraft || spanishCatalogPreviewEnabled)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Function template'),
+                title: Text(
+                  widget.spanishDraft
+                      ? 'Función de prueba'
+                      : 'Function template',
+                ),
                 subtitle: Text(plan.title),
                 trailing: const Icon(Icons.search),
                 enabled: !_busy,
@@ -407,7 +423,9 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                   if (!mounted || picked == null || picked.id == _id) return;
                   setState(() {
                     _id = picked.id;
-                    _title.text = 'My ${picked.title}';
+                    _title.text = widget.spanishDraft
+                        ? '${picked.title} (es)'
+                        : 'My ${picked.title}';
                     _confirmedSleepCloser = false;
                     if (!picked.supportsPremixedPreparation) {
                       _premix = null;

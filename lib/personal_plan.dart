@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 
 import 'complete_text_preview.dart';
+import 'spanish_catalog_preview.dart';
 
 import 'personal_takes.dart';
 import 'timeline.dart';
@@ -128,6 +129,11 @@ class PersonalFunctionPlan {
       throw const FormatException('Invalid Personal Function structure.');
     }
   }
+  PersonalFunctionPlan._withTitle(PersonalFunctionPlan plan, this.title)
+    : id = plan.id,
+      slots = plan.slots,
+      _sections = plan._sections;
+
   final String id, title;
   final Map<String, String> slots;
   final List<_Section> _sections;
@@ -378,6 +384,52 @@ class PersonalFunctionCatalog {
     return PersonalFunctionCatalog._(
       nativeScriptPreviewSourceRevision,
       List.unmodifiable([plan]),
+      Map.unmodifiable(prompts),
+    );
+  }
+
+  /// Reuses the exact pinned native event structure. Only verified Spanish
+  /// titles/prompts are substituted; take keys remain isolated by locale.
+  static PersonalFunctionCatalog spanishCatalogPreview({
+    required List<int> canonicalBytes,
+    required SpanishCatalogPreview preview,
+  }) {
+    if (canonicalBytes.length > 2 * 1024 * 1024 ||
+        sha256.convert(canonicalBytes).toString() != preview.timingSha256) {
+      throw const FormatException(
+        'Unexpected native timing template snapshot.',
+      );
+    }
+    final canonical = PersonalFunctionCatalog.decode(
+      utf8.decode(canonicalBytes),
+    );
+    final plans = <PersonalFunctionPlan>[];
+    final prompts = <String, PersonalPromptRow>{};
+    for (final plan in canonical.functions) {
+      if (!preview.canSelfRecord(plan.id)) continue;
+      final guide = preview.function(plan.id);
+      for (final key in plan.promptKeys) {
+        final text = preview.prompts[key];
+        if (text == null ||
+            text.trim() == canonical.prompts[key]?.text.trim()) {
+          throw const FormatException('Incomplete Spanish recording prompts.');
+        }
+        prompts.putIfAbsent(
+          key,
+          () => PersonalPromptRow.fromJson(key, 'es', {
+            'revision': sha256.convert(utf8.encode(text)).toString(),
+            'text': text,
+          }),
+        );
+      }
+      plans.add(PersonalFunctionPlan._withTitle(plan, guide.title));
+    }
+    if (plans.isEmpty) {
+      throw const FormatException('No verified Spanish recording drafts.');
+    }
+    return PersonalFunctionCatalog._(
+      preview.revision,
+      List.unmodifiable(plans),
       Map.unmodifiable(prompts),
     );
   }
