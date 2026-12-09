@@ -79,6 +79,9 @@ for path in sorted(app.rglob("*")):
         assert b"Signature=adhoc" in signature.stderr, f"{rel}: non-ad-hoc signature"
     records.append(dict(path=rel, architectures=arches, minimumOS=minos[1], linked=linked))
 
+display_version = "0.1.0-alpha.116-apple-preview"
+aot = (app / "Frameworks/App.framework/App").read_bytes()
+assert display_version.encode() in aot, "Apple preview display version not in Dart AOT"
 main = info["CFBundleExecutable"]
 assert {main, "Frameworks/App.framework/App", "Frameworks/Flutter.framework/Flutter"} <= {
     row["path"] for row in records
@@ -89,6 +92,6 @@ for name in ("engine_new", "play_recording", "file_duration", "track_elapsed", "
 
 print(json.dumps(dict(
     source=source, bundle=info["CFBundleIdentifier"], minIOS=info["MinimumOSVersion"],
-    version=version, build=build, deviceOnly=True, unsignedOrAdhoc=True,
+    version=version, displayVersion=display_version, build=build, deviceOnly=True, unsignedOrAdhoc=True,
     profilePresent=False, provisionedEntitlements=False, binaries=records,
 ), indent=2))
