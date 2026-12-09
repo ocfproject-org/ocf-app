@@ -160,7 +160,7 @@ enum NoiseColor { white, pink, brown }
 /// The native audio callback, not this binding, owns the session clock.
 final class NativeEngine {
   NativeEngine({bool independent = false})
-    : _lib = DynamicLibrary.open(_libraryName()),
+    : _lib = _openLibrary(),
       _ownsEngine = independent || !Platform.isAndroid {
     _ptr = _lib
         .lookupFunction<
@@ -170,6 +170,13 @@ final class NativeEngine {
     if (_ptr == nullptr) throw StateError('Could not create audio engine.');
   }
 
+  static DynamicLibrary _openLibrary() {
+    if (Platform.isIOS || Platform.isMacOS) {
+      return DynamicLibrary.executable();
+    }
+    return DynamicLibrary.open(_libraryName());
+  }
+
   static String _libraryName() {
     if (Platform.isAndroid || Platform.isLinux) return 'libocf_engine.so';
     if (Platform.isWindows) {
@@ -177,7 +184,7 @@ final class NativeEngine {
           .resolve('ocf_engine.dll')
           .toFilePath();
     }
-    throw UnsupportedError('This preview supports Android, Linux and Windows.');
+    throw UnsupportedError('Native audio is unavailable on this platform.');
   }
 
   final DynamicLibrary _lib;
@@ -358,7 +365,7 @@ final class NativeEngine {
     int endFrame,
     int originalFrames,
   ) => Isolate.run(() {
-    final extract = DynamicLibrary.open(_libraryName())
+    final extract = _openLibrary()
         .lookupFunction<
           Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Uint64, Uint64, Uint64),
           int Function(Pointer<Utf8>, Pointer<Utf8>, int, int, int)
@@ -382,7 +389,7 @@ final class NativeEngine {
     double from,
     double to,
   ) {
-    final extract = DynamicLibrary.open(_libraryName())
+    final extract = _openLibrary()
         .lookupFunction<
           Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Double, Double),
           int Function(Pointer<Utf8>, Pointer<Utf8>, double, double)
@@ -417,7 +424,7 @@ final class NativeEngine {
     int columns,
     int bands,
   ) {
-    final lib = DynamicLibrary.open(_libraryName());
+    final lib = _openLibrary();
     final inspect = lib
         .lookupFunction<
           Int32 Function(
@@ -452,7 +459,7 @@ final class NativeEngine {
       Isolate.run(() => fileDuration(path));
 
   static double fileDuration(String path, {bool inspect = false}) {
-    final lib = DynamicLibrary.open(_libraryName());
+    final lib = _openLibrary();
     final duration = lib
         .lookupFunction<
           Double Function(Pointer<Utf8>),
@@ -575,7 +582,15 @@ final class NativeEngine {
 final class _Recorder extends Opaque {}
 
 final class NativeRecorder {
-  NativeRecorder() : _lib = DynamicLibrary.open(NativeEngine._libraryName());
+  NativeRecorder() : _lib = _openRecorderLibrary();
+
+  static DynamicLibrary _openRecorderLibrary() {
+    // Apple input needs separate permission/entitlement and interruption tests.
+    if (Platform.isIOS || Platform.isMacOS) {
+      throw UnsupportedError('Microphone capture is not available on Apple yet.');
+    }
+    return NativeEngine._openLibrary();
+  }
 
   final DynamicLibrary _lib;
   Pointer<_Recorder> _handle = nullptr;
@@ -650,7 +665,7 @@ typedef _RenderFlacDart = int Function(
 );
 
 final class NativeFlacExport {
-  NativeFlacExport() : _lib = DynamicLibrary.open(NativeEngine._libraryName()) {
+  NativeFlacExport() : _lib = NativeEngine._openLibrary() {
     _token = _lib
         .lookupFunction<Pointer<Void> Function(), Pointer<Void> Function()>(
           'ocf_export_cancel_new',
@@ -676,7 +691,7 @@ final class NativeFlacExport {
   /// Publish a regular file staged on the same filesystem without replacing a
   /// destination. The native ABI name predates other uses of this operation.
   static int publishNewLocalFile(String staged, String target) {
-    final lib = DynamicLibrary.open(NativeEngine._libraryName());
+    final lib = NativeEngine._openLibrary();
     final publish = lib
         .lookupFunction<
           Int32 Function(Pointer<Utf8>, Pointer<Utf8>),
@@ -780,7 +795,7 @@ typedef _FlacWork = ({
 });
 
 void _renderFlac(_FlacWork job) {
-  final lib = DynamicLibrary.open(NativeEngine._libraryName());
+  final lib = NativeEngine._openLibrary();
   final active = lib
       .lookupFunction<
         Int32 Function(Pointer<Void>),
