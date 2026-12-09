@@ -123,6 +123,10 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "status" -> result.success(reminderScheduler.status())
+                    "setEffectiveReminderLocale" -> {
+                        OcfReminderLocale.update(applicationContext, call.arguments)
+                        result.success(null)
+                    }
                     "requestNotifications" -> {
                         if (Build.VERSION.SDK_INT < 33 ||
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {

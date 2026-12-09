@@ -22,6 +22,7 @@ import 'linux_stall_pulse.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_store.dart';
+import 'l10n/reminder_effective_locale.dart';
 import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
@@ -228,6 +229,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
+    builder: (_, child) => ReminderEffectiveLocale(child: child!),
     home: ListeningPage(
       createEngine: widget.createEngine,
       themeMode: _themeMode,

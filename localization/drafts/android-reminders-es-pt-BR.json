@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "sourceCommit": "a82fe54df04a659c57f58fbd07beb5124d35cfdf",
+  "sourceFile": "android/app/src/main/res/values/ocf_reminders.xml",
+  "entries": {
+    "ocf_reminder_affirmations": {
+      "es": "Afirmaciones",
+      "pt-BR": "Afirmações"
+    },
+    "ocf_reminder_morning": {
+      "es": "Mi mañana",
+      "pt-BR": "Minha manhã"
+    },
+    "ocf_reminder_reality": {
+      "es": "Prueba de realidad",
+      "pt-BR": "Teste de realidade"
+    },
+    "ocf_reminder_bedtime": {
+      "es": "Señal nocturna",
+      "pt-BR": "Sinal noturno"
+    },
+    "ocf_reminder_dream": {
+      "es": "Recordatorio de sueños lúcidos",
+      "pt-BR": "Lembrete de sonho lúcido"
+    },
+    "ocf_reminder_tone_chime": {
+      "es": "Campanilla suave",
+      "pt-BR": "Sino suave"
+    },
+    "ocf_reminder_tone_bell": {
+      "es": "Campana suave",
+      "pt-BR": "Campainha suave"
+    },
+    "ocf_reminder_channel_device": {
+      "es": "Recordatorios de OCF · Tono del dispositivo",
+      "pt-BR": "Lembretes do OCF · Tom do dispositivo"
+    },
+    "ocf_reminder_channel_chime": {
+      "es": "Recordatorios de OCF · Campanilla suave",
+      "pt-BR": "Lembretes do OCF · Sino suave"
+    },
+    "ocf_reminder_channel_bell": {
+      "es": "Recordatorios de OCF · Campana suave",
+      "pt-BR": "Lembretes do OCF · Campainha suave"
+    },
+    "ocf_reminder_channel_bedtime": {
+      "es": "Señales nocturnas · %1$s",
+      "pt-BR": "Sinais noturnos · %1$s"
+    },
+    "ocf_reminder_backup_channel": {
+      "es": "Revisión de copias de seguridad",
+      "pt-BR": "Revisão da cópia de segurança"
+    },
+    "ocf_reminder_backup_title": {
+      "es": "Copia de seguridad lista para revisar",
+      "pt-BR": "Cópia de segurança pronta para revisão"
+    },
+    "ocf_reminder_backup_body": {
+      "es": "Abre OCF para revisar la copia antes de restaurarla.",
+      "pt-BR": "Abra o OCF para revisar a cópia antes de restaurar."
+    },
+    "ocf_reminder_reality_standard_label": {
+      "es": "Preguntar y observar",
+      "pt-BR": "Perguntar e observar"
+    },
+    "ocf_reminder_reality_standard_prompt": {
+      "es": "¿Estoy soñando? Haz una pausa y fíjate en lo que ocurre a tu alrededor.",
+      "pt-BR": "Estou sonhando? Faça uma pausa e perceba o que acontece ao redor."
+    },
+    "ocf_reminder_reality_finger_through_palm_label": {
+      "es": "Dedo contra la palma",
+      "pt-BR": "Dedo contra a palma"
+    },
+    "ocf_reminder_reality_finger_through_palm_prompt": {
+      "es": "Presiona suavemente un dedo contra la palma de la otra mano. ¿La atraviesa de forma inesperada? Nunca lo fuerces.",
+      "pt-BR": "Pressione levemente um dedo contra a palma da outra mão. Ele atravessa de forma inesperada? Nunca force."
+    },
+    "ocf_reminder_reality_stretch_finger_label": {
+      "es": "Estirar un dedo",
+      "pt-BR": "Esticar um dedo"
+    },
+    "ocf_reminder_reality_stretch_finger_prompt": {
+      "es": "Tira suavemente de un dedo sin doblarlo ni forzarlo. ¿Parece estirarse de una manera imposible?",
+      "pt-BR": "Puxe levemente um dedo, sem dobrá-lo nem forçá-lo. Ele parece se esticar de um jeito impossível?"
+    },
+    "ocf_reminder_reality_pinch_nose_label": {
+      "es": "Tapar la nariz y respirar",
+      "pt-BR": "Tapar o nariz e respirar"
+    },
+    "ocf_reminder_reality_pinch_nose_prompt": {
+      "es": "Tápate la nariz con suavidad e intenta tomar una sola respiración leve por la nariz. Suéltala de inmediato. ¿Sigue pasando aire?",
+      "pt-BR": "Aperte suavemente as narinas e tente respirar de leve uma única vez pelo nariz. Solte na hora. O ar ainda passa?"
+    },
+    "ocf_reminder_reality_check_time_label": {
+      "es": "Mirar la hora dos veces",
+      "pt-BR": "Conferir a hora duas vezes"
+    },
+    "ocf_reminder_reality_check_time_prompt": {
+      "es": "Mira un reloj, aparta la vista y vuelve a mirarlo. ¿Cambió la hora o la pantalla de forma inesperada?",
+      "pt-BR": "Olhe para um relógio, desvie o olhar e confira de novo. A hora ou o visor mudou de forma inesperada?"
+    },
+    "ocf_reminder_reality_simple_math_label": {
+      "es": "Hacer un cálculo sencillo",
+      "pt-BR": "Fazer uma conta simples"
+    },
+    "ocf_reminder_reality_simple_math_prompt": {
+      "es": "Haz una suma sencilla de cabeza y compruébala otra vez. ¿El resultado sigue siendo el mismo?",
+      "pt-BR": "Faça uma soma simples de cabeça e confira de novo. O resultado continua igual?"
+    },
+    "ocf_reminder_reality_mental_flight_label": {
+      "es": "Imaginar que flotas",
+      "pt-BR": "Imaginar que está flutuando"
+    },
+    "ocf_reminder_reality_mental_flight_prompt": {
+      "es": "Con los pies en el suelo, imagina que flotas o vuelas. Observa qué pasa. Nunca saltes de verdad.",
+      "pt-BR": "Com os pés no chão, imagine que está flutuando ou voando. Perceba o que acontece. Nunca pule de verdade."
+    },
+    "ocf_reminder_reality_check_reflection_label": {
+      "es": "Comprobar un reflejo",
+      "pt-BR": "Conferir um reflexo"
+    },
+    "ocf_reminder_reality_check_reflection_prompt": {
+      "es": "Si hay un espejo cerca, aparta la vista y vuelve a mirar. ¿Te parece raro algo en el reflejo?",
+      "pt-BR": "Se houver um espelho por perto, desvie o olhar e volte a olhar. Algo no reflexo parece estranho?"
+    },
+    "ocf_reminder_reality_read_twice_label": {
+      "es": "Leer dos veces",
+      "pt-BR": "Ler duas vezes"
+    },
+    "ocf_reminder_reality_read_twice_prompt": {
+      "es": "Lee una línea corta. Aparta la mirada y vuelve a leerla. ¿Cambió algo?",
+      "pt-BR": "Leia uma linha curta. Desvie o olhar e leia de novo. Algo mudou?"
+    },
+    "ocf_reminder_reality_count_fingers_label": {
+      "es": "Contar los dedos",
+      "pt-BR": "Contar os dedos"
+    },
+    "ocf_reminder_reality_count_fingers_prompt": {
+      "es": "Mira una mano y cuenta los dedos despacio. Vuelve a mirar. ¿Hay algo extraño?",
+      "pt-BR": "Olhe para uma mão e conte os dedos devagar. Olhe de novo. Algo está estranho?"
+    },
+    "ocf_reminder_reality_personal_totem_label": {
+      "es": "Tótem personal",
+      "pt-BR": "Totem pessoal"
+    },
+    "ocf_reminder_reality_personal_totem_prompt": {
+      "es": "Piensa en el objeto que sueles usar para comprobar si estás soñando. ¿Se ve o se comporta como esperas?",
+      "pt-BR": "Pense no objeto que costuma usar para testar se está sonhando. Ele parece ou se comporta como você espera?"
+    },
+    "ocf_reminder_reality_trace_steps_label": {
+      "es": "Reconstruir tus pasos",
+      "pt-BR": "Relembrar seus passos"
+    },
+    "ocf_reminder_reality_trace_steps_prompt": {
+      "es": "Piensa en lo que pasó hace unos minutos. ¿Qué estabas haciendo y cómo llegaste aquí?",
+      "pt-BR": "Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?"
+    },
+    "ocf_reminder_reality_custom_line": {
+      "es": "%1$s: %2$s",
+      "pt-BR": "%1$s: %2$s"
+    },
+    "ocf_reminder_reality_missing_custom": {
+      "es": "Prueba personalizada",
+      "pt-BR": "Teste personalizado"
+    },
+    "ocf_reminder_reality_count": {
+      "es": {
+        "one": "%1$d prueba · Expande la notificación para verla",
+        "other": "%1$d pruebas · Expande la notificación para verlas"
+      },
+      "pt-BR": {
+        "one": "%1$d teste · Expanda para ver",
+        "other": "%1$d testes · Expanda para ver"
+      }
+    }
+  }
+}

@@ -41,27 +41,31 @@ validation was performed in this source-only checkpoint.
 
 ## Native Android language boundary
 
-The enabled Flutter locale is resolved by `OcfLanguage` from the approved
-locale list and the managed `app-language-v1.txt` preference. That effective
-locale is not passed to the Android app process or stored in a native-readable
-language preference. Android receivers may boot cold with no Flutter engine:
-`OcfReminderReceiver` uses the Android context in `OcfReminders` for alarm
-and reminder copy (including redacted lock-screen versions, notification
-channel labels, and the backup review notification). `OcfPlaybackService`
-also runs without the Flutter UI. Native picker/share/transfer strings are
-constructed at the bridge and some standard picker/chooser text belongs to
-the operating system.
+The Flutter UI resolves the effective locale through `OcfLanguage` and
+sends only that resolved tag (not the device locale or raw stored preference)
+on the existing reminders channel. The independent native reminder policy
+currently accepts English only. Missing, malformed, unsupported, or stale
+policy data falls back to English, including after cold receiver startup.
+English requires no persisted locale; Android does not read the Flutter
+preferences or alter the OS/app locale. The production language choices
+remain unchanged.
 
-Do not add `values-es` to production as a standalone step: Android would
-resolve it from the Android locale even though Flutter Spanish is not yet
-approved. A later implementation needs a validated effective-locale handoff
-from Flutter, an English fail-closed default for absent/invalid/stale native
-state, and scoped app-owned native strings. Resolve separately for foreground
-prompts and cold/background delivery; do not persist notification body text
-or private data with a language setting. Verify legacy reality-card cleanup,
-locked/unlocked notification payloads, channel IDs, permission handling,
-cold boot/restore, chooser behavior and existing alarm scheduling before
-shipping. The existing approved locale list and Android sources are unchanged.
+`OcfReminders` uses one scoped resource context per notification for the
+private copy, the redacted lock-screen version, and existing channel display
+names. The backup review notification uses the same policy. Notification
+actions, route tokens, registration/recurrence, timing, IDs, audio, public
+redaction, permissions and scheduling are unchanged. The media service,
+pickers, shares, transfers, and OS-owned dialogs are outside this bridge.
+
+Do not add `values-es` to production by itself. Other Android code resolves
+strings from the OS context and could bypass the Flutter approval gate.
+Author/review translated notification resources and widen the Flutter and
+native policies deliberately together. If allowed later, persist only the
+approved tag with an explicit new policy revision and verify invalid cache,
+upgrade/downgrade, denied/missing bridge, choice changes, cold boot and
+redacted/full contents, existing channel IDs and reminder scheduling. No
+Spanish native reminder strings are enabled by this infrastructure change.
+No device/build/tests were run for this source-only checkpoint.
 
 ## Remaining English outside the Flutter ARB path
 
@@ -75,5 +79,5 @@ exhaustive cross-platform or runtime coverage claim.
 | Storage and backups | Platform picker labels, native/bridge and backend errors, raw website-import identifiers and preferences, data filenames/formats, and backup coordinator notifications/errors. |
 | Editors and libraries | Timeline and mix model/validation errors, parser syntax prompt, stored/default session titles, generic recorder/backend/picker errors, some practice navigation/enum display and imported category names. |
 | About and diagnostics | Source/community and legal destination screens, authored release notes and privacy policy, exported diagnostic payload/summary, external email/GitHub draft strings, render fallback, identifiers and codes. |
-| Native Android and other hosts | App-owned native dialogs, reminders and controls; OS-owned chooser language and permission prompts. See the gate above. |
+| Native Android and other hosts | App-owned native dialogs and media controls, reviewed translations and language approval for reminders, OS-owned chooser language and permission prompts. See the gate above. |
 | Official and personal content | Canonical audio, transcripts, authored cue words, guide/content outside the separate draft preview, raw imported/user-authored text. No audio translation or locale promotion. |
