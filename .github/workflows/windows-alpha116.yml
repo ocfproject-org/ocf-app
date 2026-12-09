@@ -24,11 +24,20 @@ jobs:
       - name: Install pinned Flutter
         shell: pwsh
         run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'flutter-sdk.zip'
+          $expected = '33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb'
+          $url = 'https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.1-stable.zip'
+          curl.exe --silent --show-error --fail --location --retry 3 $url --output $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK download failed.' }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Unexpected Flutter SDK checksum.' }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK extraction failed.' }
+          Remove-Item -LiteralPath $archive -Force
           $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
-          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
-          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
           $revision = git -C $sdk rev-parse HEAD
           if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) { throw 'Unexpected Flutter revision.' }
+          & (Join-Path $sdk 'bin/flutter.bat') --no-version-check --version
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK bootstrap failed.' }
           Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Build ZIP and verify packaged native ABI
         shell: pwsh
