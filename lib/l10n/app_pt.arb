@@ -1042,5 +1042,14 @@
   "timelineEditorBedPercent": "Fundo sonoro: {percent}%",
   "timelineEditorVoicePercent": "Trechos de voz: {percent}%",
   "timelineEditorFocusSweep": "Focus {level} · Transição estéreo para o próximo bloco",
-  "trimEditorNameConflict": "Já existe um arquivo com esse nome. Escolha outro nome."
+  "trimEditorNameConflict": "Já existe um arquivo com esse nome. Escolha outro nome.",
+  "welcomeTourTitle": "Tour rápido",
+  "welcomeTourHeading": "Boas-vindas ao {appName}",
+  "welcomeTourIntro": "Comece com uma gravação oficial ou crie sua própria sessão. Não é preciso criar uma conta.",
+  "welcomeTourPlay": "Explore as gravações oficiais e escolha {playAction}. Use {keepAction} só se quiser guardar uma cópia para depois.",
+  "welcomeTourLibrary": "Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e suas gravações ficam neste dispositivo.",
+  "welcomeTourCreate": "Monte uma linha do tempo com blocos reutilizáveis ou experimente um modelo de função pessoal. Grave as partes compartilhadas uma vez e reutilize-as.",
+  "welcomeTourSettings": "Escolha {system}, {light} ou {dark}. Gerencie o cache de áudio ou defina onde salvar as sessões exportadas.",
+  "welcomeTourDone": "Concluir",
+  "welcomeTourPlayAction": "Reproduzir a versão mais recente"
 }

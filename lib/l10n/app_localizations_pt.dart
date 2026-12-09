@@ -3842,6 +3842,42 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get officialFocusBedEntryMismatch =>
       'O fundo sonoro instalado não corresponde ao item oficial.';
+
+  @override
+  String get welcomeTourTitle => 'Tour rápido';
+
+  @override
+  String welcomeTourHeading(String appName) {
+    return 'Boas-vindas ao $appName';
+  }
+
+  @override
+  String get welcomeTourIntro =>
+      'Comece com uma gravação oficial ou crie sua própria sessão. Não é preciso criar uma conta.';
+
+  @override
+  String welcomeTourPlay(String playAction, String keepAction) {
+    return 'Explore as gravações oficiais e escolha $playAction. Use $keepAction só se quiser guardar uma cópia para depois.';
+  }
+
+  @override
+  String get welcomeTourLibrary =>
+      'Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e suas gravações ficam neste dispositivo.';
+
+  @override
+  String get welcomeTourCreate =>
+      'Monte uma linha do tempo com blocos reutilizáveis ou experimente um modelo de função pessoal. Grave as partes compartilhadas uma vez e reutilize-as.';
+
+  @override
+  String welcomeTourSettings(String system, String light, String dark) {
+    return 'Escolha $system, $light ou $dark. Gerencie o cache de áudio ou defina onde salvar as sessões exportadas.';
+  }
+
+  @override
+  String get welcomeTourDone => 'Concluir';
+
+  @override
+  String get welcomeTourPlayAction => 'Reproduzir a versão mais recente';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

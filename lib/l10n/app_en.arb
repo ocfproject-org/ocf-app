@@ -2203,5 +2203,44 @@
   "officialFocusBedRoleConflict": "The same file already has a different role in Library.",
   "officialFocusBedCopyChanged": "The Library copy changed. Remove it from Library before downloading again.",
   "officialFocusBedDurationUnverified": "This device could not verify the Focus bed duration.",
-  "officialFocusBedEntryMismatch": "The installed bed does not match the official entry."
+  "officialFocusBedEntryMismatch": "The installed bed does not match the official entry.",
+  "welcomeTourTitle": "Quick tour",
+  "welcomeTourHeading": "Welcome to {appName}",
+  "welcomeTourIntro": "Start with an official recording or make a session of your own. There’s no account to create.",
+  "welcomeTourPlay": "Browse official recordings and choose {playAction}. Use {keepAction} only if you want to save a copy for later.",
+  "welcomeTourLibrary": "Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.",
+  "welcomeTourCreate": "Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.",
+  "welcomeTourSettings": "Choose {system}, {light} or {dark}. Manage the audio cache or set where session exports go.",
+  "welcomeTourDone": "Done",
+  "@welcomeTourHeading": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "@welcomeTourPlay": {
+    "placeholders": {
+      "playAction": {
+        "type": "String"
+      },
+      "keepAction": {
+        "type": "String"
+      }
+    }
+  },
+  "@welcomeTourSettings": {
+    "placeholders": {
+      "system": {
+        "type": "String"
+      },
+      "light": {
+        "type": "String"
+      },
+      "dark": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeTourPlayAction": "Play latest"
 }

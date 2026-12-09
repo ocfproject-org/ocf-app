@@ -3882,4 +3882,40 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get officialFocusBedEntryMismatch =>
       'La pista de fondo guardada no coincide con el registro oficial.';
+
+  @override
+  String get welcomeTourTitle => 'Recorrido rápido';
+
+  @override
+  String welcomeTourHeading(String appName) {
+    return 'Te damos la bienvenida a $appName';
+  }
+
+  @override
+  String get welcomeTourIntro =>
+      'Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.';
+
+  @override
+  String welcomeTourPlay(String playAction, String keepAction) {
+    return 'Explora las grabaciones oficiales y elige $playAction. Usa $keepAction solo si quieres guardar una copia para más adelante.';
+  }
+
+  @override
+  String get welcomeTourLibrary =>
+      'Añade archivos WAV, FLAC o MP3 desde tu dispositivo. El audio que importes y tus grabaciones se quedan en este dispositivo.';
+
+  @override
+  String get welcomeTourCreate =>
+      'Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez las partes compartidas y reutilízalas.';
+
+  @override
+  String welcomeTourSettings(String system, String light, String dark) {
+    return 'Elige $system, $light u $dark. Gestiona la caché de audio o elige dónde guardar las sesiones exportadas.';
+  }
+
+  @override
+  String get welcomeTourDone => 'Listo';
+
+  @override
+  String get welcomeTourPlayAction => 'Reproducir última versión';
 }

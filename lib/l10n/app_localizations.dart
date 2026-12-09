@@ -6366,6 +6366,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The installed bed does not match the official entry.'**
   String get officialFocusBedEntryMismatch;
+
+  /// No description provided for @welcomeTourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tour'**
+  String get welcomeTourTitle;
+
+  /// No description provided for @welcomeTourHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to {appName}'**
+  String welcomeTourHeading(String appName);
+
+  /// No description provided for @welcomeTourIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with an official recording or make a session of your own. There’s no account to create.'**
+  String get welcomeTourIntro;
+
+  /// No description provided for @welcomeTourPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse official recordings and choose {playAction}. Use {keepAction} only if you want to save a copy for later.'**
+  String welcomeTourPlay(String playAction, String keepAction);
+
+  /// No description provided for @welcomeTourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.'**
+  String get welcomeTourLibrary;
+
+  /// No description provided for @welcomeTourCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.'**
+  String get welcomeTourCreate;
+
+  /// No description provided for @welcomeTourSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {system}, {light} or {dark}. Manage the audio cache or set where session exports go.'**
+  String welcomeTourSettings(String system, String light, String dark);
+
+  /// No description provided for @welcomeTourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get welcomeTourDone;
+
+  /// No description provided for @welcomeTourPlayAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play latest'**
+  String get welcomeTourPlayAction;
 }
 
 class _AppLocalizationsDelegate

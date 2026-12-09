@@ -3794,4 +3794,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get officialFocusBedEntryMismatch =>
       'The installed bed does not match the official entry.';
+
+  @override
+  String get welcomeTourTitle => 'Quick tour';
+
+  @override
+  String welcomeTourHeading(String appName) {
+    return 'Welcome to $appName';
+  }
+
+  @override
+  String get welcomeTourIntro =>
+      'Start with an official recording or make a session of your own. There’s no account to create.';
+
+  @override
+  String welcomeTourPlay(String playAction, String keepAction) {
+    return 'Browse official recordings and choose $playAction. Use $keepAction only if you want to save a copy for later.';
+  }
+
+  @override
+  String get welcomeTourLibrary =>
+      'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.';
+
+  @override
+  String get welcomeTourCreate =>
+      'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.';
+
+  @override
+  String welcomeTourSettings(String system, String light, String dark) {
+    return 'Choose $system, $light or $dark. Manage the audio cache or set where session exports go.';
+  }
+
+  @override
+  String get welcomeTourDone => 'Done';
+
+  @override
+  String get welcomeTourPlayAction => 'Play latest';
 }

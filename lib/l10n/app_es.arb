@@ -1042,5 +1042,14 @@
   "officialFocusBedRoleConflict": "El mismo archivo ya está en la biblioteca, asignado a otro uso.",
   "officialFocusBedCopyChanged": "La copia de la biblioteca cambió. Elimínala de la biblioteca antes de volver a descargarla.",
   "officialFocusBedDurationUnverified": "Este dispositivo no pudo verificar la duración de la pista de fondo de Focus.",
-  "officialFocusBedEntryMismatch": "La pista de fondo guardada no coincide con el registro oficial."
+  "officialFocusBedEntryMismatch": "La pista de fondo guardada no coincide con el registro oficial.",
+  "welcomeTourTitle": "Recorrido rápido",
+  "welcomeTourHeading": "Te damos la bienvenida a {appName}",
+  "welcomeTourIntro": "Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.",
+  "welcomeTourPlay": "Explora las grabaciones oficiales y elige {playAction}. Usa {keepAction} solo si quieres guardar una copia para más adelante.",
+  "welcomeTourLibrary": "Añade archivos WAV, FLAC o MP3 desde tu dispositivo. El audio que importes y tus grabaciones se quedan en este dispositivo.",
+  "welcomeTourCreate": "Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez las partes compartidas y reutilízalas.",
+  "welcomeTourSettings": "Elige {system}, {light} u {dark}. Gestiona la caché de audio o elige dónde guardar las sesiones exportadas.",
+  "welcomeTourDone": "Listo",
+  "welcomeTourPlayAction": "Reproducir última versión"
 }
