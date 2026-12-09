@@ -5172,6 +5172,834 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Larger script text'**
   String get recordingLargerScript;
+
+  /// No description provided for @affirmationTrackFinishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish. Your recordings and saved sessions are unchanged.'**
+  String get affirmationTrackFinishFailed;
+
+  /// No description provided for @affirmationTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded affirmation track'**
+  String get affirmationTrackTitle;
+
+  /// No description provided for @affirmationTrackBreadcrumb.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a track'**
+  String get affirmationTrackBreadcrumb;
+
+  /// No description provided for @affirmationTrackInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.'**
+  String get affirmationTrackInstructions;
+
+  /// No description provided for @affirmationTrackTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get affirmationTrackTrackName;
+
+  /// No description provided for @affirmationTrackRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your voice'**
+  String get affirmationTrackRecordVoice;
+
+  /// No description provided for @affirmationTrackRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation recording'**
+  String get affirmationTrackRecording;
+
+  /// No description provided for @affirmationTrackVoiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice level'**
+  String get affirmationTrackVoiceLevel;
+
+  /// No description provided for @affirmationTrackBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background bed'**
+  String get affirmationTrackBackground;
+
+  /// No description provided for @affirmationTrackNoBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get affirmationTrackNoBackground;
+
+  /// No description provided for @affirmationTrackImportBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a sound bed'**
+  String get affirmationTrackImportBed;
+
+  /// No description provided for @affirmationTrackBackgroundLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Background level'**
+  String get affirmationTrackBackgroundLevel;
+
+  /// No description provided for @affirmationTrackRepeatExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'The bed repeats if needed and ends with the recording.'**
+  String get affirmationTrackRepeatExplanation;
+
+  /// No description provided for @affirmationTrackPinWhenSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin this track to My Morning when saved'**
+  String get affirmationTrackPinWhenSaved;
+
+  /// No description provided for @affirmationTrackPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview track'**
+  String get affirmationTrackPreview;
+
+  /// No description provided for @affirmationTrackSavedPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved and pinned to My Morning.'**
+  String get affirmationTrackSavedPinned;
+
+  /// No description provided for @affirmationTrackSavedLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved on this device.'**
+  String get affirmationTrackSavedLocal;
+
+  /// No description provided for @affirmationTrackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save affirmation track'**
+  String get affirmationTrackSave;
+
+  /// No description provided for @affirmationTrackWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on affirmation track'**
+  String get affirmationTrackWorking;
+
+  /// No description provided for @practiceReaderAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation added.'**
+  String get practiceReaderAdded;
+
+  /// No description provided for @practiceReaderUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation updated.'**
+  String get practiceReaderUpdated;
+
+  /// No description provided for @practiceReaderFavoriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the favorite.'**
+  String get practiceReaderFavoriteError;
+
+  /// No description provided for @practiceReaderDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this affirmation?'**
+  String get practiceReaderDeleteConfirm;
+
+  /// No description provided for @practiceReaderDeleteExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.'**
+  String get practiceReaderDeleteExplanation;
+
+  /// No description provided for @practiceReaderDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete affirmation'**
+  String get practiceReaderDelete;
+
+  /// No description provided for @practiceReaderDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation deleted.'**
+  String get practiceReaderDeleted;
+
+  /// No description provided for @practiceReaderDeleteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the affirmation. Check your saved items before retrying.'**
+  String get practiceReaderDeleteError;
+
+  /// No description provided for @practiceReaderSavedOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open saved items. No changes were made.'**
+  String get practiceReaderSavedOpenError;
+
+  /// No description provided for @practiceReaderCatalogOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the offline public affirmation library.'**
+  String get practiceReaderCatalogOpenError;
+
+  /// No description provided for @practiceReaderLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading practice items'**
+  String get practiceReaderLoading;
+
+  /// No description provided for @practiceReaderEditHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit personal lines or make a copy of a published line.'**
+  String get practiceReaderEditHelp;
+
+  /// No description provided for @practiceReaderAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add affirmation'**
+  String get practiceReaderAdd;
+
+  /// No description provided for @practiceReaderRecordTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Record an affirmation track'**
+  String get practiceReaderRecordTrack;
+
+  /// No description provided for @practiceReaderSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search affirmations'**
+  String get practiceReaderSearch;
+
+  /// No description provided for @practiceReaderBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get practiceReaderBrowse;
+
+  /// No description provided for @practiceReaderPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'My affirmations'**
+  String get practiceReaderPersonal;
+
+  /// No description provided for @practiceReaderCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get practiceReaderCategory;
+
+  /// No description provided for @practiceReaderAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get practiceReaderAllCategories;
+
+  /// No description provided for @practiceReaderSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get practiceReaderSort;
+
+  /// No description provided for @practiceReaderUnresolved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved favorite(s) aren’t in this offline catalog. Their references are still saved.'**
+  String practiceReaderUnresolved(String count);
+
+  /// No description provided for @practiceReaderNoMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching affirmations.'**
+  String get practiceReaderNoMatching;
+
+  /// No description provided for @practiceReaderNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites to show.'**
+  String get practiceReaderNoFavorites;
+
+  /// No description provided for @practiceReaderNoPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'No personal affirmations yet.'**
+  String get practiceReaderNoPersonal;
+
+  /// No description provided for @practiceReaderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No affirmations available.'**
+  String get practiceReaderNone;
+
+  /// No description provided for @practiceReaderPersonalOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal affirmation options'**
+  String get practiceReaderPersonalOptions;
+
+  /// No description provided for @practiceReaderOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation options'**
+  String get practiceReaderOptions;
+
+  /// No description provided for @practiceReaderEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit affirmation'**
+  String get practiceReaderEdit;
+
+  /// No description provided for @practiceReaderMakeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a personal copy'**
+  String get practiceReaderMakeCopy;
+
+  /// No description provided for @practiceReaderRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get practiceReaderRemoveFavorite;
+
+  /// No description provided for @practiceReaderAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get practiceReaderAddFavorite;
+
+  /// No description provided for @practiceReaderRecordThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this affirmation'**
+  String get practiceReaderRecordThis;
+
+  /// No description provided for @practiceReaderUnavailableCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue text unavailable'**
+  String get practiceReaderUnavailableCue;
+
+  /// No description provided for @practiceReaderOcfFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF function'**
+  String get practiceReaderOcfFunction;
+
+  /// No description provided for @practiceReaderMorningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your morning cues in the order you saved them.'**
+  String get practiceReaderMorningIntro;
+
+  /// No description provided for @practiceReaderEditRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit morning routine'**
+  String get practiceReaderEditRoutine;
+
+  /// No description provided for @practiceReaderNoRoutineReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No routine yet. Import a website backup with your My Morning routine.'**
+  String get practiceReaderNoRoutineReadOnly;
+
+  /// No description provided for @practiceReaderNoRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'No routine yet. Edit to add a personal cue, or import a website backup.'**
+  String get practiceReaderNoRoutine;
+
+  /// No description provided for @practiceReaderMorningAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning affirmations'**
+  String get practiceReaderMorningAffirmations;
+
+  /// No description provided for @practiceReaderFavoriteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite a line in Affirmations to show it here.'**
+  String get practiceReaderFavoriteHelp;
+
+  /// No description provided for @practiceReaderChooseRoutineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Edit morning routine to choose the lines you want here.'**
+  String get practiceReaderChooseRoutineHelp;
+
+  /// No description provided for @practiceReaderOpenAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Affirmations'**
+  String get practiceReaderOpenAffirmations;
+
+  /// No description provided for @practiceReaderDreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Am I dreaming?'**
+  String get practiceReaderDreaming;
+
+  /// No description provided for @practiceReaderDreamCheckSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.'**
+  String get practiceReaderDreamCheckSafety;
+
+  /// No description provided for @practiceReaderChooseCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose check and reminders'**
+  String get practiceReaderChooseCheck;
+
+  /// No description provided for @practiceReaderHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Build the habit'**
+  String get practiceReaderHabit;
+
+  /// No description provided for @practiceReaderOtherChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Other checks to try'**
+  String get practiceReaderOtherChecks;
+
+  /// No description provided for @practiceReaderAffirmationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your affirmation.'**
+  String get practiceReaderAffirmationRequired;
+
+  /// No description provided for @practiceReaderAffirmationLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 500 characters or fewer.'**
+  String get practiceReaderAffirmationLength;
+
+  /// No description provided for @practiceReaderSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your draft is still here.'**
+  String get practiceReaderSaveError;
+
+  /// No description provided for @practiceReaderNewAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'New affirmation'**
+  String get practiceReaderNewAffirmation;
+
+  /// No description provided for @practiceReaderPrivateWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Your words stay on this device unless you export a backup.'**
+  String get practiceReaderPrivateWords;
+
+  /// No description provided for @practiceReaderYourAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Your affirmation'**
+  String get practiceReaderYourAffirmation;
+
+  /// No description provided for @practiceReaderAffirmationCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation category'**
+  String get practiceReaderAffirmationCategory;
+
+  /// No description provided for @practiceReaderSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get practiceReaderSaving;
+
+  /// No description provided for @practiceReaderSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save affirmation'**
+  String get practiceReaderSave;
+
+  /// No description provided for @morningEditorAddCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add personal cue'**
+  String get morningEditorAddCue;
+
+  /// No description provided for @morningEditorEditPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit personal cue'**
+  String get morningEditorEditPersonal;
+
+  /// No description provided for @morningEditorCueText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue text'**
+  String get morningEditorCueText;
+
+  /// No description provided for @morningEditorKeepCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep cue'**
+  String get morningEditorKeepCue;
+
+  /// No description provided for @morningEditorSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your changes are still here.'**
+  String get morningEditorSaveError;
+
+  /// No description provided for @morningEditorChooseGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a guide cue'**
+  String get morningEditorChooseGuide;
+
+  /// No description provided for @morningEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save routine'**
+  String get morningEditorSave;
+
+  /// No description provided for @morningEditorReorderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.'**
+  String get morningEditorReorderHelp;
+
+  /// No description provided for @morningEditorCueOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {cue}'**
+  String morningEditorCueOptions(String cue);
+
+  /// No description provided for @morningEditorEditCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit cue'**
+  String get morningEditorEditCue;
+
+  /// No description provided for @morningEditorRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from routine'**
+  String get morningEditorRemove;
+
+  /// No description provided for @morningEditorAffirmationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.'**
+  String get morningEditorAffirmationHelp;
+
+  /// No description provided for @morningEditorAddAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Add affirmations'**
+  String get morningEditorAddAffirmations;
+
+  /// No description provided for @morningEditorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable affirmation'**
+  String get morningEditorUnavailable;
+
+  /// No description provided for @morningEditorAffirmationOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {wording}'**
+  String morningEditorAffirmationOptions(String wording);
+
+  /// No description provided for @morningEditorMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up: {wording}'**
+  String morningEditorMoveUp(String wording);
+
+  /// No description provided for @morningEditorMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down: {wording}'**
+  String morningEditorMoveDown(String wording);
+
+  /// No description provided for @morningEditorChooseAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose affirmations'**
+  String get morningEditorChooseAffirmations;
+
+  /// No description provided for @morningEditorNoMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'No more matching affirmations to add.'**
+  String get morningEditorNoMatching;
+
+  /// No description provided for @morningEditorAddSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Add selected ({count})'**
+  String morningEditorAddSelected(String count);
+
+  /// No description provided for @morningPlaybackActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that action. Check your saved sessions.'**
+  String get morningPlaybackActionFailed;
+
+  /// No description provided for @morningPlaybackNoAdditional.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.'**
+  String get morningPlaybackNoAdditional;
+
+  /// No description provided for @morningPlaybackAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Session added to My Morning.'**
+  String get morningPlaybackAdded;
+
+  /// No description provided for @morningPlaybackRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title} from My Morning'**
+  String morningPlaybackRemove(String title);
+
+  /// No description provided for @morningPlaybackPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play session'**
+  String get morningPlaybackPlay;
+
+  /// No description provided for @morningPlaybackRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut removed. The saved session is still in your library.'**
+  String get morningPlaybackRemoved;
+
+  /// No description provided for @morningPlaybackHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned sessions'**
+  String get morningPlaybackHeading;
+
+  /// No description provided for @morningPlaybackGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Start any saved session you added here. Nothing plays automatically.'**
+  String get morningPlaybackGuidance;
+
+  /// No description provided for @morningPlaybackEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions pinned yet.'**
+  String get morningPlaybackEmpty;
+
+  /// No description provided for @morningPlaybackAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a saved session'**
+  String get morningPlaybackAdd;
+
+  /// No description provided for @morningPlaybackPinPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a saved session'**
+  String get morningPlaybackPinPicker;
+
+  /// No description provided for @morningPlaybackSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved sessions'**
+  String get morningPlaybackSearch;
+
+  /// No description provided for @morningPlaybackNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches.'**
+  String get morningPlaybackNoMatches;
+
+  /// No description provided for @morningPlaybackNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Search to narrow the results.'**
+  String get morningPlaybackNarrow;
+
+  /// No description provided for @sessionPortabilityImportCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled.'**
+  String get sessionPortabilityImportCanceled;
+
+  /// No description provided for @sessionPortabilityIncludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{included} verified audio file(s) in this session.'**
+  String sessionPortabilityIncludedCount(String included);
+
+  /// No description provided for @sessionPortabilityBlockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{blockCount} ordered timeline blocks'**
+  String sessionPortabilityBlockCount(String blockCount);
+
+  /// No description provided for @sessionPortabilityMissingSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing sources. Add matching files in Library to relink them:'**
+  String get sessionPortabilityMissingSources;
+
+  /// No description provided for @sessionPortabilityOpenWithoutPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'This will open the session without starting playback.'**
+  String get sessionPortabilityOpenWithoutPlay;
+
+  /// No description provided for @sessionPortabilityImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import session'**
+  String get sessionPortabilityImport;
+
+  /// No description provided for @sessionPortabilityImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import this session. Nothing in your library was replaced.'**
+  String get sessionPortabilityImportFailed;
+
+  /// No description provided for @sessionPortabilityHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions and portability'**
+  String get sessionPortabilityHeading;
+
+  /// No description provided for @sessionPortabilityMixRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.'**
+  String get sessionPortabilityMixRecipe;
+
+  /// No description provided for @sessionPortabilityTimelineRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.'**
+  String get sessionPortabilityTimelineRecipe;
+
+  /// No description provided for @sessionPortabilityChosenCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected session cover'**
+  String get sessionPortabilityChosenCover;
+
+  /// No description provided for @sessionPortabilityGeneratedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover: generated from this session'**
+  String get sessionPortabilityGeneratedCover;
+
+  /// No description provided for @sessionPortabilityChooseCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose cover image'**
+  String get sessionPortabilityChooseCover;
+
+  /// No description provided for @sessionPortabilityWillGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'This session will use a generated cover.'**
+  String get sessionPortabilityWillGenerate;
+
+  /// No description provided for @sessionPortabilityUseGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Use generated cover'**
+  String get sessionPortabilityUseGenerated;
+
+  /// No description provided for @sessionPortabilityApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to current session'**
+  String get sessionPortabilityApply;
+
+  /// No description provided for @sessionPortabilityIncludeAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Include this audio in ZIP'**
+  String get sessionPortabilityIncludeAudio;
+
+  /// No description provided for @sessionPortabilityCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer a smaller session ZIP'**
+  String get sessionPortabilityCompact;
+
+  /// No description provided for @sessionPortabilityCompactHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.'**
+  String get sessionPortabilityCompactHelp;
+
+  /// No description provided for @sessionPortabilityCompactUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all session audio to use this option.'**
+  String get sessionPortabilityCompactUnavailable;
+
+  /// No description provided for @sessionPortabilityExportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Export recipe JSON'**
+  String get sessionPortabilityExportJson;
+
+  /// No description provided for @sessionPortabilityExportZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Export session ZIP'**
+  String get sessionPortabilityExportZip;
+
+  /// No description provided for @sessionPortabilityExportFlac.
+  ///
+  /// In en, this message translates to:
+  /// **'Export combined audio (FLAC)'**
+  String get sessionPortabilityExportFlac;
+
+  /// No description provided for @sessionPortabilityFlacVsZip.
+  ///
+  /// In en, this message translates to:
+  /// **'One audio file with the session cover. Use a ZIP to keep the session editable.'**
+  String get sessionPortabilityFlacVsZip;
+
+  /// No description provided for @sessionPortabilityCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling audio export…'**
+  String get sessionPortabilityCancelling;
+
+  /// No description provided for @sessionPortabilityCancelAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel audio export'**
+  String get sessionPortabilityCancelAudio;
+
+  /// No description provided for @sessionPortabilityOpenRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recipe JSON or session ZIP'**
+  String get sessionPortabilityOpenRecipe;
+
+  /// No description provided for @sessionPortabilityWorkingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on session file'**
+  String get sessionPortabilityWorkingFile;
+
+  /// No description provided for @sessionPortabilityRenderingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendering combined audio'**
+  String get sessionPortabilityRenderingAudio;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -46,6 +50,14 @@ class SessionPage extends StatefulWidget {
 }
 
 class _SessionPageState extends State<SessionPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final _title = TextEditingController(text: widget.initialTitle);
   late final _selected = <String>{...?widget.timeline?.sources};
   late Uint8List? _artwork = widget.initialArtwork;
@@ -437,7 +449,8 @@ class _SessionPageState extends State<SessionPage> {
         final selected = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickSession');
         if (selected == null) {
-          if (mounted) setState(() => _status = 'Import cancelled.');
+          if (mounted)
+            setState(() => _status = _s.sessionPortabilityImportCanceled);
           return;
         }
         path = selected['path'] ?? '';
@@ -455,7 +468,8 @@ class _SessionPageState extends State<SessionPage> {
           ],
         );
         if (selected == null) {
-          if (mounted) setState(() => _status = 'Import cancelled.');
+          if (mounted)
+            setState(() => _status = _s.sessionPortabilityImportCanceled);
           return;
         }
         path = selected.path;
@@ -481,10 +495,16 @@ class _SessionPageState extends State<SessionPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${verified.included} verified audio file(s) in this session.',
+                  _s.sessionPortabilityIncludedCount(
+                    (verified.included).toString(),
+                  ),
                 ),
                 if (verified.recipe.timeline case final timeline?)
-                  Text('${timeline.blocks.length} ordered timeline blocks'),
+                  Text(
+                    _s.sessionPortabilityBlockCount(
+                      (timeline.blocks.length).toString(),
+                    ),
+                  ),
                 if (verified.artwork case final cover?)
                   Image.memory(
                     cover,
@@ -493,32 +513,28 @@ class _SessionPageState extends State<SessionPage> {
                     semanticLabel: 'Imported session cover',
                   ),
                 if (verified.missing.isNotEmpty) ...[
-                  const Text(
-                    'Missing sources. Add matching files in Library to relink them:',
-                  ),
+                  Text(_s.sessionPortabilityMissingSources),
                   for (final item in verified.missing) Text('• ${item.title}'),
                 ],
-                const Text(
-                  'This will open the session without starting playback.',
-                ),
+                Text(_s.sessionPortabilityOpenWithoutPlay),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(_s.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Import session'),
+              child: Text(_s.sessionPortabilityImport),
             ),
           ],
         ),
       );
       if (!mounted) return;
       if (accept != true) {
-        setState(() => _status = 'Import cancelled.');
+        setState(() => _status = _s.sessionPortabilityImportCanceled);
         return;
       }
       await preview.install(widget.library);
@@ -528,10 +544,7 @@ class _SessionPageState extends State<SessionPage> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status = 'Could not import this session. Nothing in your library was replaced.',
-        );
+      if (mounted) setState(() => _status = _s.sessionPortabilityImportFailed);
     } finally {
       await preview?.cancel();
       if (staged != null && await staged.exists()) await staged.delete();
@@ -550,7 +563,7 @@ class _SessionPageState extends State<SessionPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sessions and portability'),
+        title: Text(_s.sessionPortabilityHeading),
         actions: const [AppHelpButton(AppHelpTopic.sessionFiles)],
       ),
       body: SafeArea(
@@ -560,15 +573,15 @@ class _SessionPageState extends State<SessionPage> {
           children: [
             Text(
               widget.timeline == null
-                  ? 'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.'
-                  : 'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.',
+                  ? _s.sessionPortabilityMixRecipe
+                  : _s.sessionPortabilityTimelineRecipe,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _title,
               maxLength: 120,
               enabled: !_working,
-              decoration: const InputDecoration(labelText: 'Session name'),
+              decoration: InputDecoration(labelText: _s.personalFunctionName),
             ),
             if (_artwork case final cover?)
               Align(
@@ -577,14 +590,14 @@ class _SessionPageState extends State<SessionPage> {
                   cover,
                   width: 112,
                   height: 112,
-                  semanticLabel: 'Selected session cover',
+                  semanticLabel: _s.sessionPortabilityChosenCover,
                 ),
               )
             else
-              const Text('Cover: generated from this session'),
+              Text(_s.sessionPortabilityGeneratedCover),
             OutlinedButton(
               onPressed: _working ? null : _pickArtwork,
-              child: const Text('Choose cover image'),
+              child: Text(_s.sessionPortabilityChooseCover),
             ),
             if (_artwork != null)
               TextButton(
@@ -592,19 +605,19 @@ class _SessionPageState extends State<SessionPage> {
                     ? null
                     : () => setState(() {
                         _artwork = null;
-                        _status = 'This session will use a generated cover.';
+                        _status = _s.sessionPortabilityWillGenerate;
                       }),
-                child: const Text('Use generated cover'),
+                child: Text(_s.sessionPortabilityUseGenerated),
               ),
             FilledButton(
               onPressed: _working ? null : _apply,
-              child: const Text('Apply to current session'),
+              child: Text(_s.sessionPortabilityApply),
             ),
             for (final item in _items)
               CheckboxListTile(
                 value: _selected.contains(item.key),
                 title: Text(item.title),
-                subtitle: const Text('Include this audio in ZIP'),
+                subtitle: Text(_s.sessionPortabilityIncludeAudio),
                 onChanged: _working
                     ? null
                     : (v) => setState(() {
@@ -622,29 +635,27 @@ class _SessionPageState extends State<SessionPage> {
                 onChanged: _working || !_canCompact
                     ? null
                     : (v) => setState(() => _preferCompact = v),
-                title: const Text('Prefer a smaller session ZIP'),
+                title: Text(_s.sessionPortabilityCompact),
                 subtitle: Text(
                   _canCompact
-                      ? 'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.'
-                      : 'Include all session audio to use this option.',
+                      ? _s.sessionPortabilityCompactHelp
+                      : _s.sessionPortabilityCompactUnavailable,
                 ),
               ),
             OutlinedButton(
               onPressed: _working ? null : () => _export(false),
-              child: const Text('Export recipe JSON'),
+              child: Text(_s.sessionPortabilityExportJson),
             ),
             OutlinedButton(
               onPressed: _working ? null : () => _export(true),
-              child: const Text('Export session ZIP'),
+              child: Text(_s.sessionPortabilityExportZip),
             ),
             if (widget.timeline != null) ...[
               OutlinedButton(
                 onPressed: _working ? null : _exportAudio,
-                child: const Text('Export combined audio (FLAC)'),
+                child: Text(_s.sessionPortabilityExportFlac),
               ),
-              const Text(
-                'One audio file with the session cover. Use a ZIP to keep the session editable.',
-              ),
+              Text(_s.sessionPortabilityFlacVsZip),
             ],
             if (_audioJob != null)
               TextButton(
@@ -656,21 +667,21 @@ class _SessionPageState extends State<SessionPage> {
                       },
                 child: Text(
                   _cancellingAudio
-                      ? 'Cancelling audio export…'
-                      : 'Cancel audio export',
+                      ? _s.sessionPortabilityCancelling
+                      : _s.sessionPortabilityCancelAudio,
                 ),
               ),
             if (widget.timeline == null)
               FilledButton(
                 onPressed: _working ? null : _import,
-                child: const Text('Open recipe JSON or session ZIP'),
+                child: Text(_s.sessionPortabilityOpenRecipe),
               ),
             if (_working)
               LinearProgressIndicator(
                 value: _audioProgress,
                 semanticsLabel: _audioJob == null
-                    ? 'Working on session file'
-                    : 'Rendering combined audio',
+                    ? _s.sessionPortabilityWorkingFile
+                    : _s.sessionPortabilityRenderingAudio,
               ),
             if (_status != null)
               Semantics(liveRegion: true, child: Text(_status!)),

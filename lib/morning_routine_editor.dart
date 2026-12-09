@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'web_backup.dart';
@@ -45,6 +49,14 @@ class MorningRoutineEditor extends StatefulWidget {
 }
 
 class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final _rows = widget.initial.map((row) => {...row}).toList();
   late final _affirmations = [...widget.initialAffirmations];
   bool _saving = false;
@@ -75,25 +87,27 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text(index == null ? 'Add personal cue' : 'Edit personal cue'),
+        title: Text(
+          index == null ? _s.morningEditorAddCue : _s.morningEditorEditPersonal,
+        ),
         content: TextFormField(
           initialValue: text,
           maxLength: 500,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(labelText: 'Cue text'),
+          decoration: InputDecoration(labelText: _s.morningEditorCueText),
           onChanged: (value) => text = value,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(_s.cancel),
           ),
           FilledButton(
             onPressed: () {
               final clean = text.trim();
               if (clean.isNotEmpty) Navigator.pop(context, clean);
             },
-            child: const Text('Keep cue'),
+            child: Text(_s.morningEditorKeepCue),
           ),
         ],
       ),
@@ -154,7 +168,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Could not save. Your changes are still here.';
+        _error = _s.morningEditorSaveError;
       });
     }
   }
@@ -163,7 +177,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Edit morning routine')),
+      appBar: AppBar(title: Text(_s.practiceReaderEditRoutine)),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -176,18 +190,20 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                 OutlinedButton.icon(
                   onPressed: _saving || _rows.length >= 50 ? null : _chooseCue,
                   icon: const Icon(Icons.list),
-                  label: const Text('Choose a guide cue'),
+                  label: Text(_s.morningEditorChooseGuide),
                 ),
               OutlinedButton.icon(
                 onPressed: _saving || _rows.length >= 50
                     ? null
                     : () => _editCue(),
                 icon: const Icon(Icons.add),
-                label: const Text('Add personal cue'),
+                label: Text(_s.morningEditorAddCue),
               ),
               FilledButton(
                 onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Saving…' : 'Save routine'),
+                child: Text(
+                  _saving ? _s.practiceReaderSaving : _s.morningEditorSave,
+                ),
               ),
             ],
           ),
@@ -197,9 +213,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.',
-            ),
+            Text(_s.morningEditorReorderHelp),
             if (_error case final error?)
               Semantics(liveRegion: true, child: Text(error)),
             for (final (index, row) in _rows.indexed)
@@ -214,7 +228,9 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                     count: _rows.length,
                     move: (delta) => _move(_rows, index, delta),
                     menu: PopupMenuButton<String>(
-                      tooltip: 'Options for ${widget.cue(row).text}',
+                      tooltip: _s.morningEditorCueOptions(
+                        (widget.cue(row).text).toString(),
+                      ),
                       enabled: !_saving,
                       onSelected: (action) {
                         if (action == 'edit') {
@@ -225,13 +241,13 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                       },
                       itemBuilder: (_) => [
                         if (row['kind'] == 'custom')
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'edit',
-                            child: Text('Edit cue'),
+                            child: Text(_s.morningEditorEditCue),
                           ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'remove',
-                          child: Text('Remove from routine'),
+                          child: Text(_s.morningEditorRemove),
                         ),
                       ],
                     ),
@@ -243,13 +259,11 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
               Semantics(
                 header: true,
                 child: Text(
-                  'Morning affirmations',
+                  _s.practiceReaderMorningAffirmations,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              const Text(
-                'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.',
-              ),
+              Text(_s.morningEditorAffirmationHelp),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(
@@ -257,7 +271,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                       ? null
                       : _chooseAffirmations,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add affirmations'),
+                  label: Text(_s.morningEditorAddAffirmations),
                 ),
               ),
               for (final (index, id) in _affirmations.indexed)
@@ -270,7 +284,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
   );
 
   Widget _affirmationCard(int index, String id) {
-    final wording = widget.affirmations[id] ?? 'Unavailable affirmation';
+    final wording = widget.affirmations[id] ?? _s.morningEditorUnavailable;
     return Card(
       key: ValueKey('affirmation:$id'),
       child: ListTile(
@@ -282,13 +296,13 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
           count: _affirmations.length,
           move: (delta) => _move(_affirmations, index, delta),
           menu: PopupMenuButton<String>(
-            tooltip: 'Options for $wording',
+            tooltip: _s.morningEditorAffirmationOptions((wording).toString()),
             enabled: !_saving,
             onSelected: (_) => setState(() => _affirmations.removeAt(index)),
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'remove',
-                child: Text('Remove from routine'),
+                child: Text(_s.morningEditorRemove),
               ),
             ],
           ),
@@ -314,12 +328,12 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
     mainAxisSize: MainAxisSize.min,
     children: [
       IconButton(
-        tooltip: 'Move up: $wording',
+        tooltip: _s.morningEditorMoveUp((wording).toString()),
         onPressed: _saving || index == 0 ? null : () => move(-1),
         icon: const Icon(Icons.arrow_upward),
       ),
       IconButton(
-        tooltip: 'Move down: $wording',
+        tooltip: _s.morningEditorMoveDown((wording).toString()),
         onPressed: _saving || index + 1 >= count ? null : () => move(1),
         icon: const Icon(Icons.arrow_downward),
       ),
@@ -342,6 +356,14 @@ class _MorningAffirmationPicker extends StatefulWidget {
 }
 
 class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   final _selected = <String>{};
   String _query = '';
 
@@ -351,7 +373,7 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
         .where((row) => row.value.toLowerCase().contains(_query))
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose affirmations')),
+      appBar: AppBar(title: Text(_s.morningEditorChooseAffirmations)),
       body: SafeArea(
         child: Column(
           children: [
@@ -360,16 +382,14 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
               child: TextField(
                 onChanged: (value) =>
                     setState(() => _query = value.trim().toLowerCase()),
-                decoration: const InputDecoration(
-                  labelText: 'Search affirmations',
-                ),
+                decoration: InputDecoration(labelText: _s.practiceReaderSearch),
               ),
             ),
             Expanded(
               child: rows.isEmpty
-                  ? const Padding(
+                  ? Padding(
                       padding: EdgeInsets.all(16),
-                      child: Text('No more matching affirmations to add.'),
+                      child: Text(_s.morningEditorNoMatching),
                     )
                   : ListView.builder(
                       itemCount: rows.length,
@@ -405,7 +425,9 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
             onPressed: _selected.isEmpty
                 ? null
                 : () => Navigator.pop(context, _selected.toList()),
-            child: Text('Add selected (${_selected.length})'),
+            child: Text(
+              _s.morningEditorAddSelected((_selected.length).toString()),
+            ),
           ),
         ),
       ),

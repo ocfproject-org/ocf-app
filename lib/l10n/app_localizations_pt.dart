@@ -3082,6 +3082,473 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recordingLargerScript => 'Larger script text';
+
+  @override
+  String get affirmationTrackFinishFailed =>
+      'Could not finish. Your recordings and saved sessions are unchanged.';
+
+  @override
+  String get affirmationTrackTitle => 'Recorded affirmation track';
+
+  @override
+  String get affirmationTrackBreadcrumb => 'Record a track';
+
+  @override
+  String get affirmationTrackInstructions =>
+      'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.';
+
+  @override
+  String get affirmationTrackTrackName => 'Track name';
+
+  @override
+  String get affirmationTrackRecordVoice => 'Record your voice';
+
+  @override
+  String get affirmationTrackRecording => 'Affirmation recording';
+
+  @override
+  String get affirmationTrackVoiceLevel => 'Voice level';
+
+  @override
+  String get affirmationTrackBackground => 'Background bed';
+
+  @override
+  String get affirmationTrackNoBackground => 'No background';
+
+  @override
+  String get affirmationTrackImportBed => 'Import a sound bed';
+
+  @override
+  String get affirmationTrackBackgroundLevel => 'Background level';
+
+  @override
+  String get affirmationTrackRepeatExplanation =>
+      'The bed repeats if needed and ends with the recording.';
+
+  @override
+  String get affirmationTrackPinWhenSaved =>
+      'Pin this track to My Morning when saved';
+
+  @override
+  String get affirmationTrackPreview => 'Preview track';
+
+  @override
+  String get affirmationTrackSavedPinned =>
+      'Track saved and pinned to My Morning.';
+
+  @override
+  String get affirmationTrackSavedLocal => 'Track saved on this device.';
+
+  @override
+  String get affirmationTrackSave => 'Save affirmation track';
+
+  @override
+  String get affirmationTrackWorking => 'Working on affirmation track';
+
+  @override
+  String get practiceReaderAdded => 'Affirmation added.';
+
+  @override
+  String get practiceReaderUpdated => 'Affirmation updated.';
+
+  @override
+  String get practiceReaderFavoriteError => 'Could not change the favorite.';
+
+  @override
+  String get practiceReaderDeleteConfirm => 'Delete this affirmation?';
+
+  @override
+  String get practiceReaderDeleteExplanation =>
+      'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.';
+
+  @override
+  String get practiceReaderDelete => 'Delete affirmation';
+
+  @override
+  String get practiceReaderDeleted => 'Affirmation deleted.';
+
+  @override
+  String get practiceReaderDeleteError =>
+      'Could not delete the affirmation. Check your saved items before retrying.';
+
+  @override
+  String get practiceReaderSavedOpenError =>
+      'Could not open saved items. No changes were made.';
+
+  @override
+  String get practiceReaderCatalogOpenError =>
+      'Could not open the offline public affirmation library.';
+
+  @override
+  String get practiceReaderLoading => 'Loading practice items';
+
+  @override
+  String get practiceReaderEditHelp =>
+      'Edit personal lines or make a copy of a published line.';
+
+  @override
+  String get practiceReaderAdd => 'Add affirmation';
+
+  @override
+  String get practiceReaderRecordTrack => 'Record an affirmation track';
+
+  @override
+  String get practiceReaderSearch => 'Search affirmations';
+
+  @override
+  String get practiceReaderBrowse => 'Browse';
+
+  @override
+  String get practiceReaderPersonal => 'My affirmations';
+
+  @override
+  String get practiceReaderCategory => 'Category';
+
+  @override
+  String get practiceReaderAllCategories => 'All categories';
+
+  @override
+  String get practiceReaderSort => 'Sort by';
+
+  @override
+  String practiceReaderUnresolved(String count) {
+    return '$count saved favorite(s) aren’t in this offline catalog. Their references are still saved.';
+  }
+
+  @override
+  String get practiceReaderNoMatching => 'No matching affirmations.';
+
+  @override
+  String get practiceReaderNoFavorites => 'No favorites to show.';
+
+  @override
+  String get practiceReaderNoPersonal => 'No personal affirmations yet.';
+
+  @override
+  String get practiceReaderNone => 'No affirmations available.';
+
+  @override
+  String get practiceReaderPersonalOptions => 'Personal affirmation options';
+
+  @override
+  String get practiceReaderOptions => 'Affirmation options';
+
+  @override
+  String get practiceReaderEdit => 'Edit affirmation';
+
+  @override
+  String get practiceReaderMakeCopy => 'Make a personal copy';
+
+  @override
+  String get practiceReaderRemoveFavorite => 'Remove from favorites';
+
+  @override
+  String get practiceReaderAddFavorite => 'Add to favorites';
+
+  @override
+  String get practiceReaderRecordThis => 'Record this affirmation';
+
+  @override
+  String get practiceReaderUnavailableCue => 'Cue text unavailable';
+
+  @override
+  String get practiceReaderOcfFunction => 'OCF function';
+
+  @override
+  String get practiceReaderMorningIntro =>
+      'Your morning cues in the order you saved them.';
+
+  @override
+  String get practiceReaderEditRoutine => 'Edit morning routine';
+
+  @override
+  String get practiceReaderNoRoutineReadOnly =>
+      'No routine yet. Import a website backup with your My Morning routine.';
+
+  @override
+  String get practiceReaderNoRoutine =>
+      'No routine yet. Edit to add a personal cue, or import a website backup.';
+
+  @override
+  String get practiceReaderMorningAffirmations => 'Morning affirmations';
+
+  @override
+  String get practiceReaderFavoriteHelp =>
+      'Favorite a line in Affirmations to show it here.';
+
+  @override
+  String get practiceReaderChooseRoutineHelp =>
+      'Use Edit morning routine to choose the lines you want here.';
+
+  @override
+  String get practiceReaderOpenAffirmations => 'Open Affirmations';
+
+  @override
+  String get practiceReaderDreaming => 'Am I dreaming?';
+
+  @override
+  String get practiceReaderDreamCheckSafety =>
+      'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.';
+
+  @override
+  String get practiceReaderChooseCheck => 'Choose check and reminders';
+
+  @override
+  String get practiceReaderHabit => 'Build the habit';
+
+  @override
+  String get practiceReaderOtherChecks => 'Other checks to try';
+
+  @override
+  String get practiceReaderAffirmationRequired => 'Enter your affirmation.';
+
+  @override
+  String get practiceReaderAffirmationLength => 'Use 500 characters or fewer.';
+
+  @override
+  String get practiceReaderSaveError =>
+      'Could not save. Your draft is still here.';
+
+  @override
+  String get practiceReaderNewAffirmation => 'New affirmation';
+
+  @override
+  String get practiceReaderPrivateWords =>
+      'Your words stay on this device unless you export a backup.';
+
+  @override
+  String get practiceReaderYourAffirmation => 'Your affirmation';
+
+  @override
+  String get practiceReaderAffirmationCategory => 'Affirmation category';
+
+  @override
+  String get practiceReaderSaving => 'Saving…';
+
+  @override
+  String get practiceReaderSave => 'Save affirmation';
+
+  @override
+  String get morningEditorAddCue => 'Add personal cue';
+
+  @override
+  String get morningEditorEditPersonal => 'Edit personal cue';
+
+  @override
+  String get morningEditorCueText => 'Cue text';
+
+  @override
+  String get morningEditorKeepCue => 'Keep cue';
+
+  @override
+  String get morningEditorSaveError =>
+      'Could not save. Your changes are still here.';
+
+  @override
+  String get morningEditorChooseGuide => 'Choose a guide cue';
+
+  @override
+  String get morningEditorSave => 'Save routine';
+
+  @override
+  String get morningEditorReorderHelp =>
+      'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.';
+
+  @override
+  String morningEditorCueOptions(String cue) {
+    return 'Options for $cue';
+  }
+
+  @override
+  String get morningEditorEditCue => 'Edit cue';
+
+  @override
+  String get morningEditorRemove => 'Remove from routine';
+
+  @override
+  String get morningEditorAffirmationHelp =>
+      'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.';
+
+  @override
+  String get morningEditorAddAffirmations => 'Add affirmations';
+
+  @override
+  String get morningEditorUnavailable => 'Unavailable affirmation';
+
+  @override
+  String morningEditorAffirmationOptions(String wording) {
+    return 'Options for $wording';
+  }
+
+  @override
+  String morningEditorMoveUp(String wording) {
+    return 'Move up: $wording';
+  }
+
+  @override
+  String morningEditorMoveDown(String wording) {
+    return 'Move down: $wording';
+  }
+
+  @override
+  String get morningEditorChooseAffirmations => 'Choose affirmations';
+
+  @override
+  String get morningEditorNoMatching => 'No more matching affirmations to add.';
+
+  @override
+  String morningEditorAddSelected(String count) {
+    return 'Add selected ($count)';
+  }
+
+  @override
+  String get morningPlaybackActionFailed =>
+      'Could not complete that action. Check your saved sessions.';
+
+  @override
+  String get morningPlaybackNoAdditional =>
+      'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.';
+
+  @override
+  String get morningPlaybackAdded => 'Session added to My Morning.';
+
+  @override
+  String morningPlaybackRemove(String title) {
+    return 'Remove $title from My Morning';
+  }
+
+  @override
+  String get morningPlaybackPlay => 'Play session';
+
+  @override
+  String get morningPlaybackRemoved =>
+      'Shortcut removed. The saved session is still in your library.';
+
+  @override
+  String get morningPlaybackHeading => 'Pinned sessions';
+
+  @override
+  String get morningPlaybackGuidance =>
+      'Start any saved session you added here. Nothing plays automatically.';
+
+  @override
+  String get morningPlaybackEmpty => 'No sessions pinned yet.';
+
+  @override
+  String get morningPlaybackAdd => 'Add a saved session';
+
+  @override
+  String get morningPlaybackPinPicker => 'Pin a saved session';
+
+  @override
+  String get morningPlaybackSearch => 'Search saved sessions';
+
+  @override
+  String get morningPlaybackNoMatches => 'No matches.';
+
+  @override
+  String get morningPlaybackNarrow => 'Search to narrow the results.';
+
+  @override
+  String get sessionPortabilityImportCanceled => 'Import cancelled.';
+
+  @override
+  String sessionPortabilityIncludedCount(String included) {
+    return '$included verified audio file(s) in this session.';
+  }
+
+  @override
+  String sessionPortabilityBlockCount(String blockCount) {
+    return '$blockCount ordered timeline blocks';
+  }
+
+  @override
+  String get sessionPortabilityMissingSources =>
+      'Missing sources. Add matching files in Library to relink them:';
+
+  @override
+  String get sessionPortabilityOpenWithoutPlay =>
+      'This will open the session without starting playback.';
+
+  @override
+  String get sessionPortabilityImport => 'Import session';
+
+  @override
+  String get sessionPortabilityImportFailed =>
+      'Could not import this session. Nothing in your library was replaced.';
+
+  @override
+  String get sessionPortabilityHeading => 'Sessions and portability';
+
+  @override
+  String get sessionPortabilityMixRecipe =>
+      'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.';
+
+  @override
+  String get sessionPortabilityTimelineRecipe =>
+      'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.';
+
+  @override
+  String get sessionPortabilityChosenCover => 'Selected session cover';
+
+  @override
+  String get sessionPortabilityGeneratedCover =>
+      'Cover: generated from this session';
+
+  @override
+  String get sessionPortabilityChooseCover => 'Choose cover image';
+
+  @override
+  String get sessionPortabilityWillGenerate =>
+      'This session will use a generated cover.';
+
+  @override
+  String get sessionPortabilityUseGenerated => 'Use generated cover';
+
+  @override
+  String get sessionPortabilityApply => 'Apply to current session';
+
+  @override
+  String get sessionPortabilityIncludeAudio => 'Include this audio in ZIP';
+
+  @override
+  String get sessionPortabilityCompact => 'Prefer a smaller session ZIP';
+
+  @override
+  String get sessionPortabilityCompactHelp =>
+      'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.';
+
+  @override
+  String get sessionPortabilityCompactUnavailable =>
+      'Include all session audio to use this option.';
+
+  @override
+  String get sessionPortabilityExportJson => 'Export recipe JSON';
+
+  @override
+  String get sessionPortabilityExportZip => 'Export session ZIP';
+
+  @override
+  String get sessionPortabilityExportFlac => 'Export combined audio (FLAC)';
+
+  @override
+  String get sessionPortabilityFlacVsZip =>
+      'One audio file with the session cover. Use a ZIP to keep the session editable.';
+
+  @override
+  String get sessionPortabilityCancelling => 'Cancelling audio export…';
+
+  @override
+  String get sessionPortabilityCancelAudio => 'Cancel audio export';
+
+  @override
+  String get sessionPortabilityOpenRecipe => 'Open recipe JSON or session ZIP';
+
+  @override
+  String get sessionPortabilityWorkingFile => 'Working on session file';
+
+  @override
+  String get sessionPortabilityRenderingAudio => 'Rendering combined audio';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

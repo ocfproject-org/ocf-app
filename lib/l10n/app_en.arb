@@ -1799,5 +1799,206 @@
   "recordingReAudition": "Audition again after a change. If you accept adjusted audio, the original is also kept in Library.",
   "recordingDiscard": "Discard this draft",
   "recordingSmallerScript": "Smaller script text",
-  "recordingLargerScript": "Larger script text"
+  "recordingLargerScript": "Larger script text",
+  "affirmationTrackFinishFailed": "Could not finish. Your recordings and saved sessions are unchanged.",
+  "affirmationTrackTitle": "Recorded affirmation track",
+  "affirmationTrackBreadcrumb": "Record a track",
+  "affirmationTrackInstructions": "Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.",
+  "affirmationTrackTrackName": "Track name",
+  "affirmationTrackRecordVoice": "Record your voice",
+  "affirmationTrackRecording": "Affirmation recording",
+  "affirmationTrackVoiceLevel": "Voice level",
+  "affirmationTrackBackground": "Background bed",
+  "affirmationTrackNoBackground": "No background",
+  "affirmationTrackImportBed": "Import a sound bed",
+  "affirmationTrackBackgroundLevel": "Background level",
+  "affirmationTrackRepeatExplanation": "The bed repeats if needed and ends with the recording.",
+  "affirmationTrackPinWhenSaved": "Pin this track to My Morning when saved",
+  "affirmationTrackPreview": "Preview track",
+  "affirmationTrackSavedPinned": "Track saved and pinned to My Morning.",
+  "affirmationTrackSavedLocal": "Track saved on this device.",
+  "affirmationTrackSave": "Save affirmation track",
+  "affirmationTrackWorking": "Working on affirmation track",
+  "practiceReaderAdded": "Affirmation added.",
+  "practiceReaderUpdated": "Affirmation updated.",
+  "practiceReaderFavoriteError": "Could not change the favorite.",
+  "practiceReaderDeleteConfirm": "Delete this affirmation?",
+  "practiceReaderDeleteExplanation": "This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.",
+  "practiceReaderDelete": "Delete affirmation",
+  "practiceReaderDeleted": "Affirmation deleted.",
+  "practiceReaderDeleteError": "Could not delete the affirmation. Check your saved items before retrying.",
+  "practiceReaderSavedOpenError": "Could not open saved items. No changes were made.",
+  "practiceReaderCatalogOpenError": "Could not open the offline public affirmation library.",
+  "practiceReaderLoading": "Loading practice items",
+  "practiceReaderEditHelp": "Edit personal lines or make a copy of a published line.",
+  "practiceReaderAdd": "Add affirmation",
+  "practiceReaderRecordTrack": "Record an affirmation track",
+  "practiceReaderSearch": "Search affirmations",
+  "practiceReaderBrowse": "Browse",
+  "practiceReaderPersonal": "My affirmations",
+  "practiceReaderCategory": "Category",
+  "practiceReaderAllCategories": "All categories",
+  "practiceReaderSort": "Sort by",
+  "practiceReaderUnresolved": "{count} saved favorite(s) aren’t in this offline catalog. Their references are still saved.",
+  "@practiceReaderUnresolved": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceReaderNoMatching": "No matching affirmations.",
+  "practiceReaderNoFavorites": "No favorites to show.",
+  "practiceReaderNoPersonal": "No personal affirmations yet.",
+  "practiceReaderNone": "No affirmations available.",
+  "practiceReaderPersonalOptions": "Personal affirmation options",
+  "practiceReaderOptions": "Affirmation options",
+  "practiceReaderEdit": "Edit affirmation",
+  "practiceReaderMakeCopy": "Make a personal copy",
+  "practiceReaderRemoveFavorite": "Remove from favorites",
+  "practiceReaderAddFavorite": "Add to favorites",
+  "practiceReaderRecordThis": "Record this affirmation",
+  "practiceReaderUnavailableCue": "Cue text unavailable",
+  "practiceReaderOcfFunction": "OCF function",
+  "practiceReaderMorningIntro": "Your morning cues in the order you saved them.",
+  "practiceReaderEditRoutine": "Edit morning routine",
+  "practiceReaderNoRoutineReadOnly": "No routine yet. Import a website backup with your My Morning routine.",
+  "practiceReaderNoRoutine": "No routine yet. Edit to add a personal cue, or import a website backup.",
+  "practiceReaderMorningAffirmations": "Morning affirmations",
+  "practiceReaderFavoriteHelp": "Favorite a line in Affirmations to show it here.",
+  "practiceReaderChooseRoutineHelp": "Use Edit morning routine to choose the lines you want here.",
+  "practiceReaderOpenAffirmations": "Open Affirmations",
+  "practiceReaderDreaming": "Am I dreaming?",
+  "practiceReaderDreamCheckSafety": "Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.",
+  "practiceReaderChooseCheck": "Choose check and reminders",
+  "practiceReaderHabit": "Build the habit",
+  "practiceReaderOtherChecks": "Other checks to try",
+  "practiceReaderAffirmationRequired": "Enter your affirmation.",
+  "practiceReaderAffirmationLength": "Use 500 characters or fewer.",
+  "practiceReaderSaveError": "Could not save. Your draft is still here.",
+  "practiceReaderNewAffirmation": "New affirmation",
+  "practiceReaderPrivateWords": "Your words stay on this device unless you export a backup.",
+  "practiceReaderYourAffirmation": "Your affirmation",
+  "practiceReaderAffirmationCategory": "Affirmation category",
+  "practiceReaderSaving": "Saving…",
+  "practiceReaderSave": "Save affirmation",
+  "morningEditorAddCue": "Add personal cue",
+  "morningEditorEditPersonal": "Edit personal cue",
+  "morningEditorCueText": "Cue text",
+  "morningEditorKeepCue": "Keep cue",
+  "morningEditorSaveError": "Could not save. Your changes are still here.",
+  "morningEditorChooseGuide": "Choose a guide cue",
+  "morningEditorSave": "Save routine",
+  "morningEditorReorderHelp": "Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.",
+  "morningEditorCueOptions": "Options for {cue}",
+  "@morningEditorCueOptions": {
+    "placeholders": {
+      "cue": {
+        "type": "String"
+      }
+    }
+  },
+  "morningEditorEditCue": "Edit cue",
+  "morningEditorRemove": "Remove from routine",
+  "morningEditorAffirmationHelp": "Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.",
+  "morningEditorAddAffirmations": "Add affirmations",
+  "morningEditorUnavailable": "Unavailable affirmation",
+  "morningEditorAffirmationOptions": "Options for {wording}",
+  "@morningEditorAffirmationOptions": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "morningEditorMoveUp": "Move up: {wording}",
+  "@morningEditorMoveUp": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "morningEditorMoveDown": "Move down: {wording}",
+  "@morningEditorMoveDown": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "morningEditorChooseAffirmations": "Choose affirmations",
+  "morningEditorNoMatching": "No more matching affirmations to add.",
+  "morningEditorAddSelected": "Add selected ({count})",
+  "@morningEditorAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "morningPlaybackActionFailed": "Could not complete that action. Check your saved sessions.",
+  "morningPlaybackNoAdditional": "No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.",
+  "morningPlaybackAdded": "Session added to My Morning.",
+  "morningPlaybackRemove": "Remove {title} from My Morning",
+  "@morningPlaybackRemove": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "morningPlaybackPlay": "Play session",
+  "morningPlaybackRemoved": "Shortcut removed. The saved session is still in your library.",
+  "morningPlaybackHeading": "Pinned sessions",
+  "morningPlaybackGuidance": "Start any saved session you added here. Nothing plays automatically.",
+  "morningPlaybackEmpty": "No sessions pinned yet.",
+  "morningPlaybackAdd": "Add a saved session",
+  "morningPlaybackPinPicker": "Pin a saved session",
+  "morningPlaybackSearch": "Search saved sessions",
+  "morningPlaybackNoMatches": "No matches.",
+  "morningPlaybackNarrow": "Search to narrow the results.",
+  "sessionPortabilityImportCanceled": "Import cancelled.",
+  "sessionPortabilityIncludedCount": "{included} verified audio file(s) in this session.",
+  "@sessionPortabilityIncludedCount": {
+    "placeholders": {
+      "included": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionPortabilityBlockCount": "{blockCount} ordered timeline blocks",
+  "@sessionPortabilityBlockCount": {
+    "placeholders": {
+      "blockCount": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionPortabilityMissingSources": "Missing sources. Add matching files in Library to relink them:",
+  "sessionPortabilityOpenWithoutPlay": "This will open the session without starting playback.",
+  "sessionPortabilityImport": "Import session",
+  "sessionPortabilityImportFailed": "Could not import this session. Nothing in your library was replaced.",
+  "sessionPortabilityHeading": "Sessions and portability",
+  "sessionPortabilityMixRecipe": "A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.",
+  "sessionPortabilityTimelineRecipe": "A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.",
+  "sessionPortabilityChosenCover": "Selected session cover",
+  "sessionPortabilityGeneratedCover": "Cover: generated from this session",
+  "sessionPortabilityChooseCover": "Choose cover image",
+  "sessionPortabilityWillGenerate": "This session will use a generated cover.",
+  "sessionPortabilityUseGenerated": "Use generated cover",
+  "sessionPortabilityApply": "Apply to current session",
+  "sessionPortabilityIncludeAudio": "Include this audio in ZIP",
+  "sessionPortabilityCompact": "Prefer a smaller session ZIP",
+  "sessionPortabilityCompactHelp": "Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.",
+  "sessionPortabilityCompactUnavailable": "Include all session audio to use this option.",
+  "sessionPortabilityExportJson": "Export recipe JSON",
+  "sessionPortabilityExportZip": "Export session ZIP",
+  "sessionPortabilityExportFlac": "Export combined audio (FLAC)",
+  "sessionPortabilityFlacVsZip": "One audio file with the session cover. Use a ZIP to keep the session editable.",
+  "sessionPortabilityCancelling": "Cancelling audio export…",
+  "sessionPortabilityCancelAudio": "Cancel audio export",
+  "sessionPortabilityOpenRecipe": "Open recipe JSON or session ZIP",
+  "sessionPortabilityWorkingFile": "Working on session file",
+  "sessionPortabilityRenderingAudio": "Rendering combined audio"
 }

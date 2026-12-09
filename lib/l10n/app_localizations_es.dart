@@ -3140,4 +3140,483 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recordingLargerScript => 'Aumentar el tamaño del texto del guion';
+
+  @override
+  String get affirmationTrackFinishFailed =>
+      'No se pudo completar la acción. Tus grabaciones y sesiones guardadas no cambiaron.';
+
+  @override
+  String get affirmationTrackTitle => 'Pista de afirmaciones grabada';
+
+  @override
+  String get affirmationTrackBreadcrumb => 'Grabar una pista';
+
+  @override
+  String get affirmationTrackInstructions =>
+      'Graba tus propias palabras o elige un fragmento de voz que ya hayas grabado. Puedes añadir una pista de fondo local o binaural, si quieres.';
+
+  @override
+  String get affirmationTrackTrackName => 'Nombre de la pista';
+
+  @override
+  String get affirmationTrackRecordVoice => 'Grabar tu voz';
+
+  @override
+  String get affirmationTrackRecording => 'Grabación de afirmaciones';
+
+  @override
+  String get affirmationTrackVoiceLevel => 'Nivel de la voz';
+
+  @override
+  String get affirmationTrackBackground => 'Pista de fondo';
+
+  @override
+  String get affirmationTrackNoBackground => 'Sin fondo';
+
+  @override
+  String get affirmationTrackImportBed => 'Importar una pista de fondo';
+
+  @override
+  String get affirmationTrackBackgroundLevel => 'Nivel de la pista de fondo';
+
+  @override
+  String get affirmationTrackRepeatExplanation =>
+      'La pista de fondo se repite si hace falta y termina junto con la grabación.';
+
+  @override
+  String get affirmationTrackPinWhenSaved =>
+      'Fijar esta pista en Mi mañana al guardarla';
+
+  @override
+  String get affirmationTrackPreview => 'Escuchar vista previa de la pista';
+
+  @override
+  String get affirmationTrackSavedPinned =>
+      'Se guardó la pista y se fijó en Mi mañana.';
+
+  @override
+  String get affirmationTrackSavedLocal =>
+      'Se guardó la pista en este dispositivo.';
+
+  @override
+  String get affirmationTrackSave => 'Guardar pista de afirmaciones';
+
+  @override
+  String get affirmationTrackWorking => 'Procesando la pista de afirmaciones';
+
+  @override
+  String get practiceReaderAdded => 'Se añadió la afirmación.';
+
+  @override
+  String get practiceReaderUpdated => 'Se actualizó la afirmación.';
+
+  @override
+  String get practiceReaderFavoriteError =>
+      'No se pudo cambiar el estado de favorito.';
+
+  @override
+  String get practiceReaderDeleteConfirm => '¿Eliminar esta afirmación?';
+
+  @override
+  String get practiceReaderDeleteExplanation =>
+      'Esto elimina la afirmación personal y su marca de favorita en este dispositivo. Las copias de seguridad no cambian.';
+
+  @override
+  String get practiceReaderDelete => 'Eliminar afirmación';
+
+  @override
+  String get practiceReaderDeleted => 'Se eliminó la afirmación.';
+
+  @override
+  String get practiceReaderDeleteError =>
+      'No se pudo eliminar la afirmación. Revisa tus elementos guardados antes de volver a intentarlo.';
+
+  @override
+  String get practiceReaderSavedOpenError =>
+      'No se pudieron abrir los elementos guardados. No se hicieron cambios.';
+
+  @override
+  String get practiceReaderCatalogOpenError =>
+      'No se pudo abrir la biblioteca pública de afirmaciones sin conexión.';
+
+  @override
+  String get practiceReaderLoading => 'Cargando elementos de práctica';
+
+  @override
+  String get practiceReaderEditHelp =>
+      'Edita tus afirmaciones personales o crea una copia de una afirmación publicada.';
+
+  @override
+  String get practiceReaderAdd => 'Añadir afirmación';
+
+  @override
+  String get practiceReaderRecordTrack => 'Grabar una pista de afirmaciones';
+
+  @override
+  String get practiceReaderSearch => 'Buscar afirmaciones';
+
+  @override
+  String get practiceReaderBrowse => 'Explorar';
+
+  @override
+  String get practiceReaderPersonal => 'Mis afirmaciones';
+
+  @override
+  String get practiceReaderCategory => 'Categoría';
+
+  @override
+  String get practiceReaderAllCategories => 'Todas las categorías';
+
+  @override
+  String get practiceReaderSort => 'Ordenar por';
+
+  @override
+  String practiceReaderUnresolved(String count) {
+    return 'Favoritas guardadas que no están en este catálogo sin conexión: $count. Sus referencias siguen guardadas.';
+  }
+
+  @override
+  String get practiceReaderNoMatching => 'No hay afirmaciones que coincidan.';
+
+  @override
+  String get practiceReaderNoFavorites => 'No hay favoritas para mostrar.';
+
+  @override
+  String get practiceReaderNoPersonal => 'Aún no hay afirmaciones personales.';
+
+  @override
+  String get practiceReaderNone => 'No hay afirmaciones disponibles.';
+
+  @override
+  String get practiceReaderPersonalOptions =>
+      'Opciones de la afirmación personal';
+
+  @override
+  String get practiceReaderOptions => 'Opciones de la afirmación';
+
+  @override
+  String get practiceReaderEdit => 'Editar afirmación';
+
+  @override
+  String get practiceReaderMakeCopy => 'Crear una copia personal';
+
+  @override
+  String get practiceReaderRemoveFavorite => 'Quitar de favoritas';
+
+  @override
+  String get practiceReaderAddFavorite => 'Añadir a favoritas';
+
+  @override
+  String get practiceReaderRecordThis => 'Grabar esta afirmación';
+
+  @override
+  String get practiceReaderUnavailableCue =>
+      'El texto de la clave no está disponible';
+
+  @override
+  String get practiceReaderOcfFunction => 'Función de OCF';
+
+  @override
+  String get practiceReaderMorningIntro =>
+      'Tus claves de la mañana en el orden en que las guardaste.';
+
+  @override
+  String get practiceReaderEditRoutine => 'Editar rutina de la mañana';
+
+  @override
+  String get practiceReaderNoRoutineReadOnly =>
+      'Aún no hay una rutina. Importa una copia de seguridad del sitio web que contenga tu rutina de Mi mañana.';
+
+  @override
+  String get practiceReaderNoRoutine =>
+      'Aún no hay una rutina. Edítala para añadir una clave personal o importa una copia de seguridad del sitio web.';
+
+  @override
+  String get practiceReaderMorningAffirmations => 'Afirmaciones de la mañana';
+
+  @override
+  String get practiceReaderFavoriteHelp =>
+      'Marca una frase como favorita en Afirmaciones para que aparezca aquí.';
+
+  @override
+  String get practiceReaderChooseRoutineHelp =>
+      'Usa Editar rutina de la mañana para elegir las frases que quieres ver aquí.';
+
+  @override
+  String get practiceReaderOpenAffirmations => 'Abrir Afirmaciones';
+
+  @override
+  String get practiceReaderDreaming => '¿Estoy soñando?';
+
+  @override
+  String get practiceReaderDreamCheckSafety =>
+      'Haz una pausa y fíjate en lo que realmente observas. Haz la comprobación solo cuando sea seguro detenerte y prestar atención.';
+
+  @override
+  String get practiceReaderChooseCheck => 'Elegir comprobación y recordatorios';
+
+  @override
+  String get practiceReaderHabit => 'Crear el hábito';
+
+  @override
+  String get practiceReaderOtherChecks =>
+      'Otras comprobaciones que puedes probar';
+
+  @override
+  String get practiceReaderAffirmationRequired => 'Escribe tu afirmación.';
+
+  @override
+  String get practiceReaderAffirmationLength =>
+      'Usa un máximo de 500 caracteres.';
+
+  @override
+  String get practiceReaderSaveError =>
+      'No se pudo guardar. Tu borrador sigue aquí.';
+
+  @override
+  String get practiceReaderNewAffirmation => 'Nueva afirmación';
+
+  @override
+  String get practiceReaderPrivateWords =>
+      'Tus palabras se quedan en este dispositivo, a menos que exportes una copia de seguridad.';
+
+  @override
+  String get practiceReaderYourAffirmation => 'Tu afirmación';
+
+  @override
+  String get practiceReaderAffirmationCategory => 'Categoría de la afirmación';
+
+  @override
+  String get practiceReaderSaving => 'Guardando…';
+
+  @override
+  String get practiceReaderSave => 'Guardar afirmación';
+
+  @override
+  String get morningEditorAddCue => 'Añadir clave personal';
+
+  @override
+  String get morningEditorEditPersonal => 'Editar clave personal';
+
+  @override
+  String get morningEditorCueText => 'Texto de la clave';
+
+  @override
+  String get morningEditorKeepCue => 'Guardar clave';
+
+  @override
+  String get morningEditorSaveError =>
+      'No se pudo guardar. Tus cambios siguen aquí.';
+
+  @override
+  String get morningEditorChooseGuide => 'Elegir una clave de la guía';
+
+  @override
+  String get morningEditorSave => 'Guardar rutina';
+
+  @override
+  String get morningEditorReorderHelp =>
+      'Reordena o quita cualquier clave. El texto oficial no cambia; puedes editar las claves personales. No se aplica ningún cambio hasta que guardes.';
+
+  @override
+  String morningEditorCueOptions(String cue) {
+    return 'Opciones para $cue';
+  }
+
+  @override
+  String get morningEditorEditCue => 'Editar clave';
+
+  @override
+  String get morningEditorRemove => 'Quitar de la rutina';
+
+  @override
+  String get morningEditorAffirmationHelp =>
+      'Elige y ordena las frases que quieras leer aquí. Si quitas una frase de Mi mañana, sigue disponible en Afirmaciones.';
+
+  @override
+  String get morningEditorAddAffirmations => 'Añadir afirmaciones';
+
+  @override
+  String get morningEditorUnavailable => 'Afirmación no disponible';
+
+  @override
+  String morningEditorAffirmationOptions(String wording) {
+    return 'Opciones para $wording';
+  }
+
+  @override
+  String morningEditorMoveUp(String wording) {
+    return 'Subir: $wording';
+  }
+
+  @override
+  String morningEditorMoveDown(String wording) {
+    return 'Bajar: $wording';
+  }
+
+  @override
+  String get morningEditorChooseAffirmations => 'Elegir afirmaciones';
+
+  @override
+  String get morningEditorNoMatching =>
+      'No hay más afirmaciones que coincidan para añadir.';
+
+  @override
+  String morningEditorAddSelected(String count) {
+    return 'Añadir selección ($count)';
+  }
+
+  @override
+  String get morningPlaybackActionFailed =>
+      'No se pudo completar la acción. Revisa tus sesiones guardadas.';
+
+  @override
+  String get morningPlaybackNoAdditional =>
+      'No hay más sesiones guardadas. Primero guarda una mezcla personalizada, una línea de tiempo o una pista de afirmaciones grabada.';
+
+  @override
+  String get morningPlaybackAdded => 'Se añadió la sesión a Mi mañana.';
+
+  @override
+  String morningPlaybackRemove(String title) {
+    return 'Quitar $title de Mi mañana';
+  }
+
+  @override
+  String get morningPlaybackPlay => 'Reproducir sesión';
+
+  @override
+  String get morningPlaybackRemoved =>
+      'Se quitó el acceso directo. La sesión guardada sigue en tu biblioteca.';
+
+  @override
+  String get morningPlaybackHeading => 'Sesiones fijadas';
+
+  @override
+  String get morningPlaybackGuidance =>
+      'Inicia cualquiera de las sesiones guardadas que añadiste aquí. Nada se reproduce automáticamente.';
+
+  @override
+  String get morningPlaybackEmpty => 'Aún no hay sesiones fijadas.';
+
+  @override
+  String get morningPlaybackAdd => 'Añadir una sesión guardada';
+
+  @override
+  String get morningPlaybackPinPicker => 'Fijar una sesión guardada';
+
+  @override
+  String get morningPlaybackSearch => 'Buscar sesiones guardadas';
+
+  @override
+  String get morningPlaybackNoMatches => 'No hay coincidencias.';
+
+  @override
+  String get morningPlaybackNarrow => 'Busca para acotar los resultados.';
+
+  @override
+  String get sessionPortabilityImportCanceled => 'Se canceló la importación.';
+
+  @override
+  String sessionPortabilityIncludedCount(String included) {
+    return 'Archivos de audio verificados en esta sesión: $included.';
+  }
+
+  @override
+  String sessionPortabilityBlockCount(String blockCount) {
+    return 'Bloques ordenados en la línea de tiempo: $blockCount';
+  }
+
+  @override
+  String get sessionPortabilityMissingSources =>
+      'Faltan archivos de audio. Añade los archivos correspondientes a la biblioteca para volver a vincularlos:';
+
+  @override
+  String get sessionPortabilityOpenWithoutPlay =>
+      'Se abrirá la sesión sin iniciar la reproducción.';
+
+  @override
+  String get sessionPortabilityImport => 'Importar sesión';
+
+  @override
+  String get sessionPortabilityImportFailed =>
+      'No se pudo importar esta sesión. No se reemplazó nada en tu biblioteca.';
+
+  @override
+  String get sessionPortabilityHeading => 'Importar y exportar sesiones';
+
+  @override
+  String get sessionPortabilityMixRecipe =>
+      'Una receta guarda los ajustes de tu mezcla. El ZIP de una sesión incluye la portada y solo el audio que elijas abajo.';
+
+  @override
+  String get sessionPortabilityTimelineRecipe =>
+      'Una receta guarda el orden de reproducción. Incluye todo el audio de abajo para reproducir el ZIP sin conexión y sin necesitar los archivos originales.';
+
+  @override
+  String get sessionPortabilityChosenCover =>
+      'Portada seleccionada para la sesión';
+
+  @override
+  String get sessionPortabilityGeneratedCover =>
+      'Portada: generada a partir de esta sesión';
+
+  @override
+  String get sessionPortabilityChooseCover => 'Elegir imagen de portada';
+
+  @override
+  String get sessionPortabilityWillGenerate =>
+      'Esta sesión usará una portada generada.';
+
+  @override
+  String get sessionPortabilityUseGenerated => 'Usar portada generada';
+
+  @override
+  String get sessionPortabilityApply => 'Aplicar a la sesión actual';
+
+  @override
+  String get sessionPortabilityIncludeAudio => 'Incluir este audio en el ZIP';
+
+  @override
+  String get sessionPortabilityCompact =>
+      'Preferir un ZIP de sesión más pequeño';
+
+  @override
+  String get sessionPortabilityCompactHelp =>
+      'Copia solo los tramos usados de las pistas de fondo cuando no cambie la reproducción y ahorre espacio. Los fragmentos de voz y las pistas de fondo que necesitan repetirse por completo quedan intactos. Deja esta opción desactivada para incluir los archivos completos.';
+
+  @override
+  String get sessionPortabilityCompactUnavailable =>
+      'Incluye todo el audio de la sesión para usar esta opción.';
+
+  @override
+  String get sessionPortabilityExportJson => 'Exportar receta en JSON';
+
+  @override
+  String get sessionPortabilityExportZip => 'Exportar sesión en ZIP';
+
+  @override
+  String get sessionPortabilityExportFlac => 'Exportar audio combinado (FLAC)';
+
+  @override
+  String get sessionPortabilityFlacVsZip =>
+      'Un solo archivo de audio con la portada de la sesión. Usa un ZIP si quieres conservar la sesión editable.';
+
+  @override
+  String get sessionPortabilityCancelling =>
+      'Cancelando la exportación de audio…';
+
+  @override
+  String get sessionPortabilityCancelAudio => 'Cancelar exportación de audio';
+
+  @override
+  String get sessionPortabilityOpenRecipe =>
+      'Abrir receta en JSON o sesión en ZIP';
+
+  @override
+  String get sessionPortabilityWorkingFile =>
+      'Procesando el archivo de la sesión';
+
+  @override
+  String get sessionPortabilityRenderingAudio => 'Generando el audio combinado';
 }

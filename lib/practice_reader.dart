@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'l10n/strings.dart';
 import 'l10n/reality_check_strings.dart';
 
@@ -125,6 +129,14 @@ String _categoryLabel(String category, Map<String, String> labels) =>
         .join(' ');
 
 class _PracticeReaderState extends State<PracticeReader> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   JsonObject? _library;
   PracticeCatalog? _catalog;
   bool _loading = true;
@@ -176,8 +188,8 @@ class _PracticeReaderState extends State<PracticeReader> {
       _query = '';
       _search.clear();
       _mutationStatus = row == null || copy
-          ? 'Affirmation added.'
-          : 'Affirmation updated.';
+          ? _s.practiceReaderAdded
+          : _s.practiceReaderUpdated;
     });
     await _load();
   }
@@ -191,7 +203,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       if (mounted) await _load();
     } catch (_) {
       if (mounted)
-        setState(() => _mutationStatus = 'Could not change the favorite.');
+        setState(() => _mutationStatus = _s.practiceReaderFavoriteError);
     } finally {
       if (mounted) setState(() => _mutating = false);
     }
@@ -203,18 +215,16 @@ class _PracticeReaderState extends State<PracticeReader> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this affirmation?'),
-        content: const Text(
-          'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.',
-        ),
+        title: Text(_s.practiceReaderDeleteConfirm),
+        content: Text(_s.practiceReaderDeleteExplanation),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(_s.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete affirmation'),
+            child: Text(_s.practiceReaderDelete),
           ),
         ],
       ),
@@ -224,13 +234,11 @@ class _PracticeReaderState extends State<PracticeReader> {
     try {
       await remove(id);
       if (!mounted) return;
-      setState(() => _mutationStatus = 'Affirmation deleted.');
+      setState(() => _mutationStatus = _s.practiceReaderDeleted);
       await _load();
     } catch (_) {
       if (mounted)
-        setState(
-          () => _mutationStatus = 'Could not delete the affirmation. Check your saved items before retrying.',
-        );
+        setState(() => _mutationStatus = _s.practiceReaderDeleteError);
     } finally {
       if (mounted) setState(() => _mutating = false);
     }
@@ -297,7 +305,7 @@ class _PracticeReaderState extends State<PracticeReader> {
   Widget _importButton() => OutlinedButton.icon(
     onPressed: _loading ? null : _import,
     icon: const Icon(Icons.file_open_outlined),
-    label: const Text('Import website backup'),
+    label: Text(_s.importWebsiteBackup),
   );
 
   Widget _header(BuildContext context) => Column(
@@ -310,17 +318,15 @@ class _PracticeReaderState extends State<PracticeReader> {
           child: TextButton.icon(
             onPressed: action,
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Practice reminders'),
+            label: Text(_s.practiceReminders),
           ),
         ),
-      if (_readFailed)
-        const Text('Could not open saved items. No changes were made.'),
-      if (_catalogFailed)
-        const Text('Could not open the offline public affirmation library.'),
+      if (_readFailed) Text(_s.practiceReaderSavedOpenError),
+      if (_catalogFailed) Text(_s.practiceReaderCatalogOpenError),
       if (_readFailed || _catalogFailed)
-        TextButton(onPressed: _load, child: const Text('Try again')),
+        TextButton(onPressed: _load, child: Text(_s.sharedVoiceSetupRetry)),
       if (_loading)
-        const LinearProgressIndicator(semanticsLabel: 'Loading practice items'),
+        LinearProgressIndicator(semanticsLabel: _s.practiceReaderLoading),
     ],
   );
 
@@ -384,9 +390,7 @@ class _PracticeReaderState extends State<PracticeReader> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _header(context),
-                const Text(
-                  'Edit personal lines or make a copy of a published line.',
-                ),
+                Text(_s.practiceReaderEditHelp),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -401,13 +405,13 @@ class _PracticeReaderState extends State<PracticeReader> {
                             ? null
                             : () => _editAffirmation(),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add affirmation'),
+                        label: Text(_s.practiceReaderAdd),
                       ),
                     if (widget.recordAffirmations case final record?)
                       OutlinedButton.icon(
                         onPressed: () => record(),
                         icon: const Icon(Icons.mic_none),
-                        label: const Text('Record an affirmation track'),
+                        label: Text(_s.practiceReaderRecordTrack),
                       ),
                     _importButton(),
                   ],
@@ -417,8 +421,8 @@ class _PracticeReaderState extends State<PracticeReader> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _search,
-                  decoration: const InputDecoration(
-                    labelText: 'Search affirmations',
+                  decoration: InputDecoration(
+                    labelText: _s.practiceReaderSearch,
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (value) =>
@@ -430,9 +434,9 @@ class _PracticeReaderState extends State<PracticeReader> {
                   runSpacing: 4,
                   children: [
                     for (final (filter, label) in [
-                      (_AffirmationFilter.browse, 'Browse'),
-                      (_AffirmationFilter.favorites, 'Favorites'),
-                      (_AffirmationFilter.personal, 'My affirmations'),
+                      (_AffirmationFilter.browse, _s.practiceReaderBrowse),
+                      (_AffirmationFilter.favorites, _s.browseFavorites),
+                      (_AffirmationFilter.personal, _s.practiceReaderPersonal),
                     ])
                       ChoiceChip(
                         label: Text(label),
@@ -463,13 +467,13 @@ class _PracticeReaderState extends State<PracticeReader> {
                             )),
                             initialValue: usableCategory ?? '',
                             isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Category',
+                            decoration: InputDecoration(
+                              labelText: _s.practiceReaderCategory,
                             ),
                             items: [
-                              const DropdownMenuItem(
+                              DropdownMenuItem(
                                 value: '',
-                                child: Text('All categories'),
+                                child: Text(_s.practiceReaderAllCategories),
                               ),
                               for (final category in categories)
                                 DropdownMenuItem(
@@ -490,8 +494,8 @@ class _PracticeReaderState extends State<PracticeReader> {
                           child: DropdownButtonFormField<_AffirmationSort>(
                             initialValue: _sort,
                             isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Sort by',
+                            decoration: InputDecoration(
+                              labelText: _s.practiceReaderSort,
                             ),
                             items: [
                               for (final sort in _AffirmationSort.values)
@@ -509,20 +513,17 @@ class _PracticeReaderState extends State<PracticeReader> {
                   },
                 ),
                 if (_filter == _AffirmationFilter.favorites && unresolved > 0)
-                  Text(
-                    '$unresolved saved favorite(s) aren’t in this offline catalog. Their references are still saved.',
-                  ),
+                  Text(_s.practiceReaderUnresolved((unresolved).toString())),
                 if (!_loading && rows.isEmpty)
                   Text(
                     (_query.isNotEmpty || usableCategory != null)
-                        ? 'No matching affirmations.'
+                        ? _s.practiceReaderNoMatching
                         : switch (_filter) {
                             _AffirmationFilter.favorites =>
-                              'No favorites to show.',
+                              _s.practiceReaderNoFavorites,
                             _AffirmationFilter.personal =>
-                              'No personal affirmations yet.',
-                            _AffirmationFilter.browse =>
-                              'No affirmations available.',
+                              _s.practiceReaderNoPersonal,
+                            _AffirmationFilter.browse => _s.practiceReaderNone,
                           },
                   ),
               ],
@@ -553,8 +554,8 @@ class _PracticeReaderState extends State<PracticeReader> {
                       ? PopupMenuButton<String>(
                           enabled: !_mutating && !_loading && !_readFailed,
                           tooltip: editable
-                              ? 'Personal affirmation options'
-                              : 'Affirmation options',
+                              ? _s.practiceReaderPersonalOptions
+                              : _s.practiceReaderOptions,
                           onSelected: (value) {
                             if (value == 'edit') _editAffirmation(row);
                             if (value == 'copy') _editAffirmation(row, true);
@@ -569,33 +570,33 @@ class _PracticeReaderState extends State<PracticeReader> {
                           },
                           itemBuilder: (_) => [
                             if (editable)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'edit',
-                                child: Text('Edit affirmation'),
+                                child: Text(_s.practiceReaderEdit),
                               ),
                             if (copyable)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'copy',
-                                child: Text('Make a personal copy'),
+                                child: Text(_s.practiceReaderMakeCopy),
                               ),
                             if (widget.setFavorite != null)
                               PopupMenuItem(
                                 value: 'favorite',
                                 child: Text(
                                   favorite
-                                      ? 'Remove from favorites'
-                                      : 'Add to favorites',
+                                      ? _s.practiceReaderRemoveFavorite
+                                      : _s.practiceReaderAddFavorite,
                                 ),
                               ),
                             if (widget.recordAffirmations != null)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'record',
-                                child: Text('Record this affirmation'),
+                                child: Text(_s.practiceReaderRecordThis),
                               ),
                             if (editable && widget.removeAffirmation != null)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
-                                child: Text('Delete affirmation'),
+                                child: Text(_s.practiceReaderDelete),
                               ),
                           ],
                         )
@@ -612,14 +613,14 @@ class _PracticeReaderState extends State<PracticeReader> {
   ({String text, String label}) _cue(JsonObject row) {
     return switch (row['kind']) {
       'function' => (
-        text: _guideCue(row) ?? 'Cue text unavailable',
-        label: row['subject']?.toString() ?? 'OCF function',
+        text: _guideCue(row) ?? _s.practiceReaderUnavailableCue,
+        label: row['subject']?.toString() ?? _s.practiceReaderOcfFunction,
       ),
       'hplus' => (
-        text: row['text']?.toString() ?? 'Cue text unavailable',
-        label: 'Historical Human Plus',
+        text: row['text']?.toString() ?? _s.practiceReaderUnavailableCue,
+        label: _s.webBackupHistoricalHumanPlus,
       ),
-      _ => (text: row['text']?.toString() ?? '', label: 'Custom cue'),
+      _ => (text: row['text']?.toString() ?? '', label: _s.webBackupCustomCue),
     };
   }
 
@@ -659,7 +660,7 @@ class _PracticeReaderState extends State<PracticeReader> {
         .toList();
     final leading = <Widget>[
       _header(context),
-      const Text('Your morning cues in the order you saved them.'),
+      Text(_s.practiceReaderMorningIntro),
       if (widget.saveRoutine case final save?)
         OutlinedButton.icon(
           onPressed: _loading || _readFailed
@@ -690,7 +691,7 @@ class _PracticeReaderState extends State<PracticeReader> {
                   if (mounted && changed == true) await _load();
                 },
           icon: const Icon(Icons.edit_outlined),
-          label: const Text('Edit morning routine'),
+          label: Text(_s.practiceReaderEditRoutine),
         ),
       _importButton(),
       if (widget.morningPlayback case final playback?) ...[
@@ -701,8 +702,8 @@ class _PracticeReaderState extends State<PracticeReader> {
       if (!_loading && rows.isEmpty)
         Text(
           widget.saveRoutine == null
-              ? 'No routine yet. Import a website backup with your My Morning routine.'
-              : 'No routine yet. Edit to add a personal cue, or import a website backup.',
+              ? _s.practiceReaderNoRoutineReadOnly
+              : _s.practiceReaderNoRoutine,
         ),
       for (final (index, row) in rows.indexed)
         Card(
@@ -715,15 +716,15 @@ class _PracticeReaderState extends State<PracticeReader> {
       Semantics(
         header: true,
         child: Text(
-          'Morning affirmations',
+          _s.practiceReaderMorningAffirmations,
           style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
       if (!_loading && !_readFailed && !_catalogFailed && affirmations.isEmpty)
         Text(
           widget.saveRoutineWithAffirmations == null
-              ? 'Favorite a line in Affirmations to show it here.'
-              : 'Use Edit morning routine to choose the lines you want here.',
+              ? _s.practiceReaderFavoriteHelp
+              : _s.practiceReaderChooseRoutineHelp,
         ),
       if (widget.openAffirmationLibrary case final open?)
         Align(
@@ -735,7 +736,7 @@ class _PracticeReaderState extends State<PracticeReader> {
                     await open();
                     if (mounted) await _load();
                   },
-            child: const Text('Open Affirmations'),
+            child: Text(_s.practiceReaderOpenAffirmations),
           ),
         ),
     ];
@@ -777,11 +778,12 @@ class _PracticeReaderState extends State<PracticeReader> {
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     children: [
       _header(context),
-      Text('Am I dreaming?', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 12),
-      const Text(
-        'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',
+      Text(
+        _s.practiceReaderDreaming,
+        style: Theme.of(context).textTheme.headlineSmall,
       ),
+      const SizedBox(height: 12),
+      Text(_s.practiceReaderDreamCheckSafety),
       const SizedBox(height: 12),
       if (_realitySelection case final selection?)
         for (final id in selection.ids)
@@ -819,13 +821,13 @@ class _PracticeReaderState extends State<PracticeReader> {
               if (mounted) await _loadRealityCheck();
             },
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Choose check and reminders'),
+            label: Text(_s.practiceReaderChooseCheck),
           ),
         ),
       const SizedBox(height: 12),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('Build the habit'),
+        title: Text(_s.practiceReaderHabit),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final (title, tip) in const [
@@ -842,7 +844,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       ),
       const SizedBox(height: 12),
       Text(
-        'Other checks to try',
+        _s.practiceReaderOtherChecks,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       for (final check in RealityCheckType.values.where(
@@ -861,7 +863,7 @@ class _PracticeReaderState extends State<PracticeReader> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      leading: const NamedPageBack('Back to previous page'),
+      leading: NamedPageBack(_s.reminderBack),
       title: Text(widget.destination.title),
       actions: [
         AppHelpButton(
@@ -896,6 +898,14 @@ class _AffirmationEditor extends StatefulWidget {
 }
 
 class _AffirmationEditorState extends State<_AffirmationEditor> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final _text = TextEditingController(
     text: widget.initial?['text'] as String?,
   );
@@ -915,11 +925,11 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
     if (_saving) return;
     final value = _text.text.trim();
     if (value.isEmpty) {
-      setState(() => _error = 'Enter your affirmation.');
+      setState(() => _error = _s.practiceReaderAffirmationRequired);
       return;
     }
     if (value.length > 500) {
-      setState(() => _error = 'Use 500 characters or fewer.');
+      setState(() => _error = _s.practiceReaderAffirmationLength);
       return;
     }
     setState(() {
@@ -945,7 +955,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
       if (mounted)
         setState(() {
           _saving = false;
-          _error = 'Could not save. Your draft is still here.';
+          _error = _s.practiceReaderSaveError;
         });
     }
   }
@@ -960,16 +970,14 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
         scrollable: true,
         title: Text(
           widget.initial?['id'] == null
-              ? 'New affirmation'
-              : 'Edit affirmation',
+              ? _s.practiceReaderNewAffirmation
+              : _s.practiceReaderEdit,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Your words stay on this device unless you export a backup.',
-            ),
+            Text(_s.practiceReaderPrivateWords),
             const SizedBox(height: 12),
             TextField(
               controller: _text,
@@ -978,13 +986,15 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
               maxLines: 5,
               maxLength: 500,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Your affirmation'),
+              decoration: InputDecoration(
+                labelText: _s.practiceReaderYourAffirmation,
+              ),
             ),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Affirmation category',
+              decoration: InputDecoration(
+                labelText: _s.practiceReaderAffirmationCategory,
               ),
               items: [
                 for (final category in categories)
@@ -1007,11 +1017,13 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(_s.cancel),
           ),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Save affirmation'),
+            child: Text(
+              _saving ? _s.practiceReaderSaving : _s.practiceReaderSave,
+            ),
           ),
         ],
       ),

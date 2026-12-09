@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 typedef MorningTrackCard = ({
@@ -32,6 +36,14 @@ class MorningPlayback extends StatefulWidget {
 }
 
 class _MorningPlaybackState extends State<MorningPlayback> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   List<MorningTrackCard> _tracks = [];
   bool _busy = false;
   String? _status;
@@ -58,11 +70,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status =
-              'Could not complete that action. Check your saved sessions.',
-        );
+      if (mounted) setState(() => _status = _s.morningPlaybackActionFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,9 +83,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
         .toList(growable: false);
     if (!mounted) return;
     if (available.isEmpty) {
-      setState(
-        () => _status = 'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.',
-      );
+      setState(() => _status = _s.morningPlaybackNoAdditional);
       return;
     }
     final picked = await showDialog<String>(
@@ -87,11 +93,11 @@ class _MorningPlaybackState extends State<MorningPlayback> {
     if (!mounted || picked == null) return;
     await widget.pin(picked);
     await _reload();
-    if (mounted) setState(() => _status = 'Session added to My Morning.');
+    if (mounted) setState(() => _status = _s.morningPlaybackAdded);
   }
 
   Widget _trackCard(MorningTrackCard track) {
-    final removeLabel = 'Remove ${track.title} from My Morning';
+    final removeLabel = _s.morningPlaybackRemove((track.title).toString());
     final playable = track.unavailable == null;
     return Card(
       key: ValueKey(track.id),
@@ -101,7 +107,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
             child: ListTile(
               leading: Icon(
                 playable ? Icons.play_arrow : Icons.info_outline,
-                semanticLabel: playable ? 'Play session' : null,
+                semanticLabel: playable ? _s.morningPlaybackPlay : null,
               ),
               title: Text(track.title),
               subtitle: Text(track.unavailable ?? track.kind),
@@ -118,9 +124,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                     await widget.unpin(track.id);
                     await _reload();
                     if (mounted)
-                      setState(
-                        () => _status = 'Shortcut removed. The saved session is still in your library.',
-                      );
+                      setState(() => _status = _s.morningPlaybackRemoved);
                   }),
             tooltip: removeLabel,
             icon: Icon(Icons.remove_circle_outline, semanticLabel: removeLabel),
@@ -135,11 +139,12 @@ class _MorningPlaybackState extends State<MorningPlayback> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Pinned sessions', style: Theme.of(context).textTheme.titleMedium),
-      const Text(
-        'Start any saved session you added here. Nothing plays automatically.',
+      Text(
+        _s.morningPlaybackHeading,
+        style: Theme.of(context).textTheme.titleMedium,
       ),
-      if (!_busy && _tracks.isEmpty) const Text('No sessions pinned yet.'),
+      Text(_s.morningPlaybackGuidance),
+      if (!_busy && _tracks.isEmpty) Text(_s.morningPlaybackEmpty),
       for (final track in _tracks) _trackCard(track),
       Wrap(
         spacing: 8,
@@ -148,7 +153,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _run(_pick),
             icon: const Icon(Icons.add),
-            label: const Text('Add a saved session'),
+            label: Text(_s.morningPlaybackAdd),
           ),
           OutlinedButton.icon(
             onPressed: _busy
@@ -158,7 +163,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                     await _reload();
                   }),
             icon: const Icon(Icons.mic_none),
-            label: const Text('Record an affirmation track'),
+            label: Text(_s.practiceReaderRecordTrack),
           ),
         ],
       ),
@@ -176,6 +181,14 @@ class _MorningPicker extends StatefulWidget {
 }
 
 class _MorningPickerState extends State<_MorningPicker> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   String _query = '';
   @override
   Widget build(BuildContext context) {
@@ -183,22 +196,20 @@ class _MorningPickerState extends State<_MorningPicker> {
         .where((item) => item.title.toLowerCase().contains(_query))
         .toList(growable: false);
     return SimpleDialog(
-      title: const Text('Pin a saved session'),
+      title: Text(_s.morningPlaybackPinPicker),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: TextField(
-            decoration: const InputDecoration(
-              labelText: 'Search saved sessions',
-            ),
+            decoration: InputDecoration(labelText: _s.morningPlaybackSearch),
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
           ),
         ),
         if (matches.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(20),
-            child: Text('No matches.'),
+            child: Text(_s.morningPlaybackNoMatches),
           ),
         for (final track in matches.take(60))
           SimpleDialogOption(
@@ -208,9 +219,9 @@ class _MorningPickerState extends State<_MorningPicker> {
             child: Text('${track.title}\n${track.unavailable ?? track.kind}'),
           ),
         if (matches.length > 60)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(20),
-            child: Text('Search to narrow the results.'),
+            child: Text(_s.morningPlaybackNarrow),
           ),
       ],
     );

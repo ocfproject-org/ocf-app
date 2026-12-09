@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
@@ -57,6 +61,14 @@ class AffirmationTrackPage extends StatefulWidget {
 }
 
 class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   final _title = TextEditingController(text: 'My affirmations');
   List<LocalAudio> _media = [];
   String? _voice;
@@ -106,10 +118,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status = 'Could not finish. Your recordings and saved sessions are unchanged.',
-        );
+      if (mounted) setState(() => _status = _s.affirmationTrackFinishFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -153,24 +162,28 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     final beds = _media.where(_isBed);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recorded affirmation track'),
-        leading: const NamedPageBack('Back to previous page'),
+        title: Text(_s.affirmationTrackTitle),
+        leading: NamedPageBack(_s.reminderBack),
       ),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const NavigationPath(['Play', 'Affirmations', 'Record a track']),
-            const Text(
-              'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.',
-            ),
+            NavigationPath([
+              'Play',
+              'Affirmations',
+              _s.affirmationTrackBreadcrumb,
+            ]),
+            Text(_s.affirmationTrackInstructions),
             const SizedBox(height: 12),
             TextField(
               controller: _title,
               enabled: !_busy,
               maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Track name'),
+              decoration: InputDecoration(
+                labelText: _s.affirmationTrackTrackName,
+              ),
             ),
             FilledButton.icon(
               onPressed: _busy
@@ -189,14 +202,14 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                       }
                     }),
               icon: const Icon(Icons.mic_none),
-              label: const Text('Record your voice'),
+              label: Text(_s.affirmationTrackRecordVoice),
             ),
             DropdownButtonFormField<String>(
               key: ValueKey(('voice', _voice)),
               initialValue: _voice,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Affirmation recording',
+              decoration: InputDecoration(
+                labelText: _s.affirmationTrackRecording,
               ),
               items: [
                 for (final voice in voices)
@@ -210,14 +223,23 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                   : (value) => setState(() => _voice = value),
             ),
             if (_voice != null)
-              _level('Voice level', _voiceGain, (v) => _voiceGain = v),
+              _level(
+                _s.affirmationTrackVoiceLevel,
+                _voiceGain,
+                (v) => _voiceGain = v,
+              ),
             DropdownButtonFormField<String>(
               key: ValueKey(('bed', _bed)),
               initialValue: _bed ?? '',
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Background bed'),
+              decoration: InputDecoration(
+                labelText: _s.affirmationTrackBackground,
+              ),
               items: [
-                const DropdownMenuItem(value: '', child: Text('No background')),
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(_s.affirmationTrackNoBackground),
+                ),
                 for (final bed in beds)
                   DropdownMenuItem(
                     value: bed.key,
@@ -241,16 +263,18 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                         setState(() => _bed = clip.key);
                     }),
               icon: const Icon(Icons.audio_file_outlined),
-              label: const Text('Import a sound bed'),
+              label: Text(_s.affirmationTrackImportBed),
             ),
             if (_bed != null) ...[
-              _level('Background level', _bedGain, (v) => _bedGain = v),
-              const Text(
-                'The bed repeats if needed and ends with the recording.',
+              _level(
+                _s.affirmationTrackBackgroundLevel,
+                _bedGain,
+                (v) => _bedGain = v,
               ),
+              Text(_s.affirmationTrackRepeatExplanation),
             ],
             CheckboxListTile(
-              title: const Text('Pin this track to My Morning when saved'),
+              title: Text(_s.affirmationTrackPinWhenSaved),
               value: _pin,
               contentPadding: EdgeInsets.zero,
               onChanged: _busy
@@ -266,7 +290,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                       ? null
                       : () => _perform(() => widget.preview(_track())),
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Preview track'),
+                  label: Text(_s.affirmationTrackPreview),
                 ),
                 FilledButton(
                   onPressed: _busy || _voice == null
@@ -276,17 +300,17 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                           if (mounted)
                             setState(
                               () => _status = _pin
-                                  ? 'Track saved and pinned to My Morning.'
-                                  : 'Track saved on this device.',
+                                  ? _s.affirmationTrackSavedPinned
+                                  : _s.affirmationTrackSavedLocal,
                             );
                         }),
-                  child: const Text('Save affirmation track'),
+                  child: Text(_s.affirmationTrackSave),
                 ),
               ],
             ),
             if (_busy)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Working on affirmation track',
+              LinearProgressIndicator(
+                semanticsLabel: _s.affirmationTrackWorking,
               ),
             if (_status case final message?)
               Semantics(liveRegion: true, child: Text(message)),
