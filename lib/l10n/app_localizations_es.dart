@@ -2843,4 +2843,301 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get trimEditorNameConflict =>
       'Ya hay un archivo con ese nombre. Elige otro.';
+
+  @override
+  String get personalFunctionLocalLoadError =>
+      'No se pudieron cargar los textos o las grabaciones locales. No se modificó el material que ya habías guardado.';
+
+  @override
+  String get personalFunctionFunctionOpener => 'Apertura de la función';
+
+  @override
+  String get personalFunctionFunctionBody => 'Cuerpo de la función';
+
+  @override
+  String get personalFunctionFunctionCloser => 'Cierre de la función';
+
+  @override
+  String get personalFunctionDifferentRole =>
+      'Ese archivo ya está en la biblioteca, asignado a otro uso.';
+
+  @override
+  String get personalFunctionImportError =>
+      'No se pudo importar este audio local.';
+
+  @override
+  String personalFunctionImportLabeled(String label) {
+    return 'Importar: $label';
+  }
+
+  @override
+  String get personalFunctionTitle => 'Función personal';
+
+  @override
+  String get personalFunctionCustom => 'Función personalizada';
+
+  @override
+  String get personalFunctionBackToCreate => 'Volver a Crear';
+
+  @override
+  String get personalFunctionBack => 'Volver';
+
+  @override
+  String get personalFunctionRetry => 'Volver a intentar';
+
+  @override
+  String get personalFunctionTakeReady => 'Toma aceptada y lista';
+
+  @override
+  String get personalFunctionTakeNeeded => 'Falta una toma';
+
+  @override
+  String get personalFunctionSharedIntro =>
+      'Graba la narración compartida una sola vez. Cada función conserva su propia apertura, cuerpo y cierre. Todo se queda en este dispositivo.';
+
+  @override
+  String personalFunctionCustomBasedOn(String source) {
+    return 'Versión personalizada a partir de $source. Usa tus propias grabaciones y pistas de fondo. Esto no cambia la grabación oficial.';
+  }
+
+  @override
+  String get personalFunctionTemplate => 'Plantilla de función';
+
+  @override
+  String get personalFunctionName => 'Nombre de la sesión';
+
+  @override
+  String get personalFunctionFocus10Bed => 'Pista de fondo de Focus 10';
+
+  @override
+  String get personalFunctionFocus11Bed => 'Pista de fondo de Focus 11';
+
+  @override
+  String get personalFunctionEnding => 'Final';
+
+  @override
+  String get personalFunctionSleepThenWake =>
+      'Refuerzo durante el sueño y regreso a la vigilia';
+
+  @override
+  String get personalFunctionWakingNoSleep =>
+      'Regreso a la vigilia sin etapa de sueño';
+
+  @override
+  String get personalFunctionVerifyCloser =>
+      'Comprobé que el cierre de la función es adecuado para dormir';
+
+  @override
+  String get personalFunctionCloserStillPlays =>
+      'Se reproduce el cierre, pero no el regreso a la vigilia ni la señal C1.';
+
+  @override
+  String get personalFunctionPremixed =>
+      'Usar en su lugar una preparación ya mezclada';
+
+  @override
+  String get personalFunctionPremixedHelp =>
+      'Elige solo un fragmento de preparación que termine en Focus 10. No uses una sesión completa con regreso a la vigilia. Esto sustituye la preparación hasta el conteo de Focus 10, no el resto de la narración compartida.';
+
+  @override
+  String get personalFunctionPreparationExcerpt => 'Fragmento de preparación';
+
+  @override
+  String get personalFunctionVerifyPremix =>
+      'El fragmento termina en Focus 10 sin regresar a la vigilia';
+
+  @override
+  String get personalFunctionUsePrompts =>
+      'Usar las tomas grabadas de la preparación';
+
+  @override
+  String personalFunctionRequiredTakes(String ready, String total) {
+    return 'Tomas obligatorias listas: $ready de $total';
+  }
+
+  @override
+  String personalFunctionGuidedCount(String ready, String total) {
+    return 'Práctica guiada de esta función ($ready/$total)';
+  }
+
+  @override
+  String personalFunctionSharedCount(String ready, String total) {
+    return 'Narración compartida reutilizable ($ready/$total)';
+  }
+
+  @override
+  String get personalFunctionReviewTimeline => 'Revisar en la línea de tiempo';
+
+  @override
+  String get personalFunctionChooseFunction => 'Elegir una función';
+
+  @override
+  String get personalFunctionSearch => 'Buscar funciones';
+
+  @override
+  String get personalFunctionNoMatches => 'No hay funciones que coincidan';
+
+  @override
+  String get personalFunctionBackToFunction =>
+      'Volver a la configuración de la función';
+
+  @override
+  String get personalFunctionWordingHelp =>
+      'Edita el texto antes de grabar. Si lo cambias, solo coincidirá con las tomas aceptadas que tengan exactamente esas palabras.';
+
+  @override
+  String get personalFunctionWords => 'Texto para leer';
+
+  @override
+  String get personalFunctionRestoreWording => 'Restaurar el texto de OCF';
+
+  @override
+  String personalFunctionPriorWording(String wording) {
+    return 'Cargar el texto aceptado anteriormente: $wording';
+  }
+
+  @override
+  String get personalFunctionUseWording => 'Usar este texto';
+
+  @override
+  String get personalFunctionOpenRecorder => 'Abrir la grabadora';
+
+  @override
+  String get sharedVoiceSetupLoadError =>
+      'No se pudieron comprobar tus tomas guardadas. Vuelve a intentarlo.';
+
+  @override
+  String get sharedVoiceSetupRecordError =>
+      'No se pudo abrir la grabadora. Tus tomas guardadas no cambiaron.';
+
+  @override
+  String get sharedVoiceSetupDone => 'Terminar por ahora';
+
+  @override
+  String sharedVoiceSetupProgress(String ready, String total) {
+    return 'Tomas compartidas listas: $ready de $total';
+  }
+
+  @override
+  String get sharedVoiceSetupRetry => 'Volver a intentar';
+
+  @override
+  String sharedVoiceSetupRecordNext(String prompt) {
+    return 'Siguiente grabación: $prompt';
+  }
+
+  @override
+  String get sharedVoiceSetupAllReady =>
+      'Ya están listas todas las tomas compartidas estándar.';
+
+  @override
+  String get sharedVoiceSetupHelp =>
+      'Graba estos textos estándar una vez y reutilízalos en las funciones personales. Graba los que quieras y vuelve cuando puedas. Los guiones propios de cada función siguen en el editor.';
+
+  @override
+  String get sharedVoiceSetupShowPrompts =>
+      'Ver los textos compartidos por separado';
+
+  @override
+  String get recordingAffirmationsTitle => 'Grabar afirmaciones';
+
+  @override
+  String get recordingLocalPrivacy =>
+      'Las grabaciones se quedan en este dispositivo. Usa auriculares para escucharlas.';
+
+  @override
+  String get recordingStopRecording => 'Detener grabación';
+
+  @override
+  String get recordingRecord => 'Grabar';
+
+  @override
+  String get recordingStopAudition => 'Detener la escucha de prueba';
+
+  @override
+  String get recordingAudition => 'Escuchar la grabación';
+
+  @override
+  String get recordingSave => 'Guardar grabación';
+
+  @override
+  String get recordingAccept => 'Aceptar esta toma';
+
+  @override
+  String get recordingRecordingMic => 'Grabando con el micrófono';
+
+  @override
+  String get recordingClipName => 'Nombre del fragmento';
+
+  @override
+  String get recordingIsAffirmation => 'Este fragmento es una afirmación';
+
+  @override
+  String get recordingAffirmationNote =>
+      'Texto de la afirmación o nota (opcional)';
+
+  @override
+  String get recordingResumeAudition => 'Reanudar la escucha de prueba';
+
+  @override
+  String get recordingPauseAudition => 'Pausar la escucha de prueba';
+
+  @override
+  String get recordingAuditionProgress =>
+      'Progreso de la escucha de la grabación';
+
+  @override
+  String get recordingStarting => 'Iniciando';
+
+  @override
+  String recordingProgressTime(String elapsed, String duration) {
+    return '$elapsed de $duration';
+  }
+
+  @override
+  String get recordingStartingAudition => 'Iniciando la escucha de prueba…';
+
+  @override
+  String get recordingAuditionComplete =>
+      'Terminó la escucha de prueba. Ya puedes aceptar esta toma.';
+
+  @override
+  String get recordingAuditionRequired =>
+      'Escucha el borrador hasta el final para habilitar Aceptar esta toma.';
+
+  @override
+  String get recordingVoiceAdjustments => 'Ajustes de voz opcionales';
+
+  @override
+  String get recordingAdjustedAudition => 'Escuchar el audio ajustado';
+
+  @override
+  String get recordingOriginalAudio => 'Audio original';
+
+  @override
+  String get recordingReduceRumble => 'Reducir el ruido grave';
+
+  @override
+  String get recordingReduceRumbleHelp =>
+      'Reduce el ruido de frecuencias bajas, no las voces de fondo.';
+
+  @override
+  String get recordingNormalizeTake => 'Uniformar el volumen de la toma';
+
+  @override
+  String get recordingNormalizeTakeHelp =>
+      'Ajusta toda la toma sin recortar las pausas.';
+
+  @override
+  String get recordingReAudition =>
+      'Vuelve a escuchar la toma después de un cambio. Si aceptas el audio ajustado, el original también se conserva en la biblioteca.';
+
+  @override
+  String get recordingDiscard => 'Descartar este borrador';
+
+  @override
+  String get recordingSmallerScript => 'Reducir el tamaño del texto del guion';
+
+  @override
+  String get recordingLargerScript => 'Aumentar el tamaño del texto del guion';
 }

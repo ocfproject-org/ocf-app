@@ -2793,6 +2793,295 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get trimEditorNameConflict =>
       'A file already has that name. Choose a new name.';
+
+  @override
+  String get personalFunctionLocalLoadError =>
+      'Could not load local prompts or recordings. Your saved materials were not changed.';
+
+  @override
+  String get personalFunctionFunctionOpener => 'Function opener';
+
+  @override
+  String get personalFunctionFunctionBody => 'Function body';
+
+  @override
+  String get personalFunctionFunctionCloser => 'Function closer';
+
+  @override
+  String get personalFunctionDifferentRole =>
+      'That file is already in the library with a different role.';
+
+  @override
+  String get personalFunctionImportError =>
+      'This local audio could not be imported.';
+
+  @override
+  String personalFunctionImportLabeled(String label) {
+    return 'Import $label';
+  }
+
+  @override
+  String get personalFunctionTitle => 'Personal Function';
+
+  @override
+  String get personalFunctionCustom => 'Custom function';
+
+  @override
+  String get personalFunctionBackToCreate => 'Back to Create';
+
+  @override
+  String get personalFunctionBack => 'Back';
+
+  @override
+  String get personalFunctionRetry => 'Retry';
+
+  @override
+  String get personalFunctionTakeReady => 'Accepted take ready';
+
+  @override
+  String get personalFunctionTakeNeeded => 'Needs a take';
+
+  @override
+  String get personalFunctionSharedIntro =>
+      'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.';
+
+  @override
+  String personalFunctionCustomBasedOn(String source) {
+    return 'Custom based on $source. Use your own recordings and sound beds. This does not change the official recording.';
+  }
+
+  @override
+  String get personalFunctionTemplate => 'Function template';
+
+  @override
+  String get personalFunctionName => 'Session name';
+
+  @override
+  String get personalFunctionFocus10Bed => 'Focus 10 bed';
+
+  @override
+  String get personalFunctionFocus11Bed => 'Focus 11 bed';
+
+  @override
+  String get personalFunctionEnding => 'Ending';
+
+  @override
+  String get personalFunctionSleepThenWake =>
+      'Sleep reinforcement, then waking return';
+
+  @override
+  String get personalFunctionWakingNoSleep => 'Waking return without sleep';
+
+  @override
+  String get personalFunctionVerifyCloser =>
+      'I checked that the function closer is suitable for sleep';
+
+  @override
+  String get personalFunctionCloserStillPlays =>
+      'The closer still plays, but the waking return and C1 signal do not.';
+
+  @override
+  String get personalFunctionPremixed => 'Use a premixed preparation instead';
+
+  @override
+  String get personalFunctionPremixedHelp =>
+      'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.';
+
+  @override
+  String get personalFunctionPreparationExcerpt => 'Preparation excerpt';
+
+  @override
+  String get personalFunctionVerifyPremix =>
+      'The excerpt ends in Focus 10 without a waking return';
+
+  @override
+  String get personalFunctionUsePrompts => 'Use recorded preparation prompts';
+
+  @override
+  String personalFunctionRequiredTakes(String ready, String total) {
+    return '$ready of $total required takes ready';
+  }
+
+  @override
+  String personalFunctionGuidedCount(String ready, String total) {
+    return 'Function-specific guided practice ($ready/$total)';
+  }
+
+  @override
+  String personalFunctionSharedCount(String ready, String total) {
+    return 'Reusable shared speech ($ready/$total)';
+  }
+
+  @override
+  String get personalFunctionReviewTimeline => 'Review in timeline';
+
+  @override
+  String get personalFunctionChooseFunction => 'Choose a function';
+
+  @override
+  String get personalFunctionSearch => 'Search functions';
+
+  @override
+  String get personalFunctionNoMatches => 'No matching functions';
+
+  @override
+  String get personalFunctionBackToFunction => 'Back to function setup';
+
+  @override
+  String get personalFunctionWordingHelp =>
+      'Edit the wording before recording. Changes match only recordings accepted for these exact words.';
+
+  @override
+  String get personalFunctionWords => 'Words to read';
+
+  @override
+  String get personalFunctionRestoreWording => 'Restore OCF wording';
+
+  @override
+  String personalFunctionPriorWording(String wording) {
+    return 'Load previously accepted wording: $wording';
+  }
+
+  @override
+  String get personalFunctionUseWording => 'Use this wording';
+
+  @override
+  String get personalFunctionOpenRecorder => 'Open recorder';
+
+  @override
+  String get sharedVoiceSetupLoadError =>
+      'Could not check your saved takes. Try again.';
+
+  @override
+  String get sharedVoiceSetupRecordError =>
+      'Could not open the recorder. Your saved takes are unchanged.';
+
+  @override
+  String get sharedVoiceSetupDone => 'Done for now';
+
+  @override
+  String sharedVoiceSetupProgress(String ready, String total) {
+    return '$ready of $total shared takes ready';
+  }
+
+  @override
+  String get sharedVoiceSetupRetry => 'Try again';
+
+  @override
+  String sharedVoiceSetupRecordNext(String prompt) {
+    return 'Record next: $prompt';
+  }
+
+  @override
+  String get sharedVoiceSetupAllReady => 'All standard shared takes are ready.';
+
+  @override
+  String get sharedVoiceSetupHelp =>
+      'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.';
+
+  @override
+  String get sharedVoiceSetupShowPrompts => 'See individual shared prompts';
+
+  @override
+  String get recordingAffirmationsTitle => 'Record affirmations';
+
+  @override
+  String get recordingLocalPrivacy =>
+      'Recordings stay on this device. Use headphones for auditioning.';
+
+  @override
+  String get recordingStopRecording => 'Stop recording';
+
+  @override
+  String get recordingRecord => 'Record';
+
+  @override
+  String get recordingStopAudition => 'Stop audition';
+
+  @override
+  String get recordingAudition => 'Audition recording';
+
+  @override
+  String get recordingSave => 'Save recording';
+
+  @override
+  String get recordingAccept => 'Accept this take';
+
+  @override
+  String get recordingRecordingMic => 'Recording microphone';
+
+  @override
+  String get recordingClipName => 'Clip name';
+
+  @override
+  String get recordingIsAffirmation => 'This clip is an affirmation';
+
+  @override
+  String get recordingAffirmationNote => 'Affirmation text or note (optional)';
+
+  @override
+  String get recordingResumeAudition => 'Resume audition';
+
+  @override
+  String get recordingPauseAudition => 'Pause audition';
+
+  @override
+  String get recordingAuditionProgress => 'Recording audition progress';
+
+  @override
+  String get recordingStarting => 'Starting';
+
+  @override
+  String recordingProgressTime(String elapsed, String duration) {
+    return '$elapsed of $duration';
+  }
+
+  @override
+  String get recordingStartingAudition => 'Starting audition…';
+
+  @override
+  String get recordingAuditionComplete =>
+      'Audition complete. You can accept this take.';
+
+  @override
+  String get recordingAuditionRequired =>
+      'Play the draft to the end to enable Accept this take.';
+
+  @override
+  String get recordingVoiceAdjustments => 'Optional voice adjustments';
+
+  @override
+  String get recordingAdjustedAudition => 'Audition adjusted audio';
+
+  @override
+  String get recordingOriginalAudio => 'Original audio';
+
+  @override
+  String get recordingReduceRumble => 'Reduce low rumble';
+
+  @override
+  String get recordingReduceRumbleHelp =>
+      'Reduces low-frequency noise, not background voices.';
+
+  @override
+  String get recordingNormalizeTake => 'Even out take volume';
+
+  @override
+  String get recordingNormalizeTakeHelp =>
+      'Adjusts the whole take without cutting pauses.';
+
+  @override
+  String get recordingReAudition =>
+      'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.';
+
+  @override
+  String get recordingDiscard => 'Discard this draft';
+
+  @override
+  String get recordingSmallerScript => 'Smaller script text';
+
+  @override
+  String get recordingLargerScript => 'Larger script text';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
@@ -35,6 +39,14 @@ class RecordingPage extends StatefulWidget {
 }
 
 class _RecordingPageState extends State<RecordingPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final NativeRecorder _recorder = NativeRecorder();
   late final _title = TextEditingController(
     text:
@@ -383,13 +395,13 @@ class _RecordingPageState extends State<RecordingPage> {
             AppHelpButton(AppHelpTopic.voices, enabled: !_recording && !_busy),
           ],
           leading: guided != null && Navigator.canPop(context)
-              ? const NamedPageBack('Back to function setup')
+              ? NamedPageBack(_s.personalFunctionBackToFunction)
               : null,
           title: Text(
             widget.guided?.name ??
                 (widget.affirmationTrack
-                    ? 'Record affirmations'
-                    : 'Record a spoken clip'),
+                    ? _s.recordingAffirmationsTitle
+                    : _s.recordClip),
           ),
         ),
         body: guided != null || widget.readingPrompt != null
@@ -403,9 +415,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
-                    const Text(
-                      'Recordings stay on this device. Use headphones for auditioning.',
-                    ),
+                    Text(_s.recordingLocalPrivacy),
                     const SizedBox(height: 16),
                     ..._controls(),
                   ],
@@ -422,12 +432,14 @@ class _RecordingPageState extends State<RecordingPage> {
         ? _stop
         : _begin,
     icon: Icon(_recording ? Icons.stop_circle_outlined : Icons.mic_none),
-    label: Text(_recording ? 'Stop recording' : 'Record'),
+    label: Text(_recording ? _s.recordingStopRecording : _s.recordingRecord),
   );
 
   Widget _auditionButton({bool primary = false}) {
     final action = _busy || !_finalized ? null : _play;
-    final title = Text(_audition ? 'Stop audition' : 'Audition recording');
+    final title = Text(
+      _audition ? _s.recordingStopAudition : _s.recordingAudition,
+    );
     final icon = Icon(_audition ? Icons.stop : Icons.play_arrow);
     return primary
         ? FilledButton.icon(onPressed: action, icon: icon, label: title)
@@ -442,7 +454,7 @@ class _RecordingPageState extends State<RecordingPage> {
             (widget.guided != null && !_auditioned)
         ? null
         : _save,
-    child: Text(widget.guided == null ? 'Save recording' : 'Accept this take'),
+    child: Text(widget.guided == null ? _s.recordingSave : _s.recordingAccept),
   );
 
   bool get _auditionIsPrimary =>
@@ -457,18 +469,18 @@ class _RecordingPageState extends State<RecordingPage> {
   List<Widget> _controls({bool pinPrimary = false}) => [
     if (!pinPrimary && (_take == null || _recording)) _recordButton(),
     if (_recording)
-      Semantics(liveRegion: true, child: Text('Recording microphone')),
+      Semantics(liveRegion: true, child: Text(_s.recordingRecordingMic)),
     if (_take != null && !_recording) ...[
       if (!pinPrimary || !_auditionIsPrimary) _auditionButton(),
       if (widget.guided == null)
         TextField(
           controller: _title,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Clip name'),
+          decoration: InputDecoration(labelText: _s.recordingClipName),
         ),
       if (widget.guided == null && !widget.affirmationTrack)
         SwitchListTile(
-          title: const Text('This clip is an affirmation'),
+          title: Text(_s.recordingIsAffirmation),
           value: _affirmation,
           onChanged: _busy ? null : (v) => setState(() => _affirmation = v),
         ),
@@ -477,30 +489,35 @@ class _RecordingPageState extends State<RecordingPage> {
           controller: _note,
           maxLength: 4096,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Affirmation text or note (optional)',
-          ),
+          decoration: InputDecoration(labelText: _s.recordingAffirmationNote),
         ),
       if (widget.guided != null && _finalized)
         if (_audition) ...[
           OutlinedButton(
             onPressed: _busy ? null : _toggleAuditionPause,
-            child: Text(_auditionPaused ? 'Resume audition' : 'Pause audition'),
+            child: Text(
+              _auditionPaused
+                  ? _s.recordingResumeAudition
+                  : _s.recordingPauseAudition,
+            ),
           ),
           LinearProgressIndicator(
             value: _auditionDuration <= 0
                 ? null
                 : (_auditionElapsed / _auditionDuration).clamp(0.0, 1.0),
-            semanticsLabel: 'Recording audition progress',
+            semanticsLabel: _s.recordingAuditionProgress,
             semanticsValue: _auditionDuration <= 0
-                ? 'Starting'
-                : '${_clock(_auditionElapsed)} of ${_clock(_auditionDuration)}',
+                ? _s.recordingStarting
+                : _s.recordingProgressTime(
+                    (_clock(_auditionElapsed)).toString(),
+                    (_clock(_auditionDuration)).toString(),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 8),
             child: Text(
               _auditionDuration <= 0
-                  ? 'Starting audition…'
+                  ? _s.recordingStartingAudition
                   : '${_clock(_auditionElapsed)} / ${_clock(_auditionDuration)}',
             ),
           ),
@@ -509,23 +526,23 @@ class _RecordingPageState extends State<RecordingPage> {
             liveRegion: true,
             child: Text(
               _auditioned
-                  ? 'Audition complete. You can accept this take.'
-                  : 'Play the draft to the end to enable Accept this take.',
+                  ? _s.recordingAuditionComplete
+                  : _s.recordingAuditionRequired,
             ),
           ),
       if (!pinPrimary || _auditionIsPrimary) _saveButton(),
       if (widget.guided != null && _finalized)
         ExpansionTile(
-          title: const Text('Optional voice adjustments'),
+          title: Text(_s.recordingVoiceAdjustments),
           subtitle: Text(
-            _usesAdjustment ? 'Audition adjusted audio' : 'Original audio',
+            _usesAdjustment
+                ? _s.recordingAdjustedAudition
+                : _s.recordingOriginalAudio,
           ),
           children: [
             SwitchListTile(
-              title: const Text('Reduce low rumble'),
-              subtitle: const Text(
-                'Reduces low-frequency noise, not background voices.',
-              ),
+              title: Text(_s.recordingReduceRumble),
+              subtitle: Text(_s.recordingReduceRumbleHelp),
               value: _adjustment.reduceRumble,
               onChanged: _busy || _audition
                   ? null
@@ -535,10 +552,8 @@ class _RecordingPageState extends State<RecordingPage> {
                     )),
             ),
             SwitchListTile(
-              title: const Text('Even out take volume'),
-              subtitle: const Text(
-                'Adjusts the whole take without cutting pauses.',
-              ),
+              title: Text(_s.recordingNormalizeTake),
+              subtitle: Text(_s.recordingNormalizeTakeHelp),
               value: _adjustment.level,
               onChanged: _busy || _audition
                   ? null
@@ -547,14 +562,12 @@ class _RecordingPageState extends State<RecordingPage> {
                       level: v,
                     )),
             ),
-            const Text(
-              'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.',
-            ),
+            Text(_s.recordingReAudition),
           ],
         ),
       OutlinedButton(
         onPressed: _busy ? null : _discard,
-        child: const Text('Discard this draft'),
+        child: Text(_s.recordingDiscard),
       ),
     ],
     if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
@@ -580,6 +593,14 @@ class GuidedRecordingLayout extends StatefulWidget {
 }
 
 class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   static const _textSizes = [14.0, 16.0, 19.0, 22.0, 26.0];
   int _size = 1;
 
@@ -602,21 +623,21 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
                 ),
               ),
               IconButton(
-                tooltip: 'Smaller script text',
+                tooltip: _s.recordingSmallerScript,
                 onPressed: _size == 0 ? null : () => setState(() => _size--),
-                icon: const Icon(
+                icon: Icon(
                   Icons.text_decrease,
-                  semanticLabel: 'Smaller script text',
+                  semanticLabel: _s.recordingSmallerScript,
                 ),
               ),
               IconButton(
-                tooltip: 'Larger script text',
+                tooltip: _s.recordingLargerScript,
                 onPressed: _size == _textSizes.length - 1
                     ? null
                     : () => setState(() => _size++),
-                icon: const Icon(
+                icon: Icon(
                   Icons.text_increase,
-                  semanticLabel: 'Larger script text',
+                  semanticLabel: _s.recordingLargerScript,
                 ),
               ),
             ],

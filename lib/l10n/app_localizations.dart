@@ -4668,6 +4668,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A file already has that name. Choose a new name.'**
   String get trimEditorNameConflict;
+
+  /// No description provided for @personalFunctionLocalLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load local prompts or recordings. Your saved materials were not changed.'**
+  String get personalFunctionLocalLoadError;
+
+  /// No description provided for @personalFunctionFunctionOpener.
+  ///
+  /// In en, this message translates to:
+  /// **'Function opener'**
+  String get personalFunctionFunctionOpener;
+
+  /// No description provided for @personalFunctionFunctionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Function body'**
+  String get personalFunctionFunctionBody;
+
+  /// No description provided for @personalFunctionFunctionCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Function closer'**
+  String get personalFunctionFunctionCloser;
+
+  /// No description provided for @personalFunctionDifferentRole.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is already in the library with a different role.'**
+  String get personalFunctionDifferentRole;
+
+  /// No description provided for @personalFunctionImportError.
+  ///
+  /// In en, this message translates to:
+  /// **'This local audio could not be imported.'**
+  String get personalFunctionImportError;
+
+  /// No description provided for @personalFunctionImportLabeled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import {label}'**
+  String personalFunctionImportLabeled(String label);
+
+  /// No description provided for @personalFunctionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Function'**
+  String get personalFunctionTitle;
+
+  /// No description provided for @personalFunctionCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom function'**
+  String get personalFunctionCustom;
+
+  /// No description provided for @personalFunctionBackToCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Create'**
+  String get personalFunctionBackToCreate;
+
+  /// No description provided for @personalFunctionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get personalFunctionBack;
+
+  /// No description provided for @personalFunctionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get personalFunctionRetry;
+
+  /// No description provided for @personalFunctionTakeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted take ready'**
+  String get personalFunctionTakeReady;
+
+  /// No description provided for @personalFunctionTakeNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a take'**
+  String get personalFunctionTakeNeeded;
+
+  /// No description provided for @personalFunctionSharedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.'**
+  String get personalFunctionSharedIntro;
+
+  /// No description provided for @personalFunctionCustomBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom based on {source}. Use your own recordings and sound beds. This does not change the official recording.'**
+  String personalFunctionCustomBasedOn(String source);
+
+  /// No description provided for @personalFunctionTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Function template'**
+  String get personalFunctionTemplate;
+
+  /// No description provided for @personalFunctionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get personalFunctionName;
+
+  /// No description provided for @personalFunctionFocus10Bed.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 10 bed'**
+  String get personalFunctionFocus10Bed;
+
+  /// No description provided for @personalFunctionFocus11Bed.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 11 bed'**
+  String get personalFunctionFocus11Bed;
+
+  /// No description provided for @personalFunctionEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get personalFunctionEnding;
+
+  /// No description provided for @personalFunctionSleepThenWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep reinforcement, then waking return'**
+  String get personalFunctionSleepThenWake;
+
+  /// No description provided for @personalFunctionWakingNoSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking return without sleep'**
+  String get personalFunctionWakingNoSleep;
+
+  /// No description provided for @personalFunctionVerifyCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked that the function closer is suitable for sleep'**
+  String get personalFunctionVerifyCloser;
+
+  /// No description provided for @personalFunctionCloserStillPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'The closer still plays, but the waking return and C1 signal do not.'**
+  String get personalFunctionCloserStillPlays;
+
+  /// No description provided for @personalFunctionPremixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a premixed preparation instead'**
+  String get personalFunctionPremixed;
+
+  /// No description provided for @personalFunctionPremixedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.'**
+  String get personalFunctionPremixedHelp;
+
+  /// No description provided for @personalFunctionPreparationExcerpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation excerpt'**
+  String get personalFunctionPreparationExcerpt;
+
+  /// No description provided for @personalFunctionVerifyPremix.
+  ///
+  /// In en, this message translates to:
+  /// **'The excerpt ends in Focus 10 without a waking return'**
+  String get personalFunctionVerifyPremix;
+
+  /// No description provided for @personalFunctionUsePrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Use recorded preparation prompts'**
+  String get personalFunctionUsePrompts;
+
+  /// No description provided for @personalFunctionRequiredTakes.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {total} required takes ready'**
+  String personalFunctionRequiredTakes(String ready, String total);
+
+  /// No description provided for @personalFunctionGuidedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Function-specific guided practice ({ready}/{total})'**
+  String personalFunctionGuidedCount(String ready, String total);
+
+  /// No description provided for @personalFunctionSharedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable shared speech ({ready}/{total})'**
+  String personalFunctionSharedCount(String ready, String total);
+
+  /// No description provided for @personalFunctionReviewTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Review in timeline'**
+  String get personalFunctionReviewTimeline;
+
+  /// No description provided for @personalFunctionChooseFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a function'**
+  String get personalFunctionChooseFunction;
+
+  /// No description provided for @personalFunctionSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search functions'**
+  String get personalFunctionSearch;
+
+  /// No description provided for @personalFunctionNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching functions'**
+  String get personalFunctionNoMatches;
+
+  /// No description provided for @personalFunctionBackToFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to function setup'**
+  String get personalFunctionBackToFunction;
+
+  /// No description provided for @personalFunctionWordingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the wording before recording. Changes match only recordings accepted for these exact words.'**
+  String get personalFunctionWordingHelp;
+
+  /// No description provided for @personalFunctionWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to read'**
+  String get personalFunctionWords;
+
+  /// No description provided for @personalFunctionRestoreWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore OCF wording'**
+  String get personalFunctionRestoreWording;
+
+  /// No description provided for @personalFunctionPriorWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Load previously accepted wording: {wording}'**
+  String personalFunctionPriorWording(String wording);
+
+  /// No description provided for @personalFunctionUseWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this wording'**
+  String get personalFunctionUseWording;
+
+  /// No description provided for @personalFunctionOpenRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recorder'**
+  String get personalFunctionOpenRecorder;
+
+  /// No description provided for @sharedVoiceSetupLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your saved takes. Try again.'**
+  String get sharedVoiceSetupLoadError;
+
+  /// No description provided for @sharedVoiceSetupRecordError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the recorder. Your saved takes are unchanged.'**
+  String get sharedVoiceSetupRecordError;
+
+  /// No description provided for @sharedVoiceSetupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for now'**
+  String get sharedVoiceSetupDone;
+
+  /// No description provided for @sharedVoiceSetupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {total} shared takes ready'**
+  String sharedVoiceSetupProgress(String ready, String total);
+
+  /// No description provided for @sharedVoiceSetupRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get sharedVoiceSetupRetry;
+
+  /// No description provided for @sharedVoiceSetupRecordNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Record next: {prompt}'**
+  String sharedVoiceSetupRecordNext(String prompt);
+
+  /// No description provided for @sharedVoiceSetupAllReady.
+  ///
+  /// In en, this message translates to:
+  /// **'All standard shared takes are ready.'**
+  String get sharedVoiceSetupAllReady;
+
+  /// No description provided for @sharedVoiceSetupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.'**
+  String get sharedVoiceSetupHelp;
+
+  /// No description provided for @sharedVoiceSetupShowPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'See individual shared prompts'**
+  String get sharedVoiceSetupShowPrompts;
+
+  /// No description provided for @recordingAffirmationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record affirmations'**
+  String get recordingAffirmationsTitle;
+
+  /// No description provided for @recordingLocalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings stay on this device. Use headphones for auditioning.'**
+  String get recordingLocalPrivacy;
+
+  /// No description provided for @recordingStopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get recordingStopRecording;
+
+  /// No description provided for @recordingRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get recordingRecord;
+
+  /// No description provided for @recordingStopAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audition'**
+  String get recordingStopAudition;
+
+  /// No description provided for @recordingAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition recording'**
+  String get recordingAudition;
+
+  /// No description provided for @recordingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save recording'**
+  String get recordingSave;
+
+  /// No description provided for @recordingAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept this take'**
+  String get recordingAccept;
+
+  /// No description provided for @recordingRecordingMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording microphone'**
+  String get recordingRecordingMic;
+
+  /// No description provided for @recordingClipName.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip name'**
+  String get recordingClipName;
+
+  /// No description provided for @recordingIsAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip is an affirmation'**
+  String get recordingIsAffirmation;
+
+  /// No description provided for @recordingAffirmationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation text or note (optional)'**
+  String get recordingAffirmationNote;
+
+  /// No description provided for @recordingResumeAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume audition'**
+  String get recordingResumeAudition;
+
+  /// No description provided for @recordingPauseAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause audition'**
+  String get recordingPauseAudition;
+
+  /// No description provided for @recordingAuditionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording audition progress'**
+  String get recordingAuditionProgress;
+
+  /// No description provided for @recordingStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get recordingStarting;
+
+  /// No description provided for @recordingProgressTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{elapsed} of {duration}'**
+  String recordingProgressTime(String elapsed, String duration);
+
+  /// No description provided for @recordingStartingAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting audition…'**
+  String get recordingStartingAudition;
+
+  /// No description provided for @recordingAuditionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition complete. You can accept this take.'**
+  String get recordingAuditionComplete;
+
+  /// No description provided for @recordingAuditionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the draft to the end to enable Accept this take.'**
+  String get recordingAuditionRequired;
+
+  /// No description provided for @recordingVoiceAdjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional voice adjustments'**
+  String get recordingVoiceAdjustments;
+
+  /// No description provided for @recordingAdjustedAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition adjusted audio'**
+  String get recordingAdjustedAudition;
+
+  /// No description provided for @recordingOriginalAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Original audio'**
+  String get recordingOriginalAudio;
+
+  /// No description provided for @recordingReduceRumble.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce low rumble'**
+  String get recordingReduceRumble;
+
+  /// No description provided for @recordingReduceRumbleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduces low-frequency noise, not background voices.'**
+  String get recordingReduceRumbleHelp;
+
+  /// No description provided for @recordingNormalizeTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Even out take volume'**
+  String get recordingNormalizeTake;
+
+  /// No description provided for @recordingNormalizeTakeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusts the whole take without cutting pauses.'**
+  String get recordingNormalizeTakeHelp;
+
+  /// No description provided for @recordingReAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.'**
+  String get recordingReAudition;
+
+  /// No description provided for @recordingDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this draft'**
+  String get recordingDiscard;
+
+  /// No description provided for @recordingSmallerScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller script text'**
+  String get recordingSmallerScript;
+
+  /// No description provided for @recordingLargerScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger script text'**
+  String get recordingLargerScript;
 }
 
 class _AppLocalizationsDelegate

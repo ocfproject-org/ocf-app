@@ -1637,5 +1637,167 @@
       }
     }
   },
-  "trimEditorNameConflict": "A file already has that name. Choose a new name."
+  "trimEditorNameConflict": "A file already has that name. Choose a new name.",
+  "personalFunctionLocalLoadError": "Could not load local prompts or recordings. Your saved materials were not changed.",
+  "personalFunctionFunctionOpener": "Function opener",
+  "personalFunctionFunctionBody": "Function body",
+  "personalFunctionFunctionCloser": "Function closer",
+  "personalFunctionDifferentRole": "That file is already in the library with a different role.",
+  "personalFunctionImportError": "This local audio could not be imported.",
+  "personalFunctionImportLabeled": "Import {label}",
+  "@personalFunctionImportLabeled": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionTitle": "Personal Function",
+  "personalFunctionCustom": "Custom function",
+  "personalFunctionBackToCreate": "Back to Create",
+  "personalFunctionBack": "Back",
+  "personalFunctionRetry": "Retry",
+  "personalFunctionTakeReady": "Accepted take ready",
+  "personalFunctionTakeNeeded": "Needs a take",
+  "personalFunctionSharedIntro": "Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.",
+  "personalFunctionCustomBasedOn": "Custom based on {source}. Use your own recordings and sound beds. This does not change the official recording.",
+  "@personalFunctionCustomBasedOn": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionTemplate": "Function template",
+  "personalFunctionName": "Session name",
+  "personalFunctionFocus10Bed": "Focus 10 bed",
+  "personalFunctionFocus11Bed": "Focus 11 bed",
+  "personalFunctionEnding": "Ending",
+  "personalFunctionSleepThenWake": "Sleep reinforcement, then waking return",
+  "personalFunctionWakingNoSleep": "Waking return without sleep",
+  "personalFunctionVerifyCloser": "I checked that the function closer is suitable for sleep",
+  "personalFunctionCloserStillPlays": "The closer still plays, but the waking return and C1 signal do not.",
+  "personalFunctionPremixed": "Use a premixed preparation instead",
+  "personalFunctionPremixedHelp": "Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.",
+  "personalFunctionPreparationExcerpt": "Preparation excerpt",
+  "personalFunctionVerifyPremix": "The excerpt ends in Focus 10 without a waking return",
+  "personalFunctionUsePrompts": "Use recorded preparation prompts",
+  "personalFunctionRequiredTakes": "{ready} of {total} required takes ready",
+  "@personalFunctionRequiredTakes": {
+    "placeholders": {
+      "ready": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionGuidedCount": "Function-specific guided practice ({ready}/{total})",
+  "@personalFunctionGuidedCount": {
+    "placeholders": {
+      "ready": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionSharedCount": "Reusable shared speech ({ready}/{total})",
+  "@personalFunctionSharedCount": {
+    "placeholders": {
+      "ready": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionReviewTimeline": "Review in timeline",
+  "personalFunctionChooseFunction": "Choose a function",
+  "personalFunctionSearch": "Search functions",
+  "personalFunctionNoMatches": "No matching functions",
+  "personalFunctionBackToFunction": "Back to function setup",
+  "personalFunctionWordingHelp": "Edit the wording before recording. Changes match only recordings accepted for these exact words.",
+  "personalFunctionWords": "Words to read",
+  "personalFunctionRestoreWording": "Restore OCF wording",
+  "personalFunctionPriorWording": "Load previously accepted wording: {wording}",
+  "@personalFunctionPriorWording": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFunctionUseWording": "Use this wording",
+  "personalFunctionOpenRecorder": "Open recorder",
+  "sharedVoiceSetupLoadError": "Could not check your saved takes. Try again.",
+  "sharedVoiceSetupRecordError": "Could not open the recorder. Your saved takes are unchanged.",
+  "sharedVoiceSetupDone": "Done for now",
+  "sharedVoiceSetupProgress": "{ready} of {total} shared takes ready",
+  "@sharedVoiceSetupProgress": {
+    "placeholders": {
+      "ready": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedVoiceSetupRetry": "Try again",
+  "sharedVoiceSetupRecordNext": "Record next: {prompt}",
+  "@sharedVoiceSetupRecordNext": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedVoiceSetupAllReady": "All standard shared takes are ready.",
+  "sharedVoiceSetupHelp": "Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.",
+  "sharedVoiceSetupShowPrompts": "See individual shared prompts",
+  "recordingAffirmationsTitle": "Record affirmations",
+  "recordingLocalPrivacy": "Recordings stay on this device. Use headphones for auditioning.",
+  "recordingStopRecording": "Stop recording",
+  "recordingRecord": "Record",
+  "recordingStopAudition": "Stop audition",
+  "recordingAudition": "Audition recording",
+  "recordingSave": "Save recording",
+  "recordingAccept": "Accept this take",
+  "recordingRecordingMic": "Recording microphone",
+  "recordingClipName": "Clip name",
+  "recordingIsAffirmation": "This clip is an affirmation",
+  "recordingAffirmationNote": "Affirmation text or note (optional)",
+  "recordingResumeAudition": "Resume audition",
+  "recordingPauseAudition": "Pause audition",
+  "recordingAuditionProgress": "Recording audition progress",
+  "recordingStarting": "Starting",
+  "recordingProgressTime": "{elapsed} of {duration}",
+  "@recordingProgressTime": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingStartingAudition": "Starting audition…",
+  "recordingAuditionComplete": "Audition complete. You can accept this take.",
+  "recordingAuditionRequired": "Play the draft to the end to enable Accept this take.",
+  "recordingVoiceAdjustments": "Optional voice adjustments",
+  "recordingAdjustedAudition": "Audition adjusted audio",
+  "recordingOriginalAudio": "Original audio",
+  "recordingReduceRumble": "Reduce low rumble",
+  "recordingReduceRumbleHelp": "Reduces low-frequency noise, not background voices.",
+  "recordingNormalizeTake": "Even out take volume",
+  "recordingNormalizeTakeHelp": "Adjusts the whole take without cutting pauses.",
+  "recordingReAudition": "Audition again after a change. If you accept adjusted audio, the original is also kept in Library.",
+  "recordingDiscard": "Discard this draft",
+  "recordingSmallerScript": "Smaller script text",
+  "recordingLargerScript": "Larger script text"
 }

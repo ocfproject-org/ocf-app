@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,6 +44,14 @@ class PersonalFunctionPage extends StatefulWidget {
 }
 
 class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   final _title = TextEditingController();
   final _edits = <String, String>{};
   PersonalFunctionCatalog? _catalog;
@@ -96,10 +108,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         }
       });
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _error = 'Could not load local prompts or recordings. Your saved materials were not changed.',
-        );
+      if (mounted) setState(() => _error = _s.personalFunctionLocalLoadError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -143,9 +152,10 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
   }
 
   String _label(PersonalFunctionPlan plan, String key) {
-    if (key == plan.slots['opener']) return 'Function opener';
-    if (key == plan.slots['function_body']) return 'Function body';
-    if (key == plan.slots['closer']) return 'Function closer';
+    if (key == plan.slots['opener']) return _s.personalFunctionFunctionOpener;
+    if (key == plan.slots['function_body'])
+      return _s.personalFunctionFunctionBody;
+    if (key == plan.slots['closer']) return _s.personalFunctionFunctionCloser;
     final parts =
         (plan.isFunctionPrompt(key)
                 ? key.split('.').last
@@ -210,17 +220,13 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
       if (item == null || !mounted) return;
       if (item.role != role &&
           !(role == MediaRole.signalBed && item.role == MediaRole.ambience)) {
-        setState(
-          () => _error =
-              'That file is already in the library with a different role.',
-        );
+        setState(() => _error = _s.personalFunctionDifferentRole);
         return;
       }
       setState(() => select(item.key));
       await _load();
     } catch (_) {
-      if (mounted)
-        setState(() => _error = 'This local audio could not be imported.');
+      if (mounted) setState(() => _error = _s.personalFunctionImportError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -268,7 +274,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         ),
       OutlinedButton(
         onPressed: _busy ? null : () => _import(role, select),
-        child: Text('Import $label'),
+        child: Text(_s.personalFunctionImportLabeled((label).toString())),
       ),
     ],
   );
@@ -317,9 +323,15 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
     final l10n = ocfStrings(context);
     final heading = widget.spanishDraft
         ? l10n.spanishRecordingPreview
-        : (widget.template == null ? 'Personal Function' : 'Custom function');
+        : (widget.template == null
+              ? _s.personalFunctionTitle
+              : _s.personalFunctionCustom);
     final back = Navigator.canPop(context)
-        ? NamedPageBack(widget.template == null ? 'Back to Create' : 'Back')
+        ? NamedPageBack(
+            widget.template == null
+                ? _s.personalFunctionBackToCreate
+                : _s.personalFunctionBack,
+          )
         : null;
     final plan = catalog?.functions.where((f) => f.id == _id).firstOrNull;
     if (catalog == null || plan == null)
@@ -334,7 +346,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                     Text(_error!),
                     TextButton(
                       onPressed: _busy ? null : () => _load(initial: true),
-                      child: const Text('Retry'),
+                      child: Text(_s.personalFunctionRetry),
                     ),
                   ],
                 ),
@@ -372,7 +384,11 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         key: ValueKey(key),
         contentPadding: EdgeInsets.zero,
         title: Text(_label(plan, key)),
-        subtitle: Text(recorded ? 'Accepted take ready' : 'Needs a take'),
+        subtitle: Text(
+          recorded
+              ? _s.personalFunctionTakeReady
+              : _s.personalFunctionTakeNeeded,
+        ),
         leading: Icon(recorded ? Icons.check_circle_outline : Icons.mic_none),
         onTap: _busy ? null : () => _prompt(plan, p),
         trailing: const Icon(Icons.chevron_right),
@@ -390,14 +406,14 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
-            ),
+            Text(_s.personalFunctionSharedIntro),
             const SizedBox(height: 12),
             if (widget.spanishDraft) Text(l10n.spanishRecordingPreviewDetail),
             if (widget.template case final seed?)
               Text(
-                'Custom based on ${seed.origin.label}. Use your own recordings and sound beds. This does not change the official recording.',
+                _s.personalFunctionCustomBasedOn(
+                  (seed.origin.label).toString(),
+                ),
               )
             else if (!widget.spanishDraft || spanishCatalogPreviewEnabled)
               ListTile(
@@ -405,7 +421,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                 title: Text(
                   widget.spanishDraft
                       ? 'Función de prueba'
-                      : 'Function template',
+                      : _s.personalFunctionTemplate,
                 ),
                 subtitle: Text(plan.title),
                 trailing: const Icon(Icons.search),
@@ -436,11 +452,11 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               ),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Session name'),
+              decoration: InputDecoration(labelText: _s.personalFunctionName),
               maxLength: 120,
             ),
             _pickAudio(
-              'Focus 10 bed',
+              _s.personalFunctionFocus10Bed,
               beds,
               _focus10,
               MediaRole.signalBed,
@@ -448,7 +464,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               focus: 10,
             ),
             _pickAudio(
-              'Focus 11 bed',
+              _s.personalFunctionFocus11Bed,
               beds,
               _focus11,
               MediaRole.signalBed,
@@ -459,19 +475,21 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               DropdownButtonFormField<_Ending>(
                 initialValue: _ending,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Ending'),
-                items: const [
+                decoration: InputDecoration(
+                  labelText: _s.personalFunctionEnding,
+                ),
+                items: [
                   DropdownMenuItem(
                     value: _Ending.waking,
-                    child: Text('Sleep reinforcement, then waking return'),
+                    child: Text(_s.personalFunctionSleepThenWake),
                   ),
                   DropdownMenuItem(
                     value: _Ending.wakingWithoutSleep,
-                    child: Text('Waking return without sleep'),
+                    child: Text(_s.personalFunctionWakingNoSleep),
                   ),
                   DropdownMenuItem(
                     value: _Ending.leaveAsleep,
-                    child: Text('Leave asleep'),
+                    child: Text(_s.timelineEditorLeaveAsleep),
                   ),
                 ],
                 onChanged: _busy
@@ -487,12 +505,8 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
             if (_leave)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'I checked that the function closer is suitable for sleep',
-                ),
-                subtitle: const Text(
-                  'The closer still plays, but the waking return and C1 signal do not.',
-                ),
+                title: Text(_s.personalFunctionVerifyCloser),
+                subtitle: Text(_s.personalFunctionCloserStillPlays),
                 value: _confirmedSleepCloser,
                 onChanged: _busy
                     ? null
@@ -500,13 +514,11 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               ),
             if (!widget.spanishDraft && plan.supportsPremixedPreparation)
               ExpansionTile(
-                title: const Text('Use a premixed preparation instead'),
+                title: Text(_s.personalFunctionPremixed),
                 children: [
-                  const Text(
-                    'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.',
-                  ),
+                  Text(_s.personalFunctionPremixedHelp),
                   _pickAudio(
-                    'Preparation excerpt',
+                    _s.personalFunctionPreparationExcerpt,
                     premixes,
                     _premix,
                     MediaRole.completeRecording,
@@ -517,9 +529,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                   ),
                   if (_premix != null) ...[
                     CheckboxListTile(
-                      title: const Text(
-                        'The excerpt ends in Focus 10 without a waking return',
-                      ),
+                      title: Text(_s.personalFunctionVerifyPremix),
                       value: _confirmedPremix,
                       onChanged: _busy
                           ? null
@@ -532,7 +542,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                               _premix = null;
                               _confirmedPremix = false;
                             }),
-                      child: const Text('Use recorded preparation prompts'),
+                      child: Text(_s.personalFunctionUsePrompts),
                     ),
                   ],
                 ],
@@ -540,20 +550,31 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
             const SizedBox(height: 10),
             Semantics(
               liveRegion: true,
-              child: Text('$count of ${required.length} required takes ready'),
+              child: Text(
+                _s.personalFunctionRequiredTakes(
+                  (count).toString(),
+                  (required.length).toString(),
+                ),
+              ),
             ),
             for (final key in plan.slots.values.where(required.contains))
               row(key),
             if (extras.isNotEmpty)
               ExpansionTile(
                 title: Text(
-                  'Function-specific guided practice (${ready(extras)}/${extras.length})',
+                  _s.personalFunctionGuidedCount(
+                    (ready(extras)).toString(),
+                    (extras.length).toString(),
+                  ),
                 ),
                 children: extras.map(row).toList(),
               ),
             ExpansionTile(
               title: Text(
-                'Reusable shared speech (${ready(shared)}/${shared.length})',
+                _s.personalFunctionSharedCount(
+                  (ready(shared)).toString(),
+                  (shared.length).toString(),
+                ),
               ),
               children: shared.map(row).toList(),
             ),
@@ -563,7 +584,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               onPressed: _busy || count != required.length
                   ? null
                   : () => _assemble(plan, required),
-              child: const Text('Review in timeline'),
+              child: Text(_s.personalFunctionReviewTimeline),
             ),
           ],
         ),
@@ -587,6 +608,14 @@ class PersonalFunctionPicker extends StatefulWidget {
 }
 
 class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   var _query = '';
 
   @override
@@ -598,15 +627,15 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
           f,
     ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose a function')),
+      appBar: AppBar(title: Text(_s.personalFunctionChooseFunction)),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Search functions',
+                decoration: InputDecoration(
+                  labelText: _s.personalFunctionSearch,
                   prefixIcon: Icon(Icons.search),
                 ),
                 textInputAction: TextInputAction.search,
@@ -616,7 +645,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
             ),
             Expanded(
               child: functions.isEmpty
-                  ? const Center(child: Text('No matching functions'))
+                  ? Center(child: Text(_s.personalFunctionNoMatches))
                   : ListView.builder(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
@@ -653,6 +682,14 @@ class _PromptEditor extends StatefulWidget {
 }
 
 class _PromptEditorState extends State<_PromptEditor> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   late final _input = TextEditingController(text: widget.initial);
   @override
   void dispose() {
@@ -668,7 +705,7 @@ class _PromptEditorState extends State<_PromptEditor> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      leading: const NamedPageBack('Back to function setup'),
+      leading: NamedPageBack(_s.personalFunctionBackToFunction),
       title: Text(widget.label),
     ),
     body: SafeArea(
@@ -676,33 +713,33 @@ class _PromptEditorState extends State<_PromptEditor> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Edit the wording before recording. Changes match only recordings accepted for these exact words.',
-          ),
+          Text(_s.personalFunctionWordingHelp),
           TextField(
             controller: _input,
             minLines: 4,
             maxLines: 12,
             maxLength: 16000,
-            decoration: const InputDecoration(labelText: 'Words to read'),
+            decoration: InputDecoration(labelText: _s.personalFunctionWords),
             onChanged: (_) => setState(() {}),
           ),
           TextButton(
             onPressed: () => setState(() => _input.text = widget.original),
-            child: const Text('Restore OCF wording'),
+            child: Text(_s.personalFunctionRestoreWording),
           ),
           for (final variant in widget.variants.entries)
             OutlinedButton(
               onPressed: () => setState(() => _input.text = variant.key),
-              child: Text('Load previously accepted wording: ${variant.value}'),
+              child: Text(
+                _s.personalFunctionPriorWording((variant.value).toString()),
+              ),
             ),
           OutlinedButton(
             onPressed: _input.text.trim().isEmpty ? null : () => _submit(false),
-            child: const Text('Use this wording'),
+            child: Text(_s.personalFunctionUseWording),
           ),
           FilledButton(
             onPressed: _input.text.trim().isEmpty ? null : () => _submit(true),
-            child: const Text('Open recorder'),
+            child: Text(_s.personalFunctionOpenRecorder),
           ),
         ],
       ),

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,6 +112,14 @@ class SharedVoiceSetupPage extends StatefulWidget {
 }
 
 class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   SharedVoiceProgress? _progress;
   bool _busy = true;
   String? _error;
@@ -129,7 +141,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not check your saved takes. Try again.');
+        setState(() => _error = _s.sharedVoiceSetupLoadError);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -146,8 +158,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error =
-              'Could not open the recorder. Your saved takes are unchanged.';
+          _error = _s.sharedVoiceSetupRecordError;
         });
       }
     }
@@ -161,7 +172,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
         .firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Set up shared voice'),
+        title: Text(_s.sharedVoice),
         actions: const [AppHelpButton(AppHelpTopic.voices)],
       ),
       bottomNavigationBar: SafeArea(
@@ -170,7 +181,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           child: TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: const Text('Done for now'),
+            child: Text(_s.sharedVoiceSetupDone),
           ),
         ),
       ),
@@ -183,7 +194,10 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
             children: [
               if (progress != null)
                 Text(
-                  '${progress.ready.length} of ${progress.prompts.length} shared takes ready',
+                  _s.sharedVoiceSetupProgress(
+                    (progress.ready.length).toString(),
+                    (progress.prompts.length).toString(),
+                  ),
                 ),
               if (_busy) const LinearProgressIndicator(),
               if (_error case final error?) ...[
@@ -195,7 +209,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
                           setState(() => _busy = true);
                           _load();
                         },
-                  child: const Text('Try again'),
+                  child: Text(_s.sharedVoiceSetupRetry),
                 ),
               ],
               if (next != null)
@@ -204,25 +218,27 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
                       ? null
                       : () => _record(next),
                   icon: const Icon(Icons.mic_none),
-                  label: Text('Record next: ${sharedVoiceLabel(next)}'),
+                  label: Text(
+                    _s.sharedVoiceSetupRecordNext(
+                      (sharedVoiceLabel(next)).toString(),
+                    ),
+                  ),
                 ),
               if (progress != null && next == null)
-                const Text('All standard shared takes are ready.'),
-              const Text(
-                'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.',
-              ),
+                Text(_s.sharedVoiceSetupAllReady),
+              Text(_s.sharedVoiceSetupHelp),
               const SizedBox(height: 12),
               if (progress != null)
                 ExpansionTile(
-                  title: const Text('See individual shared prompts'),
+                  title: Text(_s.sharedVoiceSetupShowPrompts),
                   children: [
                     for (final prompt in progress.prompts)
                       ListTile(
                         title: Text(sharedVoiceLabel(prompt)),
                         subtitle: Text(
                           progress.ready.contains(prompt.identity())
-                              ? 'Accepted take ready'
-                              : 'Needs a take',
+                              ? _s.personalFunctionTakeReady
+                              : _s.personalFunctionTakeNeeded,
                         ),
                         onTap: _busy || _error != null
                             ? null
