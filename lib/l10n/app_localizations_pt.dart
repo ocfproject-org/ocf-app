@@ -1759,10 +1759,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aboutNotRecorded => 'Não registrado';
 
   @override
-  String get storageActionFailed => 'Could not finish the storage action.';
+  String get storageActionFailed =>
+      'Não foi possível concluir a operação de armazenamento.';
 
   @override
-  String get storageChecking => 'Checking…';
+  String get storageChecking => 'Verificando…';
 
   @override
   String storageSizeBytes(String bytes) {
@@ -1780,226 +1781,227 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get storageRemoveTitle => 'Remove offline recordings?';
+  String get storageRemoveTitle => 'Remover gravações offline?';
 
   @override
   String get storageRemoveExplanation =>
-      'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.';
+      'As gravações salvas individualmente para ouvir offline serão removidas. Edições completas, cópias exportadas, seus próprios áudios, sessões e configurações serão mantidos.';
 
   @override
-  String get storageRemoveDownloads => 'Remove downloads';
+  String get storageRemoveDownloads => 'Remover downloads';
 
   @override
   String storageFreed(String size) {
-    return 'Freed $size.';
+    return 'Espaço liberado: $size.';
   }
 
   @override
   String storageFreedPartial(String size, String skipped) {
-    return 'Freed $size. $skipped files could not be removed.';
+    return 'Espaço liberado: $size. Arquivos que não puderam ser removidos: $skipped.';
   }
 
   @override
-  String get storageCopyTitle => 'Copy app data to another folder?';
+  String get storageCopyTitle => 'Copiar os dados do app para outra pasta?';
 
   @override
   String get storageCopyExplanation =>
-      'OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.';
+      'O OCF usará a nova pasta depois que você fechar e reabrir o app. Os dados atuais ficam onde estão como backup. É preciso ter espaço para uma cópia de todos os dados, inclusive as gravações offline.';
 
   @override
-  String get storageChooseParent => 'Choose parent folder';
+  String get storageChooseParent => 'Escolher pasta superior';
 
   @override
-  String get storageHeading => 'Local storage';
+  String get storageHeading => 'Armazenamento local';
 
   @override
-  String get storageBack => 'Back to Settings';
+  String get storageBack => 'Voltar às Configurações';
 
   @override
-  String get storageTemporaryHeading => 'Temporary official audio';
+  String get storageTemporaryHeading => 'Áudio oficial temporário';
 
   @override
   String get storageTemporaryExplanation =>
-      'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
+      'Remove áudios temporários de reprodução e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
 
   @override
-  String get storageClearTemporary => 'Clear temporary audio';
+  String get storageClearTemporary => 'Limpar áudio temporário';
 
   @override
-  String get storageIndividualHeading => 'Individually kept offline';
+  String get storageIndividualHeading =>
+      'Salvos individualmente para ouvir offline';
 
   @override
   String get storageWholePath =>
-      'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.';
+      'Para remover ou copiar uma edição completa, acesse Ouvir → Explorar gravações oficiais → Baixar uma edição completa.';
 
   @override
   String get storageIndividualExplanation =>
-      'Official recordings you explicitly kept on this device.';
+      'Gravações oficiais que você escolheu manter neste dispositivo.';
 
   @override
-  String get storageRemoveOffline => 'Remove offline downloads';
+  String get storageRemoveOffline => 'Remover downloads offline';
 
   @override
-  String get storageRefresh => 'Refresh storage sizes';
+  String get storageRefresh => 'Atualizar tamanhos de armazenamento';
 
   @override
-  String get storageExportHeading => 'Session export folder';
+  String get storageExportHeading => 'Pasta de exportação de sessões';
 
   @override
   String get storageExportUnavailable =>
-      'This folder is unavailable. Save As will use another location.';
+      'Esta pasta não está disponível. A opção Salvar como usará outro local.';
 
   @override
   String get storageExportExplanation =>
-      'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
+      'Pasta sugerida para exportar sessões em ZIP e JSON. Você ainda pode escolher outra pasta ao salvar. Os arquivos existentes e os dados do app não são movidos.';
 
   @override
-  String get storageChooseExport => 'Choose export folder';
+  String get storageChooseExport => 'Escolher pasta de exportação';
 
   @override
-  String get storageResetExport => 'Reset export folder';
+  String get storageResetExport => 'Restaurar pasta de exportação padrão';
 
   @override
-  String get storageDataHeading => 'App data folder';
+  String get storageDataHeading => 'Pasta de dados do app';
 
   @override
-  String get storagePreviousFolder => 'Previous folder, kept as a backup:';
+  String get storagePreviousFolder => 'Pasta anterior, mantida como backup:';
 
   @override
   String get storagePendingFolder =>
-      'Quit and reopen OCF to copy app data and switch to:';
+      'Feche e reabra o OCF para copiar os dados do app e passar a usar:';
 
   @override
-  String get storageCancelFolder => 'Cancel folder change';
+  String get storageCancelFolder => 'Cancelar mudança de pasta';
 
   @override
-  String get storageChooseData => 'Choose app data folder';
+  String get storageChooseData => 'Escolher pasta de dados do app';
 
   @override
   String get storageAndroidStorage =>
-      'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.';
+      'O Android guarda as gravações, configurações e sessões no armazenamento privativo do aplicativo. Exporte as sessões que quiser levar para outro local.';
 
   @override
-  String get storageCheckingSemantics => 'Checking local storage';
+  String get storageCheckingSemantics => 'Verificando o armazenamento local';
 
   @override
-  String get nativeBackupCancelled => 'Backup operation cancelled.';
+  String get nativeBackupCancelled => 'Operação de backup cancelada.';
 
   @override
   String get nativeBackupDataBusy =>
-      'Local data is busy. Finish the other change and try again.';
+      'Os dados locais estão em uso. Conclua a outra alteração e tente novamente.';
 
   @override
   String get nativeBackupPickerFailed =>
-      'The document picker could not finish.';
+      'O seletor de documentos não conseguiu concluir a operação.';
 
   @override
   String get nativeBackupOperationFailed =>
-      'Could not complete the backup operation. Check available storage and try again.';
+      'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
 
   @override
-  String get nativeBackupPreparing => 'Preparing and verifying your backup';
+  String get nativeBackupPreparing => 'Preparando e verificando seu backup';
 
   @override
-  String get nativeBackupSaving => 'Saving and verifying your backup';
+  String get nativeBackupSaving => 'Salvando e verificando seu backup';
 
   @override
   String get nativeBackupSaveCanceled =>
-      'Save cancelled. You can choose another location.';
+      'O salvamento foi cancelado. Você pode escolher outro local.';
 
   @override
   String nativeBackupSaved(String name) {
-    return 'Saved and verified $name.';
+    return 'Backup $name salvo e verificado.';
   }
 
   @override
-  String get nativeBackupOpening => 'Opening backup';
+  String get nativeBackupOpening => 'Abrindo o backup';
 
   @override
-  String get nativeBackupOpenCanceled => 'Open cancelled.';
+  String get nativeBackupOpenCanceled => 'A abertura foi cancelada.';
 
   @override
-  String get nativeBackupRestoring => 'Restoring reviewed data';
+  String get nativeBackupRestoring => 'Restaurando os dados revisados';
 
   @override
   String get nativeBackupRestorePlayback =>
-      'Stop playback before restoring an app backup.';
+      'Pare a reprodução antes de restaurar um backup do app.';
 
   @override
   String get nativeBackupRestoreReopen =>
-      'Backup restored. Reopen OCF to refresh the restored data.';
+      'Backup restaurado. Reabra o OCF para atualizar os dados restaurados.';
 
   @override
   String nativeBackupRestoreFinished(String files, String takes) {
-    return 'Restore finished. Added $files files and $takes reusable voice takes.';
+    return 'Restauração concluída. Arquivos adicionados: $files. Tomadas de voz reutilizáveis adicionadas: $takes.';
   }
 
   @override
-  String get nativeBackupOpeningReview => 'Opening saved backup review';
+  String get nativeBackupOpeningReview => 'Abrindo a revisão de backup salva';
 
   @override
-  String get nativeBackupReviewingChanges => 'Reviewing local changes';
+  String get nativeBackupReviewingChanges => 'Revisando alterações locais';
 
   @override
   String get nativeBackupCheckingChanges =>
-      'Checking backup and reviewing changes';
+      'Verificando o backup e revisando as alterações';
 
   @override
   String get nativeBackupGuidance =>
-      'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+      'Guarde um backup fora do app antes de desinstalar ou trocar entre a versão de prévia e a versão da loja. O backup pode conter trechos de voz pessoais, sessões, configurações e dados de prática. Ele não inclui áudios oficiais baixados.';
 
   @override
-  String get nativeBackupPrepare => 'Prepare an app backup';
+  String get nativeBackupPrepare => 'Preparar um backup do app';
 
   @override
-  String get nativeBackupOpen => 'Open an app backup';
+  String get nativeBackupOpen => 'Abrir um backup do app';
 
   @override
   String get nativeBackupNotify =>
-      'Notify when the next backup can be reviewed';
+      'Avisar quando o próximo backup estiver pronto para revisão';
 
   @override
   String get nativeBackupNotifyHelp =>
-      'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.';
+      'Opcional. A notificação não contém detalhes do backup. Se o Android encerrar o app antes de concluir a preparação, abra o backup novamente para tentar de novo.';
 
   @override
-  String get nativeBackupRecheck => 'Recheck saved backup';
+  String get nativeBackupRecheck => 'Verificar novamente o backup salvo';
 
   @override
   String get nativeBackupDiscardSavedProgress =>
-      'Discarding saved backup review';
+      'Descartando a revisão de backup salva';
 
   @override
-  String get nativeBackupDiscardSaved => 'Discard saved backup review';
+  String get nativeBackupDiscardSaved => 'Descartar revisão de backup salva';
 
   @override
-  String get nativeBackupCancelPreparation => 'Cancel preparation';
+  String get nativeBackupCancelPreparation => 'Cancelar preparação';
 
   @override
   String nativeBackupReadyToSave(String sessions, String reusableTakes) {
-    return 'Ready to save: $sessions sessions and $reusableTakes reusable voice takes.';
+    return 'Pronto para salvar. Sessões: $sessions. Tomadas de voz reutilizáveis: $reusableTakes.';
   }
 
   @override
   String nativeBackupUnresolvedExport(String unresolvedMedia) {
-    return '$unresolvedMedia media references could not be included.';
+    return 'Referências a áudios que não puderam ser incluídas: $unresolvedMedia.';
   }
 
   @override
-  String get nativeBackupSaveAs => 'Save backup as…';
+  String get nativeBackupSaveAs => 'Salvar backup como…';
 
   @override
   String nativeBackupReview(String reviewName) {
-    return 'Review: $reviewName';
+    return 'Revisar: $reviewName';
   }
 
   @override
   String get nativeBackupConflictPreservation =>
-      'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.';
+      'Os arquivos e as gravações existentes que estiverem em conflito serão mantidos. Só serão restaurados acréscimos revisados e registros compatíveis.';
 
   @override
   String nativeBackupRestoreSummary(String sessions, String reusableTakes) {
-    return '$sessions sessions in the backup · $reusableTakes new reusable voice takes';
+    return 'Sessões no backup: $sessions · Novas tomadas de voz reutilizáveis: $reusableTakes';
   }
 
   @override
@@ -2007,12 +2009,12 @@ class AppLocalizationsPt extends AppLocalizations {
     String conflictingGroups,
     String conflictingTakes,
   ) {
-    return '$conflictingGroups conflicting file groups and $conflictingTakes conflicting takes kept as-is';
+    return 'Mantidos sem alterações: $conflictingGroups grupos de arquivos e $conflictingTakes tomadas em conflito';
   }
 
   @override
   String nativeBackupUnresolvedRestore(String unresolvedMedia) {
-    return '$unresolvedMedia media references still need their source files.';
+    return 'Referências a áudios que ainda precisam dos arquivos de origem: $unresolvedMedia.';
   }
 
   @override
@@ -2021,89 +2023,90 @@ class AppLocalizationsPt extends AppLocalizations {
     String duplicates,
     String conflicts,
   ) {
-    return 'Library records: $added new, $duplicates already present, $conflicts conflicting.';
+    return 'Registros da biblioteca: $added novos, $duplicates já existentes, $conflicts em conflito.';
   }
 
   @override
-  String get nativeBackupRestore => 'Restore reviewed data';
+  String get nativeBackupRestore => 'Restaurar dados revisados';
 
   @override
-  String get nativeBackupClosingReview => 'Closing backup review';
+  String get nativeBackupClosingReview => 'Fechando a revisão do backup';
 
   @override
-  String get nativeBackupDiscardReview => 'Discard backup review';
+  String get nativeBackupDiscardReview => 'Descartar revisão do backup';
 
   @override
-  String get nativeBackupRecoveryTitle => 'Interrupted backup restore';
+  String get nativeBackupRecoveryTitle => 'Restauração de backup interrompida';
 
   @override
   String get nativeBackupRecoveryBlocked =>
-      'OCF could not safely finish recovering an interrupted restore, so it did not open your library.';
+      'O OCF não conseguiu recuperar com segurança a restauração interrompida e não abriu sua biblioteca.';
 
   @override
   String get nativeBackupRecoverySafety =>
-      'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.';
+      'Não desinstale o OCF, não limpe os dados do app e não apague o backup. Se os dados do app estiverem em uma unidade desconectada, reconecte-a e reabra o OCF. Se o problema persistir, preserve a pasta de dados e o backup externo como estão.';
 
   @override
   String webBackupShowSection(String name, String count) {
-    return 'Show $name ($count)';
+    return 'Mostrar $name ($count)';
   }
 
   @override
   String webBackupHideSection(String name, String count) {
-    return 'Hide $name ($count)';
+    return 'Ocultar $name ($count)';
   }
 
   @override
   String get webBackupImportFailed =>
-      'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+      'Não foi possível importar este backup. Verifique o arquivo ou revise-o novamente. Os dados salvos não foram substituídos.';
 
   @override
   String get webBackupPickerFailed =>
-      'The document picker could not read the backup.';
+      'O seletor de documentos não conseguiu ler o backup.';
 
   @override
-  String get webBackupOperationFailed => 'Could not finish the backup action.';
+  String get webBackupOperationFailed =>
+      'Não foi possível concluir a operação de backup.';
 
   @override
   String get webBackupReviewedAndSaved =>
-      'Website backup reviewed and saved on this device.';
+      'Backup do site revisado e salvo neste dispositivo.';
 
   @override
-  String get webBackupHumanPlusPrep => 'Official Human Plus preparation';
+  String get webBackupHumanPlusPrep => 'Preparação oficial do Human Plus';
 
   @override
-  String get webBackupOcfPrep => 'OCF Preparation Learning';
+  String get webBackupOcfPrep => 'Aprendizado da Preparação do OCF';
 
   @override
-  String get webBackupUnknown => 'Unknown entry';
+  String get webBackupUnknown => 'Item desconhecido';
 
   @override
-  String get webBackupPrivateLibrary => 'Private library';
+  String get webBackupPrivateLibrary => 'Biblioteca privada';
 
   @override
-  String get webBackupSitePreferences => 'Site and audio preferences';
+  String get webBackupSitePreferences => 'Preferências do site e de áudio';
 
   @override
-  String get webBackupSiteBackup => 'Site backup';
+  String get webBackupSiteBackup => 'Backup do site';
 
   @override
   String webBackupCounts(String added, String duplicates, String conflicts) {
-    return '$added new · $duplicates already saved · $conflicts conflicts';
+    return '$added novos · $duplicates já salvos · $conflicts em conflito';
   }
 
   @override
-  String get webBackupHeading => 'Website backups';
+  String get webBackupHeading => 'Backups do site';
 
   @override
   String get webBackupGuidance =>
-      'Bring your OCF website data into the app from a backup file. Nothing is uploaded.';
+      'Traga seus dados do site do OCF para o app por meio de um arquivo de backup. Nada é enviado pela internet.';
 
   @override
-  String get webBackupChoose => 'Choose website backup';
+  String get webBackupChoose => 'Escolher backup do site';
 
   @override
-  String get webBackupChecking => 'Checking backup';
+  String get webBackupChecking => 'Verificando o backup';
 
   @override
   String webBackupSectionCounts(String section, String counts) {
@@ -2112,89 +2115,89 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get webBackupLibraryPreserve =>
-      'Existing items stay. A conflicting personal line is kept as a separate copy.';
+      'Os itens existentes permanecem. Uma frase pessoal em conflito é mantida como uma cópia separada.';
 
   @override
   String get webBackupSitePreserve =>
-      'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.';
+      'As preferências do site e de áudio ficam disponíveis para revisão. Você pode aplicar separadamente um tema compatível. A edição e o formato não mudam.';
 
   @override
   String get webBackupSmartPreserve =>
-      'Web Smart Play selections are kept for review, not automatically applied to the player.';
+      'As escolhas do Smart Play do site ficam disponíveis para revisão e não são aplicadas automaticamente ao player.';
 
   @override
   String get webBackupReplaceConflicting =>
-      'Replace conflicting copies of imported website settings';
+      'Substituir cópias em conflito das configurações importadas do site';
 
   @override
   String get webBackupReplaceHelp =>
-      'Does not replace native audio settings or learned history.';
+      'Não substitui as configurações nativas de áudio nem o histórico de práticas aprendidas.';
 
   @override
-  String get webBackupConfirm => 'Confirm import';
+  String get webBackupConfirm => 'Confirmar importação';
 
   @override
-  String get webBackupCancel => 'Cancel import';
+  String get webBackupCancel => 'Cancelar importação';
 
   @override
   String get webBackupSummaryHelp =>
-      'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.';
+      'Este é um resumo do backup. Edite seus comandos em Ouvir → Minha manhã e suas frases pessoais em Ouvir → Afirmações.';
 
   @override
-  String get webBackupSavedSettings => 'Saved website settings';
+  String get webBackupSavedSettings => 'Configurações salvas do site';
 
   @override
   String webBackupSiteDetails(String theme, String edition, String format) {
-    return 'Theme: $theme · Edition: $edition · Format: $format';
+    return 'Tema: $theme · Edição: $edition · Formato: $format';
   }
 
   @override
   String get webBackupThemeUnavailable =>
-      'This theme is saved as a preference from the website. It is not available in the app.';
+      'O tema foi salvo como preferência do site. Ele não está disponível no app.';
 
   @override
-  String get webBackupApplyTheme => 'Use this theme in the app';
+  String get webBackupApplyTheme => 'Usar este tema no app';
 
   @override
   String get webBackupSavedSmart =>
-      'Saved website Smart Play selections (not active in the player)';
+      'Escolhas do Smart Play salvas do site (inativas no player)';
 
   @override
   String webBackupSmartDefault(String mode) {
-    return 'Default: $mode';
+    return 'Padrão: $mode';
   }
 
   @override
-  String get webBackupSessionSettings => 'session settings';
+  String get webBackupSessionSettings => 'configurações das sessões';
 
   @override
-  String get webBackupLearnedHistory => 'learned history';
+  String get webBackupLearnedHistory => 'histórico de práticas aprendidas';
 
   @override
   String webBackupGuideDetails(String locale, String fingerprint) {
-    return 'Guide · $locale · $fingerprint';
+    return 'Guia · $locale · $fingerprint';
   }
 
   @override
-  String get webBackupAffirmations => 'affirmations';
+  String get webBackupAffirmations => 'afirmações';
 
   @override
-  String get webBackupSavedWebsiteFavorite => 'Saved website favorite';
+  String get webBackupSavedWebsiteFavorite => 'Favorito salvo do site';
 
   @override
-  String get webBackupFlaggedSessions => 'favorite and to-do sessions';
+  String get webBackupFlaggedSessions => 'sessões favoritas e para fazer';
 
   @override
-  String get webBackupToDo => 'To do';
+  String get webBackupToDo => 'Para fazer';
 
   @override
-  String get webBackupRoutineCues => 'routine cues';
+  String get webBackupRoutineCues => 'comandos da rotina';
 
   @override
-  String get webBackupHistoricalHumanPlus => 'Historical Human Plus';
+  String get webBackupHistoricalHumanPlus => 'Human Plus histórico';
 
   @override
-  String get webBackupCustomCue => 'Custom cue';
+  String get webBackupCustomCue => 'Comando personalizado';
 
   @override
   String get timelineEditorOpenError =>
@@ -3677,67 +3680,70 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get smartSettingsLoading => 'Loading available Smart Play options…';
+  String get smartSettingsLoading =>
+      'Carregando as opções disponíveis do Smart Play…';
 
   @override
   String get smartSettingsEmpty =>
-      'No published Smart Play edits for this session.';
+      'Não há versões do Smart Play publicadas para esta sessão.';
 
   @override
   String get smartSettingsUnverified =>
-      'Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.';
+      'Não foi possível verificar as opções do Smart Play. Se estiver usando uma edição offline, verifique o download. A reprodução do áudio original não foi alterada.';
 
   @override
-  String get smartSettingsCheckingAudio => 'Checking selected audio…';
+  String get smartSettingsCheckingAudio => 'Verificando o áudio selecionado…';
 
   @override
-  String get smartSettingsCanceled => 'Cancelled. Original audio is unchanged.';
+  String get smartSettingsCanceled =>
+      'Operação cancelada. O áudio original não foi alterado.';
 
   @override
   String get smartSettingsFailed =>
-      'Could not prepare Smart Play. Original audio is unchanged.';
+      'Não foi possível preparar o Smart Play. O áudio original não foi alterado.';
 
   @override
   String get smartSettingsStopCurrent =>
-      'Stop the current session to start another.';
+      'Pare a sessão atual antes de iniciar outra.';
 
   @override
-  String get smartSettingsNavigationRoot => 'Official OCF audio';
+  String get smartSettingsNavigationRoot => 'Áudio oficial do OCF';
 
   @override
   String get smartSettingsHow =>
-      'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.';
+      'Escolha apenas as partes que quer mudar. O Smart Play combina os trechos originais e compartilhados neste dispositivo. Na primeira reprodução, os áudios necessários serão baixados.';
 
   @override
   String get smartSettingsImportOriginal =>
-      'The website selection uses the original recording. Go back to play it.';
+      'A seleção do site usa a gravação original. Volte para reproduzi-la.';
 
   @override
   String get smartSettingsImportReview =>
-      'Website choices loaded for review. Play to use them.';
+      'Escolhas do site carregadas para revisão. Inicie a reprodução para usá-las.';
 
   @override
   String get smartSettingsImportSession =>
-      'Use imported choices for this session';
+      'Usar as escolhas importadas nesta sessão';
 
   @override
-  String get smartSettingsImportDefault => 'Use imported website default';
+  String get smartSettingsImportDefault => 'Usar o padrão importado do site';
 
   @override
-  String get smartSettingsRemember => 'Remember these choices for this session';
+  String get smartSettingsRemember => 'Lembrar essas escolhas para esta sessão';
 
   @override
-  String get smartSettingsPlay => 'Play with these choices';
+  String get smartSettingsPlay => 'Reproduzir com estas escolhas';
 
   @override
   String get smartSettingsNeedChange =>
-      'To use Smart Play, change at least one section. For the original recording, go back.';
+      'Para usar o Smart Play, altere pelo menos uma parte. Para reproduzir a gravação original, volte.';
 
   @override
-  String get smartSettingsPreparing => 'Preparing Smart Play';
+  String get smartSettingsPreparing => 'Preparando o Smart Play';
 
   @override
-  String get smartSettingsRetry => 'Retry loading Smart Play options';
+  String get smartSettingsRetry =>
+      'Tentar carregar as opções do Smart Play novamente';
 
   @override
   String smartSettingsTitle(String title) {
@@ -3750,45 +3756,47 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get smartSettingsVerifyOriginal => 'Verifying original audio…';
+  String get smartSettingsVerifyOriginal => 'Verificando o áudio original…';
 
   @override
   String smartSettingsVerifyClip(String clip) {
-    return 'Verifying $clip…';
+    return 'Verificando $clip…';
   }
 
   @override
-  String get smartSettingsCombine => 'Putting your selected sections together…';
+  String get smartSettingsCombine => 'Combinando as partes selecionadas…';
 
   @override
-  String get officialFocusBedChoose => 'Choose an official Focus bed';
+  String get officialFocusBedChoose =>
+      'Escolher um fundo sonoro oficial de Focus';
 
   @override
-  String get officialFocusBedCancelled => 'Download canceled. You can retry.';
+  String get officialFocusBedCancelled =>
+      'Download cancelado. Você pode tentar novamente.';
 
   @override
   String get officialFocusBedDownloadFailed =>
-      'Could not download the Focus bed. Check your connection and free space, then retry.';
+      'Não foi possível baixar o fundo sonoro de Focus. Verifique sua conexão e o espaço livre e tente novamente.';
 
   @override
-  String get officialFocusBedHeading => 'Official Focus beds';
+  String get officialFocusBedHeading => 'Fundos sonoros oficiais de Focus';
 
   @override
   String get officialFocusBedDescription =>
-      'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.';
+      'Fundos sonoros estéreo sem narração. Você pode repeti-los em sessões mais longas. O download fica salvo na Biblioteca e funciona offline. Você também pode importar seu próprio áudio.';
 
   @override
-  String get officialFocusBedDownloading => 'Downloading Focus bed';
+  String get officialFocusBedDownloading => 'Baixando fundo sonoro de Focus';
 
   @override
-  String get officialFocusBedVerifying => 'Verifying and saving…';
+  String get officialFocusBedVerifying => 'Verificando e salvando…';
 
   @override
-  String get officialFocusBedCancelDownload => 'Cancel download';
+  String get officialFocusBedCancelDownload => 'Cancelar download';
 
   @override
   String officialFocusBedChooseLevel(String level) {
-    return 'Choose the official Focus $level bed';
+    return 'Escolher o fundo sonoro oficial de Focus $level';
   }
 
   @override
@@ -3798,19 +3806,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get officialFocusBedRoleConflict =>
-      'The same file already has a different role in Library.';
+      'O mesmo arquivo já está na Biblioteca com outra função.';
 
   @override
   String get officialFocusBedCopyChanged =>
-      'The Library copy changed. Remove it from Library before downloading again.';
+      'A cópia na Biblioteca foi alterada. Remova-a da Biblioteca antes de baixar novamente.';
 
   @override
   String get officialFocusBedDurationUnverified =>
-      'This device could not verify the Focus bed duration.';
+      'Este dispositivo não conseguiu verificar a duração do fundo sonoro de Focus.';
 
   @override
   String get officialFocusBedEntryMismatch =>
-      'The installed bed does not match the official entry.';
+      'O fundo sonoro instalado não corresponde ao item oficial.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
