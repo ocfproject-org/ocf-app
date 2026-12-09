@@ -41,7 +41,7 @@ jobs:
           Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Test short-window playback controls and diagnostic privacy
         shell: pwsh
-        run: flutter test test/official_download_progress_test.dart test/stereo_check_test.dart test/diagnostics_test.dart test/official_transfer_test.dart test/official_recording_format_test.dart
+        run: flutter test test/stereo_check_test.dart test/diagnostics_test.dart test/official_transfer_test.dart test/official_recording_format_test.dart
       - name: Build ZIP and verify packaged native ABI
         shell: pwsh
         run: |
@@ -55,6 +55,23 @@ jobs:
           "$sha  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
           $env:GITHUB_SHA | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding ascii
           Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+      - name: Verify Play and Keep progress against the bundled Windows DLL
+        shell: pwsh
+        env:
+          OCF_TEST_NATIVE_LAYOUT: '1'
+        run: |
+          $testerDir = Join-Path $env:RUNNER_TEMP 'flutter/bin/cache/artifacts/engine/windows-x64'
+          $tester = Join-Path $testerDir 'flutter_tester.exe'
+          if (!(Test-Path -LiteralPath $tester)) { throw 'Windows Flutter tester missing.' }
+          $native = Join-Path $testerDir 'ocf_engine.dll'
+          if (Test-Path -LiteralPath $native) { throw 'Refusing to overwrite a Flutter SDK binary.' }
+          Copy-Item -LiteralPath 'build/windows/x64/runner/Release/ocf_engine.dll' -Destination $native
+          try {
+            flutter test --no-pub --reporter expanded test/official_download_progress_test.dart
+            if ($LASTEXITCODE -ne 0) { throw 'Short-window progress widget tests failed.' }
+          } finally {
+            Remove-Item -LiteralPath $native
+          }
       - name: Retain verified private test artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
