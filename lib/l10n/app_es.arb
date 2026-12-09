@@ -1051,5 +1051,14 @@
   "welcomeTourCreate": "Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez las partes compartidas y reutilízalas.",
   "welcomeTourSettings": "Elige {system}, {light} u {dark}. Gestiona la caché de audio o elige dónde guardar las sesiones exportadas.",
   "welcomeTourDone": "Listo",
-  "welcomeTourPlayAction": "Reproducir última versión"
+  "welcomeTourPlayAction": "Reproducir última versión",
+  "practiceSettingsReadFailed": "No se pudo leer la configuración local de práctica.",
+  "practiceSettingsWriteFailed": "No se pudo cambiar la configuración local de práctica.",
+  "practiceClearCountTitle": "¿Borrar los recuentos de escuchas completas?",
+  "practiceClearCountBody": "Esto borra los recuentos de escuchas de este dispositivo. No cambia las marcas de aprendido, los favoritos, el audio ni las copias de seguridad exportadas.",
+  "practiceClearCounts": "Borrar recuentos",
+  "practiceHistoryTitle": "Historial de práctica",
+  "practiceHistoryCountToggle": "Contar las escuchas completas",
+  "practiceHistoryCountHelp": "Los recuentos son opcionales y se quedan en este dispositivo, salvo que exportes una copia de seguridad. Completa la reproducción de una grabación oficial original para contar una escucha de esa edición. Smart Play, detener la reproducción antes de tiempo y saltar partes sin escuchar no cuentan. Esto no cambia tus marcas de aprendido.",
+  "practiceHistoryClearAction": "Borrar los recuentos de escuchas completas"
 }

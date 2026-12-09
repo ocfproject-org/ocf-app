@@ -6420,6 +6420,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play latest'**
   String get welcomeTourPlayAction;
+
+  /// No description provided for @practiceSettingsReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read local practice settings.'**
+  String get practiceSettingsReadFailed;
+
+  /// No description provided for @practiceSettingsWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change local practice settings.'**
+  String get practiceSettingsWriteFailed;
+
+  /// No description provided for @practiceClearCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed listen counts?'**
+  String get practiceClearCountTitle;
+
+  /// No description provided for @practiceClearCountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.'**
+  String get practiceClearCountBody;
+
+  /// No description provided for @practiceClearCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear counts'**
+  String get practiceClearCounts;
+
+  /// No description provided for @practiceHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice history'**
+  String get practiceHistoryTitle;
+
+  /// No description provided for @practiceHistoryCountToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count completed listens'**
+  String get practiceHistoryCountToggle;
+
+  /// No description provided for @practiceHistoryCountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
+  String get practiceHistoryCountHelp;
+
+  /// No description provided for @practiceHistoryClearAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed listen counts'**
+  String get practiceHistoryClearAction;
 }
 
 class _AppLocalizationsDelegate

@@ -2242,5 +2242,14 @@
       }
     }
   },
-  "welcomeTourPlayAction": "Play latest"
+  "welcomeTourPlayAction": "Play latest",
+  "practiceSettingsReadFailed": "Could not read local practice settings.",
+  "practiceSettingsWriteFailed": "Could not change local practice settings.",
+  "practiceClearCountTitle": "Clear completed listen counts?",
+  "practiceClearCountBody": "This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.",
+  "practiceClearCounts": "Clear counts",
+  "practiceHistoryTitle": "Practice history",
+  "practiceHistoryCountToggle": "Count completed listens",
+  "practiceHistoryCountHelp": "Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.",
+  "practiceHistoryClearAction": "Clear completed listen counts"
 }

@@ -3878,6 +3878,39 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get welcomeTourPlayAction => 'Reproduzir a versão mais recente';
+
+  @override
+  String get practiceSettingsReadFailed =>
+      'Não foi possível ler as configurações locais de prática.';
+
+  @override
+  String get practiceSettingsWriteFailed =>
+      'Não foi possível alterar as configurações locais de prática.';
+
+  @override
+  String get practiceClearCountTitle =>
+      'Apagar as contagens de reproduções completas?';
+
+  @override
+  String get practiceClearCountBody =>
+      'Isso apaga as contagens de reproduções deste dispositivo. As marcações de aprendizado, os favoritos, os áudios e os backups exportados ficam como estão.';
+
+  @override
+  String get practiceClearCounts => 'Apagar contagens';
+
+  @override
+  String get practiceHistoryTitle => 'Histórico de prática';
+
+  @override
+  String get practiceHistoryCountToggle => 'Contar reproduções completas';
+
+  @override
+  String get practiceHistoryCountHelp =>
+      'As contagens são opcionais e ficam neste dispositivo, a menos que você exporte um backup. Ouça uma gravação oficial original até o fim para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera suas marcações de aprendizado.';
+
+  @override
+  String get practiceHistoryClearAction =>
+      'Apagar contagens de reproduções completas';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

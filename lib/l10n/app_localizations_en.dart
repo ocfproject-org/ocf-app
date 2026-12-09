@@ -3830,4 +3830,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeTourPlayAction => 'Play latest';
+
+  @override
+  String get practiceSettingsReadFailed =>
+      'Could not read local practice settings.';
+
+  @override
+  String get practiceSettingsWriteFailed =>
+      'Could not change local practice settings.';
+
+  @override
+  String get practiceClearCountTitle => 'Clear completed listen counts?';
+
+  @override
+  String get practiceClearCountBody =>
+      'This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.';
+
+  @override
+  String get practiceClearCounts => 'Clear counts';
+
+  @override
+  String get practiceHistoryTitle => 'Practice history';
+
+  @override
+  String get practiceHistoryCountToggle => 'Count completed listens';
+
+  @override
+  String get practiceHistoryCountHelp =>
+      'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
+
+  @override
+  String get practiceHistoryClearAction => 'Clear completed listen counts';
 }

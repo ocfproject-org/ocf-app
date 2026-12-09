@@ -1051,5 +1051,14 @@
   "welcomeTourCreate": "Monte uma linha do tempo com blocos reutilizáveis ou experimente um modelo de função pessoal. Grave as partes compartilhadas uma vez e reutilize-as.",
   "welcomeTourSettings": "Escolha {system}, {light} ou {dark}. Gerencie o cache de áudio ou defina onde salvar as sessões exportadas.",
   "welcomeTourDone": "Concluir",
-  "welcomeTourPlayAction": "Reproduzir a versão mais recente"
+  "welcomeTourPlayAction": "Reproduzir a versão mais recente",
+  "practiceSettingsReadFailed": "Não foi possível ler as configurações locais de prática.",
+  "practiceSettingsWriteFailed": "Não foi possível alterar as configurações locais de prática.",
+  "practiceClearCountTitle": "Apagar as contagens de reproduções completas?",
+  "practiceClearCountBody": "Isso apaga as contagens de reproduções deste dispositivo. As marcações de aprendizado, os favoritos, os áudios e os backups exportados ficam como estão.",
+  "practiceClearCounts": "Apagar contagens",
+  "practiceHistoryTitle": "Histórico de prática",
+  "practiceHistoryCountToggle": "Contar reproduções completas",
+  "practiceHistoryCountHelp": "As contagens são opcionais e ficam neste dispositivo, a menos que você exporte um backup. Ouça uma gravação oficial original até o fim para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera suas marcações de aprendizado.",
+  "practiceHistoryClearAction": "Apagar contagens de reproduções completas"
 }

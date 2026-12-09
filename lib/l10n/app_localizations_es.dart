@@ -3918,4 +3918,37 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get welcomeTourPlayAction => 'Reproducir última versión';
+
+  @override
+  String get practiceSettingsReadFailed =>
+      'No se pudo leer la configuración local de práctica.';
+
+  @override
+  String get practiceSettingsWriteFailed =>
+      'No se pudo cambiar la configuración local de práctica.';
+
+  @override
+  String get practiceClearCountTitle =>
+      '¿Borrar los recuentos de escuchas completas?';
+
+  @override
+  String get practiceClearCountBody =>
+      'Esto borra los recuentos de escuchas de este dispositivo. No cambia las marcas de aprendido, los favoritos, el audio ni las copias de seguridad exportadas.';
+
+  @override
+  String get practiceClearCounts => 'Borrar recuentos';
+
+  @override
+  String get practiceHistoryTitle => 'Historial de práctica';
+
+  @override
+  String get practiceHistoryCountToggle => 'Contar las escuchas completas';
+
+  @override
+  String get practiceHistoryCountHelp =>
+      'Los recuentos son opcionales y se quedan en este dispositivo, salvo que exportes una copia de seguridad. Completa la reproducción de una grabación oficial original para contar una escucha de esa edición. Smart Play, detener la reproducción antes de tiempo y saltar partes sin escuchar no cuentan. Esto no cambia tus marcas de aprendido.';
+
+  @override
+  String get practiceHistoryClearAction =>
+      'Borrar los recuentos de escuchas completas';
 }
