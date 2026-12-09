@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_page.dart';
+
+const _phase = String.fromEnvironment('OCF_APPLE_OFFLINE_PHASE');
+const _sha = '413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6';
+const _source = 'b9bc478b1fecf527b1c855809364ee9235753c78';
+const _bytes = 89811714;
+const _format = OfficialRecordingFormat.flac;
+
+class _DenyHttp extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    return super.createHttpClient(context)..findProxy = ((_) {
+      throw const SocketException('Hosted offline parity: HTTP disabled');
+    });
+  }
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Apple official UI: verified FLAC pin and cold offline play', (
+    tester,
+  ) async {
+    if (!Platform.isIOS || (_phase != 'pin' && _phase != 'offline')) {
+      throw StateError('Run only in the hosted iPhone Simulator parity workflow.');
+    }
+
+    final existingOverride = HttpOverrides.current;
+    HttpOverrides.global = _phase == 'offline' ? _DenyHttp() : null;
+    addTearDown(() => HttpOverrides.global = existingOverride);
+    if (_phase == 'offline') {
+      await expectLater(
+        HttpClient().getUrl(Uri.https('example.invalid')),
+        throwsA(isA<SocketException>()),
+      );
+    }
+    late ManagedLibrary library;
+    late OfficialAudio recording;
+    late File file;
+    late File sentinel;
+    await tester.runAsync(() async {
+      library = await ManagedLibrary.open();
+      final data = await rootBundle.load('assets/catalog/catalog.json');
+      recording = (await OfficialAudio.browseInBackground(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      )).singleWhere((row) =>
+          row.functionId == 'OCF-FND-001' &&
+          row.edition == '0.3.0' &&
+          row.encoding(_format)?.sha == _sha);
+      final proof = recording.encoding(_format)!;
+      expect(proof.bytes, _bytes);
+      expect(recording.sourceCommit, _source);
+      file = OfficialTransfer.pinnedPath(library.root, recording, format: _format);
+      sentinel = File('${library.root.path}/.ocf-simulator-offline-parity');
+      if (_phase == 'pin') {
+        expect(await file.exists(), isFalse);
+        await sentinel.writeAsString('unrelated-fixture', flush: true);
+      } else {
+        expect(await sentinel.readAsString(), 'unrelated-fixture');
+        expect(await file.length(), _bytes);
+        expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
+      }
+    });
+
+    final engine = NativeEngine()..setVolume(0.25);
+    addTearDown(engine.dispose);
+    var didStart = false;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: OfficialPage(
+        library: library,
+        engine: engine,
+        onStarted: (offer, _, {temporary, metadataToken}) {
+          expect(offer.assetId, recording.assetId);
+          expect(temporary, isNull);
+          didStart = true;
+        },
+      ),
+    ));
+
+    Future<void> until(bool Function() ready, {int seconds = 35}) async {
+      await tester.runAsync(() async {
+        final end = Stopwatch()..start();
+        while (!ready() && end.elapsed < Duration(seconds: seconds)) {
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+      });
+      expect(ready(), isTrue);
+    }
+
+    final search = find.byType(TextFormField).first;
+    await until(() => search.evaluate().isNotEmpty);
+    await tester.enterText(search, 'OCF-FND-001');
+    FocusManager.instance.primaryFocus?.unfocus();
+    final row = find.widgetWithText(ListTile, 'Access to Energy');
+    await until(() => row.evaluate().isNotEmpty);
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    if (_phase == 'pin') {
+      final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
+      await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null);
+      await tester.ensureVisible(keep);
+      await tester.tap(keep);
+      final saved = find.text('FLAC saved for offline listening.');
+      await until(() => saved.evaluate().isNotEmpty, seconds: 160);
+      await tester.runAsync(() async {
+        expect(await file.length(), _bytes);
+        expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
+      });
+      debugPrint('OCF_APPLE_OFFICIAL_PIN_PASS $_sha $_bytes');
+    } else {
+      final play = find.widgetWithText(FilledButton, 'Play offline recording');
+      await until(() => play.evaluate().isNotEmpty && tester.widget<FilledButton>(play).onPressed != null);
+      await tester.ensureVisible(play);
+      await tester.tap(play);
+      await until(() => didStart && engine.trackElapsed >= 1, seconds: 55);
+      expect(engine.trackDuration, closeTo(1743.4371, 0.2));
+      engine.stop();
+      await tester.runAsync(() async {
+        expect(await sentinel.readAsString(), 'unrelated-fixture');
+        expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
+        await file.delete();
+        expect(await sentinel.readAsString(), 'unrelated-fixture');
+        await sentinel.delete();
+      });
+      debugPrint('OCF_APPLE_OFFICIAL_COLD_OFFLINE_CLOCK_PASS $_sha');
+    }
+    expect(tester.takeException(), isNull);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}

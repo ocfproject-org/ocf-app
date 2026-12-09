@@ -1,4 +1,4 @@
-name: Apple native FLAC playback verification
+name: iPhone Simulator official FLAC cold offline parity
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apple-native-playback-${{ github.ref }}
+  group: apple-official-offline-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   apple:
-    name: Apple native FLAC and unsigned iPhone device compile
+    name: Official Access to Energy FLAC on iPhone Simulator
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -47,33 +47,19 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
-      - name: Build macOS probe and verify native symbols
-        run: |
-          set -euo pipefail
-          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
-          flutter build macos --debug --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
-          nm -gU build/macos/Build/Products/Debug/*.app/Contents/MacOS/ocf_preview >"$RUNNER_TEMP/ocf-mac-symbols"
-          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-mac-symbols"
-      - name: Play synthetic stereo FLAC on macOS
-        run: python3 packaging/check-apple-audio.py macos
-      - name: Compile regular unsigned iPhone device app
-        if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          flutter build ios --release --no-codesign --no-pub
-          nm -gU build/ios/iphoneos/Runner.app/Runner >"$RUNNER_TEMP/ocf-ios-symbols"
-          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-ios-symbols"
-          xcrun lipo -archs build/ios/iphoneos/Runner.app/Runner
-      - name: Play synthetic stereo FLAC on iPhone Simulator
-        if: ${{ !cancelled() }}
-        timeout-minutes: 18
+      - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
+        timeout-minutes: 27
         run: |
           set -euo pipefail
           udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
-          flutter build ios --debug --simulator --no-codesign --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
-          xcrun lipo -archs build/ios/iphonesimulator/Runner.app/Runner
-          python3 packaging/check-apple-audio.py ios "$udid"
+          flutter test integration_test/apple_official_offline_test.dart -d "$udid" --no-pub \
+            --dart-define=OCF_APPLE_OFFLINE_PHASE=pin --reporter expanded | tee "$RUNNER_TEMP/pin.log"
+          grep -q 'OCF_APPLE_OFFICIAL_PIN_PASS 413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6 89811714' "$RUNNER_TEMP/pin.log"
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview 2>/dev/null || true
+          xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data >/dev/null
+          flutter test integration_test/apple_official_offline_test.dart -d "$udid" --no-pub \
+            --dart-define=OCF_APPLE_OFFLINE_PHASE=offline --reporter expanded | tee "$RUNNER_TEMP/offline.log"
+          grep -q 'OCF_APPLE_OFFICIAL_COLD_OFFLINE_CLOCK_PASS 413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6' "$RUNNER_TEMP/offline.log"
           git diff --exit-code -- pubspec.lock
