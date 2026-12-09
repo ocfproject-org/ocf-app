@@ -24,6 +24,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/language_store.dart';
 import 'l10n/reminder_effective_locale.dart';
 import 'l10n/strings.dart';
+import 'l10n/ui_locale_preview.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
@@ -219,8 +220,11 @@ class _OcfPreviewState extends State<OcfPreview> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: ocfAppName,
-    locale: _language.locale,
-    supportedLocales: OcfLanguage.supportedLocales,
+    locale: OcfUiLocalePreview.current?.locale ?? _language.locale,
+    supportedLocales: switch (OcfUiLocalePreview.current) {
+      final preview? => [preview.locale, ...OcfLanguage.supportedLocales],
+      null => OcfLanguage.supportedLocales,
+    },
     localeListResolutionCallback: OcfLanguage.resolveLocale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -229,7 +233,17 @@ class _OcfPreviewState extends State<OcfPreview> {
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
-    builder: (_, child) => ReminderEffectiveLocale(child: child!),
+    builder: (_, child) {
+      final content = ReminderEffectiveLocale(child: child!);
+      final preview = OcfUiLocalePreview.current;
+      return preview == null
+          ? content
+          : Banner(
+              message: preview.banner,
+              location: BannerLocation.topEnd,
+              child: content,
+            );
+    },
     home: ListeningPage(
       createEngine: widget.createEngine,
       themeMode: _themeMode,
@@ -238,7 +252,9 @@ class _OcfPreviewState extends State<OcfPreview> {
       reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
       language: _language,
-      onLanguageChanged: _languageBusy ? null : _chooseLanguage,
+      onLanguageChanged: _languageBusy || OcfUiLocalePreview.current != null
+          ? null
+          : _chooseLanguage,
       languageError: _languageError,
       languageReadFailed: _languageReadFailed,
     ),
