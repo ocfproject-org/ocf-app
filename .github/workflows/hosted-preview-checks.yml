@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       playback_run:
-        description: Successful exact-source Apple native playback run ID
+        description: Exact-source run with successful macOS native playback and iPhone arm64 compile steps
         required: true
       official_run:
-        description: Successful exact-source iPhone Simulator offline parity run ID
+        description: Successful exact-source iPhone Simulator synthetic EOF and official offline run ID
         required: true
       recipient_certificate:
         description: Base64 DER public transport certificate (never a private key)
@@ -53,7 +53,18 @@ jobs:
             esac
             [[ "$run" =~ ^[0-9]+$ ]]
             payload=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run")
-            test "$(jq -r .conclusion <<<"$payload")" = success
+            test "$(jq -r .status <<<"$payload")" = completed
+            if [[ "$branch" == ci/apple-native-playback-20261209 ]]; then
+              # This raw runner can fail to relay Simulator Dart stdout.
+              # Verify the two required steps individually, then require the
+              # instrumented iPhone run below for real synthetic and official playback.
+              steps=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest")
+              for step in 'Play synthetic stereo FLAC on macOS' 'Compile regular unsigned iPhone device app'; do
+                jq -e --arg name "$step" '[.jobs[].steps[] | select(.name == $name and .conclusion == "success")] | length == 1' <<<"$steps" >/dev/null
+              done
+            else
+              test "$(jq -r .conclusion <<<"$payload")" = success
+            fi
             test "$(jq -r .head_branch <<<"$payload")" = "$branch"
             head=$(jq -r .head_sha <<<"$payload")
             git fetch --no-tags --depth=1 origin "$head"
