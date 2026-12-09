@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "7ad7c34d0a7b8bd0e2f8dd251a9c7e5a3d99f0be",
+  "sourceGitBlobs": {
+    "lib/session_page.dart": "881a449366f7e2b58ccdf18e3b65223a3b9fbf4a"
+  },
+  "messages": {
+    "sessionFileNameRequired": [
+      "Enter a session name.",
+      "Introduce un nombre para la sesión.",
+      "Digite um nome para a sessão."
+    ],
+    "sessionFilePickerUnexpected": [
+      "The system picker returned an unexpected file.",
+      "El selector del sistema devolvió un archivo inesperado.",
+      "O seletor do sistema retornou um arquivo inesperado."
+    ],
+    "sessionFileCoverType": [
+      "Cover image",
+      "Imagen de portada",
+      "Imagem de capa"
+    ],
+    "sessionFileCoverReady": [
+      "Cover ready. Apply it or include it in a session ZIP.",
+      "La portada está lista. Aplícala o inclúyela en un ZIP de sesión.",
+      "A capa está pronta. Aplique-a ou inclua-a em um ZIP da sessão."
+    ],
+    "sessionFileCoverOpenFailed": [
+      "Could not open that cover image.",
+      "No se pudo abrir esa imagen de portada.",
+      "Não foi possível abrir essa imagem de capa."
+    ],
+    "sessionFileCompactExported": [
+      "Compact session exported: {size} instead of {fullSize}.",
+      "Sesión compacta exportada: {size} en lugar de {fullSize}.",
+      "Sessão compacta exportada: {size} em vez de {fullSize}."
+    ],
+    "sessionFileFullExported": [
+      "Session exported with full sources ({size}). No verified smaller copy was available.",
+      "Sesión exportada con los archivos de origen completos ({size}). No había una copia más pequeña que se pudiera verificar.",
+      "Sessão exportada com os arquivos de origem completos ({size}). Não havia uma cópia menor que pudesse ser verificada."
+    ],
+    "sessionFileExported": [
+      "Session exported.",
+      "Se exportó la sesión.",
+      "A sessão foi exportada."
+    ],
+    "sessionFileExportMissingSources": [
+      "Restore every source before exporting the current session.",
+      "Restaura todos los archivos de origen antes de exportar la sesión actual.",
+      "Restaure todos os arquivos de origem antes de exportar a sessão atual."
+    ],
+    "sessionFileZipCoverFailed": [
+      "Could not create the cover for this ZIP.",
+      "No se pudo crear la portada para este ZIP.",
+      "Não foi possível criar a capa para este ZIP."
+    ],
+    "sessionFileType": [
+      "OCF session",
+      "Sesión de OCF",
+      "Sessão do OCF"
+    ],
+    "sessionFileExportFailed": [
+      "Could not finish exporting the session. Check the destination and free space.",
+      "No se pudo terminar de exportar la sesión. Revisa el destino y el espacio disponible.",
+      "Não foi possível terminar de exportar a sessão. Confira o destino e o espaço livre."
+    ],
+    "sessionFilePlayOrderRequired": [
+      "Add a block to Play order before exporting audio.",
+      "Añade un bloque al orden de reproducción antes de exportar el audio.",
+      "Adicione um bloco à ordem de reprodução antes de exportar o áudio."
+    ],
+    "sessionFileCoverPrepareFailed": [
+      "Could not prepare the session cover.",
+      "No se pudo preparar la portada de la sesión.",
+      "Não foi possível preparar a capa da sessão."
+    ],
+    "sessionFileFlacType": [
+      "FLAC audio",
+      "Audio FLAC",
+      "Áudio FLAC"
+    ],
+    "sessionFileAudioExportCancelled": [
+      "Audio export cancelled.",
+      "Se canceló la exportación de audio.",
+      "A exportação de áudio foi cancelada."
+    ],
+    "sessionFileFlacSaved": [
+      "FLAC audio saved.",
+      "Se guardó el audio FLAC.",
+      "O áudio FLAC foi salvo."
+    ],
+    "sessionFileAudioSaveFailed": [
+      "Could not save the audio.",
+      "No se pudo guardar el audio.",
+      "Não foi possível salvar o áudio."
+    ],
+    "sessionFileAudioExportFailed": [
+      "Could not export the audio. Check the sources and free space.",
+      "No se pudo exportar el audio. Revisa los archivos de origen y el espacio disponible.",
+      "Não foi possível exportar o áudio. Confira os arquivos de origem e o espaço livre."
+    ],
+    "sessionFileImportType": [
+      "Choose a session JSON or ZIP.",
+      "Elige un JSON o ZIP de sesión.",
+      "Escolha um JSON ou ZIP de sessão."
+    ],
+    "sessionFileImportedCover": [
+      "Imported session cover",
+      "Portada de la sesión importada",
+      "Capa da sessão importada"
+    ]
+  }
+}
