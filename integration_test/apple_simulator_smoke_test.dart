@@ -34,19 +34,21 @@ void main() {
       find.descendant(of: navigator, matching: find.text('Settings')),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Listening help'));
     await tester.tap(find.text('Listening help'));
     await tester.pumpAndSettle();
-    expect(find.text('Start here'), findsOneWidget);
+    expect(find.text('Start here in the app'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'invisible');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Energy Ball'));
     await tester.tap(find.text('Energy Ball'));
     await tester.pumpAndSettle();
     expect(find.text('Energy Ball'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Back to previous help page'));
     await tester.pumpAndSettle();
     expect(find.text('Listening help'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Back to Settings'));
     await tester.pumpAndSettle();
 
     await tester.tap(

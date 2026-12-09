@@ -2,6 +2,11 @@ name: Apple gain Alpha.116 unsigned preview
 
 on:
   workflow_dispatch:
+    inputs:
+      ui_smoke_only:
+        description: Recheck UI on the exact gain source without rebuilding retained packages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,25 +59,41 @@ jobs:
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
       - name: Compile iPhone device app without signing
+        if: ${{ !inputs.ui_smoke_only }}
         run: flutter build ios --release --no-codesign --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
       - name: Compile iPhone Simulator app
+        if: ${{ !inputs.ui_smoke_only }}
         run: flutter build ios --debug --simulator --no-codesign --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
       - name: Compile macOS app
+        if: ${{ !inputs.ui_smoke_only }}
         run: flutter build macos --debug --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
 
       - name: Package three unsigned preview artifacts
+        if: ${{ !inputs.ui_smoke_only }}
         id: package
         shell: bash
         run: bash packaging/apple-preview-evidence.sh package
       - name: Install and launch the exact packaged Simulator build
+        if: ${{ !inputs.ui_smoke_only }}
         id: simulator
         timeout-minutes: 12
         shell: bash
         run: bash packaging/apple-preview-evidence.sh simulator
+      - name: Boot the iPhone Simulator for a UI-only rerun
+        id: rerun_simulator
+        if: inputs.ui_smoke_only
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          mkdir -p "$APPLE_EVIDENCE"
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          printf 'udid=%s\n' "$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
       - name: Exercise current app UI on the booted iPhone Simulator
         timeout-minutes: 15
         env:
-          OCF_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+          OCF_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid || steps.rerun_simulator.outputs.udid }}
         shell: bash
         run: |
           set -euo pipefail
@@ -93,4 +114,12 @@ jobs:
           name: ocf-apple-unsigned-${{ github.sha }}
           path: ${{ runner.temp }}/ocf-apple-evidence
           if-no-files-found: error
+          retention-days: 7
+      - name: Retain only the Simulator UI rerun evidence
+        if: ${{ always() && inputs.ui_smoke_only }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-gain-simulator-ui-${{ github.sha }}
+          path: ${{ runner.temp }}/ocf-apple-evidence/simulator-smoke.txt
+          if-no-files-found: warn
           retention-days: 7
