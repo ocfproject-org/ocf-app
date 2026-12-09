@@ -306,9 +306,11 @@ void main() {
       retry.close();
       expect(await file.readAsBytes(), expected);
       expect(await OfficialTransfer.isPinned(root, asset), true);
-      expect(await target.parent.list().map((e) => e.path).toList(), [
-        target.path,
-      ]);
+      expect(
+        await target.parent.list().asyncMap((e) => e.resolveSymbolicLinks())
+            .toList(),
+        [await target.resolveSymbolicLinks()],
+      );
     },
   );
   test(

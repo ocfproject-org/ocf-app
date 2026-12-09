@@ -213,7 +213,8 @@ void main() {
           )
           .data!;
       expect(report(), contains('OCF version: 0.1.0-alpha.98 (build 98)'));
-      expect(report(), contains('OS: Linux '));
+      final platform = Platform.isWindows ? 'Windows' : Platform.isMacOS ? 'macOS' : 'Linux';
+      expect(report(), contains('OS: $platform '));
       expect(report(), contains('official-detail / open / requested'));
       expect(report(), isNot(contains('Example Phone')));
       expect(modelReads, 0);
