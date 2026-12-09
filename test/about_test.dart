@@ -57,9 +57,10 @@ void main() {
         '0.1.0-alpha.96 — private preview · 2026-12-06',
       );
       Future<void> scrollTo(Finder target) async {
+        // A longer latest release may take more than 40 swipes at 200%.
         for (
           var i = 0;
-          i < 40 && target.hitTestable().evaluate().isEmpty;
+          i < 120 && target.hitTestable().evaluate().isEmpty;
           i++
         ) {
           await tester.drag(find.byType(ListView), const Offset(0, -100));
