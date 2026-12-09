@@ -1,0 +1,1994 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "locale": "es",
+  "sourceLocale": "en",
+  "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
+  "sourceAppVersion": "0.1.0-alpha.120+120",
+  "relatedArbDraftRef": "3002bd0b41eb5e68e5dd6496278b6c4a414dcf1d",
+  "worklistNotes": [
+    "Copy for review only, not an app asset, localization bundle, or exhaustive UI census.",
+    "Quoted labels or adjacent source literal fragments are assembled; Dart expressions are normalized to named placeholders with their original Dart bindings.",
+    "Use safety, privacy and deletion text as complete messages. For counts, add ICU plural rules during implementation rather than translating concatenated fragments.",
+    "Preserve stable diagnostic fingerprints, persistence/API values, imported names and text, authored cues and recordings. Separately decide whether copyable external diagnostic reports should keep English or use the selected locale.",
+    "Prefer existing ARB keys when feature context matches. Authored release notes, legal text and Smart Play catalog data need separate content review."
+  ],
+  "messageCount": 345,
+  "groups": [
+    {
+      "sourceFile": "lib/about.dart",
+      "group": "about",
+      "messages": [
+        {
+          "id": "about.heading",
+          "source": "About OCF",
+          "esDraft": "Acerca de OCF"
+        },
+        {
+          "id": "about.readingBuild",
+          "source": "Reading build information…",
+          "esDraft": "Leyendo los datos de la versión…"
+        },
+        {
+          "id": "about.notRecorded",
+          "source": "Not recorded",
+          "esDraft": "Sin registrar"
+        },
+        {
+          "id": "about.version",
+          "source": "Version: {version}",
+          "esDraft": "Versión: {version}",
+          "dartBindings": {
+            "version": "info.version ?? 'Not recorded'"
+          }
+        },
+        {
+          "id": "about.buildNumber",
+          "source": "Build number: {buildNumber}",
+          "esDraft": "Número de compilación: {buildNumber}",
+          "dartBindings": {
+            "buildNumber": "info.number ?? 'Not recorded'"
+          }
+        },
+        {
+          "id": "about.buildDateUtc",
+          "source": "Build date (UTC): {buildDateUtc}",
+          "esDraft": "Fecha de compilación (UTC): {buildDateUtc}",
+          "dartBindings": {
+            "buildDateUtc": "info.dateUtc ?? 'Not recorded'"
+          }
+        },
+        {
+          "id": "about.copyPayload",
+          "source": "{appName}\nVersion: {version}\nBuild number: {buildNumber}\nBuild date (UTC): {buildDateUtc}",
+          "esDraft": "{appName}\nVersión: {version}\nNúmero de compilación: {buildNumber}\nFecha de compilación (UTC): {buildDateUtc}",
+          "dartBindings": {
+            "appName": "ocfAppName",
+            "version": "version ?? 'Not recorded'",
+            "buildNumber": "number ?? 'Not recorded'",
+            "buildDateUtc": "dateUtc ?? 'Not recorded'"
+          }
+        },
+        {
+          "id": "about.changelog",
+          "source": "App changelog",
+          "esDraft": "Historial de cambios"
+        },
+        {
+          "id": "about.detailsCopied",
+          "source": "Build details copied.",
+          "esDraft": "Se copiaron los datos de la versión."
+        },
+        {
+          "id": "about.copyDetails",
+          "source": "Copy build details",
+          "esDraft": "Copiar datos de la versión"
+        },
+        {
+          "id": "about.diagnostics",
+          "source": "App diagnostics",
+          "esDraft": "Diagnóstico de la aplicación"
+        },
+        {
+          "id": "about.privacyAndroid",
+          "source": "Android app privacy policy",
+          "esDraft": "Política de privacidad de la aplicación para Android"
+        },
+        {
+          "id": "about.sourceContribute",
+          "source": "Source code and contribute",
+          "esDraft": "Código fuente y cómo contribuir"
+        },
+        {
+          "id": "about.communityDiscord",
+          "source": "OCF Community Discord",
+          "esDraft": "Comunidad de OCF en Discord"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/app_changelog_page.dart",
+      "group": "changelog",
+      "messages": [
+        {
+          "id": "changelog.heading",
+          "source": "App changelog",
+          "esDraft": "Historial de cambios"
+        },
+        {
+          "id": "changelog.openFailed",
+          "source": "Could not open the changelog. Try again",
+          "esDraft": "No se pudo abrir el historial de cambios. Inténtalo de nuevo"
+        },
+        {
+          "id": "changelog.opening",
+          "source": "Opening app changelog",
+          "esDraft": "Abriendo el historial de cambios"
+        },
+        {
+          "id": "changelog.installedWithVersion",
+          "source": "Installed version: {installedVersion}",
+          "esDraft": "Versión instalada: {installedVersion}",
+          "dartBindings": {
+            "installedVersion": "installedVersion"
+          }
+        },
+        {
+          "id": "changelog.installedNotesMissing",
+          "source": "No notes for this installed version are bundled.",
+          "esDraft": "La aplicación no incluye notas de la versión instalada."
+        },
+        {
+          "id": "changelog.allNotesMissing",
+          "source": "No release notes are bundled.",
+          "esDraft": "La aplicación no incluye notas de versión."
+        },
+        {
+          "id": "changelog.latest",
+          "source": "Latest bundled release",
+          "esDraft": "Última versión incluida"
+        },
+        {
+          "id": "changelog.older",
+          "source": "Older releases",
+          "esDraft": "Versiones anteriores"
+        },
+        {
+          "id": "changelog.installed",
+          "source": "Installed version",
+          "esDraft": "Versión instalada"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/diagnostics_page.dart",
+      "group": "diagnostics",
+      "messages": [
+        {
+          "id": "diagnostics.heading",
+          "source": "App diagnostics",
+          "esDraft": "Diagnóstico de la aplicación"
+        },
+        {
+          "id": "diagnostics.cleared",
+          "source": "Diagnostics cleared.",
+          "esDraft": "Se borraron los datos de diagnóstico."
+        },
+        {
+          "id": "diagnostics.clearFailed",
+          "source": "Could not clear saved diagnostics.",
+          "esDraft": "No se pudieron borrar los datos de diagnóstico guardados."
+        },
+        {
+          "id": "diagnostics.reading",
+          "source": "Reading diagnostics",
+          "esDraft": "Leyendo datos de diagnóstico"
+        },
+        {
+          "id": "diagnostics.privacy",
+          "source": "OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.",
+          "esDraft": "OCF guarda en este dispositivo un registro breve de lo que hace la aplicación y de sus códigos de error. No incluye tus títulos, grabaciones, ajustes, rutas de archivos ni los mensajes de error completos. No se envía nada automáticamente."
+        },
+        {
+          "id": "diagnostics.review",
+          "source": "Review issue report",
+          "esDraft": "Revisar informe del problema"
+        },
+        {
+          "id": "diagnostics.refresh",
+          "source": "Refresh",
+          "esDraft": "Actualizar"
+        },
+        {
+          "id": "diagnostics.clear",
+          "source": "Clear diagnostics",
+          "esDraft": "Borrar datos de diagnóstico"
+        },
+        {
+          "id": "diagnostics.unavailable",
+          "source": "Saved diagnostics are unavailable. Some recent events may only be available until the app closes.",
+          "esDraft": "No se puede acceder a los datos de diagnóstico guardados. Es posible que algunos eventos recientes solo estén disponibles hasta que cierres la aplicación."
+        },
+        {
+          "id": "diagnostics.recent",
+          "source": "Recent app events",
+          "esDraft": "Eventos recientes de la aplicación"
+        },
+        {
+          "id": "diagnostics.empty",
+          "source": "No diagnostic events yet.",
+          "esDraft": "Aún no hay eventos de diagnóstico."
+        },
+        {
+          "id": "diagnostics.notRecorded",
+          "source": "Not recorded",
+          "esDraft": "Sin registrar"
+        },
+        {
+          "id": "diagnostics.other",
+          "source": "Other",
+          "esDraft": "Otro"
+        },
+        {
+          "id": "diagnostics.reportWhat",
+          "source": "What happened:",
+          "esDraft": "Qué ocurrió:"
+        },
+        {
+          "id": "diagnostics.reportExpected",
+          "source": "What I expected:",
+          "esDraft": "Qué esperaba que ocurriera:"
+        },
+        {
+          "id": "diagnostics.reportSteps",
+          "source": "Steps to reproduce:",
+          "esDraft": "Pasos para reproducir el problema:"
+        },
+        {
+          "id": "diagnostics.reportVersion",
+          "source": "OCF version: {appVersion} (build {build})",
+          "esDraft": "Versión de OCF: {appVersion} (compilación {build})",
+          "dartBindings": {
+            "appVersion": "appVersion",
+            "build": "build"
+          }
+        },
+        {
+          "id": "diagnostics.reportOs",
+          "source": "OS: {platform} {osRelease}",
+          "esDraft": "Sistema operativo: {platform} {osRelease}",
+          "dartBindings": {
+            "platform": "platform",
+            "osRelease": "await _osRelease()"
+          }
+        },
+        {
+          "id": "diagnostics.reportArch",
+          "source": "Architecture: {architecture}",
+          "esDraft": "Arquitectura: {architecture}",
+          "dartBindings": {
+            "architecture": "_architecture()"
+          }
+        },
+        {
+          "id": "diagnostics.reportEvents",
+          "source": "Recent diagnostic events (newest first):",
+          "esDraft": "Eventos de diagnóstico recientes (primero los más recientes):"
+        },
+        {
+          "id": "diagnostics.reportEventsEmpty",
+          "source": "No events recorded.",
+          "esDraft": "No se registraron eventos."
+        },
+        {
+          "id": "diagnostics.reportUserNote",
+          "source": "What I was trying to do:\n{note}\n",
+          "esDraft": "Qué estaba intentando hacer:\n{note}\n",
+          "dartBindings": {
+            "note": "_note.trim()"
+          }
+        },
+        {
+          "id": "diagnostics.reportDevice",
+          "source": "Device make/model: {device}",
+          "esDraft": "Marca y modelo del dispositivo: {device}",
+          "dartBindings": {
+            "device": "_device"
+          }
+        },
+        {
+          "id": "diagnostics.screenshotFailed",
+          "source": "Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.",
+          "esDraft": "No se pudo previsualizar esa captura. Elige una imagen fija PNG o JPEG de menos de 8 MB."
+        },
+        {
+          "id": "diagnostics.emailSubject",
+          "source": "OCF app issue",
+          "esDraft": "Problema con la aplicación OCF"
+        },
+        {
+          "id": "diagnostics.githubBody",
+          "source": "Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.",
+          "esDraft": "Pega aquí el informe que revisaste en OCF. Agrega los pasos y comprueba que no haya datos privados antes de publicar."
+        },
+        {
+          "id": "diagnostics.actionFailed",
+          "source": "Could not complete that action. You can select the report text below.",
+          "esDraft": "No se pudo completar esa acción. Puedes seleccionar el texto del informe a continuación."
+        },
+        {
+          "id": "diagnostics.shareUnavailable",
+          "source": "Android sharing is not available.",
+          "esDraft": "No está disponible la opción de compartir de Android."
+        },
+        {
+          "id": "diagnostics.shareCanceled",
+          "source": "Sharing canceled.",
+          "esDraft": "Se canceló la acción de compartir."
+        },
+        {
+          "id": "diagnostics.screenshotPrepareFailed",
+          "source": "Could not prepare the screenshot. Remove it and retry, or attach it yourself.",
+          "esDraft": "No se pudo preparar la captura. Quítala y vuelve a intentarlo, o adjúntala manualmente."
+        },
+        {
+          "id": "diagnostics.shareOpened",
+          "source": "Android share sheet opened.",
+          "esDraft": "Se abrió el menú para compartir de Android."
+        },
+        {
+          "id": "diagnostics.shareOpenFailed",
+          "source": "Could not open the share sheet. Copy the report or attach the image yourself.",
+          "esDraft": "No se pudo abrir el menú para compartir. Copia el informe o adjunta la imagen manualmente."
+        },
+        {
+          "id": "diagnostics.copied",
+          "source": "Reviewed report copied.",
+          "esDraft": "Se copió el informe revisado."
+        },
+        {
+          "id": "diagnostics.emailOpened",
+          "source": "Email draft opened. OCF did not send it.",
+          "esDraft": "Se abrió un borrador de correo. OCF no lo envió."
+        },
+        {
+          "id": "diagnostics.emailFailed",
+          "source": "Could not open an email draft. Copy the report and email {support}.",
+          "esDraft": "No se pudo abrir un borrador de correo. Copia el informe y envíalo por correo a {support}.",
+          "dartBindings": {
+            "support": "support"
+          }
+        },
+        {
+          "id": "diagnostics.githubOpened",
+          "source": "GitHub opened. Paste the report if you choose to post it.",
+          "esDraft": "Se abrió GitHub. Pega el informe si decides publicarlo."
+        },
+        {
+          "id": "diagnostics.githubFailed",
+          "source": "Could not open GitHub. Copy the report and visit the OCF app Issues page.",
+          "esDraft": "No se pudo abrir GitHub. Copia el informe y ve a la sección de problemas de la aplicación OCF."
+        },
+        {
+          "id": "diagnostics.preparing",
+          "source": "Preparing report",
+          "esDraft": "Preparando el informe"
+        },
+        {
+          "id": "diagnostics.instructions",
+          "source": "Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.",
+          "esDraft": "Revisa el informe tal como aparece abajo. Describe en tu borrador lo que ocurrió y omite los datos privados. La opción de correo abre un borrador. Los informes de problemas en GitHub son públicos: copia el informe, abre GitHub y pégalo solo si quieres compartirlo. OCF no envía ni publica nada."
+        },
+        {
+          "id": "diagnostics.noteLabel",
+          "source": "What were you trying to do? (optional)",
+          "esDraft": "¿Qué estabas intentando hacer? (opcional)"
+        },
+        {
+          "id": "diagnostics.noteHelp",
+          "source": "Leave out personal information, passwords and private links.",
+          "esDraft": "No incluyas datos personales, contraseñas ni enlaces privados."
+        },
+        {
+          "id": "diagnostics.includeDevice",
+          "source": "Include device make/model",
+          "esDraft": "Incluir la marca y el modelo del dispositivo"
+        },
+        {
+          "id": "diagnostics.readingDevice",
+          "source": "Reading make/model…",
+          "esDraft": "Leyendo la marca y el modelo…"
+        },
+        {
+          "id": "diagnostics.deviceUnavailable",
+          "source": "Make/model is not available on this device.",
+          "esDraft": "La marca y el modelo no están disponibles en este dispositivo."
+        },
+        {
+          "id": "diagnostics.deviceOptional",
+          "source": "Optional. Off unless you include it.",
+          "esDraft": "Opcional. No se incluye a menos que lo elijas."
+        },
+        {
+          "id": "diagnostics.reportText",
+          "source": "Report text",
+          "esDraft": "Texto del informe"
+        },
+        {
+          "id": "diagnostics.emailTo",
+          "source": "Email to: ocf-app@ocfproject.org",
+          "esDraft": "Enviar a: ocf-app@ocfproject.org"
+        },
+        {
+          "id": "diagnostics.subjectDisplay",
+          "source": "Email subject and GitHub title: {subject}",
+          "esDraft": "Asunto del correo y título en GitHub: {subject}",
+          "dartBindings": {
+            "subject": "_subject"
+          }
+        },
+        {
+          "id": "diagnostics.githubLink",
+          "source": "GitHub: github.com/ocfproject-org/ocf-app/issues",
+          "esDraft": "GitHub: github.com/ocfproject-org/ocf-app/issues"
+        },
+        {
+          "id": "diagnostics.githubDraft",
+          "source": "GitHub draft text: {githubBody}",
+          "esDraft": "Texto del borrador para GitHub: {githubBody}",
+          "dartBindings": {
+            "githubBody": "_githubBody"
+          }
+        },
+        {
+          "id": "diagnostics.screenshotGuidance",
+          "source": "Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.",
+          "esDraft": "Captura opcional: comprueba que no muestre datos personales. Los botones de borrador de correo y GitHub no adjuntan imágenes. Si quieres añadir una, adjúntala desde tu dispositivo después de abrir el borrador."
+        },
+        {
+          "id": "diagnostics.chooseScreenshot",
+          "source": "Preview a screenshot",
+          "esDraft": "Previsualizar una captura"
+        },
+        {
+          "id": "diagnostics.replaceScreenshot",
+          "source": "Choose a different screenshot",
+          "esDraft": "Elegir otra captura"
+        },
+        {
+          "id": "diagnostics.removeScreenshot",
+          "source": "Remove screenshot",
+          "esDraft": "Quitar captura"
+        },
+        {
+          "id": "diagnostics.screenshotUnavailable",
+          "source": "In-app screenshot preview is not available on this platform.",
+          "esDraft": "No se pueden previsualizar capturas dentro de la aplicación en esta plataforma."
+        },
+        {
+          "id": "diagnostics.screenshotAccessibility",
+          "source": "Selected screenshot, local review only",
+          "esDraft": "Captura seleccionada, solo para revisión local"
+        },
+        {
+          "id": "diagnostics.shareGuidance",
+          "source": "Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.",
+          "esDraft": "Compartir en este dispositivo abre el menú de Android con el texto que revisaste y, si la seleccionaste, la imagen previsualizada. Tú eliges la aplicación que lo recibe. Esa aplicación puede guardar una copia."
+        },
+        {
+          "id": "diagnostics.share",
+          "source": "Share on this device",
+          "esDraft": "Compartir en este dispositivo"
+        },
+        {
+          "id": "diagnostics.copy",
+          "source": "Copy report",
+          "esDraft": "Copiar informe"
+        },
+        {
+          "id": "diagnostics.email",
+          "source": "Open email draft",
+          "esDraft": "Abrir borrador de correo"
+        },
+        {
+          "id": "diagnostics.github",
+          "source": "Open GitHub draft",
+          "esDraft": "Abrir borrador en GitHub"
+        },
+        {
+          "id": "diagnostics.renderFailure",
+          "source": "This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.",
+          "esDraft": "Esta pantalla no terminó de cargar. Para ver los detalles, abre Ajustes → Acerca de OCF → Diagnóstico de la aplicación."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/diagnostics.dart",
+      "group": "diagnosticsSummary",
+      "messages": [
+        {
+          "id": "diagnosticsSummary.failureDetails",
+          "source": "stage: {stage}, category: {kind}",
+          "esDraft": "etapa: {stage}, categoría: {kind}",
+          "dartBindings": {
+            "stage": "stage.name",
+            "kind": "kind.name"
+          }
+        },
+        {
+          "id": "diagnosticsSummary.frameDetails",
+          "source": "frames: {frames}",
+          "esDraft": "marcos de la pila: {frames}",
+          "dartBindings": {
+            "frames": "_frames.map((f) => f.name).join(', ')"
+          }
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/storage_page.dart",
+      "group": "storage",
+      "messages": [
+        {
+          "id": "storage.actionFailed",
+          "source": "Could not finish the storage action.",
+          "esDraft": "No se pudo completar la acción de almacenamiento."
+        },
+        {
+          "id": "storage.checking",
+          "source": "Checking…",
+          "esDraft": "Comprobando…"
+        },
+        {
+          "id": "storage.sizeBytes",
+          "source": "{bytes} B",
+          "esDraft": "{bytes} B",
+          "dartBindings": {
+            "bytes": "bytes"
+          }
+        },
+        {
+          "id": "storage.sizeKiB",
+          "source": "{size} KiB",
+          "esDraft": "{size} KiB",
+          "dartBindings": {
+            "size": "(bytes / 1024).toStringAsFixed(1)"
+          }
+        },
+        {
+          "id": "storage.sizeMiB",
+          "source": "{size} MiB",
+          "esDraft": "{size} MiB",
+          "dartBindings": {
+            "size": "(bytes / (1024 * 1024)).toStringAsFixed(1)"
+          }
+        },
+        {
+          "id": "storage.removeTitle",
+          "source": "Remove offline recordings?",
+          "esDraft": "¿Quieres eliminar las grabaciones sin conexión?"
+        },
+        {
+          "id": "storage.removeExplanation",
+          "source": "Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.",
+          "esDraft": "Se eliminarán las grabaciones que guardaste individualmente. Se conservarán las ediciones completas, las copias exportadas, tu propio audio, tus sesiones y tus ajustes."
+        },
+        {
+          "id": "storage.cancel",
+          "source": "Cancel",
+          "esDraft": "Cancelar"
+        },
+        {
+          "id": "storage.removeDownloads",
+          "source": "Remove downloads",
+          "esDraft": "Eliminar descargas"
+        },
+        {
+          "id": "storage.freed",
+          "source": "Freed {size}.",
+          "esDraft": "Se liberaron {size}.",
+          "dartBindings": {
+            "size": "_size(result.bytes)"
+          }
+        },
+        {
+          "id": "storage.freedPartial",
+          "source": "Freed {size}. {skipped} files could not be removed.",
+          "esDraft": "Se liberaron {size}. No se pudieron eliminar {skipped} archivos.",
+          "dartBindings": {
+            "size": "_size(result.bytes)",
+            "skipped": "result.skipped"
+          }
+        },
+        {
+          "id": "storage.copyTitle",
+          "source": "Copy app data to another folder?",
+          "esDraft": "¿Quieres copiar los datos de la aplicación a otra carpeta?"
+        },
+        {
+          "id": "storage.copyExplanation",
+          "source": "OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.",
+          "esDraft": "OCF usará la nueva carpeta cuando cierres y vuelvas a abrir la aplicación. Tus datos actuales se quedan donde están como respaldo. La copia necesita espacio para todos los datos de la aplicación, incluidas las grabaciones sin conexión."
+        },
+        {
+          "id": "storage.chooseParent",
+          "source": "Choose parent folder",
+          "esDraft": "Elegir carpeta contenedora"
+        },
+        {
+          "id": "storage.heading",
+          "source": "Local storage",
+          "esDraft": "Almacenamiento local"
+        },
+        {
+          "id": "storage.back",
+          "source": "Back to Settings",
+          "esDraft": "Volver a Ajustes"
+        },
+        {
+          "id": "storage.temporaryHeading",
+          "source": "Temporary official audio",
+          "esDraft": "Audio oficial temporal"
+        },
+        {
+          "id": "storage.temporaryExplanation",
+          "source": "Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.",
+          "esDraft": "Borra el audio temporal de las reproducciones y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes."
+        },
+        {
+          "id": "storage.clearTemporary",
+          "source": "Clear temporary audio",
+          "esDraft": "Borrar audio temporal"
+        },
+        {
+          "id": "storage.individualHeading",
+          "source": "Individually kept offline",
+          "esDraft": "Guardadas individualmente sin conexión"
+        },
+        {
+          "id": "storage.wholePath",
+          "source": "To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.",
+          "esDraft": "Para eliminar o copiar una edición completa, ve a Escuchar → Explorar grabaciones oficiales → Descargar una edición sin conexión."
+        },
+        {
+          "id": "storage.individualExplanation",
+          "source": "Official recordings you explicitly kept on this device.",
+          "esDraft": "Grabaciones oficiales que elegiste guardar en este dispositivo."
+        },
+        {
+          "id": "storage.removeOffline",
+          "source": "Remove offline downloads",
+          "esDraft": "Eliminar descargas sin conexión"
+        },
+        {
+          "id": "storage.refresh",
+          "source": "Refresh storage sizes",
+          "esDraft": "Actualizar tamaños de almacenamiento"
+        },
+        {
+          "id": "storage.exportHeading",
+          "source": "Session export folder",
+          "esDraft": "Carpeta de exportación de sesiones"
+        },
+        {
+          "id": "storage.exportUnavailable",
+          "source": "This folder is unavailable. Save As will use another location.",
+          "esDraft": "Esta carpeta no está disponible. Guardar como usará otra ubicación."
+        },
+        {
+          "id": "storage.exportExplanation",
+          "source": "The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.",
+          "esDraft": "Carpeta sugerida para exportar sesiones en ZIP o JSON. Puedes elegir otra carpeta al guardar. No se mueven los archivos que ya existen ni los datos de la aplicación."
+        },
+        {
+          "id": "storage.chooseExport",
+          "source": "Choose export folder",
+          "esDraft": "Elegir carpeta de exportación"
+        },
+        {
+          "id": "storage.resetExport",
+          "source": "Reset export folder",
+          "esDraft": "Restablecer carpeta de exportación"
+        },
+        {
+          "id": "storage.dataHeading",
+          "source": "App data folder",
+          "esDraft": "Carpeta de datos de la aplicación"
+        },
+        {
+          "id": "storage.previousFolder",
+          "source": "Previous folder, kept as a backup:",
+          "esDraft": "Carpeta anterior, conservada como respaldo:"
+        },
+        {
+          "id": "storage.pendingFolder",
+          "source": "Quit and reopen OCF to copy app data and switch to:",
+          "esDraft": "Cierra y vuelve a abrir OCF para copiar los datos de la aplicación y cambiar a:"
+        },
+        {
+          "id": "storage.cancelFolder",
+          "source": "Cancel folder change",
+          "esDraft": "Cancelar cambio de carpeta"
+        },
+        {
+          "id": "storage.chooseData",
+          "source": "Choose app data folder",
+          "esDraft": "Elegir carpeta de datos de la aplicación"
+        },
+        {
+          "id": "storage.androidStorage",
+          "source": "Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.",
+          "esDraft": "Android guarda las grabaciones, los ajustes y las sesiones en el espacio privado de la aplicación. Exporta las sesiones que quieras trasladar a otra ubicación."
+        },
+        {
+          "id": "storage.checkingSemantics",
+          "source": "Checking local storage",
+          "esDraft": "Comprobando el almacenamiento local"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/export_location.dart",
+      "group": "exportLocation",
+      "messages": [
+        {
+          "id": "exportLocation.androidPicker",
+          "source": "Android file picker",
+          "esDraft": "Selector de archivos de Android"
+        },
+        {
+          "id": "exportLocation.systemPicker",
+          "source": "System file picker",
+          "esDraft": "Selector de archivos del sistema"
+        },
+        {
+          "id": "exportLocation.unavailable",
+          "source": "The selected folder is unavailable.",
+          "esDraft": "La carpeta seleccionada no está disponible."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/local_storage.dart",
+      "group": "storageErrors",
+      "messages": [
+        {
+          "id": "storageErrors.cleanupBusy",
+          "source": "Wait for storage cleanup to finish.",
+          "esDraft": "Espera a que termine la limpieza del almacenamiento."
+        },
+        {
+          "id": "storageErrors.waitForTransfers",
+          "source": "Stop playback and wait for any transfers to finish.",
+          "esDraft": "Detén la reproducción y espera a que terminen las transferencias."
+        },
+        {
+          "id": "storageErrors.stopPlayback",
+          "source": "Stop playback before clearing audio.",
+          "esDraft": "Detén la reproducción antes de borrar audio."
+        },
+        {
+          "id": "storageErrors.startedPlayback",
+          "source": "Playback started; cleanup stopped.",
+          "esDraft": "Empezó la reproducción y se detuvo la limpieza."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/native_backup_page.dart",
+      "group": "nativeBackup",
+      "messages": [
+        {
+          "id": "nativeBackup.fileType",
+          "source": "OCF app backup",
+          "esDraft": "Copia de seguridad de OCF"
+        },
+        {
+          "id": "nativeBackup.privateStorageUnavailable",
+          "source": "Private backup storage is unavailable.",
+          "esDraft": "El almacenamiento privado de copias de seguridad no está disponible."
+        },
+        {
+          "id": "nativeBackup.cancelled",
+          "source": "Backup operation cancelled.",
+          "esDraft": "Se canceló la operación de copia de seguridad."
+        },
+        {
+          "id": "nativeBackup.dataBusy",
+          "source": "Local data is busy. Finish the other change and try again.",
+          "esDraft": "Los datos locales están en uso. Termina el otro cambio y vuelve a intentarlo."
+        },
+        {
+          "id": "nativeBackup.pickerFailed",
+          "source": "The document picker could not finish.",
+          "esDraft": "El selector de documentos no pudo completar la operación."
+        },
+        {
+          "id": "nativeBackup.operationFailed",
+          "source": "Could not complete the backup operation. Check available storage and try again.",
+          "esDraft": "No se pudo completar la operación de copia de seguridad. Revisa el espacio disponible y vuelve a intentarlo."
+        },
+        {
+          "id": "nativeBackup.preparing",
+          "source": "Preparing and verifying your backup",
+          "esDraft": "Preparando y verificando tu copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.saving",
+          "source": "Saving and verifying your backup",
+          "esDraft": "Guardando y verificando tu copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.saveCanceled",
+          "source": "Save cancelled. You can choose another location.",
+          "esDraft": "Se canceló el guardado. Puedes elegir otra ubicación."
+        },
+        {
+          "id": "nativeBackup.saved",
+          "source": "Saved and verified {name}.",
+          "esDraft": "Se guardó y verificó {name}.",
+          "dartBindings": {
+            "name": "name"
+          }
+        },
+        {
+          "id": "nativeBackup.opening",
+          "source": "Opening backup",
+          "esDraft": "Abriendo la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.openCanceled",
+          "source": "Open cancelled.",
+          "esDraft": "Se canceló la apertura."
+        },
+        {
+          "id": "nativeBackup.extension",
+          "source": "Choose an OCF app backup (.ocfbackup).",
+          "esDraft": "Elige una copia de seguridad de OCF (.ocfbackup)."
+        },
+        {
+          "id": "nativeBackup.restoring",
+          "source": "Restoring reviewed data",
+          "esDraft": "Restaurando los datos revisados"
+        },
+        {
+          "id": "nativeBackup.restorePlayback",
+          "source": "Stop playback before restoring an app backup.",
+          "esDraft": "Detén la reproducción antes de restaurar una copia de seguridad de la aplicación."
+        },
+        {
+          "id": "nativeBackup.restoreReopen",
+          "source": "Backup restored. Reopen OCF to refresh the restored data.",
+          "esDraft": "Se restauró la copia de seguridad. Vuelve a abrir OCF para ver los datos restaurados."
+        },
+        {
+          "id": "nativeBackup.restoreFinished",
+          "source": "Restore finished. Added {files} files and {takes} reusable voice takes.",
+          "esDraft": "Terminó la restauración. Se añadieron {files} archivos y {takes} tomas de voz reutilizables.",
+          "dartBindings": {
+            "files": "changes.files",
+            "takes": "changes.takes"
+          }
+        },
+        {
+          "id": "nativeBackup.openingReview",
+          "source": "Opening saved backup review",
+          "esDraft": "Abriendo la revisión guardada de la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.reviewingChanges",
+          "source": "Reviewing local changes",
+          "esDraft": "Revisando cambios locales"
+        },
+        {
+          "id": "nativeBackup.checkingChanges",
+          "source": "Checking backup and reviewing changes",
+          "esDraft": "Comprobando la copia de seguridad y revisando los cambios"
+        },
+        {
+          "id": "nativeBackup.heading",
+          "source": "App backup and restore",
+          "esDraft": "Copia de seguridad y restauración de la aplicación"
+        },
+        {
+          "id": "nativeBackup.guidance",
+          "source": "Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.",
+          "esDraft": "Guarda una copia de seguridad fuera de la aplicación antes de desinstalarla o de cambiar entre la versión preliminar y la de la tienda. La copia puede incluir tus grabaciones de voz, sesiones, ajustes y datos de práctica. No incluye el audio oficial descargado."
+        },
+        {
+          "id": "nativeBackup.prepare",
+          "source": "Prepare an app backup",
+          "esDraft": "Preparar una copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.open",
+          "source": "Open an app backup",
+          "esDraft": "Abrir una copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.notify",
+          "source": "Notify when the next backup can be reviewed",
+          "esDraft": "Avisarme cuando pueda revisar la próxima copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.notifyHelp",
+          "source": "Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.",
+          "esDraft": "Opcional. El aviso no incluye datos de la copia. Si Android cierra la aplicación antes de que termine la preparación, vuelve a abrir la copia para intentarlo de nuevo."
+        },
+        {
+          "id": "nativeBackup.recheck",
+          "source": "Recheck saved backup",
+          "esDraft": "Volver a comprobar la copia guardada"
+        },
+        {
+          "id": "nativeBackup.discardSavedProgress",
+          "source": "Discarding saved backup review",
+          "esDraft": "Descartando la revisión guardada de la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.discardSaved",
+          "source": "Discard saved backup review",
+          "esDraft": "Descartar la revisión guardada de la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.cancelPreparation",
+          "source": "Cancel preparation",
+          "esDraft": "Cancelar la preparación"
+        },
+        {
+          "id": "nativeBackup.readyToSave",
+          "source": "Ready to save: {sessions} sessions and {reusableTakes} reusable voice takes.",
+          "esDraft": "Listo para guardar: {sessions} sesiones y {reusableTakes} tomas de voz reutilizables.",
+          "dartBindings": {
+            "sessions": "backup.sessions",
+            "reusableTakes": "backup.reusableTakes"
+          }
+        },
+        {
+          "id": "nativeBackup.unresolvedExport",
+          "source": "{unresolvedMedia} media references could not be included.",
+          "esDraft": "No se pudieron incluir {unresolvedMedia} referencias a archivos multimedia.",
+          "dartBindings": {
+            "unresolvedMedia": "backup.unresolvedMedia"
+          }
+        },
+        {
+          "id": "nativeBackup.saveAs",
+          "source": "Save backup as…",
+          "esDraft": "Guardar copia de seguridad como…"
+        },
+        {
+          "id": "nativeBackup.review",
+          "source": "Review: {reviewName}",
+          "esDraft": "Revisión: {reviewName}",
+          "dartBindings": {
+            "reviewName": "_job.reviewName"
+          }
+        },
+        {
+          "id": "nativeBackup.conflictPreservation",
+          "source": "Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.",
+          "esDraft": "Se conservarán los archivos y las grabaciones existentes que tengan conflictos. Solo se restaurarán los elementos nuevos que revisaste y los registros compatibles."
+        },
+        {
+          "id": "nativeBackup.restoreSummary",
+          "source": "{sessions} sessions in the backup · {reusableTakes} new reusable voice takes",
+          "esDraft": "{sessions} sesiones en la copia · {reusableTakes} tomas de voz reutilizables nuevas",
+          "dartBindings": {
+            "sessions": "restore.sessions",
+            "reusableTakes": "restore.reusableTakes"
+          }
+        },
+        {
+          "id": "nativeBackup.restoreConflict",
+          "source": "{conflictingGroups} conflicting file groups and {conflictingTakes} conflicting takes kept as-is",
+          "esDraft": "Se conservaron sin cambios {conflictingGroups} grupos de archivos y {conflictingTakes} tomas que tenían conflictos.",
+          "dartBindings": {
+            "conflictingGroups": "restore.groups.where((group) => group.disposition == BackupRestoreDisposition.keepExisting).length",
+            "conflictingTakes": "restore.conflictingTakes"
+          }
+        },
+        {
+          "id": "nativeBackup.unresolvedRestore",
+          "source": "{unresolvedMedia} media references still need their source files.",
+          "esDraft": "Aún faltan los archivos originales de {unresolvedMedia} referencias multimedia.",
+          "dartBindings": {
+            "unresolvedMedia": "restore.unresolvedMedia"
+          }
+        },
+        {
+          "id": "nativeBackup.libraryCounts",
+          "source": "Library records: {added} new, {duplicates} already present, {conflicts} conflicting.",
+          "esDraft": "Registros de la biblioteca: {added} nuevos, {duplicates} que ya existían y {conflicts} con conflictos.",
+          "dartBindings": {
+            "added": "counts.added",
+            "duplicates": "counts.duplicates",
+            "conflicts": "counts.conflicts"
+          }
+        },
+        {
+          "id": "nativeBackup.restore",
+          "source": "Restore reviewed data",
+          "esDraft": "Restaurar los datos revisados"
+        },
+        {
+          "id": "nativeBackup.closingReview",
+          "source": "Closing backup review",
+          "esDraft": "Cerrando la revisión de la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.discardReview",
+          "source": "Discard backup review",
+          "esDraft": "Descartar la revisión de la copia de seguridad"
+        },
+        {
+          "id": "nativeBackup.recoveryTitle",
+          "source": "Interrupted backup restore",
+          "esDraft": "Restauración interrumpida"
+        },
+        {
+          "id": "nativeBackup.recoveryBlocked",
+          "source": "OCF could not safely finish recovering an interrupted restore, so it did not open your library.",
+          "esDraft": "OCF no pudo completar con seguridad la recuperación de una restauración interrumpida, así que no abrió tu biblioteca."
+        },
+        {
+          "id": "nativeBackup.recoverySafety",
+          "source": "Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.",
+          "esDraft": "No desinstales OCF, no borres los datos de la aplicación ni elimines la copia de seguridad. Si los datos de la aplicación están en una unidad desconectada, vuelve a conectarla y abre OCF de nuevo. Si el problema persiste, deja intactas la carpeta de datos y la copia de seguridad externa."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/web_backup_page.dart",
+      "group": "webBackup",
+      "messages": [
+        {
+          "id": "webBackup.fileType",
+          "source": "OCF website backups",
+          "esDraft": "Copias de seguridad del sitio web de OCF"
+        },
+        {
+          "id": "webBackup.importFailed",
+          "source": "Could not import this backup. Check the file or review it again. Saved data was not replaced.",
+          "esDraft": "No se pudo importar esta copia de seguridad. Comprueba el archivo o revísalo de nuevo. No se reemplazaron los datos guardados."
+        },
+        {
+          "id": "webBackup.pickerFailed",
+          "source": "The document picker could not read the backup.",
+          "esDraft": "El selector de documentos no pudo leer la copia de seguridad."
+        },
+        {
+          "id": "webBackup.operationFailed",
+          "source": "Could not finish the backup action.",
+          "esDraft": "No se pudo completar la operación con la copia de seguridad."
+        },
+        {
+          "id": "webBackup.reviewedAndSaved",
+          "source": "Website backup reviewed and saved on this device.",
+          "esDraft": "La copia de seguridad del sitio web se revisó y guardó en este dispositivo."
+        },
+        {
+          "id": "webBackup.humanPlusPrep",
+          "source": "Official Human Plus preparation",
+          "esDraft": "Preparación oficial de Human Plus"
+        },
+        {
+          "id": "webBackup.ocfPrep",
+          "source": "OCF Preparation Learning",
+          "esDraft": "Aprender la preparación de OCF"
+        },
+        {
+          "id": "webBackup.unknown",
+          "source": "Unknown entry",
+          "esDraft": "Elemento desconocido"
+        },
+        {
+          "id": "webBackup.showSection",
+          "source": "Show {name} ({count})",
+          "esDraft": "Mostrar {name} ({count})",
+          "dartBindings": {
+            "name": "name",
+            "count": "count"
+          }
+        },
+        {
+          "id": "webBackup.hideSection",
+          "source": "Hide {name} ({count})",
+          "esDraft": "Ocultar {name} ({count})",
+          "dartBindings": {
+            "name": "name",
+            "count": "count"
+          }
+        },
+        {
+          "id": "webBackup.privateLibrary",
+          "source": "Private library",
+          "esDraft": "Biblioteca privada"
+        },
+        {
+          "id": "webBackup.sitePreferences",
+          "source": "Site and audio preferences",
+          "esDraft": "Preferencias del sitio y de audio"
+        },
+        {
+          "id": "webBackup.smartSettings",
+          "source": "Smart Play settings",
+          "esDraft": "Ajustes de Smart Play"
+        },
+        {
+          "id": "webBackup.siteBackup",
+          "source": "Site backup",
+          "esDraft": "Copia de seguridad del sitio"
+        },
+        {
+          "id": "webBackup.counts",
+          "source": "{added} new · {duplicates} already saved · {conflicts} conflicts",
+          "esDraft": "{added} nuevos · {duplicates} ya guardados · {conflicts} conflictos",
+          "dartBindings": {
+            "added": "counts.added",
+            "duplicates": "counts.duplicates",
+            "conflicts": "counts.conflicts"
+          }
+        },
+        {
+          "id": "webBackup.sectionCounts",
+          "source": "{section}: {counts}",
+          "esDraft": "{section}: {counts}",
+          "dartBindings": {
+            "section": "_scopeLabel(section.key)",
+            "counts": "_counts(section.value)"
+          }
+        },
+        {
+          "id": "webBackup.heading",
+          "source": "Website backups",
+          "esDraft": "Copias de seguridad del sitio web"
+        },
+        {
+          "id": "webBackup.guidance",
+          "source": "Bring your OCF website data into the app from a backup file. Nothing is uploaded.",
+          "esDraft": "Importa tus datos del sitio web de OCF desde una copia de seguridad. No se sube nada."
+        },
+        {
+          "id": "webBackup.choose",
+          "source": "Choose website backup",
+          "esDraft": "Elegir copia de seguridad del sitio web"
+        },
+        {
+          "id": "webBackup.checking",
+          "source": "Checking backup",
+          "esDraft": "Comprobando la copia de seguridad"
+        },
+        {
+          "id": "webBackup.libraryPreserve",
+          "source": "Existing items stay. A conflicting personal line is kept as a separate copy.",
+          "esDraft": "Se conservan los elementos que ya existen. Si una afirmación personal tiene un conflicto, se guarda como copia aparte."
+        },
+        {
+          "id": "webBackup.sitePreserve",
+          "source": "Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.",
+          "esDraft": "Las preferencias del sitio y de audio se conservan para que las revises. Puedes aplicar por separado un tema compatible. La edición y el formato no cambian."
+        },
+        {
+          "id": "webBackup.smartPreserve",
+          "source": "Web Smart Play selections are kept for review, not automatically applied to the player.",
+          "esDraft": "Las selecciones de Smart Play del sitio web se conservan para que las revises. No se aplican automáticamente al reproductor."
+        },
+        {
+          "id": "webBackup.replaceConflicting",
+          "source": "Replace conflicting copies of imported website settings",
+          "esDraft": "Reemplazar las copias en conflicto de los ajustes importados del sitio web"
+        },
+        {
+          "id": "webBackup.replaceHelp",
+          "source": "Does not replace native audio settings or learned history.",
+          "esDraft": "No reemplaza los ajustes de audio de la aplicación ni el historial de funciones aprendidas."
+        },
+        {
+          "id": "webBackup.confirm",
+          "source": "Confirm import",
+          "esDraft": "Confirmar importación"
+        },
+        {
+          "id": "webBackup.cancel",
+          "source": "Cancel import",
+          "esDraft": "Cancelar importación"
+        },
+        {
+          "id": "webBackup.summaryHelp",
+          "source": "This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.",
+          "esDraft": "Este es un resumen de la copia de seguridad. Edita tus claves en Escuchar → Mi mañana y tus afirmaciones personales en Escuchar → Afirmaciones."
+        },
+        {
+          "id": "webBackup.savedSettings",
+          "source": "Saved website settings",
+          "esDraft": "Ajustes guardados del sitio web"
+        },
+        {
+          "id": "webBackup.siteDetails",
+          "source": "Theme: {theme} · Edition: {edition} · Format: {format}",
+          "esDraft": "Tema: {theme} · Edición: {edition} · Formato: {format}",
+          "dartBindings": {
+            "theme": "site['theme']",
+            "edition": "site['edition']",
+            "format": "site['format']"
+          }
+        },
+        {
+          "id": "webBackup.themeUnavailable",
+          "source": "This theme is saved as a preference from the website. It is not available in the app.",
+          "esDraft": "Este tema se guarda como preferencia del sitio web. No está disponible en la aplicación."
+        },
+        {
+          "id": "webBackup.applyTheme",
+          "source": "Use this theme in the app",
+          "esDraft": "Usar este tema en la aplicación"
+        },
+        {
+          "id": "webBackup.savedSmart",
+          "source": "Saved website Smart Play selections (not active in the player)",
+          "esDraft": "Selecciones guardadas de Smart Play del sitio web (no activas en el reproductor)"
+        },
+        {
+          "id": "webBackup.smartDefault",
+          "source": "Default: {mode}",
+          "esDraft": "Predeterminado: {mode}",
+          "dartBindings": {
+            "mode": "(smart['default'] as JsonObject?)?['mode'] ?? 'None'"
+          }
+        },
+        {
+          "id": "webBackup.none",
+          "source": "None",
+          "esDraft": "Ninguno"
+        },
+        {
+          "id": "webBackup.sessionSettings",
+          "source": "session settings",
+          "esDraft": "ajustes de las sesiones"
+        },
+        {
+          "id": "webBackup.learnedHistory",
+          "source": "learned history",
+          "esDraft": "historial de funciones aprendidas"
+        },
+        {
+          "id": "webBackup.guideDetails",
+          "source": "Guide · {locale} · {fingerprint}",
+          "esDraft": "Guía · {locale} · {fingerprint}",
+          "dartBindings": {
+            "locale": "guide['locale']",
+            "fingerprint": "(guide['fingerprint'] as String).substring(0, 10)"
+          }
+        },
+        {
+          "id": "webBackup.affirmations",
+          "source": "affirmations",
+          "esDraft": "afirmaciones"
+        },
+        {
+          "id": "webBackup.favoriteTag",
+          "source": "Favorite",
+          "esDraft": "Favorita"
+        },
+        {
+          "id": "webBackup.savedWebsiteFavorite",
+          "source": "Saved website favorite",
+          "esDraft": "Favorito guardado en el sitio web"
+        },
+        {
+          "id": "webBackup.flaggedSessions",
+          "source": "favorite and to-do sessions",
+          "esDraft": "sesiones favoritas y pendientes"
+        },
+        {
+          "id": "webBackup.toDo",
+          "source": "To do",
+          "esDraft": "Pendiente"
+        },
+        {
+          "id": "webBackup.routineCues",
+          "source": "routine cues",
+          "esDraft": "claves de la rutina"
+        },
+        {
+          "id": "webBackup.historicalHumanPlus",
+          "source": "Historical Human Plus",
+          "esDraft": "Human Plus histórico"
+        },
+        {
+          "id": "webBackup.customCue",
+          "source": "Custom cue",
+          "esDraft": "Clave personalizada"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/morning_playback.dart",
+      "group": "morningPlayback",
+      "messages": [
+        {
+          "id": "morningPlayback.actionFailed",
+          "source": "Could not complete that action. Check your saved sessions.",
+          "esDraft": "No se pudo completar la acción. Revisa tus sesiones guardadas."
+        },
+        {
+          "id": "morningPlayback.noAdditional",
+          "source": "No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.",
+          "esDraft": "No hay más sesiones guardadas. Primero guarda una mezcla personalizada, una línea de tiempo o una pista de afirmaciones grabada."
+        },
+        {
+          "id": "morningPlayback.added",
+          "source": "Session added to My Morning.",
+          "esDraft": "Se añadió la sesión a Mi mañana."
+        },
+        {
+          "id": "morningPlayback.remove",
+          "source": "Remove {title} from My Morning",
+          "esDraft": "Quitar {title} de Mi mañana",
+          "dartBindings": {
+            "title": "track.title"
+          }
+        },
+        {
+          "id": "morningPlayback.play",
+          "source": "Play session",
+          "esDraft": "Reproducir sesión"
+        },
+        {
+          "id": "morningPlayback.removed",
+          "source": "Shortcut removed. The saved session is still in your library.",
+          "esDraft": "Se quitó el acceso directo. La sesión guardada sigue en tu biblioteca."
+        },
+        {
+          "id": "morningPlayback.heading",
+          "source": "Pinned sessions",
+          "esDraft": "Sesiones fijadas"
+        },
+        {
+          "id": "morningPlayback.guidance",
+          "source": "Start any saved session you added here. Nothing plays automatically.",
+          "esDraft": "Inicia cualquiera de las sesiones guardadas que añadiste aquí. Nada se reproduce automáticamente."
+        },
+        {
+          "id": "morningPlayback.empty",
+          "source": "No sessions pinned yet.",
+          "esDraft": "Aún no hay sesiones fijadas."
+        },
+        {
+          "id": "morningPlayback.add",
+          "source": "Add a saved session",
+          "esDraft": "Añadir una sesión guardada"
+        },
+        {
+          "id": "morningPlayback.record",
+          "source": "Record an affirmation track",
+          "esDraft": "Grabar una pista de afirmaciones"
+        },
+        {
+          "id": "morningPlayback.pinPicker",
+          "source": "Pin a saved session",
+          "esDraft": "Fijar una sesión guardada"
+        },
+        {
+          "id": "morningPlayback.search",
+          "source": "Search saved sessions",
+          "esDraft": "Buscar sesiones guardadas"
+        },
+        {
+          "id": "morningPlayback.noMatches",
+          "source": "No matches.",
+          "esDraft": "No hay coincidencias."
+        },
+        {
+          "id": "morningPlayback.narrow",
+          "source": "Search to narrow the results.",
+          "esDraft": "Busca para acotar los resultados."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/recording.dart",
+      "group": "recording",
+      "messages": [
+        {
+          "id": "recording.back",
+          "source": "Back to function setup",
+          "esDraft": "Volver a la configuración de la función"
+        },
+        {
+          "id": "recording.affirmationsTitle",
+          "source": "Record affirmations",
+          "esDraft": "Grabar afirmaciones"
+        },
+        {
+          "id": "recording.spokenTitle",
+          "source": "Record a spoken clip",
+          "esDraft": "Grabar un fragmento de voz"
+        },
+        {
+          "id": "recording.localPrivacy",
+          "source": "Recordings stay on this device. Use headphones for auditioning.",
+          "esDraft": "Las grabaciones se quedan en este dispositivo. Usa auriculares para escucharlas."
+        },
+        {
+          "id": "recording.stopRecording",
+          "source": "Stop recording",
+          "esDraft": "Detener grabación"
+        },
+        {
+          "id": "recording.record",
+          "source": "Record",
+          "esDraft": "Grabar"
+        },
+        {
+          "id": "recording.stopAudition",
+          "source": "Stop audition",
+          "esDraft": "Detener la escucha de prueba"
+        },
+        {
+          "id": "recording.audition",
+          "source": "Audition recording",
+          "esDraft": "Escuchar la grabación"
+        },
+        {
+          "id": "recording.save",
+          "source": "Save recording",
+          "esDraft": "Guardar grabación"
+        },
+        {
+          "id": "recording.accept",
+          "source": "Accept this take",
+          "esDraft": "Aceptar esta toma"
+        },
+        {
+          "id": "recording.recordingMic",
+          "source": "Recording microphone",
+          "esDraft": "Grabando con el micrófono"
+        },
+        {
+          "id": "recording.clipName",
+          "source": "Clip name",
+          "esDraft": "Nombre del fragmento"
+        },
+        {
+          "id": "recording.isAffirmation",
+          "source": "This clip is an affirmation",
+          "esDraft": "Este fragmento es una afirmación"
+        },
+        {
+          "id": "recording.affirmationNote",
+          "source": "Affirmation text or note (optional)",
+          "esDraft": "Texto de la afirmación o nota (opcional)"
+        },
+        {
+          "id": "recording.resumeAudition",
+          "source": "Resume audition",
+          "esDraft": "Reanudar la escucha de prueba"
+        },
+        {
+          "id": "recording.pauseAudition",
+          "source": "Pause audition",
+          "esDraft": "Pausar la escucha de prueba"
+        },
+        {
+          "id": "recording.auditionProgress",
+          "source": "Recording audition progress",
+          "esDraft": "Progreso de la escucha de la grabación"
+        },
+        {
+          "id": "recording.starting",
+          "source": "Starting",
+          "esDraft": "Iniciando"
+        },
+        {
+          "id": "recording.progressTime",
+          "source": "{elapsed} of {duration}",
+          "esDraft": "{elapsed} de {duration}",
+          "dartBindings": {
+            "elapsed": "_clock(_auditionElapsed)",
+            "duration": "_clock(_auditionDuration)"
+          }
+        },
+        {
+          "id": "recording.startingAudition",
+          "source": "Starting audition…",
+          "esDraft": "Iniciando la escucha de prueba…"
+        },
+        {
+          "id": "recording.auditionComplete",
+          "source": "Audition complete. You can accept this take.",
+          "esDraft": "Terminó la escucha de prueba. Ya puedes aceptar esta toma."
+        },
+        {
+          "id": "recording.auditionRequired",
+          "source": "Play the draft to the end to enable Accept this take.",
+          "esDraft": "Escucha el borrador hasta el final para habilitar Aceptar esta toma."
+        },
+        {
+          "id": "recording.voiceAdjustments",
+          "source": "Optional voice adjustments",
+          "esDraft": "Ajustes de voz opcionales"
+        },
+        {
+          "id": "recording.adjustedAudition",
+          "source": "Audition adjusted audio",
+          "esDraft": "Escuchar el audio ajustado"
+        },
+        {
+          "id": "recording.originalAudio",
+          "source": "Original audio",
+          "esDraft": "Audio original"
+        },
+        {
+          "id": "recording.reduceRumble",
+          "source": "Reduce low rumble",
+          "esDraft": "Reducir el ruido grave"
+        },
+        {
+          "id": "recording.reduceRumbleHelp",
+          "source": "Reduces low-frequency noise, not background voices.",
+          "esDraft": "Reduce el ruido de frecuencias bajas, no las voces de fondo."
+        },
+        {
+          "id": "recording.normalizeTake",
+          "source": "Even out take volume",
+          "esDraft": "Uniformar el volumen de la toma"
+        },
+        {
+          "id": "recording.normalizeTakeHelp",
+          "source": "Adjusts the whole take without cutting pauses.",
+          "esDraft": "Ajusta toda la toma sin recortar las pausas."
+        },
+        {
+          "id": "recording.reAudition",
+          "source": "Audition again after a change. If you accept adjusted audio, the original is also kept in Library.",
+          "esDraft": "Vuelve a escuchar la toma después de un cambio. Si aceptas el audio ajustado, el original también se conserva en la biblioteca."
+        },
+        {
+          "id": "recording.discard",
+          "source": "Discard this draft",
+          "esDraft": "Descartar este borrador"
+        },
+        {
+          "id": "recording.smallerScript",
+          "source": "Smaller script text",
+          "esDraft": "Reducir el tamaño del texto del guion"
+        },
+        {
+          "id": "recording.largerScript",
+          "source": "Larger script text",
+          "esDraft": "Aumentar el tamaño del texto del guion"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/project_links.dart",
+      "group": "projectLinks",
+      "messages": [
+        {
+          "id": "projectLinks.discord",
+          "source": "OCF Community Discord",
+          "esDraft": "Comunidad de OCF en Discord"
+        },
+        {
+          "id": "projectLinks.discordDescription",
+          "source": "Meet other listeners, ask questions, and share ideas.",
+          "esDraft": "Conoce a otras personas que escuchan OCF, haz preguntas y comparte ideas."
+        },
+        {
+          "id": "projectLinks.source",
+          "source": "App source code",
+          "esDraft": "Código fuente de la aplicación"
+        },
+        {
+          "id": "projectLinks.sourceDescription",
+          "source": "Read the code or contribute a change on GitHub.",
+          "esDraft": "Consulta el código o contribuye con un cambio en GitHub."
+        },
+        {
+          "id": "projectLinks.issues",
+          "source": "Issues and feature requests",
+          "esDraft": "Problemas y solicitudes de funciones"
+        },
+        {
+          "id": "projectLinks.issuesDescription",
+          "source": "Report a bug or discuss an improvement for the app.",
+          "esDraft": "Reporta un error o comenta una posible mejora de la aplicación."
+        },
+        {
+          "id": "projectLinks.browserFailed",
+          "source": "Could not open a browser. Copy the link to open it yourself.",
+          "esDraft": "No se pudo abrir el navegador. Copia el enlace para abrirlo por tu cuenta."
+        },
+        {
+          "id": "projectLinks.copied",
+          "source": "Link copied.",
+          "esDraft": "Se copió el enlace."
+        },
+        {
+          "id": "projectLinks.copyFailed",
+          "source": "Could not copy the link. The address is shown above.",
+          "esDraft": "No se pudo copiar el enlace. La dirección aparece arriba."
+        },
+        {
+          "id": "projectLinks.heading",
+          "source": "Source code and contribute",
+          "esDraft": "Código fuente y cómo contribuir"
+        },
+        {
+          "id": "projectLinks.open",
+          "source": "Open {label}",
+          "esDraft": "Abrir: {label}",
+          "dartBindings": {
+            "label": "link.label.toLowerCase()"
+          }
+        },
+        {
+          "id": "projectLinks.copy",
+          "source": "Copy {label} link",
+          "esDraft": "Copiar enlace: {label}",
+          "dartBindings": {
+            "label": "link.label.toLowerCase()"
+          }
+        },
+        {
+          "id": "projectLinks.issueGuidance",
+          "source": "For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.",
+          "esDraft": "Al reportar un error, incluye la versión de la aplicación, lo que esperabas y lo que ocurrió. No incluyas grabaciones privadas ni otros datos personales."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/privacy_policy_page.dart",
+      "group": "privacyShell",
+      "messages": [
+        {
+          "id": "privacyShell.heading",
+          "source": "Android app privacy policy",
+          "esDraft": "Política de privacidad de la aplicación para Android"
+        },
+        {
+          "id": "privacyShell.openFailed",
+          "source": "Could not open the policy. Try again",
+          "esDraft": "No se pudo abrir la política. Inténtalo de nuevo"
+        },
+        {
+          "id": "privacyShell.opening",
+          "source": "Opening privacy policy",
+          "esDraft": "Abriendo la política de privacidad"
+        },
+        {
+          "id": "privacyShell.website",
+          "source": "Website: https://ocfproject.org/privacy/",
+          "esDraft": "Sitio web: https://ocfproject.org/privacy/"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/native_backup_preparation.dart",
+      "group": "backupPreparation",
+      "messages": [
+        {
+          "id": "backupPreparation.selected",
+          "source": "Selected backup",
+          "esDraft": "Copia de seguridad seleccionada"
+        },
+        {
+          "id": "backupPreparation.saved",
+          "source": "Saved backup",
+          "esDraft": "Copia de seguridad guardada"
+        },
+        {
+          "id": "backupPreparation.checkFailed",
+          "source": "Could not check that backup. Check available storage and try again.",
+          "esDraft": "No se pudo comprobar esa copia de seguridad. Revisa el espacio disponible y vuelve a intentarlo."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/session_page.dart",
+      "group": "sessionPortability",
+      "messages": [
+        {
+          "id": "sessionPortability.coverType",
+          "source": "Cover image",
+          "esDraft": "Imagen de portada"
+        },
+        {
+          "id": "sessionPortability.sessionType",
+          "source": "OCF session",
+          "esDraft": "Sesión de OCF"
+        },
+        {
+          "id": "sessionPortability.flacType",
+          "source": "FLAC audio",
+          "esDraft": "Audio FLAC"
+        },
+        {
+          "id": "sessionPortability.includedCount",
+          "source": "{included} verified audio file(s) in this session.",
+          "esDraft": "Archivos de audio verificados en esta sesión: {included}.",
+          "dartBindings": {
+            "included": "verified.included"
+          }
+        },
+        {
+          "id": "sessionPortability.blockCount",
+          "source": "{blockCount} ordered timeline blocks",
+          "esDraft": "Bloques ordenados en la línea de tiempo: {blockCount}",
+          "dartBindings": {
+            "blockCount": "timeline.blocks.length"
+          }
+        },
+        {
+          "id": "sessionPortability.importedCover",
+          "source": "Imported session cover",
+          "esDraft": "Portada de la sesión importada"
+        },
+        {
+          "id": "sessionPortability.missingSources",
+          "source": "Missing sources. Add matching files in Library to relink them:",
+          "esDraft": "Faltan archivos de audio. Añade los archivos correspondientes a la biblioteca para volver a vincularlos:"
+        },
+        {
+          "id": "sessionPortability.openWithoutPlay",
+          "source": "This will open the session without starting playback.",
+          "esDraft": "Se abrirá la sesión sin iniciar la reproducción."
+        },
+        {
+          "id": "sessionPortability.cancel",
+          "source": "Cancel",
+          "esDraft": "Cancelar"
+        },
+        {
+          "id": "sessionPortability.import",
+          "source": "Import session",
+          "esDraft": "Importar sesión"
+        },
+        {
+          "id": "sessionPortability.importCanceled",
+          "source": "Import cancelled.",
+          "esDraft": "Se canceló la importación."
+        },
+        {
+          "id": "sessionPortability.importFailed",
+          "source": "Could not import this session. Nothing in your library was replaced.",
+          "esDraft": "No se pudo importar esta sesión. No se reemplazó nada en tu biblioteca."
+        },
+        {
+          "id": "sessionPortability.heading",
+          "source": "Sessions and portability",
+          "esDraft": "Importar y exportar sesiones"
+        },
+        {
+          "id": "sessionPortability.mixRecipe",
+          "source": "A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.",
+          "esDraft": "Una receta guarda los ajustes de tu mezcla. El ZIP de una sesión incluye la portada y solo el audio que elijas abajo."
+        },
+        {
+          "id": "sessionPortability.timelineRecipe",
+          "source": "A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.",
+          "esDraft": "Una receta guarda el orden de reproducción. Incluye todo el audio de abajo para reproducir el ZIP sin conexión y sin necesitar los archivos originales."
+        },
+        {
+          "id": "sessionPortability.sessionName",
+          "source": "Session name",
+          "esDraft": "Nombre de la sesión"
+        },
+        {
+          "id": "sessionPortability.chosenCover",
+          "source": "Selected session cover",
+          "esDraft": "Portada seleccionada para la sesión"
+        },
+        {
+          "id": "sessionPortability.generatedCover",
+          "source": "Cover: generated from this session",
+          "esDraft": "Portada: generada a partir de esta sesión"
+        },
+        {
+          "id": "sessionPortability.chooseCover",
+          "source": "Choose cover image",
+          "esDraft": "Elegir imagen de portada"
+        },
+        {
+          "id": "sessionPortability.willGenerate",
+          "source": "This session will use a generated cover.",
+          "esDraft": "Esta sesión usará una portada generada."
+        },
+        {
+          "id": "sessionPortability.useGenerated",
+          "source": "Use generated cover",
+          "esDraft": "Usar portada generada"
+        },
+        {
+          "id": "sessionPortability.apply",
+          "source": "Apply to current session",
+          "esDraft": "Aplicar a la sesión actual"
+        },
+        {
+          "id": "sessionPortability.includeAudio",
+          "source": "Include this audio in ZIP",
+          "esDraft": "Incluir este audio en el ZIP"
+        },
+        {
+          "id": "sessionPortability.compact",
+          "source": "Prefer a smaller session ZIP",
+          "esDraft": "Preferir un ZIP de sesión más pequeño"
+        },
+        {
+          "id": "sessionPortability.compactHelp",
+          "source": "Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.",
+          "esDraft": "Copia solo los tramos usados de las pistas de fondo cuando no cambie la reproducción y ahorre espacio. Los fragmentos de voz y las pistas de fondo que necesitan repetirse por completo quedan intactos. Deja esta opción desactivada para incluir los archivos completos."
+        },
+        {
+          "id": "sessionPortability.compactUnavailable",
+          "source": "Include all session audio to use this option.",
+          "esDraft": "Incluye todo el audio de la sesión para usar esta opción."
+        },
+        {
+          "id": "sessionPortability.exportJson",
+          "source": "Export recipe JSON",
+          "esDraft": "Exportar receta en JSON"
+        },
+        {
+          "id": "sessionPortability.exportZip",
+          "source": "Export session ZIP",
+          "esDraft": "Exportar sesión en ZIP"
+        },
+        {
+          "id": "sessionPortability.exportFlac",
+          "source": "Export combined audio (FLAC)",
+          "esDraft": "Exportar audio combinado (FLAC)"
+        },
+        {
+          "id": "sessionPortability.flacVsZip",
+          "source": "One audio file with the session cover. Use a ZIP to keep the session editable.",
+          "esDraft": "Un solo archivo de audio con la portada de la sesión. Usa un ZIP si quieres conservar la sesión editable."
+        },
+        {
+          "id": "sessionPortability.cancelling",
+          "source": "Cancelling audio export…",
+          "esDraft": "Cancelando la exportación de audio…"
+        },
+        {
+          "id": "sessionPortability.cancelAudio",
+          "source": "Cancel audio export",
+          "esDraft": "Cancelar exportación de audio"
+        },
+        {
+          "id": "sessionPortability.openRecipe",
+          "source": "Open recipe JSON or session ZIP",
+          "esDraft": "Abrir receta en JSON o sesión en ZIP"
+        },
+        {
+          "id": "sessionPortability.workingFile",
+          "source": "Working on session file",
+          "esDraft": "Procesando el archivo de la sesión"
+        },
+        {
+          "id": "sessionPortability.renderingAudio",
+          "source": "Rendering combined audio",
+          "esDraft": "Generando el audio combinado"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/smart_page.dart",
+      "group": "smartSettings",
+      "messages": [
+        {
+          "id": "smartSettings.loading",
+          "source": "Loading available Smart Play options…",
+          "esDraft": "Cargando las opciones disponibles de Smart Play…"
+        },
+        {
+          "id": "smartSettings.empty",
+          "source": "No published Smart Play edits for this session.",
+          "esDraft": "No hay opciones de edición publicadas de Smart Play para esta sesión."
+        },
+        {
+          "id": "smartSettings.unverified",
+          "source": "Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.",
+          "esDraft": "No se pudieron verificar las opciones de Smart Play. Si usas una edición sin conexión, comprueba su descarga. La reproducción del original no cambia."
+        },
+        {
+          "id": "smartSettings.checkingAudio",
+          "source": "Checking selected audio…",
+          "esDraft": "Comprobando el audio seleccionado…"
+        },
+        {
+          "id": "smartSettings.canceled",
+          "source": "Cancelled. Original audio is unchanged.",
+          "esDraft": "Se canceló la operación. El audio original no cambió."
+        },
+        {
+          "id": "smartSettings.failed",
+          "source": "Could not prepare Smart Play. Original audio is unchanged.",
+          "esDraft": "No se pudo preparar Smart Play. El audio original no cambió."
+        },
+        {
+          "id": "smartSettings.title",
+          "source": "Smart Play: {title}",
+          "esDraft": "Smart Play: {title}",
+          "dartBindings": {
+            "title": "widget.offer.title"
+          }
+        },
+        {
+          "id": "smartSettings.stopCurrent",
+          "source": "Stop the current session to start another.",
+          "esDraft": "Detén la sesión actual para iniciar otra."
+        },
+        {
+          "id": "smartSettings.navigationRoot",
+          "source": "Official OCF audio",
+          "esDraft": "Audio oficial de OCF"
+        },
+        {
+          "id": "smartSettings.how",
+          "source": "Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.",
+          "esDraft": "Elige solo las secciones que quieres cambiar. Smart Play combina la grabación original con los fragmentos compartidos en este dispositivo. La primera reproducción descarga el audio necesario."
+        },
+        {
+          "id": "smartSettings.importOriginal",
+          "source": "The website selection uses the original recording. Go back to play it.",
+          "esDraft": "La selección del sitio web usa la grabación original. Vuelve atrás para reproducirla."
+        },
+        {
+          "id": "smartSettings.importReview",
+          "source": "Website choices loaded for review. Play to use them.",
+          "esDraft": "Se cargaron las opciones del sitio web para que las revises. Pulsa Reproducir para usarlas."
+        },
+        {
+          "id": "smartSettings.importSession",
+          "source": "Use imported choices for this session",
+          "esDraft": "Usar las opciones importadas para esta sesión"
+        },
+        {
+          "id": "smartSettings.importDefault",
+          "source": "Use imported website default",
+          "esDraft": "Usar la opción predeterminada importada del sitio web"
+        },
+        {
+          "id": "smartSettings.original",
+          "source": "Original ({option})",
+          "esDraft": "Original ({option})",
+          "dartBindings": {
+            "option": "label(c.original)"
+          }
+        },
+        {
+          "id": "smartSettings.remember",
+          "source": "Remember these choices for this session",
+          "esDraft": "Recordar estas opciones para esta sesión"
+        },
+        {
+          "id": "smartSettings.play",
+          "source": "Play with these choices",
+          "esDraft": "Reproducir con estas opciones"
+        },
+        {
+          "id": "smartSettings.needChange",
+          "source": "To use Smart Play, change at least one section. For the original recording, go back.",
+          "esDraft": "Para usar Smart Play, cambia al menos una sección. Para escuchar la grabación original, vuelve atrás."
+        },
+        {
+          "id": "smartSettings.preparing",
+          "source": "Preparing Smart Play",
+          "esDraft": "Preparando Smart Play"
+        },
+        {
+          "id": "smartSettings.cancel",
+          "source": "Cancel",
+          "esDraft": "Cancelar"
+        },
+        {
+          "id": "smartSettings.retry",
+          "source": "Retry loading Smart Play options",
+          "esDraft": "Volver a cargar las opciones de Smart Play"
+        }
+      ]
+    }
+  ]
+}
