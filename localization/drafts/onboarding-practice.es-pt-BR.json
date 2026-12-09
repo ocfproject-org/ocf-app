@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "a2e4cb9bd215353c69a32adb07a72b8bf005df91",
+  "sourceGitBlobs": {
+    "lib/welcome.dart": "216fd06a6577df4f85c169c475bd355a840ac1b2",
+    "lib/practice_settings.dart": "64f37c91811b44f89716bd0b306f63fc1eef0af4",
+    "lib/morning_cue_picker.dart": "6355cb59902f6b5ceb68134760f485795558072a",
+    "lib/morning_routine_editor.dart": "a8dc8b092bb1675e99d9bdbbf09a6f25bce41b69"
+  },
+  "englishExpansion": {
+    "welcomeTourPlay": {
+      "playAction": "Play latest",
+      "keepAction": "Keep offline"
+    },
+    "welcomeTourSettings": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "messages": {
+    "welcomeTourTitle": [
+      "Quick tour",
+      "Recorrido rápido",
+      "Tour rápido"
+    ],
+    "welcomeTourHeading": [
+      "Welcome to {appName}",
+      "Te damos la bienvenida a {appName}",
+      "Boas-vindas ao {appName}"
+    ],
+    "welcomeTourIntro": [
+      "Start with an official recording or make a session of your own. There’s no account to create.",
+      "Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.",
+      "Comece com uma gravação oficial ou crie sua própria sessão. Não é preciso criar uma conta."
+    ],
+    "welcomeTourPlay": [
+      "Browse official recordings and choose {playAction}. Use {keepAction} only if you want to save a copy for later.",
+      "Explora las grabaciones oficiales y elige {playAction}. Usa {keepAction} solo si quieres guardar una copia para más adelante.",
+      "Explore as gravações oficiais e escolha {playAction}. Use {keepAction} só se quiser guardar uma cópia para depois."
+    ],
+    "welcomeTourLibrary": [
+      "Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.",
+      "Añade archivos WAV, FLAC o MP3 desde tu dispositivo. El audio que importes y tus grabaciones se quedan en este dispositivo.",
+      "Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e suas gravações ficam neste dispositivo."
+    ],
+    "welcomeTourCreate": [
+      "Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.",
+      "Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez las partes compartidas y reutilízalas.",
+      "Monte uma linha do tempo com blocos reutilizáveis ou experimente um modelo de função pessoal. Grave as partes compartilhadas uma vez e reutilize-as."
+    ],
+    "welcomeTourSettings": [
+      "Choose {system}, {light} or {dark}. Manage the audio cache or set where session exports go.",
+      "Elige {system}, {light} u {dark}. Gestiona la caché de audio o elige dónde guardar las sesiones exportadas.",
+      "Escolha {system}, {light} ou {dark}. Gerencie o cache de áudio ou defina onde salvar as sessões exportadas."
+    ],
+    "welcomeTourDone": [
+      "Done",
+      "Listo",
+      "Concluir"
+    ],
+    "practiceSettingsReadFailed": [
+      "Could not read local practice settings.",
+      "No se pudo leer la configuración local de práctica.",
+      "Não foi possível ler as configurações locais de prática."
+    ],
+    "practiceSettingsWriteFailed": [
+      "Could not change local practice settings.",
+      "No se pudo cambiar la configuración local de práctica.",
+      "Não foi possível alterar as configurações locais de prática."
+    ],
+    "practiceClearCountTitle": [
+      "Clear completed listen counts?",
+      "¿Borrar los recuentos de escuchas completas?",
+      "Apagar as contagens de reproduções completas?"
+    ],
+    "practiceClearCountBody": [
+      "This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.",
+      "Esto borra los recuentos de escuchas de este dispositivo. No cambia las marcas de aprendido, los favoritos, el audio ni las copias de seguridad exportadas.",
+      "Isso apaga as contagens de reproduções deste dispositivo. As marcações de aprendizado, os favoritos, os áudios e os backups exportados ficam como estão."
+    ],
+    "practiceClearCounts": [
+      "Clear counts",
+      "Borrar recuentos",
+      "Apagar contagens"
+    ],
+    "practiceHistoryTitle": [
+      "Practice history",
+      "Historial de práctica",
+      "Histórico de prática"
+    ],
+    "practiceHistoryCountToggle": [
+      "Count completed listens",
+      "Contar las escuchas completas",
+      "Contar reproduções completas"
+    ],
+    "practiceHistoryCountHelp": [
+      "Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.",
+      "Los recuentos son opcionales y se quedan en este dispositivo, salvo que exportes una copia de seguridad. Completa la reproducción de una grabación oficial original para contar una escucha de esa edición. Smart Play, detener la reproducción antes de tiempo y saltar partes sin escuchar no cuentan. Esto no cambia tus marcas de aprendido.",
+      "As contagens são opcionais e ficam neste dispositivo, a menos que você exporte um backup. Ouça uma gravação oficial original até o fim para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera suas marcações de aprendizado."
+    ],
+    "practiceHistoryClearAction": [
+      "Clear completed listen counts",
+      "Borrar los recuentos de escuchas completas",
+      "Apagar contagens de reproduções completas"
+    ],
+    "morningCueOriginalHumanPlus": [
+      "Original Human Plus",
+      "Human Plus original",
+      "Human Plus original"
+    ],
+    "morningCueSearch": [
+      "Search cues",
+      "Buscar claves",
+      "Buscar comandos"
+    ],
+    "morningCueLoadFailed": [
+      "Could not open the cue catalog. Existing cues were not changed.",
+      "No se pudo abrir el catálogo de claves. Las claves existentes no cambiaron.",
+      "Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados."
+    ],
+    "morningCueLoading": [
+      "Loading guide cues",
+      "Cargando las claves de las guías",
+      "Carregando os comandos dos guias"
+    ],
+    "morningCueEmpty": [
+      "No matching cues.",
+      "No se encontraron claves que coincidan.",
+      "Nenhum comando correspondente."
+    ],
+    "morningCueAlreadyAdded": [
+      "Already added",
+      "Ya añadido",
+      "Já adicionado"
+    ],
+    "morningAffirmationPosition": [
+      "{position}. Affirmation",
+      "{position}. Afirmación",
+      "{position}. Afirmação"
+    ]
+  }
+}
