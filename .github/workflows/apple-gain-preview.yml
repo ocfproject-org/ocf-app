@@ -1,0 +1,96 @@
+name: Apple gain Alpha.116 unsigned preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-gain-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  apple:
+    name: Apple unsigned packages and Simulator smoke
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify exact shared gain payload
+        run: |
+          git fetch --no-tags --depth=1 origin 6031d8e96dee711977a028f554431d86c786c560
+          git diff --exit-code FETCH_HEAD HEAD -- lib native ios macos assets
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          echo "APPLE_EVIDENCE=$RUNNER_TEMP/ocf-apple-evidence" >> "$GITHUB_ENV"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Compile iPhone device app without signing
+        run: flutter build ios --release --no-codesign --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
+      - name: Compile iPhone Simulator app
+        run: flutter build ios --debug --simulator --no-codesign --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
+      - name: Compile macOS app
+        run: flutter build macos --debug --no-pub --build-name=0.1.0 --build-number=116 --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116
+
+      - name: Package three unsigned preview artifacts
+        id: package
+        shell: bash
+        run: bash packaging/apple-preview-evidence.sh package
+      - name: Install and launch the exact packaged Simulator build
+        id: simulator
+        timeout-minutes: 12
+        shell: bash
+        run: bash packaging/apple-preview-evidence.sh simulator
+      - name: Exercise current app UI on the booted iPhone Simulator
+        timeout-minutes: 15
+        env:
+          OCF_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter test integration_test/apple_simulator_smoke_test.dart \
+            -d "$OCF_SIMULATOR_UDID" --no-pub --dart-define=OCF_APP_VERSION=0.1.0-alpha.116 --dart-define=OCF_APP_BUILD=116 --reporter expanded 2>&1 | tee "$APPLE_EVIDENCE/simulator-smoke.txt"
+          git diff --exit-code -- pubspec.lock
+          grep -q 'OCF_APPLE_SIMULATOR_UI_PASS' "$APPLE_EVIDENCE/simulator-smoke.txt"
+          grep -q 'OCF_APPLE_NATIVE_PLAYBACK_NOT_TESTABLE' "$APPLE_EVIDENCE/simulator-smoke.txt"
+          echo 'Simulator UI smoke passed. Native playback/timer execution is blocked by the missing Apple audio binding and managed storage path; iOS file import/export and physical-device behavior are not verified.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Launch the archived macOS app
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        timeout-minutes: 2
+        run: bash packaging/apple-preview-evidence.sh macos
+      - name: Retain Apple packages, checksums and smoke evidence
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-unsigned-${{ github.sha }}
+          path: ${{ runner.temp }}/ocf-apple-evidence
+          if-no-files-found: error
+          retention-days: 7
