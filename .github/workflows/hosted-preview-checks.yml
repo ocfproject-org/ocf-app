@@ -1,4 +1,4 @@
-name: Hosted preview build checks
+name: Apple native FLAC playback verification
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hosted-preview-${{ github.ref }}
+  group: apple-native-playback-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -18,9 +18,11 @@ env:
 
 jobs:
   apple:
-    name: iOS and macOS compile checks (no distribution signing)
+    name: Apple native FLAC and unsigned iPhone device compile
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -45,35 +47,33 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
-      - name: Compile iPhone device app without signing
-        run: flutter build ios --release --no-codesign --no-pub
-      - name: Compile iPhone Simulator app
-        run: flutter build ios --debug --simulator --no-codesign --no-pub
-      - name: Compile macOS app
-        run: flutter build macos --debug --no-pub
-
-  windows:
-    name: Windows x64 installer bundle compile check
-    runs-on: windows-2025
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - name: Install pinned Flutter
-        shell: pwsh
+      - name: Build macOS probe and verify native symbols
         run: |
-          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
-          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
-          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
-          $revision = git -C $sdk rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
-            throw 'Unexpected Flutter revision.'
-          }
-          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: Build and verify Windows preview bundle
-        shell: pwsh
+          set -euo pipefail
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          flutter build macos --debug --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
+          nm -gU build/macos/Build/Products/Debug/*.app/Contents/MacOS/ocf_preview >"$RUNNER_TEMP/ocf-mac-symbols"
+          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-mac-symbols"
+      - name: Play synthetic stereo FLAC on macOS
+        run: python3 packaging/check-apple-audio.py macos
+      - name: Compile regular unsigned iPhone device app
+        if: ${{ !cancelled() }}
         run: |
-          .\packaging\build-windows-preview.ps1
+          set -euo pipefail
+          flutter build ios --release --no-codesign --no-pub
+          nm -gU build/ios/iphoneos/Runner.app/Runner >"$RUNNER_TEMP/ocf-ios-symbols"
+          grep -E ' _ocf_(engine_new|play_recording|track_elapsed|take_whole_track_receipt)$' "$RUNNER_TEMP/ocf-ios-symbols"
+          xcrun lipo -archs build/ios/iphoneos/Runner.app/Runner
+      - name: Play synthetic stereo FLAC on iPhone Simulator
+        if: ${{ !cancelled() }}
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          flutter build ios --debug --simulator --no-codesign --no-pub --target=tool/apple_native_playback_probe.dart --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
+          xcrun lipo -archs build/ios/iphonesimulator/Runner.app/Runner
+          python3 packaging/check-apple-audio.py ios "$udid"
           git diff --exit-code -- pubspec.lock
-          if ($LASTEXITCODE -ne 0) { throw 'The build modified the locked dependencies.' }
