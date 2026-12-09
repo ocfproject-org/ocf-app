@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "d3739da6d30c338897cc2a8f4d612c4551cc18b2",
+  "sourceGitBlobs": {
+    "lib/morning_sessions.dart": "2b95322aa662bc7c1cc7e369100aa2fb42734669",
+    "lib/timeline_page.dart": "78cf7e3c1cdbad177bd1631c25ae1b932acf2658",
+    "lib/clip_page.dart": "464ed0c88d5a00db9c54f3d7e3a9daee91e4ecab"
+  },
+  "messages": {
+    "morningSavedRecipeUnavailable": [
+      "Saved session recipe is unavailable.",
+      "La receta de la sesión guardada no está disponible.",
+      "A receita da sessão salva não está disponível."
+    ],
+    "morningSavedAddBlock": [
+      "Add a block before saving this session.",
+      "Añade un bloque antes de guardar esta sesión.",
+      "Adicione um bloco antes de salvar esta sessão."
+    ],
+    "morningSavedAddSource": [
+      "Add a source before saving this mix.",
+      "Añade un archivo de origen antes de guardar esta mezcla.",
+      "Adicione uma fonte de áudio antes de salvar esta mixagem."
+    ],
+    "morningSavedRestoreAudioBeforeSave": [
+      "Restore the missing audio before saving this session.",
+      "Restaura el audio que falta antes de guardar esta sesión.",
+      "Restaure o áudio que falta antes de salvar esta sessão."
+    ],
+    "morningSavedRecipeTooLarge": [
+      "This session recipe is too large.",
+      "La receta de esta sesión es demasiado grande.",
+      "A receita desta sessão é grande demais."
+    ],
+    "morningSavedRecipeIdMismatch": [
+      "Saved session does not match its ID.",
+      "La sesión guardada no coincide con su identificador.",
+      "A sessão salva não corresponde ao identificador."
+    ],
+    "morningSavedInvalidId": [
+      "Invalid saved session ID.",
+      "El identificador de la sesión guardada no es válido.",
+      "O identificador da sessão salva é inválido."
+    ],
+    "morningSavedRestoreBeforePin": [
+      "Restore this session before adding it.",
+      "Restaura esta sesión antes de añadirla.",
+      "Restaure esta sessão antes de adicioná-la."
+    ],
+    "morningSavedStorageUnavailable": [
+      "Saved session storage is unavailable.",
+      "El almacenamiento de sesiones guardadas no está disponible.",
+      "O armazenamento de sessões salvas não está disponível."
+    ],
+    "morningSavedUnavailable": [
+      "Unavailable saved session",
+      "Sesión guardada no disponible",
+      "Sessão salva indisponível"
+    ],
+    "morningSavedUnavailableHelp": [
+      "Restore the saved session or remove it from My Morning.",
+      "Restaura la sesión guardada o quítala de Mi mañana.",
+      "Restaure a sessão salva ou remova-a de Minha manhã."
+    ],
+    "morningSavedRestoreAudioBeforePlay": [
+      "Restore the missing audio to play this session.",
+      "Restaura el audio que falta para reproducir esta sesión.",
+      "Restaure o áudio que falta para reproduzir esta sessão."
+    ],
+    "createTimelineVoiceCount": [
+      "{count, plural, one {{count} voice clip} other {{count} voice clips}}",
+      "{count, plural, one {{count} fragmento de voz} other {{count} fragmentos de voz}}",
+      "{count, plural, one {{count} trecho de voz} other {{count} trechos de voz}}"
+    ],
+    "createTimelineUnspecified": [
+      "Unspecified",
+      "Sin especificar",
+      "Não especificado"
+    ],
+    "createClipFileType": [
+      "WAV audio",
+      "Audio WAV",
+      "Áudio WAV"
+    ],
+    "createClipPositionSeconds": [
+      "{position} seconds",
+      "{position} segundos",
+      "{position} segundos"
+    ]
+  }
+}
