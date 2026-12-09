@@ -110,6 +110,14 @@ Future<void> _open(
 }
 
 void main() {
+  test('stereo check respects mute and caps decoded-tone peak', () {
+    expect(stereoCheckVolume(0), 0);
+    expect(stereoCheckVolume(double.nan), 0);
+    expect(stereoCheckVolume(.12), .12);
+    expect(stereoCheckVolume(.4) * .125, closeTo(.04375, 1e-7));
+    expect(stereoCheckVolume(1), .35);
+  });
+
   testWidgets('optional offline check plays only the chosen side', (
     tester,
   ) async {
@@ -125,6 +133,8 @@ void main() {
     expect(audio.started, isEmpty);
     final left = find.text('Play left tone');
     final right = find.text('Play right tone');
+    expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+    expect(tester.getCenter(left).dy, tester.getCenter(right).dy);
     await tester.ensureVisible(left);
     await tester.tap(left);
     await tester.pumpAndSettle();
@@ -225,6 +235,10 @@ void main() {
       canPlay: () => true,
       direction: TextDirection.rtl,
     );
+    final left = find.widgetWithText(OutlinedButton, 'Play left tone');
+    final right = find.widgetWithText(OutlinedButton, 'Play right tone');
+    expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+    expect(tester.getCenter(left).dy, tester.getCenter(right).dy);
     for (final side in [StereoChannel.right, StereoChannel.left]) {
       final button = find.text('Play ${side.name} tone');
       await tester.scrollUntilVisible(
