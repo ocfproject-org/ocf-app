@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "sourceLocale": "en",
+  "locales": [
+    "es",
+    "pt-BR"
+  ],
+  "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
+  "sourceAppVersion": "0.1.0-alpha.120+120",
+  "messageCount": 107,
+  "groups": [
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/MainActivity.kt",
+      "group": "androidBridge",
+      "messages": [
+        {
+          "id": "androidBridge.toneFailed",
+          "source": "Unable to play the sample.",
+          "esDraft": "No se pudo reproducir la muestra.",
+          "ptBRDraft": "Não foi possível reproduzir a amostra."
+        },
+        {
+          "id": "androidBridge.toneUnknown",
+          "source": "Unknown gentle tone.",
+          "esDraft": "No se reconoce el tono suave.",
+          "ptBRDraft": "Tom suave desconhecido."
+        },
+        {
+          "id": "androidBridge.tonePreviewFailed",
+          "source": "Could not preview the tone.",
+          "esDraft": "No se pudo reproducir la muestra del tono.",
+          "ptBRDraft": "Não foi possível ouvir a amostra do tom."
+        },
+        {
+          "id": "androidBridge.notifyPermissionBusy",
+          "source": "A notification permission request is already open.",
+          "esDraft": "Ya hay una solicitud de permiso de notificaciones abierta.",
+          "ptBRDraft": "Já existe uma solicitação de permissão para notificações aberta."
+        },
+        {
+          "id": "androidBridge.remindersFailed",
+          "source": "Android could not update the reminder settings.",
+          "esDraft": "Android no pudo actualizar los ajustes de recordatorios.",
+          "ptBRDraft": "O Android não conseguiu atualizar as configurações dos lembretes."
+        },
+        {
+          "id": "androidBridge.micBusy",
+          "source": "A microphone request is already open.",
+          "esDraft": "Ya hay una solicitud de permiso de micrófono abierta.",
+          "ptBRDraft": "Já existe uma solicitação de acesso ao microfone aberta."
+        },
+        {
+          "id": "androidBridge.backupBusy",
+          "source": "A backup is already open.",
+          "esDraft": "Ya hay una copia de seguridad abierta.",
+          "ptBRDraft": "Já há uma cópia de segurança aberta."
+        },
+        {
+          "id": "androidBridge.invalidBackupRead",
+          "source": "Invalid backup read size.",
+          "esDraft": "El tamaño solicitado para leer la copia no es válido.",
+          "ptBRDraft": "O tamanho de leitura da cópia de segurança é inválido."
+        },
+        {
+          "id": "androidBridge.pickerBusy",
+          "source": "A document picker is already open.",
+          "esDraft": "Ya hay un selector de documentos abierto.",
+          "ptBRDraft": "Já há um seletor de documentos aberto."
+        },
+        {
+          "id": "androidBridge.preparedBackupUnavailable",
+          "source": "The prepared backup is unavailable.",
+          "esDraft": "La copia de seguridad preparada no está disponible.",
+          "ptBRDraft": "A cópia de segurança preparada não está disponível."
+        },
+        {
+          "id": "androidBridge.preparedBackupRetry",
+          "source": "The prepared backup is unavailable. Prepare a new copy.",
+          "esDraft": "La copia de seguridad preparada no está disponible. Prepara otra copia.",
+          "ptBRDraft": "A cópia de segurança preparada não está disponível. Prepare outra cópia."
+        },
+        {
+          "id": "androidBridge.resetExportFailed",
+          "source": "The export folder could not be reset.",
+          "esDraft": "No se pudo restablecer la carpeta de exportación.",
+          "ptBRDraft": "Não foi possível redefinir a pasta de exportação."
+        },
+        {
+          "id": "androidBridge.offlineVerifyError",
+          "source": "An offline recording could not be verified.",
+          "esDraft": "No se pudo verificar una grabación sin conexión.",
+          "ptBRDraft": "Não foi possível verificar uma gravação offline."
+        },
+        {
+          "id": "androidBridge.exportPathMissing",
+          "source": "Missing export path.",
+          "esDraft": "Falta la ruta de exportación.",
+          "ptBRDraft": "Falta o caminho do arquivo de exportação."
+        },
+        {
+          "id": "androidBridge.exportNotPrivate",
+          "source": "The export is not in app storage.",
+          "esDraft": "El archivo exportado no está en el almacenamiento de la aplicación.",
+          "ptBRDraft": "O arquivo de exportação não está no armazenamento do app."
+        },
+        {
+          "id": "androidBridge.pickerUnavailable",
+          "source": "The Android document picker could not open.",
+          "esDraft": "No se pudo abrir el selector de documentos de Android.",
+          "ptBRDraft": "Não foi possível abrir o seletor de documentos do Android."
+        },
+        {
+          "id": "androidBridge.imageOpenFailed",
+          "source": "Could not open the selected image.",
+          "esDraft": "No se pudo abrir la imagen seleccionada.",
+          "ptBRDraft": "Não foi possível abrir a imagem selecionada."
+        },
+        {
+          "id": "androidBridge.imageTooBig",
+          "source": "The image exceeds 8 MB.",
+          "esDraft": "La imagen ocupa más de 8 MB.",
+          "ptBRDraft": "A imagem ultrapassa 8 MB."
+        },
+        {
+          "id": "androidBridge.imagePreviewFailed",
+          "source": "Could not preview the selected image.",
+          "esDraft": "No se pudo previsualizar la imagen seleccionada.",
+          "ptBRDraft": "Não foi possível visualizar a imagem selecionada."
+        },
+        {
+          "id": "androidBridge.selectedAudioUnavailable",
+          "source": "The selected recordings are unavailable.",
+          "esDraft": "Las grabaciones seleccionadas no están disponibles.",
+          "ptBRDraft": "As gravações selecionadas não estão disponíveis."
+        },
+        {
+          "id": "androidBridge.webBackupPicker",
+          "source": "Select a backup from the document picker.",
+          "esDraft": "Selecciona una copia de seguridad en el selector de documentos.",
+          "ptBRDraft": "Selecione uma cópia de segurança no seletor de documentos."
+        },
+        {
+          "id": "androidBridge.webBackupReadSelection",
+          "source": "Could not read the selected backup.",
+          "esDraft": "No se pudo leer la copia de seguridad seleccionada.",
+          "ptBRDraft": "Não foi possível ler a cópia de segurança selecionada."
+        },
+        {
+          "id": "androidBridge.selectionCanceled",
+          "source": "Selection was cancelled.",
+          "esDraft": "Se canceló la selección.",
+          "ptBRDraft": "A seleção foi cancelada."
+        },
+        {
+          "id": "androidBridge.webBackupLimit",
+          "source": "The website backup exceeds 2192 KiB.",
+          "esDraft": "La copia de seguridad del sitio web supera los 2192 KiB.",
+          "ptBRDraft": "A cópia de segurança do site ultrapassa 2192 KiB."
+        },
+        {
+          "id": "androidBridge.webBackupRead",
+          "source": "Could not read this backup. Select an OCF website JSON backup up to 2192 KiB.",
+          "esDraft": "No se pudo leer esta copia. Selecciona una copia de seguridad del sitio web de OCF en JSON de hasta 2192 KiB.",
+          "ptBRDraft": "Não foi possível ler esta cópia. Selecione uma cópia de segurança JSON do site do OCF de até 2192 KiB."
+        },
+        {
+          "id": "androidBridge.folderNoAccess",
+          "source": "The folder picker did not grant access.",
+          "esDraft": "El selector no concedió acceso a la carpeta.",
+          "ptBRDraft": "O seletor de pastas não concedeu acesso."
+        },
+        {
+          "id": "androidBridge.folderUnavailable",
+          "source": "The selected folder is unavailable.",
+          "esDraft": "La carpeta seleccionada no está disponible.",
+          "ptBRDraft": "A pasta selecionada não está disponível."
+        },
+        {
+          "id": "androidBridge.folderNotRemembered",
+          "source": "Could not remember the selected folder.",
+          "esDraft": "No se pudo guardar la carpeta seleccionada como preferencia.",
+          "ptBRDraft": "Não foi possível salvar a pasta selecionada como preferência."
+        },
+        {
+          "id": "androidBridge.folderRetry",
+          "source": "The selected folder could not be remembered. Save As is still available.",
+          "esDraft": "No se pudo guardar la carpeta seleccionada como preferencia. Aún puedes usar Guardar como.",
+          "ptBRDraft": "Não foi possível manter a pasta selecionada como preferência. A opção Salvar como continua disponível."
+        },
+        {
+          "id": "androidBridge.exportStageMissing",
+          "source": "Missing staged export.",
+          "esDraft": "No se encuentra el archivo preparado para exportar.",
+          "ptBRDraft": "Falta o arquivo preparado para exportação."
+        },
+        {
+          "id": "androidBridge.destinationOpenFailed",
+          "source": "The selected destination could not be opened.",
+          "esDraft": "No se pudo abrir el destino seleccionado.",
+          "ptBRDraft": "Não foi possível abrir o destino selecionado."
+        },
+        {
+          "id": "androidBridge.exportCancelled",
+          "source": "Export was cancelled.",
+          "esDraft": "Se canceló la exportación.",
+          "ptBRDraft": "A exportação foi cancelada."
+        },
+        {
+          "id": "androidBridge.audioVerifyError",
+          "source": "Could not verify the saved audio.",
+          "esDraft": "No se pudo verificar el audio guardado.",
+          "ptBRDraft": "Não foi possível verificar o áudio salvo."
+        },
+        {
+          "id": "androidBridge.audioLarger",
+          "source": "Saved audio is larger than expected.",
+          "esDraft": "El audio guardado es más grande de lo esperado.",
+          "ptBRDraft": "O áudio salvo é maior do que o esperado."
+        },
+        {
+          "id": "androidBridge.audioMismatch",
+          "source": "Saved audio did not match the rendered file.",
+          "esDraft": "El audio guardado no coincidió con el archivo generado.",
+          "ptBRDraft": "O áudio salvo não corresponde ao arquivo gerado."
+        },
+        {
+          "id": "androidBridge.copyIncomplete",
+          "source": "The copy did not finish. The destination may contain an incomplete file.",
+          "esDraft": "La copia no terminó. Puede que el destino contenga un archivo incompleto.",
+          "ptBRDraft": "A cópia não foi concluída. Pode haver um arquivo incompleto no destino."
+        },
+        {
+          "id": "androidBridge.sessionType",
+          "source": "Choose a session JSON or ZIP.",
+          "esDraft": "Elige un archivo de sesión JSON o ZIP.",
+          "ptBRDraft": "Escolha um arquivo de sessão em JSON ou ZIP."
+        },
+        {
+          "id": "androidBridge.artworkType",
+          "source": "Choose a PNG or JPEG image.",
+          "esDraft": "Elige una imagen PNG o JPEG.",
+          "ptBRDraft": "Escolha uma imagem PNG ou JPEG."
+        },
+        {
+          "id": "androidBridge.audioTypes",
+          "source": "Choose a WAV, FLAC, or MP3 file.",
+          "esDraft": "Elige un archivo WAV, FLAC o MP3.",
+          "ptBRDraft": "Escolha um arquivo WAV, FLAC ou MP3."
+        },
+        {
+          "id": "androidBridge.audioStorageError",
+          "source": "Could not prepare audio storage.",
+          "esDraft": "No se pudo preparar el almacenamiento de audio.",
+          "ptBRDraft": "Não foi possível preparar o armazenamento de áudio."
+        },
+        {
+          "id": "androidBridge.selectedFileOpenFailed",
+          "source": "The selected file could not be opened.",
+          "esDraft": "No se pudo abrir el archivo seleccionado.",
+          "ptBRDraft": "Não foi possível abrir o arquivo selecionado."
+        },
+        {
+          "id": "androidBridge.fileSelectionCancelled",
+          "source": "File selection was cancelled.",
+          "esDraft": "Se canceló la selección de archivo.",
+          "ptBRDraft": "A seleção do arquivo foi cancelada."
+        },
+        {
+          "id": "androidBridge.fileTooLarge",
+          "source": "The selected file exceeds the supported size.",
+          "esDraft": "El archivo seleccionado supera el tamaño permitido.",
+          "ptBRDraft": "O arquivo selecionado ultrapassa o tamanho permitido."
+        },
+        {
+          "id": "androidBridge.fileEmpty",
+          "source": "The selected file is empty.",
+          "esDraft": "El archivo seleccionado está vacío.",
+          "ptBRDraft": "O arquivo selecionado está vazio."
+        },
+        {
+          "id": "androidBridge.importFailed",
+          "source": "File import failed.",
+          "esDraft": "No se pudo importar el archivo.",
+          "ptBRDraft": "Não foi possível importar o arquivo."
+        },
+        {
+          "id": "androidBridge.privateBackupStorage",
+          "source": "Private backup storage is unavailable.",
+          "esDraft": "El almacenamiento privado de copias de seguridad no está disponible.",
+          "ptBRDraft": "O armazenamento privado das cópias de segurança não está disponível."
+        },
+        {
+          "id": "androidBridge.backupInterrupted",
+          "source": "The backup transfer was interrupted.",
+          "esDraft": "Se interrumpió la transferencia de la copia de seguridad.",
+          "ptBRDraft": "A transferência da cópia de segurança foi interrompida."
+        },
+        {
+          "id": "androidBridge.chooseAndroidDocument",
+          "source": "Choose a file from the Android document picker.",
+          "esDraft": "Elige un archivo en el selector de documentos de Android.",
+          "ptBRDraft": "Escolha um arquivo no seletor de documentos do Android."
+        },
+        {
+          "id": "androidBridge.backupNameUnknown",
+          "source": "The provider did not identify the backup file.",
+          "esDraft": "El proveedor de archivos no identificó la copia de seguridad.",
+          "ptBRDraft": "O provedor não identificou o arquivo da cópia de segurança."
+        },
+        {
+          "id": "androidBridge.chooseOcfBackup",
+          "source": "Choose an OCF backup.",
+          "esDraft": "Elige una copia de seguridad de OCF.",
+          "ptBRDraft": "Escolha uma cópia de segurança do OCF."
+        },
+        {
+          "id": "androidBridge.backupOpenFailed",
+          "source": "The backup could not be opened.",
+          "esDraft": "No se pudo abrir la copia de seguridad.",
+          "ptBRDraft": "Não foi possível abrir a cópia de segurança."
+        },
+        {
+          "id": "androidBridge.backupOpenOcfFailed",
+          "source": "Could not open this OCF backup.",
+          "esDraft": "No se pudo abrir esta copia de seguridad de OCF.",
+          "ptBRDraft": "Não foi possível abrir esta cópia de segurança do OCF."
+        },
+        {
+          "id": "androidBridge.backupNotOpen",
+          "source": "This backup is no longer open. Select it again.",
+          "esDraft": "Esta copia de seguridad ya no está abierta. Vuelve a seleccionarla.",
+          "ptBRDraft": "Esta cópia de segurança não está mais aberta. Selecione-a novamente."
+        },
+        {
+          "id": "androidBridge.streamStalled",
+          "source": "The document stream did not advance.",
+          "esDraft": "Se interrumpió la lectura del documento.",
+          "ptBRDraft": "A leitura do documento não avançou."
+        },
+        {
+          "id": "androidBridge.backupReadOcfFailed",
+          "source": "Could not read this OCF backup. Select it again.",
+          "esDraft": "No se pudo leer esta copia de seguridad de OCF. Vuelve a seleccionarla.",
+          "ptBRDraft": "Não foi possível ler esta cópia de segurança do OCF. Selecione-a novamente."
+        },
+        {
+          "id": "androidBridge.backupCopyFailed",
+          "source": "Could not copy this OCF backup. Check the file and available space.",
+          "esDraft": "No se pudo copiar esta copia de seguridad de OCF. Revisa el archivo y el espacio disponible.",
+          "ptBRDraft": "Não foi possível copiar esta cópia de segurança do OCF. Verifique o arquivo e o espaço disponível."
+        },
+        {
+          "id": "androidBridge.backupDestinationOpenFailed",
+          "source": "The backup destination could not be opened.",
+          "esDraft": "No se pudo abrir el destino de la copia de seguridad.",
+          "ptBRDraft": "Não foi possível abrir o destino da cópia de segurança."
+        },
+        {
+          "id": "androidBridge.backupChanged",
+          "source": "The prepared backup changed.",
+          "esDraft": "La copia de seguridad preparada cambió.",
+          "ptBRDraft": "A cópia de segurança preparada foi alterada."
+        },
+        {
+          "id": "androidBridge.backupDestinationReopenFailed",
+          "source": "The backup destination could not be reopened.",
+          "esDraft": "No se pudo volver a abrir el destino de la copia de seguridad.",
+          "ptBRDraft": "Não foi possível reabrir o destino da cópia de segurança."
+        },
+        {
+          "id": "androidBridge.savedBackupMismatch",
+          "source": "The saved backup did not match.",
+          "esDraft": "La copia guardada no coincidió con la preparada.",
+          "ptBRDraft": "A cópia salva não corresponde à original."
+        },
+        {
+          "id": "androidBridge.backupExtensionChanged",
+          "source": "The provider changed the backup extension.",
+          "esDraft": "El proveedor de archivos cambió la extensión de la copia de seguridad.",
+          "ptBRDraft": "O provedor alterou a extensão do arquivo da cópia de segurança."
+        },
+        {
+          "id": "androidBridge.saveStartFailed",
+          "source": "Could not start saving the backup. Check the name and destination.",
+          "esDraft": "No se pudo empezar a guardar la copia de seguridad. Revisa el nombre y el destino.",
+          "ptBRDraft": "Não foi possível começar a salvar a cópia de segurança. Verifique o nome e o destino."
+        },
+        {
+          "id": "androidBridge.verifyRemovedIncomplete",
+          "source": "The saved copy could not be verified. The incomplete copy was removed.",
+          "esDraft": "No se pudo verificar la copia guardada. Se eliminó la copia incompleta.",
+          "ptBRDraft": "Não foi possível verificar a cópia salva. A cópia incompleta foi removida."
+        },
+        {
+          "id": "androidBridge.verifyIncompleteRemains",
+          "source": "The saved copy could not be verified. The destination may contain an incomplete file; do not use it to migrate.",
+          "esDraft": "No se pudo verificar la copia guardada. Puede que el destino contenga un archivo incompleto. No lo uses para migrar tus datos.",
+          "ptBRDraft": "Não foi possível verificar a cópia salva. Pode haver um arquivo incompleto no destino. Não o use para migrar seus dados."
+        },
+        {
+          "id": "androidBridge.sessionUnknown",
+          "source": "Could not identify the session file.",
+          "esDraft": "No se pudo identificar el archivo de sesión.",
+          "ptBRDraft": "Não foi possível identificar o arquivo de sessão."
+        },
+        {
+          "id": "androidBridge.audioUnknown",
+          "source": "Could not identify this file. Choose WAV, FLAC, or MP3.",
+          "esDraft": "No se pudo identificar este archivo. Elige uno en formato WAV, FLAC o MP3.",
+          "ptBRDraft": "Não foi possível identificar este arquivo. Escolha WAV, FLAC ou MP3."
+        },
+        {
+          "id": "androidBridge.importedFallbackName",
+          "source": "Imported audio.{extension}",
+          "esDraft": "Audio importado.{extension}",
+          "sourceBindings": {
+            "extension": "extension (keep the file suffix unchanged)"
+          },
+          "ptBRDraft": "Áudio importado.{extension}"
+        },
+        {
+          "id": "androidBridge.activityClosed",
+          "source": "The document picker or transfer was closed.",
+          "esDraft": "Se cerró el selector de documentos o se interrumpió la transferencia.",
+          "ptBRDraft": "O seletor de documentos ou a transferência foi fechado."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfPlaybackService.kt",
+      "group": "androidPlayback",
+      "messages": [
+        {
+          "id": "androidPlayback.channel",
+          "source": "OCF playback",
+          "esDraft": "Reproducción de OCF",
+          "ptBRDraft": "Reprodução do OCF"
+        },
+        {
+          "id": "androidPlayback.pause",
+          "source": "Pause",
+          "esDraft": "Pausar",
+          "ptBRDraft": "Pausar"
+        },
+        {
+          "id": "androidPlayback.resume",
+          "source": "Resume",
+          "esDraft": "Reanudar",
+          "ptBRDraft": "Retomar"
+        },
+        {
+          "id": "androidPlayback.stop",
+          "source": "Stop",
+          "esDraft": "Detener",
+          "ptBRDraft": "Parar"
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/DiagnosticShare.kt",
+      "group": "androidDiagnosticShare",
+      "messages": [
+        {
+          "id": "androidDiagnosticShare.subject",
+          "source": "OCF app issue",
+          "esDraft": "Problema con la aplicación OCF",
+          "ptBRDraft": "Problema no app OCF"
+        },
+        {
+          "id": "androidDiagnosticShare.chooser",
+          "source": "Share reviewed OCF report",
+          "esDraft": "Compartir informe revisado de OCF",
+          "ptBRDraft": "Compartilhar relatório revisado do OCF"
+        },
+        {
+          "id": "androidDiagnosticShare.screenshot",
+          "source": "Reviewed screenshot",
+          "esDraft": "Captura revisada",
+          "ptBRDraft": "Captura de tela revisada"
+        },
+        {
+          "id": "androidDiagnosticShare.prepareFailed",
+          "source": "Could not prepare a screenshot for sharing.",
+          "esDraft": "No se pudo preparar la captura para compartirla.",
+          "ptBRDraft": "Não foi possível preparar a captura de tela para compartilhamento."
+        },
+        {
+          "id": "androidDiagnosticShare.tooManyScreenshots",
+          "source": "Too many screenshots are awaiting cleanup.",
+          "esDraft": "Hay demasiadas capturas pendientes de eliminar.",
+          "ptBRDraft": "Há capturas de tela demais aguardando remoção."
+        },
+        {
+          "id": "androidDiagnosticShare.previewCreateFailed",
+          "source": "Could not create the preview image.",
+          "esDraft": "No se pudo crear la imagen de vista previa.",
+          "ptBRDraft": "Não foi possível criar a imagem de prévia."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfReminders.kt",
+      "group": "androidReminderActions",
+      "messages": [
+        {
+          "id": "androidReminderActions.persistFailed",
+          "source": "Could not save the reminder schedule.",
+          "esDraft": "No se pudo guardar la programación de los recordatorios.",
+          "ptBRDraft": "Não foi possível salvar a programação dos lembretes."
+        },
+        {
+          "id": "androidReminderActions.permissionsRequired",
+          "source": "Allow OCF notifications in Android settings first.",
+          "esDraft": "Primero permite las notificaciones de OCF en los ajustes de Android.",
+          "ptBRDraft": "Primeiro, permita as notificações do OCF nas configurações do Android."
+        },
+        {
+          "id": "androidReminderActions.turnOffFailed",
+          "source": "Could not turn off bedtime cues.",
+          "esDraft": "No se pudieron desactivar las señales nocturnas.",
+          "ptBRDraft": "Não foi possível desativar os sinais noturnos."
+        },
+        {
+          "id": "androidReminderActions.routeFailed",
+          "source": "Could not configure the reminder link.",
+          "esDraft": "No se pudo configurar el enlace del recordatorio.",
+          "ptBRDraft": "Não foi possível configurar o link do lembrete."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/BackupDocumentTransfer.kt",
+      "group": "androidBackupTransfer",
+      "messages": [
+        {
+          "id": "androidBackupTransfer.space",
+          "source": "Not enough free space to prepare this backup. Free up space and try again.",
+          "esDraft": "No hay suficiente espacio libre para preparar esta copia de seguridad. Libera espacio y vuelve a intentarlo.",
+          "ptBRDraft": "Não há espaço livre suficiente para preparar esta cópia de segurança. Libere espaço e tente novamente."
+        },
+        {
+          "id": "androidBackupTransfer.stalled",
+          "source": "The document stream did not advance.",
+          "esDraft": "Se interrumpió la lectura del documento.",
+          "ptBRDraft": "A leitura do documento não avançou."
+        },
+        {
+          "id": "androidBackupTransfer.large",
+          "source": "The backup exceeds the permitted size.",
+          "esDraft": "La copia de seguridad supera el tamaño permitido.",
+          "ptBRDraft": "A cópia de segurança ultrapassa o tamanho permitido."
+        },
+        {
+          "id": "androidBackupTransfer.incomplete",
+          "source": "The backup is incomplete.",
+          "esDraft": "La copia de seguridad está incompleta.",
+          "ptBRDraft": "A cópia de segurança está incompleta."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OfflineOfficialExport.kt",
+      "group": "androidOfflineExport",
+      "messages": [
+        {
+          "id": "androidOfflineExport.choose",
+          "source": "Choose offline recordings.",
+          "esDraft": "Elige grabaciones guardadas sin conexión.",
+          "ptBRDraft": "Escolha gravações offline."
+        },
+        {
+          "id": "androidOfflineExport.invalidOffline",
+          "source": "Invalid offline recording.",
+          "esDraft": "La grabación sin conexión no es válida.",
+          "ptBRDraft": "Gravação offline inválida."
+        },
+        {
+          "id": "androidOfflineExport.invalidOfficial",
+          "source": "Invalid official recording.",
+          "esDraft": "La grabación oficial no es válida.",
+          "ptBRDraft": "Gravação oficial inválida."
+        },
+        {
+          "id": "androidOfflineExport.unknownFormat",
+          "source": "Unknown recording format.",
+          "esDraft": "No se reconoce el formato de la grabación.",
+          "ptBRDraft": "Formato de gravação desconhecido."
+        },
+        {
+          "id": "androidOfflineExport.invalidExport",
+          "source": "Invalid official recording export.",
+          "esDraft": "La exportación de la grabación oficial no es válida.",
+          "ptBRDraft": "Exportação de gravação oficial inválida."
+        },
+        {
+          "id": "androidOfflineExport.changedRecording",
+          "source": "An offline recording is missing or changed.",
+          "esDraft": "Falta una grabación sin conexión o ha cambiado.",
+          "ptBRDraft": "Uma gravação offline está ausente ou foi alterada."
+        },
+        {
+          "id": "androidOfflineExport.folder",
+          "source": "Selected folder",
+          "esDraft": "Carpeta seleccionada",
+          "ptBRDraft": "Pasta selecionada"
+        },
+        {
+          "id": "androidOfflineExport.writable",
+          "source": "Select a writable folder.",
+          "esDraft": "Elige una carpeta en la que se puedan guardar archivos.",
+          "ptBRDraft": "Selecione uma pasta que permita gravar arquivos."
+        },
+        {
+          "id": "androidOfflineExport.cancelled",
+          "source": "The copy was cancelled.",
+          "esDraft": "Se canceló la copia.",
+          "ptBRDraft": "A cópia foi cancelada."
+        },
+        {
+          "id": "androidOfflineExport.folderUnreadable",
+          "source": "The selected folder could not be read.",
+          "esDraft": "No se pudo leer la carpeta seleccionada.",
+          "ptBRDraft": "Não foi possível ler a pasta selecionada."
+        },
+        {
+          "id": "androidOfflineExport.noName",
+          "source": "No available export name.",
+          "esDraft": "No hay un nombre disponible para exportar.",
+          "ptBRDraft": "Não há um nome disponível para exportar."
+        },
+        {
+          "id": "androidOfflineExport.couldNotCreate",
+          "source": "Could not create a new recording.",
+          "esDraft": "No se pudo crear un archivo nuevo para la grabación.",
+          "ptBRDraft": "Não foi possível criar uma gravação."
+        },
+        {
+          "id": "androidOfflineExport.notCreated",
+          "source": "The folder did not create a new file.",
+          "esDraft": "No se creó un archivo nuevo en la carpeta.",
+          "ptBRDraft": "O provedor da pasta não criou um novo arquivo."
+        },
+        {
+          "id": "androidOfflineExport.notWritable",
+          "source": "The selected folder is not writable.",
+          "esDraft": "No se pueden guardar archivos en la carpeta seleccionada.",
+          "ptBRDraft": "A pasta selecionada não permite gravar arquivos."
+        },
+        {
+          "id": "androidOfflineExport.cannotVerify",
+          "source": "The destination did not allow verification.",
+          "esDraft": "El destino no permitió verificar el archivo.",
+          "ptBRDraft": "O destino não permitiu verificar o arquivo."
+        },
+        {
+          "id": "androidOfflineExport.cannotReadName",
+          "source": "The new file's name could not be read.",
+          "esDraft": "No se pudo leer el nombre del archivo nuevo.",
+          "ptBRDraft": "Não foi possível ler o nome do novo arquivo."
+        },
+        {
+          "id": "androidOfflineExport.changedExtension",
+          "source": "The selected provider changed the file format extension.",
+          "esDraft": "El proveedor seleccionado cambió la extensión del archivo.",
+          "ptBRDraft": "O provedor selecionado alterou a extensão do arquivo."
+        },
+        {
+          "id": "androidOfflineExport.incompleteLeft",
+          "source": "The copy stopped. An incomplete recording may remain in the selected folder.",
+          "esDraft": "Se detuvo la copia. Puede que haya quedado una grabación incompleta en la carpeta seleccionada.",
+          "ptBRDraft": "A cópia foi interrompida. Uma gravação incompleta pode ter ficado na pasta selecionada."
+        },
+        {
+          "id": "androidOfflineExport.copyStopped",
+          "source": "The copy stopped. Check the offline recording, folder access, and available space.",
+          "esDraft": "Se detuvo la copia. Revisa la grabación sin conexión, el acceso a la carpeta y el espacio disponible.",
+          "ptBRDraft": "A cópia foi interrompida. Verifique a gravação offline, o acesso à pasta e o espaço disponível."
+        },
+        {
+          "id": "androidOfflineExport.sizeChanged",
+          "source": "The recording size changed.",
+          "esDraft": "Cambió el tamaño de la grabación.",
+          "ptBRDraft": "O tamanho da gravação mudou."
+        },
+        {
+          "id": "androidOfflineExport.verifyFailed",
+          "source": "The recording did not pass verification.",
+          "esDraft": "La grabación no pasó la verificación.",
+          "ptBRDraft": "A gravação não passou na verificação."
+        }
+      ]
+    }
+  ]
+}
