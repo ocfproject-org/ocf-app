@@ -232,34 +232,43 @@ class _StereoCheckPageState extends State<StereoCheckPage>
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 300),
-                          child: Row(
-                            // These are physical positions, not reading order.
-                            textDirection: TextDirection.ltr,
-                            children: [
-                              for (final side in StereoChannel.values) ...[
-                                if (side == StereoChannel.right)
-                                  const SizedBox(width: 12),
-                                Expanded(
-                                  child: OutlinedButton(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(0, 48),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              // These are physical positions, not reading order.
+                              textDirection: TextDirection.ltr,
+                              children: [
+                                for (final side in StereoChannel.values) ...[
+                                  if (side == StereoChannel.right)
+                                    const SizedBox(width: 12),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 48),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 8,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
                                       ),
+                                      onPressed: _loading
+                                          ? null
+                                          : () => _play(side),
+                                      child: Text(switch (side) {
+                                        StereoChannel.left =>
+                                          l10n.stereoCheckPlayLeft,
+                                        StereoChannel.right =>
+                                          l10n.stereoCheckPlayRight,
+                                      }, textAlign: TextAlign.center),
                                     ),
-                                    onPressed: _loading
-                                        ? null
-                                        : () => _play(side),
-                                    child: Text(switch (side) {
-                                      StereoChannel.left =>
-                                        l10n.stereoCheckPlayLeft,
-                                      StereoChannel.right =>
-                                        l10n.stereoCheckPlayRight,
-                                    }, textAlign: TextAlign.center),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),

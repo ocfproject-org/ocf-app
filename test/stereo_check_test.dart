@@ -136,6 +136,7 @@ void main() {
       expect(right.right - left.left, lessThanOrEqualTo(300));
       expect(left.height, greaterThanOrEqualTo(48));
       expect(right.height, greaterThanOrEqualTo(48));
+      expect(left.height, right.height);
       expect(left.right, lessThan(right.left));
       expect(left.center.dy, right.center.dy);
       expect((left.left + right.right) / 2, closeTo(width / 2, 1));
