@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "sourceAppCommit": "40ef9bc2eb6cae7031b718ba5e4b6819bc2d8a7e",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "messages": {
+    "localPlaybackStartFailed": [
+      "Could not start local playback. Check that the audio file is still available and try again.",
+      "No se pudo iniciar la reproducción local. Comprueba que el archivo de audio siga disponible y vuelve a intentarlo.",
+      "Não foi possível iniciar a reprodução local. Confira se o arquivo de áudio ainda está disponível e tente novamente."
+    ],
+    "generatedPlaybackStartFailed": [
+      "Could not start generated audio. Check your audio output and try again.",
+      "No se pudo reproducir el audio generado. Comprueba la salida de audio y vuelve a intentarlo.",
+      "Não foi possível reproduzir o áudio gerado. Confira a saída de áudio e tente novamente."
+    ],
+    "playerOutputActionFailed": [
+      "Could not change playback. Check your audio output and try again.",
+      "No se pudo cambiar la reproducción. Comprueba la salida de audio y vuelve a intentarlo.",
+      "Não foi possível alterar a reprodução. Confira a saída de áudio e tente novamente."
+    ],
+    "playerSeekFailed": [
+      "Could not seek. Playback position was not changed.",
+      "No se pudo saltar a ese punto. La posición de reproducción no cambió.",
+      "Não foi possível ir até esse ponto. A posição da reprodução não mudou."
+    ],
+    "nativeAudioUnavailable": [
+      "Native audio is unavailable in this build.",
+      "El audio nativo no está disponible en esta versión.",
+      "O áudio nativo não está disponível nesta versão."
+    ],
+    "timelinePlaybackStartFailed": [
+      "Could not play the timeline. Check the audio files and block timing.",
+      "No se pudo reproducir la línea de tiempo. Revisa los archivos de audio y la duración y posición de los bloques.",
+      "Não foi possível reproduzir a linha do tempo. Confira os arquivos de áudio e a duração e a posição dos blocos."
+    ],
+    "nativeAudioStartFailed": [
+      "Could not initialize audio. Check your output device and try again.",
+      "No se pudo iniciar el sistema de audio. Comprueba el dispositivo de salida y vuelve a intentarlo.",
+      "Não foi possível iniciar o sistema de áudio. Confira o dispositivo de saída e tente novamente."
+    ],
+    "generatedStereoNoiseTitle": [
+      "Generated stereo noise",
+      "Ruido estéreo generado",
+      "Ruído estéreo gerado"
+    ],
+    "localAudioMode": [
+      "Local audio",
+      "Audio local",
+      "Áudio local"
+    ],
+    "savedCustomMixMode": [
+      "Saved custom mix",
+      "Mezcla personalizada guardada",
+      "Mixagem personalizada salva"
+    ]
+  }
+}
