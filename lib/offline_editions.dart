@@ -79,8 +79,14 @@ class OfflineEdition {
   }
 }
 
-/// Additional edition family. The pack receipt is not installed until this
-/// family and the exact release set of original recordings have finished.
+typedef EditionSupplementFetch = Future<void> Function(
+  Directory folder,
+  Future<void> Function() beforeFile,
+  void Function(int) progress,
+);
+
+/// Optional files associated with an edition. If [fetchBeforeSmart] is set,
+/// it fetches and verifies the base sidecars before the optional Smart phase.
 class OfflineEditionSupplement {
   const OfflineEditionSupplement({
     required this.revision,
@@ -90,15 +96,12 @@ class OfflineEditionSupplement {
     required this.cancel,
     this.remaining,
     this.quickVerify,
+    this.fetchBeforeSmart,
   });
   final String? revision;
   final int bytes;
-  final Future<void> Function(
-    Directory,
-    Future<void> Function(),
-    void Function(int),
-  )
-  fetch;
+  final EditionSupplementFetch fetch;
+  final EditionSupplementFetch? fetchBeforeSmart;
   final Future<void> Function(Directory) verify;
   final Future<int> Function(Directory)? remaining;
   final Future<bool> Function(Directory)? quickVerify;
@@ -340,66 +343,87 @@ class OfflineEditionStore {
       verified += bytes;
       progress(verified, total, phase);
     }
-    if (supplement != null) {
-      await supplement.fetch(folder, () async {
+    Future<void> verifyOriginals() async {
+      checkCancelled();
+      for (final asset in pack.recordings) {
+        if (!await OfficialTransfer.verifyEditionFile(
+          OfficialTransfer.editionAudioPath(folder, asset, format: format),
+          asset,
+          format: format,
+        )) {
+          throw const FormatException(
+            'An edition recording changed during verification.',
+          );
+        }
         checkCancelled();
-        await checkEnvironment(0);
-      }, (done) => progress(verified + done, total, const EditionSmartPlay()));
+      }
+    }
+
+    Future<void> admit(String? revision) async {
+      checkCancelled();
+      // A separate, atomic receipt is the only offline playback admission.
+      final stage = await folder.createTemp('.receipt-');
+      try {
+        final catalog = await File('${stage.path}/catalog.json').writeAsString(
+          jsonEncode([
+            for (final audio in pack.recordings)
+              {
+                'recording': audio.toJson(),
+                if (audio.stableVoiceId != null)
+                  'stableVoiceId': audio.stableVoiceId,
+                if (audio.flacSibling case final sibling?)
+                  'flacSibling': {'id': sibling.id, 'sha': sibling.sha},
+              },
+          ]),
+          flush: true,
+        );
+        await catalog.rename('${folder.path}/catalog.json');
+        final tmp = await File('${stage.path}/receipt.json').writeAsString(
+          jsonEncode(_receipt(pack, revision, format)),
+          flush: true,
+        );
+        checkCancelled();
+        await tmp.rename(
+          OfficialTransfer.editionReadyPath(folder, format).path,
+        );
+      } finally {
+        await stage.delete(recursive: true);
+      }
+    }
+
+    Future<void> beforeSidecar() async {
+      checkCancelled();
+      await checkEnvironment(0);
+    }
+
+    void sidecarProgress(int done) {
+      progress(verified + done, total, const EditionSmartPlay());
+    }
+
+    // Repairing just the originals/transcripts must not revoke a prior
+    // Smart Play download (its own resolver still verifies assets at use).
+    final retainedRevision =
+        (existingSmartRevision != null &&
+            await isReady(
+              pack,
+              smartRevision: existingSmartRevision,
+              format: format,
+            )
+        ? existingSmartRevision
+        : null);
+
+    if (supplement?.fetchBeforeSmart case final fetchBase?) {
+      await fetchBase(folder, beforeSidecar, sidecarProgress);
+      await verifyOriginals();
+      await admit(retainedRevision);
+    }
+    if (supplement != null) {
+      await supplement.fetch(folder, beforeSidecar, sidecarProgress);
       checkCancelled();
       await supplement.verify(folder);
     }
-    checkCancelled();
-    for (final asset in pack.recordings) {
-      if (!await OfficialTransfer.verifyEditionFile(
-        OfficialTransfer.editionAudioPath(folder, asset, format: format),
-        asset,
-        format: format,
-      )) {
-        throw const FormatException(
-          'An edition recording changed during verification.',
-        );
-      }
-      checkCancelled();
-    }
-    // Repairing just the originals/transcripts must not revoke a prior
-    // Smart Play download (its own resolver still verifies assets at use).
-    final smartRevision =
-        supplement?.revision ??
-        (existingSmartRevision != null &&
-                await isReady(
-                  pack,
-                  smartRevision: existingSmartRevision,
-                  format: format,
-                )
-            ? existingSmartRevision
-            : null);
-    checkCancelled();
-    // A separate, atomic receipt is the only offline playback admission.
-    final stage = await folder.createTemp('.receipt-');
-    try {
-      final catalog = await File('${stage.path}/catalog.json').writeAsString(
-        jsonEncode([
-          for (final audio in pack.recordings)
-            {
-              'recording': audio.toJson(),
-              if (audio.stableVoiceId != null)
-                'stableVoiceId': audio.stableVoiceId,
-              if (audio.flacSibling case final sibling?)
-                'flacSibling': {'id': sibling.id, 'sha': sibling.sha},
-            },
-        ]),
-        flush: true,
-      );
-      await catalog.rename('${folder.path}/catalog.json');
-      final tmp = await File('${stage.path}/receipt.json').writeAsString(
-        jsonEncode(_receipt(pack, smartRevision, format)),
-        flush: true,
-      );
-      checkCancelled();
-      await tmp.rename(OfficialTransfer.editionReadyPath(folder, format).path);
-    } finally {
-      await stage.delete(recursive: true);
-    }
+    await verifyOriginals();
+    await admit(supplement?.revision ?? retainedRevision);
     progress(total, total, const EditionVerified());
   }
 

@@ -37,46 +37,56 @@ OfflineEditionSupplement? offlineEditionContent(
     if (cancelled) throw const TransferCancelled();
   }
 
+  Future<void> fetchTranscripts(
+    Directory folder,
+    Future<void> Function() beforeFile,
+    void Function(int) progress,
+  ) async {
+    check();
+    var done = 0;
+    if (text.isNotEmpty) {
+      client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+      for (final item in text) {
+        await OfficialEditionTranscripts.verifyOrFetch(
+          folder,
+          item,
+          client: client!,
+          beforeFile: beforeFile,
+          cancelled: () => cancelled,
+        );
+        check();
+        done += item.bytes;
+        progress(done);
+      }
+    }
+  }
+
   return OfflineEditionSupplement(
     revision: revision,
     bytes: smartSize - (originals?.bytes ?? 0) + transcripts,
+    fetchBeforeSmart: revision == null ? null : fetchTranscripts,
     fetch: (folder, beforeFile, progress) async {
-      check();
-      var done = 0;
-      if (text.isNotEmpty) {
-        client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
-        for (final item in text) {
-          await OfficialEditionTranscripts.verifyOrFetch(
-            folder,
-            item,
-            client: client!,
-            beforeFile: beforeFile,
-            cancelled: () => cancelled,
-          );
-          check();
-          done += item.bytes;
-          progress(done);
-        }
+      if (revision == null) {
+        await fetchTranscripts(folder, beforeFile, progress);
+        return;
       }
-      if (revision != null) {
-        await beforeFile();
-        check();
-        transfer ??= SmartTransfer();
-        inventory = await transfer!.offlineInventory(pack.version);
-        if (inventory!.revision != revision ||
-            inventory!.totalBytes != smartSize) {
-          throw const FormatException(
-            'The Smart Play inventory did not match this recording edition.',
-          );
-        }
-        await transfer!.downloadOffline(
-          folder,
-          inventory!,
-          originals: originals,
-          beforeFile: beforeFile,
-          progress: (verified, _) => progress(done + verified),
+      await beforeFile();
+      check();
+      transfer ??= SmartTransfer();
+      inventory = await transfer!.offlineInventory(pack.version);
+      if (inventory!.revision != revision ||
+          inventory!.totalBytes != smartSize) {
+        throw const FormatException(
+          'The Smart Play inventory did not match this recording edition.',
         );
       }
+      await transfer!.downloadOffline(
+        folder,
+        inventory!,
+        originals: originals,
+        beforeFile: beforeFile,
+        progress: (verified, _) => progress(transcripts + verified),
+      );
     },
     verify: (folder) async {
       for (final item in text) {

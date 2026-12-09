@@ -343,6 +343,105 @@ void main() {
     expect(await OfficialTransfer.availableOfflineFile(root, b), isNull);
   });
 
+  for (final problem in [
+    const HttpException('Smart index unavailable'),
+    const TransferCancelled(),
+    const FormatException('Smart clip did not verify'),
+  ]) {
+    test(
+      'fresh FLAC remains offline-ready after ${problem.runtimeType}',
+      () async {
+        final root = await Directory.systemTemp.createTemp('ocf-smart-tail-');
+        addTearDown(() => root.delete(recursive: true));
+        const flac = OfficialRecordingFormat.flac;
+        const revision = '1234567890abcdef';
+        const payload = [102, 76, 97, 67, 1, 2, 3];
+        final a = OfficialAudio.fromJson({
+          ...recording('1', firstBytes).toJson(),
+          'stableVoiceId': 'fixture-voice',
+          'flacEncoding': {
+            'assetId': 'asset-${'2' * 64}',
+            'sha256': sha256.convert(payload).toString(),
+            'bytes': payload.length,
+            'filename': 'fixture.flac',
+          },
+        });
+        final pack = OfflineEdition([a]);
+        final store = OfflineEditionStore(root);
+        final transfer = _SyntheticTransfer()
+          ..expected = [a.assetId]
+          ..flacBytes = payload;
+        var rejectBase = true, rejectSmart = true, smartAttempts = 0;
+        final supplement = OfflineEditionSupplement(
+          revision: revision,
+          bytes: 6,
+          fetchBeforeSmart: (folder, before, progress) async {
+            await before();
+            if (rejectBase) throw const FormatException('Bad transcript');
+            await File('${folder.path}/fixture-transcript')
+                .writeAsString('text');
+            progress(4);
+          },
+          fetch: (folder, before, progress) async {
+            smartAttempts++;
+            expect(await store.isReady(pack, format: flac), isTrue);
+            expect(
+              await store.isReady(pack, format: flac, smartRevision: revision),
+              isFalse,
+            );
+            if (rejectSmart && problem is! FormatException) throw problem;
+            progress(6);
+          },
+          verify: (_) async {
+            if (rejectSmart) throw problem;
+          },
+          cancel: () {},
+        );
+        Future<void> download() => store.download(
+          pack,
+          originals: transfer,
+          format: flac,
+          supplement: supplement,
+          checkEnvironment: (_) async {},
+          checkCancelled: () {},
+          progress: (_, _, _) {},
+        );
+        await expectLater(download(), throwsFormatException);
+        expect(smartAttempts, 0);
+        expect(await store.isReady(pack, format: flac), isFalse);
+        rejectBase = false;
+        await expectLater(download(), throwsA(same(problem)));
+        await HttpOverrides.runZoned(() async {
+          final reopened = OfflineEditionStore(root);
+          final local = (await reopened.savedRecordings()).single;
+          expect(await reopened.isReady(pack, format: flac), isTrue);
+          expect(
+            await reopened.isReady(pack, format: flac, smartRevision: revision),
+            isFalse,
+          );
+          expect(
+            await File('${reopened.directory(pack).path}/fixture-transcript')
+                .readAsString(),
+            'text',
+          );
+          final file = await OfficialTransfer.resolveVerifiedOfflineFile(
+            root,
+            local,
+            format: flac,
+          );
+          expect(await file!.readAsBytes(), payload);
+        }, createHttpClient: (_) => throw StateError('Network denied'));
+        rejectSmart = false;
+        await download();
+        expect(
+          await store.isReady(pack, format: flac, smartRevision: revision),
+          isTrue,
+        );
+        expect(transfer.seen, [a.assetId]);
+      },
+    );
+  }
+
   test(
     'a failed Smart Play verification cannot install a ready receipt',
     () async {
