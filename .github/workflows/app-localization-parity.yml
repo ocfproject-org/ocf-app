@@ -1,0 +1,57 @@
+name: App localization parity
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/app-localization-parity.yml'
+      - 'assets/catalog/**'
+      - 'l10n.yaml'
+      - 'lib/l10n/**'
+      - 'lib/official*'
+      - 'lib/*_locales.dart'
+      - 'lib/smart.dart'
+      - 'localization/**'
+      - 'packaging/project-function-guides.py'
+      - 'pubspec.lock'
+      - 'pubspec.yaml'
+      - 'test/staged_website_contract_test.dart'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-localization-parity-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  english-parity:
+    name: Offline English guide parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Check bundled English guide parity without live website
+        run: env -u OCF_STAGED_WEBSITE_URL flutter test --no-pub test/staged_website_contract_test.dart
