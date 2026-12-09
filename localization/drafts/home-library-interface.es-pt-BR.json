@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "03cbf500dcf06115008885771af1dd6d935e0812",
+  "sourceGitBlobs": {
+    "lib/main.dart": "cd7a95a782642c4aa799884711ff25cc96a53039"
+  },
+  "messages": {
+    "homeWelcomeSaveFailed": [
+      "Could not save your choice. Try again.",
+      "No se pudo guardar tu elección. Inténtalo de nuevo.",
+      "Não foi possível salvar sua escolha. Tente novamente."
+    ],
+    "homeStorageOpenElsewhere": [
+      "OCF storage is already open in another window. Use that window or close it first.",
+      "El almacenamiento de OCF ya está abierto en otra ventana. Usa esa ventana o ciérrala primero.",
+      "O armazenamento do OCF já está aberto em outra janela. Use essa janela ou feche-a primeiro."
+    ],
+    "homeStorageOpenFailed": [
+      "Local audio storage could not be opened.",
+      "No se pudo abrir el almacenamiento local de audio.",
+      "Não foi possível abrir o armazenamento local de áudio."
+    ],
+    "libraryImportRoleTitle": [
+      "What kind of audio is this?",
+      "¿Qué tipo de audio es?",
+      "Que tipo de áudio é este?"
+    ],
+    "libraryRoleNarration": [
+      "Narration",
+      "Narración",
+      "Narração"
+    ],
+    "libraryRoleAffirmation": [
+      "Affirmation",
+      "Afirmación",
+      "Afirmação"
+    ],
+    "libraryRoleSignalBed": [
+      "Signal bed",
+      "Fondo de señales",
+      "Fundo de sinais"
+    ],
+    "libraryRoleCompleteRecording": [
+      "Complete recording",
+      "Grabación completa",
+      "Gravação completa"
+    ],
+    "libraryImportFailed": [
+      "Could not import audio. Check the file and available storage, then try again.",
+      "No se pudo importar el audio. Revisa el archivo y el espacio disponible e inténtalo de nuevo.",
+      "Não foi possível importar o áudio. Confira o arquivo e o espaço disponível e tente novamente."
+    ],
+    "libraryRecordingRenamed": [
+      "Recording renamed.",
+      "Se cambió el nombre de la grabación.",
+      "O nome da gravação foi alterado."
+    ],
+    "libraryRecordingRenameFailed": [
+      "Could not rename this recording.",
+      "No se pudo cambiar el nombre de esta grabación.",
+      "Não foi possível renomear esta gravação."
+    ],
+    "libraryDeleteConfirmTitle": [
+      "Delete this recording?",
+      "¿Eliminar esta grabación?",
+      "Excluir esta gravação?"
+    ],
+    "libraryDeleteConfirmBody": [
+      "“{title}” will be removed from this device’s OCF Library. Original files and exported copies won’t be changed.",
+      "«{title}» se eliminará de la biblioteca de OCF de este dispositivo. Los archivos originales y las copias exportadas no se modificarán.",
+      "“{title}” será removida da biblioteca do OCF neste dispositivo. Os arquivos originais e as cópias exportadas não serão alterados."
+    ],
+    "libraryDeleteRecording": [
+      "Delete recording",
+      "Eliminar grabación",
+      "Excluir gravação"
+    ],
+    "libraryDeleteRecordingMenu": [
+      "Delete recording…",
+      "Eliminar grabación…",
+      "Excluir gravação…"
+    ],
+    "libraryRecordingDeleted": [
+      "Recording deleted.",
+      "Se eliminó la grabación.",
+      "A gravação foi excluída."
+    ],
+    "libraryRecordingDeleteFailed": [
+      "Could not remove the recording. Reopen Library and try again.",
+      "No se pudo eliminar la grabación. Vuelve a abrir la biblioteca e inténtalo de nuevo.",
+      "Não foi possível remover a gravação. Abra a biblioteca novamente e tente outra vez."
+    ],
+    "libraryExcerptBadge": [
+      "Excerpt",
+      "Fragmento",
+      "Trecho"
+    ],
+    "libraryRecordingOptions": [
+      "Options for {title}",
+      "Opciones de {title}",
+      "Opções de {title}"
+    ],
+    "libraryRenameMenu": [
+      "Rename…",
+      "Cambiar nombre…",
+      "Renomear…"
+    ],
+    "libraryTrimCopyMenu": [
+      "Trim a copy…",
+      "Recortar una copia…",
+      "Recortar uma cópia…"
+    ],
+    "libraryRenameTitle": [
+      "Rename recording",
+      "Cambiar el nombre de la grabación",
+      "Renomear gravação"
+    ],
+    "libraryRecordingName": [
+      "Recording name",
+      "Nombre de la grabación",
+      "Nome da gravação"
+    ],
+    "libraryRename": [
+      "Rename",
+      "Cambiar nombre",
+      "Renomear"
+    ],
+    "homeSaveSession": [
+      "Save session",
+      "Guardar sesión",
+      "Salvar sessão"
+    ],
+    "homeNamedMixSaveFailed": [
+      "Could not save the named mix. Your draft was kept.",
+      "No se pudo guardar la mezcla con nombre. Se conservó el borrador.",
+      "Não foi possível salvar a mixagem com nome. O rascunho foi mantido."
+    ],
+    "homeTrackPinFailed": [
+      "Track saved, but it could not be pinned. You can add it from My Morning.",
+      "Se guardó la pista, pero no se pudo fijar. Puedes añadirla desde Mi mañana.",
+      "A faixa foi salva, mas não pôde ser fixada. Você pode adicioná-la em Minha manhã."
+    ],
+    "homeClipTimingBeforeSave": [
+      "Check the spoken clip timing before saving.",
+      "Revisa los tiempos del fragmento de voz antes de guardar.",
+      "Confira os tempos do trecho de voz antes de salvar."
+    ],
+    "homeMixSaved": [
+      "Mix saved on this device.",
+      "La mezcla se guardó en este dispositivo.",
+      "A mixagem foi salva neste dispositivo."
+    ],
+    "homeMixSaveFailed": [
+      "Could not save the mix.",
+      "No se pudo guardar la mezcla.",
+      "Não foi possível salvar a mixagem."
+    ],
+    "homeStarterSoundFailed": [
+      "Could not load the starter sound.",
+      "No se pudo cargar el sonido inicial.",
+      "Não foi possível carregar o som inicial."
+    ]
+  }
+}
