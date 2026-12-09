@@ -1,0 +1,1131 @@
+{
+  "locale": "es",
+  "native": [
+    {
+      "id": "app-start",
+      "title": "Empieza aquí en la aplicación",
+      "sections": [
+        {
+          "id": "first-listen",
+          "title": "Elige tu primera grabación",
+          "blocks": [
+            "Abre Reproducir → Explorar grabaciones oficiales. Busca Aprendizaje de preparación, abre los detalles de la grabación y pulsa Reproducir. Empieza ahí antes de aprender una función, salvo que su guía indique otra cosa.",
+            "Abre los detalles de una función para ver su descripción, sus claves y cómo practicar. Pendientes y Favoritos te ayudan a encontrarla de nuevo. Si escuchas completa una grabación oficial, la edición exacta queda marcada como aprendida, también con Smart Play. Iniciar, detener antes del final o saltar partes no escuchadas no la marca. Puedes marcarla o desmarcarla a mano.",
+            "Antes de reproducir, usa Prueba estéreo en Ajustes o el aviso estéreo de Reproducir, si aún aparece. Usa auriculares estéreo, mantén un volumen cómodo y elige un lugar donde puedas prestar atención."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-smart-play",
+      "title": "Usa Smart Play en la aplicación",
+      "sections": [
+        {
+          "id": "choose-guidance",
+          "title": "Cambia la guía de una sesión",
+          "blocks": [
+            "Abre Reproducir → Explorar grabaciones oficiales, elige una sesión y abre los ajustes de Smart Play en sus detalles. Si no aparecen, comprueba la edición. Solo las grabaciones compatibles ofrecen Smart Play; Aprendizaje de preparación y las ediciones antiguas usan el original.",
+            "Cambia las secciones disponibles que quieras y pulsa Reproducir con estas opciones. Deja una sección en Original para mantenerla intacta. Antes de reproducir, activa Recordar estas opciones para esta sesión si quieres que se guarden.",
+            "La aplicación prepara la versión en tu dispositivo y descarga el audio necesario la primera vez. Para oír el original, vuelve a los detalles y pulsa Reproducir o Reproducir grabación sin conexión. Guardar sin conexión conserva el original, no una edición completa de Smart Play."
+          ]
+        },
+        {
+          "id": "website-choices",
+          "title": "Recupera las opciones que guardaste en el sitio web",
+          "blocks": [
+            "En la aplicación, entra en Ajustes → Importar copia del sitio web y revisa el archivo antes de importarlo. En Smart Play de la grabación correspondiente, elige Usar opciones importadas para esta sesión o Usar opciones predeterminadas importadas del sitio web, si aparecen. Revisa las opciones y pulsa Reproducir con estas opciones."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-offline",
+      "title": "Guarda una grabación para escuchar sin conexión",
+      "sections": [
+        {
+          "id": "keep-offline",
+          "title": "Guarda una grabación original",
+          "blocks": [
+            "Con conexión, abre los detalles de la grabación y pulsa Guardar sin conexión. Cuando se confirme la descarga, usa Reproducir grabación sin conexión. Reproducir la más reciente desde la lista sirve para empezar rápido, no para conservar una copia.",
+            "La Biblioteca guarda el audio que añades o grabas. Guardar sin conexión no crea una copia editable ni descarga una edición entera."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-create",
+      "title": "Crea una sesión personalizada",
+      "sections": [
+        {
+          "id": "timeline",
+          "title": "Crea una mezcla o una línea de tiempo",
+          "blocks": [
+            "Abre Crear → Crear una mezcla personalizada para superponer pistas, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade audio de tu Biblioteca o elige un fondo oficial de Focus en un bloque editable.",
+            "Los detalles de algunas grabaciones oficiales ofrecen Crear copia editable. Esto abre una plantilla independiente y no cambia la grabación original. Para cambiar la guía de una grabación compatible solo esta vez, usa los ajustes de Smart Play."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-player",
+      "title": "Reproducción y temporizadores",
+      "sections": [
+        {
+          "id": "transport",
+          "title": "Controla el audio actual",
+          "blocks": [
+            "En reproducción muestra el audio actual. Pausar conserva tu posición; Reanudar continúa. Detener termina la sesión. Si la grabación tiene una sola línea de tiempo navegable, arrastra el control de posición para avanzar o retroceder.",
+            "En Crear → Reproducir audio local o ruido, elige un temporizador de sueño antes de empezar. Mientras está en pausa, el tiempo no avanza; se reanuda al pulsar Reanudar. El minirreproductor mantiene a mano los controles básicos mientras exploras."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-stereo",
+      "title": "Comprueba tus auriculares",
+      "sections": [
+        {
+          "id": "left-right",
+          "title": "Prueba ambos canales antes de escuchar",
+          "blocks": [
+            "Usa auriculares estéreo y un volumen cómodo. Pulsa Reproducir tono izquierdo y luego Reproducir tono derecho. Deberías oír cada tono solo por el lado indicado.",
+            "Si cada tono suena por ambos lados, revisa si tu dispositivo tiene el audio mono activado. Si los lados están invertidos, comprueba cómo llevas puestos los auriculares. La prueba es opcional y no inicia una sesión."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-library",
+      "title": "Organiza tu Biblioteca",
+      "sections": [
+        {
+          "id": "audio-files",
+          "title": "Añade audio que ya tienes",
+          "blocks": [
+            "Usa Añadir WAV, FLAC o MP3 para copiar un archivo a tu Biblioteca. Abrir audio para recortar te permite crear un fragmento sin guardar el archivo completo en la Biblioteca.",
+            "Usa tu audio en una mezcla o línea de tiempo desde Crear. Para copiar todos los datos locales de práctica, entra en Ajustes → Copia de seguridad y restauración de la aplicación."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-trim",
+      "title": "Recorta audio sin editar el original",
+      "sections": [
+        {
+          "id": "select-a-range",
+          "title": "Elige y escucha un intervalo",
+          "blocks": [
+            "Arrastra los marcadores de inicio y fin o usa Tiempos precisos. Toca el gráfico para mover el cursor de reproducción. Amplía la vista y arrastra horizontalmente para desplazarla sin mover los marcadores de corte.",
+            "Usa Escuchar selección antes de guardar. Guarda un fragmento en la Biblioteca o exporta un WAV para conservar solo el intervalo seleccionado. El archivo original no cambia."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-voices",
+      "title": "Graba y reutiliza audio hablado",
+      "sections": [
+        {
+          "id": "voice-takes",
+          "title": "Graba una vez y reutiliza lo que encaje",
+          "blocks": [
+            "Abre Crear → Grabar un fragmento de voz para añadir audio a una mezcla. Detén la grabación y escucha la toma antes de guardarla. Puedes descartarla y grabar otra.",
+            "Abre Crear → Configurar voz compartida para grabar frases comunes por adelantado o continuar donde lo dejaste. Puedes parar en cualquier momento; las tomas aceptadas siguen disponibles. Crear una función personal también te guía por las frases. Las tomas compartidas se reutilizan cuando aparece la misma frase. El texto específico de cada función se mantiene separado.",
+            "Tras grabar una toma guiada, abre Ajustes de voz opcionales. Reducir ruido grave y Nivelar el volumen de la toma funcionan por separado. Escucha la versión elegida antes de aceptarla. Si aceptas una copia ajustada, el original se conserva en la Biblioteca."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-practice",
+      "title": "Usa Afirmaciones y Mi mañana",
+      "sections": [
+        {
+          "id": "morning-routine",
+          "title": "Elige qué quieres tener a mano",
+          "blocks": [
+            "Abre Reproducir → Afirmaciones para buscar una frase, marcarla como favorita o crear la tuya. Mi mañana muestra las afirmaciones y claves que elijas en el orden que prefieras.",
+            "Fija en Mi mañana solo las pistas guardadas que quieras. Cada una se reproduce al pulsarla; la aplicación no reproduce toda la lista automáticamente. Quitar una pista de Mi mañana no borra la sesión guardada."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-reminders",
+      "title": "Configura recordatorios de práctica",
+      "sections": [
+        {
+          "id": "reminder-controls",
+          "title": "Elige cuándo te convienen los recordatorios",
+          "blocks": [
+            "En Android, abre Ajustes → Recordatorios de práctica. Activa solo los que quieras y permite las notificaciones si Android te lo pide. Usa los controles de horario para indicar cuándo pueden llegar.",
+            "Un recordatorio no inicia audio. Desactiva los que ya no quieras. Los ajustes y horarios se quedan en el dispositivo."
+          ]
+        },
+        {
+          "id": "bedtime-cues",
+          "title": "Usa una señal suave dentro de un horario nocturno",
+          "blocks": [
+            "En Android, abre Ajustes → Recordatorios de práctica → Señales nocturnas. Actívalas solo si quieres recibir notificaciones en el intervalo elegido. Define cada cuánto suenan, cuántas como máximo por noche y elige Campanilla suave o Campana suave. Primero escucha una muestra.",
+            "Puedes combinar el tono con una prueba como Tótem personal. La primera señal llega como mínimo un intervalo después de que empiece el horario. Android puede retrasarla u omitirla; se respetan el volumen de notificaciones y No molestar. Es un horario de reloj, no detección del sueño ni de la fase REM.",
+            "Para cancelar señales futuras, desactiva Señales nocturnas y guarda los cambios. Esta opción es independiente de las pruebas de realidad diurnas y del tono de sueño de una sola vez."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-reality",
+      "title": "Practica una prueba de realidad",
+      "sections": [
+        {
+          "id": "reminder-practice",
+          "title": "Elige una prueba y hazla",
+          "blocks": [
+            "Una prueba de realidad es una pausa breve para considerar si podrías estar soñando. Detente, mira a tu alrededor y haz una prueba en vez de limitarte a descartar el recordatorio.",
+            "Por ejemplo, lee una línea corta, aparta la vista y vuelve a leerla; o piensa cómo llegaste donde estás. Hazlo solo si es seguro detenerte.",
+            "En Android, abre Reproducir → Pruebas de realidad → Elegir pruebas y recordatorios. Elige un tipo, revisa la vista previa, fija el horario y guarda. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales; las tarjetas funcionan sin ellas."
+          ]
+        },
+        {
+          "id": "check-combinations",
+          "title": "Combina varias pruebas en un recordatorio",
+          "blocks": [
+            "En Android, ve a Reproducir → Pruebas de realidad → Elegir pruebas y recordatorios. Selecciona varias para mostrarlas juntas o para sortear dos o tres en cada recordatorio. Expande la notificación para ver la lista.",
+            "Usa Añadir prueba personalizada para escribir un nombre y una instrucción; después guarda tus recordatorios. El texto se queda en este dispositivo. Si Android oculta los detalles en la pantalla bloqueada, solo se muestra Prueba de realidad."
+          ]
+        },
+        {
+          "id": "odd-moments",
+          "title": "Toma los momentos raros como señal",
+          "blocks": [
+            "Si algo te parece extraño, haz una pausa y compruébalo aunque tengas claro que estás despierto. El recordatorio es otra ocasión de practicar; la meta es acordarte sin él. Busca un resultado inesperado sin dar por hecho que una sola prueba demuestra algo."
+          ]
+        },
+        {
+          "id": "mental-flight",
+          "title": "Un techo como señal mental",
+          "blocks": [
+            "Cuando veas un techo, quédate en el suelo e imagina que flotas hacia él. Es solo un ejercicio mental: no saltes, no trepes ni te acerques a un borde. Repetirlo puede ayudarte a recordar la prueba dentro de un sueño."
+          ]
+        },
+        {
+          "id": "nightmares",
+          "title": "Cuando una pesadilla te resulta familiar",
+          "blocks": [
+            "Una pesadilla recurrente o una escena imposible puede ser una señal para preguntarte si estás soñando. Si te das cuenta y te sientes capaz, intenta cambiar un detalle o imaginar un lugar más tranquilo. No tienes que quedarte en una escena que te asusta, y darte cuenta no garantiza poder controlarla."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-session-files",
+      "title": "Elige cómo exportar una sesión",
+      "sections": [
+        {
+          "id": "export-types",
+          "title": "Receta, ZIP o audio terminado",
+          "blocks": [
+            "Exporta la receta JSON para guardar las instrucciones de la línea de tiempo o la mezcla. Exporta un ZIP de la sesión para llevar la receta y el audio seleccionado a otra instalación. Revisa lo que vas a incluir.",
+            "Exportar audio combinado genera un solo FLAC para escuchar, no una sesión editable. Para guardar los ajustes y otros datos locales de práctica, usa la copia de seguridad y restauración de la aplicación."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-backup",
+      "title": "Haz una copia de seguridad o restaura los datos de la aplicación",
+      "sections": [
+        {
+          "id": "safe-restore",
+          "title": "Revisa antes de restaurar",
+          "blocks": [
+            "Crea una copia de seguridad de la aplicación y guárdala donde puedas volver a encontrarla. Mantenla en privado: puede contener tus propios ajustes y grabaciones.",
+            "Para restaurar, elige una copia y deja que la aplicación la compruebe. Revisa qué se añadirá a tu Biblioteca antes de confirmar. Abrir la revisión no restaura nada."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "app-website-backup",
+      "title": "Importa los ajustes del sitio web a la aplicación",
+      "sections": [
+        {
+          "id": "website-import",
+          "title": "Importa sin reemplazar los datos de la aplicación",
+          "blocks": [
+            "En el sitio web, exporta desde Preferencias → Copia de seguridad del sitio. En la aplicación, abre Ajustes → Importar copia del sitio web, elige el archivo y revisa su contenido antes de confirmar.",
+            "Esto sirve para los ajustes y elementos guardados del sitio web, no para grabaciones de la aplicación o el audio de sesiones personalizadas. Para trasladar los datos de la aplicación, usa su copia de seguridad y restauración."
+          ]
+        }
+      ]
+    }
+  ],
+  "references": {
+    "schema": 1,
+    "source": "5c609991662703d66c94926c52c1affa0eaee374",
+    "pages": [
+      {
+        "id": "start",
+        "title": "Empieza aquí",
+        "href": "https://ocfproject.org/start/",
+        "sections": [
+          {
+            "id": "what-ocf-is",
+            "title": "Qué es OCF",
+            "blocks": [
+              {
+                "text": "Open Consciousness Functions (OCF) es un proyecto de audio guiado de código abierto. Sus funciones te permiten explorar una práctica concreta en una sesión guiada y luego usar en la vida diaria la frase clave aprendida y sus instrucciones. También se planean meditaciones guiadas independientes y series de sesiones.",
+                "links": []
+              },
+              {
+                "text": "En Cómo funciona OCF se explican las instrucciones, las frases clave y el sonido estéreo. Consulta las dos formas de practicar o comprueba los canales izquierdo y derecho antes de escuchar.",
+                "links": [
+                  {
+                    "label": "Cómo funciona OCF",
+                    "href": "https://ocfproject.org/how-it-works/"
+                  },
+                  {
+                    "label": "Consulta las dos formas de practicar",
+                    "href": "https://ocfproject.org/start/#choose-your-path"
+                  },
+                  {
+                    "label": "comprueba los canales izquierdo y derecho",
+                    "href": "https://ocfproject.org/listening/#stereo-test"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "preparation-learning",
+            "title": "Aprendizaje de la preparación",
+            "blocks": [
+              {
+                "text": "Completa el Aprendizaje de la preparación antes de usar cualquier función de OCF. Puedes omitirlo solo si ya aprendiste con la pista oficial de preparación de Human Plus. Es una sesión introductoria aparte, no una de las {{function_count}} funciones del catálogo. Si su edición publicada figura en el catálogo verificado, su página mostrará esa edición y la transcripción correspondiente.",
+                "links": [
+                  {
+                    "label": "Aprendizaje de la preparación",
+                    "href": "https://ocfproject.org/preparation-learning/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "choose-one-practice",
+            "title": "Elige una práctica",
+            "blocks": [
+              {
+                "text": "Elige una función que encaje con lo que quieres explorar. Lee su guía y escucha en un lugar donde puedas prestar atención a la sesión. No escuches mientras conduces, manejas maquinaria o haces cualquier otra cosa que requiera tu atención.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "a-suggested-way-to-explore",
+            "title": "Una forma de empezar",
+            "blocks": [
+              {
+                "text": "Estas cinco funciones son buenos puntos de partida:",
+                "links": []
+              },
+              {
+                "text": "1. Relajación (OCF-FND-004): una introducción tranquila a la relajación guiada y a la estructura de las sesiones de OCF.",
+                "links": [
+                  {
+                    "label": "Relajación — OCF-FND-004",
+                    "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                  }
+                ]
+              },
+              {
+                "text": "2. Concentración (OCF-FND-002): una práctica guiada para dirigir la atención y familiarizarte con sus frases clave.",
+                "links": [
+                  {
+                    "label": "Concentración — OCF-FND-002",
+                    "href": "https://ocfproject.org/functions/OCF-FND-002/"
+                  }
+                ]
+              },
+              {
+                "text": "3. Grabar en la memoria (OCF-COG-004): una práctica para registrar la información o las experiencias que quieres retener.",
+                "links": [
+                  {
+                    "label": "Grabar en la memoria — OCF-COG-004",
+                    "href": "https://ocfproject.org/functions/OCF-COG-004/"
+                  }
+                ]
+              },
+              {
+                "text": "4. Recordar (OCF-COG-006): una práctica para traer a la mente recuerdos o algo que aprendiste.",
+                "links": [
+                  {
+                    "label": "Recordar — OCF-COG-006",
+                    "href": "https://ocfproject.org/functions/OCF-COG-006/"
+                  }
+                ]
+              },
+              {
+                "text": "5. Pensamiento ágil (OCF-COG-007): una práctica de agilidad mental que puedes explorar siguiendo su guía.",
+                "links": [
+                  {
+                    "label": "Pensamiento ágil — OCF-COG-007",
+                    "href": "https://ocfproject.org/functions/OCF-COG-007/"
+                  }
+                ]
+              },
+              {
+                "text": "Puedes explorar las funciones en cualquier orden. La lista es solo una sugerencia, no una secuencia obligatoria. Que una función tenga guía no significa que exista una grabación disponible.",
+                "links": []
+              },
+              {
+                "text": "En Cadenas de funciones encontrarás secuencias opcionales para el aprendizaje, la vida diaria, el descanso y la reflexión.",
+                "links": [
+                  {
+                    "label": "Cadenas de funciones",
+                    "href": "https://ocfproject.org/function-chains/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "learn-the-cues-then-choose",
+            "title": "Aprende las frases clave y luego elige",
+            "blocks": [
+              {
+                "text": "La referencia rápida enumera las frases clave actuales. Una frase clave identifica un comando, pero no sustituye los pasos de la guía. Explora las funciones por categoría oficial o consulta la guía de escucha y los ajustes de audio de tu dispositivo.",
+                "links": [
+                  {
+                    "label": "referencia rápida",
+                    "href": "https://ocfproject.org/quick-reference/"
+                  },
+                  {
+                    "label": "todas las funciones",
+                    "href": "https://ocfproject.org/functions/"
+                  },
+                  {
+                    "label": "guía de escucha",
+                    "href": "https://ocfproject.org/listening/"
+                  },
+                  {
+                    "label": "ajustes de audio del dispositivo",
+                    "href": "https://ocfproject.org/listening/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "after-listening",
+            "title": "Después de escuchar",
+            "blocks": [
+              {
+                "text": "No hay que presentar un informe ni seguir un horario fijo. Sigue solo las instrucciones documentadas de la función y detente si te incomoda. OCF no sustituye la atención médica, el diagnóstico, el tratamiento ni la asistencia de urgencia.",
+                "links": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "how-it-works",
+        "title": "Cómo funciona OCF",
+        "href": "https://ocfproject.org/how-it-works/",
+        "sections": [
+          {
+            "id": "guided-practice-then-everyday-use",
+            "title": "Practica con la guía y úsala en tu día a día",
+            "blocks": [
+              {
+                "text": "Cada función de OCF da nombre a una práctica, ofrece una sesión guiada para aprenderla y enseña una frase clave breve. Elige un propósito que te importe, aprende la práctica y sigue los pasos que se enseñan cuando la uses en tu día a día. Por ejemplo, prueba la función de concentración antes de estudiar o la de relajación cuando quieras tranquilizarte.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "cues-are-like-human-hotkeys",
+            "title": "Las frases clave son como atajos mentales",
+            "blocks": [
+              {
+                "text": "En la sesión guiada practicas una función y la asocias con una frase corta. A esa asociación se le llama anclaje. Si todavía no notas que la frase quedó anclada, vuelve a escuchar la sesión. Repite las veces que te sirva; no hay un número fijo. Una vez que te funcione, no hace falta seguir repitiendo el entrenamiento.",
+                "links": []
+              },
+              {
+                "text": "En el uso cotidiano, piensa o di mentalmente la frase tal como la aprendiste y dale tiempo al estado familiar para volver. No necesitas repetir el ejercicio guiado ni recordar todos sus pasos.",
+                "links": []
+              },
+              {
+                "text": "Por ejemplo, si aprendiste con la grabación en inglés de Relax, usa «Plus Relax» tal como se enseña en esa grabación. Date un momento para tranquilizarte, sin esperar un efecto inmediato ni comprobar a cada rato si funciona.",
+                "links": [
+                  {
+                    "label": "Relajación",
+                    "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                  }
+                ]
+              },
+              {
+                "text": "Una función puede enseñarte una forma breve de usar su frase clave u otra frase para terminar. Consulta los detalles en su guía. En algunas grabaciones, la parte más silenciosa de descanso repite instrucciones que ya oíste.",
+                "links": []
+              },
+              {
+                "text": "Empieza aquí muestra el recorrido de aprendizaje. Una vez que lo conozcas, puedes buscar una frase clave en la referencia rápida o consultar las cadenas de funciones para ver ejemplos opcionales.",
+                "links": [
+                  {
+                    "label": "Empieza aquí",
+                    "href": "https://ocfproject.org/start/#choose-your-path"
+                  },
+                  {
+                    "label": "Referencia rápida",
+                    "href": "https://ocfproject.org/quick-reference/"
+                  },
+                  {
+                    "label": "Cadenas de funciones",
+                    "href": "https://ocfproject.org/function-chains/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "use-a-learned-cue-before-you-meditate",
+            "title": "Usa una frase aprendida antes de meditar",
+            "blocks": [
+              {
+                "text": "Antes de reproducir una sesión o empezar una meditación sin guía, puedes usar una frase que ya aprendiste. Si usaste las grabaciones en inglés, «Plus Relax» sirve para empezar a relajarte, «Plus Focus» para llevar la atención a la práctica y «Plus Inner Power» para apoyarte en tu confianza y determinación.",
+                "links": [
+                  {
+                    "label": "Plus Relax (en inglés)",
+                    "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                  },
+                  {
+                    "label": "Plus Focus (en inglés)",
+                    "href": "https://ocfproject.org/functions/OCF-FND-002/"
+                  },
+                  {
+                    "label": "Plus Inner Power (en inglés)",
+                    "href": "https://ocfproject.org/functions/OCF-PRF-002/"
+                  }
+                ]
+              },
+              {
+                "text": "Elige la que encaje con la forma en que quieres empezar. Son opciones, no una rutina de tres pasos. Úsala como la aprendiste y dale un momento, sin esperar una sensación concreta para comenzar.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "what-the-stereo-audio-does",
+            "title": "Para qué sirve el audio estéreo",
+            "blocks": [
+              {
+                "text": "Una grabación de OCF puede combinar voz, capas de fondo y tonos que cambian entre la preparación, la práctica y el regreso. La voz te indica qué hacer. El sonido puede ofrecerte un punto de referencia estable y marcar una transición.",
+                "links": [
+                  {
+                    "label": "Producción de audio de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                  },
+                  {
+                    "label": "Diseño sonoro de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                  }
+                ]
+              },
+              {
+                "text": "Un pulso binaural puede sonar como un latido suave cuando escuchas dos tonos ligeramente distintos, uno en cada oído. Los tonos están separados en la grabación; el pulso se percibe al oírlos juntos. Usa la prueba estéreo para comprobar que cada oído recibe su canal.",
+                "links": [
+                  {
+                    "label": "prueba estéreo",
+                    "href": "https://ocfproject.org/listening/#stereo-test"
+                  }
+                ]
+              },
+              {
+                "text": "La modulación de amplitud es distinta: cambia el volumen del propio sonido, como subirlo y bajarlo a ritmo constante. Una grabación puede usar una técnica o combinar las dos.",
+                "links": [
+                  {
+                    "label": "Diseño sonoro de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                  }
+                ]
+              },
+              {
+                "text": "La narración te avisa cuando la sesión pasa a otro nivel Focus. Puedes seguirla sin tener que distinguir cambios en los tonos de fondo.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "what-a-typical-function-session-looks-like",
+            "title": "Cómo es una sesión típica de una función",
+            "blocks": [
+              {
+                "text": "1. Ponte cómodo. Configura el audio estéreo y escucha la introducción. La guía explica qué vas a practicar.",
+                "links": []
+              },
+              {
+                "text": "2. Prepárate. Deja a un lado las distracciones con la Caja de Transmutación y relájate. Según la grabación o tu elección en Smart Play, quizá sigan la Sintonización Resonante, la Esfera de Energía y una afirmación, en ese orden si están incluidas.",
+                "links": []
+              },
+              {
+                "text": "3. Entra en Focus 10. La narración te guía hacia una parte de la sesión en la que te relajas y mantienes la atención.",
+                "links": []
+              },
+              {
+                "text": "4. Aprende la función en Focus 11. Sigue el ejercicio y aprende a usar su frase clave. La sesión puede repetir las instrucciones para que practiques otra vez.",
+                "links": []
+              },
+              {
+                "text": "5. Descansa y termina. Algunas sesiones repiten las instrucciones con menos volumen durante el descanso de Focus 20. El cierre determina si vuelves al estado de vigilia o si la sesión te invita a seguir durmiendo.",
+                "links": []
+              },
+              {
+                "text": "No todas las grabaciones tienen los mismos pasos. Para ver un ejemplo, abre la función de relajación y lee su guía o transcripción. La sesión de la Esfera de Energía muestra un ejercicio guiado más extenso. Consulta las definiciones del glosario y las preguntas frecuentes, o la documentación original de producción de sesiones.",
+                "links": [
+                  {
+                    "label": "Relajación",
+                    "href": "https://ocfproject.org/functions/OCF-FND-004/"
+                  },
+                  {
+                    "label": "Sesión de la Esfera de Energía",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                  },
+                  {
+                    "label": "Glosario y preguntas frecuentes",
+                    "href": "https://ocfproject.org/glossary/"
+                  },
+                  {
+                    "label": "Producción de sesiones de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "open-to-inspection",
+            "title": "Recursos abiertos a consulta",
+            "blocks": [
+              {
+                "text": "El proyecto publica sus recursos de funciones, herramientas de producción y documentación. Puedes consultar el proceso de producción de audio, el índice de sonidos de fondo y el modelo de diseño sonoro. Esa documentación de desarrollo puede ir por delante de las grabaciones publicadas; las guías y descargas del sitio siguen vinculadas a sus ediciones publicadas.",
+                "links": [
+                  {
+                    "label": "producción de audio",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/AUDIO_PIPELINE.md"
+                  },
+                  {
+                    "label": "índice de sonidos de fondo",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/BACKGROUND_AUDIO_INDEX.md"
+                  },
+                  {
+                    "label": "modelo de diseño sonoro",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/main/docs/SEMANTIC_DSP.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "beyond-functions",
+            "title": "Más allá de las funciones",
+            "blocks": [
+              {
+                "text": "También se planean meditaciones guiadas independientes y series de sesiones para explorar OCF. Todavía no aparecen entre las grabaciones disponibles. A diferencia de una sesión para aprender una función, una meditación general no tiene por qué enseñar una frase clave reutilizable. La propia guía explicará cómo participar.",
+                "links": []
+              },
+              {
+                "text": "Participa si quieres ayudar a dar forma a estas próximas opciones.",
+                "links": [
+                  {
+                    "label": "Participa",
+                    "href": "https://ocfproject.org/get-involved/"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "glossary",
+        "title": "Glosario y preguntas frecuentes",
+        "href": "https://ocfproject.org/glossary/",
+        "sections": [
+          {
+            "id": "",
+            "title": "",
+            "blocks": [
+              {
+                "text": "Busca un término que oíste en una grabación o ve a las preguntas frecuentes. Para conocer el orden de los pasos, consulta Cómo es una sesión típica de una función.",
+                "links": [
+                  {
+                    "label": "preguntas frecuentes",
+                    "href": "https://ocfproject.org/glossary/#common-questions"
+                  },
+                  {
+                    "label": "Cómo es una sesión típica de una función",
+                    "href": "https://ocfproject.org/how-it-works/#what-a-typical-function-session-looks-like"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "getting-ready",
+            "title": "Preparación",
+            "blocks": []
+          },
+          {
+            "id": "preparation-learning",
+            "title": "Aprendizaje de la preparación",
+            "blocks": [
+              {
+                "text": "La grabación introductoria que enseña los pasos y las frases clave que se usan en las sesiones de funciones de OCF. Apréndelos antes de empezar una función, salvo que ya conozcas la preparación oficial de Human Plus.",
+                "links": [
+                  {
+                    "label": "Aprendizaje de la preparación",
+                    "href": "https://ocfproject.org/preparation-learning/"
+                  },
+                  {
+                    "label": "Empieza aquí",
+                    "href": "https://ocfproject.org/start/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "transmutation-box",
+            "title": "Caja de Transmutación",
+            "blocks": [
+              {
+                "text": "Imagina una caja o piensa en un lugar para dejar a un lado las distracciones durante la sesión. Puedes volver a ellas más tarde. El ejercicio relacionado de Monroe se llama Energy Conversion Box.",
+                "links": [
+                  {
+                    "label": "Aprendizaje de la preparación de OCF",
+                    "href": "https://ocfproject.org/preparation-learning/"
+                  },
+                  {
+                    "label": "Instituto Monroe: Energy Conversion Box (en inglés)",
+                    "href": "https://support.monroeinstitute.org/support/solutions/articles/70000654367-emotional-responses-well-being-during-program-participation"
+                  }
+                ]
+              },
+              {
+                "text": "Imagina que guardas las llaves, la cartera, el teléfono o el celular del trabajo en la caja. También puedes dejar algo que te ronda la cabeza: un problema laboral, un pensamiento limitante o incluso el monstruo del armario. No necesitas visualizar nada: basta una palabra, un símbolo o la idea de dejarlo ahí.",
+                "links": []
+              },
+              {
+                "text": "Durante este paso, incluso si solo oyes un recordatorio breve, puedes usar una frase que ya aprendiste. En las grabaciones en inglés, «Plus Let Go» se enseña para una emoción que quieres soltar y «Plus Offload» para un pensamiento que distrae o un patrón que se repite. La idea de la caja sigue siendo dejarlo a un lado por ahora.",
+                "links": [
+                  {
+                    "label": "Plus Let Go (en inglés)",
+                    "href": "https://ocfproject.org/functions/OCF-EMO-001/"
+                  },
+                  {
+                    "label": "Plus Offload (en inglés)",
+                    "href": "https://ocfproject.org/functions/OCF-EMO-002/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "relaxation",
+            "title": "Relajación",
+            "blocks": [
+              {
+                "text": "Un paso guiado para relajar el cuerpo y aquietar la atención. La voz puede guiarte para relajar el cuerpo o hacerte un recordatorio breve de una frase que ya aprendiste.",
+                "links": [
+                  {
+                    "label": "Aprendizaje de la preparación de OCF",
+                    "href": "https://ocfproject.org/preparation-learning/"
+                  },
+                  {
+                    "label": "Opciones de Smart Play",
+                    "href": "https://ocfproject.org/listening/#smart-play"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "resonant-tuning",
+            "title": "Sintonización Resonante",
+            "blocks": [
+              {
+                "text": "Un ejercicio opcional de respiración y sonido. En la versión guiada, sigue el ritmo de la voz y emite un sonido suave mientras sueltas el aire. Algunas grabaciones lo omiten.",
+                "links": [
+                  {
+                    "label": "Pruébalo en la sesión de la Esfera de Energía de OCF",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/#audio-editions"
+                  },
+                  {
+                    "label": "Instituto Monroe: artículo gratuito sobre Resonant Tuning (en inglés)",
+                    "href": "https://www.monroeinstitute.org/blogs/blog/how-resonant-tuning-helps-you-connect-more-easily-with-higher-states"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "energy-ball",
+            "title": "Esfera de Energía",
+            "blocks": [
+              {
+                "text": "Imagina o siente una esfera a tu alrededor o en un espacio que elijas. Puedes practicar expandirla, darle las cualidades que quieras y recogerla de nuevo hacia tu interior. La sesión de la Esfera de Energía enseña el ejercicio; la grabación en inglés usa «Plus Inflate» y «Plus Deflate». El ejercicio relacionado de Monroe se llama REBAL, abreviatura de Resonant Energy Balloon.",
+                "links": [
+                  {
+                    "label": "Guía de la Esfera de Energía de OCF",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                  },
+                  {
+                    "label": "Instituto Monroe: práctica REBAL (en inglés)",
+                    "href": "https://www.monroeinstitute.org/blogs/blog/tips-for-strengthening-expanding-and-using-your-biofield-with-the-resonant-energy-balloon-rebal"
+                  }
+                ]
+              },
+              {
+                "text": "Si tienes afantasía, piensa que la Esfera de Energía gira tan rápido que se vuelve invisible. No hace falta verla. Si te ayuda, asocia la idea con la sensación de tener más energía.",
+                "links": []
+              },
+              {
+                "text": "Si te gusta visualizar, puedes darle colores vivos, luz o estelas para representar su movimiento. Puedes usar imágenes, sensaciones o ambas.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "affirmation",
+            "title": "Afirmación",
+            "blocks": [
+              {
+                "text": "Una frase que repites mentalmente para establecer tu intención para la práctica. La grabación puede leerla completa, recordarte que la digas por tu cuenta u omitirla.",
+                "links": [
+                  {
+                    "label": "Opciones de guía en Smart Play",
+                    "href": "https://ocfproject.org/listening/#smart-play"
+                  },
+                  {
+                    "label": "Afirmaciones de OCF",
+                    "href": "https://ocfproject.org/affirmations/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "focus-levels-and-session-terms",
+            "title": "Niveles Focus y términos de la sesión",
+            "blocks": []
+          },
+          {
+            "id": "focus-levels",
+            "title": "Niveles Focus",
+            "blocks": [
+              {
+                "text": "Son nombres que usa la voz para indicarte qué hacer en distintos momentos de la sesión. El número identifica una etapa de las instrucciones; no es una frecuencia en hercios ni una medición de EEG.",
+                "links": [
+                  {
+                    "label": "Diseño sonoro y etapas Focus de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "focus-10",
+            "title": "Focus 10",
+            "blocks": [
+              {
+                "text": "La etapa en la que permites que el cuerpo se relaje mientras mantienes suficiente atención para seguir las instrucciones. Quizá la oigas descrita como «mente despierta, cuerpo dormido». Aquí no se te pide que te duermas.",
+                "links": [
+                  {
+                    "label": "Instituto Monroe: Mind Awake, Body Asleep (en inglés)",
+                    "href": "https://www.monroeinstitute.org/blogs/blog/back-to-the-basics-mind-awake-body-asleep"
+                  },
+                  {
+                    "label": "Aprendizaje de la preparación de OCF",
+                    "href": "https://ocfproject.org/preparation-learning/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "focus-11",
+            "title": "Focus 11",
+            "blocks": [
+              {
+                "text": "En OCF, es la parte de la sesión en la que aprendes y practicas la función. Las instrucciones de acceso te guían para entrar en esa parte de la sesión y salir de ella.",
+                "links": [
+                  {
+                    "label": "Guía de la Esfera de Energía de OCF",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                  },
+                  {
+                    "label": "Diseño de sesiones de OCF",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/SEMANTIC_DSP.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "focus-20",
+            "title": "Focus 20",
+            "blocks": [
+              {
+                "text": "Una etapa orientada al sueño que aparece en algunas grabaciones de OCF. La voz puede bajar de volumen y repetir instrucciones que ya escuchaste. Una grabación con Focus 20 puede igualmente guiarte de vuelta a la vigilia al final.",
+                "links": [
+                  {
+                    "label": "Producción de audio de OCF: cierres",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "cue",
+            "title": "Frase clave",
+            "blocks": [
+              {
+                "text": "Una frase breve que asocias con una práctica al aprenderla, como un atajo mental. Si aún no notas que quedó anclada, repite la sesión. Cuando te funcione, piensa o di mentalmente la frase como la aprendiste y dale tiempo al estado familiar para volver. Ya no necesitas la grabación de entrenamiento para usarla.",
+                "links": [
+                  {
+                    "label": "Cómo funcionan las frases clave",
+                    "href": "https://ocfproject.org/how-it-works/#cues-are-like-human-hotkeys"
+                  },
+                  {
+                    "label": "Referencia rápida",
+                    "href": "https://ocfproject.org/quick-reference/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "waking-return-and-sleep-ending",
+            "title": "Regreso a la vigilia y cierre para dormir",
+            "blocks": [
+              {
+                "text": "El regreso a la vigilia te guía hacia el estado habitual de alerta, también llamado C1, con un conteo o una instrucción breve. Un cierre para dormir te deja conciliar el sueño en vez de incluir una secuencia para despertar. Estos términos describen el cierre de la grabación, no si antes hay una parte tranquila.",
+                "links": [
+                  {
+                    "label": "Producción de audio de OCF: cierres",
+                    "href": "https://github.com/ocfproject-org/open-consciousness-functions/blob/3b9eabba815dfbde685a0bd01ea8560d9cbbb092/docs/AUDIO_PIPELINE.md"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "common-questions",
+            "title": "Preguntas frecuentes",
+            "blocks": []
+          },
+          {
+            "id": "where-should-i-start",
+            "title": "¿Por dónde empiezo?",
+            "blocks": [
+              {
+                "text": "Comprueba los canales izquierdo y derecho y luego sigue Empieza aquí. Cuando ya hayas aprendido la preparación, elige una función y sigue su pista guiada, en vez de aprender muchas frases a la vez.",
+                "links": [
+                  {
+                    "label": "Empieza aquí",
+                    "href": "https://ocfproject.org/start/"
+                  },
+                  {
+                    "label": "Prueba estéreo",
+                    "href": "https://ocfproject.org/listening/#stereo-test"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "do-i-need-to-see-a-mental-picture",
+            "title": "¿Tengo que ver una imagen mental?",
+            "blocks": [
+              {
+                "text": "No. Las instrucciones de OCF tienen en cuenta la afantasía, así que puedes seguirlas sin ver imágenes mentales. Usa imágenes si te gustan, o trabaja con una idea, una sensación o una combinación. El ejemplo de la Esfera de Energía ofrece varias formas de probarlo. Sigue la narración de la manera que te resulte más natural.",
+                "links": [
+                  {
+                    "label": "Ejemplo de la Esfera de Energía",
+                    "href": "https://ocfproject.org/glossary/#energy-ball"
+                  },
+                  {
+                    "label": "Guía de la Esfera de Energía de OCF",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "do-i-have-to-say-the-cue-out-loud",
+            "title": "¿Tengo que decir la frase clave en voz alta?",
+            "blocks": [
+              {
+                "text": "No. Piénsala o dila mentalmente cuando lo indiquen las instrucciones de la función. Oír a la voz decirla no es lo mismo que decidir usarla.",
+                "links": [
+                  {
+                    "label": "Cómo funciona OCF",
+                    "href": "https://ocfproject.org/how-it-works/"
+                  },
+                  {
+                    "label": "Ejemplo: frases de la Esfera de Energía",
+                    "href": "https://ocfproject.org/functions/OCF-EXP-007/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "why-did-the-voice-get-quiet",
+            "title": "¿Por qué bajó el volumen de la voz?",
+            "blocks": [
+              {
+                "text": "En algunas grabaciones, la voz baja de volumen al repetir las instrucciones en la parte de descanso. No hace falta subir el volumen para seguir esa repetición. Consulta la sesión típica y la guía de escucha.",
+                "links": [
+                  {
+                    "label": "Sesión típica de una función",
+                    "href": "https://ocfproject.org/how-it-works/#what-a-typical-function-session-looks-like"
+                  },
+                  {
+                    "label": "Guía de escucha",
+                    "href": "https://ocfproject.org/listening/"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "why-should-i-use-stereo-headphones-or-earbuds",
+            "title": "¿Por qué debo usar audífonos o auriculares estéreo?",
+            "blocks": [
+              {
+                "text": "Mantienen separados los tonos de izquierda y derecha. Así se presenta el pulso binaural. Prueba el audio para oír cada lado por separado o lee Para qué sirve el audio estéreo para entenderlo mejor.",
+                "links": [
+                  {
+                    "label": "Prueba el audio",
+                    "href": "https://ocfproject.org/listening/#stereo-test"
+                  },
+                  {
+                    "label": "Para qué sirve el audio estéreo",
+                    "href": "https://ocfproject.org/how-it-works/#what-the-stereo-audio-does"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "can-i-shorten-or-skip-a-preparation-step",
+            "title": "¿Puedo acortar u omitir un paso de la preparación?",
+            "blocks": [
+              {
+                "text": "En el reproductor del sitio web, abre el engranaje de una grabación compatible para ver qué secciones puedes cambiar. Elige Grabación original para oír la edición sin cambios. En la app, consulta la guía integrada de Smart Play.",
+                "links": [
+                  {
+                    "label": "Instrucciones y preguntas frecuentes de Smart Play",
+                    "href": "https://ocfproject.org/listening/#smart-play"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "smart-play",
+        "title": "Smart Play en el sitio web",
+        "href": "https://ocfproject.org/listening/#smart-play",
+        "sections": [
+          {
+            "id": "smart-play",
+            "title": "Smart Play",
+            "blocks": [
+              {
+                "text": "Smart Play te permite cambiar partes de una sesión sin modificar la grabación original. Es opcional. El reproductor empieza con Grabación original, a menos que guardes otra opción.",
+                "links": []
+              },
+              {
+                "text": "1. Abre una grabación compatible de la edición 0.3.0 desde Explorar y escuchar o desde la sección Escuchar y descargar de la guía de una función.",
+                "links": [
+                  {
+                    "label": "Explorar y escuchar",
+                    "href": "https://ocfproject.org/functions/"
+                  }
+                ]
+              },
+              {
+                "text": "2. Abre los ajustes de Smart Play con el engranaje junto a la barra de reproducción. Elige Guía completa, Guía abreviada o Personalizar para escoger sección por sección. Solo aparecen las opciones compatibles con esa grabación. Las secciones sin cambios usan el audio original.",
+                "links": []
+              },
+              {
+                "text": "3. Elige Solo esta vez, Recordar para esta sesión o Usar como opción predeterminada en todas las sesiones. Selecciona Aplicar. Si cambias el audio, vuelve a empezar en pausa; selecciona Reproducir cuando quieras continuar.",
+                "links": []
+              },
+              {
+                "text": "Cuando tus cambios afectan al audio, aparecen marcadores de Smart Play debajo del reproductor. Úsalos para saltar a justo antes de una sección modificada. Elige Grabación original en el menú del engranaje para volver atrás. Revisa o restablece la opción predeterminada en Preferencias → Ajustes de Smart Play. Para exportar o importar opciones, usa Preferencias → Copia de seguridad del sitio. La opción guardada para una sesión tiene prioridad hasta que elijas Usar la opción del sitio para esta sesión y la apliques. Las opciones guardadas se quedan en el navegador.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "common-questions",
+            "title": "Preguntas frecuentes",
+            "blocks": []
+          },
+          {
+            "id": "how-do-i-move-my-settings-to-another-browser",
+            "title": "¿Cómo traslado mis ajustes a otro navegador?",
+            "blocks": [
+              {
+                "text": "Abre Preferencias → Copia de seguridad del sitio y elige Exportar copia de seguridad del sitio. Por defecto, un archivo reúne las preferencias del sitio y de audio, los ajustes de Smart Play y los elementos guardados. Desmarca lo que quieras excluir. Una copia con elementos guardados puede incluir afirmaciones personales y frases de Mi mañana; mantenla privada.",
+                "links": []
+              },
+              {
+                "text": "En el otro navegador, abre Copia de seguridad del sitio, selecciona el archivo y revisa el contenido antes de confirmar. La importación combina los elementos guardados con los que ya existen. Puedes seguir usando los archivos JSON antiguos de ajustes del sitio, de Smart Play y de elementos guardados. Si exportas solo una categoría, el archivo conserva su formato original y funciona también con versiones anteriores de la app que admitan esa importación. El sitio no sube los archivos de copia de seguridad.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "why-don-t-i-see-smart-play-settings-or-all-the-choices",
+            "title": "¿Por qué no veo los ajustes de Smart Play o todas las opciones?",
+            "blocks": [
+              {
+                "text": "El engranaje aparece en grabaciones compatibles de funciones de la edición 0.3.0. Aprendizaje de la preparación y las ediciones anteriores solo usan Grabación original. Si no aparece el engranaje, comprueba la edición de audio en Preferencias y abre el reproductor de la sesión que tienes en mente. No todas las sesiones ofrecen los mismos cambios. Si el navegador no puede cargar Smart Play, puedes reproducir la grabación original.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "does-smart-play-change-the-files-i-download",
+            "title": "¿Smart Play modifica los archivos que descargo?",
+            "blocks": [
+              {
+                "text": "No. Las descargas siguen siendo el archivo original en MP3 o FLAC. El reproductor web reproduce una versión modificada de Smart Play como un flujo FLAC; las versiones modificadas no se ofrecen como descargas aparte. Las transcripciones y los subtítulos sincronizados publicados corresponden a la grabación original, así que no se muestran los subtítulos sincronizados mientras se reproduce una versión modificada.",
+                "links": []
+              }
+            ]
+          },
+          {
+            "id": "what-if-a-smart-play-selection-doesn-t-play",
+            "title": "¿Qué hago si un ajuste de Smart Play no se reproduce?",
+            "blocks": [
+              {
+                "text": "Abre los ajustes de Smart Play, elige Grabación original y aplica la opción para escuchar sin cambios. También puedes descargar la grabación original en la sección Escuchar y descargar de la sesión.",
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

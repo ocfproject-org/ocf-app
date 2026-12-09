@@ -27,6 +27,7 @@ flutter:
     - CHANGELOG.md
     - assets/legal/android-privacy.md
     - assets/help/listening-help.json
+    - assets/help/preview/
     - assets/catalog/catalog.json
     - assets/catalog/documentation-index.json
     - assets/catalog/function-guides.json

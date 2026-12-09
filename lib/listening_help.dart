@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
+import 'l10n/ui_locale_preview.dart';
 import 'reality_practice.dart';
 
 typedef HelpLink = ({String label, Uri uri});
@@ -96,16 +98,25 @@ class AppHelpButton extends StatelessWidget {
               beforeOpen?.call();
               Navigator.of(context).push<void>(
                 MaterialPageRoute(
-                  builder: (_) => _ArticlePage(
-                    article: _appGuides.singleWhere(
-                      (article) => article.id == topic.id,
-                    ),
-                    openOriginal: _external,
-                    openLink: (_, _) async {},
-                    openStereo: null,
-                    openRelated: null,
-                    openWebsiteGuide: null,
-                  ),
+                  builder: (_) {
+                    Widget page(List<HelpArticle> guides) => _ArticlePage(
+                      article: guides.singleWhere(
+                        (article) => article.id == topic.id,
+                      ),
+                      openOriginal: _external,
+                      openLink: (_, _) async {},
+                      openStereo: null,
+                      openRelated: null,
+                      openWebsiteGuide: null,
+                    );
+                    if (OcfUiLocalePreview.current == null)
+                      return page(_appGuides);
+                    return FutureBuilder(
+                      future: _HelpPreview.load(),
+                      builder: (context, result) =>
+                          page(result.data?.native ?? _appGuides),
+                    );
+                  },
                 ),
               );
             },
@@ -234,6 +245,101 @@ final _appGuides = [
     ],
   ),
 ];
+
+// Only the explicit, non-release UI preview consumes these provisional texts.
+final class _HelpPreview {
+  const _HelpPreview(this.native, this.references);
+  final List<HelpArticle> native;
+  final ListeningHelp references;
+
+  static String _text(Object? value) {
+    if (value is! String || value.trim().isEmpty || value.length > 10000) {
+      throw const FormatException('Invalid provisional help text.');
+    }
+    return value;
+  }
+
+  static Future<_HelpPreview?> load() async {
+    final preview = OcfUiLocalePreview.current;
+    if (preview == null) return null;
+    final tag = preview == OcfUiLocalePreview.spanish ? 'es' : 'pt-BR';
+    try {
+      final source = await rootBundle.loadString(
+        'assets/help/preview/$tag.json',
+      );
+      if (source.length > 128 * 1024) return null;
+      final data = jsonDecode(source);
+      if (data is! Map<String, dynamic> || data['locale'] != tag) return null;
+      final localized = <HelpArticle>[];
+      final native = data['native'];
+      if (native is! List || native.length != _appGuides.length) return null;
+      for (var i = 0; i < native.length; i++) {
+        final row = native[i];
+        final original = _appGuides[i];
+        if (row is! Map || row['id'] != original.id) return null;
+        final sections = row['sections'];
+        if (sections is! List || sections.length != original.sections.length) {
+          return null;
+        }
+        final localizedSections = <HelpSection>[];
+        for (var j = 0; j < sections.length; j++) {
+          final item = sections[j];
+          final expected = original.sections[j];
+          if (item is! Map || item['id'] != expected.id) return null;
+          final blocks = item['blocks'];
+          if (blocks is! List || blocks.length != expected.blocks.length) {
+            return null;
+          }
+          localizedSections.add(
+            _nativeSection(
+              expected.id,
+              _text(item['title']),
+              blocks.map(_text).toList(growable: false),
+            ),
+          );
+        }
+        localized.add(
+          _nativeGuide(original.id, _text(row['title']), localizedSections),
+        );
+      }
+      return _HelpPreview(
+        List.unmodifiable(localized),
+        ListeningHelp.parse(jsonEncode(data['references'])),
+      );
+    } on FormatException {
+      return null;
+    } on FlutterError {
+      return null;
+    }
+  }
+
+  // Reuse the English paths and link targets, never localized/personal input.
+  ListeningHelp? withPinnedReferences(ListeningHelp english) {
+    if (english.source != references.source ||
+        english.articles.length != references.articles.length)
+      return null;
+    for (var i = 0; i < english.articles.length; i++) {
+      final a = english.articles[i], b = references.articles[i];
+      if (a.id != b.id ||
+          a.uri != b.uri ||
+          a.sections.length != b.sections.length) {
+        return null;
+      }
+      for (var j = 0; j < a.sections.length; j++) {
+        final x = a.sections[j], y = b.sections[j];
+        if (x.id != y.id || x.blocks.length != y.blocks.length) return null;
+        for (var k = 0; k < x.blocks.length; k++) {
+          final m = x.blocks[k].links, n = y.blocks[k].links;
+          if (m.length != n.length) return null;
+          for (var l = 0; l < m.length; l++) {
+            if (m[l].uri != n[l].uri) return null;
+          }
+        }
+      }
+    }
+    return references;
+  }
+}
 
 final class ListeningHelp {
   ListeningHelp._(this.source, this.articles);
@@ -391,7 +497,21 @@ class ListeningHelpPage extends StatefulWidget {
 }
 
 class _ListeningHelpPageState extends State<ListeningHelpPage> {
-  late final snapshot = widget.load();
+  late final snapshot = _load();
+
+  Future<({ListeningHelp help, List<HelpArticle> native, bool localized})>
+  _load() async {
+    final pending = _HelpPreview.load();
+    final english = await widget.load();
+    final preview = await pending;
+    final references = preview?.withPinnedReferences(english);
+    return (
+      help: references ?? english,
+      native: preview?.native ?? _appGuides,
+      localized: references != null,
+    );
+  }
+
   String query = '';
 
   void _read(ListeningHelp help, HelpArticle article, [String? fragment]) {
@@ -459,25 +579,26 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         child: FutureBuilder(
           future: snapshot,
           builder: (context, result) {
-            final help = result.data;
+            final content = result.data;
             if (result.hasError) {
               return Center(child: Text(l10n.helpLoadFailed));
             }
-            if (help == null)
+            if (content == null)
               return const Center(child: CircularProgressIndicator());
+            final help = content.help;
             final references = help.articles.where(
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
             final searching = query.trim().isNotEmpty;
             final results = searching
-                ? help.search(query, within: [..._appGuides, ...references])
+                ? help.search(query, within: [...content.native, ...references])
                 : const <({HelpArticle article, HelpSection section})>[];
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text(l10n.helpIntro),
-                if (!l10n.localeName.startsWith('en'))
+                if (!content.localized && !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
                 TextField(
@@ -485,7 +606,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                   onChanged: (value) => setState(() => query = value),
                 ),
                 if (!searching) ...[
-                  for (final article in _appGuides)
+                  for (final article in content.native)
                     ListTile(
                       title: Text(article.title),
                       onTap: () => _read(help, article),
@@ -581,7 +702,7 @@ class _ArticlePage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.helpWebsitePlayerNote),
               ),
-            if (!l10n.localeName.startsWith('en'))
+            if (!content.localized && !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
