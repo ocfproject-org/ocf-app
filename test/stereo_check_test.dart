@@ -118,6 +118,31 @@ void main() {
     expect(stereoCheckVolume(1), .35);
   });
 
+  for (final width in [320.0, 1280.0]) {
+    testWidgets('stereo controls stay compact at width ${width.toInt()}', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _open(tester, _Audio(), canPlay: () => true);
+      final left = tester.getRect(
+        find.widgetWithText(OutlinedButton, 'Play left tone'),
+      );
+      final right = tester.getRect(
+        find.widgetWithText(OutlinedButton, 'Play right tone'),
+      );
+      expect(right.right - left.left, lessThanOrEqualTo(300));
+      expect(left.height, greaterThanOrEqualTo(48));
+      expect(right.height, greaterThanOrEqualTo(48));
+      expect(left.right, lessThan(right.left));
+      expect(left.center.dy, right.center.dy);
+      expect((left.left + right.right) / 2, closeTo(width / 2, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('optional offline check plays only the chosen side', (
     tester,
   ) async {

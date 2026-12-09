@@ -223,37 +223,65 @@ class _StereoCheckPageState extends State<StereoCheckPage>
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(l10n.stereoCheckInstructions),
-              const SizedBox(height: 16),
-              Row(
-                // The positions are physical speaker directions, not reading
-                // order. Labels still inherit the localized text direction.
-                textDirection: TextDirection.ltr,
-                children: [
-                  for (final side in StereoChannel.values) ...[
-                    if (side == StereoChannel.right) const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _loading ? null : () => _play(side),
-                        child: Text(switch (side) {
-                          StereoChannel.left => l10n.stereoCheckPlayLeft,
-                          StereoChannel.right => l10n.stereoCheckPlayRight,
-                        }, textAlign: TextAlign.center),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: Row(
+                            // These are physical positions, not reading order.
+                            textDirection: TextDirection.ltr,
+                            children: [
+                              for (final side in StereoChannel.values) ...[
+                                if (side == StereoChannel.right)
+                                  const SizedBox(width: 12),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 48),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    onPressed: _loading
+                                        ? null
+                                        : () => _play(side),
+                                    child: Text(switch (side) {
+                                      StereoChannel.left =>
+                                        l10n.stereoCheckPlayLeft,
+                                      StereoChannel.right =>
+                                        l10n.stereoCheckPlayRight,
+                                    }, textAlign: TextAlign.center),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-              if (_loading || _hasStarted)
-                TextButton(
-                  onPressed: () =>
-                      _stop(status: (l10n) => l10n.stereoCheckStopped),
-                  child: Text(l10n.stereoCheckStop),
+                      if (_loading || _hasStarted)
+                        Center(
+                          child: TextButton(
+                            onPressed: () => _stop(
+                              status: (l10n) => l10n.stereoCheckStopped,
+                            ),
+                            child: Text(l10n.stereoCheckStop),
+                          ),
+                        ),
+                      if (_status case final status?)
+                        Semantics(liveRegion: true, child: Text(status(l10n))),
+                      const SizedBox(height: 20),
+                      Text(l10n.stereoCheckInstructions),
+                      const SizedBox(height: 12),
+                      Text(l10n.stereoCheckTroubleshooting),
+                    ],
+                  ),
                 ),
-              if (_status case final status?)
-                Semantics(liveRegion: true, child: Text(status(l10n))),
-              const SizedBox(height: 16),
-              Text(l10n.stereoCheckTroubleshooting),
+              ),
             ],
           ),
         ),
