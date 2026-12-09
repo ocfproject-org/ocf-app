@@ -55,6 +55,61 @@ void main() {
   });
 
   test(
+    'official playback stages preserve only allowlisted failure categories',
+    () async {
+      log.record(DiagnosticEvent.officialPlaybackFailed);
+      log.recordOfficialPlaybackFailure(
+        OfficialPlaybackStage.fetchTemporary,
+        const HttpException('secret signature', uri: null),
+      );
+      log.recordOfficialPlaybackFailure(
+        OfficialPlaybackStage.verifyCached,
+        const FileSystemException('secret local data', '/home/private/session'),
+      );
+      log.recordOfficialPlaybackFailure(
+        OfficialPlaybackStage.startNative,
+        StateError('secret native message'),
+        stack: StackTrace.fromString(
+          '#0 secret text (package:ocf_preview/main.dart:20:2)\n',
+        ),
+      );
+      log.recordOfficialPlaybackFailure(
+        OfficialPlaybackStage.presentPlayer,
+        _DoNotStringify(),
+      );
+      final snapshot = await log.snapshot();
+      expect(snapshot.entries.map((entry) => entry.summary), [
+        'official-detail / playback / failed · stage: presentPlayer, category: other',
+        'official-detail / playback / failed · stage: startNative, category: state · frames: appShell',
+        'official-detail / playback / failed · stage: verifyCached, category: storage',
+        'official-detail / playback / failed · stage: fetchTemporary, category: http',
+        'official-detail / playback / failed',
+      ]);
+      final file = File('${root.path}/events-v1.log');
+      final raw = await file.readAsString();
+      expect(raw, isNot(contains('secret')));
+      expect(raw, isNot(contains('/home/private')));
+      expect(
+        raw,
+        contains('officialPlaybackFailed|stage:fetchTemporary|kind:http'),
+      );
+      await file.writeAsString(
+        'officialPlaybackFailed|stage:fetchTemporary|kind:private\n'
+        'officialPlaybackFailed|stage:fetchTemporary\n'
+        'officialPlaybackFailed|stage:private|kind:other\n'
+        'officialPlaybackRequested|stage:fetchTemporary|kind:http\n'
+        'officialPlaybackFailed|stage:fetchTemporary|kind:http|kind:other\n',
+        mode: FileMode.append,
+      );
+      final reopened = await DiagnosticsLog(() async => root).snapshot();
+      expect(
+        reopened.entries.map((entry) => entry.summary),
+        snapshot.entries.map((entry) => entry.summary),
+      );
+    },
+  );
+
+  test(
     'rotation and viewer are bounded; log unavailability keeps safe events',
     () async {
       for (var batch = 0; batch < 40; batch++) {
@@ -406,4 +461,10 @@ Uint8List _withPngText(Uint8List png, String text) {
     ...(ByteData(4)..setUint32(0, crc ^ 0xffffffff)).buffer.asUint8List(),
     ...png.skip(png.length - 12),
   ]);
+}
+
+final class _DoNotStringify {
+  @override
+  String toString() =>
+      throw StateError('Diagnostic exceptions must not be stringified');
 }

@@ -30,6 +30,41 @@ enum DiagnosticEvent {
   final String code;
 }
 
+/// Fixed checkpoints only. No paths, URLs, titles or identifiers.
+enum OfficialPlaybackStage {
+  probeCache,
+  verifyCached,
+  pruneTemporary,
+  fetchTemporary,
+  prepareOutput,
+  startNative,
+  presentPlayer,
+}
+
+enum _FailureKind {
+  invalidData,
+  timeout,
+  tls,
+  socket,
+  http,
+  storage,
+  state,
+  platform,
+  other;
+
+  static _FailureKind from(Object error) => switch (error) {
+    FormatException() => invalidData,
+    TimeoutException() => timeout,
+    TlsException() => tls,
+    SocketException() => socket,
+    HttpException() => http,
+    FileSystemException() => storage,
+    StateError() => state,
+    PlatformException() => platform,
+    _ => other,
+  };
+}
+
 enum _SafeFrame {
   officialPage('official_page.dart'),
   officialCatalog('official.dart'),
@@ -41,32 +76,59 @@ enum _SafeFrame {
 }
 
 class DiagnosticEntry {
-  const DiagnosticEntry._(this.event, this._frames);
+  const DiagnosticEntry._(this.event, this._frames, [this._playbackFailure]);
 
   final DiagnosticEvent event;
   final List<_SafeFrame> _frames;
+  final (OfficialPlaybackStage, _FailureKind)? _playbackFailure;
 
   String get summary => [
     event.code,
+    if (_playbackFailure case (final stage, final kind))
+      'stage: ${stage.name}, category: ${kind.name}',
     if (_frames.isNotEmpty) 'frames: ${_frames.map((f) => f.name).join(', ')}',
   ].join(' · ');
 
-  String get _record => [event.name, ..._frames.map((f) => f.name)].join('|');
+  String get _record => [
+    event.name,
+    if (_playbackFailure case (final stage, final kind)) ...[
+      'stage:${stage.name}',
+      'kind:${kind.name}',
+    ],
+    ..._frames.map((f) => f.name),
+  ].join('|');
 
   static DiagnosticEntry? _fromRecord(String line) {
     final parts = line.split('|');
-    if (parts.length > 4) return null;
+    if (parts.length > 6) return null;
     final event = DiagnosticEvent.values
         .where((e) => e.name == parts.first)
         .firstOrNull;
     if (event == null) return null;
+    var frameStart = 1;
+    (OfficialPlaybackStage, _FailureKind)? playbackFailure;
+    if (parts.length >= 3 &&
+        event == DiagnosticEvent.officialPlaybackFailed &&
+        parts[1].startsWith('stage:') &&
+        parts[2].startsWith('kind:')) {
+      final stage = OfficialPlaybackStage.values
+          .where((value) => parts[1] == 'stage:${value.name}')
+          .firstOrNull;
+      final kind = _FailureKind.values
+          .where((value) => parts[2] == 'kind:${value.name}')
+          .firstOrNull;
+      if (stage == null || kind == null) return null;
+      playbackFailure = (stage, kind);
+      frameStart = 3;
+    }
+    if (parts.length - frameStart > 3) return null;
     final frames = <_SafeFrame>[];
-    for (final name in parts.skip(1)) {
+    for (final name in parts.skip(frameStart)) {
       final frame = _SafeFrame.values.where((f) => f.name == name).firstOrNull;
       if (frame == null || frames.contains(frame)) return null;
       frames.add(frame);
     }
-    return DiagnosticEntry._(event, frames);
+    return DiagnosticEntry._(event, frames, playbackFailure);
   }
 
   static List<_SafeFrame> _summarize(StackTrace? stack) {
@@ -120,9 +182,25 @@ class DiagnosticsLog {
 
   /// Best effort; never delays the app or reports a diagnostics failure to
   /// the diagnostics logger. Only a reconstructed frame summary survives.
-  void record(DiagnosticEvent event, {StackTrace? stack}) {
+  void record(DiagnosticEvent event, {StackTrace? stack}) =>
+      _record(DiagnosticEntry._(event, DiagnosticEntry._summarize(stack)));
+
+  /// Classify only by known types. Never stringify the error or retain it
+  /// in asynchronous work (errors can include paths or signed asset URLs).
+  void recordOfficialPlaybackFailure(
+    OfficialPlaybackStage stage,
+    Object error, {
+    StackTrace? stack,
+  }) => _record(
+    DiagnosticEntry._(
+      DiagnosticEvent.officialPlaybackFailed,
+      DiagnosticEntry._summarize(stack),
+      (stage, _FailureKind.from(error)),
+    ),
+  );
+
+  void _record(DiagnosticEntry entry) {
     if (_pending >= _maxPending) return;
-    final entry = DiagnosticEntry._(event, DiagnosticEntry._summarize(stack));
     _pending++;
     unawaited(
       _serial(() async {
