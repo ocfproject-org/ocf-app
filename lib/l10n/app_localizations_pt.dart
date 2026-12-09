@@ -1446,50 +1446,50 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?';
 
   @override
-  String get stereoCheckTitle => 'Stereo check';
+  String get stereoCheckTitle => 'Teste estéreo';
 
   @override
-  String get stereoCheckBack => 'Back from stereo check';
+  String get stereoCheckBack => 'Voltar do teste estéreo';
 
   @override
   String get stereoCheckInstructions =>
-      'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.';
+      'Coloque os fones de ouvido e ajuste o volume a um nível confortável. Reproduza um tom de cada vez. Você deve ouvir o esquerdo apenas do lado esquerdo, e o direito apenas do lado direito.';
 
   @override
-  String get stereoCheckPlayLeft => 'Play left tone';
+  String get stereoCheckPlayLeft => 'Reproduzir tom esquerdo';
 
   @override
-  String get stereoCheckPlayRight => 'Play right tone';
+  String get stereoCheckPlayRight => 'Reproduzir tom direito';
 
   @override
-  String get stereoCheckStop => 'Stop test';
+  String get stereoCheckStop => 'Parar teste';
 
   @override
-  String get stereoCheckStopped => 'Stereo test stopped.';
+  String get stereoCheckStopped => 'Teste estéreo interrompido.';
 
   @override
   String get stereoCheckBusy =>
-      'Stop the current session before testing stereo.';
+      'Encerre a sessão atual antes de testar o estéreo.';
 
   @override
   String get stereoCheckLeftSent =>
-      'Left tone sent. You should hear it only on the left.';
+      'Tom esquerdo enviado. Você deve ouvi-lo apenas do lado esquerdo.';
 
   @override
   String get stereoCheckRightSent =>
-      'Right tone sent. You should hear it only on the right.';
+      'Tom direito enviado. Você deve ouvi-lo apenas do lado direito.';
 
   @override
   String get stereoCheckNotStarted =>
-      'The tone did not start. Stop any active audio and try again.';
+      'O tom não começou. Pare qualquer áudio em reprodução e tente novamente.';
 
   @override
   String get stereoCheckFailed =>
-      'Could not play the test tone. Check your audio output and try again.';
+      'Não foi possível reproduzir o tom de teste. Verifique a saída de áudio e tente novamente.';
 
   @override
   String get stereoCheckTroubleshooting =>
-      'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+      'Se os dois tons saírem dos dois lados, verifique se o áudio mono está ativado. Se os lados estiverem invertidos, confira como colocou os fones. Este teste é opcional e funciona offline.';
 
   @override
   String get previewTextTitle => 'Prévia da tradução';
@@ -1519,188 +1519,194 @@ class AppLocalizationsPt extends AppLocalizations {
       'Texto provisório da sessão padrão de Nutricia. Não inclui etapas opcionais, reprodução nem gravação.';
 
   @override
-  String get aboutHeading => 'About OCF';
+  String get aboutHeading => 'Sobre o OCF';
 
   @override
-  String get aboutReadingBuild => 'Reading build information…';
+  String get aboutReadingBuild => 'Lendo os dados da versão…';
 
   @override
   String aboutVersion(String version) {
-    return 'Version: $version';
+    return 'Versão: $version';
   }
 
   @override
-  String get aboutChangelog => 'App changelog';
+  String get aboutChangelog => 'Histórico de alterações do app';
 
   @override
   String aboutBuildNumber(String buildNumber) {
-    return 'Build number: $buildNumber';
+    return 'Número da compilação: $buildNumber';
   }
 
   @override
   String aboutBuildDateUtc(String buildDateUtc) {
-    return 'Build date (UTC): $buildDateUtc';
+    return 'Data da compilação (UTC): $buildDateUtc';
   }
 
   @override
-  String get aboutDetailsCopied => 'Build details copied.';
+  String get aboutDetailsCopied => 'Dados da compilação copiados.';
 
   @override
-  String get aboutCopyDetails => 'Copy build details';
+  String get aboutCopyDetails => 'Copiar dados da compilação';
 
   @override
-  String get aboutDiagnostics => 'App diagnostics';
+  String get aboutDiagnostics => 'Diagnóstico do aplicativo';
 
   @override
-  String get aboutPrivacyAndroid => 'Android app privacy policy';
+  String get aboutPrivacyAndroid => 'Política de privacidade do app Android';
 
   @override
-  String get aboutSourceContribute => 'Source code and contribute';
+  String get aboutSourceContribute => 'Código-fonte e contribuições';
 
   @override
-  String get aboutCommunityDiscord => 'OCF Community Discord';
+  String get aboutCommunityDiscord => 'Discord da comunidade OCF';
 
   @override
-  String get changelogOpenFailed => 'Could not open the changelog. Try again';
+  String get changelogOpenFailed =>
+      'Não foi possível abrir o histórico de alterações. Tente novamente';
 
   @override
-  String get changelogOpening => 'Opening app changelog';
+  String get changelogOpening => 'Abrindo o histórico de alterações';
 
   @override
   String changelogInstalledWithVersion(String installedVersion) {
-    return 'Installed version: $installedVersion';
+    return 'Versão instalada: $installedVersion';
   }
 
   @override
   String get changelogInstalledNotesMissing =>
-      'No notes for this installed version are bundled.';
+      'Não há notas desta versão instalada no app.';
 
   @override
-  String get changelogAllNotesMissing => 'No release notes are bundled.';
+  String get changelogAllNotesMissing => 'O app não inclui notas de versão.';
 
   @override
-  String get changelogLatest => 'Latest bundled release';
+  String get changelogLatest => 'Versão mais recente incluída';
 
   @override
-  String get changelogOlder => 'Older releases';
+  String get changelogOlder => 'Versões anteriores';
 
   @override
-  String get changelogInstalled => 'Installed version';
+  String get changelogInstalled => 'Versão instalada';
 
   @override
-  String get diagnosticsCleared => 'Diagnostics cleared.';
+  String get diagnosticsCleared => 'Dados de diagnóstico apagados.';
 
   @override
-  String get diagnosticsClearFailed => 'Could not clear saved diagnostics.';
+  String get diagnosticsClearFailed =>
+      'Não foi possível apagar os dados de diagnóstico salvos.';
 
   @override
-  String get diagnosticsReading => 'Reading diagnostics';
+  String get diagnosticsReading => 'Lendo o diagnóstico';
 
   @override
   String get diagnosticsPrivacy =>
-      'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.';
+      'O OCF mantém neste dispositivo um pequeno registro de ações do app e códigos de falha. O registro não inclui títulos, gravações, configurações, caminhos de arquivos nem erros brutos. Nada é enviado automaticamente.';
 
   @override
-  String get diagnosticsReview => 'Review issue report';
+  String get diagnosticsReview => 'Revisar relatório de problema';
 
   @override
-  String get diagnosticsRefresh => 'Refresh';
+  String get diagnosticsRefresh => 'Atualizar';
 
   @override
-  String get diagnosticsClear => 'Clear diagnostics';
+  String get diagnosticsClear => 'Apagar dados de diagnóstico';
 
   @override
   String get diagnosticsUnavailable =>
-      'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.';
+      'Os dados de diagnóstico salvos não estão disponíveis. Alguns eventos recentes só poderão ser consultados até o app fechar.';
 
   @override
-  String get diagnosticsRecent => 'Recent app events';
+  String get diagnosticsRecent => 'Eventos recentes do app';
 
   @override
-  String get diagnosticsEmpty => 'No diagnostic events yet.';
+  String get diagnosticsEmpty => 'Ainda não há eventos de diagnóstico.';
 
   @override
   String get diagnosticsScreenshotFailed =>
-      'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.';
+      'Não foi possível abrir a prévia da captura de tela. Escolha uma imagem estática PNG ou JPEG com menos de 8 MB.';
 
   @override
   String get diagnosticsActionFailed =>
-      'Could not complete that action. You can select the report text below.';
+      'Não foi possível concluir essa ação. Você pode selecionar o texto do relatório abaixo.';
 
   @override
-  String get diagnosticsShareUnavailable => 'Android sharing is not available.';
+  String get diagnosticsShareUnavailable =>
+      'O compartilhamento do Android não está disponível.';
 
   @override
-  String get diagnosticsShareCanceled => 'Sharing canceled.';
+  String get diagnosticsShareCanceled => 'Compartilhamento cancelado.';
 
   @override
   String get diagnosticsScreenshotPrepareFailed =>
-      'Could not prepare the screenshot. Remove it and retry, or attach it yourself.';
+      'Não foi possível preparar a captura de tela. Remova-a e tente novamente ou anexe a imagem por conta própria.';
 
   @override
-  String get diagnosticsShareOpened => 'Android share sheet opened.';
+  String get diagnosticsShareOpened =>
+      'Menu de compartilhamento do Android aberto.';
 
   @override
   String get diagnosticsShareOpenFailed =>
-      'Could not open the share sheet. Copy the report or attach the image yourself.';
+      'Não foi possível abrir o menu de compartilhamento. Copie o relatório ou anexe a imagem por conta própria.';
 
   @override
-  String get diagnosticsCopied => 'Reviewed report copied.';
+  String get diagnosticsCopied => 'Relatório revisado copiado.';
 
   @override
   String get diagnosticsEmailOpened =>
-      'Email draft opened. OCF did not send it.';
+      'Rascunho de e-mail aberto. O OCF não o enviou.';
 
   @override
   String diagnosticsEmailFailed(String support) {
-    return 'Could not open an email draft. Copy the report and email $support.';
+    return 'Não foi possível abrir um rascunho de e-mail. Copie o relatório e envie-o para $support.';
   }
 
   @override
   String get diagnosticsGithubOpened =>
-      'GitHub opened. Paste the report if you choose to post it.';
+      'GitHub aberto. Cole o relatório se quiser publicá-lo.';
 
   @override
   String get diagnosticsGithubFailed =>
-      'Could not open GitHub. Copy the report and visit the OCF app Issues page.';
+      'Não foi possível abrir o GitHub. Copie o relatório e acesse a seção Issues do app OCF.';
 
   @override
-  String get diagnosticsPreparing => 'Preparing report';
+  String get diagnosticsPreparing => 'Preparando o relatório';
 
   @override
   String get diagnosticsInstructions =>
-      'Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.';
+      'Revise abaixo o relatório exato. No seu rascunho, descreva o que aconteceu e deixe de fora detalhes privados. O botão de e-mail abre um rascunho. As issues do GitHub são públicas: copie o relatório, abra o GitHub e cole-o apenas se quiser compartilhá-lo. O OCF não envia nem publica nada.';
 
   @override
-  String get diagnosticsNoteLabel => 'What were you trying to do? (optional)';
+  String get diagnosticsNoteLabel =>
+      'O que você estava tentando fazer? (opcional)';
 
   @override
   String get diagnosticsNoteHelp =>
-      'Leave out personal information, passwords and private links.';
+      'Não inclua informações pessoais, senhas nem links privados.';
 
   @override
-  String get diagnosticsIncludeDevice => 'Include device make/model';
+  String get diagnosticsIncludeDevice =>
+      'Incluir marca e modelo do dispositivo';
 
   @override
-  String get diagnosticsReadingDevice => 'Reading make/model…';
+  String get diagnosticsReadingDevice => 'Lendo a marca e o modelo…';
 
   @override
   String get diagnosticsDeviceUnavailable =>
-      'Make/model is not available on this device.';
+      'A marca e o modelo não estão disponíveis neste dispositivo.';
 
   @override
   String get diagnosticsDeviceOptional =>
-      'Optional. Off unless you include it.';
+      'Opcional. Desativado até você escolher incluir.';
 
   @override
-  String get diagnosticsReportText => 'Report text';
+  String get diagnosticsReportText => 'Texto do relatório';
 
   @override
-  String get diagnosticsEmailTo => 'Email to: ocf-app@ocfproject.org';
+  String get diagnosticsEmailTo => 'Enviar e-mail para: ocf-app@ocfproject.org';
 
   @override
   String diagnosticsSubjectDisplay(String subject) {
-    return 'Email subject and GitHub title: $subject';
+    return 'Assunto do e-mail e título no GitHub: $subject';
   }
 
   @override
@@ -1709,48 +1715,48 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String diagnosticsGithubDraft(String githubBody) {
-    return 'GitHub draft text: $githubBody';
+    return 'Texto do rascunho no GitHub: $githubBody';
   }
 
   @override
   String get diagnosticsScreenshotGuidance =>
-      'Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.';
+      'Captura de tela opcional: verifique se há dados pessoais. Os botões de rascunho do e-mail e do GitHub não anexam imagens. Se quiser incluir uma captura, anexe-a no seu dispositivo depois de abrir o rascunho.';
 
   @override
-  String get diagnosticsChooseScreenshot => 'Preview a screenshot';
+  String get diagnosticsChooseScreenshot => 'Ver prévia de uma captura de tela';
 
   @override
-  String get diagnosticsReplaceScreenshot => 'Choose a different screenshot';
+  String get diagnosticsReplaceScreenshot => 'Escolher outra captura de tela';
 
   @override
-  String get diagnosticsRemoveScreenshot => 'Remove screenshot';
+  String get diagnosticsRemoveScreenshot => 'Remover captura de tela';
 
   @override
   String get diagnosticsScreenshotUnavailable =>
-      'In-app screenshot preview is not available on this platform.';
+      'Esta plataforma não oferece prévia de captura de tela no app.';
 
   @override
   String get diagnosticsScreenshotAccessibility =>
-      'Selected screenshot, local review only';
+      'Captura de tela selecionada, apenas para revisão local';
 
   @override
   String get diagnosticsShareGuidance =>
-      'Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.';
+      'Compartilhar neste dispositivo abre o menu do Android com o texto revisado e, se selecionada, a imagem exibida na prévia. Você escolhe o app que vai receber o conteúdo. Esse app poderá guardar uma cópia.';
 
   @override
-  String get diagnosticsShare => 'Share on this device';
+  String get diagnosticsShare => 'Compartilhar neste dispositivo';
 
   @override
-  String get diagnosticsCopy => 'Copy report';
+  String get diagnosticsCopy => 'Copiar relatório';
 
   @override
-  String get diagnosticsEmail => 'Open email draft';
+  String get diagnosticsEmail => 'Abrir rascunho de e-mail';
 
   @override
-  String get diagnosticsGithub => 'Open GitHub draft';
+  String get diagnosticsGithub => 'Abrir rascunho no GitHub';
 
   @override
-  String get aboutNotRecorded => 'Not recorded';
+  String get aboutNotRecorded => 'Não registrado';
 
   @override
   String get storageActionFailed => 'Could not finish the storage action.';
@@ -3551,45 +3557,45 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sessionPortabilityRenderingAudio => 'Rendering combined audio';
 
   @override
-  String get playerResume => 'Resume';
+  String get playerResume => 'Retomar';
 
   @override
-  String get playerPause => 'Pause';
+  String get playerPause => 'Pausar';
 
   @override
-  String get playerOpen => 'Open Now Playing';
+  String get playerOpen => 'Abrir Em reprodução';
 
   @override
   String playerOpenTitled(String title) {
-    return 'Open Now Playing: $title';
+    return 'Abrir Em reprodução: $title';
   }
 
   @override
   String playerRemaining(String clock) {
-    return '$clock remaining';
+    return 'Restam $clock';
   }
 
   @override
   String playerCover(String title) {
-    return 'Cover artwork for $title';
+    return 'Imagem de capa de $title';
   }
 
   @override
   String playerElapsed(String clock) {
-    return 'Elapsed: $clock';
+    return 'Tempo decorrido: $clock';
   }
 
   @override
   String playerSleepTimer(String time) {
-    return 'Sleep timer: $time';
+    return 'Temporizador de desligamento: $time';
   }
 
   @override
-  String get playerVolume => 'OCF volume';
+  String get playerVolume => 'Volume do OCF';
 
   @override
   String playerVolumeMuted(String name) {
-    return '$name: Muted (0%)';
+    return '$name: sem som (0%)';
   }
 
   @override
@@ -3599,46 +3605,46 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playerVolumeHelp =>
-      'Changes OCF audio only. Use your device controls for system volume.';
+      'Altera somente o áudio do OCF. Use os controles do dispositivo para ajustar o volume do sistema.';
 
   @override
-  String get playerStartNew => 'Stop and set up a new session';
+  String get playerStartNew => 'Parar e preparar uma nova sessão';
 
   @override
-  String get playerSessionDetails => 'Session details';
+  String get playerSessionDetails => 'Detalhes da sessão';
 
   @override
   String get playerSleepHelp =>
-      'Counts down only while playback runs. Pausing also pauses the timer.';
+      'A contagem só avança durante a reprodução. Pausar o áudio também pausa o temporizador.';
 
   @override
-  String get playerPosition => 'Playback position';
+  String get playerPosition => 'Posição de reprodução';
 
   @override
   String playerPositionOf(String position, String duration) {
-    return '$position of $duration';
+    return '$position de $duration';
   }
 
   @override
   String playerElapsedSpoken(String time) {
-    return 'Elapsed time: $time';
+    return 'Tempo decorrido: $time';
   }
 
   @override
   String playerTotalSpoken(String time) {
-    return 'Total duration: $time';
+    return 'Duração total: $time';
   }
 
   @override
-  String get playerSeeking => 'Seeking…';
+  String get playerSeeking => 'Mudando a posição…';
 
   @override
   String playerHours(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count horas',
+      one: '1 hora',
     );
     return '$_temp0';
   }
@@ -3648,8 +3654,8 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count minutos',
+      one: '1 minuto',
     );
     return '$_temp0';
   }
@@ -3659,15 +3665,15 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count seconds',
-      one: '1 second',
+      other: '$count segundos',
+      one: '1 segundo',
     );
     return '$_temp0';
   }
 
   @override
   String playerPercentSpoken(int percent) {
-    return '$percent percent';
+    return '$percent por cento';
   }
 
   @override
