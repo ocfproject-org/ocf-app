@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "status": "draft-unwired",
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "sourceAppCommit": "014e240d69a8cbff6f517e7beeaa94ec1346225e",
+  "sourceGitBlobs": {
+    "lib/recording.dart": "c6908c4b0296231520a880ca91191dda6cc3919c",
+    "lib/recording_removal.dart": "460fd7d3c04bcd9197c5f4199864d0bbe1d94d3a",
+    "lib/media.dart": "88df8e7547f35efefe42b760e6071335bf13e4f2",
+    "lib/voice_adjustment.dart": "2d81edebd84ffed6b0113b9ecde6c66488e99adc"
+  },
+  "messages": {
+    "recorderMicrophoneDenied": [
+      "Microphone permission was not granted. Playback is still available.",
+      "No se concedió permiso para usar el micrófono. Aún puedes reproducir audio.",
+      "A permissão para usar o microfone não foi concedida. Você ainda pode reproduzir áudio."
+    ],
+    "recorderStartFailed": [
+      "Could not start recording. Check the microphone and free space.",
+      "No se pudo iniciar la grabación. Revisa el micrófono y el espacio disponible.",
+      "Não foi possível começar a gravação. Confira o microfone e o espaço livre."
+    ],
+    "recorderFinishFailed": [
+      "Recording did not finish cleanly. Your draft was kept.",
+      "La grabación no terminó correctamente. Se conservó el borrador.",
+      "A gravação não terminou corretamente. O rascunho foi mantido."
+    ],
+    "recorderDraftPlaybackFailed": [
+      "This draft did not play successfully.",
+      "No se pudo reproducir este borrador correctamente.",
+      "Não foi possível reproduzir este rascunho corretamente."
+    ],
+    "recorderAdjustedCopyFailed": [
+      "Could not prepare the adjusted copy. Your original is unchanged.",
+      "No se pudo preparar la copia ajustada. La grabación original no cambió.",
+      "Não foi possível preparar a cópia ajustada. A gravação original não mudou."
+    ],
+    "recorderPlaybackFailed": [
+      "Could not play this recording.",
+      "No se pudo reproducir esta grabación.",
+      "Não foi possível reproduzir esta gravação."
+    ],
+    "recorderAuditionControlFailed": [
+      "Could not pause or resume this audition.",
+      "No se pudo pausar ni reanudar la escucha de prueba.",
+      "Não foi possível pausar nem retomar a escuta de teste."
+    ],
+    "recorderNameRequired": [
+      "Give this recording a name first.",
+      "Primero ponle un nombre a la grabación.",
+      "Dê um nome à gravação primeiro."
+    ],
+    "recorderNoSignal": [
+      "No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.",
+      "No se captó ninguna señal del micrófono. Comprueba el permiso de acceso y vuelve a intentarlo. La toma anterior no cambió.",
+      "Não foi captado nenhum sinal do microfone. Confira a permissão de acesso e tente novamente. A tomada anterior não mudou."
+    ],
+    "recorderSaveFailed": [
+      "Could not save this recording. Check the free space. The local draft was kept.",
+      "No se pudo guardar esta grabación. Revisa el espacio disponible. Se conservó el borrador local.",
+      "Não foi possível salvar esta gravação. Confira o espaço livre. O rascunho local foi mantido."
+    ],
+    "recorderFinishBeforeLeaving": [
+      "Stop, then save or discard your draft before leaving.",
+      "Detén la grabación y guarda o descarta el borrador antes de salir.",
+      "Pare a gravação e salve ou descarte o rascunho antes de sair."
+    ],
+    "recorderSpokenClip": [
+      "Spoken clip",
+      "Fragmento de voz",
+      "Trecho de voz"
+    ],
+    "recorderAdjustedPreview": [
+      "Adjusted recording preview",
+      "Escucha de prueba de la grabación ajustada",
+      "Prévia da gravação ajustada"
+    ],
+    "recorderPreview": [
+      "Recording preview",
+      "Escucha de prueba de la grabación",
+      "Prévia da gravação"
+    ],
+    "recorderMicWavTruncated": [
+      "The microphone WAV ended early.",
+      "El archivo WAV del micrófono terminó antes de lo esperado.",
+      "O arquivo WAV do microfone terminou antes do esperado."
+    ],
+    "libraryImportedSessionAudioDeleteBlocked": [
+      "This audio belongs to an imported session. Its files were not changed.",
+      "Este audio pertenece a una sesión importada. No se modificaron sus archivos.",
+      "Este áudio pertence a uma sessão importada. Os arquivos da sessão não foram alterados."
+    ],
+    "libraryAudioUseNotVerified": [
+      "Could not verify saved sessions or templates. The audio was not deleted.",
+      "No se pudieron comprobar las sesiones o plantillas guardadas. El audio no se eliminó.",
+      "Não foi possível verificar as sessões ou os modelos salvos. O áudio não foi excluído."
+    ],
+    "libraryAudioInUse": [
+      "This audio is used by {references}. The audio was not deleted.",
+      "Este audio se usa en {references}. No se eliminó.",
+      "Este áudio é usado em {references}. Ele não foi excluído."
+    ],
+    "libraryRecordingUnavailable": [
+      "The selected recording is unavailable.",
+      "La grabación seleccionada no está disponible.",
+      "A gravação selecionada não está disponível."
+    ],
+    "libraryReopenFirst": [
+      "Reopen Library before trying again.",
+      "Vuelve a abrir la biblioteca antes de intentarlo de nuevo.",
+      "Abra a biblioteca novamente antes de tentar de novo."
+    ],
+    "libraryLocalMetadataInvalid": [
+      "Invalid local audio metadata.",
+      "Los metadatos del audio local no son válidos.",
+      "Os metadados do áudio local são inválidos."
+    ],
+    "libraryRecordingNameLimit": [
+      "Enter a recording name up to 120 characters.",
+      "Escribe un nombre de hasta 120 caracteres para la grabación.",
+      "Digite um nome de até 120 caracteres para a gravação."
+    ],
+    "libraryImportedSessionAudioRenameBlocked": [
+      "Audio inside an imported session cannot be renamed.",
+      "No se puede cambiar el nombre de un audio que forma parte de una sesión importada.",
+      "Não é possível renomear um áudio que faz parte de uma sessão importada."
+    ],
+    "libraryRecordingMetadataMismatch": [
+      "The selected recording metadata does not match.",
+      "Los metadatos no coinciden con la grabación seleccionada.",
+      "Os metadados não correspondem à gravação selecionada."
+    ],
+    "libraryChooseAudioFile": [
+      "Choose a WAV, FLAC, or MP3 file.",
+      "Elige un archivo WAV, FLAC o MP3.",
+      "Escolha um arquivo WAV, FLAC ou MP3."
+    ],
+    "libraryAudioInvalidOrUnsupported": [
+      "This audio is corrupt or uses an unsupported encoding.",
+      "El audio está dañado o usa una codificación no compatible.",
+      "O áudio está corrompido ou usa uma codificação não compatível."
+    ],
+    "libraryLocalCopyChanged": [
+      "The local copy has changed. It was not overwritten.",
+      "La copia local cambió. No se sobrescribió.",
+      "A cópia local mudou. Ela não foi sobrescrita."
+    ]
+  }
+}
