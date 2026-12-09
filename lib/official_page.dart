@@ -612,11 +612,13 @@ class _OfficialPageState extends State<OfficialPage> {
     });
     File? temporary;
     var handedOff = false;
+    var failureStage = OfficialPlaybackStage.probeCache;
     try {
       final root = widget.library.root;
       File? file;
       if (await OfficialTransfer.isPinned(root, offer, format: format)) {
         try {
+          failureStage = OfficialPlaybackStage.verifyCached;
           file = await OfficialTransfer.verifiedOfflineFile(
             root,
             offer,
@@ -636,8 +638,10 @@ class _OfficialPageState extends State<OfficialPage> {
             );
           return;
         }
+        failureStage = OfficialPlaybackStage.pruneTemporary;
         await OfficialTransfer.pruneAbandonedTemporary(root);
         if (!mounted || transfer.cancelled) return;
+        failureStage = OfficialPlaybackStage.fetchTemporary;
         temporary = await transfer.temporary(
           root,
           offer,
@@ -665,18 +669,21 @@ class _OfficialPageState extends State<OfficialPage> {
         }
       }
       if (!mounted || transfer.cancelled) return;
+      failureStage = OfficialPlaybackStage.prepareOutput;
       final metadataToken = await preparePlayback(
         title: offer.title,
         subtitle: '${offer.voice} · ${format.label} original recording',
       );
       if (!mounted || transfer.cancelled) return;
       if (widget.playbackActive?.value == true) return;
+      failureStage = OfficialPlaybackStage.startNative;
       final start = widget.playVerifiedOfficial;
       if (start == null) {
         widget.engine.playRecording(file.path, false, 0, 0);
       } else {
         start(offer, file.path, consent);
       }
+      failureStage = OfficialPlaybackStage.presentPlayer;
       widget.onStarted(
         offer,
         'Original recording',
@@ -684,9 +691,10 @@ class _OfficialPageState extends State<OfficialPage> {
         metadataToken: metadataToken,
       );
       handedOff = true;
-    } on FormatException catch (_, stack) {
-      diagnosticsLog.record(
-        DiagnosticEvent.officialPlaybackFailed,
+    } on FormatException catch (error, stack) {
+      diagnosticsLog.recordOfficialPlaybackFailure(
+        failureStage,
+        error,
         stack: stack,
       );
       if (mounted)
@@ -695,10 +703,11 @@ class _OfficialPageState extends State<OfficialPage> {
               _status = (l10n) =>
                   l10n.officialStatusPlaybackInvalid(format.label),
         );
-    } catch (_, stack) {
+    } catch (error, stack) {
       if (!transfer.cancelled)
-        diagnosticsLog.record(
-          DiagnosticEvent.officialPlaybackFailed,
+        diagnosticsLog.recordOfficialPlaybackFailure(
+          failureStage,
+          error,
           stack: stack,
         );
       if (mounted) {
