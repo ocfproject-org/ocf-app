@@ -14,7 +14,7 @@ import 'personal_assembly.dart';
 import 'official_template_index.dart';
 import 'official_focus_beds.dart';
 import 'personal_plan.dart';
-import 'spanish_catalog_preview.dart';
+import 'function_catalog_preview.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
@@ -33,17 +33,22 @@ class PersonalFunctionPage extends StatefulWidget {
     required this.engine,
     this.template,
     this.spanishDraft = false,
-  }) : assert(!spanishDraft || template == null);
+    this.ptBrDraft = false,
+  }) : assert(!(spanishDraft && ptBrDraft)),
+       assert(!(spanishDraft || ptBrDraft) || template == null);
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
-  final bool spanishDraft;
+  final bool spanishDraft, ptBrDraft;
 
   @override
   State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
 }
 
 class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
+  bool get _draft => widget.spanishDraft || widget.ptBrDraft;
+  String get _draftLabel => widget.ptBrDraft ? 'pt-BR' : 'es';
+
   AppLocalizations _s = AppLocalizationsEn();
 
   @override
@@ -91,7 +96,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         _media = {for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
-          final starter = widget.spanishDraft
+          final starter = _draft
               ? catalog.functions.firstWhere(
                   (f) => f.id == 'OCF-BOD-010',
                   orElse: () => catalog.functions.first,
@@ -102,8 +107,8 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                       (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
                 );
           _id = starter.id;
-          _title.text = widget.spanishDraft
-              ? '${starter.title} (es)'
+          _title.text = _draft
+              ? '${starter.title} ($_draftLabel)'
               : 'My ${starter.title}';
         }
       });
@@ -116,19 +121,24 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
 
   Future<PersonalFunctionCatalog> _loadCatalog() async {
     const timingAsset = 'assets/personal/en-US.json';
-    if (!widget.spanishDraft) {
+    if (!_draft) {
       return PersonalFunctionCatalog.decode(
         await rootBundle.loadString(timingAsset),
       );
     }
     final timing = await rootBundle.load(timingAsset);
-    if (spanishCatalogPreviewEnabled) {
-      return PersonalFunctionCatalog.spanishCatalogPreview(
+    if (widget.ptBrDraft || spanishCatalogPreviewEnabled) {
+      if (widget.ptBrDraft && !ptBrPersonalRecordingPreview) {
+        throw const FormatException(
+          'Portuguese recording preview is disabled.',
+        );
+      }
+      return PersonalFunctionCatalog.localizedCatalogPreview(
         canonicalBytes: timing.buffer.asUint8List(
           timing.offsetInBytes,
           timing.lengthInBytes,
         ),
-        preview: await SpanishCatalogPreview.load(),
+        preview: await FunctionCatalogPreview.load(_draftLabel),
       );
     }
     final script = await rootBundle.load(nativeScriptPreviewAsset);
@@ -321,7 +331,9 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
   Widget build(BuildContext context) {
     final catalog = _catalog;
     final l10n = ocfStrings(context);
-    final heading = widget.spanishDraft
+    final heading = widget.ptBrDraft
+        ? 'Gravação pessoal em português (prévia)'
+        : widget.spanishDraft
         ? l10n.spanishRecordingPreview
         : (widget.template == null
               ? _s.personalFunctionTitle
@@ -409,17 +421,26 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
             Text(_s.personalFunctionSharedIntro),
             const SizedBox(height: 12),
             if (widget.spanishDraft) Text(l10n.spanishRecordingPreviewDetail),
+            if (widget.ptBrDraft)
+              const Text(
+                'Texto provisório em português do Brasil para suas próprias gravações. '
+                'Esta prévia usa o encerramento padrão para despertar e não inclui áudio oficial em português.',
+              ),
             if (widget.template case final seed?)
               Text(
                 _s.personalFunctionCustomBasedOn(
                   (seed.origin.label).toString(),
                 ),
               )
-            else if (!widget.spanishDraft || spanishCatalogPreviewEnabled)
+            else if (!_draft ||
+                widget.ptBrDraft ||
+                spanishCatalogPreviewEnabled)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  widget.spanishDraft
+                  widget.ptBrDraft
+                      ? 'Função de prévia'
+                      : widget.spanishDraft
                       ? 'Función de prueba'
                       : _s.personalFunctionTemplate,
                 ),
@@ -439,8 +460,8 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                   if (!mounted || picked == null || picked.id == _id) return;
                   setState(() {
                     _id = picked.id;
-                    _title.text = widget.spanishDraft
-                        ? '${picked.title} (es)'
+                    _title.text = _draft
+                        ? '${picked.title} ($_draftLabel)'
                         : 'My ${picked.title}';
                     _confirmedSleepCloser = false;
                     if (!picked.supportsPremixedPreparation) {
@@ -471,7 +492,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
               (k) => _focus11 = k,
               focus: 11,
             ),
-            if (!widget.spanishDraft)
+            if (!_draft)
               DropdownButtonFormField<_Ending>(
                 initialValue: _ending,
                 isExpanded: true,
@@ -512,7 +533,7 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
                     ? null
                     : (v) => setState(() => _confirmedSleepCloser = v == true),
               ),
-            if (!widget.spanishDraft && plan.supportsPremixedPreparation)
+            if (!_draft && plan.supportsPremixedPreparation)
               ExpansionTile(
                 title: Text(_s.personalFunctionPremixed),
                 children: [

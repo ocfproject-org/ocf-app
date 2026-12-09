@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'complete_text_preview.dart';
 import 'function_text_preview.dart';
-import 'spanish_catalog_preview.dart';
+import 'function_catalog_preview.dart';
 import 'l10n/strings.dart';
 
 const functionTextPreviewEnabled = bool.fromEnvironment(
@@ -38,11 +38,15 @@ class FunctionTextPreviewPanel extends StatelessWidget {
 
   Future<void> _show(BuildContext context, String locale) async {
     try {
-      final useCatalog = spanishCatalogPreviewEnabled && locale == 'es';
+      final useCatalog =
+          (spanishCatalogPreviewEnabled && locale == 'es') ||
+          (ptBrCatalogPreviewEnabled && locale == 'pt-BR');
+      final portuguese = useCatalog && locale == 'pt-BR';
       final source = _sources[functionId]?[locale];
       final FunctionTextPreview preview;
       if (useCatalog) {
-        preview = (await SpanishCatalogPreview.load()).function(functionId);
+        preview = (await FunctionCatalogPreview.load(locale))
+            .function(functionId);
       } else {
         if (source == null) throw const FormatException('Unknown preview.');
         final bytes = await rootBundle.load(source.asset);
@@ -54,7 +58,9 @@ class FunctionTextPreviewPanel extends StatelessWidget {
           expectedCommandIds: _commandIds[functionId]!,
         );
       }
-      final language = useCatalog ? 'Español' : source!.name;
+      final language = portuguese
+          ? 'Português (Brasil)'
+          : (useCatalog ? 'Español' : source!.name);
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -68,7 +74,11 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      Text(s.previewTextNotice),
+                      Text(
+                        portuguese
+                            ? 'Apenas texto provisório. A gravação e os comandos oficiais não mudam.'
+                            : s.previewTextNotice,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         '${preview.title} · $language',
@@ -85,10 +95,15 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                           'Notas de seguridad',
                           preview.safetyNotes,
                         ),
-                        ..._paragraphs('Funciones relacionadas', [
-                          for (final related in preview.relatedFunctions)
-                            '${related.id} · ${related.text}',
-                        ]),
+                        ..._paragraphs(
+                          portuguese
+                              ? 'Funções relacionadas'
+                              : 'Funciones relacionadas',
+                          [
+                            for (final related in preview.relatedFunctions)
+                              '${related.id} · ${related.text}',
+                          ],
+                        ),
                       ],
                       for (final cue in preview.cues) ...[
                         const SizedBox(height: 16),
@@ -112,7 +127,11 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                           Text('×${section.repetitions}'),
                       ],
                       const SizedBox(height: 16),
-                      Text(s.previewTextNoAudio),
+                      Text(
+                        portuguese
+                            ? 'Não há áudio oficial traduzido.'
+                            : s.previewTextNoAudio,
+                      ),
                     ],
                   ),
                 ),
@@ -190,7 +209,9 @@ class FunctionTextPreviewPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sources = _sources[functionId];
-    if (sources == null && !spanishCatalogPreviewEnabled) {
+    if (sources == null &&
+        !spanishCatalogPreviewEnabled &&
+        !ptBrCatalogPreviewEnabled) {
       return const SizedBox.shrink();
     }
     final s = ocfStrings(context);
@@ -211,9 +232,15 @@ class FunctionTextPreviewPanel extends StatelessWidget {
             title: const Text('Español · borrador'),
             onTap: () => _show(context, 'es'),
           ),
+        if (ptBrCatalogPreviewEnabled)
+          ListTile(
+            title: const Text('Português (Brasil) · rascunho'),
+            onTap: () => _show(context, 'pt-BR'),
+          ),
         if (sources != null)
           for (final entry in sources.entries)
-            if (!spanishCatalogPreviewEnabled || entry.key != 'es')
+            if ((!spanishCatalogPreviewEnabled || entry.key != 'es') &&
+                (!ptBrCatalogPreviewEnabled || entry.key != 'pt-BR'))
               ListTile(
                 title: Text(entry.value.name),
                 onTap: () => _show(context, entry.key),

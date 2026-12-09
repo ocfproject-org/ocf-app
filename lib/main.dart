@@ -59,6 +59,7 @@ import 'native_backup_files.dart';
 import 'recording.dart';
 import 'recording_removal.dart';
 import 'personal_function_page.dart';
+import 'function_catalog_preview.dart';
 import 'shared_voice_setup.dart';
 import 'personal_takes.dart';
 import 'session_page.dart';
@@ -1283,6 +1284,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _personalFunction({
     OfficialTemplateSelection? template,
     bool spanishDraft = false,
+    bool ptBrDraft = false,
   }) async {
     final library = _library;
     final engine = _engine;
@@ -1294,6 +1296,7 @@ class _ListeningPageState extends State<ListeningPage>
           engine: engine,
           template: template,
           spanishDraft: spanishDraft,
+          ptBrDraft: ptBrDraft,
         ),
       ),
     );
@@ -1970,6 +1973,14 @@ class _ListeningPageState extends State<ListeningPage>
                   : null,
               icon: const Icon(Icons.record_voice_over_outlined),
               label: Text(l10n.spanishRecordingPreview),
+            ),
+          if (ptBrCatalogPreviewEnabled && ptBrPersonalRecordingPreview)
+            OutlinedButton.icon(
+              onPressed: ready && !_preparing
+                  ? () => _personalFunction(ptBrDraft: true)
+                  : null,
+              icon: const Icon(Icons.record_voice_over_outlined),
+              label: const Text('Gravação pessoal em português (prévia)'),
             ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _sharedVoiceSetup : null,

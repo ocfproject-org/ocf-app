@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 
 import 'complete_text_preview.dart';
-import 'spanish_catalog_preview.dart';
+import 'function_catalog_preview.dart';
 
 import 'personal_takes.dart';
 import 'timeline.dart';
@@ -388,11 +388,11 @@ class PersonalFunctionCatalog {
     );
   }
 
-  /// Reuses the exact pinned native event structure. Only verified Spanish
+  /// Reuses the exact pinned native event structure. Only verified draft
   /// titles/prompts are substituted; take keys remain isolated by locale.
-  static PersonalFunctionCatalog spanishCatalogPreview({
+  static PersonalFunctionCatalog localizedCatalogPreview({
     required List<int> canonicalBytes,
-    required SpanishCatalogPreview preview,
+    required FunctionCatalogPreview preview,
   }) {
     if (canonicalBytes.length > 2 * 1024 * 1024 ||
         sha256.convert(canonicalBytes).toString() != preview.timingSha256) {
@@ -412,11 +412,13 @@ class PersonalFunctionCatalog {
         final text = preview.prompts[key];
         if (text == null ||
             text.trim() == canonical.prompts[key]?.text.trim()) {
-          throw const FormatException('Incomplete Spanish recording prompts.');
+          throw const FormatException(
+            'Incomplete localized recording prompts.',
+          );
         }
         prompts.putIfAbsent(
           key,
-          () => PersonalPromptRow.fromJson(key, 'es', {
+          () => PersonalPromptRow.fromJson(key, preview.locale, {
             'revision': sha256.convert(utf8.encode(text)).toString(),
             'text': text,
           }),
@@ -425,7 +427,7 @@ class PersonalFunctionCatalog {
       plans.add(PersonalFunctionPlan._withTitle(plan, guide.title));
     }
     if (plans.isEmpty) {
-      throw const FormatException('No verified Spanish recording drafts.');
+      throw const FormatException('No verified localized recording drafts.');
     }
     return PersonalFunctionCatalog._(
       preview.revision,

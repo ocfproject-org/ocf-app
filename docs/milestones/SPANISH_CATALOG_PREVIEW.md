@@ -34,7 +34,7 @@ python3 tool/export-spanish-app-preview.py /path/to/public/core \
 ```
 
 Review the resulting counts, explicit exclusions, source files/hashes and
-catalog digest before updating the pin in `lib/spanish_catalog_preview.dart`.
+catalog digest before updating the pin in `lib/function_catalog_preview.dart`.
 The native timing asset is independently hashed before recording prompts
 are exposed. No build, tests, audio generation, app launch or runtime
 validation was performed in this source-only checkpoint.
