@@ -1,0 +1,69 @@
+name: Windows live official FLAC verification
+on:
+  push:
+    branches: ['test/windows-live-official-flac']
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  windows:
+    name: Verify official FLAC Keep and Play
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'flutter-sdk.zip'
+          $expected = '33c1e3d4dd08f1136ddb9c7976cfd2b0ab20296f1565b78ba176a4cbb4e140eb'
+          $url = 'https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.1-stable.zip'
+          curl.exe --silent --show-error --fail --location --retry 3 $url --output $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK download failed.' }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Unexpected Flutter SDK checksum.' }
+          tar.exe -xf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK extraction failed.' }
+          Remove-Item -LiteralPath $archive -Force
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) { throw 'Unexpected Flutter revision.' }
+          & (Join-Path $sdk 'bin/flutter.bat') --no-version-check --version
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK bootstrap failed.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Build Windows test engine (no app package)
+        shell: pwsh
+        run: |
+          cmake -S native -B build/native-verification -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Native test configure failed.' }
+          cmake --build build/native-verification --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Native test build failed.' }
+      - name: Verify original official FLAC through short-window controls
+        env:
+          OCF_TEST_LIVE_OFFICIAL_FLAC: '1'
+        shell: pwsh
+        timeout-minutes: 7
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed.' }
+          flutter precache --windows
+          if ($LASTEXITCODE -ne 0) { throw 'Windows tester precache failed.' }
+          $testerDir = Join-Path $env:RUNNER_TEMP 'flutter/bin/cache/artifacts/engine/windows-x64'
+          $native = Join-Path $testerDir 'ocf_engine.dll'
+          if (Test-Path -LiteralPath $native) { throw 'Refusing to overwrite a Flutter SDK binary.' }
+          Copy-Item -LiteralPath 'build/native-verification/Release/ocf_engine.dll' -Destination $native
+          try {
+            flutter test --no-pub --reporter expanded test/official_live_flac_test.dart
+            if ($LASTEXITCODE -ne 0) { throw 'Live FLAC test failed.' }
+          } finally {
+            Remove-Item -LiteralPath $native
+          }
