@@ -1,0 +1,174 @@
+name: Apple unsigned preview artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      exercise_offline:
+        description: Also exercise the published Access to Energy pin and Simulator cold offline replay
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-unsigned-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+
+jobs:
+  archives:
+    name: Archive and launch unsigned Apple previews
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+
+      - name: Compile regular iPhone device app without signing
+        run: flutter build ios --release --no-codesign --no-pub
+      - name: Compile regular iPhone Simulator app
+        run: flutter build ios --debug --simulator --no-codesign --no-pub
+      - name: Compile regular macOS app
+        run: flutter build macos --debug --no-pub
+      - name: Package and checksum all three unsigned .app archives
+        id: package
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: bash packaging/apple-preview-evidence.sh package
+      - name: Install and launch the exact Simulator archive
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: bash packaging/apple-preview-evidence.sh simulator
+      - name: Launch the exact macOS archive
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: bash packaging/apple-preview-evidence.sh macos
+      - name: Retain only unsigned archives and public-safe verification receipts
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-unsigned-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-apple-evidence/ocf-*.zip
+            ${{ runner.temp }}/ocf-apple-evidence/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-apple-evidence/build-info.txt
+            ${{ runner.temp }}/ocf-apple-evidence/simulator-launch.txt
+            ${{ runner.temp }}/ocf-apple-evidence/macos-launch.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  offline:
+    if: inputs.exercise_offline
+    name: Exercise exact official FLAC offline on iPhone Simulator
+    runs-on: macos-26
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+      - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
+        timeout-minutes: 29
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          target=integration_test/apple_official_offline_test.dart
+          flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
+            --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
+          binary="$PWD/build/ios/iphonesimulator/Runner.app"
+          driver=integration_test/apple_official_offline_driver.dart
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-pin.json"
+          flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-application-binary="$binary" \
+            2>&1 | grep --line-buffered -E 'OCF_APPLE|Failure|Exception|Expected:|Actual:|All tests passed|Leaving the application'
+          jq -e '.phase == "pin" and .syntheticClockAndEof and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          jq . "$OCF_PARITY_RECEIPT"
+          container=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          test -f "$container/Library/Application Support/org.ocfproject.ocfPreview/.ocf-simulator-offline-parity"
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-relaunch.json"
+          # A second drive with --use-application-binary reinstalls the bundle.
+          # Relaunch the existing install, then attach without running install.
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          xcrun simctl launch "$udid" org.ocfproject.ocfPreview \
+            --start-paused --enable-checked-mode --verify-entry-points \
+            --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+          ready=false
+          for _ in {1..90}; do
+            if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
+            2>&1 | grep --line-buffered -E 'OCF_APPLE|failure|Failure|Exception|expected|Expected:|Actual:|apple_official_offline_test|All tests passed|Leaving the application'
+          jq . "$OCF_PARITY_RECEIPT"
+          test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
+          jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          git diff --exit-code -- pubspec.lock
+
+      - name: Retain only public-safe official offline receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-offline-receipts-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-parity-pin.json
+            ${{ runner.temp }}/ocf-parity-relaunch.json
+          if-no-files-found: error
+          retention-days: 7
