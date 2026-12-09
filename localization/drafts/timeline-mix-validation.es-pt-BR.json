@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "status": "draft-unwired",
+  "sourceAppCommit": "08db6a2ec4fbcd02ce5835f3b34f6091df6cf485",
+  "sourceGitBlobs": {
+    "lib/timeline.dart": "6df9cfb69bc3c145f0c4c9bc8613af5de901ce1c",
+    "lib/mix.dart": "0254695becdf354a97250741cccb76791ed5409e",
+    "lib/timeline_page.dart": "78cf7e3c1cdbad177bd1631c25ae1b932acf2658"
+  },
+  "messages": {
+    "timelineNameLength": [
+      "Use a name between 1 and 120 characters.",
+      "Usa un nombre de entre 1 y 120 caracteres.",
+      "Use um nome com 1 a 120 caracteres."
+    ],
+    "timelineSelectLibraryAudio": [
+      "Select an audio file from the library.",
+      "Selecciona un archivo de audio de la biblioteca.",
+      "Selecione um arquivo de áudio da biblioteca."
+    ],
+    "timelineTimeRange": [
+      "Set a time between zero and 24 hours.",
+      "Indica un tiempo de entre 0 y 24 horas.",
+      "Defina um tempo entre 0 e 24 horas."
+    ],
+    "timelineAudioLevelRange": [
+      "Set audio levels between zero and 100%.",
+      "Ajusta los niveles de audio entre 0 y 100 %.",
+      "Ajuste os níveis de áudio entre 0 e 100%."
+    ],
+    "timelineInvalidItem": [
+      "This timeline item has an invalid format.",
+      "El formato de este elemento de la línea de tiempo no es válido.",
+      "O formato deste item da linha do tempo é inválido."
+    ],
+    "timelineTooManyOrInvalidItems": [
+      "This timeline has too many items or is invalid.",
+      "La línea de tiempo tiene demasiados elementos o no es válida.",
+      "A linha do tempo tem itens demais ou é inválida."
+    ],
+    "timelineBedOrVoice": [
+      "Choose a bed and duration, or add voice to fit.",
+      "Elige un fondo y una duración, o añade voz para ajustar la duración al audio.",
+      "Escolha uma faixa de fundo e uma duração ou adicione voz para ajustar a duração ao áudio."
+    ],
+    "timelineSweepAwakeLevel": [
+      "Choose a supported awake Focus level for the outgoing sweep.",
+      "Elige un nivel Focus de vigilia compatible para el barrido de salida.",
+      "Escolha um nível Focus de vigília compatível para a varredura de saída."
+    ],
+    "timelineChooseExitOrSweep": [
+      "Choose either an exit signal or a stereo sweep at this block’s end.",
+      "Elige una señal de salida o un barrido estéreo al final del bloque, no ambos.",
+      "Escolha um sinal de saída ou uma varredura estéreo no fim do bloco, não os dois."
+    ],
+    "timelineRestoreBed": [
+      "Restore the missing bed for “{blockTitle}”.",
+      "Recupera el audio de fondo que falta en «{blockTitle}».",
+      "Recupere a faixa de fundo que falta em “{blockTitle}”."
+    ],
+    "timelineBedRangeUnavailable": [
+      "The bed start or range is unavailable in “{blockTitle}”.",
+      "El punto de inicio o el intervalo del fondo no está disponible en «{blockTitle}».",
+      "O ponto de início ou o trecho da faixa de fundo não está disponível em “{blockTitle}”."
+    ],
+    "timelineRestoreVoice": [
+      "Restore the missing voice clip for “{blockTitle}”.",
+      "Recupera el fragmento de voz que falta en «{blockTitle}».",
+      "Recupere o trecho de voz que falta em “{blockTitle}”."
+    ],
+    "timelineVoiceOverruns": [
+      "A voice clip runs past the end of “{blockTitle}”.",
+      "Un fragmento de voz continúa después del final de «{blockTitle}».",
+      "Um trecho de voz continua depois do fim de “{blockTitle}”."
+    ],
+    "timelineCompactBedShort": [
+      "“{blockTitle}” needs more audio than this compact copy includes. Choose the full bed or shorten the block.",
+      "«{blockTitle}» necesita más audio del que incluye esta copia compacta. Elige el fondo completo o acorta el bloque.",
+      "“{blockTitle}” precisa de mais áudio do que esta cópia compacta inclui. Escolha a faixa de fundo completa ou encurte o bloco."
+    ],
+    "timelineInvalidLoop": [
+      "This segment has invalid loop settings.",
+      "Los ajustes de repetición de este segmento no son válidos.",
+      "As configurações de repetição deste segmento são inválidas."
+    ],
+    "timelineChooseOneWakingTiming": [
+      "Choose one Waking C1 timing method.",
+      "Elige un solo método para definir cuándo suena la señal de despertar C1.",
+      "Escolha só um método para definir quando toca o sinal de despertar C1."
+    ],
+    "timelineCloserAfterWaking": [
+      "Put the closer after the waking return, and its last word after the closer starts.",
+      "Coloca el cierre después del regreso a la vigilia y la última palabra después de que empiece el cierre.",
+      "Coloque o encerramento depois do retorno à vigília e a última palavra depois do início do encerramento."
+    ],
+    "timelineTimingIncomplete": [
+      "The timeline timing is incomplete.",
+      "Faltan tiempos en la línea de tiempo.",
+      "Ainda faltam tempos na linha do tempo."
+    ],
+    "timelineSweepNeedsDifferentLevel": [
+      "“{blockTitle}” needs a different awake Focus level in the next block for its sweep.",
+      "Para el barrido de «{blockTitle}», el bloque siguiente necesita un nivel Focus de vigilia distinto.",
+      "Para a varredura de “{blockTitle}”, o próximo bloco precisa de um nível Focus de vigília diferente."
+    ],
+    "timelineSweepJoinNeedsSpace": [
+      "“{blockTitle}” needs 30 seconds before the join and 4 seconds in the next block for its sweep.",
+      "El barrido de «{blockTitle}» necesita 30 segundos antes de la transición y 4 segundos en el bloque siguiente.",
+      "A varredura de “{blockTitle}” precisa de 30 segundos antes da transição e de 4 segundos no próximo bloco."
+    ],
+    "timelineSweepOverlap": [
+      "The sweep after “{blockTitle}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.",
+      "El barrido después de «{blockTitle}» coincide con otro barrido o supera el límite de tiempo. Ajusta la línea de tiempo o desactiva el barrido.",
+      "A varredura depois de “{blockTitle}” coincide com outra varredura ou ultrapassa o limite de tempo. Ajuste a linha do tempo ou desative a varredura."
+    ],
+    "timelineSleepDisableExit": [
+      "Turn off the last block’s exit signal to leave the session asleep.",
+      "Para dejar que la sesión termine mientras duermes, desactiva la señal de salida del último bloque.",
+      "Para deixar a sessão terminar enquanto você dorme, desative o sinal de saída do último bloco."
+    ],
+    "timelineExitOverlapsSweep": [
+      "The exit signal in “{blockTitle}” overlaps a stereo sweep.",
+      "La señal de salida de «{blockTitle}» coincide con un barrido estéreo.",
+      "O sinal de saída em “{blockTitle}” coincide com uma varredura estéreo."
+    ],
+    "timelineExitOverlapsReturn": [
+      "The exit signal in “{blockTitle}” overlaps the session’s waking return.",
+      "La señal de salida de «{blockTitle}» coincide con el regreso a la vigilia de la sesión.",
+      "O sinal de saída em “{blockTitle}” coincide com o retorno à vigília da sessão."
+    ],
+    "timelineLastBlockSleep": [
+      "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
+      "El último bloque que se puede reproducir corresponde al sueño de Focus 20. Elige Seguir durmiendo o añade un cierre para despertar.",
+      "O último bloco que pode ser reproduzido é de sono no Focus 20. Escolha Continuar dormindo ou adicione um encerramento para despertar."
+    ],
+    "timelineWakingDurationOverlap": [
+      "The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.",
+      "La señal de despertar coincidiría con un barrido estéreo. Acorta la señal o desactiva el barrido.",
+      "O sinal de despertar coincidiria com uma varredura estéreo. Encurte a duração do sinal ou desative a varredura."
+    ],
+    "timelineWakingNeedsLastBlock": [
+      "Add a final block for the Waking C1 signal.",
+      "Añade un bloque final para la señal de despertar C1.",
+      "Adicione um bloco final para o sinal de despertar C1."
+    ],
+    "timelineWakingNeedsTail": [
+      "Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {short} more seconds, or turn the signal off.",
+      "La señal de despertar C1 necesita 30 segundos después de la última palabra. Añade o deja al menos {short} s más, o desactiva la señal.",
+      "O sinal de despertar C1 precisa de 30 segundos depois da última palavra. Acrescente ou reserve pelo menos mais {short} s, ou desative o sinal."
+    ],
+    "timelineWakingAfterSleep": [
+      "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
+      "La señal de despertar C1 no puede sonar durante ni antes de un bloque de sueño de Focus 20. Coloca el regreso a la vigilia después del bloque o elige Seguir durmiendo.",
+      "O sinal de despertar C1 não pode tocar durante nem antes de um bloco de sono no Focus 20. Coloque o retorno à vigília depois do bloco ou escolha Continuar dormindo."
+    ],
+    "timelineWakingOverlapsSweep": [
+      "Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.",
+      "La señal de despertar C1 coincide con un barrido estéreo. Ajusta el tiempo del cierre o desactiva ese barrido.",
+      "O sinal de despertar C1 coincide com uma varredura estéreo. Ajuste o tempo do encerramento ou desative essa varredura."
+    ],
+    "timelineFormatUnsupported": [
+      "This timeline format is not supported.",
+      "Este formato de línea de tiempo no es compatible.",
+      "Este formato de linha do tempo não é compatível."
+    ],
+    "timelineEndingUnknown": [
+      "Unknown timeline ending.",
+      "No se reconoce el tipo de cierre de la línea de tiempo.",
+      "O tipo de encerramento da linha do tempo não é reconhecido."
+    ],
+    "timelineEndingSettingsInvalid": [
+      "Invalid ending settings for this timeline format.",
+      "Los ajustes de cierre no son válidos para este formato de línea de tiempo.",
+      "As configurações de encerramento são inválidas para este formato de linha do tempo."
+    ],
+    "timelineTemplateOriginInvalid": [
+      "Invalid custom template provenance format.",
+      "El formato de los datos de origen de la plantilla personalizada no es válido.",
+      "O formato dos dados de origem do modelo personalizado é inválido."
+    ],
+    "timelineBedRangeNeedsFormat2": [
+      "Bed ranges require timeline format 2.",
+      "Los intervalos del audio de fondo requieren el formato 2 de línea de tiempo.",
+      "Os trechos da faixa de fundo exigem o formato 2 de linha do tempo."
+    ],
+    "timelineFocusNeedsFormat3": [
+      "Focus settings require timeline format 3.",
+      "Los ajustes de Focus requieren el formato 3 de línea de tiempo.",
+      "As configurações Focus exigem o formato 3 de linha do tempo."
+    ],
+    "timelineExitFormatInvalid": [
+      "Invalid per-block exit signal format.",
+      "El formato de las señales de salida por bloque no es válido.",
+      "O formato dos sinais de saída por bloco é inválido."
+    ],
+    "timelineSavedTooLarge": [
+      "The saved timeline is too large.",
+      "La línea de tiempo guardada es demasiado grande.",
+      "A linha do tempo salva é grande demais."
+    ],
+    "timelineLibraryVersionUnsupported": [
+      "The timeline library version is not supported.",
+      "Esta versión de la biblioteca de líneas de tiempo no es compatible.",
+      "Esta versão da biblioteca de linhas do tempo não é compatível."
+    ],
+    "timelineCoverInvalid": [
+      "The timeline cover is invalid.",
+      "La imagen de portada de la línea de tiempo no es válida.",
+      "A imagem de capa da linha do tempo é inválida."
+    ],
+    "timelineLibraryTooLarge": [
+      "The timeline library is too large.",
+      "La biblioteca de líneas de tiempo es demasiado grande.",
+      "A biblioteca de linhas do tempo é grande demais."
+    ],
+    "mixFormatUnsupported": [
+      "This mix format is not supported.",
+      "Este formato de mezcla no es compatible.",
+      "Este formato de mixagem não é compatível."
+    ],
+    "mixSettingsInvalid": [
+      "This mix contains invalid settings.",
+      "Esta mezcla contiene ajustes no válidos.",
+      "Esta mixagem contém configurações inválidas."
+    ],
+    "mixSavedTooLarge": [
+      "The saved mix is too large.",
+      "La mezcla guardada es demasiado grande.",
+      "A mixagem salva é grande demais."
+    ],
+    "timelineTimeSyntax": [
+      "Use seconds or minutes:seconds, for example 5:00.",
+      "Usa segundos o minutos:segundos, por ejemplo, 5:00.",
+      "Use segundos ou minutos:segundos, por exemplo, 5:00."
+    ]
+  }
+}
