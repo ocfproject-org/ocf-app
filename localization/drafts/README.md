@@ -16,10 +16,7 @@ message. Use whole messages and ICU plural rules for counts; keep accessibility
 labels and error/privacy behavior alongside visible labels.
 
 The worklist also covers portions of My Morning, recording, session import and
-export, and Smart Play settings. It is not a census of every hard-coded string:
-timeline and trim controls, affirmation editing, mixer and personal templates,
-native Android dialogs/notifications, and errors from lower-level services need
-an additional inventory. No diagnostic codes or user content were translated.
+export, and Smart Play settings. That first worklist is not a census of every hard-coded string. The additional files below cover the editor and native Android areas separately; platform bridges and lower-level operations outside those areas still warrant an integration audit. No diagnostic codes or user content were translated.
 The About and privacy shells are separate from translating the release-note or
 legal documents they display. Get native-speaker and in-context review before
 selecting these strings in any preview or changing locale approval.

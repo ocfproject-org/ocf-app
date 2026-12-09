@@ -5,7 +5,7 @@
   "sourceLocale": "en",
   "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
   "sourceAppVersion": "0.1.0-alpha.120+120",
-  "messageCount": 215,
+  "messageCount": 234,
   "groups": [
     {
       "sourceFile": "lib/timeline_page.dart",
@@ -233,7 +233,7 @@
         {
           "id": "timelineEditor.leaveAsleep",
           "source": "Leave asleep",
-          "esDraft": "Continuar en sueño"
+          "esDraft": "Seguir durmiendo"
         },
         {
           "id": "timelineEditor.wakeSignal",
@@ -710,7 +710,7 @@
         {
           "id": "timelineErrors.lastFocus20",
           "source": "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
-          "esDraft": "El último bloque que se puede reproducir es Focus 20 (sueño). Elige Continuar en sueño o añade un final en vigilia."
+          "esDraft": "El último bloque que se puede reproducir es Focus 20 (sueño). Elige Seguir durmiendo o añade un final en vigilia."
         },
         {
           "id": "timelineErrors.wakeSweep",
@@ -733,7 +733,7 @@
         {
           "id": "timelineErrors.duringFocus20",
           "source": "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
-          "esDraft": "La señal C1 de despertar no puede sonar durante ni antes de un bloque Focus 20 (sueño). Coloca el regreso a la vigilia después de ese bloque o elige Continuar en sueño."
+          "esDraft": "La señal C1 de despertar no puede sonar durante ni antes de un bloque Focus 20 (sueño). Coloca el regreso a la vigilia después de ese bloque o elige Seguir durmiendo."
         },
         {
           "id": "timelineErrors.c1Overlap",
@@ -1158,7 +1158,7 @@
         {
           "id": "mixer.ambienceFadeHelp",
           "source": "Blend up to 0.2 seconds at each wrap.",
-          "esDraft": "Combina las pistas durante un máximo de 0,2 segundos al reiniciar cada repetición."
+          "esDraft": "Superpone el final y el inicio del ambiente durante un máximo de 0,2 segundos al repetirlo."
         },
         {
           "id": "mixer.voiceDelay",
@@ -1220,6 +1220,123 @@
           "id": "mixerErrors.tooLarge",
           "source": "The saved mix is too large.",
           "esDraft": "La mezcla guardada es demasiado grande."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/official_focus_beds.dart",
+      "group": "officialFocusBed",
+      "messages": [
+        {
+          "id": "officialFocusBed.displayTitle",
+          "source": "Focus {level} · Farfield",
+          "esDraft": "Focus {level} · Farfield",
+          "sourceBindings": {
+            "level": "level"
+          }
+        },
+        {
+          "id": "officialFocusBed.catalogLarge",
+          "source": "Focus bed catalog is too large.",
+          "esDraft": "El catálogo de pistas de fondo de Focus es demasiado grande."
+        },
+        {
+          "id": "officialFocusBed.catalogInvalid",
+          "source": "Invalid Focus bed catalog.",
+          "esDraft": "El catálogo de pistas de fondo de Focus no es válido."
+        },
+        {
+          "id": "officialFocusBed.entryInvalid",
+          "source": "Invalid Focus bed entry.",
+          "esDraft": "El registro de la pista de fondo de Focus no es válido."
+        },
+        {
+          "id": "officialFocusBed.roleConflict",
+          "source": "The same file already has a different role in Library.",
+          "esDraft": "El mismo archivo ya está en la biblioteca, asignado a otro uso."
+        },
+        {
+          "id": "officialFocusBed.copyChanged",
+          "source": "The Library copy changed. Remove it from Library before downloading again.",
+          "esDraft": "La copia de la biblioteca cambió. Elimínala de la biblioteca antes de volver a descargarla."
+        },
+        {
+          "id": "officialFocusBed.durationUnverified",
+          "source": "This device could not verify the Focus bed duration.",
+          "esDraft": "Este dispositivo no pudo verificar la duración de la pista de fondo de Focus."
+        },
+        {
+          "id": "officialFocusBed.entryMismatch",
+          "source": "The installed bed does not match the official entry.",
+          "esDraft": "La pista de fondo guardada no coincide con el registro oficial."
+        },
+        {
+          "id": "officialFocusBed.choose",
+          "source": "Choose an official Focus bed",
+          "esDraft": "Elegir una pista de fondo oficial de Focus"
+        },
+        {
+          "id": "officialFocusBed.chooseLevel",
+          "source": "Choose the official Focus {level} bed",
+          "esDraft": "Elegir la pista de fondo oficial de Focus {level}",
+          "sourceBindings": {
+            "level": "widget.level"
+          }
+        },
+        {
+          "id": "officialFocusBed.cancelled",
+          "source": "Download canceled. You can retry.",
+          "esDraft": "Se canceló la descarga. Puedes volver a intentarlo."
+        },
+        {
+          "id": "officialFocusBed.downloadFailed",
+          "source": "Could not download the Focus bed. Check your connection and free space, then retry.",
+          "esDraft": "No se pudo descargar la pista de fondo de Focus. Revisa la conexión y el espacio disponible y vuelve a intentarlo."
+        },
+        {
+          "id": "officialFocusBed.heading",
+          "source": "Official Focus beds",
+          "esDraft": "Pistas de fondo oficiales de Focus"
+        },
+        {
+          "id": "officialFocusBed.description",
+          "source": "Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.",
+          "esDraft": "Fondos estéreo sin narración. Puedes repetir una pista de fondo en sesiones más largas. La descarga se guarda en la biblioteca y funciona sin conexión. También puedes importar tu propio audio."
+        },
+        {
+          "id": "officialFocusBed.downloading",
+          "source": "Downloading Focus bed",
+          "esDraft": "Descargando pista de fondo de Focus"
+        },
+        {
+          "id": "officialFocusBed.verifying",
+          "source": "Verifying and saving…",
+          "esDraft": "Verificando y guardando…"
+        },
+        {
+          "id": "officialFocusBed.cancelDownload",
+          "source": "Cancel download",
+          "esDraft": "Cancelar descarga"
+        },
+        {
+          "id": "officialFocusBed.sizeAndDuration",
+          "source": "{minutes} min · {megabytes} MB",
+          "esDraft": "{minutes} min · {megabytes} MB",
+          "sourceBindings": {
+            "minutes": "bed.seconds ~/ 60",
+            "megabytes": "(bed.bytes / 1000000).toStringAsFixed(1)"
+          }
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/voice_adjustment.dart",
+      "group": "voiceAdjustmentErrors",
+      "messages": [
+        {
+          "id": "voiceAdjustmentErrors.microphoneTruncated",
+          "source": "The microphone WAV ended early.",
+          "esDraft": "El archivo WAV del micrófono terminó antes de lo esperado."
         }
       ]
     }

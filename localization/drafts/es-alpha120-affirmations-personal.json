@@ -788,7 +788,7 @@
         {
           "id": "personalFunction.leaveAsleep",
           "source": "Leave asleep",
-          "esDraft": "Continuar en sueño"
+          "esDraft": "Seguir durmiendo"
         },
         {
           "id": "personalFunction.verifyCloser",
@@ -1062,7 +1062,7 @@
         {
           "id": "personalAssembly.body20",
           "source": "Focus 20: quiet repetitions",
-          "esDraft": "Focus 20: repeticiones en voz baja"
+          "esDraft": "Focus 20: repeticiones silenciosas"
         },
         {
           "id": "personalAssembly.close20",
@@ -1148,7 +1148,7 @@
         {
           "id": "personalPlanErrors.sleepRequired",
           "source": "Leave asleep requires the sleep stage.",
-          "esDraft": "La opción Continuar en sueño requiere la etapa de sueño."
+          "esDraft": "La opción Seguir durmiendo requiere la etapa de sueño."
         },
         {
           "id": "personalPlanErrors.premixFit",
