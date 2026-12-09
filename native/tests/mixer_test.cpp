@@ -49,5 +49,36 @@ int main() {
   mix.transport().pause();
   mix.render(result.data(), result.size(), {left.data(), right.data(), speech.data()});
   for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+  // Full recordings should retain decoded samples at 100%, including
+  // asymmetric channels and nearly full-scale peaks.
+  Mixer original;
+  left.fill({.99f, -.73f});
+  original.master(1, 0);
+  original.transport().start();
+  original.render_recording(result.data(), result.size(), left.data());
+  for (const auto frame : result)
+    assert(frame.left == .99f && frame.right == -.73f);
+  original.master(.4f, 0);
+  original.render_recording(result.data(), result.size(), left.data());
+  for (const auto frame : result)
+    assert(frame.left == .99f * .4f && frame.right == -.73f * .4f);
+  original.master(0, 0);
+  original.render_recording(result.data(), result.size(), left.data());
+  for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+  original.master(1, 4);
+  original.transport().start(6, 2);
+  original.render_recording(result.data(), result.size(), left.data());
+  assert(result[0].left > 0 && result[0].left < result[1].left);
+  assert(result[3].left == .99f);
+  assert(result[4].left > result[5].left && result[5].left >= 0);
+  for (int i = 6; i < 8; ++i)
+    assert(result[i].left == 0 && result[i].right == 0);
+  original.transport().start();
+  left.fill({2, std::numeric_limits<float>::quiet_NaN()});
+  original.render_recording(result.data(), result.size(), left.data());
+  for (const auto frame : result) assert(frame.left == 1 && frame.right == 0);
+  original.render_recording(result.data(), result.size(), nullptr);
+  for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+
   std::cout << "Mixer stereo, headroom, ramp, noise and cutoff passed\n";
 }

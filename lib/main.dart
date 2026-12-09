@@ -2238,7 +2238,7 @@ class _ListeningPageState extends State<ListeningPage>
             _playMix(engine, fade);
             _showSystemCover(token);
           } else if (source != null) {
-            engine.playFile(
+            engine.playRecording(
               _library!.pathOf(source),
               _repeat,
               _seconds.toDouble(),

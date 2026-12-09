@@ -6,6 +6,12 @@ Phone-specific verification is called out when it is still pending.
 
 ## Unreleased
 
+- Complete original recordings, imported files and finished Smart Play audio
+  now follow OCF volume directly. At 100% OCF applies no extra gain or mix
+  attenuation. Custom mixes and test tones retain their existing headroom.
+- Plain recordings can be louder than on earlier builds at the same slider
+  setting. Start low when first testing this update, especially with headphones.
+
 ## 0.1.0-alpha.101 — private preview · 2026-12-06
 
 - **Corrected the Nutricia cue in Weight management.** The stack shows
