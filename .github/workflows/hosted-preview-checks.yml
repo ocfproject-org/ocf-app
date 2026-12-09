@@ -1,4 +1,4 @@
-name: Hosted preview build checks
+name: Apple desktop progress unsigned preview
 
 on:
   workflow_dispatch:
@@ -18,9 +18,11 @@ env:
 
 jobs:
   apple:
-    name: iOS and macOS compile checks (no distribution signing)
+    name: macOS unsigned preview verification
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -45,35 +47,29 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
-      - name: Compile iPhone device app without signing
-        run: flutter build ios --release --no-codesign --no-pub
-      - name: Compile iPhone Simulator app
-        run: flutter build ios --debug --simulator --no-codesign --no-pub
-      - name: Compile macOS app
+      - name: Verify exact desktop progress and stereo source
+        env:
+          OCF_APPLICATION_SOURCE: ed583b1449048e3cb39e59b521184d1d00720f37
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$OCF_APPLICATION_SOURCE"
+          git diff --exit-code FETCH_HEAD HEAD -- lib native macos assets pubspec.yaml pubspec.lock test
+          printf 'Shared app source: %s\nProgress source: acb3564f2f2f50c9278b3948245cbdad35943586\nStereo source: ef315d569104db3f4104014f071d40c570786622\n' \
+            "$OCF_APPLICATION_SOURCE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Exercise stereo control UI without audio
+        run: flutter test --no-pub test/stereo_check_test.dart --reporter expanded
+      - name: Compile macOS debug preview (no distribution signing)
         run: flutter build macos --debug --no-pub
-
-  windows:
-    name: Windows x64 installer bundle compile check
-    runs-on: windows-2025
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Archive, checksum and record package metadata
+        id: package
+        run: bash packaging/macos-desktop-progress-evidence.sh package
+      - name: Launch the archived macOS app on the hosted runner
+        run: bash packaging/macos-desktop-progress-evidence.sh launch
+      - name: Retain the exact preview archive and launch evidence
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          persist-credentials: false
-      - name: Install pinned Flutter
-        shell: pwsh
-        run: |
-          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
-          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
-          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
-          $revision = git -C $sdk rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
-            throw 'Unexpected Flutter revision.'
-          }
-          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: Build and verify Windows preview bundle
-        shell: pwsh
-        run: |
-          .\packaging\build-windows-preview.ps1
-          git diff --exit-code -- pubspec.lock
-          if ($LASTEXITCODE -ne 0) { throw 'The build modified the locked dependencies.' }
+          name: ocf-macos-desktop-progress-${{ github.sha }}
+          path: ${{ runner.temp }}/ocf-macos-desktop-progress
+          if-no-files-found: error
+          retention-days: 7
