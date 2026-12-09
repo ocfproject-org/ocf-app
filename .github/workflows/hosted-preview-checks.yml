@@ -54,8 +54,10 @@ jobs:
           udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
           flutter test integration_test/apple_official_offline_test.dart -d "$udid" --no-pub \
-            --dart-define=OCF_APPLE_OFFLINE_PHASE=pin --reporter expanded | tee "$RUNNER_TEMP/pin.log"
+            --dart-define="OCF_APPLE_PROBE_FLAC=$encoded" --dart-define=OCF_APPLE_OFFLINE_PHASE=pin --reporter expanded | tee "$RUNNER_TEMP/pin.log"
+          grep -q 'OCF_APPLE_SIM_COREAUDIO_SYNTHETIC_EOF_PASS' "$RUNNER_TEMP/pin.log"
           grep -q 'OCF_APPLE_OFFICIAL_PIN_PASS 413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6 89811714' "$RUNNER_TEMP/pin.log"
           xcrun simctl terminate "$udid" org.ocfproject.ocfPreview 2>/dev/null || true
           xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data >/dev/null

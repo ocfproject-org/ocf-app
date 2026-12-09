@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -75,6 +76,32 @@ void main() {
 
     final engine = NativeEngine()..setVolume(0.25);
     addTearDown(engine.dispose);
+    if (_phase == 'pin') {
+      await tester.runAsync(() async {
+        final folder = await library.root.createTemp('.ocf-hosted-flac-probe-');
+        try {
+          final fixture = File('${folder.path}/stereo.flac');
+          await fixture.writeAsBytes(base64Decode(
+            const String.fromEnvironment('OCF_APPLE_PROBE_FLAC'),
+          ), flush: true);
+          expect(NativeEngine.fileDuration(fixture.path, inspect: true), closeTo(2, 0.01));
+          engine.playRecording(fixture.path, false, 0, 0);
+          final clock = Stopwatch()..start();
+          var advanced = false;
+          while (clock.elapsed < const Duration(seconds: 15) && !engine.trackCompleted) {
+            if (engine.trackElapsed >= 0.2 && engine.trackElapsed <= 1.95) advanced = true;
+            await Future<void>.delayed(const Duration(milliseconds: 35));
+          }
+          expect(advanced, isTrue, reason: 'The real CoreAudio playback clock must advance.');
+          expect(engine.trackCompleted, isTrue);
+          expect(engine.takeWholeTrackReceipt(), isTrue);
+          engine.stop();
+          debugPrint('OCF_APPLE_SIM_COREAUDIO_SYNTHETIC_EOF_PASS');
+        } finally {
+          await folder.delete(recursive: true);
+        }
+      });
+    }
     var didStart = false;
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -102,18 +129,21 @@ void main() {
       expect(ready(), isTrue);
     }
 
-    final search = find.byType(TextFormField).first;
-    await until(() => search.evaluate().isNotEmpty);
+    final searches = find.byType(TextFormField);
+    await until(() => searches.evaluate().isNotEmpty);
+    final search = searches.first;
     await tester.enterText(search, 'OCF-FND-001');
     FocusManager.instance.primaryFocus?.unfocus();
     final row = find.widgetWithText(ListTile, 'Access to Energy');
     await until(() => row.evaluate().isNotEmpty);
     await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     await tester.tap(row);
     if (_phase == 'pin') {
       final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
       await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null);
       await tester.ensureVisible(keep);
+      await tester.pumpAndSettle();
       await tester.tap(keep);
       final saved = find.text('FLAC saved for offline listening.');
       await until(() => saved.evaluate().isNotEmpty, seconds: 160);
@@ -126,6 +156,7 @@ void main() {
       final play = find.widgetWithText(FilledButton, 'Play offline recording');
       await until(() => play.evaluate().isNotEmpty && tester.widget<FilledButton>(play).onPressed != null);
       await tester.ensureVisible(play);
+      await tester.pumpAndSettle();
       await tester.tap(play);
       await until(() => didStart && engine.trackElapsed >= 1, seconds: 55);
       expect(engine.trackDuration, closeTo(1743.4371, 0.2));
