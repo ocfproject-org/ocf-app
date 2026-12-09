@@ -809,6 +809,33 @@ class _OfficialPageState extends State<OfficialPage> {
     final editions = offer == null
         ? const <OfficialAudio>[]
         : groups[offer.functionId] ?? [offer];
+    final desktopActions =
+        offer != null &&
+        switch (Theme.of(context).platform) {
+          TargetPlatform.linux ||
+          TargetPlatform.macOS ||
+          TargetPlatform.windows => true,
+          _ => false,
+        };
+    Widget playAction() => FilledButton.icon(
+      onPressed: busy || playbackActive || selectedFormat == null
+          ? null
+          : () => _play(preferred!),
+      icon: const Icon(Icons.play_arrow),
+      label: Text(pinned ? l10n.detailPlayOffline : l10n.tabPlay),
+    );
+    Widget keepAction() => OutlinedButton(
+      onPressed: busy || selectedFormat == null
+          ? null
+          : () => _run(download: true, format: preferred),
+      child: Text(
+        selectedFormat == null
+            ? l10n.detailKeepOffline
+            : pinned
+            ? l10n.detailVerifyFormat(selectedFormat.format.label)
+            : l10n.detailKeepFormat(selectedFormat.format.label),
+      ),
+    );
     return PopScope(
       canPop: offer == null,
       onPopInvokedWithResult: (popped, _) {
@@ -844,6 +871,19 @@ class _OfficialPageState extends State<OfficialPage> {
                 ),
         ),
         body: _OfficialTransferBody(
+          actions: desktopActions
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [playAction(), keepAction()],
+                    ),
+                  ),
+                )
+              : null,
           notice: _transfer != null || _status != null
               ? _OfficialTransferNotice(
                   status: _status?.call(l10n),
@@ -1139,16 +1179,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     Text(
                       l10n.detailSource(offer.sourceCommit.substring(0, 12)),
                     ),
-                    FilledButton.icon(
-                      onPressed:
-                          busy || playbackActive || selectedFormat == null
-                          ? null
-                          : () => _play(preferred!),
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(
-                        pinned ? l10n.detailPlayOffline : l10n.tabPlay,
-                      ),
-                    ),
+                    if (!desktopActions) playAction(),
                     if (preferred != null && selectedFormat != null && !pinned)
                       Text(l10n.detailWillFetch(preferred.label)),
                     for (final other in OfficialRecordingFormat.values)
@@ -1308,22 +1339,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.detailCopyToFolder),
                       ),
-                    OutlinedButton(
-                      onPressed: busy || selectedFormat == null
-                          ? null
-                          : () => _run(download: true, format: preferred),
-                      child: Text(
-                        selectedFormat == null
-                            ? l10n.detailKeepOffline
-                            : pinned
-                            ? l10n.detailVerifyFormat(
-                                selectedFormat.format.label,
-                              )
-                            : l10n.detailKeepFormat(
-                                selectedFormat.format.label,
-                              ),
-                      ),
-                    ),
+                    if (!desktopActions) keepAction(),
                     if (preferred != null && selectedFormat == null)
                       for (final other in OfficialRecordingFormat.values)
                         if (other != preferred &&
@@ -1347,7 +1363,12 @@ class _OfficialPageState extends State<OfficialPage> {
 }
 
 class _OfficialTransferBody extends StatelessWidget {
-  const _OfficialTransferBody({required this.notice, required this.child});
+  const _OfficialTransferBody({
+    required this.actions,
+    required this.notice,
+    required this.child,
+  });
+  final Widget? actions;
   final Widget? notice;
   final Widget child;
 
@@ -1356,6 +1377,7 @@ class _OfficialTransferBody extends StatelessWidget {
     top: false,
     child: Column(
       children: [
+        if (actions != null) actions!,
         if (notice != null) notice!,
         Expanded(child: child),
       ],
@@ -1382,24 +1404,25 @@ class _OfficialTransferNotice extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 8, 10),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(status ?? l10n.detailProgress),
-                  ),
-                ),
-                if (onCancel != null)
-                  TextButton(onPressed: onCancel, child: Text(l10n.cancel)),
-              ],
-            ),
             if (onCancel != null)
-              LinearProgressIndicator(
-                value: progress,
-                semanticsLabel: l10n.detailProgress,
+              Row(
+                children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      semanticsLabel: l10n.detailProgress,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: onCancel, child: Text(l10n.cancel)),
+                ],
               ),
+            Semantics(
+              liveRegion: true,
+              child: Text(status ?? l10n.detailProgress),
+            ),
           ],
         ),
       ),
