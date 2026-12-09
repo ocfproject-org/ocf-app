@@ -13,10 +13,12 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-static gboolean observe_input(GtkWidget*, GdkEvent* event, gpointer) {
+static void observe_input(GdkEvent* event, gpointer) {
   if (event->type == GDK_BUTTON_PRESS || event->type == GDK_TOUCH_BEGIN)
     ocf_stall_pulse(OcfPulse::kInput);
-  return FALSE;
+  // The Flutter view's internal widget may consume clicks before they bubble.
+  // Observe GDK dispatch for this process, then deliver the event to GTK once.
+  gtk_main_do_event(event);
 }
 
 static void observe_dart(FlMethodChannel*, FlMethodCall* call, gpointer) {
@@ -84,8 +86,6 @@ static void my_application_activate(GApplication* application) {
       "org.ocfproject.ocf/linux-stall", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->stall_channel, observe_dart, nullptr, nullptr);
-  gtk_widget_add_events(GTK_WIDGET(view), GDK_BUTTON_PRESS_MASK | GDK_TOUCH_MASK);
-  g_signal_connect(view, "event", G_CALLBACK(observe_input), nullptr);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
@@ -120,6 +120,7 @@ static void my_application_startup(GApplication* application) {
   // Perform any actions required at application startup.
 
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
+  gdk_event_handler_set(observe_input, nullptr, nullptr);
 }
 
 // Implements GApplication::shutdown.
