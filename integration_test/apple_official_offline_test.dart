@@ -12,7 +12,7 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_page.dart';
 
-const _phase = String.fromEnvironment('OCF_APPLE_OFFLINE_PHASE');
+const _enabled = bool.fromEnvironment('OCF_APPLE_HOSTED_PARITY');
 const _sha = '413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6';
 const _source = 'b9bc478b1fecf527b1c855809364ee9235753c78';
 const _bytes = 89811714;
@@ -28,30 +28,40 @@ class _DenyHttp extends HttpOverrides {
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Apple official UI: verified FLAC pin and cold offline play', (
     tester,
   ) async {
-    if (!Platform.isIOS || (_phase != 'pin' && _phase != 'offline')) {
+    if (!Platform.isIOS || !_enabled) {
       throw StateError('Run only in the hosted iPhone Simulator parity workflow.');
-    }
-
-    final existingOverride = HttpOverrides.current;
-    HttpOverrides.global = _phase == 'offline' ? _DenyHttp() : null;
-    addTearDown(() => HttpOverrides.global = existingOverride);
-    if (_phase == 'offline') {
-      await expectLater(
-        HttpClient().getUrl(Uri.https('example.invalid')),
-        throwsA(isA<SocketException>()),
-      );
     }
     late ManagedLibrary library;
     late OfficialAudio recording;
     late File file;
     late File sentinel;
+    late bool offline;
     await tester.runAsync(() async {
       library = await ManagedLibrary.open();
+      sentinel = File('${library.root.path}/.ocf-simulator-offline-parity');
+      offline = await sentinel.exists();
+    });
+
+    final existingOverride = HttpOverrides.current;
+    HttpOverrides.global = offline ? _DenyHttp() : null;
+    addTearDown(() => HttpOverrides.global = existingOverride);
+    if (offline) {
+      final deniedClient = HttpClient();
+      try {
+        await expectLater(
+          deniedClient.getUrl(Uri.https('example.invalid')),
+          throwsA(isA<SocketException>()),
+        );
+      } finally {
+        deniedClient.close(force: true);
+      }
+    }
+    await tester.runAsync(() async {
       final data = await rootBundle.load('assets/catalog/catalog.json');
       recording = (await OfficialAudio.browseInBackground(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
@@ -63,8 +73,7 @@ void main() {
       expect(proof.bytes, _bytes);
       expect(recording.sourceCommit, _source);
       file = OfficialTransfer.pinnedPath(library.root, recording, format: _format);
-      sentinel = File('${library.root.path}/.ocf-simulator-offline-parity');
-      if (_phase == 'pin') {
+      if (!offline) {
         expect(await file.exists(), isFalse);
         await sentinel.writeAsString('unrelated-fixture', flush: true);
       } else {
@@ -76,7 +85,7 @@ void main() {
 
     final engine = NativeEngine()..setVolume(0.25);
     addTearDown(engine.dispose);
-    if (_phase == 'pin') {
+    if (!offline) {
       await tester.runAsync(() async {
         final folder = await library.root.createTemp('.ocf-hosted-flac-probe-');
         try {
@@ -139,7 +148,7 @@ void main() {
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
-    if (_phase == 'pin') {
+    if (!offline) {
       final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
       await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null);
       await tester.ensureVisible(keep);
@@ -151,6 +160,12 @@ void main() {
         expect(await file.length(), _bytes);
         expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
       });
+      binding.reportData = {
+        'phase': 'pin',
+        'syntheticClockAndEof': true,
+        'sha256': _sha,
+        'bytes': _bytes,
+      };
       debugPrint('OCF_APPLE_OFFICIAL_PIN_PASS $_sha $_bytes');
     } else {
       final play = find.widgetWithText(FilledButton, 'Play offline recording');
@@ -168,6 +183,13 @@ void main() {
         expect(await sentinel.readAsString(), 'unrelated-fixture');
         await sentinel.delete();
       });
+      binding.reportData = {
+        'phase': 'cold-offline',
+        'networkDenied': true,
+        'playbackClockAdvanced': true,
+        'sha256': _sha,
+        'bytes': _bytes,
+      };
       debugPrint('OCF_APPLE_OFFICIAL_COLD_OFFLINE_CLOCK_PASS $_sha');
     }
     expect(tester.takeException(), isNull);
