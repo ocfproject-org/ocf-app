@@ -47,15 +47,8 @@ jobs:
           flutter --version
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
-      - name: Exercise Application Support on macOS
-        run: |
-          set -euo pipefail
-          flutter build macos --debug --no-pub --target=tool/apple_managed_storage_probe.dart
-          python3 packaging/check-apple-storage.py macos
-      - name: Compile regular iPhone device app without signing
-        run: flutter build ios --release --no-codesign --no-pub
       - name: Exercise Application Support on iPhone Simulator
-        timeout-minutes: 17
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)

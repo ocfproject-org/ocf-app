@@ -11,6 +11,7 @@ const _payload = 'ocf-apple-managed-storage-v1';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox.shrink());
+  await _report('OCF_APPLE_STORAGE_DART_STARTED');
   try {
     if (!Platform.isIOS && !Platform.isMacOS) {
       throw StateError('This probe requires an Apple runner.');
@@ -40,16 +41,24 @@ Future<void> main() async {
       }
       await seed.delete();
       await fixture.delete();
-      debugPrint('OCF_APPLE_STORAGE_RELAUNCH_PASS');
+      await _report('OCF_APPLE_STORAGE_RELAUNCH_PASS');
     } else {
       await fixture.create();
       await seed.writeAsString(_payload, flush: true);
       if (await seed.readAsString() != _payload) {
         throw StateError('The new fixture could not be read back.');
       }
-      debugPrint('OCF_APPLE_STORAGE_COLD_PASS');
+      await _report('OCF_APPLE_STORAGE_COLD_PASS');
     }
   } catch (error) {
-    debugPrint('OCF_APPLE_STORAGE_FAILED: $error');
+    await _report('OCF_APPLE_STORAGE_FAILED: $error');
+  }
+}
+
+Future<void> _report(String line) async {
+  debugPrint(line);
+  if (Platform.isIOS) {
+    await File('${Directory.systemTemp.path}/ocf-apple-storage-receipt.txt')
+        .writeAsString('$line\n', mode: FileMode.append, flush: true);
   }
 }

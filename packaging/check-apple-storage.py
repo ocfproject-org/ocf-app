@@ -22,8 +22,28 @@ else:
     with (app / "Info.plist").open("rb") as handle:
         bundle = plistlib.load(handle)["CFBundleIdentifier"]
     subprocess.run(["xcrun", "simctl", "install", udid, str(app)], check=True)
-    command = ["xcrun", "simctl", "launch", "--console", udid, bundle]
-    terminate = ["xcrun", "simctl", "terminate", udid, bundle]
+    data = pathlib.Path(subprocess.check_output(
+        ["xcrun", "simctl", "get_app_container", udid, bundle, "data"], text=True
+    ).strip())
+    receipt = data / "tmp/ocf-apple-storage-receipt.txt"
+    for expected in ("OCF_APPLE_STORAGE_COLD_PASS", "OCF_APPLE_STORAGE_RELAUNCH_PASS"):
+        receipt.unlink(missing_ok=True)
+        subprocess.run(["xcrun", "simctl", "launch", udid, bundle], check=True, timeout=90)
+        try:
+            end = time.monotonic() + 150
+            while time.monotonic() < end:
+                log = receipt.read_text(errors="replace") if receipt.exists() else ""
+                if expected in log:
+                    print(f"ios: {expected}", flush=True)
+                    break
+                if "OCF_APPLE_STORAGE_FAILED:" in log:
+                    raise RuntimeError(log)
+                time.sleep(0.4)
+            else:
+                raise RuntimeError(f"No Simulator storage receipt for {expected}:\n{log}")
+        finally:
+            subprocess.run(["xcrun", "simctl", "terminate", udid, bundle], check=False, timeout=20)
+    sys.exit(0)
 
 for expected in ("OCF_APPLE_STORAGE_COLD_PASS", "OCF_APPLE_STORAGE_RELAUNCH_PASS"):
     with tempfile.TemporaryFile("w+b") as capture:
