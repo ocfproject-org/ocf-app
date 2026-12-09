@@ -1,0 +1,1267 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "locale": "es",
+  "sourceLocale": "en",
+  "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
+  "sourceAppVersion": "0.1.0-alpha.120+120",
+  "messageCount": 231,
+  "groups": [
+    {
+      "sourceFile": "lib/affirmation_track.dart",
+      "group": "affirmationTrack",
+      "messages": [
+        {
+          "id": "affirmationTrack.chooseRecording",
+          "source": "Choose an affirmation recording.",
+          "esDraft": "Elige una grabación de afirmaciones."
+        },
+        {
+          "id": "affirmationTrack.chooseBed",
+          "source": "Choose a sound bed or ambience recording.",
+          "esDraft": "Elige una pista de fondo o una grabación de ambiente."
+        },
+        {
+          "id": "affirmationTrack.defaultTitle",
+          "source": "My affirmations",
+          "esDraft": "Mis afirmaciones"
+        },
+        {
+          "id": "affirmationTrack.finishFailed",
+          "source": "Could not finish. Your recordings and saved sessions are unchanged.",
+          "esDraft": "No se pudo completar la acción. Tus grabaciones y sesiones guardadas no cambiaron."
+        },
+        {
+          "id": "affirmationTrack.voiceOrBed",
+          "source": "Choose a voice and an available sound bed, or leave the bed off.",
+          "esDraft": "Elige una voz y una pista de fondo disponible, o deja la pista de fondo desactivada."
+        },
+        {
+          "id": "affirmationTrack.title",
+          "source": "Recorded affirmation track",
+          "esDraft": "Pista de afirmaciones grabada"
+        },
+        {
+          "id": "affirmationTrack.back",
+          "source": "Back to previous page",
+          "esDraft": "Volver a la página anterior"
+        },
+        {
+          "id": "affirmationTrack.breadcrumb",
+          "source": "Record a track",
+          "esDraft": "Grabar una pista"
+        },
+        {
+          "id": "affirmationTrack.instructions",
+          "source": "Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.",
+          "esDraft": "Graba tus propias palabras o elige un fragmento de voz que ya hayas grabado. Puedes añadir una pista de fondo local o binaural, si quieres."
+        },
+        {
+          "id": "affirmationTrack.trackName",
+          "source": "Track name",
+          "esDraft": "Nombre de la pista"
+        },
+        {
+          "id": "affirmationTrack.recordVoice",
+          "source": "Record your voice",
+          "esDraft": "Grabar tu voz"
+        },
+        {
+          "id": "affirmationTrack.recording",
+          "source": "Affirmation recording",
+          "esDraft": "Grabación de afirmaciones"
+        },
+        {
+          "id": "affirmationTrack.voiceLevel",
+          "source": "Voice level",
+          "esDraft": "Nivel de la voz"
+        },
+        {
+          "id": "affirmationTrack.background",
+          "source": "Background bed",
+          "esDraft": "Pista de fondo"
+        },
+        {
+          "id": "affirmationTrack.noBackground",
+          "source": "No background",
+          "esDraft": "Sin fondo"
+        },
+        {
+          "id": "affirmationTrack.importBed",
+          "source": "Import a sound bed",
+          "esDraft": "Importar una pista de fondo"
+        },
+        {
+          "id": "affirmationTrack.backgroundLevel",
+          "source": "Background level",
+          "esDraft": "Nivel de la pista de fondo"
+        },
+        {
+          "id": "affirmationTrack.levelPercent",
+          "source": "{label}: {percent}%",
+          "esDraft": "{label}: {percent}%",
+          "sourceBindings": {
+            "label": "label",
+            "percent": "(gain * 100).round(); (value * 100).round() in the semantic formatter"
+          }
+        },
+        {
+          "id": "affirmationTrack.repeatExplanation",
+          "source": "The bed repeats if needed and ends with the recording.",
+          "esDraft": "La pista de fondo se repite si hace falta y termina junto con la grabación."
+        },
+        {
+          "id": "affirmationTrack.pinWhenSaved",
+          "source": "Pin this track to My Morning when saved",
+          "esDraft": "Fijar esta pista en Mi mañana al guardarla"
+        },
+        {
+          "id": "affirmationTrack.preview",
+          "source": "Preview track",
+          "esDraft": "Escuchar vista previa de la pista"
+        },
+        {
+          "id": "affirmationTrack.savedPinned",
+          "source": "Track saved and pinned to My Morning.",
+          "esDraft": "Se guardó la pista y se fijó en Mi mañana."
+        },
+        {
+          "id": "affirmationTrack.savedLocal",
+          "source": "Track saved on this device.",
+          "esDraft": "Se guardó la pista en este dispositivo."
+        },
+        {
+          "id": "affirmationTrack.save",
+          "source": "Save affirmation track",
+          "esDraft": "Guardar pista de afirmaciones"
+        },
+        {
+          "id": "affirmationTrack.working",
+          "source": "Working on affirmation track",
+          "esDraft": "Procesando la pista de afirmaciones"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/practice_reader.dart",
+      "group": "practiceReader",
+      "messages": [
+        {
+          "id": "practiceReader.affirmations",
+          "source": "Affirmations",
+          "esDraft": "Afirmaciones"
+        },
+        {
+          "id": "practiceReader.myMorning",
+          "source": "My Morning",
+          "esDraft": "Mi mañana"
+        },
+        {
+          "id": "practiceReader.realityCheck",
+          "source": "Reality check",
+          "esDraft": "Comprobación de realidad"
+        },
+        {
+          "id": "practiceReader.catalogError",
+          "source": "Unexpected catalog.",
+          "esDraft": "El catálogo no tiene el formato esperado."
+        },
+        {
+          "id": "practiceReader.recommended",
+          "source": "Recommended",
+          "esDraft": "Recomendado"
+        },
+        {
+          "id": "practiceReader.category",
+          "source": "Category",
+          "esDraft": "Categoría"
+        },
+        {
+          "id": "practiceReader.added",
+          "source": "Affirmation added.",
+          "esDraft": "Se añadió la afirmación."
+        },
+        {
+          "id": "practiceReader.updated",
+          "source": "Affirmation updated.",
+          "esDraft": "Se actualizó la afirmación."
+        },
+        {
+          "id": "practiceReader.favoriteError",
+          "source": "Could not change the favorite.",
+          "esDraft": "No se pudo cambiar el estado de favorito."
+        },
+        {
+          "id": "practiceReader.deleteConfirm",
+          "source": "Delete this affirmation?",
+          "esDraft": "¿Eliminar esta afirmación?"
+        },
+        {
+          "id": "practiceReader.deleteExplanation",
+          "source": "This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.",
+          "esDraft": "Esto elimina la afirmación personal y su marca de favorita en este dispositivo. Las copias de seguridad no cambian."
+        },
+        {
+          "id": "practiceReader.cancel",
+          "source": "Cancel",
+          "esDraft": "Cancelar"
+        },
+        {
+          "id": "practiceReader.delete",
+          "source": "Delete affirmation",
+          "esDraft": "Eliminar afirmación"
+        },
+        {
+          "id": "practiceReader.deleted",
+          "source": "Affirmation deleted.",
+          "esDraft": "Se eliminó la afirmación."
+        },
+        {
+          "id": "practiceReader.deleteError",
+          "source": "Could not delete the affirmation. Check your saved items before retrying.",
+          "esDraft": "No se pudo eliminar la afirmación. Revisa tus elementos guardados antes de volver a intentarlo."
+        },
+        {
+          "id": "practiceReader.importBackup",
+          "source": "Import website backup",
+          "esDraft": "Importar copia de seguridad del sitio web"
+        },
+        {
+          "id": "practiceReader.reminders",
+          "source": "Practice reminders",
+          "esDraft": "Recordatorios de práctica"
+        },
+        {
+          "id": "practiceReader.savedOpenError",
+          "source": "Could not open saved items. No changes were made.",
+          "esDraft": "No se pudieron abrir los elementos guardados. No se hicieron cambios."
+        },
+        {
+          "id": "practiceReader.catalogOpenError",
+          "source": "Could not open the offline public affirmation library.",
+          "esDraft": "No se pudo abrir la biblioteca pública de afirmaciones sin conexión."
+        },
+        {
+          "id": "practiceReader.retry",
+          "source": "Try again",
+          "esDraft": "Volver a intentar"
+        },
+        {
+          "id": "practiceReader.loading",
+          "source": "Loading practice items",
+          "esDraft": "Cargando elementos de práctica"
+        },
+        {
+          "id": "practiceReader.editHelp",
+          "source": "Edit personal lines or make a copy of a published line.",
+          "esDraft": "Edita tus afirmaciones personales o crea una copia de una afirmación publicada."
+        },
+        {
+          "id": "practiceReader.add",
+          "source": "Add affirmation",
+          "esDraft": "Añadir afirmación"
+        },
+        {
+          "id": "practiceReader.recordTrack",
+          "source": "Record an affirmation track",
+          "esDraft": "Grabar una pista de afirmaciones"
+        },
+        {
+          "id": "practiceReader.search",
+          "source": "Search affirmations",
+          "esDraft": "Buscar afirmaciones"
+        },
+        {
+          "id": "practiceReader.browse",
+          "source": "Browse",
+          "esDraft": "Explorar"
+        },
+        {
+          "id": "practiceReader.favorites",
+          "source": "Favorites",
+          "esDraft": "Favoritas"
+        },
+        {
+          "id": "practiceReader.personal",
+          "source": "My affirmations",
+          "esDraft": "Mis afirmaciones"
+        },
+        {
+          "id": "practiceReader.allCategories",
+          "source": "All categories",
+          "esDraft": "Todas las categorías"
+        },
+        {
+          "id": "practiceReader.sort",
+          "source": "Sort by",
+          "esDraft": "Ordenar por"
+        },
+        {
+          "id": "practiceReader.unresolved",
+          "source": "{count} saved favorite(s) aren’t in this offline catalog. Their references are still saved.",
+          "esDraft": "Favoritas guardadas que no están en este catálogo sin conexión: {count}. Sus referencias siguen guardadas.",
+          "sourceBindings": {
+            "count": "unresolved"
+          }
+        },
+        {
+          "id": "practiceReader.noMatching",
+          "source": "No matching affirmations.",
+          "esDraft": "No hay afirmaciones que coincidan."
+        },
+        {
+          "id": "practiceReader.noFavorites",
+          "source": "No favorites to show.",
+          "esDraft": "No hay favoritas para mostrar."
+        },
+        {
+          "id": "practiceReader.noPersonal",
+          "source": "No personal affirmations yet.",
+          "esDraft": "Aún no hay afirmaciones personales."
+        },
+        {
+          "id": "practiceReader.none",
+          "source": "No affirmations available.",
+          "esDraft": "No hay afirmaciones disponibles."
+        },
+        {
+          "id": "practiceReader.personalOptions",
+          "source": "Personal affirmation options",
+          "esDraft": "Opciones de la afirmación personal"
+        },
+        {
+          "id": "practiceReader.options",
+          "source": "Affirmation options",
+          "esDraft": "Opciones de la afirmación"
+        },
+        {
+          "id": "practiceReader.edit",
+          "source": "Edit affirmation",
+          "esDraft": "Editar afirmación"
+        },
+        {
+          "id": "practiceReader.makeCopy",
+          "source": "Make a personal copy",
+          "esDraft": "Crear una copia personal"
+        },
+        {
+          "id": "practiceReader.removeFavorite",
+          "source": "Remove from favorites",
+          "esDraft": "Quitar de favoritas"
+        },
+        {
+          "id": "practiceReader.addFavorite",
+          "source": "Add to favorites",
+          "esDraft": "Añadir a favoritas"
+        },
+        {
+          "id": "practiceReader.recordThis",
+          "source": "Record this affirmation",
+          "esDraft": "Grabar esta afirmación"
+        },
+        {
+          "id": "practiceReader.favorite",
+          "source": "Favorite",
+          "esDraft": "Favorita"
+        },
+        {
+          "id": "practiceReader.unavailableCue",
+          "source": "Cue text unavailable",
+          "esDraft": "El texto de la clave no está disponible"
+        },
+        {
+          "id": "practiceReader.ocfFunction",
+          "source": "OCF function",
+          "esDraft": "Función de OCF"
+        },
+        {
+          "id": "practiceReader.historical",
+          "source": "Historical Human Plus",
+          "esDraft": "Human Plus histórico"
+        },
+        {
+          "id": "practiceReader.customCue",
+          "source": "Custom cue",
+          "esDraft": "Clave personalizada"
+        },
+        {
+          "id": "practiceReader.morningIntro",
+          "source": "Your morning cues in the order you saved them.",
+          "esDraft": "Tus claves de la mañana en el orden en que las guardaste."
+        },
+        {
+          "id": "practiceReader.editRoutine",
+          "source": "Edit morning routine",
+          "esDraft": "Editar rutina de la mañana"
+        },
+        {
+          "id": "practiceReader.noRoutineReadOnly",
+          "source": "No routine yet. Import a website backup with your My Morning routine.",
+          "esDraft": "Aún no hay una rutina. Importa una copia de seguridad del sitio web que contenga tu rutina de Mi mañana."
+        },
+        {
+          "id": "practiceReader.noRoutine",
+          "source": "No routine yet. Edit to add a personal cue, or import a website backup.",
+          "esDraft": "Aún no hay una rutina. Edítala para añadir una clave personal o importa una copia de seguridad del sitio web."
+        },
+        {
+          "id": "practiceReader.morningAffirmations",
+          "source": "Morning affirmations",
+          "esDraft": "Afirmaciones de la mañana"
+        },
+        {
+          "id": "practiceReader.favoriteHelp",
+          "source": "Favorite a line in Affirmations to show it here.",
+          "esDraft": "Marca una frase como favorita en Afirmaciones para que aparezca aquí."
+        },
+        {
+          "id": "practiceReader.chooseRoutineHelp",
+          "source": "Use Edit morning routine to choose the lines you want here.",
+          "esDraft": "Usa Editar rutina de la mañana para elegir las frases que quieres ver aquí."
+        },
+        {
+          "id": "practiceReader.openAffirmations",
+          "source": "Open Affirmations",
+          "esDraft": "Abrir Afirmaciones"
+        },
+        {
+          "id": "practiceReader.dreaming",
+          "source": "Am I dreaming?",
+          "esDraft": "¿Estoy soñando?"
+        },
+        {
+          "id": "practiceReader.dreamCheckSafety",
+          "source": "Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.",
+          "esDraft": "Haz una pausa y fíjate en lo que realmente observas. Haz la comprobación solo cuando sea seguro detenerte y prestar atención."
+        },
+        {
+          "id": "practiceReader.chooseCheck",
+          "source": "Choose check and reminders",
+          "esDraft": "Elegir comprobación y recordatorios"
+        },
+        {
+          "id": "practiceReader.habit",
+          "source": "Build the habit",
+          "esDraft": "Crear el hábito"
+        },
+        {
+          "id": "practiceReader.otherChecks",
+          "source": "Other checks to try",
+          "esDraft": "Otras comprobaciones que puedes probar"
+        },
+        {
+          "id": "practiceReader.back",
+          "source": "Back to previous page",
+          "esDraft": "Volver a la página anterior"
+        },
+        {
+          "id": "practiceReader.affirmationRequired",
+          "source": "Enter your affirmation.",
+          "esDraft": "Escribe tu afirmación."
+        },
+        {
+          "id": "practiceReader.affirmationLength",
+          "source": "Use 500 characters or fewer.",
+          "esDraft": "Usa un máximo de 500 caracteres."
+        },
+        {
+          "id": "practiceReader.saveError",
+          "source": "Could not save. Your draft is still here.",
+          "esDraft": "No se pudo guardar. Tu borrador sigue aquí."
+        },
+        {
+          "id": "practiceReader.newAffirmation",
+          "source": "New affirmation",
+          "esDraft": "Nueva afirmación"
+        },
+        {
+          "id": "practiceReader.privateWords",
+          "source": "Your words stay on this device unless you export a backup.",
+          "esDraft": "Tus palabras se quedan en este dispositivo, a menos que exportes una copia de seguridad."
+        },
+        {
+          "id": "practiceReader.yourAffirmation",
+          "source": "Your affirmation",
+          "esDraft": "Tu afirmación"
+        },
+        {
+          "id": "practiceReader.affirmationCategory",
+          "source": "Affirmation category",
+          "esDraft": "Categoría de la afirmación"
+        },
+        {
+          "id": "practiceReader.saving",
+          "source": "Saving…",
+          "esDraft": "Guardando…"
+        },
+        {
+          "id": "practiceReader.save",
+          "source": "Save affirmation",
+          "esDraft": "Guardar afirmación"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/morning_routine_editor.dart",
+      "group": "morningEditor",
+      "messages": [
+        {
+          "id": "morningEditor.addCue",
+          "source": "Add personal cue",
+          "esDraft": "Añadir clave personal"
+        },
+        {
+          "id": "morningEditor.editPersonal",
+          "source": "Edit personal cue",
+          "esDraft": "Editar clave personal"
+        },
+        {
+          "id": "morningEditor.cueText",
+          "source": "Cue text",
+          "esDraft": "Texto de la clave"
+        },
+        {
+          "id": "morningEditor.cancel",
+          "source": "Cancel",
+          "esDraft": "Cancelar"
+        },
+        {
+          "id": "morningEditor.keepCue",
+          "source": "Keep cue",
+          "esDraft": "Guardar clave"
+        },
+        {
+          "id": "morningEditor.saveError",
+          "source": "Could not save. Your changes are still here.",
+          "esDraft": "No se pudo guardar. Tus cambios siguen aquí."
+        },
+        {
+          "id": "morningEditor.editRoutine",
+          "source": "Edit morning routine",
+          "esDraft": "Editar rutina de la mañana"
+        },
+        {
+          "id": "morningEditor.chooseGuide",
+          "source": "Choose a guide cue",
+          "esDraft": "Elegir una clave de la guía"
+        },
+        {
+          "id": "morningEditor.saving",
+          "source": "Saving…",
+          "esDraft": "Guardando…"
+        },
+        {
+          "id": "morningEditor.save",
+          "source": "Save routine",
+          "esDraft": "Guardar rutina"
+        },
+        {
+          "id": "morningEditor.reorderHelp",
+          "source": "Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.",
+          "esDraft": "Reordena o quita cualquier clave. El texto oficial no cambia; puedes editar las claves personales. No se aplica ningún cambio hasta que guardes."
+        },
+        {
+          "id": "morningEditor.cueOptions",
+          "source": "Options for {cue}",
+          "esDraft": "Opciones para {cue}",
+          "sourceBindings": {
+            "cue": "widget.cue(row).text"
+          }
+        },
+        {
+          "id": "morningEditor.editCue",
+          "source": "Edit cue",
+          "esDraft": "Editar clave"
+        },
+        {
+          "id": "morningEditor.remove",
+          "source": "Remove from routine",
+          "esDraft": "Quitar de la rutina"
+        },
+        {
+          "id": "morningEditor.morningAffirmations",
+          "source": "Morning affirmations",
+          "esDraft": "Afirmaciones de la mañana"
+        },
+        {
+          "id": "morningEditor.affirmationHelp",
+          "source": "Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.",
+          "esDraft": "Elige y ordena las frases que quieras leer aquí. Si quitas una frase de Mi mañana, sigue disponible en Afirmaciones."
+        },
+        {
+          "id": "morningEditor.addAffirmations",
+          "source": "Add affirmations",
+          "esDraft": "Añadir afirmaciones"
+        },
+        {
+          "id": "morningEditor.unavailable",
+          "source": "Unavailable affirmation",
+          "esDraft": "Afirmación no disponible"
+        },
+        {
+          "id": "morningEditor.affirmationOptions",
+          "source": "Options for {wording}",
+          "esDraft": "Opciones para {wording}",
+          "sourceBindings": {
+            "wording": "wording"
+          }
+        },
+        {
+          "id": "morningEditor.moveUp",
+          "source": "Move up: {wording}",
+          "esDraft": "Subir: {wording}",
+          "sourceBindings": {
+            "wording": "wording"
+          }
+        },
+        {
+          "id": "morningEditor.moveDown",
+          "source": "Move down: {wording}",
+          "esDraft": "Bajar: {wording}",
+          "sourceBindings": {
+            "wording": "wording"
+          }
+        },
+        {
+          "id": "morningEditor.chooseAffirmations",
+          "source": "Choose affirmations",
+          "esDraft": "Elegir afirmaciones"
+        },
+        {
+          "id": "morningEditor.search",
+          "source": "Search affirmations",
+          "esDraft": "Buscar afirmaciones"
+        },
+        {
+          "id": "morningEditor.noMatching",
+          "source": "No more matching affirmations to add.",
+          "esDraft": "No hay más afirmaciones que coincidan para añadir."
+        },
+        {
+          "id": "morningEditor.addSelected",
+          "source": "Add selected ({count})",
+          "esDraft": "Añadir selección ({count})",
+          "sourceBindings": {
+            "count": "_selected.length"
+          }
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/personal_function_page.dart",
+      "group": "personalFunction",
+      "messages": [
+        {
+          "id": "personalFunction.myStarter",
+          "source": "My {title}",
+          "esDraft": "Mi {title}",
+          "sourceBindings": {
+            "title": "starter.title; picked.title when choosing a new template"
+          }
+        },
+        {
+          "id": "personalFunction.localLoadError",
+          "source": "Could not load local prompts or recordings. Your saved materials were not changed.",
+          "esDraft": "No se pudieron cargar los textos o las grabaciones locales. No se modificó el material que ya habías guardado."
+        },
+        {
+          "id": "personalFunction.functionOpener",
+          "source": "Function opener",
+          "esDraft": "Apertura de la función"
+        },
+        {
+          "id": "personalFunction.functionBody",
+          "source": "Function body",
+          "esDraft": "Cuerpo de la función"
+        },
+        {
+          "id": "personalFunction.functionCloser",
+          "source": "Function closer",
+          "esDraft": "Cierre de la función"
+        },
+        {
+          "id": "personalFunction.differentRole",
+          "source": "That file is already in the library with a different role.",
+          "esDraft": "Ese archivo ya está en la biblioteca, asignado a otro uso."
+        },
+        {
+          "id": "personalFunction.importError",
+          "source": "This local audio could not be imported.",
+          "esDraft": "No se pudo importar este audio local."
+        },
+        {
+          "id": "personalFunction.importLabeled",
+          "source": "Import {label}",
+          "esDraft": "Importar: {label}",
+          "sourceBindings": {
+            "label": "label"
+          }
+        },
+        {
+          "id": "personalFunction.finishSelection",
+          "source": "Finish selecting the sound beds and confirm your ending and preparation choices.",
+          "esDraft": "Termina de elegir las pistas de fondo y confirma tus opciones de cierre y preparación."
+        },
+        {
+          "id": "personalFunction.title",
+          "source": "Personal Function",
+          "esDraft": "Función personal"
+        },
+        {
+          "id": "personalFunction.custom",
+          "source": "Custom function",
+          "esDraft": "Función personalizada"
+        },
+        {
+          "id": "personalFunction.backToCreate",
+          "source": "Back to Create",
+          "esDraft": "Volver a Crear"
+        },
+        {
+          "id": "personalFunction.back",
+          "source": "Back",
+          "esDraft": "Volver"
+        },
+        {
+          "id": "personalFunction.retry",
+          "source": "Retry",
+          "esDraft": "Volver a intentar"
+        },
+        {
+          "id": "personalFunction.takeReady",
+          "source": "Accepted take ready",
+          "esDraft": "Toma aceptada y lista"
+        },
+        {
+          "id": "personalFunction.takeNeeded",
+          "source": "Needs a take",
+          "esDraft": "Falta una toma"
+        },
+        {
+          "id": "personalFunction.sharedIntro",
+          "source": "Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.",
+          "esDraft": "Graba la narración compartida una sola vez. Cada función conserva su propia apertura, cuerpo y cierre. Todo se queda en este dispositivo."
+        },
+        {
+          "id": "personalFunction.customBasedOn",
+          "source": "Custom based on {source}. Use your own recordings and sound beds. This does not change the official recording.",
+          "esDraft": "Versión personalizada a partir de {source}. Usa tus propias grabaciones y pistas de fondo. Esto no cambia la grabación oficial.",
+          "sourceBindings": {
+            "source": "seed.origin.label"
+          }
+        },
+        {
+          "id": "personalFunction.template",
+          "source": "Function template",
+          "esDraft": "Plantilla de función"
+        },
+        {
+          "id": "personalFunction.name",
+          "source": "Session name",
+          "esDraft": "Nombre de la sesión"
+        },
+        {
+          "id": "personalFunction.focus10Bed",
+          "source": "Focus 10 bed",
+          "esDraft": "Pista de fondo de Focus 10"
+        },
+        {
+          "id": "personalFunction.focus11Bed",
+          "source": "Focus 11 bed",
+          "esDraft": "Pista de fondo de Focus 11"
+        },
+        {
+          "id": "personalFunction.ending",
+          "source": "Ending",
+          "esDraft": "Final"
+        },
+        {
+          "id": "personalFunction.sleepThenWake",
+          "source": "Sleep reinforcement, then waking return",
+          "esDraft": "Refuerzo durante el sueño y regreso a la vigilia"
+        },
+        {
+          "id": "personalFunction.wakingNoSleep",
+          "source": "Waking return without sleep",
+          "esDraft": "Regreso a la vigilia sin etapa de sueño"
+        },
+        {
+          "id": "personalFunction.leaveAsleep",
+          "source": "Leave asleep",
+          "esDraft": "Continuar en sueño"
+        },
+        {
+          "id": "personalFunction.verifyCloser",
+          "source": "I checked that the function closer is suitable for sleep",
+          "esDraft": "Comprobé que el cierre de la función es adecuado para dormir"
+        },
+        {
+          "id": "personalFunction.closerStillPlays",
+          "source": "The closer still plays, but the waking return and C1 signal do not.",
+          "esDraft": "Se reproduce el cierre, pero no el regreso a la vigilia ni la señal C1."
+        },
+        {
+          "id": "personalFunction.premixed",
+          "source": "Use a premixed preparation instead",
+          "esDraft": "Usar en su lugar una preparación ya mezclada"
+        },
+        {
+          "id": "personalFunction.premixedHelp",
+          "source": "Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.",
+          "esDraft": "Elige solo un fragmento de preparación que termine en Focus 10. No uses una sesión completa con regreso a la vigilia. Esto sustituye la preparación hasta el conteo de Focus 10, no el resto de la narración compartida."
+        },
+        {
+          "id": "personalFunction.preparationExcerpt",
+          "source": "Preparation excerpt",
+          "esDraft": "Fragmento de preparación"
+        },
+        {
+          "id": "personalFunction.verifyPremix",
+          "source": "The excerpt ends in Focus 10 without a waking return",
+          "esDraft": "El fragmento termina en Focus 10 sin regresar a la vigilia"
+        },
+        {
+          "id": "personalFunction.usePrompts",
+          "source": "Use recorded preparation prompts",
+          "esDraft": "Usar las tomas grabadas de la preparación"
+        },
+        {
+          "id": "personalFunction.requiredTakes",
+          "source": "{ready} of {total} required takes ready",
+          "esDraft": "Tomas obligatorias listas: {ready} de {total}",
+          "sourceBindings": {
+            "ready": "count",
+            "total": "required.length"
+          }
+        },
+        {
+          "id": "personalFunction.guidedCount",
+          "source": "Function-specific guided practice ({ready}/{total})",
+          "esDraft": "Práctica guiada de esta función ({ready}/{total})",
+          "sourceBindings": {
+            "ready": "ready(extras)",
+            "total": "extras.length"
+          }
+        },
+        {
+          "id": "personalFunction.sharedCount",
+          "source": "Reusable shared speech ({ready}/{total})",
+          "esDraft": "Narración compartida reutilizable ({ready}/{total})",
+          "sourceBindings": {
+            "ready": "ready(shared)",
+            "total": "shared.length"
+          }
+        },
+        {
+          "id": "personalFunction.reviewTimeline",
+          "source": "Review in timeline",
+          "esDraft": "Revisar en la línea de tiempo"
+        },
+        {
+          "id": "personalFunction.chooseFunction",
+          "source": "Choose a function",
+          "esDraft": "Elegir una función"
+        },
+        {
+          "id": "personalFunction.search",
+          "source": "Search functions",
+          "esDraft": "Buscar funciones"
+        },
+        {
+          "id": "personalFunction.noMatches",
+          "source": "No matching functions",
+          "esDraft": "No hay funciones que coincidan"
+        },
+        {
+          "id": "personalFunction.backToFunction",
+          "source": "Back to function setup",
+          "esDraft": "Volver a la configuración de la función"
+        },
+        {
+          "id": "personalFunction.wordingHelp",
+          "source": "Edit the wording before recording. Changes match only recordings accepted for these exact words.",
+          "esDraft": "Edita el texto antes de grabar. Si lo cambias, solo coincidirá con las tomas aceptadas que tengan exactamente esas palabras."
+        },
+        {
+          "id": "personalFunction.words",
+          "source": "Words to read",
+          "esDraft": "Texto para leer"
+        },
+        {
+          "id": "personalFunction.restoreWording",
+          "source": "Restore OCF wording",
+          "esDraft": "Restaurar el texto de OCF"
+        },
+        {
+          "id": "personalFunction.priorWording",
+          "source": "Load previously accepted wording: {wording}",
+          "esDraft": "Cargar el texto aceptado anteriormente: {wording}",
+          "sourceBindings": {
+            "wording": "variant.value"
+          }
+        },
+        {
+          "id": "personalFunction.useWording",
+          "source": "Use this wording",
+          "esDraft": "Usar este texto"
+        },
+        {
+          "id": "personalFunction.openRecorder",
+          "source": "Open recorder",
+          "esDraft": "Abrir la grabadora"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/shared_voice_setup.dart",
+      "group": "sharedVoiceSetup",
+      "messages": [
+        {
+          "id": "sharedVoiceSetup.loadError",
+          "source": "Could not check your saved takes. Try again.",
+          "esDraft": "No se pudieron comprobar tus tomas guardadas. Vuelve a intentarlo."
+        },
+        {
+          "id": "sharedVoiceSetup.recordError",
+          "source": "Could not open the recorder. Your saved takes are unchanged.",
+          "esDraft": "No se pudo abrir la grabadora. Tus tomas guardadas no cambiaron."
+        },
+        {
+          "id": "sharedVoiceSetup.heading",
+          "source": "Set up shared voice",
+          "esDraft": "Configurar la voz compartida"
+        },
+        {
+          "id": "sharedVoiceSetup.done",
+          "source": "Done for now",
+          "esDraft": "Terminar por ahora"
+        },
+        {
+          "id": "sharedVoiceSetup.progress",
+          "source": "{ready} of {total} shared takes ready",
+          "esDraft": "Tomas compartidas listas: {ready} de {total}",
+          "sourceBindings": {
+            "ready": "progress.ready.length",
+            "total": "progress.prompts.length"
+          }
+        },
+        {
+          "id": "sharedVoiceSetup.retry",
+          "source": "Try again",
+          "esDraft": "Volver a intentar"
+        },
+        {
+          "id": "sharedVoiceSetup.recordNext",
+          "source": "Record next: {prompt}",
+          "esDraft": "Siguiente grabación: {prompt}",
+          "sourceBindings": {
+            "prompt": "sharedVoiceLabel(next)"
+          }
+        },
+        {
+          "id": "sharedVoiceSetup.allReady",
+          "source": "All standard shared takes are ready.",
+          "esDraft": "Ya están listas todas las tomas compartidas estándar."
+        },
+        {
+          "id": "sharedVoiceSetup.help",
+          "source": "Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.",
+          "esDraft": "Graba estos textos estándar una vez y reutilízalos en las funciones personales. Graba los que quieras y vuelve cuando puedas. Los guiones propios de cada función siguen en el editor."
+        },
+        {
+          "id": "sharedVoiceSetup.showPrompts",
+          "source": "See individual shared prompts",
+          "esDraft": "Ver los textos compartidos por separado"
+        },
+        {
+          "id": "sharedVoiceSetup.takeReady",
+          "source": "Accepted take ready",
+          "esDraft": "Toma aceptada y lista"
+        },
+        {
+          "id": "sharedVoiceSetup.takeNeeded",
+          "source": "Needs a take",
+          "esDraft": "Falta una toma"
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/personal_assembly.dart",
+      "group": "personalAssembly",
+      "messages": [
+        {
+          "id": "personalAssembly.bedsRequired",
+          "source": "Choose usable local sound beds for Focus 10 and 11.",
+          "esDraft": "Elige pistas de fondo locales disponibles para Focus 10 y 11."
+        },
+        {
+          "id": "personalAssembly.premixRequired",
+          "source": "Choose a premixed preparation recording.",
+          "esDraft": "Elige una grabación de preparación ya mezclada."
+        },
+        {
+          "id": "personalAssembly.opener",
+          "source": "Opener",
+          "esDraft": "Apertura"
+        },
+        {
+          "id": "personalAssembly.settle",
+          "source": "Settle in",
+          "esDraft": "Acomódate"
+        },
+        {
+          "id": "personalAssembly.box",
+          "source": "Transmutation Box",
+          "esDraft": "Caja de transmutación"
+        },
+        {
+          "id": "personalAssembly.relaxation",
+          "source": "Relaxation",
+          "esDraft": "Relajación"
+        },
+        {
+          "id": "personalAssembly.focus10",
+          "source": "Focus 10",
+          "esDraft": "Focus 10"
+        },
+        {
+          "id": "personalAssembly.resonant",
+          "source": "Resonant Tuning",
+          "esDraft": "Sintonización resonante"
+        },
+        {
+          "id": "personalAssembly.guided",
+          "source": "Guided practice",
+          "esDraft": "Práctica guiada"
+        },
+        {
+          "id": "personalAssembly.open11",
+          "source": "Open Focus 11",
+          "esDraft": "Entrar en Focus 11"
+        },
+        {
+          "id": "personalAssembly.body11",
+          "source": "Focus 11: function practice",
+          "esDraft": "Focus 11: práctica de la función"
+        },
+        {
+          "id": "personalAssembly.return10",
+          "source": "Return to Focus 10",
+          "esDraft": "Regresar a Focus 10"
+        },
+        {
+          "id": "personalAssembly.rest10",
+          "source": "Focus 10 rest",
+          "esDraft": "Descanso en Focus 10"
+        },
+        {
+          "id": "personalAssembly.enter20",
+          "source": "Enter Focus 20",
+          "esDraft": "Entrar en Focus 20"
+        },
+        {
+          "id": "personalAssembly.body20",
+          "source": "Focus 20: quiet repetitions",
+          "esDraft": "Focus 20: repeticiones en voz baja"
+        },
+        {
+          "id": "personalAssembly.close20",
+          "source": "Leave Focus 20",
+          "esDraft": "Salir de Focus 20"
+        },
+        {
+          "id": "personalAssembly.waking",
+          "source": "Waking return",
+          "esDraft": "Regreso a la vigilia"
+        },
+        {
+          "id": "personalAssembly.closer",
+          "source": "Closer",
+          "esDraft": "Cierre"
+        },
+        {
+          "id": "personalAssembly.finish",
+          "source": "Finish",
+          "esDraft": "Final"
+        },
+        {
+          "id": "personalAssembly.premixed",
+          "source": "Premixed preparation",
+          "esDraft": "Preparación ya mezclada"
+        },
+        {
+          "id": "personalAssembly.unknownSection",
+          "source": "Unknown OCF session section.",
+          "esDraft": "No se reconoce esta sección de la sesión de OCF."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/personal_plan.dart",
+      "group": "personalPlanErrors",
+      "messages": [
+        {
+          "id": "personalPlanErrors.invalid",
+          "source": "Invalid OCF Personal Function plan.",
+          "esDraft": "El plan de la función personal de OCF no es válido."
+        },
+        {
+          "id": "personalPlanErrors.missing",
+          "source": "Missing OCF Personal Function plan text.",
+          "esDraft": "Falta el texto del plan de la función personal de OCF."
+        },
+        {
+          "id": "personalPlanErrors.invalidList",
+          "source": "Invalid Personal Function plan list.",
+          "esDraft": "La lista del plan de la función personal no es válida."
+        },
+        {
+          "id": "personalPlanErrors.invalidTime",
+          "source": "Invalid plan time.",
+          "esDraft": "El tiempo del plan no es válido."
+        },
+        {
+          "id": "personalPlanErrors.digest",
+          "source": "The bundled OCF prompt digest does not match.",
+          "esDraft": "La suma de verificación de los textos de OCF incluidos no coincide."
+        },
+        {
+          "id": "personalPlanErrors.anchor",
+          "source": "Invalid session timing anchor.",
+          "esDraft": "La referencia de tiempo de la sesión no es válida."
+        },
+        {
+          "id": "personalPlanErrors.voiceLevel",
+          "source": "Invalid Personal Function voice level.",
+          "esDraft": "El nivel de voz de la función personal no es válido."
+        },
+        {
+          "id": "personalPlanErrors.structure",
+          "source": "Invalid Personal Function structure.",
+          "esDraft": "La estructura de la función personal no es válida."
+        },
+        {
+          "id": "personalPlanErrors.prepRequired",
+          "source": "Record the preparation for this function to keep its guided exercises in order.",
+          "esDraft": "Graba la preparación de esta función para conservar el orden de sus ejercicios guiados."
+        },
+        {
+          "id": "personalPlanErrors.sleepRequired",
+          "source": "Leave asleep requires the sleep stage.",
+          "esDraft": "La opción Continuar en sueño requiere la etapa de sueño."
+        },
+        {
+          "id": "personalPlanErrors.premixFit",
+          "source": "The selected premixed preparation cannot fit.",
+          "esDraft": "La preparación ya mezclada que seleccionaste no cabe en el tiempo disponible."
+        },
+        {
+          "id": "personalPlanErrors.brokenLinks",
+          "source": "The Personal Function plan has broken timing links.",
+          "esDraft": "El plan de la función personal tiene referencias de tiempo interrumpidas."
+        },
+        {
+          "id": "personalPlanErrors.takesOverlap",
+          "source": "The recorded takes overlap or exceed the timeline limit.",
+          "esDraft": "Las tomas grabadas se superponen o superan el límite de la línea de tiempo."
+        },
+        {
+          "id": "personalPlanErrors.unsupported",
+          "source": "This Personal Function template is unsupported.",
+          "esDraft": "Esta plantilla de función personal no es compatible."
+        },
+        {
+          "id": "personalPlanErrors.promptIncomplete",
+          "source": "The bundled Personal Function prompts are incomplete.",
+          "esDraft": "Los textos incluidos para la función personal están incompletos."
+        },
+        {
+          "id": "personalPlanErrors.snapshot",
+          "source": "Unexpected native timing template snapshot.",
+          "esDraft": "La copia de los tiempos de la plantilla de la aplicación no tiene el formato esperado."
+        },
+        {
+          "id": "personalPlanErrors.incompleteSpanish",
+          "source": "The Spanish draft is incomplete.",
+          "esDraft": "El borrador en español está incompleto."
+        },
+        {
+          "id": "personalPlanErrors.spanishMismatch",
+          "source": "The Spanish draft does not match the native plan.",
+          "esDraft": "El borrador en español no coincide con el plan de la aplicación."
+        }
+      ]
+    },
+    {
+      "sourceFile": "lib/personal_takes.dart",
+      "group": "personalTakesErrors",
+      "messages": [
+        {
+          "id": "personalTakesErrors.invalidIdentity",
+          "source": "Invalid Personal Function narration identity.",
+          "esDraft": "La identificación de la narración de la función personal no es válida."
+        },
+        {
+          "id": "personalTakesErrors.invalidIndex",
+          "source": "The local accepted-take index is not valid.",
+          "esDraft": "El índice local de tomas aceptadas no es válido."
+        },
+        {
+          "id": "personalTakesErrors.unsupportedIndex",
+          "source": "The accepted-take index version is not supported.",
+          "esDraft": "La versión del índice de tomas aceptadas no es compatible."
+        },
+        {
+          "id": "personalTakesErrors.invalidTake",
+          "source": "Invalid accepted voice take.",
+          "esDraft": "La toma de voz aceptada no es válida."
+        },
+        {
+          "id": "personalTakesErrors.repeatedTake",
+          "source": "Invalid or repeated accepted voice take.",
+          "esDraft": "La toma de voz aceptada no es válida o está repetida."
+        },
+        {
+          "id": "personalTakesErrors.savedMismatch",
+          "source": "Saved wording does not match its recording.",
+          "esDraft": "El texto guardado no coincide con su grabación."
+        },
+        {
+          "id": "personalTakesErrors.wordingMismatch",
+          "source": "The wording does not match this recording.",
+          "esDraft": "El texto no coincide con esta grabación."
+        },
+        {
+          "id": "personalTakesErrors.chooseTake",
+          "source": "Choose a saved narration take.",
+          "esDraft": "Elige una toma de narración guardada."
+        },
+        {
+          "id": "personalTakesErrors.restoreMissing",
+          "source": "Only missing reviewed takes can be restored.",
+          "esDraft": "Solo se pueden restaurar las tomas revisadas que falten."
+        },
+        {
+          "id": "personalTakesErrors.takesChanged",
+          "source": "Accepted recordings changed. Review the backup again.",
+          "esDraft": "Las grabaciones aceptadas cambiaron. Vuelve a revisar la copia de seguridad."
+        },
+        {
+          "id": "personalTakesErrors.indexFull",
+          "source": "The accepted-take index is full.",
+          "esDraft": "El índice de tomas aceptadas está lleno."
+        },
+        {
+          "id": "personalTakesErrors.invalidReusable",
+          "source": "Invalid reusable voice recording identity.",
+          "esDraft": "La identificación de la grabación de voz reutilizable no es válida."
+        },
+        {
+          "id": "personalTakesErrors.metadata",
+          "source": "Invalid reusable voice metadata.",
+          "esDraft": "Los datos descriptivos de la voz reutilizable no son válidos."
+        }
+      ]
+    }
+  ]
+}
