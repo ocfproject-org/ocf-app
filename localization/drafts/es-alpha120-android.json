@@ -1,0 +1,848 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unwired",
+  "locale": "es",
+  "sourceLocale": "en",
+  "sourceRef": "fc1b7d638492c644b86a4ebe075f3fa8441a9a44",
+  "sourceAppVersion": "0.1.0-alpha.120+120",
+  "messageCount": 148,
+  "groups": [
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/MainActivity.kt",
+      "group": "androidBridge",
+      "messages": [
+        {
+          "id": "androidBridge.toneFailed",
+          "source": "Unable to play the sample.",
+          "esDraft": "No se pudo reproducir la muestra."
+        },
+        {
+          "id": "androidBridge.toneUnknown",
+          "source": "Unknown gentle tone.",
+          "esDraft": "No se reconoce el tono suave."
+        },
+        {
+          "id": "androidBridge.tonePreviewFailed",
+          "source": "Could not preview the tone.",
+          "esDraft": "No se pudo reproducir la muestra del tono."
+        },
+        {
+          "id": "androidBridge.notifyPermissionBusy",
+          "source": "A notification permission request is already open.",
+          "esDraft": "Ya hay una solicitud de permiso de notificaciones abierta."
+        },
+        {
+          "id": "androidBridge.remindersFailed",
+          "source": "Android could not update the reminder settings.",
+          "esDraft": "Android no pudo actualizar los ajustes de recordatorios."
+        },
+        {
+          "id": "androidBridge.micBusy",
+          "source": "A microphone request is already open.",
+          "esDraft": "Ya hay una solicitud de permiso de micrófono abierta."
+        },
+        {
+          "id": "androidBridge.backupBusy",
+          "source": "A backup is already open.",
+          "esDraft": "Ya hay una copia de seguridad abierta."
+        },
+        {
+          "id": "androidBridge.invalidBackupRead",
+          "source": "Invalid backup read size.",
+          "esDraft": "El tamaño solicitado para leer la copia no es válido."
+        },
+        {
+          "id": "androidBridge.pickerBusy",
+          "source": "A document picker is already open.",
+          "esDraft": "Ya hay un selector de documentos abierto."
+        },
+        {
+          "id": "androidBridge.preparedBackupUnavailable",
+          "source": "The prepared backup is unavailable.",
+          "esDraft": "La copia de seguridad preparada no está disponible."
+        },
+        {
+          "id": "androidBridge.preparedBackupRetry",
+          "source": "The prepared backup is unavailable. Prepare a new copy.",
+          "esDraft": "La copia de seguridad preparada no está disponible. Prepara otra copia."
+        },
+        {
+          "id": "androidBridge.resetExportFailed",
+          "source": "The export folder could not be reset.",
+          "esDraft": "No se pudo restablecer la carpeta de exportación."
+        },
+        {
+          "id": "androidBridge.offlineVerifyError",
+          "source": "An offline recording could not be verified.",
+          "esDraft": "No se pudo verificar una grabación sin conexión."
+        },
+        {
+          "id": "androidBridge.exportPathMissing",
+          "source": "Missing export path.",
+          "esDraft": "Falta la ruta de exportación."
+        },
+        {
+          "id": "androidBridge.exportNotPrivate",
+          "source": "The export is not in app storage.",
+          "esDraft": "El archivo exportado no está en el almacenamiento de la aplicación."
+        },
+        {
+          "id": "androidBridge.pickerUnavailable",
+          "source": "The Android document picker could not open.",
+          "esDraft": "No se pudo abrir el selector de documentos de Android."
+        },
+        {
+          "id": "androidBridge.imageOpenFailed",
+          "source": "Could not open the selected image.",
+          "esDraft": "No se pudo abrir la imagen seleccionada."
+        },
+        {
+          "id": "androidBridge.imageTooBig",
+          "source": "The image exceeds 8 MB.",
+          "esDraft": "La imagen ocupa más de 8 MB."
+        },
+        {
+          "id": "androidBridge.imagePreviewFailed",
+          "source": "Could not preview the selected image.",
+          "esDraft": "No se pudo previsualizar la imagen seleccionada."
+        },
+        {
+          "id": "androidBridge.selectedAudioUnavailable",
+          "source": "The selected recordings are unavailable.",
+          "esDraft": "Las grabaciones seleccionadas no están disponibles."
+        },
+        {
+          "id": "androidBridge.webBackupPicker",
+          "source": "Select a backup from the document picker.",
+          "esDraft": "Selecciona una copia de seguridad en el selector de documentos."
+        },
+        {
+          "id": "androidBridge.webBackupReadSelection",
+          "source": "Could not read the selected backup.",
+          "esDraft": "No se pudo leer la copia de seguridad seleccionada."
+        },
+        {
+          "id": "androidBridge.selectionCanceled",
+          "source": "Selection was cancelled.",
+          "esDraft": "Se canceló la selección."
+        },
+        {
+          "id": "androidBridge.webBackupLimit",
+          "source": "The website backup exceeds 2192 KiB.",
+          "esDraft": "La copia de seguridad del sitio web supera los 2192 KiB."
+        },
+        {
+          "id": "androidBridge.webBackupRead",
+          "source": "Could not read this backup. Select an OCF website JSON backup up to 2192 KiB.",
+          "esDraft": "No se pudo leer esta copia. Selecciona una copia de seguridad del sitio web de OCF en JSON de hasta 2192 KiB."
+        },
+        {
+          "id": "androidBridge.folderNoAccess",
+          "source": "The folder picker did not grant access.",
+          "esDraft": "El selector no concedió acceso a la carpeta."
+        },
+        {
+          "id": "androidBridge.folderUnavailable",
+          "source": "The selected folder is unavailable.",
+          "esDraft": "La carpeta seleccionada no está disponible."
+        },
+        {
+          "id": "androidBridge.folderNotRemembered",
+          "source": "Could not remember the selected folder.",
+          "esDraft": "No se pudo guardar la carpeta seleccionada como preferencia."
+        },
+        {
+          "id": "androidBridge.folderRetry",
+          "source": "The selected folder could not be remembered. Save As is still available.",
+          "esDraft": "No se pudo guardar la carpeta seleccionada como preferencia. Aún puedes usar Guardar como."
+        },
+        {
+          "id": "androidBridge.exportStageMissing",
+          "source": "Missing staged export.",
+          "esDraft": "No se encuentra el archivo preparado para exportar."
+        },
+        {
+          "id": "androidBridge.destinationOpenFailed",
+          "source": "The selected destination could not be opened.",
+          "esDraft": "No se pudo abrir el destino seleccionado."
+        },
+        {
+          "id": "androidBridge.exportCancelled",
+          "source": "Export was cancelled.",
+          "esDraft": "Se canceló la exportación."
+        },
+        {
+          "id": "androidBridge.audioVerifyError",
+          "source": "Could not verify the saved audio.",
+          "esDraft": "No se pudo verificar el audio guardado."
+        },
+        {
+          "id": "androidBridge.audioLarger",
+          "source": "Saved audio is larger than expected.",
+          "esDraft": "El audio guardado es más grande de lo esperado."
+        },
+        {
+          "id": "androidBridge.audioMismatch",
+          "source": "Saved audio did not match the rendered file.",
+          "esDraft": "El audio guardado no coincidió con el archivo generado."
+        },
+        {
+          "id": "androidBridge.copyIncomplete",
+          "source": "The copy did not finish. The destination may contain an incomplete file.",
+          "esDraft": "La copia no terminó. Puede que el destino contenga un archivo incompleto."
+        },
+        {
+          "id": "androidBridge.sessionType",
+          "source": "Choose a session JSON or ZIP.",
+          "esDraft": "Elige un archivo de sesión JSON o ZIP."
+        },
+        {
+          "id": "androidBridge.artworkType",
+          "source": "Choose a PNG or JPEG image.",
+          "esDraft": "Elige una imagen PNG o JPEG."
+        },
+        {
+          "id": "androidBridge.audioTypes",
+          "source": "Choose a WAV, FLAC, or MP3 file.",
+          "esDraft": "Elige un archivo WAV, FLAC o MP3."
+        },
+        {
+          "id": "androidBridge.audioStorageError",
+          "source": "Could not prepare audio storage.",
+          "esDraft": "No se pudo preparar el almacenamiento de audio."
+        },
+        {
+          "id": "androidBridge.selectedFileOpenFailed",
+          "source": "The selected file could not be opened.",
+          "esDraft": "No se pudo abrir el archivo seleccionado."
+        },
+        {
+          "id": "androidBridge.fileSelectionCancelled",
+          "source": "File selection was cancelled.",
+          "esDraft": "Se canceló la selección de archivo."
+        },
+        {
+          "id": "androidBridge.fileTooLarge",
+          "source": "The selected file exceeds the supported size.",
+          "esDraft": "El archivo seleccionado supera el tamaño permitido."
+        },
+        {
+          "id": "androidBridge.fileEmpty",
+          "source": "The selected file is empty.",
+          "esDraft": "El archivo seleccionado está vacío."
+        },
+        {
+          "id": "androidBridge.importFailed",
+          "source": "File import failed.",
+          "esDraft": "No se pudo importar el archivo."
+        },
+        {
+          "id": "androidBridge.privateBackupStorage",
+          "source": "Private backup storage is unavailable.",
+          "esDraft": "El almacenamiento privado de copias de seguridad no está disponible."
+        },
+        {
+          "id": "androidBridge.backupInterrupted",
+          "source": "The backup transfer was interrupted.",
+          "esDraft": "Se interrumpió la transferencia de la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.chooseAndroidDocument",
+          "source": "Choose a file from the Android document picker.",
+          "esDraft": "Elige un archivo en el selector de documentos de Android."
+        },
+        {
+          "id": "androidBridge.backupNameUnknown",
+          "source": "The provider did not identify the backup file.",
+          "esDraft": "El proveedor de archivos no identificó la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.chooseOcfBackup",
+          "source": "Choose an OCF backup.",
+          "esDraft": "Elige una copia de seguridad de OCF."
+        },
+        {
+          "id": "androidBridge.backupOpenFailed",
+          "source": "The backup could not be opened.",
+          "esDraft": "No se pudo abrir la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.backupOpenOcfFailed",
+          "source": "Could not open this OCF backup.",
+          "esDraft": "No se pudo abrir esta copia de seguridad de OCF."
+        },
+        {
+          "id": "androidBridge.backupNotOpen",
+          "source": "This backup is no longer open. Select it again.",
+          "esDraft": "Esta copia de seguridad ya no está abierta. Vuelve a seleccionarla."
+        },
+        {
+          "id": "androidBridge.streamStalled",
+          "source": "The document stream did not advance.",
+          "esDraft": "Se interrumpió la lectura del documento."
+        },
+        {
+          "id": "androidBridge.backupReadOcfFailed",
+          "source": "Could not read this OCF backup. Select it again.",
+          "esDraft": "No se pudo leer esta copia de seguridad de OCF. Vuelve a seleccionarla."
+        },
+        {
+          "id": "androidBridge.backupCopyFailed",
+          "source": "Could not copy this OCF backup. Check the file and available space.",
+          "esDraft": "No se pudo copiar esta copia de seguridad de OCF. Revisa el archivo y el espacio disponible."
+        },
+        {
+          "id": "androidBridge.backupDestinationOpenFailed",
+          "source": "The backup destination could not be opened.",
+          "esDraft": "No se pudo abrir el destino de la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.backupChanged",
+          "source": "The prepared backup changed.",
+          "esDraft": "La copia de seguridad preparada cambió."
+        },
+        {
+          "id": "androidBridge.backupDestinationReopenFailed",
+          "source": "The backup destination could not be reopened.",
+          "esDraft": "No se pudo volver a abrir el destino de la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.savedBackupMismatch",
+          "source": "The saved backup did not match.",
+          "esDraft": "La copia guardada no coincidió con la preparada."
+        },
+        {
+          "id": "androidBridge.backupExtensionChanged",
+          "source": "The provider changed the backup extension.",
+          "esDraft": "El proveedor de archivos cambió la extensión de la copia de seguridad."
+        },
+        {
+          "id": "androidBridge.saveStartFailed",
+          "source": "Could not start saving the backup. Check the name and destination.",
+          "esDraft": "No se pudo empezar a guardar la copia de seguridad. Revisa el nombre y el destino."
+        },
+        {
+          "id": "androidBridge.verifyRemovedIncomplete",
+          "source": "The saved copy could not be verified. The incomplete copy was removed.",
+          "esDraft": "No se pudo verificar la copia guardada. Se eliminó la copia incompleta."
+        },
+        {
+          "id": "androidBridge.verifyIncompleteRemains",
+          "source": "The saved copy could not be verified. The destination may contain an incomplete file; do not use it to migrate.",
+          "esDraft": "No se pudo verificar la copia guardada. Puede que el destino contenga un archivo incompleto. No lo uses para migrar tus datos."
+        },
+        {
+          "id": "androidBridge.sessionUnknown",
+          "source": "Could not identify the session file.",
+          "esDraft": "No se pudo identificar el archivo de sesión."
+        },
+        {
+          "id": "androidBridge.audioUnknown",
+          "source": "Could not identify this file. Choose WAV, FLAC, or MP3.",
+          "esDraft": "No se pudo identificar este archivo. Elige uno en formato WAV, FLAC o MP3."
+        },
+        {
+          "id": "androidBridge.importedFallbackName",
+          "source": "Imported audio.{extension}",
+          "esDraft": "Audio importado.{extension}",
+          "sourceBindings": {
+            "extension": "extension (keep the file suffix unchanged)"
+          }
+        },
+        {
+          "id": "androidBridge.activityClosed",
+          "source": "The document picker or transfer was closed.",
+          "esDraft": "Se cerró el selector de documentos o se interrumpió la transferencia."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfPlaybackService.kt",
+      "group": "androidPlayback",
+      "messages": [
+        {
+          "id": "androidPlayback.channel",
+          "source": "OCF playback",
+          "esDraft": "Reproducción de OCF"
+        },
+        {
+          "id": "androidPlayback.pause",
+          "source": "Pause",
+          "esDraft": "Pausar"
+        },
+        {
+          "id": "androidPlayback.resume",
+          "source": "Resume",
+          "esDraft": "Reanudar"
+        },
+        {
+          "id": "androidPlayback.stop",
+          "source": "Stop",
+          "esDraft": "Detener"
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/DiagnosticShare.kt",
+      "group": "androidDiagnosticShare",
+      "messages": [
+        {
+          "id": "androidDiagnosticShare.subject",
+          "source": "OCF app issue",
+          "esDraft": "Problema con la aplicación OCF"
+        },
+        {
+          "id": "androidDiagnosticShare.chooser",
+          "source": "Share reviewed OCF report",
+          "esDraft": "Compartir informe revisado de OCF"
+        },
+        {
+          "id": "androidDiagnosticShare.screenshot",
+          "source": "Reviewed screenshot",
+          "esDraft": "Captura revisada"
+        },
+        {
+          "id": "androidDiagnosticShare.prepareFailed",
+          "source": "Could not prepare a screenshot for sharing.",
+          "esDraft": "No se pudo preparar la captura para compartirla."
+        },
+        {
+          "id": "androidDiagnosticShare.tooManyScreenshots",
+          "source": "Too many screenshots are awaiting cleanup.",
+          "esDraft": "Hay demasiadas capturas pendientes de eliminar."
+        },
+        {
+          "id": "androidDiagnosticShare.previewCreateFailed",
+          "source": "Could not create the preview image.",
+          "esDraft": "No se pudo crear la imagen de vista previa."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OcfReminders.kt",
+      "group": "androidReminderActions",
+      "messages": [
+        {
+          "id": "androidReminderActions.persistFailed",
+          "source": "Could not save the reminder schedule.",
+          "esDraft": "No se pudo guardar la programación de los recordatorios."
+        },
+        {
+          "id": "androidReminderActions.permissionsRequired",
+          "source": "Allow OCF notifications in Android settings first.",
+          "esDraft": "Primero permite las notificaciones de OCF en los ajustes de Android."
+        },
+        {
+          "id": "androidReminderActions.turnOffFailed",
+          "source": "Could not turn off bedtime cues.",
+          "esDraft": "No se pudieron desactivar las señales nocturnas."
+        },
+        {
+          "id": "androidReminderActions.routeFailed",
+          "source": "Could not configure the reminder link.",
+          "esDraft": "No se pudo configurar el enlace del recordatorio."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/BackupDocumentTransfer.kt",
+      "group": "androidBackupTransfer",
+      "messages": [
+        {
+          "id": "androidBackupTransfer.space",
+          "source": "Not enough free space to prepare this backup. Free up space and try again.",
+          "esDraft": "No hay suficiente espacio libre para preparar esta copia de seguridad. Libera espacio y vuelve a intentarlo."
+        },
+        {
+          "id": "androidBackupTransfer.stalled",
+          "source": "The document stream did not advance.",
+          "esDraft": "Se interrumpió la lectura del documento."
+        },
+        {
+          "id": "androidBackupTransfer.large",
+          "source": "The backup exceeds the permitted size.",
+          "esDraft": "La copia de seguridad supera el tamaño permitido."
+        },
+        {
+          "id": "androidBackupTransfer.incomplete",
+          "source": "The backup is incomplete.",
+          "esDraft": "La copia de seguridad está incompleta."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/kotlin/org/ocfproject/ocf/preview/OfflineOfficialExport.kt",
+      "group": "androidOfflineExport",
+      "messages": [
+        {
+          "id": "androidOfflineExport.choose",
+          "source": "Choose offline recordings.",
+          "esDraft": "Elige grabaciones guardadas sin conexión."
+        },
+        {
+          "id": "androidOfflineExport.invalidOffline",
+          "source": "Invalid offline recording.",
+          "esDraft": "La grabación sin conexión no es válida."
+        },
+        {
+          "id": "androidOfflineExport.invalidOfficial",
+          "source": "Invalid official recording.",
+          "esDraft": "La grabación oficial no es válida."
+        },
+        {
+          "id": "androidOfflineExport.unknownFormat",
+          "source": "Unknown recording format.",
+          "esDraft": "No se reconoce el formato de la grabación."
+        },
+        {
+          "id": "androidOfflineExport.invalidExport",
+          "source": "Invalid official recording export.",
+          "esDraft": "La exportación de la grabación oficial no es válida."
+        },
+        {
+          "id": "androidOfflineExport.changedRecording",
+          "source": "An offline recording is missing or changed.",
+          "esDraft": "Falta una grabación sin conexión o ha cambiado."
+        },
+        {
+          "id": "androidOfflineExport.folder",
+          "source": "Selected folder",
+          "esDraft": "Carpeta seleccionada"
+        },
+        {
+          "id": "androidOfflineExport.writable",
+          "source": "Select a writable folder.",
+          "esDraft": "Elige una carpeta en la que se puedan guardar archivos."
+        },
+        {
+          "id": "androidOfflineExport.cancelled",
+          "source": "The copy was cancelled.",
+          "esDraft": "Se canceló la copia."
+        },
+        {
+          "id": "androidOfflineExport.folderUnreadable",
+          "source": "The selected folder could not be read.",
+          "esDraft": "No se pudo leer la carpeta seleccionada."
+        },
+        {
+          "id": "androidOfflineExport.noName",
+          "source": "No available export name.",
+          "esDraft": "No hay un nombre disponible para exportar."
+        },
+        {
+          "id": "androidOfflineExport.couldNotCreate",
+          "source": "Could not create a new recording.",
+          "esDraft": "No se pudo crear un archivo nuevo para la grabación."
+        },
+        {
+          "id": "androidOfflineExport.notCreated",
+          "source": "The folder did not create a new file.",
+          "esDraft": "No se creó un archivo nuevo en la carpeta."
+        },
+        {
+          "id": "androidOfflineExport.notWritable",
+          "source": "The selected folder is not writable.",
+          "esDraft": "No se pueden guardar archivos en la carpeta seleccionada."
+        },
+        {
+          "id": "androidOfflineExport.cannotVerify",
+          "source": "The destination did not allow verification.",
+          "esDraft": "El destino no permitió verificar el archivo."
+        },
+        {
+          "id": "androidOfflineExport.cannotReadName",
+          "source": "The new file's name could not be read.",
+          "esDraft": "No se pudo leer el nombre del archivo nuevo."
+        },
+        {
+          "id": "androidOfflineExport.changedExtension",
+          "source": "The selected provider changed the file format extension.",
+          "esDraft": "El proveedor seleccionado cambió la extensión del archivo."
+        },
+        {
+          "id": "androidOfflineExport.incompleteLeft",
+          "source": "The copy stopped. An incomplete recording may remain in the selected folder.",
+          "esDraft": "Se detuvo la copia. Puede que haya quedado una grabación incompleta en la carpeta seleccionada."
+        },
+        {
+          "id": "androidOfflineExport.copyStopped",
+          "source": "The copy stopped. Check the offline recording, folder access, and available space.",
+          "esDraft": "Se detuvo la copia. Revisa la grabación sin conexión, el acceso a la carpeta y el espacio disponible."
+        },
+        {
+          "id": "androidOfflineExport.sizeChanged",
+          "source": "The recording size changed.",
+          "esDraft": "Cambió el tamaño de la grabación."
+        },
+        {
+          "id": "androidOfflineExport.verifyFailed",
+          "source": "The recording did not pass verification.",
+          "esDraft": "La grabación no pasó la verificación."
+        }
+      ]
+    },
+    {
+      "sourceFile": "android/app/src/main/res/values/ocf_reminders.xml",
+      "group": "androidReminderResources",
+      "messages": [
+        {
+          "id": "androidReminderResources.ocf_reminder_affirmations",
+          "resource": "ocf_reminder_affirmations",
+          "source": "Affirmations",
+          "esDraft": "Afirmaciones"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_morning",
+          "resource": "ocf_reminder_morning",
+          "source": "My Morning",
+          "esDraft": "Mi mañana"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality",
+          "resource": "ocf_reminder_reality",
+          "source": "Reality check",
+          "esDraft": "Prueba de realidad"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_bedtime",
+          "resource": "ocf_reminder_bedtime",
+          "source": "Bedtime cue",
+          "esDraft": "Señal nocturna"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_dream",
+          "resource": "ocf_reminder_dream",
+          "source": "Lucid dream reminder",
+          "esDraft": "Recordatorio de sueños lúcidos"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_tone_chime",
+          "resource": "ocf_reminder_tone_chime",
+          "source": "Soft chime",
+          "esDraft": "Campanilla suave"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_tone_bell",
+          "resource": "ocf_reminder_tone_bell",
+          "source": "Soft bell",
+          "esDraft": "Campana suave"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_channel_device",
+          "resource": "ocf_reminder_channel_device",
+          "source": "OCF reminders · Device tone",
+          "esDraft": "Recordatorios de OCF · Tono del dispositivo"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_channel_chime",
+          "resource": "ocf_reminder_channel_chime",
+          "source": "OCF reminders · Soft chime",
+          "esDraft": "Recordatorios de OCF · Campanilla suave"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_channel_bell",
+          "resource": "ocf_reminder_channel_bell",
+          "source": "OCF reminders · Soft bell",
+          "esDraft": "Recordatorios de OCF · Campana suave"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_channel_bedtime",
+          "resource": "ocf_reminder_channel_bedtime",
+          "source": "Bedtime cues · %1$s",
+          "esDraft": "Señales nocturnas · %1$s",
+          "printfPlaceholders": [
+            "%1$s"
+          ]
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_backup_channel",
+          "resource": "ocf_reminder_backup_channel",
+          "source": "Backup review",
+          "esDraft": "Revisión de copias de seguridad"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_backup_title",
+          "resource": "ocf_reminder_backup_title",
+          "source": "Backup ready to review",
+          "esDraft": "Copia de seguridad lista para revisar"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_backup_body",
+          "resource": "ocf_reminder_backup_body",
+          "source": "Open OCF to review before restoring.",
+          "esDraft": "Abre OCF para revisar la copia antes de restaurarla."
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_standard_label",
+          "resource": "ocf_reminder_reality_standard_label",
+          "source": "Ask and observe",
+          "esDraft": "Preguntar y observar"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_standard_prompt",
+          "resource": "ocf_reminder_reality_standard_prompt",
+          "source": "Am I dreaming? Pause and notice what is happening around you.",
+          "esDraft": "¿Estoy soñando? Haz una pausa y fíjate en lo que ocurre a tu alrededor."
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_finger_through_palm_label",
+          "resource": "ocf_reminder_reality_finger_through_palm_label",
+          "source": "Finger through palm",
+          "esDraft": "Dedo contra la palma"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_finger_through_palm_prompt",
+          "resource": "ocf_reminder_reality_finger_through_palm_prompt",
+          "source": "Gently press one finger against your opposite palm. Does it pass through unexpectedly? Never force it.",
+          "esDraft": "Presiona suavemente un dedo contra la palma de la otra mano. ¿La atraviesa de forma inesperada? Nunca lo fuerces."
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_stretch_finger_label",
+          "resource": "ocf_reminder_reality_stretch_finger_label",
+          "source": "Finger stretch",
+          "esDraft": "Estirar un dedo"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_stretch_finger_prompt",
+          "resource": "ocf_reminder_reality_stretch_finger_prompt",
+          "source": "Lightly tug a finger without bending or forcing it. Does it seem to stretch in an impossible way?",
+          "esDraft": "Tira suavemente de un dedo sin doblarlo ni forzarlo. ¿Parece estirarse de una manera imposible?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_pinch_nose_label",
+          "resource": "ocf_reminder_reality_pinch_nose_label",
+          "source": "Pinch nose and breathe",
+          "esDraft": "Tapar la nariz y respirar"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_pinch_nose_prompt",
+          "resource": "ocf_reminder_reality_pinch_nose_prompt",
+          "source": "Gently pinch your nostrils and try one light breath through your nose. Let go right away. Does air still pass?",
+          "esDraft": "Tápate la nariz con suavidad e intenta tomar una sola respiración leve por la nariz. Suéltala de inmediato. ¿Sigue pasando aire?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_check_time_label",
+          "resource": "ocf_reminder_reality_check_time_label",
+          "source": "Check the time twice",
+          "esDraft": "Mirar la hora dos veces"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_check_time_prompt",
+          "resource": "ocf_reminder_reality_check_time_prompt",
+          "source": "Look at a clock, look away, then check again. Did the time or display change unexpectedly?",
+          "esDraft": "Mira un reloj, aparta la vista y vuelve a mirarlo. ¿Cambió la hora o la pantalla de forma inesperada?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_simple_math_label",
+          "resource": "ocf_reminder_reality_simple_math_label",
+          "source": "Do simple math",
+          "esDraft": "Hacer un cálculo sencillo"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_simple_math_prompt",
+          "resource": "ocf_reminder_reality_simple_math_prompt",
+          "source": "Try a simple sum in your head, then check it again. Does the answer stay consistent?",
+          "esDraft": "Haz una suma sencilla de cabeza y compruébala otra vez. ¿El resultado sigue siendo el mismo?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_mental_flight_label",
+          "resource": "ocf_reminder_reality_mental_flight_label",
+          "source": "Imagine floating",
+          "esDraft": "Imaginar que flotas"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_mental_flight_prompt",
+          "resource": "ocf_reminder_reality_mental_flight_prompt",
+          "source": "With your feet on the ground, imagine floating or flying. Notice what happens. Never actually jump.",
+          "esDraft": "Con los pies en el suelo, imagina que flotas o vuelas. Observa qué pasa. Nunca saltes de verdad."
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_check_reflection_label",
+          "resource": "ocf_reminder_reality_check_reflection_label",
+          "source": "Check a reflection",
+          "esDraft": "Comprobar un reflejo"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_check_reflection_prompt",
+          "resource": "ocf_reminder_reality_check_reflection_prompt",
+          "source": "If a mirror is nearby, look away and back. Does anything about the reflection seem off?",
+          "esDraft": "Si hay un espejo cerca, aparta la vista y vuelve a mirar. ¿Te parece raro algo en el reflejo?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_read_twice_label",
+          "resource": "ocf_reminder_reality_read_twice_label",
+          "source": "Read twice",
+          "esDraft": "Leer dos veces"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_read_twice_prompt",
+          "resource": "ocf_reminder_reality_read_twice_prompt",
+          "source": "Read a short line. Look away, then reread it. Did anything change?",
+          "esDraft": "Lee una línea corta. Aparta la mirada y vuelve a leerla. ¿Cambió algo?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_count_fingers_label",
+          "resource": "ocf_reminder_reality_count_fingers_label",
+          "source": "Count your fingers",
+          "esDraft": "Contar los dedos"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_count_fingers_prompt",
+          "resource": "ocf_reminder_reality_count_fingers_prompt",
+          "source": "Look at one hand and count your fingers slowly. Look again. Is anything unusual?",
+          "esDraft": "Mira una mano y cuenta los dedos despacio. Vuelve a mirar. ¿Hay algo extraño?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_personal_totem_label",
+          "resource": "ocf_reminder_reality_personal_totem_label",
+          "source": "Personal totem",
+          "esDraft": "Tótem personal"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_personal_totem_prompt",
+          "resource": "ocf_reminder_reality_personal_totem_prompt",
+          "source": "Think of your usual reality-check object. Does it look or behave the way you expect?",
+          "esDraft": "Piensa en el objeto que sueles usar para comprobar si estás soñando. ¿Se ve o se comporta como esperas?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_trace_steps_label",
+          "resource": "ocf_reminder_reality_trace_steps_label",
+          "source": "Trace your steps",
+          "esDraft": "Reconstruir tus pasos"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_trace_steps_prompt",
+          "resource": "ocf_reminder_reality_trace_steps_prompt",
+          "source": "Think back a few minutes. What were you doing, and how did you get here?",
+          "esDraft": "Piensa en lo que pasó hace unos minutos. ¿Qué estabas haciendo y cómo llegaste aquí?"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_custom_line",
+          "resource": "ocf_reminder_reality_custom_line",
+          "source": "%1$s: %2$s",
+          "esDraft": "%1$s: %2$s",
+          "printfPlaceholders": [
+            "%1$s",
+            "%2$s"
+          ]
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_missing_custom",
+          "resource": "ocf_reminder_reality_missing_custom",
+          "source": "Custom check",
+          "esDraft": "Prueba personalizada"
+        },
+        {
+          "id": "androidReminderResources.ocf_reminder_reality_count",
+          "resource": "ocf_reminder_reality_count",
+          "source": "%1$d checks · Expand to see them",
+          "esDraft": "%1$d pruebas · Expande la notificación para verlas",
+          "quantity": "other",
+          "printfPlaceholders": [
+            "%1$d"
+          ]
+        }
+      ]
+    }
+  ]
+}
