@@ -1527,4 +1527,246 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get previewFullSpanishNotice =>
       'Texto provisional de la sesión predeterminada de Nutricia. No incluye etapas opcionales, reproducción ni grabación.';
+
+  @override
+  String get aboutHeading => 'Acerca de OCF';
+
+  @override
+  String get aboutReadingBuild => 'Leyendo los datos de la versión…';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Versión: $version';
+  }
+
+  @override
+  String get aboutChangelog => 'Historial de cambios';
+
+  @override
+  String aboutBuildNumber(String buildNumber) {
+    return 'Número de compilación: $buildNumber';
+  }
+
+  @override
+  String aboutBuildDateUtc(String buildDateUtc) {
+    return 'Fecha de compilación (UTC): $buildDateUtc';
+  }
+
+  @override
+  String get aboutDetailsCopied => 'Se copiaron los datos de la versión.';
+
+  @override
+  String get aboutCopyDetails => 'Copiar datos de la versión';
+
+  @override
+  String get aboutDiagnostics => 'Diagnóstico de la aplicación';
+
+  @override
+  String get aboutPrivacyAndroid =>
+      'Política de privacidad de la aplicación para Android';
+
+  @override
+  String get aboutSourceContribute => 'Código fuente y cómo contribuir';
+
+  @override
+  String get aboutCommunityDiscord => 'Comunidad de OCF en Discord';
+
+  @override
+  String get changelogOpenFailed =>
+      'No se pudo abrir el historial de cambios. Inténtalo de nuevo';
+
+  @override
+  String get changelogOpening => 'Abriendo el historial de cambios';
+
+  @override
+  String changelogInstalledWithVersion(String installedVersion) {
+    return 'Versión instalada: $installedVersion';
+  }
+
+  @override
+  String get changelogInstalledNotesMissing =>
+      'La aplicación no incluye notas de la versión instalada.';
+
+  @override
+  String get changelogAllNotesMissing =>
+      'La aplicación no incluye notas de versión.';
+
+  @override
+  String get changelogLatest => 'Última versión incluida';
+
+  @override
+  String get changelogOlder => 'Versiones anteriores';
+
+  @override
+  String get changelogInstalled => 'Versión instalada';
+
+  @override
+  String get diagnosticsCleared => 'Se borraron los datos de diagnóstico.';
+
+  @override
+  String get diagnosticsClearFailed =>
+      'No se pudieron borrar los datos de diagnóstico guardados.';
+
+  @override
+  String get diagnosticsReading => 'Leyendo datos de diagnóstico';
+
+  @override
+  String get diagnosticsPrivacy =>
+      'OCF guarda en este dispositivo un registro breve de lo que hace la aplicación y de sus códigos de error. No incluye tus títulos, grabaciones, ajustes, rutas de archivos ni los mensajes de error completos. No se envía nada automáticamente.';
+
+  @override
+  String get diagnosticsReview => 'Revisar informe del problema';
+
+  @override
+  String get diagnosticsRefresh => 'Actualizar';
+
+  @override
+  String get diagnosticsClear => 'Borrar datos de diagnóstico';
+
+  @override
+  String get diagnosticsUnavailable =>
+      'No se puede acceder a los datos de diagnóstico guardados. Es posible que algunos eventos recientes solo estén disponibles hasta que cierres la aplicación.';
+
+  @override
+  String get diagnosticsRecent => 'Eventos recientes de la aplicación';
+
+  @override
+  String get diagnosticsEmpty => 'Aún no hay eventos de diagnóstico.';
+
+  @override
+  String get diagnosticsScreenshotFailed =>
+      'No se pudo previsualizar esa captura. Elige una imagen fija PNG o JPEG de menos de 8 MB.';
+
+  @override
+  String get diagnosticsActionFailed =>
+      'No se pudo completar esa acción. Puedes seleccionar el texto del informe a continuación.';
+
+  @override
+  String get diagnosticsShareUnavailable =>
+      'No está disponible la opción de compartir de Android.';
+
+  @override
+  String get diagnosticsShareCanceled => 'Se canceló la acción de compartir.';
+
+  @override
+  String get diagnosticsScreenshotPrepareFailed =>
+      'No se pudo preparar la captura. Quítala y vuelve a intentarlo, o adjúntala manualmente.';
+
+  @override
+  String get diagnosticsShareOpened =>
+      'Se abrió el menú para compartir de Android.';
+
+  @override
+  String get diagnosticsShareOpenFailed =>
+      'No se pudo abrir el menú para compartir. Copia el informe o adjunta la imagen manualmente.';
+
+  @override
+  String get diagnosticsCopied => 'Se copió el informe revisado.';
+
+  @override
+  String get diagnosticsEmailOpened =>
+      'Se abrió un borrador de correo. OCF no lo envió.';
+
+  @override
+  String diagnosticsEmailFailed(String support) {
+    return 'No se pudo abrir un borrador de correo. Copia el informe y envíalo por correo a $support.';
+  }
+
+  @override
+  String get diagnosticsGithubOpened =>
+      'Se abrió GitHub. Pega el informe si decides publicarlo.';
+
+  @override
+  String get diagnosticsGithubFailed =>
+      'No se pudo abrir GitHub. Copia el informe y ve a la sección de problemas de la aplicación OCF.';
+
+  @override
+  String get diagnosticsPreparing => 'Preparando el informe';
+
+  @override
+  String get diagnosticsInstructions =>
+      'Revisa el informe tal como aparece abajo. Describe en tu borrador lo que ocurrió y omite los datos privados. La opción de correo abre un borrador. Los informes de problemas en GitHub son públicos: copia el informe, abre GitHub y pégalo solo si quieres compartirlo. OCF no envía ni publica nada.';
+
+  @override
+  String get diagnosticsNoteLabel =>
+      '¿Qué estabas intentando hacer? (opcional)';
+
+  @override
+  String get diagnosticsNoteHelp =>
+      'No incluyas datos personales, contraseñas ni enlaces privados.';
+
+  @override
+  String get diagnosticsIncludeDevice =>
+      'Incluir la marca y el modelo del dispositivo';
+
+  @override
+  String get diagnosticsReadingDevice => 'Leyendo la marca y el modelo…';
+
+  @override
+  String get diagnosticsDeviceUnavailable =>
+      'La marca y el modelo no están disponibles en este dispositivo.';
+
+  @override
+  String get diagnosticsDeviceOptional =>
+      'Opcional. No se incluye a menos que lo elijas.';
+
+  @override
+  String get diagnosticsReportText => 'Texto del informe';
+
+  @override
+  String get diagnosticsEmailTo => 'Enviar a: ocf-app@ocfproject.org';
+
+  @override
+  String diagnosticsSubjectDisplay(String subject) {
+    return 'Asunto del correo y título en GitHub: $subject';
+  }
+
+  @override
+  String get diagnosticsGithubLink =>
+      'GitHub: github.com/ocfproject-org/ocf-app/issues';
+
+  @override
+  String diagnosticsGithubDraft(String githubBody) {
+    return 'Texto del borrador para GitHub: $githubBody';
+  }
+
+  @override
+  String get diagnosticsScreenshotGuidance =>
+      'Captura opcional: comprueba que no muestre datos personales. Los botones de borrador de correo y GitHub no adjuntan imágenes. Si quieres añadir una, adjúntala desde tu dispositivo después de abrir el borrador.';
+
+  @override
+  String get diagnosticsChooseScreenshot => 'Previsualizar una captura';
+
+  @override
+  String get diagnosticsReplaceScreenshot => 'Elegir otra captura';
+
+  @override
+  String get diagnosticsRemoveScreenshot => 'Quitar captura';
+
+  @override
+  String get diagnosticsScreenshotUnavailable =>
+      'No se pueden previsualizar capturas dentro de la aplicación en esta plataforma.';
+
+  @override
+  String get diagnosticsScreenshotAccessibility =>
+      'Captura seleccionada, solo para revisión local';
+
+  @override
+  String get diagnosticsShareGuidance =>
+      'Compartir en este dispositivo abre el menú de Android con el texto que revisaste y, si la seleccionaste, la imagen previsualizada. Tú eliges la aplicación que lo recibe. Esa aplicación puede guardar una copia.';
+
+  @override
+  String get diagnosticsShare => 'Compartir en este dispositivo';
+
+  @override
+  String get diagnosticsCopy => 'Copiar informe';
+
+  @override
+  String get diagnosticsEmail => 'Abrir borrador de correo';
+
+  @override
+  String get diagnosticsGithub => 'Abrir borrador en GitHub';
+
+  @override
+  String get aboutNotRecorded => 'Sin registrar';
 }

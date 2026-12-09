@@ -843,5 +843,121 @@
   "previewTextSpoken": "Spoken cue",
   "previewTextScript": "Script",
   "previewFullSpanishTitle": "Full Spanish session script",
-  "previewFullSpanishNotice": "Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included."
+  "previewFullSpanishNotice": "Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included.",
+  "aboutHeading": "About OCF",
+  "aboutReadingBuild": "Reading build information…",
+  "aboutVersion": "Version: {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutChangelog": "App changelog",
+  "aboutBuildNumber": "Build number: {buildNumber}",
+  "@aboutBuildNumber": {
+    "placeholders": {
+      "buildNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutBuildDateUtc": "Build date (UTC): {buildDateUtc}",
+  "@aboutBuildDateUtc": {
+    "placeholders": {
+      "buildDateUtc": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDetailsCopied": "Build details copied.",
+  "aboutCopyDetails": "Copy build details",
+  "aboutDiagnostics": "App diagnostics",
+  "aboutPrivacyAndroid": "Android app privacy policy",
+  "aboutSourceContribute": "Source code and contribute",
+  "aboutCommunityDiscord": "OCF Community Discord",
+  "changelogOpenFailed": "Could not open the changelog. Try again",
+  "changelogOpening": "Opening app changelog",
+  "changelogInstalledWithVersion": "Installed version: {installedVersion}",
+  "@changelogInstalledWithVersion": {
+    "placeholders": {
+      "installedVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "changelogInstalledNotesMissing": "No notes for this installed version are bundled.",
+  "changelogAllNotesMissing": "No release notes are bundled.",
+  "changelogLatest": "Latest bundled release",
+  "changelogOlder": "Older releases",
+  "changelogInstalled": "Installed version",
+  "diagnosticsCleared": "Diagnostics cleared.",
+  "diagnosticsClearFailed": "Could not clear saved diagnostics.",
+  "diagnosticsReading": "Reading diagnostics",
+  "diagnosticsPrivacy": "OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.",
+  "diagnosticsReview": "Review issue report",
+  "diagnosticsRefresh": "Refresh",
+  "diagnosticsClear": "Clear diagnostics",
+  "diagnosticsUnavailable": "Saved diagnostics are unavailable. Some recent events may only be available until the app closes.",
+  "diagnosticsRecent": "Recent app events",
+  "diagnosticsEmpty": "No diagnostic events yet.",
+  "diagnosticsScreenshotFailed": "Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.",
+  "diagnosticsActionFailed": "Could not complete that action. You can select the report text below.",
+  "diagnosticsShareUnavailable": "Android sharing is not available.",
+  "diagnosticsShareCanceled": "Sharing canceled.",
+  "diagnosticsScreenshotPrepareFailed": "Could not prepare the screenshot. Remove it and retry, or attach it yourself.",
+  "diagnosticsShareOpened": "Android share sheet opened.",
+  "diagnosticsShareOpenFailed": "Could not open the share sheet. Copy the report or attach the image yourself.",
+  "diagnosticsCopied": "Reviewed report copied.",
+  "diagnosticsEmailOpened": "Email draft opened. OCF did not send it.",
+  "diagnosticsEmailFailed": "Could not open an email draft. Copy the report and email {support}.",
+  "@diagnosticsEmailFailed": {
+    "placeholders": {
+      "support": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsGithubOpened": "GitHub opened. Paste the report if you choose to post it.",
+  "diagnosticsGithubFailed": "Could not open GitHub. Copy the report and visit the OCF app Issues page.",
+  "diagnosticsPreparing": "Preparing report",
+  "diagnosticsInstructions": "Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.",
+  "diagnosticsNoteLabel": "What were you trying to do? (optional)",
+  "diagnosticsNoteHelp": "Leave out personal information, passwords and private links.",
+  "diagnosticsIncludeDevice": "Include device make/model",
+  "diagnosticsReadingDevice": "Reading make/model…",
+  "diagnosticsDeviceUnavailable": "Make/model is not available on this device.",
+  "diagnosticsDeviceOptional": "Optional. Off unless you include it.",
+  "diagnosticsReportText": "Report text",
+  "diagnosticsEmailTo": "Email to: ocf-app@ocfproject.org",
+  "diagnosticsSubjectDisplay": "Email subject and GitHub title: {subject}",
+  "@diagnosticsSubjectDisplay": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsGithubLink": "GitHub: github.com/ocfproject-org/ocf-app/issues",
+  "diagnosticsGithubDraft": "GitHub draft text: {githubBody}",
+  "@diagnosticsGithubDraft": {
+    "placeholders": {
+      "githubBody": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsScreenshotGuidance": "Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.",
+  "diagnosticsChooseScreenshot": "Preview a screenshot",
+  "diagnosticsReplaceScreenshot": "Choose a different screenshot",
+  "diagnosticsRemoveScreenshot": "Remove screenshot",
+  "diagnosticsScreenshotUnavailable": "In-app screenshot preview is not available on this platform.",
+  "diagnosticsScreenshotAccessibility": "Selected screenshot, local review only",
+  "diagnosticsShareGuidance": "Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.",
+  "diagnosticsShare": "Share on this device",
+  "diagnosticsCopy": "Copy report",
+  "diagnosticsEmail": "Open email draft",
+  "diagnosticsGithub": "Open GitHub draft",
+  "aboutNotRecorded": "Not recorded"
 }

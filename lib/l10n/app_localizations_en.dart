@@ -1506,4 +1506,238 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get previewFullSpanishNotice =>
       'Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included.';
+
+  @override
+  String get aboutHeading => 'About OCF';
+
+  @override
+  String get aboutReadingBuild => 'Reading build information…';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version: $version';
+  }
+
+  @override
+  String get aboutChangelog => 'App changelog';
+
+  @override
+  String aboutBuildNumber(String buildNumber) {
+    return 'Build number: $buildNumber';
+  }
+
+  @override
+  String aboutBuildDateUtc(String buildDateUtc) {
+    return 'Build date (UTC): $buildDateUtc';
+  }
+
+  @override
+  String get aboutDetailsCopied => 'Build details copied.';
+
+  @override
+  String get aboutCopyDetails => 'Copy build details';
+
+  @override
+  String get aboutDiagnostics => 'App diagnostics';
+
+  @override
+  String get aboutPrivacyAndroid => 'Android app privacy policy';
+
+  @override
+  String get aboutSourceContribute => 'Source code and contribute';
+
+  @override
+  String get aboutCommunityDiscord => 'OCF Community Discord';
+
+  @override
+  String get changelogOpenFailed => 'Could not open the changelog. Try again';
+
+  @override
+  String get changelogOpening => 'Opening app changelog';
+
+  @override
+  String changelogInstalledWithVersion(String installedVersion) {
+    return 'Installed version: $installedVersion';
+  }
+
+  @override
+  String get changelogInstalledNotesMissing =>
+      'No notes for this installed version are bundled.';
+
+  @override
+  String get changelogAllNotesMissing => 'No release notes are bundled.';
+
+  @override
+  String get changelogLatest => 'Latest bundled release';
+
+  @override
+  String get changelogOlder => 'Older releases';
+
+  @override
+  String get changelogInstalled => 'Installed version';
+
+  @override
+  String get diagnosticsCleared => 'Diagnostics cleared.';
+
+  @override
+  String get diagnosticsClearFailed => 'Could not clear saved diagnostics.';
+
+  @override
+  String get diagnosticsReading => 'Reading diagnostics';
+
+  @override
+  String get diagnosticsPrivacy =>
+      'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.';
+
+  @override
+  String get diagnosticsReview => 'Review issue report';
+
+  @override
+  String get diagnosticsRefresh => 'Refresh';
+
+  @override
+  String get diagnosticsClear => 'Clear diagnostics';
+
+  @override
+  String get diagnosticsUnavailable =>
+      'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.';
+
+  @override
+  String get diagnosticsRecent => 'Recent app events';
+
+  @override
+  String get diagnosticsEmpty => 'No diagnostic events yet.';
+
+  @override
+  String get diagnosticsScreenshotFailed =>
+      'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.';
+
+  @override
+  String get diagnosticsActionFailed =>
+      'Could not complete that action. You can select the report text below.';
+
+  @override
+  String get diagnosticsShareUnavailable => 'Android sharing is not available.';
+
+  @override
+  String get diagnosticsShareCanceled => 'Sharing canceled.';
+
+  @override
+  String get diagnosticsScreenshotPrepareFailed =>
+      'Could not prepare the screenshot. Remove it and retry, or attach it yourself.';
+
+  @override
+  String get diagnosticsShareOpened => 'Android share sheet opened.';
+
+  @override
+  String get diagnosticsShareOpenFailed =>
+      'Could not open the share sheet. Copy the report or attach the image yourself.';
+
+  @override
+  String get diagnosticsCopied => 'Reviewed report copied.';
+
+  @override
+  String get diagnosticsEmailOpened =>
+      'Email draft opened. OCF did not send it.';
+
+  @override
+  String diagnosticsEmailFailed(String support) {
+    return 'Could not open an email draft. Copy the report and email $support.';
+  }
+
+  @override
+  String get diagnosticsGithubOpened =>
+      'GitHub opened. Paste the report if you choose to post it.';
+
+  @override
+  String get diagnosticsGithubFailed =>
+      'Could not open GitHub. Copy the report and visit the OCF app Issues page.';
+
+  @override
+  String get diagnosticsPreparing => 'Preparing report';
+
+  @override
+  String get diagnosticsInstructions =>
+      'Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.';
+
+  @override
+  String get diagnosticsNoteLabel => 'What were you trying to do? (optional)';
+
+  @override
+  String get diagnosticsNoteHelp =>
+      'Leave out personal information, passwords and private links.';
+
+  @override
+  String get diagnosticsIncludeDevice => 'Include device make/model';
+
+  @override
+  String get diagnosticsReadingDevice => 'Reading make/model…';
+
+  @override
+  String get diagnosticsDeviceUnavailable =>
+      'Make/model is not available on this device.';
+
+  @override
+  String get diagnosticsDeviceOptional =>
+      'Optional. Off unless you include it.';
+
+  @override
+  String get diagnosticsReportText => 'Report text';
+
+  @override
+  String get diagnosticsEmailTo => 'Email to: ocf-app@ocfproject.org';
+
+  @override
+  String diagnosticsSubjectDisplay(String subject) {
+    return 'Email subject and GitHub title: $subject';
+  }
+
+  @override
+  String get diagnosticsGithubLink =>
+      'GitHub: github.com/ocfproject-org/ocf-app/issues';
+
+  @override
+  String diagnosticsGithubDraft(String githubBody) {
+    return 'GitHub draft text: $githubBody';
+  }
+
+  @override
+  String get diagnosticsScreenshotGuidance =>
+      'Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.';
+
+  @override
+  String get diagnosticsChooseScreenshot => 'Preview a screenshot';
+
+  @override
+  String get diagnosticsReplaceScreenshot => 'Choose a different screenshot';
+
+  @override
+  String get diagnosticsRemoveScreenshot => 'Remove screenshot';
+
+  @override
+  String get diagnosticsScreenshotUnavailable =>
+      'In-app screenshot preview is not available on this platform.';
+
+  @override
+  String get diagnosticsScreenshotAccessibility =>
+      'Selected screenshot, local review only';
+
+  @override
+  String get diagnosticsShareGuidance =>
+      'Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.';
+
+  @override
+  String get diagnosticsShare => 'Share on this device';
+
+  @override
+  String get diagnosticsCopy => 'Copy report';
+
+  @override
+  String get diagnosticsEmail => 'Open email draft';
+
+  @override
+  String get diagnosticsGithub => 'Open GitHub draft';
+
+  @override
+  String get aboutNotRecorded => 'Not recorded';
 }

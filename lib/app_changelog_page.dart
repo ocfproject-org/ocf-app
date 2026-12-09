@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +16,7 @@ class AppChangelogPage extends StatefulWidget {
 
 class _AppChangelogPageState extends State<AppChangelogPage> {
   late Future<List<_ReleaseNote>> _notes = _load();
+  AppLocalizations get s => ocfStrings(context);
 
   Future<List<_ReleaseNote>> _load() async => _parseReleaseNotes(
     await rootBundle.loadString('CHANGELOG.md', cache: false),
@@ -20,7 +24,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('App changelog')),
+    appBar: AppBar(title: Text(s.aboutChangelog)),
     body: SafeArea(
       child: FutureBuilder<List<_ReleaseNote>>(
         future: _notes,
@@ -29,15 +33,15 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
             return Center(
               child: TextButton(
                 onPressed: () => setState(() => _notes = _load()),
-                child: const Text('Could not open the changelog. Try again'),
+                child: Text(s.changelogOpenFailed),
               ),
             );
           }
           final notes = snapshot.data;
           if (notes == null) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
-                semanticsLabel: 'Opening app changelog',
+                semanticsLabel: s.changelogOpening,
               ),
             );
           }
@@ -55,15 +59,12 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (installedVersion != null)
-                    Text('Installed version: $installedVersion'),
+                    Text(s.changelogInstalledWithVersion(installedVersion)),
                   if (installedVersion != null && installed == null)
-                    const Text(
-                      'No notes for this installed version are bundled.',
-                    ),
-                  if (notes.isEmpty)
-                    const Text('No release notes are bundled.'),
+                    Text(s.changelogInstalledNotesMissing),
+                  if (notes.isEmpty) Text(s.changelogAllNotesMissing),
                   if (notes.isNotEmpty) ...[
-                    _heading(context, 'Latest bundled release'),
+                    _heading(context, s.changelogLatest),
                     _release(
                       notes.first,
                       installed: notes.first == installed,
@@ -71,7 +72,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                     ),
                   ],
                   if (notes.length > 1) ...[
-                    _heading(context, 'Older releases'),
+                    _heading(context, s.changelogOlder),
                     for (final note in notes.skip(1))
                       _release(
                         note,
@@ -102,7 +103,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     required bool initiallyExpanded,
   }) => ExpansionTile(
     title: Text(note.title),
-    subtitle: installed ? const Text('Installed version') : null,
+    subtitle: installed ? Text(s.changelogInstalled) : null,
     initiallyExpanded: initiallyExpanded,
     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     expandedCrossAxisAlignment: CrossAxisAlignment.start,

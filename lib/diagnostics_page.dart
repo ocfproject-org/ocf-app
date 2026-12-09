@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
+
 import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -43,6 +46,8 @@ class DiagnosticsPage extends StatefulWidget {
 }
 
 class _DiagnosticsPageState extends State<DiagnosticsPage> {
+  AppLocalizations get s => ocfStrings(context);
+
   late Future<DiagnosticSnapshot> _snapshot = widget.log.snapshot();
   bool _clearing = false;
 
@@ -57,9 +62,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          cleared
-              ? 'Diagnostics cleared.'
-              : 'Could not clear saved diagnostics.',
+          cleared ? s.diagnosticsCleared : s.diagnosticsClearFailed,
         ),
       ),
     );
@@ -92,16 +95,16 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('App diagnostics')),
+    appBar: AppBar(title: Text(s.aboutDiagnostics)),
     body: SafeArea(
       child: FutureBuilder<DiagnosticSnapshot>(
         future: _snapshot,
         builder: (context, snapshot) {
           final data = snapshot.data;
           if (data == null) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
-                semanticsLabel: 'Reading diagnostics',
+                semanticsLabel: s.diagnosticsReading,
               ),
             );
           }
@@ -112,11 +115,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'OCF keeps a small log of app steps and failure codes on this device. '
-                    'It does not include your titles, recordings, settings, file paths, '
-                    'or raw errors. Nothing is sent automatically.',
-                  ),
+                  Text(s.diagnosticsPrivacy),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -124,7 +123,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                         onPressed: _clearing
                             ? null
                             : () => _review(data.entries),
-                        child: const Text('Review issue report'),
+                        child: Text(s.diagnosticsReview),
                       ),
                       TextButton(
                         onPressed: _clearing
@@ -132,7 +131,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                             : () => setState(
                                 () => _snapshot = widget.log.snapshot(),
                               ),
-                        child: const Text('Refresh'),
+                        child: Text(s.diagnosticsRefresh),
                       ),
                       TextButton(
                         onPressed:
@@ -140,23 +139,19 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                                 data.entries.isEmpty && data.diskAvailable
                             ? null
                             : _clear,
-                        child: const Text('Clear diagnostics'),
+                        child: Text(s.diagnosticsClear),
                       ),
                     ],
                   ),
-                  if (!data.diskAvailable)
-                    const Text(
-                      'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.',
-                    ),
+                  if (!data.diskAvailable) Text(s.diagnosticsUnavailable),
                   Semantics(
                     header: true,
                     child: Text(
-                      'Recent app events',
+                      s.diagnosticsRecent,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  if (data.entries.isEmpty)
-                    const Text('No diagnostic events yet.'),
+                  if (data.entries.isEmpty) Text(s.diagnosticsEmpty),
                   for (final entry in data.entries)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -279,6 +274,8 @@ class _ReviewReportPage extends StatefulWidget {
 }
 
 class _ReviewReportPageState extends State<_ReviewReportPage> {
+  AppLocalizations get s => ocfStrings(context);
+
   bool _busy = false;
   bool _includeDevice = false;
   bool _readingDevice = false;
@@ -294,6 +291,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
   }
 
   Future<void> _chooseScreenshot() async {
+    final strings = s;
     final pick = widget.pickScreenshot;
     if (pick == null) return;
     setState(() {
@@ -315,9 +313,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _screenshotStatus = 'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.',
-        );
+        setState(() => _screenshotStatus = strings.diagnosticsScreenshotFailed);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -365,12 +361,13 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
   }
 
   Future<void> _action(Future<String> Function() run) async {
+    final strings = s;
     setState(() => _busy = true);
     String message;
     try {
       message = await run();
     } catch (_) {
-      message = 'Could not complete that action. You can select the report text below.';
+      message = strings.diagnosticsActionFailed;
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -380,8 +377,9 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
   }
 
   Future<String> _share(String report) async {
+    final strings = s;
     final share = widget.shareOnDevice;
-    if (share == null) return 'Android sharing is not available.';
+    if (share == null) return strings.diagnosticsShareUnavailable;
     // Capture exactly the displayed image, not the original file or any of
     // its metadata. Keep a clone safe if this route is closed mid-encoding.
     final preview = _screenshot?.clone();
@@ -391,25 +389,27 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
     } finally {
       preview?.dispose();
     }
-    if (!mounted) return 'Sharing canceled.';
+    if (!mounted) return strings.diagnosticsShareCanceled;
     if (preview != null && png == null) {
-      return 'Could not prepare the screenshot. Remove it and retry, or attach it yourself.';
+      return strings.diagnosticsScreenshotPrepareFailed;
     }
     final opened = await share(
       report,
       png?.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
     );
     return opened
-        ? 'Android share sheet opened.'
-        : 'Could not open the share sheet. Copy the report or attach the image yourself.';
+        ? strings.diagnosticsShareOpened
+        : strings.diagnosticsShareOpenFailed;
   }
 
   Future<String> _copy(String report) async {
+    final strings = s;
     await widget.copy(report);
-    return 'Reviewed report copied.';
+    return strings.diagnosticsCopied;
   }
 
   Future<String> _email(String report) async {
+    final strings = s;
     const support = 'ocf-app@ocfproject.org';
     final draft = Uri(
       scheme: 'mailto',
@@ -419,35 +419,36 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
           '&body=${Uri.encodeComponent(report)}',
     );
     if (await widget.launch(draft)) {
-      return 'Email draft opened. OCF did not send it.';
+      return strings.diagnosticsEmailOpened;
     }
-    return 'Could not open an email draft. Copy the report and email $support.';
+    return strings.diagnosticsEmailFailed(support);
   }
 
   Future<String> _github() async {
+    final strings = s;
     final draft = Uri.https(
       'github.com',
       '/ocfproject-org/ocf-app/issues/new',
       {'title': _subject, 'body': _githubBody},
     );
     if (await widget.launch(draft)) {
-      return 'GitHub opened. Paste the report if you choose to post it.';
+      return strings.diagnosticsGithubOpened;
     }
-    return 'Could not open GitHub. Copy the report and visit the OCF app Issues page.';
+    return strings.diagnosticsGithubFailed;
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Review issue report')),
+    appBar: AppBar(title: Text(s.diagnosticsReview)),
     body: SafeArea(
       child: FutureBuilder<String>(
         future: widget.report,
         builder: (context, snapshot) {
           final body = snapshot.data;
           if (body == null) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
-                semanticsLabel: 'Preparing report',
+                semanticsLabel: s.diagnosticsPreparing,
               ),
             );
           }
@@ -466,12 +467,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'Review the exact report below. Add what happened in your draft '
-                    'and leave out private details. Email opens a draft. GitHub issues '
-                    'are public: copy this report, then open GitHub and paste it only '
-                    'if you want to share it. OCF does not send or post anything.',
-                  ),
+                  Text(s.diagnosticsInstructions),
                   TextField(
                     maxLength: 350,
                     minLines: 2,
@@ -479,20 +475,20 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                     autocorrect: false,
                     enableSuggestions: false,
                     onChanged: (note) => setState(() => _note = note),
-                    decoration: const InputDecoration(
-                      labelText: 'What were you trying to do? (optional)',
-                      helperText: 'Leave out personal information, passwords and private links.',
+                    decoration: InputDecoration(
+                      labelText: s.diagnosticsNoteLabel,
+                      helperText: s.diagnosticsNoteHelp,
                       helperMaxLines: 3,
                     ),
                   ),
                   SwitchListTile(
-                    title: const Text('Include device make/model'),
+                    title: Text(s.diagnosticsIncludeDevice),
                     subtitle: Text(
                       _readingDevice
-                          ? 'Reading make/model…'
+                          ? s.diagnosticsReadingDevice
                           : _includeDevice && _device == null
-                          ? 'Make/model is not available on this device.'
-                          : 'Optional. Off unless you include it.',
+                          ? s.diagnosticsDeviceUnavailable
+                          : s.diagnosticsDeviceOptional,
                     ),
                     value: _includeDevice,
                     onChanged: disabled ? null : _setIncludeDevice,
@@ -500,26 +496,18 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                   Semantics(
                     header: true,
                     child: Text(
-                      'Report text',
+                      s.diagnosticsReportText,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   SelectableText(report),
                   const SizedBox(height: 12),
-                  const SelectableText('Email to: ocf-app@ocfproject.org'),
-                  const SelectableText(
-                    'Email subject and GitHub title: $_subject',
-                  ),
-                  const SelectableText(
-                    'GitHub: github.com/ocfproject-org/ocf-app/issues',
-                  ),
-                  const SelectableText('GitHub draft text: $_githubBody'),
+                  SelectableText(s.diagnosticsEmailTo),
+                  SelectableText(s.diagnosticsSubjectDisplay(_subject)),
+                  SelectableText(s.diagnosticsGithubLink),
+                  SelectableText(s.diagnosticsGithubDraft(_githubBody)),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Optional screenshot: check for personal details. Email and GitHub draft buttons '
-                    'do not attach images. If you want to add one there, attach it from your device '
-                    'after opening the draft.',
-                  ),
+                  Text(s.diagnosticsScreenshotGuidance),
                   if (widget.pickScreenshot != null)
                     Wrap(
                       spacing: 8,
@@ -528,26 +516,24 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                           onPressed: disabled ? null : _chooseScreenshot,
                           child: Text(
                             _screenshot == null
-                                ? 'Preview a screenshot'
-                                : 'Choose a different screenshot',
+                                ? s.diagnosticsChooseScreenshot
+                                : s.diagnosticsReplaceScreenshot,
                           ),
                         ),
                         if (_screenshot != null)
                           TextButton(
                             onPressed: disabled ? null : _removeScreenshot,
-                            child: const Text('Remove screenshot'),
+                            child: Text(s.diagnosticsRemoveScreenshot),
                           ),
                       ],
                     ),
                   if (widget.pickScreenshot == null)
-                    const Text(
-                      'In-app screenshot preview is not available on this platform.',
-                    ),
+                    Text(s.diagnosticsScreenshotUnavailable),
                   if (_screenshotStatus != null) Text(_screenshotStatus!),
                   if (_screenshot != null)
                     Semantics(
                       image: true,
-                      label: 'Selected screenshot, local review only',
+                      label: s.diagnosticsScreenshotAccessibility,
                       child: SizedBox(
                         height: 240,
                         child: InteractiveViewer(
@@ -560,11 +546,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                       ),
                     ),
                   if (widget.shareOnDevice != null)
-                    const Text(
-                      'Share on this device opens Android’s share sheet with the reviewed text '
-                      'and, if selected, the previewed image. You choose the receiving app. '
-                      'The receiving app may keep a copy.',
-                    ),
+                    Text(s.diagnosticsShareGuidance),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -573,23 +555,23 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                           onPressed: disabled
                               ? null
                               : () => _action(() => _share(report)),
-                          child: const Text('Share on this device'),
+                          child: Text(s.diagnosticsShare),
                         ),
                       TextButton(
                         onPressed: disabled
                             ? null
                             : () => _action(() => _copy(report)),
-                        child: const Text('Copy report'),
+                        child: Text(s.diagnosticsCopy),
                       ),
                       TextButton(
                         onPressed: disabled
                             ? null
                             : () => _action(() => _email(report)),
-                        child: const Text('Open email draft'),
+                        child: Text(s.diagnosticsEmail),
                       ),
                       TextButton(
                         onPressed: disabled ? null : () => _action(_github),
-                        child: const Text('Open GitHub draft'),
+                        child: Text(s.diagnosticsGithub),
                       ),
                     ],
                   ),

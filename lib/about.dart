@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/strings.dart';
+
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -74,6 +76,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
       child: FutureBuilder<AppBuildInfo>(
         future: _info,
         builder: (context, snapshot) {
+          final s = ocfStrings(context);
           final info = snapshot.data ?? const AppBuildInfo();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,15 +84,15 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
               Semantics(
                 header: true,
                 child: Text(
-                  'About OCF',
+                  s.aboutHeading,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               const SizedBox(height: 6),
               if (snapshot.connectionState != ConnectionState.done)
-                const Text('Reading build information…')
+                Text(s.aboutReadingBuild)
               else ...[
-                Text('Version: ${info.version ?? 'Not recorded'}'),
+                Text(s.aboutVersion(info.version ?? s.aboutNotRecorded)),
                 TextButton.icon(
                   onPressed: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -98,21 +101,21 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                     ),
                   ),
                   icon: const Icon(Icons.history),
-                  label: const Text('App changelog'),
+                  label: Text(s.aboutChangelog),
                 ),
-                Text('Build number: ${info.number ?? 'Not recorded'}'),
-                Text('Build date (UTC): ${info.dateUtc ?? 'Not recorded'}'),
+                Text(s.aboutBuildNumber(info.number ?? s.aboutNotRecorded)),
+                Text(s.aboutBuildDateUtc(info.dateUtc ?? s.aboutNotRecorded)),
                 TextButton.icon(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: info.copyText));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Build details copied.')),
+                        SnackBar(content: Text(s.aboutDetailsCopied)),
                       );
                     }
                   },
                   icon: const Icon(Icons.copy_outlined),
-                  label: const Text('Copy build details'),
+                  label: Text(s.aboutCopyDetails),
                 ),
               ],
               TextButton.icon(
@@ -126,7 +129,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.bug_report_outlined),
-                label: const Text('App diagnostics'),
+                label: Text(s.aboutDiagnostics),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -135,7 +138,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.privacy_tip_outlined),
-                label: const Text('Android app privacy policy'),
+                label: Text(s.aboutPrivacyAndroid),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -144,7 +147,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.code),
-                label: const Text('Source code and contribute'),
+                label: Text(s.aboutSourceContribute),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -153,7 +156,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.forum_outlined),
-                label: const Text('OCF Community Discord'),
+                label: Text(s.aboutCommunityDiscord),
               ),
             ],
           );

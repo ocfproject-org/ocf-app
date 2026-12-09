@@ -2531,6 +2531,408 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Provisional text for the default Nutricia session. Optional stages, playback, and recording are not included.'**
   String get previewFullSpanishNotice;
+
+  /// No description provided for @aboutHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'About OCF'**
+  String get aboutHeading;
+
+  /// No description provided for @aboutReadingBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading build information…'**
+  String get aboutReadingBuild;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version: {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutChangelog.
+  ///
+  /// In en, this message translates to:
+  /// **'App changelog'**
+  String get aboutChangelog;
+
+  /// No description provided for @aboutBuildNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Build number: {buildNumber}'**
+  String aboutBuildNumber(String buildNumber);
+
+  /// No description provided for @aboutBuildDateUtc.
+  ///
+  /// In en, this message translates to:
+  /// **'Build date (UTC): {buildDateUtc}'**
+  String aboutBuildDateUtc(String buildDateUtc);
+
+  /// No description provided for @aboutDetailsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Build details copied.'**
+  String get aboutDetailsCopied;
+
+  /// No description provided for @aboutCopyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy build details'**
+  String get aboutCopyDetails;
+
+  /// No description provided for @aboutDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'App diagnostics'**
+  String get aboutDiagnostics;
+
+  /// No description provided for @aboutPrivacyAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android app privacy policy'**
+  String get aboutPrivacyAndroid;
+
+  /// No description provided for @aboutSourceContribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code and contribute'**
+  String get aboutSourceContribute;
+
+  /// No description provided for @aboutCommunityDiscord.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF Community Discord'**
+  String get aboutCommunityDiscord;
+
+  /// No description provided for @changelogOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the changelog. Try again'**
+  String get changelogOpenFailed;
+
+  /// No description provided for @changelogOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening app changelog'**
+  String get changelogOpening;
+
+  /// No description provided for @changelogInstalledWithVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version: {installedVersion}'**
+  String changelogInstalledWithVersion(String installedVersion);
+
+  /// No description provided for @changelogInstalledNotesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes for this installed version are bundled.'**
+  String get changelogInstalledNotesMissing;
+
+  /// No description provided for @changelogAllNotesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No release notes are bundled.'**
+  String get changelogAllNotesMissing;
+
+  /// No description provided for @changelogLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest bundled release'**
+  String get changelogLatest;
+
+  /// No description provided for @changelogOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older releases'**
+  String get changelogOlder;
+
+  /// No description provided for @changelogInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version'**
+  String get changelogInstalled;
+
+  /// No description provided for @diagnosticsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics cleared.'**
+  String get diagnosticsCleared;
+
+  /// No description provided for @diagnosticsClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear saved diagnostics.'**
+  String get diagnosticsClearFailed;
+
+  /// No description provided for @diagnosticsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading diagnostics'**
+  String get diagnosticsReading;
+
+  /// No description provided for @diagnosticsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.'**
+  String get diagnosticsPrivacy;
+
+  /// No description provided for @diagnosticsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review issue report'**
+  String get diagnosticsReview;
+
+  /// No description provided for @diagnosticsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get diagnosticsRefresh;
+
+  /// No description provided for @diagnosticsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear diagnostics'**
+  String get diagnosticsClear;
+
+  /// No description provided for @diagnosticsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.'**
+  String get diagnosticsUnavailable;
+
+  /// No description provided for @diagnosticsRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent app events'**
+  String get diagnosticsRecent;
+
+  /// No description provided for @diagnosticsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No diagnostic events yet.'**
+  String get diagnosticsEmpty;
+
+  /// No description provided for @diagnosticsScreenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.'**
+  String get diagnosticsScreenshotFailed;
+
+  /// No description provided for @diagnosticsActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that action. You can select the report text below.'**
+  String get diagnosticsActionFailed;
+
+  /// No description provided for @diagnosticsShareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Android sharing is not available.'**
+  String get diagnosticsShareUnavailable;
+
+  /// No description provided for @diagnosticsShareCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing canceled.'**
+  String get diagnosticsShareCanceled;
+
+  /// No description provided for @diagnosticsScreenshotPrepareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the screenshot. Remove it and retry, or attach it yourself.'**
+  String get diagnosticsScreenshotPrepareFailed;
+
+  /// No description provided for @diagnosticsShareOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Android share sheet opened.'**
+  String get diagnosticsShareOpened;
+
+  /// No description provided for @diagnosticsShareOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share sheet. Copy the report or attach the image yourself.'**
+  String get diagnosticsShareOpenFailed;
+
+  /// No description provided for @diagnosticsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed report copied.'**
+  String get diagnosticsCopied;
+
+  /// No description provided for @diagnosticsEmailOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Email draft opened. OCF did not send it.'**
+  String get diagnosticsEmailOpened;
+
+  /// No description provided for @diagnosticsEmailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open an email draft. Copy the report and email {support}.'**
+  String diagnosticsEmailFailed(String support);
+
+  /// No description provided for @diagnosticsGithubOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub opened. Paste the report if you choose to post it.'**
+  String get diagnosticsGithubOpened;
+
+  /// No description provided for @diagnosticsGithubFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open GitHub. Copy the report and visit the OCF app Issues page.'**
+  String get diagnosticsGithubFailed;
+
+  /// No description provided for @diagnosticsPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing report'**
+  String get diagnosticsPreparing;
+
+  /// No description provided for @diagnosticsInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.'**
+  String get diagnosticsInstructions;
+
+  /// No description provided for @diagnosticsNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What were you trying to do? (optional)'**
+  String get diagnosticsNoteLabel;
+
+  /// No description provided for @diagnosticsNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out personal information, passwords and private links.'**
+  String get diagnosticsNoteHelp;
+
+  /// No description provided for @diagnosticsIncludeDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Include device make/model'**
+  String get diagnosticsIncludeDevice;
+
+  /// No description provided for @diagnosticsReadingDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading make/model…'**
+  String get diagnosticsReadingDevice;
+
+  /// No description provided for @diagnosticsDeviceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Make/model is not available on this device.'**
+  String get diagnosticsDeviceUnavailable;
+
+  /// No description provided for @diagnosticsDeviceOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Off unless you include it.'**
+  String get diagnosticsDeviceOptional;
+
+  /// No description provided for @diagnosticsReportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Report text'**
+  String get diagnosticsReportText;
+
+  /// No description provided for @diagnosticsEmailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Email to: ocf-app@ocfproject.org'**
+  String get diagnosticsEmailTo;
+
+  /// No description provided for @diagnosticsSubjectDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Email subject and GitHub title: {subject}'**
+  String diagnosticsSubjectDisplay(String subject);
+
+  /// No description provided for @diagnosticsGithubLink.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub: github.com/ocfproject-org/ocf-app/issues'**
+  String get diagnosticsGithubLink;
+
+  /// No description provided for @diagnosticsGithubDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub draft text: {githubBody}'**
+  String diagnosticsGithubDraft(String githubBody);
+
+  /// No description provided for @diagnosticsScreenshotGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.'**
+  String get diagnosticsScreenshotGuidance;
+
+  /// No description provided for @diagnosticsChooseScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview a screenshot'**
+  String get diagnosticsChooseScreenshot;
+
+  /// No description provided for @diagnosticsReplaceScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different screenshot'**
+  String get diagnosticsReplaceScreenshot;
+
+  /// No description provided for @diagnosticsRemoveScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove screenshot'**
+  String get diagnosticsRemoveScreenshot;
+
+  /// No description provided for @diagnosticsScreenshotUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app screenshot preview is not available on this platform.'**
+  String get diagnosticsScreenshotUnavailable;
+
+  /// No description provided for @diagnosticsScreenshotAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected screenshot, local review only'**
+  String get diagnosticsScreenshotAccessibility;
+
+  /// No description provided for @diagnosticsShareGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.'**
+  String get diagnosticsShareGuidance;
+
+  /// No description provided for @diagnosticsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on this device'**
+  String get diagnosticsShare;
+
+  /// No description provided for @diagnosticsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy report'**
+  String get diagnosticsCopy;
+
+  /// No description provided for @diagnosticsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email draft'**
+  String get diagnosticsEmail;
+
+  /// No description provided for @diagnosticsGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub draft'**
+  String get diagnosticsGithub;
+
+  /// No description provided for @aboutNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get aboutNotRecorded;
 }
 
 class _AppLocalizationsDelegate
