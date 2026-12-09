@@ -1456,50 +1456,50 @@ class AppLocalizationsEs extends AppLocalizations {
       'Piensa en lo que pasó hace unos minutos. ¿Qué estabas haciendo y cómo llegaste aquí?';
 
   @override
-  String get stereoCheckTitle => 'Stereo check';
+  String get stereoCheckTitle => 'Prueba de estéreo';
 
   @override
-  String get stereoCheckBack => 'Back from stereo check';
+  String get stereoCheckBack => 'Volver de la prueba de estéreo';
 
   @override
   String get stereoCheckInstructions =>
-      'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.';
+      'Ponte los auriculares y ajusta el volumen a un nivel cómodo. Reproduce los tonos uno por uno. Debes oír el tono izquierdo solo del lado izquierdo y el derecho solo del lado derecho.';
 
   @override
-  String get stereoCheckPlayLeft => 'Play left tone';
+  String get stereoCheckPlayLeft => 'Reproducir tono izquierdo';
 
   @override
-  String get stereoCheckPlayRight => 'Play right tone';
+  String get stereoCheckPlayRight => 'Reproducir tono derecho';
 
   @override
-  String get stereoCheckStop => 'Stop test';
+  String get stereoCheckStop => 'Detener prueba';
 
   @override
-  String get stereoCheckStopped => 'Stereo test stopped.';
+  String get stereoCheckStopped => 'Se detuvo la prueba de estéreo.';
 
   @override
   String get stereoCheckBusy =>
-      'Stop the current session before testing stereo.';
+      'Detén la sesión actual antes de probar el estéreo.';
 
   @override
   String get stereoCheckLeftSent =>
-      'Left tone sent. You should hear it only on the left.';
+      'Se envió el tono izquierdo. Deberías oírlo solo del lado izquierdo.';
 
   @override
   String get stereoCheckRightSent =>
-      'Right tone sent. You should hear it only on the right.';
+      'Se envió el tono derecho. Deberías oírlo solo del lado derecho.';
 
   @override
   String get stereoCheckNotStarted =>
-      'The tone did not start. Stop any active audio and try again.';
+      'El tono no empezó a sonar. Detén cualquier audio en reproducción y vuelve a intentarlo.';
 
   @override
   String get stereoCheckFailed =>
-      'Could not play the test tone. Check your audio output and try again.';
+      'No se pudo reproducir el tono de prueba. Revisa la salida de audio y vuelve a intentarlo.';
 
   @override
   String get stereoCheckTroubleshooting =>
-      'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+      'Si oyes ambos tonos por los dos lados, comprueba si está activado el audio mono. Si los oyes por el lado equivocado, revisa cómo llevas puestos los auriculares. Esta prueba es opcional y no necesita conexión a Internet.';
 
   @override
   String get previewTextTitle => 'Vista previa de traducción';
