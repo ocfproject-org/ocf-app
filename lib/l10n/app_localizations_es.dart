@@ -3739,4 +3739,147 @@ class AppLocalizationsEs extends AppLocalizations {
   String playerPercentSpoken(int percent) {
     return '$percent por ciento';
   }
+
+  @override
+  String get smartSettingsLoading =>
+      'Cargando las opciones disponibles de Smart Play…';
+
+  @override
+  String get smartSettingsEmpty =>
+      'No hay opciones de edición publicadas de Smart Play para esta sesión.';
+
+  @override
+  String get smartSettingsUnverified =>
+      'No se pudieron verificar las opciones de Smart Play. Si usas una edición sin conexión, comprueba su descarga. La reproducción del original no cambia.';
+
+  @override
+  String get smartSettingsCheckingAudio => 'Comprobando el audio seleccionado…';
+
+  @override
+  String get smartSettingsCanceled =>
+      'Se canceló la operación. El audio original no cambió.';
+
+  @override
+  String get smartSettingsFailed =>
+      'No se pudo preparar Smart Play. El audio original no cambió.';
+
+  @override
+  String get smartSettingsStopCurrent =>
+      'Detén la sesión actual para iniciar otra.';
+
+  @override
+  String get smartSettingsNavigationRoot => 'Audio oficial de OCF';
+
+  @override
+  String get smartSettingsHow =>
+      'Elige solo las secciones que quieres cambiar. Smart Play combina la grabación original con los fragmentos compartidos en este dispositivo. La primera reproducción descarga el audio necesario.';
+
+  @override
+  String get smartSettingsImportOriginal =>
+      'La selección del sitio web usa la grabación original. Vuelve atrás para reproducirla.';
+
+  @override
+  String get smartSettingsImportReview =>
+      'Se cargaron las opciones del sitio web para que las revises. Pulsa Reproducir para usarlas.';
+
+  @override
+  String get smartSettingsImportSession =>
+      'Usar las opciones importadas para esta sesión';
+
+  @override
+  String get smartSettingsImportDefault =>
+      'Usar la opción predeterminada importada del sitio web';
+
+  @override
+  String get smartSettingsRemember =>
+      'Recordar estas opciones para esta sesión';
+
+  @override
+  String get smartSettingsPlay => 'Reproducir con estas opciones';
+
+  @override
+  String get smartSettingsNeedChange =>
+      'Para usar Smart Play, cambia al menos una sección. Para escuchar la grabación original, vuelve atrás.';
+
+  @override
+  String get smartSettingsPreparing => 'Preparando Smart Play';
+
+  @override
+  String get smartSettingsRetry => 'Volver a cargar las opciones de Smart Play';
+
+  @override
+  String smartSettingsTitle(String title) {
+    return 'Smart Play: $title';
+  }
+
+  @override
+  String smartSettingsOriginal(String option) {
+    return 'Original ($option)';
+  }
+
+  @override
+  String get smartSettingsVerifyOriginal => 'Verificando el audio original…';
+
+  @override
+  String smartSettingsVerifyClip(String clip) {
+    return 'Verificando $clip…';
+  }
+
+  @override
+  String get smartSettingsCombine => 'Combinando las secciones seleccionadas…';
+
+  @override
+  String get officialFocusBedChoose =>
+      'Elegir una pista de fondo oficial de Focus';
+
+  @override
+  String get officialFocusBedCancelled =>
+      'Se canceló la descarga. Puedes volver a intentarlo.';
+
+  @override
+  String get officialFocusBedDownloadFailed =>
+      'No se pudo descargar la pista de fondo de Focus. Revisa la conexión y el espacio disponible y vuelve a intentarlo.';
+
+  @override
+  String get officialFocusBedHeading => 'Pistas de fondo oficiales de Focus';
+
+  @override
+  String get officialFocusBedDescription =>
+      'Fondos estéreo sin narración. Puedes repetir una pista de fondo en sesiones más largas. La descarga se guarda en la biblioteca y funciona sin conexión. También puedes importar tu propio audio.';
+
+  @override
+  String get officialFocusBedDownloading =>
+      'Descargando pista de fondo de Focus';
+
+  @override
+  String get officialFocusBedVerifying => 'Verificando y guardando…';
+
+  @override
+  String get officialFocusBedCancelDownload => 'Cancelar descarga';
+
+  @override
+  String officialFocusBedChooseLevel(String level) {
+    return 'Elegir la pista de fondo oficial de Focus $level';
+  }
+
+  @override
+  String officialFocusBedSizeAndDuration(String minutes, String megabytes) {
+    return '$minutes min · $megabytes MB';
+  }
+
+  @override
+  String get officialFocusBedRoleConflict =>
+      'El mismo archivo ya está en la biblioteca, asignado a otro uso.';
+
+  @override
+  String get officialFocusBedCopyChanged =>
+      'La copia de la biblioteca cambió. Elimínala de la biblioteca antes de volver a descargarla.';
+
+  @override
+  String get officialFocusBedDurationUnverified =>
+      'Este dispositivo no pudo verificar la duración de la pista de fondo de Focus.';
+
+  @override
+  String get officialFocusBedEntryMismatch =>
+      'La pista de fondo guardada no coincide con el registro oficial.';
 }

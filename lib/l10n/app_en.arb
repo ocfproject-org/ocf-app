@@ -2128,5 +2128,80 @@
         "type": "int"
       }
     }
-  }
+  },
+  "smartSettingsLoading": "Loading available Smart Play options…",
+  "smartSettingsEmpty": "No published Smart Play edits for this session.",
+  "smartSettingsUnverified": "Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.",
+  "smartSettingsCheckingAudio": "Checking selected audio…",
+  "smartSettingsCanceled": "Cancelled. Original audio is unchanged.",
+  "smartSettingsFailed": "Could not prepare Smart Play. Original audio is unchanged.",
+  "smartSettingsStopCurrent": "Stop the current session to start another.",
+  "smartSettingsNavigationRoot": "Official OCF audio",
+  "smartSettingsHow": "Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.",
+  "smartSettingsImportOriginal": "The website selection uses the original recording. Go back to play it.",
+  "smartSettingsImportReview": "Website choices loaded for review. Play to use them.",
+  "smartSettingsImportSession": "Use imported choices for this session",
+  "smartSettingsImportDefault": "Use imported website default",
+  "smartSettingsRemember": "Remember these choices for this session",
+  "smartSettingsPlay": "Play with these choices",
+  "smartSettingsNeedChange": "To use Smart Play, change at least one section. For the original recording, go back.",
+  "smartSettingsPreparing": "Preparing Smart Play",
+  "smartSettingsRetry": "Retry loading Smart Play options",
+  "smartSettingsTitle": "Smart Play: {title}",
+  "@smartSettingsTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "smartSettingsOriginal": "Original ({option})",
+  "@smartSettingsOriginal": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "smartSettingsVerifyOriginal": "Verifying original audio…",
+  "smartSettingsVerifyClip": "Verifying {clip}…",
+  "@smartSettingsVerifyClip": {
+    "placeholders": {
+      "clip": {
+        "type": "String"
+      }
+    }
+  },
+  "smartSettingsCombine": "Putting your selected sections together…",
+  "officialFocusBedChoose": "Choose an official Focus bed",
+  "officialFocusBedCancelled": "Download canceled. You can retry.",
+  "officialFocusBedDownloadFailed": "Could not download the Focus bed. Check your connection and free space, then retry.",
+  "officialFocusBedHeading": "Official Focus beds",
+  "officialFocusBedDescription": "Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.",
+  "officialFocusBedDownloading": "Downloading Focus bed",
+  "officialFocusBedVerifying": "Verifying and saving…",
+  "officialFocusBedCancelDownload": "Cancel download",
+  "officialFocusBedChooseLevel": "Choose the official Focus {level} bed",
+  "@officialFocusBedChooseLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "officialFocusBedSizeAndDuration": "{minutes} min · {megabytes} MB",
+  "@officialFocusBedSizeAndDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "megabytes": {
+        "type": "String"
+      }
+    }
+  },
+  "officialFocusBedRoleConflict": "The same file already has a different role in Library.",
+  "officialFocusBedCopyChanged": "The Library copy changed. Remove it from Library before downloading again.",
+  "officialFocusBedDurationUnverified": "This device could not verify the Focus bed duration.",
+  "officialFocusBedEntryMismatch": "The installed bed does not match the official entry."
 }

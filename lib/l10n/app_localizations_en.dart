@@ -3658,4 +3658,140 @@ class AppLocalizationsEn extends AppLocalizations {
   String playerPercentSpoken(int percent) {
     return '$percent percent';
   }
+
+  @override
+  String get smartSettingsLoading => 'Loading available Smart Play options…';
+
+  @override
+  String get smartSettingsEmpty =>
+      'No published Smart Play edits for this session.';
+
+  @override
+  String get smartSettingsUnverified =>
+      'Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.';
+
+  @override
+  String get smartSettingsCheckingAudio => 'Checking selected audio…';
+
+  @override
+  String get smartSettingsCanceled => 'Cancelled. Original audio is unchanged.';
+
+  @override
+  String get smartSettingsFailed =>
+      'Could not prepare Smart Play. Original audio is unchanged.';
+
+  @override
+  String get smartSettingsStopCurrent =>
+      'Stop the current session to start another.';
+
+  @override
+  String get smartSettingsNavigationRoot => 'Official OCF audio';
+
+  @override
+  String get smartSettingsHow =>
+      'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.';
+
+  @override
+  String get smartSettingsImportOriginal =>
+      'The website selection uses the original recording. Go back to play it.';
+
+  @override
+  String get smartSettingsImportReview =>
+      'Website choices loaded for review. Play to use them.';
+
+  @override
+  String get smartSettingsImportSession =>
+      'Use imported choices for this session';
+
+  @override
+  String get smartSettingsImportDefault => 'Use imported website default';
+
+  @override
+  String get smartSettingsRemember => 'Remember these choices for this session';
+
+  @override
+  String get smartSettingsPlay => 'Play with these choices';
+
+  @override
+  String get smartSettingsNeedChange =>
+      'To use Smart Play, change at least one section. For the original recording, go back.';
+
+  @override
+  String get smartSettingsPreparing => 'Preparing Smart Play';
+
+  @override
+  String get smartSettingsRetry => 'Retry loading Smart Play options';
+
+  @override
+  String smartSettingsTitle(String title) {
+    return 'Smart Play: $title';
+  }
+
+  @override
+  String smartSettingsOriginal(String option) {
+    return 'Original ($option)';
+  }
+
+  @override
+  String get smartSettingsVerifyOriginal => 'Verifying original audio…';
+
+  @override
+  String smartSettingsVerifyClip(String clip) {
+    return 'Verifying $clip…';
+  }
+
+  @override
+  String get smartSettingsCombine => 'Putting your selected sections together…';
+
+  @override
+  String get officialFocusBedChoose => 'Choose an official Focus bed';
+
+  @override
+  String get officialFocusBedCancelled => 'Download canceled. You can retry.';
+
+  @override
+  String get officialFocusBedDownloadFailed =>
+      'Could not download the Focus bed. Check your connection and free space, then retry.';
+
+  @override
+  String get officialFocusBedHeading => 'Official Focus beds';
+
+  @override
+  String get officialFocusBedDescription =>
+      'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.';
+
+  @override
+  String get officialFocusBedDownloading => 'Downloading Focus bed';
+
+  @override
+  String get officialFocusBedVerifying => 'Verifying and saving…';
+
+  @override
+  String get officialFocusBedCancelDownload => 'Cancel download';
+
+  @override
+  String officialFocusBedChooseLevel(String level) {
+    return 'Choose the official Focus $level bed';
+  }
+
+  @override
+  String officialFocusBedSizeAndDuration(String minutes, String megabytes) {
+    return '$minutes min · $megabytes MB';
+  }
+
+  @override
+  String get officialFocusBedRoleConflict =>
+      'The same file already has a different role in Library.';
+
+  @override
+  String get officialFocusBedCopyChanged =>
+      'The Library copy changed. Remove it from Library before downloading again.';
+
+  @override
+  String get officialFocusBedDurationUnverified =>
+      'This device could not verify the Focus bed duration.';
+
+  @override
+  String get officialFocusBedEntryMismatch =>
+      'The installed bed does not match the official entry.';
 }

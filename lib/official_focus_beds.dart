@@ -7,6 +7,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'engine.dart';
 import 'media.dart';
 import 'official.dart';
@@ -172,6 +176,7 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
   Widget build(BuildContext context) => FutureBuilder(
     future: _available,
     builder: (context, snapshot) {
+      final strings = ocfStrings(context);
       final choices =
           snapshot.data
               ?.where(
@@ -184,8 +189,8 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
         icon: const Icon(Icons.download_outlined),
         label: Text(
           widget.level == null
-              ? 'Choose an official Focus bed'
-              : 'Choose the official Focus ${widget.level} bed',
+              ? strings.officialFocusBedChoose
+              : strings.officialFocusBedChooseLevel(widget.level.toString()),
         ),
         onPressed: !widget.enabled
             ? null
@@ -225,6 +230,14 @@ class _FocusBedPicker extends StatefulWidget {
 }
 
 class _FocusBedPickerState extends State<_FocusBedPicker> {
+  AppLocalizations _s = AppLocalizationsEn();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+  }
+
   OfficialTransfer? _transfer;
   double? _progress;
   String? _error;
@@ -250,15 +263,15 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
         Navigator.of(context).pop((bed, item));
       }
     } on TransferCancelled {
-      if (mounted) setState(() => _error = 'Download canceled. You can retry.');
+      if (mounted) setState(() => _error = _s.officialFocusBedCancelled);
     } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = _formatErrorCopy(e.message));
     } catch (_) {
       if (mounted)
         setState(
           () => _error = transfer.cancelled
-              ? 'Download canceled. You can retry.'
-              : 'Could not download the Focus bed. Check your connection and free space, then retry.',
+              ? _s.officialFocusBedCancelled
+              : _s.officialFocusBedDownloadFailed,
         );
     } finally {
       transfer.close();
@@ -266,6 +279,20 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
         setState(() => _transfer = null);
     }
   }
+
+  // Translate recognized first-party presentation only. Leave the
+  // installer, caller-defined errors, and exception behavior unchanged.
+  String _formatErrorCopy(String message) => switch (message) {
+    'The same file already has a different role in Library.' =>
+      _s.officialFocusBedRoleConflict,
+    'The Library copy changed. Remove it from Library before downloading again.' =>
+      _s.officialFocusBedCopyChanged,
+    'This device could not verify the Focus bed duration.' =>
+      _s.officialFocusBedDurationUnverified,
+    'The installed bed does not match the official entry.' =>
+      _s.officialFocusBedEntryMismatch,
+    _ => message,
+  };
 
   @override
   void dispose() {
@@ -277,25 +304,25 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   Widget build(BuildContext context) => PopScope(
     canPop: _transfer == null,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Official Focus beds')),
+      appBar: AppBar(title: Text(_s.officialFocusBedHeading)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.',
-            ),
+            Text(_s.officialFocusBedDescription),
             if (_error case final error?)
               Semantics(liveRegion: true, child: Text(error)),
             if (_transfer != null) ...[
               LinearProgressIndicator(
                 value: _progress,
-                semanticsLabel: 'Downloading Focus bed',
+                semanticsLabel: _s.officialFocusBedDownloading,
               ),
               TextButton(
                 onPressed: _progress == 1 ? null : () => _transfer?.cancel(),
                 child: Text(
-                  _progress == 1 ? 'Verifying and saving…' : 'Cancel download',
+                  _progress == 1
+                      ? _s.officialFocusBedVerifying
+                      : _s.officialFocusBedCancelDownload,
                 ),
               ),
             ],
@@ -303,7 +330,10 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
               ListTile(
                 title: Text(bed.title),
                 subtitle: Text(
-                  '${bed.seconds ~/ 60} min · ${(bed.bytes / 1000000).toStringAsFixed(1)} MB',
+                  _s.officialFocusBedSizeAndDuration(
+                    (bed.seconds ~/ 60).toString(),
+                    (bed.bytes / 1000000).toStringAsFixed(1),
+                  ),
                 ),
                 trailing: const Icon(Icons.download_outlined),
                 enabled: _transfer == null,

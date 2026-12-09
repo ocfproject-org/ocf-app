@@ -62,3 +62,18 @@ or private data with a language setting. Verify legacy reality-card cleanup,
 locked/unlocked notification payloads, channel IDs, permission handling,
 cold boot/restore, chooser behavior and existing alarm scheduling before
 shipping. The existing approved locale list and Android sources are unchanged.
+
+## Remaining English outside the Flutter ARB path
+
+This is a scoped inventory of known boundaries at this checkpoint, not an
+exhaustive cross-platform or runtime coverage claim.
+
+| Surface | Still outside the gated messages |
+| --- | --- |
+| Smart Play and Focus beds | Registry-provided `SmartControl.label` and option-slug presentation, raw `PortableStoreBusy` and unknown transfer errors, the error before chooser display (invalid/empty catalog notifications are not added), durable `OfficialFocusBed.title` and filenames, native media metadata. |
+| Player and setup | App-generated mode/detail strings passed into `NowPlayingPanel` from `main.dart` and underlying model/engine errors; section/volume copy in the separate local play setup. |
+| Storage and backups | Platform picker labels, native/bridge and backend errors, raw website-import identifiers and preferences, data filenames/formats, and backup coordinator notifications/errors. |
+| Editors and libraries | Timeline and mix model/validation errors, parser syntax prompt, stored/default session titles, generic recorder/backend/picker errors, some practice navigation/enum display and imported category names. |
+| About and diagnostics | Source/community and legal destination screens, authored release notes and privacy policy, exported diagnostic payload/summary, external email/GitHub draft strings, render fallback, identifiers and codes. |
+| Native Android and other hosts | App-owned native dialogs, reminders and controls; OS-owned chooser language and permission prompts. See the gate above. |
+| Official and personal content | Canonical audio, transcripts, authored cue words, guide/content outside the separate draft preview, raw imported/user-authored text. No audio translation or locale promotion. |

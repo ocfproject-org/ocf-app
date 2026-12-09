@@ -5,6 +5,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_en.dart';
+import 'l10n/strings.dart';
+
 import 'engine.dart';
 import 'official.dart';
 import 'navigation_path.dart';
@@ -43,6 +47,21 @@ class SmartPage extends StatefulWidget {
 }
 
 class _SmartPageState extends State<SmartPage> {
+  AppLocalizations _s = AppLocalizationsEn();
+  bool _dependenciesReady = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _s = ocfStrings(context);
+    if (!_dependenciesReady) {
+      _dependenciesReady = true;
+      if (_status == 'Loading available Smart Play options…') {
+        _status = _s.smartSettingsLoading;
+      }
+    }
+  }
+
   SmartTransfer? _transfer;
   SmartCatalog? _catalog;
   bool _loadedOffline = false;
@@ -68,7 +87,7 @@ class _SmartPageState extends State<SmartPage> {
     final transfer = SmartTransfer();
     setState(() {
       _transfer = transfer;
-      _status = 'Loading available Smart Play options…';
+      _status = _s.smartSettingsLoading;
     });
     try {
       final (catalog, offline) = await officialCacheAccess.use(() async {
@@ -103,18 +122,13 @@ class _SmartPageState extends State<SmartPage> {
           _choices
             ..clear()
             ..addAll(saved);
-          _status = controls.isEmpty
-              ? 'No published Smart Play edits for this session.'
-              : '';
+          _status = controls.isEmpty ? _s.smartSettingsEmpty : '';
         });
       }
     } on PortableStoreBusy catch (error) {
       if (mounted) setState(() => _status = error.toString());
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status = 'Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.',
-        );
+      if (mounted) setState(() => _status = _s.smartSettingsUnverified);
     } finally {
       transfer.close();
       if (mounted) setState(() => _transfer = null);
@@ -134,7 +148,7 @@ class _SmartPageState extends State<SmartPage> {
     final choices = Map<String, String>.of(_choices);
     setState(() {
       _transfer = transfer;
-      _status = 'Checking selected audio…';
+      _status = _s.smartSettingsCheckingAudio;
     });
     File? ready;
     var playing = false;
@@ -155,7 +169,9 @@ class _SmartPageState extends State<SmartPage> {
         choices,
         offline: offline,
         progress: (status) {
-          if (mounted) setState(() => _status = status);
+          if (mounted) {
+            setState(() => _status = _progressCopy(status));
+          }
         },
       );
       if (!mounted || transfer.cancelled) return;
@@ -200,8 +216,8 @@ class _SmartPageState extends State<SmartPage> {
       if (mounted)
         setState(
           () => _status = transfer.cancelled
-              ? 'Cancelled. Original audio is unchanged.'
-              : 'Could not prepare Smart Play. Original audio is unchanged.',
+              ? _s.smartSettingsCanceled
+              : _s.smartSettingsFailed,
         );
     } finally {
       if (!playing && ready != null) {
@@ -220,6 +236,24 @@ class _SmartPageState extends State<SmartPage> {
   void dispose() {
     _transfer?.cancel();
     super.dispose();
+  }
+
+  // Keep the backend progress contract and clip IDs unchanged. Localization
+  // is applied only to recognized messages in this screen.
+  String _progressCopy(String status) {
+    const verifying = 'Verifying ';
+    if (status == 'Verifying original audio…') {
+      return _s.smartSettingsVerifyOriginal;
+    }
+    if (status == 'Putting your selected sections together…') {
+      return _s.smartSettingsCombine;
+    }
+    if (status.startsWith(verifying) && status.endsWith('…')) {
+      return _s.smartSettingsVerifyClip(
+        status.substring(verifying.length, status.length - 1),
+      );
+    }
+    return status;
   }
 
   String label(String value) => value.isEmpty
@@ -244,7 +278,7 @@ class _SmartPageState extends State<SmartPage> {
           ? null
           : SafeArea(top: false, child: widget.transportFooter!),
       appBar: AppBar(
-        title: Text('Smart Play: ${widget.offer.title}'),
+        title: Text(_s.smartSettingsTitle(widget.offer.title)),
         actions: const [AppHelpButton(AppHelpTopic.smartPlay)],
       ),
       body: SafeArea(
@@ -252,16 +286,13 @@ class _SmartPageState extends State<SmartPage> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            if (playbackActive)
-              const Text('Stop the current session to start another.'),
+            if (playbackActive) Text(_s.smartSettingsStopCurrent),
             NavigationPath([
-              'Official OCF audio',
+              _s.smartSettingsNavigationRoot,
               widget.offer.title,
               'Smart Play',
             ]),
-            const Text(
-              'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.',
-            ),
+            Text(_s.smartSettingsHow),
             if (_imported case final imported?) ...[
               OutlinedButton(
                 onPressed: busy
@@ -272,13 +303,13 @@ class _SmartPageState extends State<SmartPage> {
                           ..addAll(imported.choices);
                         _formRevision++;
                         _status = imported.choices.isEmpty
-                            ? 'The website selection uses the original recording. Go back to play it.'
-                            : 'Website choices loaded for review. Play to use them.';
+                            ? _s.smartSettingsImportOriginal
+                            : _s.smartSettingsImportReview;
                       }),
                 child: Text(
                   imported.sessionSpecific
-                      ? 'Use imported choices for this session'
-                      : 'Use imported website default',
+                      ? _s.smartSettingsImportSession
+                      : _s.smartSettingsImportDefault,
                 ),
               ),
             ],
@@ -291,7 +322,7 @@ class _SmartPageState extends State<SmartPage> {
                 items: [
                   DropdownMenuItem(
                     value: '',
-                    child: Text('Original (${label(c.original)})'),
+                    child: Text(_s.smartSettingsOriginal(label(c.original))),
                   ),
                   for (final value in c.options)
                     DropdownMenuItem(value: value, child: Text(label(value))),
@@ -309,7 +340,7 @@ class _SmartPageState extends State<SmartPage> {
             if (controls.isNotEmpty) ...[
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Remember these choices for this session'),
+                title: Text(_s.smartSettingsRemember),
                 value: _save,
                 onChanged: busy
                     ? null
@@ -319,25 +350,22 @@ class _SmartPageState extends State<SmartPage> {
                 onPressed: busy || playbackActive || _choices.isEmpty
                     ? null
                     : _play,
-                child: const Text('Play with these choices'),
+                child: Text(_s.smartSettingsPlay),
               ),
-              if (_choices.isEmpty)
-                const Text(
-                  'To use Smart Play, change at least one section. For the original recording, go back.',
-                ),
+              if (_choices.isEmpty) Text(_s.smartSettingsNeedChange),
             ],
             if (busy) ...[
-              const LinearProgressIndicator(
-                semanticsLabel: 'Preparing Smart Play',
+              LinearProgressIndicator(
+                semanticsLabel: _s.smartSettingsPreparing,
               ),
               OutlinedButton(
                 onPressed: () => _transfer?.cancel(),
-                child: const Text('Cancel'),
+                child: Text(_s.cancel),
               ),
             ] else if (_catalog == null)
               OutlinedButton(
                 onPressed: _load,
-                child: const Text('Retry loading Smart Play options'),
+                child: Text(_s.smartSettingsRetry),
               ),
             if (_status.isNotEmpty)
               Semantics(liveRegion: true, child: Text(_status)),

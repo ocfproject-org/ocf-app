@@ -6144,6 +6144,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent} percent'**
   String playerPercentSpoken(int percent);
+
+  /// No description provided for @smartSettingsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading available Smart Play options…'**
+  String get smartSettingsLoading;
+
+  /// No description provided for @smartSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No published Smart Play edits for this session.'**
+  String get smartSettingsEmpty;
+
+  /// No description provided for @smartSettingsUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify Smart Play options. If using an offline edition, check its download. Original playback is unchanged.'**
+  String get smartSettingsUnverified;
+
+  /// No description provided for @smartSettingsCheckingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking selected audio…'**
+  String get smartSettingsCheckingAudio;
+
+  /// No description provided for @smartSettingsCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. Original audio is unchanged.'**
+  String get smartSettingsCanceled;
+
+  /// No description provided for @smartSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare Smart Play. Original audio is unchanged.'**
+  String get smartSettingsFailed;
+
+  /// No description provided for @smartSettingsStopCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the current session to start another.'**
+  String get smartSettingsStopCurrent;
+
+  /// No description provided for @smartSettingsNavigationRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Official OCF audio'**
+  String get smartSettingsNavigationRoot;
+
+  /// No description provided for @smartSettingsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose only the sections you want to change. Smart Play combines the original and shared clips on this device. The first play downloads the required audio.'**
+  String get smartSettingsHow;
+
+  /// No description provided for @smartSettingsImportOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'The website selection uses the original recording. Go back to play it.'**
+  String get smartSettingsImportOriginal;
+
+  /// No description provided for @smartSettingsImportReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Website choices loaded for review. Play to use them.'**
+  String get smartSettingsImportReview;
+
+  /// No description provided for @smartSettingsImportSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Use imported choices for this session'**
+  String get smartSettingsImportSession;
+
+  /// No description provided for @smartSettingsImportDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use imported website default'**
+  String get smartSettingsImportDefault;
+
+  /// No description provided for @smartSettingsRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember these choices for this session'**
+  String get smartSettingsRemember;
+
+  /// No description provided for @smartSettingsPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play with these choices'**
+  String get smartSettingsPlay;
+
+  /// No description provided for @smartSettingsNeedChange.
+  ///
+  /// In en, this message translates to:
+  /// **'To use Smart Play, change at least one section. For the original recording, go back.'**
+  String get smartSettingsNeedChange;
+
+  /// No description provided for @smartSettingsPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing Smart Play'**
+  String get smartSettingsPreparing;
+
+  /// No description provided for @smartSettingsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry loading Smart Play options'**
+  String get smartSettingsRetry;
+
+  /// No description provided for @smartSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play: {title}'**
+  String smartSettingsTitle(String title);
+
+  /// No description provided for @smartSettingsOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original ({option})'**
+  String smartSettingsOriginal(String option);
+
+  /// No description provided for @smartSettingsVerifyOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying original audio…'**
+  String get smartSettingsVerifyOriginal;
+
+  /// No description provided for @smartSettingsVerifyClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying {clip}…'**
+  String smartSettingsVerifyClip(String clip);
+
+  /// No description provided for @smartSettingsCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting your selected sections together…'**
+  String get smartSettingsCombine;
+
+  /// No description provided for @officialFocusBedChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an official Focus bed'**
+  String get officialFocusBedChoose;
+
+  /// No description provided for @officialFocusBedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Download canceled. You can retry.'**
+  String get officialFocusBedCancelled;
+
+  /// No description provided for @officialFocusBedDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the Focus bed. Check your connection and free space, then retry.'**
+  String get officialFocusBedDownloadFailed;
+
+  /// No description provided for @officialFocusBedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Focus beds'**
+  String get officialFocusBedHeading;
+
+  /// No description provided for @officialFocusBedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.'**
+  String get officialFocusBedDescription;
+
+  /// No description provided for @officialFocusBedDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Focus bed'**
+  String get officialFocusBedDownloading;
+
+  /// No description provided for @officialFocusBedVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying and saving…'**
+  String get officialFocusBedVerifying;
+
+  /// No description provided for @officialFocusBedCancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get officialFocusBedCancelDownload;
+
+  /// No description provided for @officialFocusBedChooseLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the official Focus {level} bed'**
+  String officialFocusBedChooseLevel(String level);
+
+  /// No description provided for @officialFocusBedSizeAndDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min · {megabytes} MB'**
+  String officialFocusBedSizeAndDuration(String minutes, String megabytes);
+
+  /// No description provided for @officialFocusBedRoleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The same file already has a different role in Library.'**
+  String get officialFocusBedRoleConflict;
+
+  /// No description provided for @officialFocusBedCopyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The Library copy changed. Remove it from Library before downloading again.'**
+  String get officialFocusBedCopyChanged;
+
+  /// No description provided for @officialFocusBedDurationUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'This device could not verify the Focus bed duration.'**
+  String get officialFocusBedDurationUnverified;
+
+  /// No description provided for @officialFocusBedEntryMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The installed bed does not match the official entry.'**
+  String get officialFocusBedEntryMismatch;
 }
 
 class _AppLocalizationsDelegate
