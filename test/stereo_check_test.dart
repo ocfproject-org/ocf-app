@@ -110,6 +110,40 @@ Future<void> _open(
 }
 
 void main() {
+  test('stereo check respects mute and caps decoded-tone peak', () {
+    expect(stereoCheckVolume(0), 0);
+    expect(stereoCheckVolume(double.nan), 0);
+    expect(stereoCheckVolume(.12), .12);
+    expect(stereoCheckVolume(.4) * .125, closeTo(.04375, 1e-7));
+    expect(stereoCheckVolume(1), .35);
+  });
+
+  for (final width in [320.0, 1280.0]) {
+    testWidgets('stereo controls stay compact at width ${width.toInt()}', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _open(tester, _Audio(), canPlay: () => true);
+      final left = tester.getRect(
+        find.widgetWithText(OutlinedButton, 'Play left tone'),
+      );
+      final right = tester.getRect(
+        find.widgetWithText(OutlinedButton, 'Play right tone'),
+      );
+      expect(right.right - left.left, lessThanOrEqualTo(300));
+      expect(left.height, greaterThanOrEqualTo(48));
+      expect(right.height, greaterThanOrEqualTo(48));
+      expect(left.height, right.height);
+      expect(left.right, lessThan(right.left));
+      expect(left.center.dy, right.center.dy);
+      expect((left.left + right.right) / 2, closeTo(width / 2, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('optional offline check plays only the chosen side', (
     tester,
   ) async {
@@ -125,6 +159,8 @@ void main() {
     expect(audio.started, isEmpty);
     final left = find.text('Play left tone');
     final right = find.text('Play right tone');
+    expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+    expect(tester.getCenter(left).dy, tester.getCenter(right).dy);
     await tester.ensureVisible(left);
     await tester.tap(left);
     await tester.pumpAndSettle();
@@ -225,6 +261,10 @@ void main() {
       canPlay: () => true,
       direction: TextDirection.rtl,
     );
+    final left = find.widgetWithText(OutlinedButton, 'Play left tone');
+    final right = find.widgetWithText(OutlinedButton, 'Play right tone');
+    expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+    expect(tester.getCenter(left).dy, tester.getCenter(right).dy);
     for (final side in [StereoChannel.right, StereoChannel.left]) {
       final button = find.text('Play ${side.name} tone');
       await tester.scrollUntilVisible(

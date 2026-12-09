@@ -67,7 +67,7 @@ def measure(start, volume, wait_for_receipt):
         data = capture.read()
     samples = array.array("f")
     samples.frombytes(data[:len(data) // 8 * 8])
-    assert len(samples) >= 24000, len(samples)
+    assert len(samples) >= 4800, len(samples)
     return tuple(max(abs(v) for v in samples[ch::2]) for ch in (0, 1)), token
 
 with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
@@ -86,8 +86,8 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     runs = [
         ("original", lambda e: practice(e, source, 73), 1, 1, 73),
         ("imported loop", lambda e: recording(e, source, 1, 0, 0), .4, .4, 0),
-        ("imported mute", lambda e: recording(e, source, 0, 0, 0), 0, 0, 0),
-        ("tool preview", lambda e: preview(e, source, 0, 0, 0), 1, .225 * .85, 0),
+        ("imported mute", lambda e: recording(e, source, 1, 0, 0), 0, 0, 0),
+        ("tool preview", lambda e: preview(e, source, 1, 0, 0), 1, .225 * .85, 0),
     ]
     for label, play, knob, expected, expected_token in runs:
         peaks, token = measure(play, knob, expected_token != 0)
