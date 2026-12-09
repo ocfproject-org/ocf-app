@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "locales": [
+    "en-US",
+    "es",
+    "pt-BR"
+  ],
+  "status": "draft-unwired",
+  "appSourceCommit": "09176fb6da0a0c556184f5967be043a42d80226b",
+  "smartRegistry": {
+    "revision": "aa0ac3fd2dc2359f",
+    "sha256": "50d392cf66cac35145ce4647ad9bc83ceb4274fad33217e509f7942f876cd42d",
+    "sessions": 59
+  },
+  "focusBedCatalog": {
+    "gitBlob": "346dbf36f04f55c7bd9d16ebc49a9a9903e60b8c",
+    "levels": [
+      10,
+      11,
+      12,
+      15,
+      21
+    ]
+  },
+  "websiteTerminologyBlobs": {
+    "es": "7a24dd053909382d6dd367250500e31d6114310a",
+    "pt-BR": "5eddbd5e08622d1804e0a61900adbbfc6f29b730"
+  },
+  "messages": {
+    "smart.control.preparation": [
+      "Transmutation Box",
+      "Caja de transmutación",
+      "Caixa de transmutação"
+    ],
+    "smart.control.relaxation": [
+      "Relaxation",
+      "Relajación",
+      "Relaxamento"
+    ],
+    "smart.control.resonant-tuning": [
+      "Resonant Tuning",
+      "Sintonización resonante",
+      "Sintonia ressonante"
+    ],
+    "smart.control.energy-ball": [
+      "Energy Ball",
+      "Esfera de energía",
+      "Esfera de energia"
+    ],
+    "smart.control.affirmation": [
+      "Affirmation",
+      "Afirmación",
+      "Afirmação"
+    ],
+    "smart.control.return": [
+      "Waking Return",
+      "Retorno a la vigilia",
+      "Retorno à vigília"
+    ],
+    "smart.option.off": [
+      "Off",
+      "Desactivado",
+      "Desativado"
+    ],
+    "smart.option.full": [
+      "Full",
+      "Completa",
+      "Completa"
+    ],
+    "smart.option.short": [
+      "Short",
+      "Breve",
+      "Breve"
+    ],
+    "smart.option.reminder": [
+      "Reminder",
+      "Recordatorio",
+      "Lembrete"
+    ],
+    "focusBed.displayTitle": [
+      "Focus {level} · Farfield",
+      "Fondo de Focus {level} · Farfield",
+      "Faixa de fundo do Focus {level} · Farfield"
+    ],
+    "focusBed.catalogTooLarge": [
+      "Focus bed catalog is too large.",
+      "El catálogo de fondos de Focus es demasiado grande.",
+      "O catálogo de faixas de fundo do Focus é grande demais."
+    ],
+    "focusBed.catalogInvalid": [
+      "Invalid Focus bed catalog.",
+      "El catálogo de fondos de Focus no es válido.",
+      "O catálogo de faixas de fundo do Focus é inválido."
+    ],
+    "focusBed.entryInvalid": [
+      "Invalid Focus bed entry.",
+      "La entrada del fondo de Focus no es válida.",
+      "O registro da faixa de fundo do Focus é inválido."
+    ],
+    "smart.dataMismatch": [
+      "Smart Play data does not match the published recording.",
+      "Los datos de Smart Play no coinciden con la grabación publicada.",
+      "Os dados do Smart Play não correspondem à gravação publicada."
+    ],
+    "smart.offlineUnavailable": [
+      "Smart Play is not available offline for audio {edition}.",
+      "Smart Play no está disponible sin conexión para la edición de audio {edition}.",
+      "O Smart Play não está disponível offline para a edição de áudio {edition}."
+    ],
+    "smart.offlineRemoved": [
+      "The offline edition is no longer available.",
+      "La edición sin conexión ya no está disponible.",
+      "A edição offline não está mais disponível."
+    ],
+    "savedData.busy": [
+      "Saved data is in use. Try again when the current operation finishes.",
+      "Los datos guardados se están usando. Vuelve a intentarlo cuando termine la operación en curso.",
+      "Os dados salvos estão em uso. Tente novamente quando a operação atual terminar."
+    ]
+  }
+}
