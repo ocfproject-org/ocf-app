@@ -1,5 +1,8 @@
 # Store and hosted-build readiness
 
+See the [Direct installers and update notices checklist](DIRECT_DISTRIBUTION.md)
+for GitHub Releases alongside store distribution.
+
 ## Hosted checks, before any store enrollment
 
 The manual [hosted checks workflow](../../.github/workflows/hosted-preview-checks.yml)
