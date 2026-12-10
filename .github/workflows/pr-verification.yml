@@ -73,8 +73,46 @@ jobs:
               }
           }
           gradle.taskGraph.whenReady { graph ->
-              if (graph.allTasks.any { it.name.toLowerCase().contains('sign') }) {
-                  throw new GradleException('Signing tasks are forbidden in PR verification')
+              graph.allTasks.each { task ->
+                  def type = task.class.name.replaceFirst(/_Decorated$/, '')
+                  def identity = "${task.path} (${type})"
+                  def dataWriter = type == 'com.android.build.gradle.internal.tasks.SigningConfigWriterTask'
+                  def versionsWriter = type == 'com.android.build.gradle.internal.tasks.SigningConfigVersionsWriterTask'
+                  if (dataWriter || versionsWriter) {
+                      // AGP registers these JSON writers even for unsigned variants.
+                      def checkUnsigned = {
+                          if (task.project.android.buildTypes.getByName('debug').signingConfig != null) {
+                              throw new GradleException("Non-null debug signing config: ${identity}")
+                          }
+                          ['android.injected.signing.v1-enabled', 'android.injected.signing.v2-enabled'].each { key ->
+                              def override = task.project.findProperty(key)
+                              if (override != null && override.toString() != 'false') {
+                                  throw new GradleException("Signing override forbidden: ${identity} (${key})")
+                              }
+                          }
+                          if (dataWriter && (task.signingConfigData.orNull != null || task.storeFilePath.orNull != null)) {
+                              throw new GradleException("Signing data/keystore forbidden: ${identity}")
+                          }
+                      }
+                      checkUnsigned()
+                      task.doFirst { checkUnsigned() }
+                      task.doLast {
+                          checkUnsigned()
+                          if (versionsWriter) {
+                              def files = task.outputs.files.asFileTree.files.findAll { it.name == 'signing-config-versions.json' }
+                              if (files.size() != 1) {
+                                  throw new GradleException("Missing signing flags metadata: ${identity}")
+                              }
+                              def flags = new groovy.json.JsonSlurper().parse(files.first())
+                              if (!(flags instanceof Map) || flags.size() != 4 || !flags.values().every { it == false }) {
+                                  throw new GradleException("Effective signing flags must all be false: ${identity}")
+                              }
+                          }
+                      }
+                      logger.lifecycle("Unsigned signing metadata only: ${identity}")
+                  } else if (task.name.toLowerCase().contains('sign') || type.toLowerCase().contains('sign')) {
+                      throw new GradleException("Signing task forbidden: ${identity}")
+                  }
               }
           }
           GRADLE

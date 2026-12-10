@@ -122,8 +122,46 @@ gradle.beforeProject { project ->
     }
 }
 gradle.taskGraph.whenReady { graph ->
-    if (graph.allTasks.any { it.name.toLowerCase().contains('sign') }) {
-        throw new GradleException('Signing tasks are forbidden in PR verification')
+    graph.allTasks.each { task ->
+        def type = task.class.name.replaceFirst(/_Decorated$/, '')
+        def identity = "${task.path} (${type})"
+        def dataWriter = type == 'com.android.build.gradle.internal.tasks.SigningConfigWriterTask'
+        def versionsWriter = type == 'com.android.build.gradle.internal.tasks.SigningConfigVersionsWriterTask'
+        if (dataWriter || versionsWriter) {
+            // AGP registers these JSON writers even for unsigned variants.
+            def checkUnsigned = {
+                if (task.project.android.buildTypes.getByName('debug').signingConfig != null) {
+                    throw new GradleException("Non-null debug signing config: ${identity}")
+                }
+                ['android.injected.signing.v1-enabled', 'android.injected.signing.v2-enabled'].each { key ->
+                    def override = task.project.findProperty(key)
+                    if (override != null && override.toString() != 'false') {
+                        throw new GradleException("Signing override forbidden: ${identity} (${key})")
+                    }
+                }
+                if (dataWriter && (task.signingConfigData.orNull != null || task.storeFilePath.orNull != null)) {
+                    throw new GradleException("Signing data/keystore forbidden: ${identity}")
+                }
+            }
+            checkUnsigned()
+            task.doFirst { checkUnsigned() }
+            task.doLast {
+                checkUnsigned()
+                if (versionsWriter) {
+                    def files = task.outputs.files.asFileTree.files.findAll { it.name == 'signing-config-versions.json' }
+                    if (files.size() != 1) {
+                        throw new GradleException("Missing signing flags metadata: ${identity}")
+                    }
+                    def flags = new groovy.json.JsonSlurper().parse(files.first())
+                    if (!(flags instanceof Map) || flags.size() != 4 || !flags.values().every { it == false }) {
+                        throw new GradleException("Effective signing flags must all be false: ${identity}")
+                    }
+                }
+            }
+            logger.lifecycle("Unsigned signing metadata only: ${identity}")
+        } else if (task.name.toLowerCase().contains('sign') || type.toLowerCase().contains('sign')) {
+            throw new GradleException("Signing task forbidden: ${identity}")
+        }
     }
 }
 GRADLE
@@ -248,6 +286,48 @@ class PullRequestWorkflowContract(unittest.TestCase):
                         PARITY.replace('\n', '\r\n')):
             with self.subTest(parity=changed[:40]), self.assertRaises(ValueError):
                 validate(expected_workflow(), changed.encode())
+
+    def test_metadata_writer_allowance_and_negative_fixtures(self):
+        # Contract mutations, not a simulation/certification of AGP execution.
+        # The reviewed positive fixture permits only these exact AGP types;
+        # independent Android CI must exercise their real properties/outputs.
+        validate(expected_workflow(), PARITY.encode())
+        prefix = 'com.android.build.gradle.internal.tasks.'
+        fixtures = {
+            'real signer substituted for metadata writer': ANDROID_RUN.replace(
+                prefix + 'SigningConfigWriterTask', prefix + 'SignApkTask'),
+            'validation substituted for metadata writer': ANDROID_RUN.replace(
+                prefix + 'SigningConfigWriterTask', prefix + 'ValidateSigningTask'),
+            'name-only impersonation': ANDROID_RUN.replace(
+                "type == '" + prefix + "SigningConfigWriterTask'",
+                "task.name == 'writeDebugSigningConfig'"),
+            'arbitrary signing types permitted': ANDROID_RUN.replace(
+                'if (dataWriter || versionsWriter)',
+                "if (type.toLowerCase().contains('sign'))"),
+            'non-null signing data permitted': ANDROID_RUN.replace(
+                'task.signingConfigData.orNull != null', 'false'),
+            'keystore permitted': ANDROID_RUN.replace(
+                'task.storeFilePath.orNull != null', 'false'),
+            'enabled override permitted': ANDROID_RUN.replace(
+                "override.toString() != 'false'", "override.toString() != 'true'"),
+            'enabled effective flags permitted': ANDROID_RUN.replace(
+                'flags.values().every { it == false }', 'flags.values().every { it == true }'),
+            'missing flags permitted': ANDROID_RUN.replace('flags.size() != 4', 'false'),
+            'no metadata output check': ANDROID_RUN.replace('files.size() != 1', 'false'),
+            'type-based signer detection removed': ANDROID_RUN.replace(
+                " || type.toLowerCase().contains('sign')", ''),
+            'rejected task diagnostics removed': ANDROID_RUN.replace(
+                'Signing task forbidden: ${identity}', 'Signing task forbidden'),
+            'APK verification removed': ANDROID_RUN.replace(
+                '"$apksigner" verify --verbose "$apk"', 'false'),
+        }
+        for name, run in fixtures.items():
+            with self.subTest(fixture=name):
+                self.assertNotEqual(run, ANDROID_RUN)
+                candidate = expected_workflow()
+                candidate['jobs']['flutter']['steps'][-1]['run'] = run
+                with self.assertRaises(ValueError):
+                    validate(candidate, PARITY.encode())
 
     def test_yaml_parser(self):
         self.assertEqual(parse('on: {pull_request: null}'), {'on': {'pull_request': None}})
