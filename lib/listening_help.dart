@@ -96,25 +96,43 @@ class AppHelpButton extends StatelessWidget {
           ? null
           : () {
               beforeOpen?.call();
+              final pending = OcfUiLocalePreview.current == null
+                  ? null
+                  : _HelpPreview.load();
               Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) {
-                    Widget page(List<HelpArticle> guides) => _ArticlePage(
-                      article: guides.singleWhere(
-                        (article) => article.id == topic.id,
-                      ),
-                      openOriginal: _external,
-                      openLink: (_, _) async {},
-                      openStereo: null,
-                      openRelated: null,
-                      openWebsiteGuide: null,
-                    );
-                    if (OcfUiLocalePreview.current == null)
-                      return page(_appGuides);
+                    Widget page(List<HelpArticle> guides, bool localized) =>
+                        _ArticlePage(
+                          localized: localized,
+                          article: guides.singleWhere(
+                            (article) => article.id == topic.id,
+                          ),
+                          openOriginal: _external,
+                          openLink: (_, _) async {},
+                          openStereo: null,
+                          openRelated: null,
+                          openWebsiteGuide: null,
+                        );
+                    if (pending == null) return page(_appGuides, false);
                     return FutureBuilder(
-                      future: _HelpPreview.load(),
-                      builder: (context, result) =>
-                          page(result.data?.native ?? _appGuides),
+                      future: pending,
+                      builder: (context, result) {
+                        if (result.connectionState != ConnectionState.done) {
+                          final l10n = ocfStrings(context);
+                          return Scaffold(
+                            appBar: AppBar(title: Text(l10n.helpTitle)),
+                            body: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+                        final preview = result.data;
+                        return page(
+                          preview?.native ?? _appGuides,
+                          preview != null,
+                        );
+                      },
                     );
                   },
                 ),
@@ -250,7 +268,7 @@ final _appGuides = [
 final class _HelpPreview {
   const _HelpPreview(this.native, this.references);
   final List<HelpArticle> native;
-  final ListeningHelp references;
+  final ListeningHelp? references;
 
   static String _text(Object? value) {
     if (value is! String || value.trim().isEmpty || value.length > 10000) {
@@ -302,10 +320,13 @@ final class _HelpPreview {
           _nativeGuide(original.id, _text(row['title']), localizedSections),
         );
       }
-      return _HelpPreview(
-        List.unmodifiable(localized),
-        ListeningHelp.parse(jsonEncode(data['references'])),
-      );
+      ListeningHelp? references;
+      try {
+        references = ListeningHelp.parse(jsonEncode(data['references']));
+      } on FormatException {
+        // A missing or malformed reference overlay must not discard native Help.
+      }
+      return _HelpPreview(List.unmodifiable(localized), references);
     } on FormatException {
       return null;
     } on FlutterError {
@@ -315,7 +336,9 @@ final class _HelpPreview {
 
   // Reuse the English paths and link targets, never localized/personal input.
   ListeningHelp? withPinnedReferences(ListeningHelp english) {
-    if (english.source != references.source ||
+    final references = this.references;
+    if (references == null ||
+        english.source != references.source ||
         english.articles.length != references.articles.length)
       return null;
     for (var i = 0; i < english.articles.length; i++) {
@@ -496,11 +519,17 @@ class ListeningHelpPage extends StatefulWidget {
   State<ListeningHelpPage> createState() => _ListeningHelpPageState();
 }
 
+typedef _HelpContent = ({
+  ListeningHelp help,
+  List<HelpArticle> native,
+  bool nativeLocalized,
+  bool referencesLocalized,
+});
+
 class _ListeningHelpPageState extends State<ListeningHelpPage> {
   late final snapshot = _load();
 
-  Future<({ListeningHelp help, List<HelpArticle> native, bool localized})>
-  _load() async {
+  Future<_HelpContent> _load() async {
     final pending = _HelpPreview.load();
     final english = await widget.load();
     final preview = await pending;
@@ -508,17 +537,22 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
     return (
       help: references ?? english,
       native: preview?.native ?? _appGuides,
-      localized: references != null,
+      nativeLocalized: preview != null,
+      referencesLocalized: references != null,
     );
   }
 
   String query = '';
 
-  void _read(ListeningHelp help, HelpArticle article, [String? fragment]) {
+  void _read(_HelpContent content, HelpArticle article, [String? fragment]) {
+    final help = content.help;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => _ArticlePage(
           article: article,
+          localized: article.uri == null
+              ? content.nativeLocalized
+              : content.referencesLocalized,
           fragment: fragment,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
@@ -531,7 +565,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
           },
           openWebsiteGuide: article.id == 'app-smart-play'
               ? () => _read(
-                  help,
+                  content,
                   help.articles.singleWhere((item) => item.id == 'smart-play'),
                 )
               : null,
@@ -545,7 +579,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
             final local = help.localDestination(uri);
             if (local != null) {
               _read(
-                help,
+                content,
                 local,
                 uri.hasFragment && uri != local.uri ? uri.fragment : null,
               );
@@ -598,7 +632,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(l10n.helpIntro),
-                if (!content.localized && !l10n.localeName.startsWith('en'))
+                if (!content.nativeLocalized &&
+                    !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
                 TextField(
@@ -609,14 +644,18 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                   for (final article in content.native)
                     ListTile(
                       title: Text(article.title),
-                      onTap: () => _read(help, article),
+                      onTap: () => _read(content, article),
                     ),
                   const Divider(),
                   Semantics(header: true, child: Text(l10n.helpReference)),
+                  if (content.nativeLocalized &&
+                      !content.referencesLocalized &&
+                      !l10n.localeName.startsWith('en'))
+                    Text(l10n.helpEnglishGuideNotice),
                   for (final article in references)
                     ListTile(
                       title: Text(article.title),
-                      onTap: () => _read(help, article),
+                      onTap: () => _read(content, article),
                     ),
                 ],
                 if (searching && results.isEmpty) Text(l10n.helpNoMatch),
@@ -628,7 +667,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                           : match.section.title,
                     ),
                     subtitle: Text(match.article.title),
-                    onTap: () => _read(help, match.article, match.section.id),
+                    onTap: () =>
+                        _read(content, match.article, match.section.id),
                   ),
               ],
             );
@@ -651,6 +691,7 @@ Widget? _helpBack(BuildContext context, String label) =>
 class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
+    required this.localized,
     this.fragment,
     required this.openLink,
     required this.openOriginal,
@@ -659,6 +700,7 @@ class _ArticlePage extends StatelessWidget {
     required this.openWebsiteGuide,
   });
   final HelpArticle article;
+  final bool localized;
   final String? fragment;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
@@ -702,7 +744,7 @@ class _ArticlePage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.helpWebsitePlayerNote),
               ),
-            if (!content.localized && !l10n.localeName.startsWith('en'))
+            if (!localized && !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
