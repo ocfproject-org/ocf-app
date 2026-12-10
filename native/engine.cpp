@@ -48,6 +48,7 @@ struct ocf_engine {
   // -1 at the API boundary denotes playback with no single source timeline.
   std::atomic<std::uint64_t> track_frames{ocf::SessionClock::no_deadline};
   bool track_single_source = false;
+  bool direct_recording = false;
   // EOF evidence survives cleanup, which can run before a UI poll.
   std::atomic<bool> track_completed{false};
   // Coverage is advanced by decoded frames consumed by the callback, not by
@@ -144,7 +145,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
         }
       }
     }
-    e.mixer.render(frames.data(), n, lanes);
+    if (e.direct_recording)
+      e.mixer.render_recording(frames.data(), n, lanes[0]);
+    else
+      e.mixer.render(frames.data(), n, lanes);
     std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
     i += n;
   }
@@ -204,6 +208,7 @@ void close_device(ocf_engine& e) noexcept {
   e.timeline_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.track_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.track_single_source = false;
+  e.direct_recording = false;
   e.track_prefix = 0;
   e.practice_id = 0;
   e.track_path.reset();
@@ -382,7 +387,8 @@ void ocf_engine_free(ocf_engine* e) {
 }
 
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
-                    std::uint64_t start_frame = 0, std::uint64_t practice_id = 0) {
+                    std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
+                    bool direct_recording = false) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 2 ||
       mix->loop_mask > 7 || !valid_timer(mix->stop_after, mix->fade) ||
       !std::isfinite(mix->ambience_crossfade) || mix->ambience_crossfade < 0 ||
@@ -437,6 +443,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   reset_clock(*e, mix->stop_after, mix->fade);
   e->files = std::move(staged);
   e->track_single_source = track_single;
+  e->direct_recording = direct_recording;
   e->practice_id = practice_id;
   if (track_single) {
     e->track_frames.store(start_frame, std::memory_order_relaxed);
@@ -547,13 +554,26 @@ int ocf_play_file(ocf_engine* e, const char* path, int repeat,
   return play_mix(e, &mix, repeat == 0);
 }
 
+int ocf_play_recording(ocf_engine* e, const char* path, int repeat,
+                       double seconds, double fade) {
+  if (!path || !*path) return MA_INVALID_ARGS;
+  ocf_mix_config mix{};
+  mix.noise_color = -1;
+  mix.files[0] = path;
+  mix.gains[0] = 1.f;
+  mix.loop_mask = repeat != 0 ? 1 : 0;
+  mix.stop_after = seconds;
+  mix.fade = fade;
+  return play_mix(e, &mix, repeat == 0, 0, 0, true);
+}
+
 int ocf_play_practice_file(ocf_engine* e, const char* path, uint64_t practice_id) {
   if (!path || !practice_id) return MA_INVALID_ARGS;
   ocf_mix_config mix{};
   mix.noise_color = -1;
   mix.files[0] = path;
-  mix.gains[0] = .85f;
-  return play_mix(e, &mix, true, 0, practice_id);
+  mix.gains[0] = 1.f;
+  return play_mix(e, &mix, true, 0, practice_id, true);
 }
 
 uint64_t ocf_take_practice_receipt(ocf_engine* e) {

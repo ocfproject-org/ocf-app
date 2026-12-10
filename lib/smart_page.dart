@@ -169,7 +169,7 @@ class _SmartPageState extends State<SmartPage> {
       if (widget.playbackActive?.value == true) return;
       final start = widget.playVerifiedSmart;
       if (start == null) {
-        widget.engine.playFile(ready.path, false, 0, 0);
+        widget.engine.playRecording(ready.path, false, 0, 0);
       } else {
         start(widget.offer, ready.path);
       }
