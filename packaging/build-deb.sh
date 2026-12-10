@@ -15,13 +15,23 @@ cp -a -- "$bundle"/. "$temp/usr/lib/ocf-preview/"
 cat > "$temp/usr/bin/ocf-preview" <<'LAUNCHER'
 #!/bin/sh
 set -eu
+if [ "${1:-}" = "--safe-graphics" ]; then
+  shift
+  export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=true
+  mesa_vendor=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  if [ -r "$mesa_vendor" ]; then
+    export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa_vendor"
+  fi
+fi
 bindir=$(dirname -- "$(readlink -f -- "$0")")
 exec "$bindir/../lib/ocf-preview/ocf_preview" "$@"
 LAUNCHER
 chmod 755 "$temp/usr/bin/ocf-preview"
 install -m 644 "$here/packaging/org.ocfproject.ocf.preview.desktop" "$temp/usr/share/applications/"
+install -m 644 "$here/packaging/org.ocfproject.ocf.preview.safe-graphics.desktop" "$temp/usr/share/applications/"
 install -m 644 "$here/packaging/org.ocfproject.ocf.preview.svg" "$temp/usr/share/icons/hicolor/scalable/apps/"
 install -m 644 "$here/LICENSE" "$temp/usr/share/doc/ocf-preview/copyright"
+install -m 644 "$here/packaging/linux-safe-graphics.md" "$temp/usr/share/doc/ocf-preview/"
 install -m 644 "$here/native/third_party/LICENSE.miniaudio" "$temp/usr/share/doc/ocf-preview/"
 install -m 644 "$here/native/third_party/libflac/COPYING.Xiph" "$temp/usr/share/doc/ocf-preview/LICENSE.libFLAC"
 install -m 644 "$here/assets/branding/README.md" "$temp/usr/share/doc/ocf-preview/BRANDING.md"

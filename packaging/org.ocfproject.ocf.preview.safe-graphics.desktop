@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OCF Preview (Safe Graphics)
+Comment=Open the same OCF app with software graphics
+Exec=/usr/bin/ocf-preview --safe-graphics
+TryExec=/usr/bin/ocf-preview
+Icon=org.ocfproject.ocf.preview
+Terminal=false
+Categories=AudioVideo;Audio;
