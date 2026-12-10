@@ -1071,5 +1071,9 @@
   "morningSavedUnavailable": "Sesión guardada no disponible",
   "morningSavedUnavailableHelp": "Restaura la sesión guardada o quítala de Mi mañana.",
   "morningSavedRestoreAudioBeforePlay": "Restaura el audio que falta para reproducir esta sesión.",
-  "morningSavedCustomTimeline": "Línea de tiempo personalizada"
+  "morningSavedCustomTimeline": "Línea de tiempo personalizada",
+  "createTimelineVoiceCount": "{count, plural, one {{count} fragmento de voz} other {{count} fragmentos de voz}}",
+  "createTimelineUnspecified": "Sin especificar",
+  "createClipFileType": "Audio WAV",
+  "createClipPositionSeconds": "{position} segundos"
 }

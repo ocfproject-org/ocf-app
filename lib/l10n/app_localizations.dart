@@ -6540,6 +6540,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom timeline'**
   String get morningSavedCustomTimeline;
+
+  /// No description provided for @createTimelineVoiceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other {{count} voice clips}}'**
+  String createTimelineVoiceCount(int count);
+
+  /// No description provided for @createTimelineUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get createTimelineUnspecified;
+
+  /// No description provided for @createClipFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'WAV audio'**
+  String get createClipFileType;
+
+  /// No description provided for @createClipPositionSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} seconds'**
+  String createClipPositionSeconds(String position);
 }
 
 class _AppLocalizationsDelegate

@@ -329,8 +329,8 @@ class _ClipPageState extends State<ClipPage> {
             .desktopInitial(createDefault: true);
         if (!mounted) return;
         final selection = await desktopFileSelector().getSaveLocation(
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'WAV audio', extensions: ['wav']),
+          acceptedTypeGroups: [
+            XTypeGroup(label: _s.createClipFileType, extensions: const ['wav']),
           ],
           options: SaveDialogOptions(
             suggestedName: filename,
@@ -496,7 +496,7 @@ class _ClipPageState extends State<ClipPage> {
           _rangeTime(_selection.end),
         ),
         semanticFormatterCallback: (seconds) =>
-            '${_rangeTime(seconds)} seconds',
+            _s.createClipPositionSeconds(_rangeTime(seconds)),
         onChanged: _locked ? null : _dragSelection,
       ),
       Text(
@@ -594,9 +594,9 @@ class _ClipPageState extends State<ClipPage> {
             child: Slider(
               value: _playhead.clamp(0.0, widget.source.seconds),
               max: widget.source.seconds,
-              label: '${_rangeTime(_playhead)} seconds',
+              label: _s.createClipPositionSeconds(_rangeTime(_playhead)),
               semanticFormatterCallback: (seconds) =>
-                  '${_rangeTime(seconds)} seconds',
+                  _s.createClipPositionSeconds(_rangeTime(seconds)),
               onChanged: _locked || _playing ? null : _movePlayhead,
             ),
           ),

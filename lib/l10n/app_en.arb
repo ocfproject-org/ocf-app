@@ -2269,5 +2269,23 @@
         "type": "int"
       }
     }
+  },
+  "createTimelineVoiceCount": "{count, plural, other {{count} voice clips}}",
+  "createTimelineUnspecified": "Unspecified",
+  "createClipFileType": "WAV audio",
+  "createClipPositionSeconds": "{position} seconds",
+  "@createTimelineVoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@createClipPositionSeconds": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
   }
 }

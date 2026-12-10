@@ -1071,5 +1071,9 @@
   "morningSavedUnavailable": "Sessão salva indisponível",
   "morningSavedUnavailableHelp": "Restaure a sessão salva ou remova-a de Minha manhã.",
   "morningSavedRestoreAudioBeforePlay": "Restaure o áudio que falta para reproduzir esta sessão.",
-  "morningSavedCustomTimeline": "Linha do tempo personalizada"
+  "morningSavedCustomTimeline": "Linha do tempo personalizada",
+  "createTimelineVoiceCount": "{count, plural, one {{count} trecho de voz} other {{count} trechos de voz}}",
+  "createTimelineUnspecified": "Não especificado",
+  "createClipFileType": "Áudio WAV",
+  "createClipPositionSeconds": "{position} segundos"
 }

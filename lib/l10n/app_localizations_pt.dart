@@ -3949,6 +3949,28 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get morningSavedCustomTimeline => 'Linha do tempo personalizada';
+
+  @override
+  String createTimelineVoiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trechos de voz',
+      one: '$count trecho de voz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createTimelineUnspecified => 'Não especificado';
+
+  @override
+  String get createClipFileType => 'Áudio WAV';
+
+  @override
+  String createClipPositionSeconds(String position) {
+    return '$position segundos';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

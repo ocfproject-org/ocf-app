@@ -310,7 +310,9 @@ class _TimelinePageState extends State<TimelinePage> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(block.title),
-                subtitle: Text('${block.voices.length} voice clips'),
+                subtitle: Text(
+                  _s.createTimelineVoiceCount(block.voices.length),
+                ),
                 trailing: const Icon(Icons.add),
               ),
             ),
@@ -745,7 +747,9 @@ class _TimelinePageState extends State<TimelinePage> {
                   children: [
                     ListTile(
                       title: Text(block.title),
-                      subtitle: Text('${block.voices.length} voice clips'),
+                      subtitle: Text(
+                        _s.createTimelineVoiceCount(block.voices.length),
+                      ),
                       trailing: IconButton(
                         onPressed: enabled ? () => _edit(inLibrary: i) : null,
                         tooltip: _s.timelineEditorEditSaved(
@@ -1027,7 +1031,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               labelText: _s.timelineEditorFocusOptional,
             ),
             items: [
-              const DropdownMenuItem(value: 0, child: Text('Unspecified')),
+              DropdownMenuItem(
+                value: 0,
+                child: Text(_s.createTimelineUnspecified),
+              ),
               for (final level in selectableFocusLevels)
                 DropdownMenuItem(
                   value: level,

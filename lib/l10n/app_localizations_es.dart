@@ -3989,4 +3989,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get morningSavedCustomTimeline => 'Línea de tiempo personalizada';
+
+  @override
+  String createTimelineVoiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fragmentos de voz',
+      one: '$count fragmento de voz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createTimelineUnspecified => 'Sin especificar';
+
+  @override
+  String get createClipFileType => 'Audio WAV';
+
+  @override
+  String createClipPositionSeconds(String position) {
+    return '$position segundos';
+  }
 }
