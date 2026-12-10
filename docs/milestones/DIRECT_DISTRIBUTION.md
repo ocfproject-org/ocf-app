@@ -34,6 +34,34 @@ channel. Keep current private QA builds separate from public releases.
   distinct from a Simulator build, provisioned ad hoc IPA or TestFlight. Check
   entitlements and native dependencies against the actual signing route.
 
+## Android: verify updates in both directions
+
+- Use one Android version-code ledger across Play and compatible GitHub APKs.
+  Record the app ID, release source, channel or track, build code, and observed
+  code for each shipped artifact. Check the signed APK with
+  `apkanalyzer manifest version-code <apk>`; do not infer its code from a
+  filename or Flutter build argument. Reject unexpected codes before upload.
+- Start with a verified universal APK. Flutter can add ABI offsets to
+  `--split-per-abi` outputs, so a newer Play build can still be older than a
+  GitHub APK on-device. If needed, disable offsets only for the off-Play build,
+  using Flutter's documented option, and assert each signed output's code.
+  Do not change Play's Gradle configuration to accommodate direct downloads.
+- Before advertising cross-channel updates, test three increasing observed
+  version codes on an eligible QA device: install from a real Play testing
+  track, update through Android's normal installer with the GitHub APK, then
+  update through Play. Verify a synthetic recording, saved session, template
+  and changed setting after each hop. Preserve the same app install throughout.
+  Internal app sharing re-signs APKs and cannot establish Play compatibility.
+  Use a separate QA account for the internal track rather than moving a
+  Closed Alpha participant off that track.
+- If the eligible Play version is behind the GitHub build, explain that
+  returning to Play requires waiting for a newer eligible version. Do not
+  offer a downgrade or require uninstalling to switch sources.
+
+References: [Flutter split APK version codes](https://docs.flutter.dev/release/breaking-changes/flutter-gradle-plugin-variant-api#keep-a-single-version-code-across-split-apks),
+[Play testing tracks](https://support.google.com/googleplay/android-developer/answer/9845334),
+and [Internal app sharing certificates](https://support.google.com/googleplay/android-developer/answer/9844679).
+
 ## In-app notice
 
 - Settings → About → Check for updates is available for direct builds; a
