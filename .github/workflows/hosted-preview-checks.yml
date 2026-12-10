@@ -60,6 +60,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install pinned Flutter
         shell: pwsh
         run: |
@@ -74,6 +75,9 @@ jobs:
       - name: Build and verify Windows preview bundle
         shell: pwsh
         run: |
-          .\packaging\build-windows-preview.ps1
-          git diff --exit-code -- pubspec.lock
+          # Private smoke version only; this workflow cannot publish.
+          $base = git merge-base HEAD 'v0.1.0-alpha.121'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not find the checked release baseline.' }
+          .\packaging\build-windows-preview.ps1 -PlannedVersion '0.1.0-alpha.122+122' -PreviousSource $base -SmokeNativeAudio
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified the locked dependencies.' }
