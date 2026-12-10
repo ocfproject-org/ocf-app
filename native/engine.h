@@ -127,6 +127,9 @@ OCF_API void ocf_engine_free(ocf_engine* e);
 OCF_API int ocf_play_noise(ocf_engine* e, int noise, double seconds, double fade);
 OCF_API int ocf_play_file(ocf_engine* e, const char* path, int repeat,
                           double seconds, double fade);
+// Play a complete recording with only app volume and the optional timer.
+OCF_API int ocf_play_recording(ocf_engine* e, const char* path, int repeat,
+                               double seconds, double fade);
 // Bind a nonzero caller-owned ID to one non-looping whole-file play.
 // An earned receipt survives Stop and untagged playback; the UI consumes
 // it before starting the next tagged recording. Zero means no receipt.

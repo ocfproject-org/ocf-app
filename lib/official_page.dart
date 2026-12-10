@@ -663,7 +663,7 @@ class _OfficialPageState extends State<OfficialPage> {
       if (widget.playbackActive?.value == true) return;
       final start = widget.playVerifiedOfficial;
       if (start == null) {
-        widget.engine.playFile(file.path, false, 0, 0);
+        widget.engine.playRecording(file.path, false, 0, 0);
       } else {
         start(offer, file.path, consent);
       }

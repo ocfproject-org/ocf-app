@@ -294,7 +294,20 @@ final class NativeEngine {
 
   int takePracticeReceipt() => _practiceReceipt(_ptr);
 
-  void playFile(String path, bool repeat, double seconds, double fade) {
+  void playFile(String path, bool repeat, double seconds, double fade) =>
+      _playFile('ocf_play_file', path, repeat, seconds, fade);
+
+  /// Full recordings do not need the mixing margin retained by preview tools.
+  void playRecording(String path, bool repeat, double seconds, double fade) =>
+      _playFile('ocf_play_recording', path, repeat, seconds, fade);
+
+  void _playFile(
+    String symbol,
+    String path,
+    bool repeat,
+    double seconds,
+    double fade,
+  ) {
     final play = _lib
         .lookupFunction<
           Int32 Function(
@@ -305,7 +318,7 @@ final class NativeEngine {
             Double,
           ),
           int Function(Pointer<_Engine>, Pointer<Utf8>, int, double, double)
-        >('ocf_play_file');
+        >(symbol);
     using(
       (arena) => _check(
         play(

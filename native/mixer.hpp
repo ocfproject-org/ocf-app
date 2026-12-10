@@ -112,6 +112,19 @@ class Mixer {
     std::fill(output + part.frames, output + frames, Stereo{});
   }
 
+  // One complete recording needs no lane headroom. The volume and sleep
+  // timer still apply, and neither can amplify the decoded track.
+  void render_recording(Stereo* output, std::uint32_t frames,
+                        const Stereo* input) noexcept {
+    const auto part = transport_.take(frames);
+    for (std::uint32_t i = 0; i < part.frames; ++i) {
+      const auto amp = master_.advance() * transport_.timer_gain(part.first + i);
+      output[i] = input ? Stereo{safe(input[i].left) * amp, safe(input[i].right) * amp}
+                        : Stereo{};
+    }
+    std::fill(output + part.frames, output + frames, Stereo{});
+  }
+
   // The timeline producer already applies lane gain and headroom. Keep
   // master and the audio-clock timer on the same device path as other modes.
   void render_mix(Stereo* output, std::uint32_t frames, const Stereo* input) noexcept {
