@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'engine.dart';
+import 'focus_sweeps.dart';
+import 'media.dart';
+import 'timeline.dart';
+
+typedef NativeTimelinePlan = ({
+  List<NativeTimelineBlock> blocks,
+  List<NativeTimelineSweep> sweeps,
+  List<NativeTimelineC1> waking,
+  List<int> durations,
+  int stop,
+  int fade,
+});
+
+/// One resolved plan for interactive playback and offline audio export.
+Future<NativeTimelinePlan> buildNativeTimelinePlan(
+  SessionTimeline timeline,
+  ManagedLibrary library,
+  Iterable<LocalAudio> media,
+) async {
+  final catalog = {for (final item in media) item.key: item};
+  final durations = timeline.resolveDurations(catalog);
+  final sweeps = await resolveFocusSweepAssets(
+    library.root,
+    timeline.resolveSweeps(durations),
+  );
+  final total = durations.fold<int>(0, (sum, length) => sum + length);
+  // A longer cap must still play as a natural ending. Zero means no cap.
+  final stop = timeline.limitFrames < total ? timeline.limitFrames : 0;
+  String path(String key) => library.pathOf(catalog[key]!);
+  return (
+    blocks: [
+      for (final (i, block) in timeline.blocks.indexed)
+        (
+          bed: block.bedKey == null ? null : path(block.bedKey!),
+          frames: durations[i],
+          bedGain: block.bedGain,
+          bedOffset: block.bedOffsetFrames,
+          bedWindowStart: block.bedWindowStart,
+          bedOriginalFrames: block.bedOriginalFrames,
+          bedRepeat: block.loopBed,
+          voices: [
+            for (final voice in block.voices)
+              (
+                path: path(voice.audioKey),
+                startFrame: voice.startFrame,
+                gain: voice.gain,
+              ),
+          ],
+        ),
+    ],
+    sweeps: sweeps,
+    waking: timeline.resolveWakingWindows(durations),
+    durations: durations,
+    stop: stop,
+    fade: stop <= timelineRate ? stop : timelineRate,
+  );
+}

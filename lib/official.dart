@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
+import 'official_guides.dart';
 
 const _repository = 'ocfproject-org/open-consciousness-functions-audio';
 const officialDemoFunction = 'OCF-BOD-003';
@@ -38,9 +39,115 @@ String _string(Object? value, [int max = 512]) {
 final _hex = RegExp(r'^[a-f0-9]{64}$');
 final _tag = RegExp(r'^audio-[0-9]+\.[0-9]+\.[0-9]+$');
 final _functionId = RegExp(r'^OCF-[A-Z]{3}-[0-9]{3}$');
+final _flacFilename = RegExp(r'^[a-zA-Z0-9_.-]{1,240}\.flac$');
+final _recordingId = RegExp(r'^asset-[a-f0-9]{64}$');
+final _voiceId = RegExp(r'^[A-Za-z0-9_.-]{1,100}$');
 final _filename = RegExp(r'^[a-zA-Z0-9_.-]{1,240}\.mp3$');
 final _artFilename = RegExp(r'^[a-zA-Z0-9_.-]{1,240}\.png$');
 final _commitSha = RegExp(r'^[a-f0-9]{40}$');
+
+typedef OfficialPlaybackStarted = void Function(
+  OfficialAudio,
+  String, {
+  File? temporary,
+  int? metadataToken,
+});
+
+enum OfficialRecordingFormat {
+  flac('flac', 'audio/flac', 'FLAC'),
+  mp3('mp3', 'audio/mpeg', 'MP3');
+
+  const OfficialRecordingFormat(this.extension, this.mimeType, this.label);
+  final String extension, mimeType, label;
+}
+
+class OfficialFormatUnavailable implements Exception {
+  const OfficialFormatUnavailable(this.format);
+  final OfficialRecordingFormat format;
+
+  @override
+  String toString() =>
+      '${format.label} is not available for this original recording.';
+}
+
+/// One exact released file. The logical session remains the canonical MP3
+/// [OfficialAudio], regardless of which encoding is selected for this action.
+class OfficialRecordingAsset {
+  const OfficialRecordingAsset._(
+    this.format,
+    this.tag,
+    this.assetId,
+    this.sha,
+    this.bytes,
+    this.filename,
+  );
+
+  final OfficialRecordingFormat format;
+  final String tag, assetId, sha, filename;
+  final int bytes;
+
+  Uri get url =>
+      Uri.https('github.com', '/$_repository/releases/download/$tag/$filename');
+
+  static OfficialRecordingAsset? _catalogFlac(
+    String tag,
+    Map<String, Object?> row,
+  ) {
+    final result = _readFlac(
+      tag,
+      row['asset_id'],
+      row['sha256'],
+      row['size_bytes'],
+      row['filename'],
+    );
+    return result != null && row['download_url'] == result.url.toString()
+        ? result
+        : null;
+  }
+
+  static OfficialRecordingAsset? _readFlac(
+    String tag,
+    Object? id,
+    Object? digest,
+    Object? size,
+    Object? name,
+  ) {
+    if (id is! String ||
+        !_recordingId.hasMatch(id) ||
+        digest is! String ||
+        !_hex.hasMatch(digest) ||
+        size is! int ||
+        size <= 0 ||
+        size > 1024 * 1024 * 1024 ||
+        name is! String ||
+        !_flacFilename.hasMatch(name)) {
+      return null;
+    }
+    return OfficialRecordingAsset._(
+      OfficialRecordingFormat.flac,
+      tag,
+      id,
+      digest,
+      size,
+      name,
+    );
+  }
+
+  Map<String, Object?> _toJson() => {
+    'assetId': assetId,
+    'sha256': sha,
+    'bytes': bytes,
+    'filename': filename,
+  };
+}
+
+bool _sameFileProof(OfficialRecordingAsset a, OfficialRecordingAsset b) =>
+    a.format == b.format &&
+    a.tag == b.tag &&
+    a.assetId == b.assetId &&
+    a.sha == b.sha &&
+    a.bytes == b.bytes &&
+    a.filename == b.filename;
 
 class OfficialAudio {
   const OfficialAudio({
@@ -56,10 +163,48 @@ class OfficialAudio {
     required this.filename,
     required this.sourceCommit,
     required this.manifestSha,
-  });
+    this.stableVoiceId,
+    ({String id, String sha})? flacSibling,
+    OfficialRecordingAsset? flacEncoding,
+    this.durationSeconds,
+  }) : _legacyFlacSibling = flacSibling,
+       _flacEncoding = flacEncoding;
   final String assetId, title, functionId, tag, edition, locale, voice, sha;
   final String filename, sourceCommit, manifestSha;
   final int bytes;
+  final double? durationSeconds;
+  final String? stableVoiceId;
+  final ({String id, String sha})? _legacyFlacSibling;
+  final OfficialRecordingAsset? _flacEncoding;
+
+  ({String id, String sha})? get flacSibling => _flacEncoding == null
+      ? _legacyFlacSibling
+      : (id: _flacEncoding.assetId, sha: _flacEncoding.sha);
+
+  /// Missing means this edition/voice cannot supply the requested encoding.
+  /// Never fall back to another voice, edition, or Smart Play output.
+  OfficialRecordingAsset? encoding(OfficialRecordingFormat format) =>
+      switch (format) {
+        OfficialRecordingFormat.mp3 => OfficialRecordingAsset._(
+          format,
+          tag,
+          assetId,
+          sha,
+          bytes,
+          filename,
+        ),
+        OfficialRecordingFormat.flac =>
+          _flacEncoding?.format == format &&
+                  _flacEncoding?.tag == tag &&
+                  _flacEncoding?.assetId != assetId &&
+                  stableVoiceId != null &&
+                  _voiceId.hasMatch(stableVoiceId!)
+              ? _flacEncoding
+              : null,
+      };
+
+  OfficialRecordingAsset _requireEncoding(OfficialRecordingFormat format) =>
+      encoding(format) ?? (throw OfficialFormatUnavailable(format));
 
   Uri get url =>
       Uri.https('github.com', '/$_repository/releases/download/$tag/$filename');
@@ -68,12 +213,45 @@ class OfficialAudio {
     '/$_repository/releases/download/$tag/publication.json',
   );
 
-  factory OfficialAudio.fromJson(Map<String, Object?> data) {
+  factory OfficialAudio.fromJson(
+    Map<String, Object?> data, {
+    String? stableVoiceId,
+    ({String id, String sha})? flacSibling,
+    OfficialRecordingAsset? flacEncoding,
+  }) {
+    final seconds = data['durationSeconds'];
+    final tag = _string(data['tag']);
+    final cachedVoice = data['stableVoiceId'];
+    final voiceId =
+        stableVoiceId ?? (cachedVoice is String ? cachedVoice : null);
+    if ((cachedVoice != null &&
+            (cachedVoice is! String ||
+                !_voiceId.hasMatch(cachedVoice) ||
+                (stableVoiceId != null && cachedVoice != stableVoiceId))) ||
+        (voiceId != null && !_voiceId.hasMatch(voiceId))) {
+      throw const FormatException('Invalid OCF voice identity.');
+    }
+    final storedFlac = data['flacEncoding'];
+    if (storedFlac != null) {
+      final row = _map(storedFlac);
+      final parsed = OfficialRecordingAsset._readFlac(
+        tag,
+        row['assetId'],
+        row['sha256'],
+        row['bytes'],
+        row['filename'],
+      );
+      if (parsed == null ||
+          (flacEncoding != null && !_sameFileProof(parsed, flacEncoding))) {
+        throw const FormatException('Invalid saved OCF FLAC identity.');
+      }
+      flacEncoding = parsed;
+    }
     final item = OfficialAudio(
       assetId: _string(data['assetId']),
       title: _string(data['title']),
       functionId: _string(data['functionId']),
-      tag: _string(data['tag']),
+      tag: tag,
       edition: _string(data['edition']),
       locale: _string(data['locale']),
       voice: _string(data['voice']),
@@ -82,6 +260,13 @@ class OfficialAudio {
       filename: _string(data['filename']),
       sourceCommit: _string(data['sourceCommit']),
       manifestSha: _string(data['manifestSha256']),
+      stableVoiceId: voiceId,
+      flacSibling: flacSibling,
+      flacEncoding: flacEncoding,
+      durationSeconds:
+          seconds is num && seconds.isFinite && seconds > 0 && seconds <= 86400
+          ? seconds.toDouble()
+          : null,
     );
     if ((!_tag.hasMatch(item.tag) && item.tag != _archiveTag) ||
         !_filename.hasMatch(item.filename) ||
@@ -93,7 +278,15 @@ class OfficialAudio {
         (!_functionId.hasMatch(item.functionId) &&
             item.functionId != preparationLearningId) ||
         item.bytes <= 0 ||
-        item.bytes > 1024 * 1024 * 1024) {
+        item.bytes > 1024 * 1024 * 1024 ||
+        (flacEncoding != null &&
+            (voiceId == null ||
+                flacEncoding.format != OfficialRecordingFormat.flac ||
+                flacEncoding.assetId == item.assetId ||
+                flacEncoding.tag != item.tag ||
+                (flacSibling != null &&
+                    (flacEncoding.assetId != flacSibling.id ||
+                        flacEncoding.sha != flacSibling.sha))))) {
       throw const FormatException('Invalid OCF release or audio identity.');
     }
     return item;
@@ -109,12 +302,20 @@ class OfficialAudio {
     'voice': voice,
     'sha256': sha,
     'bytes': bytes,
+    if (durationSeconds != null) 'durationSeconds': durationSeconds,
     'filename': filename,
     'sourceCommit': sourceCommit,
     'manifestSha256': manifestSha,
+    if (stableVoiceId != null) 'stableVoiceId': stableVoiceId,
+    if (_flacEncoding != null) 'flacEncoding': _flacEncoding._toJson(),
   };
 
   bool get isPreparation => functionId == preparationLearningId;
+
+  /// Catalog validation can process several megabytes. Never run it on
+  /// the UI isolate while opening or refreshing the browser.
+  static Future<List<OfficialAudio>> browseInBackground(List<int> body) =>
+      Isolate.run(() => browse(body));
 
   static List<OfficialAudio> browse(List<int> body) {
     final root = _map(jsonDecode(utf8.decode(body)));
@@ -144,22 +345,37 @@ class OfficialAudio {
       }
       void add(Map<String, Object?> entry, Object? id) {
         for (final session in _list(entry['sessions']).map(_map)) {
-          for (final source in _list(session['assets']).map(_map)) {
-            if (source['format'] != 'mp3') continue;
-            final item = OfficialAudio.fromJson({
-              'assetId': source['asset_id'],
-              'title': session['title'] ?? entry['title'],
-              'functionId': id,
-              'tag': tag,
-              'edition': session['edition'],
-              'locale': session['locale'],
-              'voice': session['voice_name'],
-              'sha256': source['sha256'],
-              'bytes': source['size_bytes'],
-              'filename': source['filename'],
-              'sourceCommit': release['source_ocf_commit'],
-              'manifestSha256': release['publication_manifest_sha256'],
-            });
+          final assets = _list(session['assets']).map(_map).toList();
+          final voice = session['voice_id'];
+          final stableVoice = voice is String && _voiceId.hasMatch(voice)
+              ? voice
+              : null;
+          final flacs = assets.where((asset) => asset['format'] == 'flac');
+          final mp3s = assets.where((asset) => asset['format'] == 'mp3');
+          final sibling =
+              stableVoice != null && flacs.length == 1 && mp3s.length == 1
+              ? OfficialRecordingAsset._catalogFlac(tag, flacs.single)
+              : null;
+          for (final source in mp3s) {
+            final item = OfficialAudio.fromJson(
+              {
+                'assetId': source['asset_id'],
+                'title': session['title'] ?? entry['title'],
+                'functionId': id,
+                'tag': tag,
+                'edition': session['edition'],
+                'locale': session['locale'],
+                'voice': session['voice_name'],
+                'sha256': source['sha256'],
+                'bytes': source['size_bytes'],
+                'durationSeconds': source['duration_seconds'],
+                'filename': source['filename'],
+                'sourceCommit': release['source_ocf_commit'],
+                'manifestSha256': release['publication_manifest_sha256'],
+              },
+              stableVoiceId: stableVoice,
+              flacEncoding: sibling,
+            );
             if (source['download_url'] != item.url.toString() ||
                 item.edition != release['version'] ||
                 !seen.add(item.assetId)) {
@@ -202,7 +418,67 @@ class OfficialAudio {
     (item) => item.functionId == officialDemoFunction && item.locale == 'en-US',
   );
 
-  void verifyManifest(List<int> data) => _verifiedRecording(data);
+  void verifyManifest(
+    List<int> data, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) {
+    final (rows, original) = _verifiedRecording(data);
+    if (format == OfficialRecordingFormat.mp3) return;
+    final proof = _requireEncoding(format);
+    final stableVoice = stableVoiceId;
+    final originalSession = _map(original['session']);
+    final originalProvenance = original['provenance'];
+    if (stableVoice == null ||
+        originalSession['voice_id'] != stableVoice ||
+        originalProvenance is! Map<String, Object?>) {
+      throw const FormatException(
+        'The FLAC recording does not share a verified OCF source.',
+      );
+    }
+    final master = originalProvenance['master_sha256'];
+    final receipt = originalProvenance['source_manifest_sha256'];
+    if (master is! String ||
+        !_hex.hasMatch(master) ||
+        receipt is! String ||
+        !_hex.hasMatch(receipt)) {
+      throw const FormatException(
+        'The FLAC recording does not share a verified OCF source.',
+      );
+    }
+    final candidates = rows.where((row) {
+      final session = row['session'];
+      final provenance = row['provenance'];
+      if (row['format'] != 'flac' ||
+          session is! Map<String, Object?> ||
+          provenance is! Map<String, Object?> ||
+          provenance['master_sha256'] != master ||
+          provenance['source_manifest_sha256'] != receipt) {
+        return false;
+      }
+      return const [
+        'function_id',
+        'kind',
+        'title',
+        'locale',
+        'edition',
+        'voice_id',
+        'voice_name',
+      ].every((key) => session[key] == originalSession[key]);
+    }).toList();
+    if (candidates.length != 1 ||
+        rows
+                .where((candidate) => candidate['asset_id'] == proof.assetId)
+                .length !=
+            1 ||
+        candidates.single['asset_id'] != proof.assetId ||
+        candidates.single['sha256'] != proof.sha ||
+        candidates.single['size_bytes'] != proof.bytes ||
+        candidates.single['remote_filename'] != proof.filename) {
+      throw const FormatException(
+        'The selected FLAC is not verified by the release manifest.',
+      );
+    }
+  }
 
   (List<Map<String, Object?>>, Map<String, Object?>) _verifiedRecording(
     List<int> data,
@@ -295,6 +571,43 @@ class OfficialAudio {
   }
 }
 
+/// An offline edition is all published original MP3 sessions, not merely
+/// an arbitrary subset of a matching catalog.
+void validateCompleteEditionManifest(
+  List<OfficialAudio> offers,
+  List<int> body,
+) {
+  if (offers.isEmpty)
+    throw const FormatException('The edition has no recordings.');
+  final first = offers.first;
+  final (rows, _) = first._verifiedRecording(body);
+  final ids = {
+    for (final row in rows)
+      if (row['format'] == 'mp3' &&
+          row['session'] is Map<String, Object?> &&
+          const {
+            'function',
+            preparationLearningId,
+          }.contains((row['session'] as Map<String, Object?>)['kind']))
+        row['asset_id'],
+  };
+  if (ids.length != offers.length ||
+      !ids.containsAll(offers.map((asset) => asset.assetId))) {
+    throw const FormatException(
+      'The catalog omits recordings from this release. Refresh the catalog and try again.',
+    );
+  }
+  for (final offer in offers) {
+    if (offer.tag != first.tag ||
+        offer.manifestSha != first.manifestSha ||
+        offer.edition != first.edition ||
+        offer.sourceCommit != first.sourceCommit) {
+      throw const FormatException('The catalog mixes recording releases.');
+    }
+    offer.verifyManifest(body);
+  }
+}
+
 class OfficialArtwork {
   const OfficialArtwork._({
     required this.url,
@@ -356,7 +669,8 @@ class OfficialTransfer {
       uri.userInfo.isEmpty &&
       uri.port == 443 &&
       switch (uri.host) {
-        'ocfproject.org' => uri == officialCatalogUri,
+        'ocfproject.org' =>
+          uri == officialCatalogUri || uri == officialGuideIndexUri,
         'github.com' => uri.path.startsWith('/$_repository/releases/download/'),
         'release-assets.githubusercontent.com' ||
         'objects.githubusercontent.com' => true,
@@ -418,7 +732,7 @@ class OfficialTransfer {
 
   Future<List<OfficialAudio>> refreshCatalog(Directory root) async {
     final raw = await _read(officialCatalogUri, 6 * 1024 * 1024);
-    final entries = OfficialAudio.browse(raw);
+    final entries = await OfficialAudio.browseInBackground(raw);
     _check();
     final catalog = Directory('${root.path}/catalog-cache');
     await catalog.create(recursive: true);
@@ -426,11 +740,38 @@ class OfficialTransfer {
     return entries;
   }
 
+  static const _guideFile = 'documentation-index.json';
+  static const _guideMaxBytes = 256 * 1024;
+
+  Future<Map<String, OfficialGuide>> refreshGuides(Directory root) async {
+    final raw = await _read(officialGuideIndexUri, _guideMaxBytes);
+    final guides = OfficialGuide.read(raw);
+    _check();
+    final folder = Directory('${root.path}/catalog-cache');
+    await folder.create(recursive: true);
+    await _write(folder, _guideFile, utf8.decode(raw));
+    return guides;
+  }
+
+  static Future<Map<String, OfficialGuide>> cachedGuides(Directory root) async {
+    try {
+      final file = File('${root.path}/catalog-cache/$_guideFile');
+      if (await file.exists() && await file.length() <= _guideMaxBytes) {
+        return OfficialGuide.read(await file.readAsBytes());
+      }
+    } on FormatException {
+      // A damaged optional guide cache must not hide official recordings.
+    } on FileSystemException {
+      // Use recording metadata when local guide details cannot be read.
+    }
+    return const {};
+  }
+
   static Future<List<OfficialAudio>> cachedCatalog(Directory root) async {
     final file = File('${root.path}/catalog-cache/catalog.json');
     try {
       if (await file.exists() && await file.length() <= 6 * 1024 * 1024) {
-        return OfficialAudio.browse(await file.readAsBytes());
+        return await OfficialAudio.browseInBackground(await file.readAsBytes());
       }
     } on FormatException {
       // Keep the independently saved preview offer usable on update.
@@ -458,12 +799,152 @@ class OfficialTransfer {
     return OfficialAudio.fromJson(_map(jsonDecode(await file.readAsString())));
   }
 
-  static File pinnedPath(Directory root, OfficialAudio asset) =>
-      File('${root.path}/official-offline/${asset.assetId}.mp3');
+  static File pinnedPath(
+    Directory root,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) {
+    final proof = asset._requireEncoding(format);
+    if (!_recordingId.hasMatch(proof.assetId)) {
+      throw const FormatException('Invalid recording identity.');
+    }
+    return File(
+      '${root.path}/official-offline/${proof.assetId}.${format.extension}',
+    );
+  }
 
-  static Future<bool> isPinned(Directory root, OfficialAudio asset) async {
-    final file = pinnedPath(root, asset);
-    return await file.exists() && await file.length() == asset.bytes;
+  static Directory editionPath(Directory root, String tag) {
+    if (!_tag.hasMatch(tag) && tag != _archiveTag) {
+      throw const FormatException('Unknown recording edition.');
+    }
+    return Directory('${root.path}/official-editions/$tag');
+  }
+
+  static File editionAudioPath(
+    Directory edition,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) {
+    final proof = asset._requireEncoding(format);
+    if (!_recordingId.hasMatch(proof.assetId)) {
+      throw const FormatException('Invalid recording identity.');
+    }
+    return File('${edition.path}/audio/${proof.assetId}.${format.extension}');
+  }
+
+  static Future<bool> _matchesLength(File file, int bytes) async =>
+      await FileSystemEntity.type(file.path, followLinks: false) ==
+          FileSystemEntityType.file &&
+      await file.length() == bytes;
+
+  static Future<File?> availableOfflineFile(
+    Directory root,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    final proof = asset.encoding(format);
+    if (proof == null) return null;
+    final manual = pinnedPath(root, asset, format: format);
+    if (await _matchesLength(manual, proof.bytes)) return manual;
+    final edition = editionPath(root, asset.tag);
+    if (await FileSystemEntity.type(
+          '${edition.path}/ready.json',
+          followLinks: false,
+        ) !=
+        FileSystemEntityType.file) {
+      return null;
+    }
+    final packed = editionAudioPath(edition, asset, format: format);
+    return await _matchesLength(packed, proof.bytes) ? packed : null;
+  }
+
+  static Future<File?> resolveVerifiedOfflineFile(
+    Directory root,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    if (asset.encoding(format) == null) return null;
+    final manual = pinnedPath(root, asset, format: format);
+    if (await verifyEditionFile(manual, asset, format: format)) return manual;
+    final edition = editionPath(root, asset.tag);
+    if (await FileSystemEntity.type(
+          '${edition.path}/ready.json',
+          followLinks: false,
+        ) !=
+        FileSystemEntityType.file) {
+      return null;
+    }
+    final candidate = editionAudioPath(edition, asset, format: format);
+    return await verifyEditionFile(candidate, asset, format: format)
+        ? candidate
+        : null;
+  }
+
+  static Future<bool> isPinned(
+    Directory root,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async => await availableOfflineFile(root, asset, format: format) != null;
+
+  static Future<bool> verifyEditionFile(
+    File file,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    final proof = asset.encoding(format);
+    return proof != null &&
+        await _matchesLength(file, proof.bytes) &&
+        (await sha256.bind(file.openRead()).first).toString() == proof.sha;
+  }
+
+  /// Reject incomplete catalog subsets regardless of how many files arrived.
+  Future<void> verifyEditionManifest(List<OfficialAudio> offers) async {
+    if (offers.isEmpty)
+      throw const FormatException('The edition has no recordings.');
+    final first = offers.first;
+    final body = await _read(first.manifestUrl, 2 * 1024 * 1024);
+    validateCompleteEditionManifest(offers, body);
+    _check();
+  }
+
+  /// Called only after [verifyEditionManifest]; existing finished files and
+  /// individually saved recordings are reused without accessing the network.
+  Future<File> downloadVerifiedEditionRecording(
+    Directory root,
+    Directory edition,
+    OfficialAudio asset, {
+    void Function(int, int)? progress,
+  }) async {
+    final target = editionAudioPath(edition, asset);
+    if (await verifyEditionFile(target, asset)) {
+      _check();
+      return target;
+    }
+    final original = pinnedPath(root, asset);
+    if (await verifyEditionFile(original, asset)) {
+      await target.parent.create(recursive: true);
+      final stage = await target.parent.createTemp('.download-');
+      try {
+        final copy = await original.copy('${stage.path}/audio.part');
+        if (!await verifyEditionFile(copy, asset)) {
+          throw const FormatException(
+            'The saved source changed during copying.',
+          );
+        }
+        _check();
+        return await copy.rename(target.path);
+      } finally {
+        await stage.delete(recursive: true);
+      }
+    }
+    _check();
+    return _downloadVerified(
+      target,
+      asset.url,
+      asset.bytes,
+      asset.sha,
+      progress,
+    );
   }
 
   static Directory _temporaryStore(Directory root) =>
@@ -502,14 +983,16 @@ class OfficialTransfer {
   Future<File> temporary(
     Directory root,
     OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     void Function(int, int)? progress,
   }) async {
+    final proof = asset._requireEncoding(format);
     final store = _temporaryStore(root);
     await store.create(recursive: true);
     final folder = await store.createTemp('play-');
-    final target = File('${folder.path}/recording.mp3');
+    final target = File('${folder.path}/recording.${format.extension}');
     try {
-      return await _download(target, asset, progress);
+      return await _download(target, asset, proof, progress);
     } catch (_) {
       await discardTemporary(target);
       rethrow;
@@ -519,33 +1002,71 @@ class OfficialTransfer {
   Future<File> pin(
     Directory root,
     OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     void Function(int, int)? progress,
   }) async {
-    final target = pinnedPath(root, asset);
-    if (await isPinned(root, asset) &&
-        (await sha256.bind(target.openRead()).first).toString() == asset.sha) {
+    final proof = asset._requireEncoding(format);
+    final target = pinnedPath(root, asset, format: format);
+    if (await verifyEditionFile(target, asset, format: format)) {
       _check();
       return target;
     }
-    return _download(target, asset, progress);
+    return _download(target, asset, proof, progress);
   }
 
   Future<File> _download(
     File target,
     OfficialAudio asset,
+    OfficialRecordingAsset proof,
     void Function(int, int)? progress,
   ) async {
     // Recheck the catalog-selected release manifest, never trusting imported URLs.
-    asset.verifyManifest(await _read(asset.manifestUrl, 2 * 1024 * 1024));
+    asset.verifyManifest(
+      await _read(asset.manifestUrl, 2 * 1024 * 1024),
+      format: proof.format,
+    );
     _check();
+    return _downloadVerified(
+      target,
+      proof.url,
+      proof.bytes,
+      proof.sha,
+      progress,
+    );
+  }
+
+  /// Download an immutable, already pinned release asset. The caller owns
+  /// the disposable target directory and decides when the asset is installed.
+  Future<File> downloadPinnedAsset(
+    File target, {
+    required Uri url,
+    required int bytes,
+    required String digest,
+    void Function(int, int)? progress,
+  }) {
+    if (url.host != 'github.com' ||
+        !_allow(url) ||
+        bytes <= 0 ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+      throw const FormatException('Invalid pinned OCF asset.');
+    }
+    return _downloadVerified(target, url, bytes, digest, progress);
+  }
+
+  Future<File> _downloadVerified(
+    File target,
+    Uri url,
+    int bytes,
+    String digest,
+    void Function(int, int)? progress,
+  ) async {
     final store = target.parent;
     await store.create(recursive: true);
     final stage = await store.createTemp('.download-');
     try {
       final file = File('${stage.path}/audio.part');
-      final response = await _fetch(asset.url);
-      if (response.contentLength >= 0 &&
-          response.contentLength != asset.bytes) {
+      final response = await _fetch(url);
+      if (response.contentLength >= 0 && response.contentLength != bytes) {
         throw const FormatException(
           'The audio size did not match the release.',
         );
@@ -560,20 +1081,20 @@ class OfficialTransfer {
           const Duration(seconds: 35),
         )) {
           _check();
-          if (count + chunk.length > asset.bytes) {
+          if (count + chunk.length > bytes) {
             throw const FormatException('The audio exceeded the release size.');
           }
           await writer.writeFrom(chunk);
           count += chunk.length;
-          progress?.call(count, asset.bytes);
+          progress?.call(count, bytes);
         }
         await writer.flush();
       } finally {
         await writer.close();
       }
       _check();
-      if (count != asset.bytes ||
-          (await sha256.bind(file.openRead()).first).toString() != asset.sha) {
+      if (count != bytes ||
+          (await sha256.bind(file.openRead()).first).toString() != digest) {
         throw const FormatException(
           'The download checksum did not match. Nothing was installed.',
         );
@@ -587,11 +1108,12 @@ class OfficialTransfer {
 
   static Future<File> verifiedOfflineFile(
     Directory root,
-    OfficialAudio asset,
-  ) async {
-    final file = pinnedPath(root, asset);
-    if (!await isPinned(root, asset) ||
-        (await sha256.bind(file.openRead()).first).toString() != asset.sha) {
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    asset._requireEncoding(format);
+    final file = await resolveVerifiedOfflineFile(root, asset, format: format);
+    if (file == null) {
       throw const FormatException(
         'The offline recording is missing or changed. Download a verified copy again.',
       );

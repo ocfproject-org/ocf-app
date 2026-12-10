@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'engine.dart';
+import 'portable_store_access.dart';
 
 // Portable identifying fields, never absolute paths or Android URIs.
 class MixDraft {
@@ -104,7 +105,10 @@ class MixDraft {
     return d;
   }
 
-  static Future<MixDraft?> load(Directory root) async {
+  static Future<MixDraft?> load(Directory root) =>
+      PortableStoreAccess.read(root, () => _load(root));
+
+  static Future<MixDraft?> _load(Directory root) async {
     final file = File('${root.path}/saved-mix.json');
     if (!await file.exists()) return null;
     if (await file.length() > 16384) {
@@ -115,7 +119,10 @@ class MixDraft {
     );
   }
 
-  Future<void> save(Directory root) async {
+  Future<void> save(Directory root) =>
+      PortableStoreAccess.write(root, () => _save(root));
+
+  Future<void> _save(Directory root) async {
     await root.create(recursive: true);
     final temp = await root.createTemp('.mix-');
     try {

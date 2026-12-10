@@ -11,6 +11,7 @@ must match the pinned public plans exactly; a stale locale is a hard error.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from ocf_tools.locale import LocaleCatalog
@@ -22,7 +23,9 @@ LOCALE = "en-US"
 
 
 
-def export(checkout, pinned):
+def export(checkout, pinned, revision=REVISION, function_ids=None):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("An exact 40-character upstream revision is required.")
     catalog = LocaleCatalog(checkout / "locales", directories=[checkout / "locales" / LOCALE])
     if catalog.problems:
         raise ValueError(catalog.problems)
@@ -58,6 +61,11 @@ def export(checkout, pinned):
     expected = {p.name for p in (checkout / "audio/session-plans" / LOCALE).glob("OCF-*.json")}
     if not expected or {p.name for p in paths} != expected:
         raise ValueError("The pinned snapshot does not contain the complete function plan catalog.")
+    if function_ids is not None:
+        pending = set(function_ids)
+        if not pending or not pending <= {p.stem for p in paths}:
+            raise ValueError("Requested functions are missing from the verified source snapshot.")
+        paths = [p for p in paths if p.stem in pending]
     for path in paths:
         function = path.stem
         plan = json.loads(path.read_text(encoding="utf-8"))
@@ -127,7 +135,7 @@ def export(checkout, pinned):
         raise ValueError("No verified Personal Function plans were found.")
     return {
         "schemaVersion": 1,
-        "upstreamCommit": REVISION,
+        "upstreamCommit": revision,
         "locale": LOCALE,
         "template": shared["profiles"]["template"],
         "pacing": shared["profiles"]["pacing"],
@@ -142,8 +150,11 @@ def main():
     parser.add_argument("pinned", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--fixture", type=Path)
+    parser.add_argument("--revision", default=REVISION)
+    parser.add_argument("--function", action="append", dest="function_ids")
     args = parser.parse_args()
-    data, fixtures = export(args.checkout.resolve(), args.pinned.resolve())
+    data, fixtures = export(args.checkout.resolve(), args.pinned.resolve(),
+                            args.revision, args.function_ids)
     args.output.write_text(
         json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8"
     )

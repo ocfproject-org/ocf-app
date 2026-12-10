@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+
+import 'media.dart';
+import 'mix.dart';
+import 'portable_store_access.dart';
+import 'session_artwork.dart';
+import 'session_pack.dart';
+import 'session_zip.dart';
+import 'timeline.dart';
+import 'web_backup_store.dart';
+
+final savedSessionIdPattern = RegExp(r'^[a-f0-9]{64}$');
+
+/// Serialize saving a reference and removing its source. The backup lease alone
+/// does not serialize ordinary operations against each other.
+final class SavedRecipeAccess {
+  static final _pending = <String, Future<void>>{};
+
+  static Future<T> write<T>(Directory root, Future<T> Function() operation) =>
+      PortableStoreAccess.write(root, () async {
+        final resolved = await root.resolveSymbolicLinks();
+        final key = Platform.isWindows ? resolved.toLowerCase() : resolved;
+        final previous = _pending[key];
+        final next = Completer<void>();
+        _pending[key] = next.future;
+        try {
+          if (previous != null) await previous;
+          return await operation();
+        } finally {
+          next.complete();
+          if (identical(_pending[key], next.future)) _pending.remove(key);
+        }
+      });
+}
+
+Future<PackRecipe> readSavedSessionRecipe(Directory folder) async {
+  final file = File('${folder.path}/session.json');
+  if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+          FileSystemEntityType.directory ||
+      await FileSystemEntity.type(file.path, followLinks: false) !=
+          FileSystemEntityType.file ||
+      await file.length() > SessionZip.maxMetadata) {
+    throw const FormatException('Saved session recipe is unavailable.');
+  }
+  final data = jsonDecode(await file.readAsString());
+  if (data is! Map<String, Object?>) {
+    throw const FormatException('Saved session recipe is unavailable.');
+  }
+  return PackRecipe.decode(data);
+}
+
+final class MorningSession {
+  const MorningSession._(
+    this.id,
+    this.title,
+    this.recipe,
+    this.missingKeys,
+    this.unavailableReason,
+    this.artwork,
+  );
+  final String id;
+  final String title;
+  final PackRecipe? recipe;
+  final Set<String> missingKeys;
+  final String? unavailableReason;
+  final Uint8List? artwork;
+  bool get playable => unavailableReason == null;
+}
+
+/// A local shelf of existing portable sessions, with an explicitly chosen,
+/// ordered subset for My Morning. Saving references never copies source audio.
+final class MorningSessionStore {
+  const MorningSessionStore(this.library);
+  final ManagedLibrary library;
+
+  Directory get _packs => Directory('${library.root.path}/session-packs');
+  WebBackupStore get _settings => WebBackupStore(library.root);
+
+  Future<MorningSession> saveTimeline(
+    SessionTimeline timeline, {
+    List<LocalAudio>? media,
+    Uint8List? artwork,
+  }) => _save(
+    timeline.title,
+    MixDraft()..noise = null,
+    timeline: timeline,
+    media: media,
+    artwork: artwork,
+  );
+
+  Future<MorningSession> saveMix(
+    String title,
+    MixDraft draft, {
+    List<LocalAudio>? media,
+    Uint8List? artwork,
+  }) => _save(
+    title.trim(),
+    MixDraft.decode(draft.encode()),
+    media: media,
+    artwork: artwork,
+  );
+
+  Future<MorningSession> _save(
+    String title,
+    MixDraft mix, {
+    SessionTimeline? timeline,
+    List<LocalAudio>? media,
+    Uint8List? artwork,
+  }) async {
+    final cover = artwork == null ? null : Uint8List.fromList(artwork);
+    if (cover != null) await verifyPortableArtwork(cover);
+    await library.root.create(recursive: true);
+    return SavedRecipeAccess.write(library.root, () async {
+      if (timeline?.blocks.isEmpty == true) {
+        throw const FormatException('Add a block before saving this session.');
+      }
+      await _checkPacks();
+      final actual = await _inventory();
+      final keys =
+          (timeline?.sources ?? mix.files.whereType<String>().toSet()).toList()
+            ..sort();
+      if (timeline == null && keys.isEmpty && mix.noise == null) {
+        throw const FormatException('Add a source before saving this mix.');
+      }
+      final permitted = media?.map((audio) => audio.key).toSet();
+      for (final key in keys) {
+        if (!actual.containsKey(key) ||
+            (permitted != null && !permitted.contains(key))) {
+          throw const FormatException(
+            'Restore the missing audio before saving this session.',
+          );
+        }
+      }
+      timeline?.resolveDurations(actual);
+      final recipe = PackRecipe.decode(
+        PackRecipe(
+          title,
+          mix,
+          [for (final key in keys) actual[key]!],
+          const {},
+          {
+            if (cover != null)
+              'artwork': {
+                'path': SessionZip.coverPath,
+                'sizeBytes': cover.length,
+                'sha256': sha256.convert(cover).toString(),
+              },
+          },
+          timeline,
+        ).encode(),
+      );
+      final bytes = utf8.encode(jsonEncode(recipe.encode()));
+      if (bytes.length > SessionZip.maxMetadata) {
+        throw const FormatException('This session recipe is too large.');
+      }
+      final id = sha256.convert(bytes).toString();
+      await _packs.create();
+      final destination = Directory('${_packs.path}/$id');
+      final kind = await FileSystemEntity.type(
+        destination.path,
+        followLinks: false,
+      );
+      if (kind == FileSystemEntityType.notFound) {
+        final stage = await _packs.createTemp('.named-session-');
+        try {
+          await File('${stage.path}/session.json')
+              .writeAsBytes(bytes, flush: true);
+          if (cover != null) {
+            final file = File('${stage.path}/${SessionZip.coverPath}');
+            await file.parent.create();
+            await file.writeAsBytes(cover, flush: true);
+          }
+          await stage.rename(destination.path);
+        } finally {
+          if (await stage.exists()) await stage.delete(recursive: true);
+        }
+      } else {
+        final old = await readSavedSessionRecipe(destination);
+        if (jsonEncode(old.encode()) != utf8.decode(bytes) ||
+            (cover != null && await _cover(destination, old) == null)) {
+          throw const FormatException('Saved session does not match its ID.');
+        }
+      }
+      return _describe(id, recipe, actual, cover);
+    });
+  }
+
+  Future<List<MorningSession>> list() =>
+      PortableStoreAccess.read(library.root, () async {
+        if (!await _checkPacks()) return const [];
+        final inventory = await _inventory();
+        final result = <MorningSession>[];
+        await for (final entry in _packs.list(followLinks: false)) {
+          final id = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
+          if (!savedSessionIdPattern.hasMatch(id)) continue;
+          result.add(await _lookup(id, inventory));
+        }
+        return result..sort((a, b) {
+          final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          return title == 0 ? a.id.compareTo(b.id) : title;
+        });
+      });
+
+  Future<Set<String>> pinnedIds() async =>
+      (await _settings.morningPins()).toSet();
+
+  Future<List<MorningSession>> pinned() =>
+      PortableStoreAccess.read(library.root, () async {
+        final ids = await _settings.morningPins();
+        if (ids.isEmpty) return const [];
+        final exists = await _checkPacks();
+        final inventory = exists ? await _inventory() : <String, LocalAudio>{};
+        return [
+          for (final id in ids)
+            exists ? await _lookup(id, inventory) : _unavailable(id),
+        ];
+      });
+
+  /// Reload before playback so stale UI cannot start a missing session.
+  Future<MorningSession> load(String id) =>
+      PortableStoreAccess.read(library.root, () async {
+        if (!savedSessionIdPattern.hasMatch(id)) {
+          throw const FormatException('Invalid saved session ID.');
+        }
+        if (!await _checkPacks()) return _unavailable(id);
+        return _lookup(id, await _inventory(), includeArtwork: true);
+      });
+
+  Future<void> pin(String id) async {
+    if (!savedSessionIdPattern.hasMatch(id)) {
+      throw const FormatException('Invalid saved session ID.');
+    }
+    if (!await _checkPacks() ||
+        !(await _lookup(id, await _inventory())).playable) {
+      throw const FormatException('Restore this session before adding it.');
+    }
+    await _settings.setMorningPin(id, true);
+  }
+
+  Future<void> unpin(String id) => _settings.setMorningPin(id, false);
+
+  Future<bool> _checkPacks() async {
+    final kind = await FileSystemEntity.type(_packs.path, followLinks: false);
+    if (kind == FileSystemEntityType.notFound) return false;
+    if (kind != FileSystemEntityType.directory) {
+      throw const FormatException('Saved session storage is unavailable.');
+    }
+    return true;
+  }
+
+  Future<Map<String, LocalAudio>> _inventory() async {
+    final rows = await library.list();
+    final result = <String, LocalAudio>{};
+    for (final audio in rows) {
+      final path = File(library.pathOf(audio));
+      if (await FileSystemEntity.type(path.parent.path, followLinks: false) ==
+              FileSystemEntityType.directory &&
+          await FileSystemEntity.type(path.path, followLinks: false) ==
+              FileSystemEntityType.file) {
+        result[audio.key] = audio;
+      }
+    }
+    return result;
+  }
+
+  Future<MorningSession> _lookup(
+    String id,
+    Map<String, LocalAudio> inventory, {
+    bool includeArtwork = false,
+  }) async {
+    try {
+      final folder = Directory('${_packs.path}/$id');
+      final recipe = await readSavedSessionRecipe(folder);
+      return _describe(
+        id,
+        recipe,
+        inventory,
+        includeArtwork ? await _cover(folder, recipe) : null,
+      );
+    } on FormatException {
+      return _unavailable(id);
+    } on FileSystemException {
+      return _unavailable(id);
+    }
+  }
+
+  static Future<Uint8List?> _cover(Directory folder, PackRecipe recipe) async {
+    final meta = recipe.extensions['artwork'];
+    if (meta is! Map<String, Object?> || meta['path'] != SessionZip.coverPath) {
+      return null;
+    }
+    final file = File('${folder.path}/${SessionZip.coverPath}');
+    try {
+      if (await FileSystemEntity.type(file.parent.path, followLinks: false) !=
+              FileSystemEntityType.directory ||
+          await FileSystemEntity.type(file.path, followLinks: false) !=
+              FileSystemEntityType.file) {
+        return null;
+      }
+      final reader = await file.open();
+      final Uint8List bytes;
+      try {
+        bytes = await reader.read(maxPortableArtwork + 1);
+      } finally {
+        await reader.close();
+      }
+      if (bytes.length != meta['sizeBytes'] ||
+          sha256.convert(bytes).toString() != meta['sha256']) {
+        return null;
+      }
+      await verifyPortableArtwork(bytes);
+      return bytes;
+    } on FormatException {
+      // An invalid or absent cover does not prevent valid audio playback.
+      return null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  static MorningSession _unavailable(String id) => MorningSession._(
+    id,
+    'Unavailable saved session',
+    null,
+    const {},
+    'Restore the saved session or remove it from My Morning.',
+    null,
+  );
+
+  static MorningSession _describe(
+    String id,
+    PackRecipe recipe,
+    Map<String, LocalAudio> inventory,
+    Uint8List? artwork,
+  ) {
+    final missing = {
+      for (final audio in recipe.media)
+        if (!inventory.containsKey(audio.key)) audio.key,
+    };
+    String? reason;
+    if (missing.isNotEmpty) {
+      reason = 'Restore the missing audio to play this session.';
+    } else {
+      try {
+        recipe.timeline?.resolveDurations(inventory);
+      } on FormatException catch (error) {
+        reason = error.message;
+      }
+    }
+    return MorningSession._(
+      id,
+      recipe.title,
+      recipe,
+      Set.unmodifiable(missing),
+      reason,
+      artwork,
+    );
+  }
+}

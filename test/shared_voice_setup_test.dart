@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/personal_plan.dart';
+import 'package:ocf_preview/personal_takes.dart';
+import 'package:ocf_preview/shared_voice_setup.dart';
+
+void main() {
+  final catalog = PersonalFunctionCatalog.decode(
+    File('assets/personal/en-US.json').readAsStringSync(),
+  );
+  final prompts = reusableVoicePrompts(catalog);
+  final first = prompts.first;
+
+  test(
+    'setup uses unique shared prompts and counts only exact saved narration',
+    () {
+      expect(prompts.map((p) => p.key).toSet(), hasLength(prompts.length));
+      expect(prompts.any((p) => p.key.endsWith('body-comfort')), isTrue);
+      expect(prompts.any((p) => p.key.startsWith('hplus.function.')), isFalse);
+      final second = prompts[1];
+      final takes = <TakePrompt, AcceptedTake>{
+        first.identity('Edited locally'): (
+          audio: 'edited',
+          wording: 'Edited locally',
+        ),
+        second.identity(): (audio: 'missing', wording: second.text),
+      };
+      expect(
+        inspectSharedVoiceProgress(catalog, takes, {'edited'}).ready,
+        isEmpty,
+      );
+      takes[first.identity()] = (audio: 'original', wording: first.text);
+      final ready = inspectSharedVoiceProgress(catalog, takes, {
+        'edited',
+        'original',
+      }).ready;
+      expect(ready, {first.identity()});
+    },
+  );
+
+  testWidgets(
+    'recording is optional; canceled work stays next and accepted work is reused on reopen',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 790));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final taken = <TakePrompt>{};
+      final visits = <TakePrompt>[];
+      var accept = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SharedVoiceSetupPage(
+                      load: () async => (
+                        prompts: prompts.take(2).toList(),
+                        ready: {...taken},
+                      ),
+                      record: (_, prompt) async {
+                        visits.add(prompt.identity());
+                        if (accept) taken.add(prompt.identity());
+                      },
+                    ),
+                  ),
+                ),
+                child: const Text('Open setup'),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(Finder finder) async {
+        if (finder.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(finder, 150);
+        }
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Open setup'));
+      expect(visits, isEmpty);
+      await tap(find.text('Done for now'));
+      expect(visits, isEmpty);
+      await tap(find.text('Open setup'));
+      final firstNext = find.text('Record next: ${sharedVoiceLabel(first)}');
+      await tap(firstNext);
+      expect(firstNext, findsOneWidget);
+      expect(find.text('0 of 2 shared takes ready'), findsOneWidget);
+      accept = true;
+      await tap(firstNext);
+      expect(firstNext, findsNothing);
+      expect(find.text('1 of 2 shared takes ready'), findsOneWidget);
+      await tap(find.text('Done for now'));
+      await tap(find.text('Open setup'));
+      final progress = find.text('1 of 2 shared takes ready');
+      for (var frame = 0; frame < 6 && progress.evaluate().isEmpty; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(progress, findsOneWidget);
+      expect(
+        find.text('Record next: ${sharedVoiceLabel(prompts[1])}'),
+        findsOneWidget,
+      );
+      expect(visits, [first.identity(), first.identity()]);
+    },
+  );
+}

@@ -1,8 +1,13 @@
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -11,7 +16,12 @@ val testingIdentity = file(
 val keyFile = testingIdentity.resolve("test-identity.p12")
 val secretFile = testingIdentity.resolve("secret")
 
+val buildDateUtc = providers.environmentVariable("SOURCE_DATE_EPOCH").map {
+    Instant.ofEpochSecond(it.toLong()).atOffset(ZoneOffset.UTC).toLocalDate().toString()
+}.orElse(providers.provider { LocalDate.now(ZoneOffset.UTC).toString() }).get()
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "org.ocfproject.ocf.preview"
     compileSdk = 36
     ndkVersion = "27.1.12297006"
@@ -20,11 +30,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId = "org.ocfproject.ocf.preview"
+        applicationId = if (storeUnsigned) "org.ocfproject.ocf" else "org.ocfproject.ocf.preview"
+        manifestPlaceholders["ocfAppLabel"] =
+            if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         minSdk = 24
         targetSdk = 36
+        if (storeUnsigned) {
+            check(providers.gradleProperty("disable-abi-filtering").orNull == "true") {
+                "Store build requires explicit ABI filtering."
+            }
+            check(providers.gradleProperty("target-platform").orNull == "android-arm64,android-x64") {
+                "Store build requires matching ARM64 and x86_64 Flutter targets."
+            }
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
     externalNativeBuild {
         cmake {
@@ -33,7 +55,7 @@ android {
         }
     }
     signingConfigs {
-        create("localPreview") {
+        if (!storeUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -45,7 +67,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+flutter=${FLUTTER:-flutter}
+output=$(realpath -m "${1:?usage: build-linux-preview.sh OUTPUT_DEB}")
+cd "$root"
+line=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)
+[[ $line =~ ^([0-9]+[.][0-9]+[.][0-9]+)-([a-z]+[.][0-9]+)[+]([0-9]+)$ ]]
+version="$line"
+deb_version="${BASH_REMATCH[1]}~${BASH_REMATCH[2]}-1"
+build="${BASH_REMATCH[3]}"
+if [[ -n ${SOURCE_DATE_EPOCH:-} ]]; then
+    date_utc=$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)
+else
+    date_utc=$(date -u +%F)
+fi
+"$flutter" --no-version-check build linux --release --no-pub \
+    --dart-define="OCF_APP_VERSION=${version%+*}" \
+    --dart-define="OCF_APP_BUILD=$build" \
+    --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"
+"$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output"

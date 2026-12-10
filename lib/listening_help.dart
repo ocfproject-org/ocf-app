@@ -1,0 +1,620 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'reality_practice.dart';
+
+typedef HelpLink = ({String label, Uri uri});
+typedef HelpBlock = ({String text, List<HelpLink> links});
+typedef HelpSection = ({String id, String title, List<HelpBlock> blocks});
+typedef HelpArticle = ({
+  String id,
+  String title,
+  Uri? uri,
+  List<HelpSection> sections,
+});
+
+HelpArticle _nativeGuide(String id, String title, List<HelpSection> sections) =>
+    (id: id, title: title, uri: null, sections: sections);
+
+HelpSection _nativeSection(String id, String title, List<String> paragraphs) =>
+    (
+      id: id,
+      title: title,
+      blocks: [
+        for (final text in paragraphs) (text: text, links: <HelpLink>[]),
+      ],
+    );
+
+enum AppHelpTopic {
+  listen('app-start', 'getting started'),
+  player('app-player', 'playback and timers'),
+  smartPlay('app-smart-play', 'Smart Play'),
+  offline('app-offline', 'official recordings and offline listening'),
+  stereo('app-stereo', 'the stereo check'),
+  library('app-library', 'your Library'),
+  trim('app-trim', 'trimming audio'),
+  create('app-create', 'mixes and timelines'),
+  voices('app-voices', 'recording and reusable voices'),
+  practice('app-practice', 'Affirmations and My Morning'),
+  reminders('app-reminders', 'practice reminders'),
+  reality('app-reality', 'reality checks'),
+  sessionFiles('app-session-files', 'session files and exports'),
+  appBackup('app-backup', 'app backup and restore'),
+  websiteBackup('app-website-backup', 'website backup import');
+
+  const AppHelpTopic(this.id, this.label);
+  final String id;
+  final String label;
+}
+
+/// An accessible in-app link. It opens the same offline article shown in the
+/// help directory, never a browser, a new download, or a preference change.
+class AppHelpButton extends StatelessWidget {
+  const AppHelpButton(
+    this.topic, {
+    super.key,
+    this.enabled = true,
+    this.beforeOpen,
+  });
+
+  final AppHelpTopic topic;
+  final bool enabled;
+  final VoidCallback? beforeOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = 'Help: ${topic.label}';
+    return IconButton(
+      tooltip: label,
+      icon: Icon(Icons.help_outline, semanticLabel: label),
+      onPressed: !enabled
+          ? null
+          : () {
+              beforeOpen?.call();
+              Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => _ArticlePage(
+                    article: _appGuides.singleWhere(
+                      (article) => article.id == topic.id,
+                    ),
+                    openOriginal: _external,
+                    openLink: (_, _) async {},
+                    openStereo: null,
+                    openRelated: null,
+                    openRelatedLabel: '',
+                    openWebsiteGuide: null,
+                  ),
+                ),
+              );
+            },
+    );
+  }
+}
+
+final _appGuides = [
+  _nativeGuide('app-start', 'Start here in the app', [
+    _nativeSection('first-listen', 'Choose your first recording', [
+      'Open Play → Browse official recordings. Search for Preparation Learning, then open its recording details and tap Play. Start there before learning a function unless its guide says otherwise.',
+      'Open a function’s details for its description, cues and ways to practice. To do and Favorite help you find it again. A full listen to an official recording marks that exact edition learned, including Smart Play. Starting, stopping early, or skipping unheard sections does not mark it. You can still mark or unmark it yourself.',
+      'Before playing, use Stereo check in Settings, or the stereo tip on Play if it is still shown. Use stereo headphones or earbuds, keep the volume comfortable, and listen somewhere you can give the recording your attention.',
+    ]),
+  ]),
+  _nativeGuide('app-smart-play', 'Use Smart Play in the app', [
+    _nativeSection('choose-guidance', 'Change the guidance for a session', [
+      'Open Play → Browse official recordings, choose a session, then open Smart Play settings in its recording details. If you don’t see it, check Recording edition. Only eligible recordings offer Smart Play; Preparation Learning and older editions use the original.',
+      'Change one or more available sections and tap Play with these choices. Leave any section on Original to keep it unchanged. Turn on Remember these choices for this session before playing if you want the app to keep them.',
+      'The app prepares the edit on your device and downloads the required audio on the first play. To hear the unedited recording, go back to the details and tap Play or Play offline recording. Keep offline saves the original recording, not a complete Smart Play edit.',
+    ]),
+    _nativeSection('website-choices', 'Use choices you saved on the website', [
+      'In the app, go to Settings → Import website backup and review the file before importing. On the matching recording’s Smart Play screen, choose Use imported choices for this session or Use imported website default if shown. Review the choices, then tap Play with these choices.',
+    ]),
+  ]),
+  _nativeGuide('app-offline', 'Keep a recording for offline listening', [
+    _nativeSection('keep-offline', 'Save an original recording', [
+      'With a connection, open the recording’s details and tap Keep offline. After the app confirms it is saved, use Play offline recording. Play latest from the browse list is a quick start, not a request to keep a permanent copy.',
+      'Library holds audio you add or record. Keep offline does not create an editable copy or download an entire edition.',
+    ]),
+  ]),
+  _nativeGuide('app-create', 'Make a custom session', [
+    _nativeSection('timeline', 'Build a mix or timeline', [
+      'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block.',
+      'Some official recording details offer Build an editable copy. This opens a separate custom template; the original recording is unchanged. For one-off changes to an eligible recording’s guidance, use Smart Play settings instead.',
+    ]),
+  ]),
+  _nativeGuide('app-player', 'Playback and timers', [
+    _nativeSection('transport', 'Control the current audio', [
+      'Now playing shows the current audio. Pause keeps your position; Resume continues. Stop ends the session. Where a recording has a single seekable timeline, drag the position slider to move within it.',
+      'In Create → Play local audio or noise, choose a Sleep timer before you start. A paused timer does not count down; it continues after Resume. The mini-player keeps basic controls available while browsing.',
+    ]),
+  ]),
+  _nativeGuide('app-stereo', 'Check your headphones', [
+    _nativeSection('left-right', 'Test both channels before listening', [
+      'Use comfortable volume and wear stereo headphones or earbuds. Tap Play left tone, then Play right tone. You should hear each on only the named side.',
+      'If both sides play each tone, check your device’s mono audio setting. If the sides are reversed, check how you are wearing your headphones. The test is optional and does not start a listening session.',
+    ]),
+  ]),
+  _nativeGuide('app-library', 'Manage your Library', [
+    _nativeSection('audio-files', 'Add audio you already have', [
+      'Use Add WAV, FLAC, or MP3 to copy a file into your app Library. Open audio to trim is for making an excerpt without keeping the entire source in your Library.',
+      'Use your audio in a mix or timeline under Create. For a full copy of your local practice data, use Settings → App backup and restore.',
+    ]),
+  ]),
+  _nativeGuide('app-trim', 'Trim audio without editing the original', [
+    _nativeSection('select-a-range', 'Choose and preview a range', [
+      'Drag the start and end markers, or use Precise times. Tap the plot to move the playhead. Zoom in, then drag horizontally to pan without moving the cut markers.',
+      'Use Preview selection before saving. Save an excerpt to Library or export a WAV to keep only your selected range. The original file is unchanged.',
+    ]),
+  ]),
+  _nativeGuide('app-voices', 'Record and reuse spoken audio', [
+    _nativeSection('voice-takes', 'Record once and reuse what fits', [
+      'Open Create → Record a spoken clip to make audio for a mix. Stop and audition your draft before saving it; discard it if you want another take.',
+      'Open Create → Set up shared voice to record standard prompts in advance or pick up where you left off. You can stop at any time and accepted takes stay available. Build a Personal Function also guides you through prompts. Accepted shared takes can be reused where the same prompt is offered. Function-specific wording stays separate.',
+      'After recording a guided take, open Optional voice adjustments. Reduce low rumble and Even out take volume work separately. Listen through the selected version before accepting. The app keeps the original in Library if you accept an adjusted copy.',
+    ]),
+  ]),
+  _nativeGuide('app-practice', 'Use Affirmations and My Morning', [
+    _nativeSection('morning-routine', 'Choose what to keep close', [
+      'Open Play → Affirmations to find a line, favorite it, or create your own. My Morning can show chosen affirmations and cues in your preferred order.',
+      'Pin only the saved tracks you want in My Morning. Each plays when you tap it; the app does not automatically play the whole list. Unpinning does not delete the saved session.',
+    ]),
+  ]),
+  _nativeGuide('app-reminders', 'Set up practice reminders', [
+    _nativeSection('reminder-controls', 'Choose when reminders are useful', [
+      'On Android, open Settings → Practice reminders. Turn on only the reminders you want and allow notifications if Android asks. Use the schedule controls to choose when they can arrive.',
+      'A reminder does not start audio. Turn off a reminder you no longer want. Settings and schedules stay local.',
+    ]),
+    _nativeSection('bedtime-cues', 'Use a gentle cue in a bedtime window', [
+      'On Android, open Settings → Practice reminders → Bedtime cues. Turn them on only if you want notifications during the window you choose. Pick an interval, a maximum per night, and Soft chime or Soft bell. Use Preview tone first.',
+      'You can pair the tone with a check such as Personal totem. The first cue comes no earlier than one interval after the window opens. Android may delay or skip it; notification volume and Do Not Disturb still apply. This is a clock window, not sleep or REM detection.',
+      'To stop future cues, turn off Bedtime cues and save. This is separate from daytime Reality checks and the one-time dream tone.',
+    ]),
+  ]),
+  _nativeGuide('app-reality', 'Practice a reality check', [
+    _nativeSection('reminder-practice', 'Choose a check and actually do it', [
+      'A reality check is a short pause to consider whether you could be dreaming. Stop, look around, and do a check rather than just dismissing the reminder.',
+      'For example, read a short line, look away and read it again; or think through how you got to where you are. Do this only when it is safe to pause.',
+      'On Android, open Play → Reality checks → Choose check and reminders. Pick a Check type, read the Notification preview, then set the timing and save. The reminder will show the instruction you chose. Notifications are optional; the practice cards work without them.',
+    ]),
+    _nativeSection('check-combinations', 'Combine checks in one reminder', [
+      'On Android, go to Play → Reality checks → Choose check and reminders. Pick several checks to show together, or shuffle two or three per reminder from your selection. Expand the notification to see the list.',
+      'Use Add custom check to write your own name and instruction, then save your reminders. The wording stays on this device. If Android hides notification details on your lock screen, only Reality check is shown.',
+    ]),
+    _nativeSection('odd-moments', realityHabitHeading, [realityHabitTip]),
+    _nativeSection('mental-flight', realityFlightHeading, [realityFlightTip]),
+    _nativeSection('nightmares', realityNightmareHeading, [
+      realityNightmareTip,
+    ]),
+  ]),
+  _nativeGuide('app-session-files', 'Choose the right session export', [
+    _nativeSection('export-types', 'Recipe, ZIP, or finished audio', [
+      'Export recipe JSON for the timeline or mix instructions. Export session ZIP to carry the recipe and selected audio to another copy of the app. Review what you include.',
+      'Export combined audio renders a single FLAC for listening, not an editable session. For app settings and other local practice data, use App backup and restore instead.',
+    ]),
+  ]),
+  _nativeGuide('app-backup', 'Back up or restore app data', [
+    _nativeSection('safe-restore', 'Review before restoring', [
+      'Create an app backup and save a copy somewhere you can find again. Keep this file private because it can contain your own settings and recordings.',
+      'When restoring, choose a backup and let the app check it. Review what will enter your Library before you confirm. Opening a review does not restore anything.',
+    ]),
+  ]),
+  _nativeGuide(
+    'app-website-backup',
+    'Bring your website settings into the app',
+    [
+      _nativeSection(
+        'website-import',
+        'Import without replacing your app data',
+        [
+          'Export from Preferences → Site backup on the website. In the app, open Settings → Import website backup, choose the file, and review the contents before confirming.',
+          'This is for website settings and saved items, not native recordings or custom session audio. Use App backup and restore when moving your app data.',
+        ],
+      ),
+    ],
+  ),
+];
+
+final class ListeningHelp {
+  ListeningHelp._(this.source, this.articles);
+  final String source;
+  final List<HelpArticle> articles;
+  static const _asset = 'assets/help/listening-help.json';
+
+  static Future<ListeningHelp> load() async =>
+      parse(await rootBundle.loadString(_asset));
+
+  static ListeningHelp parse(String value) {
+    const bad = FormatException('Invalid bundled listening guide.');
+    if (value.length > 128 * 1024) throw bad;
+    final raw = jsonDecode(value);
+    if (raw is! Map<String, dynamic> ||
+        raw['schema'] != 1 ||
+        raw['source'] is! String ||
+        !RegExp(r'^[a-f0-9]{40}$').hasMatch(raw['source'] as String)) {
+      throw bad;
+    }
+    String text(Object? value, {bool empty = false}) {
+      if (value is! String ||
+          value.length > 10000 ||
+          (!empty && value.trim().isEmpty)) {
+        throw bad;
+      }
+      return value;
+    }
+
+    Uri url(Object? value) {
+      final uri = Uri.tryParse(text(value));
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty)
+        throw bad;
+      return uri;
+    }
+
+    List<T> rows<T>(Object? value, T Function(Map<String, dynamic>) parse) {
+      if (value is! List || value.length > 100) throw bad;
+      return List.unmodifiable(
+        value.map((row) {
+          if (row is! Map<String, dynamic>) throw bad;
+          return parse(row);
+        }),
+      );
+    }
+
+    final seen = <String>{};
+    final articles = rows<HelpArticle>(raw['pages'], (page) {
+      final id = text(page['id']);
+      final uri = url(page['href']);
+      final expected = switch (id) {
+        'start' ||
+        'how-it-works' ||
+        'glossary' => Uri.https('ocfproject.org', '/$id/'),
+        'smart-play' => Uri.https(
+          'ocfproject.org',
+          '/listening/',
+        ).replace(fragment: 'smart-play'),
+        _ => null,
+      };
+      if (expected == null || !seen.add(id) || uri != expected) {
+        throw bad;
+      }
+      final sections = <String>{};
+      return (
+        id: id,
+        title: text(page['title']),
+        uri: uri,
+        sections: rows<HelpSection>(page['sections'], (section) {
+          final anchor = text(section['id'], empty: true);
+          if (!RegExp(r'^[a-z0-9-]*$').hasMatch(anchor) ||
+              !sections.add(anchor))
+            throw bad;
+          return (
+            id: anchor,
+            title: text(section['title'], empty: true),
+            blocks: rows<HelpBlock>(
+              section['blocks'],
+              (block) => (
+                text: text(block['text']),
+                links: rows<HelpLink>(
+                  block['links'],
+                  (link) =>
+                      (label: text(link['label']), uri: url(link['href'])),
+                ),
+              ),
+            ),
+          );
+        }),
+      );
+    });
+    if (articles.length != 4 || articles.any((page) => page.sections.isEmpty)) {
+      throw bad;
+    }
+    return ListeningHelp._(raw['source'] as String, articles);
+  }
+
+  List<({HelpArticle article, HelpSection section})> search(
+    String query, {
+    Iterable<HelpArticle>? within,
+  }) {
+    final terms = query.toLowerCase().trim().split(RegExp(r'\s+'));
+    return [
+      for (final article in within ?? articles)
+        for (final section in article.sections)
+          if (terms.every(
+            (term) => [
+              article.title,
+              section.title,
+              ...section.blocks.map((block) => block.text),
+            ].join(' ').toLowerCase().contains(term),
+          ))
+            (article: article, section: section),
+    ];
+  }
+
+  HelpArticle? localDestination(Uri uri) {
+    if (uri.hasQuery) return null;
+    for (final article in articles) {
+      if (article.uri == uri) return article;
+      if (article.uri?.hasFragment == false &&
+          article.uri == uri.removeFragment() &&
+          (!uri.hasFragment ||
+              article.sections.any((section) => section.id == uri.fragment))) {
+        return article;
+      }
+    }
+    return null;
+  }
+}
+
+Future<bool> _external(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
+class ListeningHelpPage extends StatefulWidget {
+  const ListeningHelpPage({
+    super.key,
+    this.load = ListeningHelp.load,
+    this.open = _external,
+    this.openOfficial,
+    this.openCreate,
+    this.openStereo,
+  });
+  final Future<ListeningHelp> Function() load;
+  final Future<bool> Function(Uri) open;
+  final VoidCallback? openOfficial;
+  final VoidCallback? openCreate;
+  final VoidCallback? openStereo;
+
+  @override
+  State<ListeningHelpPage> createState() => _ListeningHelpPageState();
+}
+
+class _ListeningHelpPageState extends State<ListeningHelpPage> {
+  late final snapshot = widget.load();
+  String query = '';
+
+  void _read(ListeningHelp help, HelpArticle article, [String? fragment]) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _ArticlePage(
+          article: article,
+          fragment: fragment,
+          openOriginal: widget.open,
+          openStereo: article.id == 'app-start' ? widget.openStereo : null,
+          openRelated: switch (article.id) {
+            'app-start' ||
+            'app-smart-play' ||
+            'app-offline' => widget.openOfficial,
+            'app-create' => widget.openCreate,
+            _ => null,
+          },
+          openRelatedLabel: article.id == 'app-create'
+              ? 'Open Create'
+              : 'Browse official recordings in the app',
+          openWebsiteGuide: article.id == 'app-smart-play'
+              ? () => _read(
+                  help,
+                  help.articles.singleWhere((item) => item.id == 'smart-play'),
+                )
+              : null,
+          openLink: (context, uri) async {
+            if (widget.openOfficial case final openOfficial?) {
+              if (uri == Uri.https('ocfproject.org', '/functions/')) {
+                openOfficial();
+                return;
+              }
+            }
+            final local = help.localDestination(uri);
+            if (local != null) {
+              _read(
+                help,
+                local,
+                uri.hasFragment && uri != local.uri ? uri.fragment : null,
+              );
+              return;
+            }
+            try {
+              if (await widget.open(uri)) return;
+            } catch (_) {
+              // Some offline or restricted devices cannot open browser links.
+            }
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Could not open the website.')),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Listening help'),
+      leading: _helpBack(context, 'Back to Settings'),
+    ),
+    body: SafeArea(
+      child: FutureBuilder(
+        future: snapshot,
+        builder: (context, result) {
+          final help = result.data;
+          if (result.hasError) {
+            return const Center(
+              child: Text('The bundled guides could not be read.'),
+            );
+          }
+          if (help == null)
+            return const Center(child: CircularProgressIndicator());
+          final references = help.articles.where(
+            (article) =>
+                article.id == 'how-it-works' || article.id == 'glossary',
+          );
+          final searching = query.trim().isNotEmpty;
+          final results = searching
+              ? help.search(query, within: [..._appGuides, ...references])
+              : const <({HelpArticle article, HelpSection section})>[];
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Find out how to listen, use Smart Play, and make sessions in this app. These guides are available offline.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                decoration: const InputDecoration(
+                  labelText: 'Search listening help',
+                ),
+                onChanged: (value) => setState(() => query = value),
+              ),
+              if (!searching) ...[
+                for (final article in _appGuides)
+                  ListTile(
+                    title: Text(article.title),
+                    onTap: () => _read(help, article),
+                  ),
+                const Divider(),
+                Semantics(header: true, child: const Text('OCF reference')),
+                for (final article in references)
+                  ListTile(
+                    title: Text(article.title),
+                    onTap: () => _read(help, article),
+                  ),
+              ],
+              if (searching && results.isEmpty)
+                const Text('No matching guide sections.'),
+              for (final match in results)
+                ListTile(
+                  title: Text(
+                    match.section.title.isEmpty
+                        ? match.article.title
+                        : match.section.title,
+                  ),
+                  subtitle: Text(match.article.title),
+                  onTap: () => _read(help, match.article, match.section.id),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+Widget? _helpBack(BuildContext context, String label) =>
+    Navigator.canPop(context)
+    ? IconButton(
+        tooltip: label,
+        icon: Icon(Icons.adaptive.arrow_back, semanticLabel: label),
+        onPressed: () => Navigator.maybePop(context),
+      )
+    : null;
+
+class _ArticlePage extends StatelessWidget {
+  const _ArticlePage({
+    required this.article,
+    this.fragment,
+    required this.openLink,
+    required this.openOriginal,
+    required this.openStereo,
+    required this.openRelated,
+    required this.openRelatedLabel,
+    required this.openWebsiteGuide,
+  });
+  final HelpArticle article;
+  final String? fragment;
+  final Future<bool> Function(Uri) openOriginal;
+  final VoidCallback? openStereo;
+  final VoidCallback? openRelated;
+  final String openRelatedLabel;
+  final VoidCallback? openWebsiteGuide;
+  final Future<void> Function(BuildContext, Uri) openLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final sectionOnly = fragment != null;
+    final sections = sectionOnly
+        ? article.sections.where((section) => section.id == fragment)
+        : article.sections;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(article.title),
+        leading: _helpBack(context, 'Back to previous help page'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (openStereo case final stereo?)
+              OutlinedButton.icon(
+                onPressed: stereo,
+                icon: const Icon(Icons.headphones),
+                label: const Text('Open stereo check'),
+              ),
+            if (openRelated case final action?)
+              OutlinedButton(onPressed: action, child: Text(openRelatedLabel)),
+            if (article.id == 'smart-play')
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'This reference describes the website player. In this app, open Smart Play settings from an eligible recording’s details instead.',
+                ),
+              ),
+            for (final section in sections) ...[
+              if (section.title.isNotEmpty)
+                Semantics(
+                  header: true,
+                  child: Text(
+                    section.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+              for (final block in section.blocks) ...[
+                const SizedBox(height: 8),
+                Text(block.text),
+                if (block.links.isNotEmpty)
+                  Wrap(
+                    children: [
+                      for (final link in block.links)
+                        TextButton(
+                          onPressed: () => openLink(context, link.uri),
+                          child: Text(link.label),
+                        ),
+                    ],
+                  ),
+              ],
+              const SizedBox(height: 16),
+            ],
+            if (openWebsiteGuide case final openWebsite?)
+              TextButton(
+                onPressed: openWebsite,
+                child: const Text('Website Smart Play reference'),
+              ),
+            if (article.uri case final original?)
+              TextButton.icon(
+                onPressed: () async {
+                  // This is explicitly the original website, not an in-app link.
+                  try {
+                    if (await openOriginal(original)) return;
+                  } catch (_) {}
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not open the website.'),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Open original on the OCF website'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

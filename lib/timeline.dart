@@ -6,12 +6,14 @@ import 'dart:typed_data';
 
 import 'media.dart';
 import 'session_artwork.dart';
+import 'template_origin.dart';
+import 'portable_store_access.dart';
 
 const timelineRate = 48000;
 const timelineMaxFrames = 86400 * timelineRate;
 const timelineMaxBlocks = 64;
 const timelineMaxVoices = 8;
-const selectableFocusLevels = [10, 11, 12, 15, 20];
+const selectableFocusLevels = [10, 11, 12, 15, 20, 21];
 const focusSweepBefore = 30 * timelineRate;
 const focusSweepAfter = 4 * timelineRate;
 typedef TimelineSweep = ({int start, bool upward});
@@ -20,7 +22,7 @@ const wakingC1Tail = 30 * timelineRate;
 enum TimelineEnding { unchanged, leaveAsleep, wakingC1 }
 
 typedef WakingC1Markers = ({int returned, int closer, int lastWord});
-typedef WakingC1Window = ({int start, int lastWord});
+typedef WakingC1Window = ({int start, int end});
 
 const _maxDocumentBytes = 256 * 1024 + ((maxPortableArtwork + 2) ~/ 3) * 4;
 
@@ -118,6 +120,7 @@ class SessionSegment {
     int tailFrames = 0,
     this.focusLevel,
     this.sweepToNext = false,
+    int? exitSignalFrames,
   }) : title = _title(title),
        bedKey = bedKey == null ? null : _source(bedKey),
        loopBed = loopBed,
@@ -130,7 +133,10 @@ class SessionSegment {
          _list(voices, timelineMaxVoices).cast<SegmentVoice>(),
        ),
        fixedFrames = fixedFrames == null ? null : _frames(fixedFrames, min: 2),
-       tailFrames = _frames(tailFrames) {
+       tailFrames = _frames(tailFrames),
+       exitSignalFrames = exitSignalFrames == null
+           ? null
+           : _frames(exitSignalFrames, min: timelineRate) {
     if (bedKey == null && (loopBed || voices.isEmpty) ||
         fixedFrames == null && voices.isEmpty ||
         fixedFrames != null && tailFrames != 0 ||
@@ -148,11 +154,17 @@ class SessionSegment {
         'Choose a supported awake Focus level for the outgoing sweep.',
       );
     }
+    if (this.exitSignalFrames != null && sweepToNext) {
+      throw const FormatException(
+        'Choose either an exit signal or a stereo sweep at this block’s end.',
+      );
+    }
   }
 
   final String title;
   final int? focusLevel;
   final bool sweepToNext;
+  final int? exitSignalFrames;
   bool get hasFocusSettings => focusLevel != null || sweepToNext;
   final String? bedKey;
   final bool loopBed;
@@ -167,21 +179,34 @@ class SessionSegment {
   final int? fixedFrames;
   final int tailFrames;
 
-  SessionSegment rename(String name) => SessionSegment(
-    title: name,
-    bedKey: bedKey,
-    loopBed: loopBed,
-    bedGain: bedGain,
-    bedOffsetFrames: bedOffsetFrames,
-    bedWindowStart: bedWindowStart,
-    bedOriginalFrames: bedOriginalFrames,
-    bedOriginalKey: bedOriginalKey,
-    voices: voices,
-    fixedFrames: fixedFrames,
-    tailFrames: tailFrames,
-    focusLevel: focusLevel,
-    sweepToNext: sweepToNext,
-  );
+  SessionSegment rename(String name) => _copy(title: name);
+
+  /// Sets absolute gains only on audio lanes present in this block.
+  SessionSegment withLevels({double? bed, double? voice}) =>
+      _copy(bed: bed, voice: voice);
+
+  SessionSegment _copy({String? title, double? bed, double? voice}) =>
+      SessionSegment(
+        title: title ?? this.title,
+        bedKey: bedKey,
+        loopBed: loopBed,
+        bedGain: bedKey == null ? bedGain : bed ?? bedGain,
+        bedOffsetFrames: bedOffsetFrames,
+        bedWindowStart: bedWindowStart,
+        bedOriginalFrames: bedOriginalFrames,
+        bedOriginalKey: bedOriginalKey,
+        voices: voice == null
+            ? voices
+            : [
+                for (final clip in voices)
+                  SegmentVoice(clip.audioKey, clip.startFrame, voice),
+              ],
+        fixedFrames: fixedFrames,
+        tailFrames: tailFrames,
+        focusLevel: focusLevel,
+        sweepToNext: sweepToNext,
+        exitSignalFrames: exitSignalFrames,
+      );
 
   Iterable<String> get sources sync* {
     if (bedKey != null) yield bedKey!;
@@ -264,6 +289,9 @@ class SessionSegment {
       tailFrames: _frames(data['tailFrames']),
       focusLevel: data['focusLevel'] as int?,
       sweepToNext: data['sweepToNext'] == true,
+      exitSignalFrames: data.containsKey('exitSignalFrames')
+          ? _frames(data['exitSignalFrames'], min: timelineRate)
+          : null,
     );
   }
 
@@ -281,6 +309,7 @@ class SessionSegment {
     'tailFrames': tailFrames,
     if (focusLevel != null) 'focusLevel': focusLevel,
     if (sweepToNext) 'sweepToNext': true,
+    if (exitSignalFrames != null) 'exitSignalFrames': exitSignalFrames,
   };
 }
 
@@ -291,15 +320,21 @@ class SessionTimeline {
     int limitFrames = 0,
     this.ending = TimelineEnding.unchanged,
     this.wakingMarkers,
+    this.wakingTailFrames,
+    this.templateOrigin,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
        limitFrames = _frames(limitFrames) {
     final markers = wakingMarkers;
-    if ((ending == TimelineEnding.wakingC1) != (markers != null)) {
-      throw const FormatException('Waking C1 needs all three timing markers.');
+    final tail = wakingTailFrames;
+    if ((ending == TimelineEnding.wakingC1) !=
+            (markers != null || tail != null) ||
+        (markers != null && tail != null)) {
+      throw const FormatException('Choose one Waking C1 timing method.');
     }
+    if (tail != null) _frames(tail, min: timelineRate);
     if (markers != null) {
       _frames(markers.returned);
       _frames(markers.closer);
@@ -318,8 +353,11 @@ class SessionTimeline {
   final int limitFrames;
   final TimelineEnding ending;
   final WakingC1Markers? wakingMarkers;
+  final int? wakingTailFrames;
+  final TemplateOrigin? templateOrigin;
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
+  bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
   Set<String> get sources => {for (final block in blocks) ...block.sources};
 
@@ -328,7 +366,7 @@ class SessionTimeline {
       for (final block in blocks) block.resolveFrames(library),
     ];
     _frames(durations.fold<int>(0, (int sum, d) => sum + d));
-    resolveWakingC1(durations);
+    resolveWakingWindows(durations);
     return durations;
   }
 
@@ -371,13 +409,88 @@ class SessionTimeline {
     return output;
   }
 
+  List<WakingC1Window> resolveWakingWindows(List<int> durations) {
+    final endingWindow = resolveWakingC1(durations);
+    if (!hasExitSignals) return [if (endingWindow != null) endingWindow];
+    final sweeps = resolveSweeps(durations);
+    final total = durations.fold<int>(0, (sum, length) => sum + length);
+    final limit = limitFrames == 0 ? total : math.min(total, limitFrames);
+    final windows = <WakingC1Window>[];
+    var cursor = 0;
+    for (final (i, length) in durations.indexed) {
+      final start = cursor;
+      cursor += length;
+      // An early stop must not trigger the cue for an unfinished block.
+      if (cursor > limit) break;
+      final block = blocks[i];
+      final tail = block.exitSignalFrames;
+      if (tail == null) continue;
+      if (cursor == limit && ending == TimelineEnding.leaveAsleep) {
+        throw const FormatException(
+          'Turn off the last block’s exit signal to leave the session asleep.',
+        );
+      }
+      final window = (start: math.max(start, cursor - tail), end: cursor);
+      if (sweeps.any(
+        (s) =>
+            s.start < window.end &&
+            window.start < s.start + focusSweepBefore + focusSweepAfter,
+      )) {
+        throw FormatException(
+          'The exit signal in “${block.title}” overlaps a stereo sweep.',
+        );
+      }
+      if (endingWindow != null &&
+          endingWindow.start < window.end &&
+          window.start < endingWindow.end) {
+        throw FormatException(
+          'The exit signal in “${block.title}” overlaps the session’s waking return.',
+        );
+      }
+      windows.add(window);
+    }
+    if (endingWindow != null) windows.add(endingWindow);
+    windows.sort((a, b) => a.start.compareTo(b.start));
+    return windows;
+  }
+
   WakingC1Window? resolveWakingC1(List<int> durations) {
     final sweeps = resolveSweeps(durations);
     final markers = wakingMarkers;
-    if (markers == null) return null;
+    final tail = wakingTailFrames;
+    if (markers == null && tail == null) return null;
     final total = durations.fold<int>(0, (a, b) => a + b);
     final limit = limitFrames == 0 ? total : math.min(total, limitFrames);
-    final end = markers.lastWord + wakingC1Tail;
+    if (tail != null) {
+      var blockStart = 0;
+      for (final (i, duration) in durations.indexed) {
+        final blockEnd = blockStart + duration;
+        if (limit <= blockEnd) {
+          if (blocks[i].focusLevel == 20) {
+            throw const FormatException(
+              'The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.',
+            );
+          }
+          final start = math.max(blockStart, limit - tail);
+          if (sweeps.any(
+            (s) =>
+                s.start < limit &&
+                start < s.start + focusSweepBefore + focusSweepAfter,
+          )) {
+            throw const FormatException(
+              'The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.',
+            );
+          }
+          return (start: start, end: limit);
+        }
+        blockStart = blockEnd;
+      }
+      throw const FormatException(
+        'Add a final block for the Waking C1 signal.',
+      );
+    }
+    final legacy = markers!;
+    final end = legacy.lastWord + wakingC1Tail;
     if (end > limit) {
       final short = ((end - limit) / timelineRate).toStringAsFixed(3);
       throw FormatException(
@@ -387,7 +500,7 @@ class SessionTimeline {
     var cursor = 0;
     for (final (index, block) in blocks.indexed) {
       cursor += durations[index];
-      if (block.focusLevel == 20 && cursor > markers.returned) {
+      if (block.focusLevel == 20 && cursor > legacy.returned) {
         throw const FormatException(
           'Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.',
         );
@@ -396,18 +509,24 @@ class SessionTimeline {
     if (sweeps.any(
       (s) =>
           s.start < end &&
-          markers.closer < s.start + focusSweepBefore + focusSweepAfter,
+          legacy.closer < s.start + focusSweepBefore + focusSweepAfter,
     )) {
       throw const FormatException(
         'Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.',
       );
     }
-    return (start: markers.closer, lastWord: markers.lastWord);
+    return (start: legacy.closer, end: end);
   }
 
   factory SessionTimeline.fromJson(Map<String, Object?> data) {
     final version = data['schemaVersion'];
-    if (version != 1 && version != 2 && version != 3 && version != 4) {
+    if (version != 1 &&
+        version != 2 &&
+        version != 3 &&
+        version != 4 &&
+        version != 5 &&
+        version != 6 &&
+        version != 7) {
       throw const FormatException('This timeline format is not supported.');
     }
     final ending = switch (data['ending']) {
@@ -416,18 +535,34 @@ class SessionTimeline {
       'wakingC1' => TimelineEnding.wakingC1,
       _ => throw const FormatException('Unknown timeline ending.'),
     };
-    if ((version != 4 && data.containsKey('ending')) ||
-        (data.containsKey('wakingMarkers') !=
-            (ending == TimelineEnding.wakingC1))) {
+    final hasTail = data.containsKey('wakingTailFrames');
+    final hasMarkers = data.containsKey('wakingMarkers');
+    if ((version != 4 &&
+            version != 5 &&
+            version != 6 &&
+            version != 7 &&
+            data.containsKey('ending')) ||
+        (version == 5 && !hasTail) ||
+        (hasTail && version != 5 && version != 6 && version != 7) ||
+        (hasTail && ending != TimelineEnding.wakingC1) ||
+        (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
         'Invalid ending settings for this timeline format.',
       );
     }
-    final markerData = ending == TimelineEnding.wakingC1
-        ? _object(data['wakingMarkers'])
-        : null;
+    final markerData = hasMarkers ? _object(data['wakingMarkers']) : null;
+    final hasOrigin = data.containsKey('templateOrigin');
+    if ((version == 7) != hasOrigin) {
+      throw const FormatException('Invalid custom template provenance format.');
+    }
     final timeline = SessionTimeline(
+      templateOrigin: hasOrigin
+          ? TemplateOrigin.fromJson(_object(data['templateOrigin']))
+          : null,
       ending: ending,
+      wakingTailFrames: hasTail
+          ? _frames(data['wakingTailFrames'], min: timelineRate)
+          : null,
       wakingMarkers: markerData == null
           ? null
           : (
@@ -448,11 +583,20 @@ class SessionTimeline {
     if ((version == 1 || version == 2) && timeline.hasFocusSettings) {
       throw const FormatException('Focus settings require timeline format 3.');
     }
+    if (version != 7 && ((version == 6) != timeline.hasExitSignals)) {
+      throw const FormatException('Invalid per-block exit signal format.');
+    }
     return timeline;
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': hasEndingSettings
+    'schemaVersion': templateOrigin != null
+        ? 7
+        : hasExitSignals
+        ? 6
+        : wakingTailFrames != null
+        ? 5
+        : hasEndingSettings
         ? 4
         : hasFocusSettings
         ? 3
@@ -460,9 +604,11 @@ class SessionTimeline {
         ? 2
         : 1,
     'title': title,
+    if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
     'blocks': blocks.map((b) => b.toJson()).toList(),
     'limitFrames': limitFrames,
     if (hasEndingSettings) 'ending': ending.name,
+    if (wakingTailFrames != null) 'wakingTailFrames': wakingTailFrames,
     if (wakingMarkers case final markers?)
       'wakingMarkers': {
         'returned': markers.returned,
@@ -486,7 +632,16 @@ class TimelineStore {
       Uint8List? artwork,
     })
   >
-  read() async {
+  read() => PortableStoreAccess.read(root, _read);
+
+  Future<
+    ({
+      SessionTimeline timeline,
+      List<SessionSegment> presets,
+      Uint8List? artwork,
+    })
+  >
+  _read() async {
     if (!await _file.exists()) {
       return (
         timeline: SessionTimeline(title: 'My timeline', blocks: []),
@@ -500,7 +655,10 @@ class TimelineStore {
     final data = _object(jsonDecode(await _file.readAsString()));
     if (data['schemaVersion'] != 1 &&
         data['schemaVersion'] != 2 &&
-        data['schemaVersion'] != 3) {
+        data['schemaVersion'] != 3 &&
+        data['schemaVersion'] != 4 &&
+        data['schemaVersion'] != 5 &&
+        data['schemaVersion'] != 6) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -531,10 +689,24 @@ class TimelineStore {
     SessionTimeline timeline,
     List<SessionSegment> presets, {
     Uint8List? artwork,
-  }) async {
+  }) =>
+      PortableStoreAccess.write(root, () => _write(timeline, presets, artwork));
+
+  Future<void> _write(
+    SessionTimeline timeline,
+    List<SessionSegment> presets,
+    Uint8List? artwork,
+  ) async {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
-      'schemaVersion': timeline.hasEndingSettings
+      'schemaVersion': timeline.templateOrigin != null
+          ? 6
+          : timeline.hasExitSignals ||
+                presets.any((p) => p.exitSignalFrames != null)
+          ? 5
+          : timeline.wakingTailFrames != null
+          ? 4
+          : timeline.hasEndingSettings
           ? 3
           : timeline.hasFocusSettings || presets.any((p) => p.hasFocusSettings)
           ? 2

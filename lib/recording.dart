@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'media.dart';
+import 'navigation_path.dart';
 import 'personal_takes.dart';
 import 'recorded_signal.dart';
+import 'voice_adjustment.dart';
 import 'transport_platform.dart';
+import 'portable_store_access.dart';
+import 'listening_help.dart';
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({
@@ -16,10 +21,14 @@ class RecordingPage extends StatefulWidget {
     required this.library,
     required this.engine,
     this.guided,
+    this.affirmationTrack = false,
+    this.readingPrompt,
   });
   final ({String name, String wording, TakePrompt prompt})? guided;
   final ManagedLibrary library;
   final NativeEngine engine;
+  final bool affirmationTrack;
+  final String? readingPrompt;
 
   @override
   State<RecordingPage> createState() => _RecordingPageState();
@@ -27,19 +36,50 @@ class RecordingPage extends StatefulWidget {
 
 class _RecordingPageState extends State<RecordingPage> {
   late final NativeRecorder _recorder = NativeRecorder();
-  late final _title = TextEditingController(text: widget.guided?.name);
+  late final _title = TextEditingController(
+    text:
+        widget.guided?.name ??
+        (widget.affirmationTrack ? 'My affirmations' : null),
+  );
   final _note = TextEditingController();
   Directory? _folder;
   File? _take;
-  bool _busy = false,
-      _recording = false,
-      _audition = false,
-      _affirmation = false;
+  bool _busy = false, _recording = false, _audition = false;
+  late bool _affirmation = widget.affirmationTrack;
   bool _finalized = false;
   bool _auditioned = false;
   bool _auditionPaused = false;
   String? _error;
   Timer? _poll;
+  VoiceAdjustment _adjustment = (reduceRumble: false, level: false);
+  VoiceAdjustment? _preparedAdjustment;
+  File? _adjusted;
+  bool get _usesAdjustment =>
+      widget.guided != null && (_adjustment.reduceRumble || _adjustment.level);
+
+  void _changeAdjustment(VoiceAdjustment next) {
+    if (_busy || _audition || next == _adjustment) return;
+    setState(() {
+      _adjustment = next;
+      _auditioned = false;
+      _error = null;
+    });
+  }
+
+  Future<File> _auditionSource(File original) async {
+    if (!_usesAdjustment) return original;
+    final options = _adjustment;
+    final target = File('${original.parent.path}/adjusted.wav');
+    if (_preparedAdjustment != options ||
+        _adjusted == null ||
+        !await target.exists()) {
+      await Isolate.run(() => prepareAdjustedVoice(original, target, options));
+      _preparedAdjustment = options;
+      _adjusted = target;
+    }
+    return target;
+  }
+
   double _auditionElapsed = 0;
   double _auditionDuration = 0;
 
@@ -81,6 +121,8 @@ class _RecordingPageState extends State<RecordingPage> {
       setState(() {
         _folder = folder;
         _take = take;
+        _adjusted = null;
+        _preparedAdjustment = null;
         _finalized = false;
         _auditioned = false;
         _recording = true;
@@ -126,9 +168,16 @@ class _RecordingPageState extends State<RecordingPage> {
     }
     setState(() => _busy = true);
     try {
-      await preparePlayback();
+      final source = await _auditionSource(take);
       if (!mounted) return;
-      widget.engine.playFile(take.path, false, 0, 0);
+      await preparePlayback(
+        title: _title.text.trim().isEmpty ? 'Spoken clip' : _title.text.trim(),
+        subtitle: _usesAdjustment
+            ? 'Adjusted recording preview'
+            : 'Recording preview',
+      );
+      if (!mounted) return;
+      widget.engine.playFile(source.path, false, 0, 0);
       setState(() {
         _audition = true;
         _auditionPaused = false;
@@ -165,7 +214,12 @@ class _RecordingPageState extends State<RecordingPage> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not play this recording.');
+      if (mounted)
+        setState(
+          () => _error = _usesAdjustment
+              ? 'Could not prepare the adjusted copy. Your original is unchanged.'
+              : 'Could not play this recording.',
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -189,6 +243,10 @@ class _RecordingPageState extends State<RecordingPage> {
     if (take == null || !_finalized || _audition) return;
     final guided = widget.guided;
     if (guided != null && !_auditioned) return;
+    final adjusted = _usesAdjustment && _preparedAdjustment == _adjustment
+        ? _adjusted
+        : null;
+    if (_usesAdjustment && adjusted == null) return;
     final name = _title.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Give this recording a name first.');
@@ -198,27 +256,49 @@ class _RecordingPageState extends State<RecordingPage> {
     try {
       _poll?.cancel();
       widget.engine.stop();
-      if (guided != null && !await recordingHasSignal(take)) {
+      if ((guided != null || widget.affirmationTrack) &&
+          !await recordingHasSignal(take)) {
         throw const FormatException(
           'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.',
         );
       }
-      final item = await widget.library.saveRecording(
-        take,
-        name,
-        _affirmation ? MediaRole.affirmation : MediaRole.narration,
-        _affirmation && _note.text.trim().isNotEmpty ? _note.text.trim() : null,
-        preserveDraft: guided != null,
+      final item = await PortableStoreAccess.write(
+        widget.library.root,
+        () async {
+          if (adjusted != null) {
+            // Keep the raw version discoverable in Library before accepting
+            // the adjusted version for this exact template slot.
+            await widget.library.saveRecording(
+              take,
+              '$name (original)',
+              MediaRole.narration,
+              null,
+              preserveDraft: true,
+            );
+          }
+          final saved = await widget.library.saveRecording(
+            adjusted ?? take,
+            adjusted == null ? name : '$name (adjusted)',
+            _affirmation ? MediaRole.affirmation : MediaRole.narration,
+            _affirmation && _note.text.trim().isNotEmpty
+                ? _note.text.trim()
+                : null,
+            preserveDraft: guided != null,
+            origin: guided == null ? null : MediaOrigin.templateTake,
+          );
+          if (guided != null) {
+            await PersonalTakeIndex(widget.library.root).accept(
+              guided.prompt,
+              saved,
+              wording:
+                  guided.prompt.sourceRevision == guided.prompt.wordingRevision
+                  ? null
+                  : guided.wording,
+            );
+          }
+          return saved;
+        },
       );
-      if (guided != null) {
-        await PersonalTakeIndex(widget.library.root).accept(
-          guided.prompt,
-          item,
-          wording: guided.prompt.sourceRevision == guided.prompt.wordingRevision
-              ? null
-              : guided.wording,
-        );
-      }
       final folder = _folder;
       // Acceptance is durable before cleaning the discarded staging copy.
       if (folder != null) {
@@ -233,6 +313,8 @@ class _RecordingPageState extends State<RecordingPage> {
       if (mounted) Navigator.of(context).pop(item);
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
+    } on PortableStoreBusy catch (error) {
+      if (mounted) setState(() => _error = error.toString());
     } catch (_) {
       if (mounted)
         setState(
@@ -260,6 +342,8 @@ class _RecordingPageState extends State<RecordingPage> {
         _finalized = false;
         _auditioned = false;
         _audition = false;
+        _adjusted = null;
+        _preparedAdjustment = null;
         _error = null;
       });
   }
@@ -295,51 +379,94 @@ class _RecordingPageState extends State<RecordingPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.guided?.name ?? 'Record a spoken clip'),
+          actions: [
+            AppHelpButton(AppHelpTopic.voices, enabled: !_recording && !_busy),
+          ],
+          leading: guided != null && Navigator.canPop(context)
+              ? const NamedPageBack('Back to function setup')
+              : null,
+          title: Text(
+            widget.guided?.name ??
+                (widget.affirmationTrack
+                    ? 'Record affirmations'
+                    : 'Record a spoken clip'),
+          ),
         ),
-        body: guided != null
+        body: guided != null || widget.readingPrompt != null
             ? GuidedRecordingLayout(
-                wording: guided.wording,
-                controls: _controls(),
+                wording: guided?.wording ?? widget.readingPrompt!,
+                controls: _controls(pinPrimary: true),
+                primary: _guidedPrimary(),
               )
-            : ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  const Text(
-                    'Recordings stay on this device. Use headphones for auditioning.',
-                  ),
-                  const SizedBox(height: 16),
-                  ..._controls(),
-                ],
+            : SafeArea(
+                top: false,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    const Text(
+                      'Recordings stay on this device. Use headphones for auditioning.',
+                    ),
+                    const SizedBox(height: 16),
+                    ..._controls(),
+                  ],
+                ),
               ),
       ),
     );
   }
 
-  List<Widget> _controls() => [
-    if (_take == null || _recording)
-      FilledButton(
-        onPressed: _busy
-            ? null
-            : _recording
-            ? _stop
-            : _begin,
-        child: Text(_recording ? 'Stop recording' : 'Record'),
-      ),
+  Widget _recordButton() => FilledButton.icon(
+    onPressed: _busy
+        ? null
+        : _recording
+        ? _stop
+        : _begin,
+    icon: Icon(_recording ? Icons.stop_circle_outlined : Icons.mic_none),
+    label: Text(_recording ? 'Stop recording' : 'Record'),
+  );
+
+  Widget _auditionButton({bool primary = false}) {
+    final action = _busy || !_finalized ? null : _play;
+    final title = Text(_audition ? 'Stop audition' : 'Audition recording');
+    final icon = Icon(_audition ? Icons.stop : Icons.play_arrow);
+    return primary
+        ? FilledButton.icon(onPressed: action, icon: icon, label: title)
+        : OutlinedButton.icon(onPressed: action, icon: icon, label: title);
+  }
+
+  Widget _saveButton() => FilledButton(
+    onPressed:
+        _busy ||
+            !_finalized ||
+            _audition ||
+            (widget.guided != null && !_auditioned)
+        ? null
+        : _save,
+    child: Text(widget.guided == null ? 'Save recording' : 'Accept this take'),
+  );
+
+  bool get _auditionIsPrimary =>
+      _audition || (widget.guided != null && _finalized && !_auditioned);
+
+  Widget _guidedPrimary() {
+    if (_take == null || _recording) return _recordButton();
+    if (_auditionIsPrimary) return _auditionButton(primary: true);
+    return _saveButton();
+  }
+
+  List<Widget> _controls({bool pinPrimary = false}) => [
+    if (!pinPrimary && (_take == null || _recording)) _recordButton(),
     if (_recording)
       Semantics(liveRegion: true, child: Text('Recording microphone')),
     if (_take != null && !_recording) ...[
-      OutlinedButton(
-        onPressed: _busy || !_finalized ? null : _play,
-        child: Text(_audition ? 'Stop audition' : 'Audition recording'),
-      ),
+      if (!pinPrimary || !_auditionIsPrimary) _auditionButton(),
       if (widget.guided == null)
         TextField(
           controller: _title,
           maxLength: 120,
           decoration: const InputDecoration(labelText: 'Clip name'),
         ),
-      if (widget.guided == null)
+      if (widget.guided == null && !widget.affirmationTrack)
         SwitchListTile(
           title: const Text('This clip is an affirmation'),
           value: _affirmation,
@@ -386,18 +513,45 @@ class _RecordingPageState extends State<RecordingPage> {
                   : 'Play the draft to the end to enable Accept this take.',
             ),
           ),
-      FilledButton(
-        onPressed:
-            _busy ||
-                !_finalized ||
-                _audition ||
-                (widget.guided != null && !_auditioned)
-            ? null
-            : _save,
-        child: Text(
-          widget.guided == null ? 'Save recording' : 'Accept this take',
+      if (!pinPrimary || _auditionIsPrimary) _saveButton(),
+      if (widget.guided != null && _finalized)
+        ExpansionTile(
+          title: const Text('Optional voice adjustments'),
+          subtitle: Text(
+            _usesAdjustment ? 'Audition adjusted audio' : 'Original audio',
+          ),
+          children: [
+            SwitchListTile(
+              title: const Text('Reduce low rumble'),
+              subtitle: const Text(
+                'Reduces low-frequency noise, not background voices.',
+              ),
+              value: _adjustment.reduceRumble,
+              onChanged: _busy || _audition
+                  ? null
+                  : (v) => _changeAdjustment((
+                      reduceRumble: v,
+                      level: _adjustment.level,
+                    )),
+            ),
+            SwitchListTile(
+              title: const Text('Even out take volume'),
+              subtitle: const Text(
+                'Adjusts the whole take without cutting pauses.',
+              ),
+              value: _adjustment.level,
+              onChanged: _busy || _audition
+                  ? null
+                  : (v) => _changeAdjustment((
+                      reduceRumble: _adjustment.reduceRumble,
+                      level: v,
+                    )),
+            ),
+            const Text(
+              'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.',
+            ),
+          ],
         ),
-      ),
       OutlinedButton(
         onPressed: _busy ? null : _discard,
         child: const Text('Discard this draft'),
@@ -407,55 +561,158 @@ class _RecordingPageState extends State<RecordingPage> {
   ];
 }
 
-/// The script can be arbitrarily long without moving the transport out of
-/// reach. Keep the controls scrollable at narrow heights/large text sizes.
-class GuidedRecordingLayout extends StatelessWidget {
+/// The script is a separate scroll pane. The current transport action
+/// stays in its own reserved space, never floating on top of the words.
+class GuidedRecordingLayout extends StatefulWidget {
   const GuidedRecordingLayout({
     super.key,
     required this.wording,
     required this.controls,
+    this.primary,
   });
 
   final String wording;
   final List<Widget> controls;
+  final Widget? primary;
+
+  @override
+  State<GuidedRecordingLayout> createState() => _GuidedRecordingLayoutState();
+}
+
+class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
+  static const _textSizes = [14.0, 16.0, 19.0, 22.0, 26.0];
+  int _size = 1;
+
+  Widget _script(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 10, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Read this aloud',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Smaller script text',
+                onPressed: _size == 0 ? null : () => setState(() => _size--),
+                icon: const Icon(
+                  Icons.text_decrease,
+                  semanticLabel: 'Smaller script text',
+                ),
+              ),
+              IconButton(
+                tooltip: 'Larger script text',
+                onPressed: _size == _textSizes.length - 1
+                    ? null
+                    : () => setState(() => _size++),
+                icon: const Icon(
+                  Icons.text_increase,
+                  semanticLabel: 'Larger script text',
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: const Key('guided-recording-script'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SelectableText(
+                  widget.wording,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: _textSizes[_size],
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _secondary() => SingleChildScrollView(
+    key: const Key('guided-recording-controls'),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: widget.controls,
+    ),
+  );
+
+  Widget _pinned(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: SizedBox(width: double.infinity, child: widget.primary),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => SafeArea(
+    top: false,
     child: LayoutBuilder(
-      builder: (context, bounds) => Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              key: const Key('guided-recording-script'),
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Read this prompt at your own pace.',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(wording),
-                ],
+      builder: (context, bounds) {
+        final wide =
+            bounds.maxWidth >= 640 &&
+            bounds.maxHeight >= 190 &&
+            bounds.maxWidth > bounds.maxHeight;
+        final hasSecondary = widget.controls.isNotEmpty;
+        if (wide) {
+          return Row(
+            key: const Key('guided-recording-wide'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 3, child: _script(context)),
+              const VerticalDivider(width: 1),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: hasSecondary ? _secondary() : const SizedBox(),
+                    ),
+                    if (widget.primary != null) _pinned(context),
+                  ],
+                ),
               ),
-            ),
-          ),
-          const Divider(height: 1),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: bounds.maxHeight * .58),
-            child: SingleChildScrollView(
-              key: const Key('guided-recording-controls'),
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: controls,
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Expanded(child: _script(context)),
+            const Divider(height: 1),
+            if (hasSecondary)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight:
+                      bounds.maxHeight * (widget.primary == null ? .58 : .30),
+                ),
+                child: _secondary(),
               ),
-            ),
-          ),
-        ],
-      ),
+            if (widget.primary != null) _pinned(context),
+          ],
+        );
+      },
     ),
   );
 }

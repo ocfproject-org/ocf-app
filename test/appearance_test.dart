@@ -32,12 +32,30 @@ void main() {
     ]);
   });
 
+  test('official recording cards have strong text contrast in both themes', () {
+    for (final mode in Brightness.values) {
+      final scheme = ocfTheme(mode).colorScheme;
+      final foreground = scheme.onSurface.computeLuminance();
+      final background = scheme.surfaceContainerHigh.computeLuminance();
+      final contrast = foreground > background
+          ? (foreground + .05) / (background + .05)
+          : (background + .05) / (foreground + .05);
+      expect(contrast, greaterThanOrEqualTo(7), reason: mode.name);
+    }
+  });
+
   testWidgets('System reacts live; explicit Light and Dark win and persist', (
     tester,
   ) async {
     final appearance = TestAppearanceStore();
     final dispatcher = tester.binding.platformDispatcher;
     addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+    // The behavior under test is theme persistence, not Settings scroll.
+    // Give the full-size Settings page room for the expanded About card.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(460, 1100);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     Future<void> launch() async {
       await tester.pumpWidget(
         OcfPreview(

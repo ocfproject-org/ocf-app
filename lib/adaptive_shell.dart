@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:material_ui/material_ui.dart';
+
+const _destinations = <(IconData, String)>[
+  (Icons.play_arrow, 'Play'),
+  (Icons.library_music_outlined, 'Library'),
+  (Icons.add_circle_outline, 'Create'),
+  (Icons.settings_outlined, 'Settings'),
+];
+
+/// Adapts navigation and transport without moving the active page subtree.
+class AdaptiveShell extends StatefulWidget {
+  const AdaptiveShell({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.transport,
+    required this.content,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final Widget transport;
+  final Widget content;
+
+  @override
+  State<AdaptiveShell> createState() => _AdaptiveShellState();
+}
+
+class _AdaptiveShellState extends State<AdaptiveShell> {
+  final _transportKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // Leave enough room for a readable single-column body beside the rail.
+        // Large text expands the rail's labels; no device or OS assumptions.
+        final labelSize = MediaQuery.textScalerOf(context).scale(14);
+        final textAllowance = (labelSize - 14).clamp(0, 56) * 4;
+        final rail =
+            constraints.maxWidth >= 640 + textAllowance ||
+            (constraints.maxWidth >= 520 + textAllowance &&
+                constraints.maxHeight < 340);
+        final transport = KeyedSubtree(
+          key: _transportKey,
+          child: widget.transport,
+        );
+        return Row(
+          children: [
+            if (rail)
+              SizedBox(
+                height: constraints.maxHeight,
+                child: FocusTraversalGroup(
+                  child: NavigationRail(
+                    scrollable: true,
+                    selectedIndex: widget.selectedIndex,
+                    onDestinationSelected: widget.onSelected,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (final (icon, label) in _destinations)
+                        NavigationRailDestination(
+                          icon: Icon(icon),
+                          label: Text(label),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(
+              key: const ValueKey('shell-page-column'),
+              child: Column(
+                children: [
+                  if (rail) transport,
+                  Expanded(
+                    key: const ValueKey('shell-content'),
+                    child: widget.content,
+                  ),
+                  if (!rail) transport,
+                  if (!rail)
+                    NavigationBar(
+                      selectedIndex: widget.selectedIndex,
+                      onDestinationSelected: widget.onSelected,
+                      destinations: [
+                        for (final (icon, label) in _destinations)
+                          NavigationDestination(icon: Icon(icon), label: label),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}

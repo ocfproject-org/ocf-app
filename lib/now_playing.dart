@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'level_slider.dart';
+
 /// The focused player is separate from edit/setup forms; it does not own the
 /// engine or a second playback state.
 class NowPlayingPanel extends StatelessWidget {
@@ -48,6 +50,10 @@ class NowPlayingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reducedMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context);
+    final expansionStyle = reducedMotion ? AnimationStyle.noAnimation : null;
     final state = preparing
         ? 'Preparing playback'
         : paused
@@ -80,127 +86,181 @@ class NowPlayingPanel extends StatelessWidget {
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // Fit the artwork and controls side by side only when the
+          // reading column still has room at the current text size.
+          final font = MediaQuery.textScalerOf(context).scale(16);
+          final wide =
+              constraints.maxWidth >= 720 + (font - 16).clamp(0, 48) * 5;
           final size = math.max(
             56.0,
             math.min(
               420.0,
               math.min(
-                constraints.maxWidth - 48,
+                wide
+                    ? (constraints.maxWidth - 72) * .32
+                    : constraints.maxWidth - 48,
                 constraints.maxHeight *
-                    (constraints.maxHeight < 550 ? .32 : .48),
+                    (wide
+                        ? .72
+                        : constraints.maxHeight < 550
+                        ? .32
+                        : .48),
               ),
             ),
           );
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(maxWidth: wide ? 1040 : 560),
               child: ListView(
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(24),
                 children: [
-                  Align(
-                    child: generatedCover == null
-                        ? cover(artwork, size)
-                        : FutureBuilder<Uint8List?>(
-                            future: generatedCover,
-                            builder: (_, snapshot) =>
-                                cover(artwork ?? snapshot.data, size),
-                          ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  Text(mode, textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(state, textAlign: TextAlign.center),
-                  ),
-                  if (duration > 0 && position >= 0)
-                    _SeekBar(
-                      position: position,
-                      duration: duration,
-                      seeking: seeking,
-                      onSeek: onSeek,
-                    )
-                  else if (elapsed >= 0)
-                    Text(
-                      'Elapsed: ${elapsed ~/ 60}:${(elapsed % 60).toString().padLeft(2, '0')}',
-                      textAlign: TextAlign.center,
-                    ),
-                  if (time != null) Text(time, textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Flex(
+                    direction: wide ? Axis.horizontal : Axis.vertical,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const SizedBox(width: 56),
-                      SizedBox.square(
-                        dimension: 72,
-                        child: IconButton.filled(
-                          autofocus: true,
-                          onPressed: onToggle,
-                          tooltip: paused ? 'Resume' : 'Pause',
-                          icon: Icon(
-                            paused
-                                ? Icons.play_arrow_rounded
-                                : Icons.pause_rounded,
-                          ),
-                          iconSize: 36,
+                      Flexible(
+                        flex: wide ? 4 : 0,
+                        child: Align(
+                          child: generatedCover == null
+                              ? cover(artwork, size)
+                              : FutureBuilder<Uint8List?>(
+                                  future: generatedCover,
+                                  builder: (_, snapshot) =>
+                                      cover(artwork ?? snapshot.data, size),
+                                ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        onPressed: onStop,
-                        tooltip: 'Stop',
-                        icon: const Icon(Icons.stop_rounded),
+                      SizedBox(width: wide ? 24 : 0, height: wide ? 0 : 20),
+                      Flexible(
+                        flex: wide ? 6 : 0,
+                        fit: FlexFit.tight,
+                        child: Column(
+                          children: [
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
+                            Text(mode, textAlign: TextAlign.center),
+                            const SizedBox(height: 8),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(state, textAlign: TextAlign.center),
+                            ),
+                            if (duration > 0 && position >= 0)
+                              _SeekBar(
+                                position: position,
+                                duration: duration,
+                                seeking: seeking,
+                                onSeek: onSeek,
+                              )
+                            else if (elapsed >= 0)
+                              Text(
+                                'Elapsed: ${elapsed ~/ 60}:${(elapsed % 60).toString().padLeft(2, '0')}',
+                                textAlign: TextAlign.center,
+                              ),
+                            if (time != null)
+                              Text(
+                                time,
+                                semanticsLabel: 'Sleep timer: $time',
+                                textAlign: TextAlign.center,
+                              ),
+                            const SizedBox(height: 24),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(width: 56),
+                                SizedBox.square(
+                                  dimension: 72,
+                                  child: IconButton.filled(
+                                    autofocus: true,
+                                    onPressed: onToggle,
+                                    tooltip: paused ? 'Resume' : 'Pause',
+                                    icon: Icon(
+                                      paused
+                                          ? Icons.play_arrow_rounded
+                                          : Icons.pause_rounded,
+                                      semanticLabel: paused
+                                          ? 'Resume'
+                                          : 'Pause',
+                                    ),
+                                    iconSize: 36,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: onStop,
+                                  tooltip: 'Stop',
+                                  icon: const Icon(
+                                    Icons.stop_rounded,
+                                    semanticLabel: 'Stop',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ExpansionTile(
+                              expansionAnimationStyle: expansionStyle,
+                              leading: Icon(
+                                volume == 0
+                                    ? Icons.volume_off
+                                    : Icons.volume_up,
+                              ),
+                              title: Text(
+                                volume == 0
+                                    ? '$ocfVolumeLabel: Muted (0%)'
+                                    : '$ocfVolumeLabel: ${levelDisplay(volume)}',
+                              ),
+                              children: [
+                                LevelSlider(
+                                  label: ocfVolumeLabel,
+                                  value: volume,
+                                  onChanged: onVolume,
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: Text(ocfVolumeHelp),
+                                ),
+                              ],
+                            ),
+                            Center(
+                              child: TextButton(
+                                onPressed: onNewSession,
+                                child: const Text(
+                                  'Stop and set up a new session',
+                                ),
+                              ),
+                            ),
+                            if (details.isNotEmpty ||
+                                timerLabel != null ||
+                                time != null) ...[
+                              const Divider(),
+                              ExpansionTile(
+                                expansionAnimationStyle: expansionStyle,
+                                title: const Text('Session details'),
+                                childrenPadding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  16,
+                                ),
+                                expandedCrossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final detail in details) Text(detail),
+                                  if (timerLabel != null) Text(timerLabel!),
+                                  if (time != null) const Text(sleepTimerHelp),
+                                ],
+                              ),
+                            ],
+                            if (error != null)
+                              Semantics(liveRegion: true, child: Text(error!)),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  ExpansionTile(
-                    leading: Icon(
-                      volume == 0 ? Icons.volume_off : Icons.volume_up,
-                    ),
-                    title: Text(
-                      volume == 0
-                          ? 'Volume: Muted (0%)'
-                          : 'Volume: ${(volume * 100).round()}%',
-                    ),
-                    children: [
-                      Semantics(
-                        label: 'Output volume',
-                        child: Slider(
-                          value: volume,
-                          onChanged: onVolume,
-                          semanticFormatterCallback: (v) =>
-                              '${(v * 100).round()} percent',
-                        ),
-                      ),
-                    ],
-                  ),
-                  Center(
-                    child: TextButton(
-                      onPressed: onNewSession,
-                      child: const Text('Stop and set up a new session'),
-                    ),
-                  ),
-                  if (details.isNotEmpty || timerLabel != null) ...[
-                    const Divider(),
-                    ExpansionTile(
-                      title: const Text('Session details'),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final detail in details) Text(detail),
-                        if (timerLabel != null) Text(timerLabel!),
-                      ],
-                    ),
-                  ],
-                  if (error != null)
-                    Semantics(liveRegion: true, child: Text(error!)),
                 ],
               ),
             ),
@@ -217,6 +277,19 @@ String _clock(double value) {
   final tail = (seconds % 60).toString().padLeft(2, '0');
   if (seconds < 3600) return '$minutes:$tail';
   return '${seconds ~/ 3600}:${minutes.toString().padLeft(2, '0')}:$tail';
+}
+
+String _spokenTime(double value) {
+  final total = value.floor();
+  final hours = total ~/ 3600;
+  final minutes = (total ~/ 60) % 60;
+  final seconds = total % 60;
+  String part(int count, String unit) => '$count $unit${count == 1 ? '' : 's'}';
+  return [
+    if (hours != 0) part(hours, 'hour'),
+    if (minutes != 0) part(minutes, 'minute'),
+    if (seconds != 0 || total == 0) part(seconds, 'second'),
+  ].join(' ');
 }
 
 class _SeekBar extends StatefulWidget {
@@ -242,6 +315,10 @@ class _SeekBarState extends State<_SeekBar> {
   @override
   void didUpdateWidget(_SeekBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.seeking && !oldWidget.seeking) {
+      _dragging = false;
+      _preview = null;
+    }
     if ((oldWidget.seeking && !widget.seeking) ||
         (!_dragging &&
             !widget.seeking &&
@@ -257,34 +334,56 @@ class _SeekBarState extends State<_SeekBar> {
     final seek = widget.onSeek;
     return Column(
       children: [
-        Semantics(
-          label: 'Playback position',
-          child: Slider(
-            value: value,
-            max: widget.duration,
-            onChangeStart: seek == null ? null : (_) => _dragging = true,
-            onChanged: seek == null
-                ? null
-                : (next) {
-                    if (_dragging) setState(() => _preview = next);
-                  },
-            onChangeEnd: seek == null
-                ? null
-                : (next) {
-                    _dragging = false;
-                    setState(() => _preview = null);
-                    seek(next);
-                  },
-            semanticFormatterCallback: (v) =>
-                '${_clock(v)} of ${_clock(widget.duration)}',
+        MergeSemantics(
+          child: Semantics(
+            label: 'Playback position',
+            // A transient native seek must not remove this control from
+            // keyboard focus. Block additional requests until it settles.
+            child: IgnorePointer(
+              ignoring: widget.seeking,
+              child: Slider(
+                value: value,
+                max: widget.duration,
+                onChangeStart: seek == null
+                    ? null
+                    : (_) => _dragging = !widget.seeking,
+                onChanged: seek == null
+                    ? null
+                    : (next) {
+                        if (_dragging && !widget.seeking) {
+                          setState(() => _preview = next);
+                        }
+                      },
+                onChangeEnd: seek == null
+                    ? null
+                    : (next) {
+                        if (!_dragging || widget.seeking) return;
+                        _dragging = false;
+                        setState(() => _preview = null);
+                        seek(next);
+                      },
+                semanticFormatterCallback: (v) =>
+                    '${_clock(v)} of ${_clock(widget.duration)}',
+              ),
+            ),
           ),
         ),
         Row(
           children: [
-            Expanded(child: Text(_clock(value))),
+            Expanded(
+              child: Text(
+                _clock(value),
+                semanticsLabel: 'Elapsed time: ${_spokenTime(value)}',
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(_clock(widget.duration), textAlign: TextAlign.end),
+              child: Text(
+                _clock(widget.duration),
+                semanticsLabel:
+                    'Total duration: ${_spokenTime(widget.duration)}',
+                textAlign: TextAlign.end,
+              ),
             ),
           ],
         ),

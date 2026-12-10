@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/native_backup_android_io.dart';
+import 'package:ocf_preview/native_backup_export.dart';
+
+void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('org.ocfproject.ocf.preview/files');
+  late Directory root;
+  late AndroidNativeBackupDocuments documents;
+
+  void reply(Future<Object?> Function(MethodCall) handler) {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, handler);
+  }
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('ocf-android-docs-');
+    documents = AndroidNativeBackupDocuments(root);
+  });
+  tearDown(() async {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    await root.delete(recursive: true);
+  });
+
+  const streamId = '12345678-1234-1234-1234-123456789abc';
+
+  test('stream reads bounded chunks and closes only its own handle', () async {
+    var reads = 0;
+    var closes = 0;
+    reply((call) async {
+      switch (call.method) {
+        case 'pickNativeBackupStream':
+          return {'id': streamId, 'name': 'selected.ocfbackup'};
+        case 'readNativeBackupStream':
+          expect(call.arguments, {'id': streamId, 'maximum': 65536});
+          return Uint8List.fromList(++reads == 1 ? [1, 2, 3] : []);
+        case 'closeNativeBackupStream':
+          expect(call.arguments, {'id': streamId});
+          closes++;
+          return null;
+        default:
+          fail('Unexpected backup method: ${call.method}');
+      }
+    });
+    final stream = (await documents.pickStream())!;
+    expect(stream.name, 'selected.ocfbackup');
+    await expectLater(stream.read(65537), throwsFormatException);
+    expect(await stream.read(65536), [1, 2, 3]);
+    expect(await stream.read(65536), isEmpty);
+    await stream.close();
+    await stream.close();
+    await expectLater(stream.read(1), throwsFormatException);
+    expect(reads, 2);
+    expect(closes, 1);
+    expect(await root.list().toList(), isEmpty);
+  });
+
+  test(
+    'bad metadata releases the selected handle and invalid replies fail',
+    () async {
+      var closes = 0;
+      reply((call) async {
+        if (call.method == 'pickNativeBackupStream') {
+          return {'id': streamId, 'name': '../unrelated.ocfbackup'};
+        }
+        expect(call.method, 'closeNativeBackupStream');
+        expect(call.arguments, {'id': streamId});
+        closes++;
+        return null;
+      });
+      await expectLater(documents.pickStream(), throwsFormatException);
+      expect(closes, 1);
+
+      reply(
+        (call) async => call.method == 'pickNativeBackupStream'
+            ? {'id': streamId, 'name': 'valid.ocfbackup'}
+            : Uint8List(2),
+      );
+      final stream = (await documents.pickStream())!;
+      await expectLater(stream.read(1), throwsFormatException);
+    },
+  );
+
+  test('cancellation is not a restore selection', () async {
+    reply((call) async {
+      expect(call.method, 'pickNativeBackup');
+      return null;
+    });
+    expect(await documents.pick(), isNull);
+  });
+
+  test(
+    'accepts a private staged file and hands cleanup to the caller',
+    () async {
+      final dir = await Directory('${root.path}/native-backup/intake')
+          .create(recursive: true);
+      final file = await File('${dir.path}/ocf-intake-123.ocfbackup')
+          .writeAsBytes(List.filled(13, 0));
+      reply(
+        (_) async => {
+          'path': file.path,
+          'name': 'My OCF backup (1).ocfbackup',
+          'bytes': 13,
+        },
+      );
+      final picked = (await documents.pick())!;
+      expect(picked.file.path, file.path);
+      expect(picked.name, 'My OCF backup (1).ocfbackup');
+      expect(await file.exists(), isTrue);
+    },
+  );
+
+  test(
+    'invalid receipts never remove unrelated files or follow links',
+    () async {
+      final dir = await Directory('${root.path}/native-backup/intake')
+          .create(recursive: true);
+      final prior = await File('${root.path}/prior.ocfbackup')
+          .writeAsBytes(List.filled(13, 1));
+      final link = await Link('${dir.path}/ocf-intake-123.ocfbackup')
+          .create(prior.path);
+      for (final path in [prior.path, link.path]) {
+        reply(
+          (_) async => {'path': path, 'name': 'prior.ocfbackup', 'bytes': 13},
+        );
+        await expectLater(documents.pick(), throwsFormatException);
+        expect(await prior.readAsBytes(), List.filled(13, 1));
+      }
+      final partial = await File('${dir.path}/ocf-intake-456.ocfbackup')
+          .writeAsBytes(List.filled(13, 0));
+      reply(
+        (_) async => {
+          'path': partial.path,
+          'name': 'new.ocfbackup',
+          'bytes': 99,
+        },
+      );
+      await expectLater(documents.pick(), throwsFormatException);
+      expect(await partial.exists(), isFalse);
+    },
+  );
+
+  test(
+    'save accepts only exact byte/hash receipt and returns actual name',
+    () async {
+      final work = await documents.exportWorkParent.create(recursive: true);
+      await File('${root.path}/appearance-v1.txt').writeAsString('dark\n');
+      final backup = await prepareNativeBackup(source: root, workParent: work);
+      addTearDown(backup.dispose);
+      const name = 'OCF-backup.ocfbackup';
+      reply((call) async {
+        expect(call.method, 'saveNativeBackup');
+        expect(call.arguments, {
+          'path': backup.file.path,
+          'name': name,
+          'bytes': backup.bytes,
+          'sha256': backup.sha256Hex,
+        });
+        return {
+          'name': 'OCF-backup (1).ocfbackup',
+          'bytes': backup.bytes,
+          'sha256': backup.sha256Hex,
+        };
+      });
+      expect(
+        await documents.save(backup, name: name),
+        'OCF-backup (1).ocfbackup',
+      );
+      reply((_) async => null);
+      expect(await documents.save(backup, name: name), isNull);
+      reply(
+        (_) async => {'name': name, 'bytes': backup.bytes, 'sha256': 'bad'},
+      );
+      await expectLater(
+        documents.save(backup, name: name),
+        throwsFormatException,
+      );
+    },
+  );
+}

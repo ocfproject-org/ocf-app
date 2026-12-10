@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:ocf_preview/personal_assembly.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/session_pack.dart';
+import 'package:ocf_preview/session_zip.dart';
 import 'package:ocf_preview/timeline.dart';
 
 void main() {
@@ -27,11 +29,18 @@ void main() {
       final managed = ManagedLibrary(Directory('${root.path}/original'));
       final bytes = await File('$fixtures/test.wav').readAsBytes();
       Future<LocalAudio> audio(int id, MediaRole role) async {
-        final f = File('${root.path}/source-$id.wav');
+        final drafts = await Directory('${managed.root.path}/recording-drafts')
+            .create(recursive: true);
+        final f = File('${drafts.path}/source-$id.wav');
         final copy = bytes.sublist(0);
         copy[copy.length - 14] ^= id;
         await f.writeAsBytes(copy);
-        return managed.importFile(f, 'Synthetic take $id.wav', role);
+        return managed.saveRecording(
+          f,
+          'Synthetic take $id',
+          role,
+          id == 4 ? 'Synthetic share-boundary note' : null,
+        );
       }
 
       final focus10 = await audio(1, MediaRole.signalBed);
@@ -45,6 +54,7 @@ void main() {
       final imprintCloser = await audio(9, MediaRole.narration);
       final recallOpener = await audio(10, MediaRole.narration);
       final recallCloser = await audio(11, MediaRole.narration);
+      final unusedTake = await audio(12, MediaRole.narration);
       final byKey = {
         for (final a in [
           focus10,
@@ -79,6 +89,24 @@ void main() {
       await index.accept(prompt(b.slots['function_body']!), recallBody);
       await index.accept(prompt(b.slots['opener']!), recallOpener);
       await index.accept(prompt(b.slots['closer']!), recallCloser);
+      final sharedKeys = a.promptKeys.intersection(b.promptKeys).toList();
+      expect(sharedKeys.length, greaterThanOrEqualTo(2));
+      final sharedPrompts = sharedKeys.take(2).map(prompt).toList();
+      const editedWording = 'This synthetic edited take is kept for reuse.';
+      final edited = personalPrompt(
+        resource: sharedPrompts.first.resource,
+        locale: sharedPrompts.first.locale,
+        sourceRevision: sharedPrompts.first.sourceRevision,
+        wording: editedWording,
+      );
+      await index.accept(edited, unusedTake, wording: editedWording);
+      final accepted = await PersonalTakeIndex(managed.root).entries();
+      expect(sharedPrompts.toSet(), hasLength(2));
+      for (final prompt in sharedPrompts) {
+        expect(accepted[prompt]?.audio, shared.key);
+      }
+      expect(accepted[edited], (audio: unusedTake.key, wording: editedWording));
+
       for (final plan in [a, b]) {
         final takes = await PersonalTakeIndex(managed.root).read();
         final map = {
@@ -182,10 +210,77 @@ void main() {
         expect(package.recipe.included, assembled.sources);
         expect((await PersonalTakeIndex(fresh.root).read()), isEmpty);
         await package.install(fresh);
+        // A successful session import is deliberately not proof of restoring
+        // the reusable recording slots or any takes outside this timeline.
+        expect(await PersonalTakeIndex(fresh.root).entries(), isEmpty);
+        expect(assembled.sources, isNot(contains(unusedTake.key)));
         expect(
           (await fresh.list()).map((a) => a.key).toSet(),
           assembled.sources,
         );
+
+        if (plan == a) {
+          final duplicate = await SessionPack.preview(
+            archive,
+            fresh,
+            zip: true,
+          );
+          await duplicate.install(fresh);
+          expect(
+            await Directory('${fresh.root.path}/session-packs').list().length,
+            1,
+          );
+          expect((await fresh.list()).length, assembled.sources.length);
+          for (final item in await fresh.list()) {
+            expect(
+              await File(fresh.pathOf(item)).readAsBytes(),
+              await File(managed.pathOf(byKey[item.key]!)).readAsBytes(),
+            );
+          }
+
+          final withoutAudio = File('${root.path}/recipe-only.zip');
+          await SessionPack.export(
+            withoutAudio,
+            PackRecipe(
+              recipe.title,
+              recipe.mix,
+              recipe.media,
+              {},
+              recipe.extensions,
+              recipe.timeline,
+            ),
+            managed,
+            zip: true,
+          );
+          final inspect = await root.createTemp('recipe-only-');
+          expect(SessionZip.extract(withoutAudio, inspect), {'session.json'});
+          final metadata = jsonDecode(
+            await File('${inspect.path}/session.json').readAsString(),
+          ) as Map<String, Object?>;
+          expect(metadata['includedMedia'], isEmpty);
+          final references = metadata['media'] as List<Object?>;
+          expect(
+            references.whereType<Map<String, Object?>>(),
+            contains(
+              allOf(
+                containsPair('sha256', shared.sha256),
+                containsPair('title', shared.title),
+                containsPair('note', 'Synthetic share-boundary note'),
+              ),
+            ),
+          );
+          final empty = ManagedLibrary(Directory('${root.path}/no-audio'));
+          final recipeOnly = await SessionPack.preview(
+            withoutAudio,
+            empty,
+            zip: true,
+          );
+          expect(
+            recipeOnly.missing.map((r) => r.key).toSet(),
+            assembled.sources,
+          );
+          await recipeOnly.cancel();
+        }
       }
     },
     skip: fixtures == null

@@ -1,0 +1,214 @@
+{
+  "schema_version": 3,
+  "distribution_repository": "https://github.com/ocfproject-org/open-consciousness-functions-audio",
+  "releases": [
+    {
+      "tag": "audio-0.3.0",
+      "channel": "stable",
+      "version": "0.3.0",
+      "source_ocf_commit": "b9bc478b1fecf527b1c855809364ee9235753c78",
+      "publication_manifest_sha256": "d8570d6083d7253a47da93f3cc6a819c19c8e1af7a21d9f4024bb8286793bab0",
+      "functions": [
+        {
+          "function_id": "OCF-BOD-003",
+          "sessions": [
+            {
+              "title": "Comfort",
+              "edition": "0.3.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-bb9a658ffe9fe1f859979bfc916aece55d724e8d2877171c60ca707e2cd68ad4",
+                  "format": "flac",
+                  "sha256": "bdc72367a2b63839984b655901c9d62475fab5f78921a28cf3fc65fdab19cf25",
+                  "size_bytes": 68156436,
+                  "filename": "OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.3.0-bb9a658ffe9f.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.3.0-bb9a658ffe9f.flac"
+                },
+                {
+                  "asset_id": "asset-fa20222dcca35c7781e28ce68243a8ea16c6f8422dd056695fce9b8ff0752583",
+                  "format": "mp3",
+                  "sha256": "a3514e59d9c139f53b24df7afee136a3e2fb0bfa54983057b28d76f1bc19a3cc",
+                  "size_bytes": 56812929,
+                  "filename": "OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.3.0-fa20222dcca3.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.3.0-fa20222dcca3.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Comfort"
+        },
+        {
+          "function_id": "OCF-FND-004",
+          "sessions": [
+            {
+              "title": "Relax",
+              "edition": "0.3.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-c6aabe04b4bfaa5f921a26c3eaa44c7dadcfb102f2e3ee18100f9878ca61efad",
+                  "format": "flac",
+                  "sha256": "ee40e9c63155237469b9526bcddd177e49df34d3787acd7ca37bc48b13ff58da",
+                  "size_bytes": 75254488,
+                  "filename": "OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.3.0-c6aabe04b4bf.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.3.0-c6aabe04b4bf.flac"
+                },
+                {
+                  "asset_id": "asset-0b0a3aa67e0d0ff22f731e9e7b3c4d32e9713016f720733cb9f3fc7e40e062e0",
+                  "format": "mp3",
+                  "sha256": "b0ab1741c14ea0d0efb8ad0e7b826c611d27158f3482a12992beb92dfc2450c5",
+                  "size_bytes": 61158965,
+                  "filename": "OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.3.0-0b0a3aa67e0d.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.3.0-0b0a3aa67e0d.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Relax"
+        }
+      ],
+      "preparations": [
+        {
+          "session_kind": "preparation-learning",
+          "sessions": [
+            {
+              "title": "Preparation Learning",
+              "edition": "0.3.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-9cf8c49c8a4f6675237f037c1250a5b885512ccf90adf1a3227f016aee6e6800",
+                  "format": "flac",
+                  "sha256": "74a17806b8bf5857f4303b41deb0ca9a6a8fae22240bf5666139b7f56aaae753",
+                  "size_bytes": 94611127,
+                  "filename": "00---Preparation-Learning---en-US---Mike---Original-Voice---v0.3.0-9cf8c49c8a4f.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/00---Preparation-Learning---en-US---Mike---Original-Voice---v0.3.0-9cf8c49c8a4f.flac"
+                },
+                {
+                  "asset_id": "asset-d9d7c4240634d833c732d3c1cc83db657c51a438974d3353f195c7bf88ba283f",
+                  "format": "mp3",
+                  "sha256": "23169fa30b1df61ea007ac53834ac35ffb52ce13f47992ae5f1b307d60c375d8",
+                  "size_bytes": 66971407,
+                  "filename": "00---Preparation-Learning---en-US---Mike---Original-Voice---v0.3.0-d9d7c4240634.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.3.0/00---Preparation-Learning---en-US---Mike---Original-Voice---v0.3.0-d9d7c4240634.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Preparation Learning"
+        }
+      ]
+    },
+    {
+      "tag": "audio-0.2.0",
+      "channel": "stable",
+      "version": "0.2.0",
+      "source_ocf_commit": "3bcb8c13214d4d934fb1cddfbe360103c7be0778",
+      "publication_manifest_sha256": "d75262e2ebd70fcb768bfb6f7cca207fa644bfbee83d6be9cfa94924319e3c43",
+      "functions": [
+        {
+          "function_id": "OCF-BOD-003",
+          "sessions": [
+            {
+              "title": "Comfort",
+              "edition": "0.2.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-003289c501e5245956a54f82f5107cef08ed2d85ea9ff6fb8f06bee7d3d9d200",
+                  "format": "flac",
+                  "sha256": "fa3ae43bb550cc0a6856da995d00a96815cc9c8b95ec1f65d21c269a8c9cfc21",
+                  "size_bytes": 67203172,
+                  "filename": "OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.2.0-003289c501e5.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.2.0-003289c501e5.flac"
+                },
+                {
+                  "asset_id": "asset-5d43bb02034a08b2ea3ad11eeb7574674c0f251d60c0b34aa783e61b8c3bf4a2",
+                  "format": "mp3",
+                  "sha256": "401a132683e40b34576f8411c50096521429f4ee003c8d3d684f775fe07d76ec",
+                  "size_bytes": 55927570,
+                  "filename": "OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.2.0-5d43bb02034a.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/OCF-BOD-003---Comfort---en-US---Mike---Original-Voice---v0.2.0-5d43bb02034a.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Comfort"
+        },
+        {
+          "function_id": "OCF-FND-004",
+          "sessions": [
+            {
+              "title": "Relax",
+              "edition": "0.2.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-2f345656cef722303d3477d07760e9e63b5af3e121fa7aa8922f5dfd55892003",
+                  "format": "flac",
+                  "sha256": "b42fdf449278d1243705d035f5ca1d32e89048f39b1bbb9cb964246b0959aacc",
+                  "size_bytes": 74815230,
+                  "filename": "OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.2.0-2f345656cef7.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.2.0-2f345656cef7.flac"
+                },
+                {
+                  "asset_id": "asset-0ad0bd154ca9f333f91f4721c190a675fb46ee7bb0f6f9fddb87a1ef60a91cef",
+                  "format": "mp3",
+                  "sha256": "c1dc825f2f6407054c5d4d6138e2f4cc5d51b52adde1bed0a15552c34c97475d",
+                  "size_bytes": 60531845,
+                  "filename": "OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.2.0-0ad0bd154ca9.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/OCF-FND-004---Relax---en-US---Mike---Original-Voice---v0.2.0-0ad0bd154ca9.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Relax"
+        }
+      ],
+      "preparations": [
+        {
+          "session_kind": "preparation-learning",
+          "sessions": [
+            {
+              "title": "Preparation Learning",
+              "edition": "0.2.0",
+              "locale": "en-US",
+              "voice_id": "mike-original",
+              "voice_name": "Mike — Original Voice",
+              "assets": [
+                {
+                  "asset_id": "asset-8cdd490feef34238fd981352488652df012291550ac10a98798e23209d82be9b",
+                  "format": "flac",
+                  "sha256": "465eb67fe405625a8a8a50fa7ce40915f5f9d51663d513811f730ec83a253360",
+                  "size_bytes": 94534079,
+                  "filename": "00---Preparation-Learning---en-US---Mike---Original-Voice---v0.2.0-8cdd490feef3.flac",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/00---Preparation-Learning---en-US---Mike---Original-Voice---v0.2.0-8cdd490feef3.flac"
+                },
+                {
+                  "asset_id": "asset-fb3c583bbca218fec857cad265a984cc9ef7d378f337420143540854009a7320",
+                  "format": "mp3",
+                  "sha256": "62fc9492b23c886706852f2d80a66a02589b83059ba2fc6156064ee3f9f12d2b",
+                  "size_bytes": 66729189,
+                  "filename": "00---Preparation-Learning---en-US---Mike---Original-Voice---v0.2.0-fb3c583bbca2.mp3",
+                  "download_url": "https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/audio-0.2.0/00---Preparation-Learning---en-US---Mike---Original-Voice---v0.2.0-fb3c583bbca2.mp3"
+                }
+              ]
+            }
+          ],
+          "title": "Preparation Learning"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_audio_preference.dart';
+import 'package:ocf_preview/official_page.dart';
+
+Future<void> _wait(WidgetTester tester, bool Function() ready) =>
+    tester.runAsync(() async {
+      for (var i = 0; i < 160 && !ready(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump(const Duration(milliseconds: 24));
+      }
+      expect(ready(), isTrue);
+    });
+
+void main() {
+  late Directory root;
+
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('ocf-official-format-');
+    addTearDown(() => root.deleteSync(recursive: true));
+  });
+
+  test(
+    'FLAC default, MP3 survives a new store, unknown value resets to FLAC',
+    () async {
+      final store = OfficialAudioPreferenceStore(root);
+      expect(await store.load(), OfficialRecordingFormat.flac);
+      await store.save(OfficialRecordingFormat.mp3);
+      expect(
+        await OfficialAudioPreferenceStore(root).load(),
+        OfficialRecordingFormat.mp3,
+      );
+      File('${root.path}/official-audio-format-v1.txt')
+          .writeAsStringSync('garbage');
+      expect(
+        await OfficialAudioPreferenceStore(root).load(),
+        OfficialRecordingFormat.flac,
+      );
+    },
+  );
+
+  testWidgets('native Settings control writes the chosen format', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: OfficialAudioPreferenceSetting(root: root)),
+      ),
+    );
+    final selector = find.byType(DropdownButton<OfficialRecordingFormat>);
+    await _wait(
+      tester,
+      () =>
+          tester
+              .widget<DropdownButton<OfficialRecordingFormat>>(selector)
+              .value !=
+          null,
+    );
+    expect(
+      tester.widget<DropdownButton<OfficialRecordingFormat>>(selector).value,
+      OfficialRecordingFormat.flac,
+    );
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('MP3').last);
+    await _wait(
+      tester,
+      () =>
+          tester
+              .widget<DropdownButton<OfficialRecordingFormat>>(selector)
+              .value ==
+          OfficialRecordingFormat.mp3,
+    );
+    await tester.runAsync(() async {
+      expect(
+        await OfficialAudioPreferenceStore(root).load(),
+        OfficialRecordingFormat.mp3,
+      );
+    });
+  });
+
+  for (final (preferred, hasSavedFlac, offersFlac) in const [
+    (OfficialRecordingFormat.flac, false, true),
+    (OfficialRecordingFormat.flac, true, true),
+    (OfficialRecordingFormat.flac, false, false),
+    (OfficialRecordingFormat.mp3, true, true),
+  ]) {
+    testWidgets(
+      'Browse ${preferred.label}: FLAC offered=$offersFlac, saved=$hasSavedFlac; playback and copy are explicit',
+      (tester) async {
+        final fixtures = <OfficialRecordingFormat, List<int>>{
+          for (final format in OfficialRecordingFormat.values)
+            format: File(
+              'test/fixtures/official-encoding/official.${format.extension}',
+            ).readAsBytesSync(),
+        };
+        // Keep the regular catalog shape but pin compact exact-byte recording
+        // fixtures for this optional native layout test. No download is needed.
+        final catalog = jsonDecode(
+          File('assets/catalog/catalog.json').readAsStringSync(),
+        );
+        final release = (catalog['releases'] as List).first;
+        final function = (release['functions'] as List).firstWhere(
+          (row) => row['function_id'] == 'OCF-FND-001',
+        );
+        final session = (function['sessions'] as List).first;
+        if (!offersFlac)
+          (session['assets'] as List).removeWhere(
+            (asset) => asset['format'] == 'flac',
+          );
+        for (final asset in session['assets'] as List) {
+          final format = OfficialRecordingFormat.values.firstWhere(
+            (format) => format.extension == asset['format'],
+          );
+          asset['size_bytes'] = fixtures[format]!.length;
+          asset['sha256'] = sha256.convert(fixtures[format]!).toString();
+        }
+        final bytes = utf8.encode(jsonEncode(catalog));
+        final offer = OfficialAudio.browse(bytes)
+            .firstWhere((offer) => offer.functionId == 'OCF-FND-001');
+        final cached = File('${root.path}/catalog-cache/catalog.json');
+        cached.parent.createSync(recursive: true);
+        cached.writeAsBytesSync(bytes);
+        // A legacy MP3 is always present so neither a preferred FLAC nor a
+        // copy-format override can be implemented by silently falling back.
+        final saved = [
+          OfficialRecordingFormat.mp3,
+          if (hasSavedFlac) OfficialRecordingFormat.flac,
+        ];
+        for (final format in saved) {
+          final path = OfficialTransfer.pinnedPath(root, offer, format: format);
+          path.parent.createSync(recursive: true);
+          path.writeAsBytesSync(fixtures[format]!);
+        }
+        if (preferred == OfficialRecordingFormat.mp3) {
+          await tester.runAsync(
+            () => OfficialAudioPreferenceStore(root).save(preferred),
+          );
+        }
+        String? playedPath, playedId;
+        final engine = NativeEngine();
+        addTearDown(engine.dispose);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(403, 897);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfficialPage(
+              library: ManagedLibrary(root),
+              engine: engine,
+              onStarted: (_, _, {temporary, metadataToken}) {},
+              playVerifiedOfficial: (item, path, _) {
+                playedId = item.assetId;
+                playedPath = path;
+              },
+            ),
+          ),
+        );
+        await _wait(
+          tester,
+          () => find.text('Search sessions').evaluate().isNotEmpty,
+        );
+        await tester.enterText(find.byType(TextFormField), 'OCF-FND-001');
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Access to Energy'));
+        await _wait(
+          tester,
+          () => find
+              .textContaining('Saved on this device:')
+              .evaluate()
+              .isNotEmpty,
+        );
+        expect(
+          offersFlac
+              ? find.textContaining('Original recording · ${preferred.label}')
+              : find.textContaining('FLAC is not available for this recording'),
+          findsOneWidget,
+        );
+        final legacyOverride =
+            preferred == OfficialRecordingFormat.flac && !hasSavedFlac;
+        final play = legacyOverride
+            ? find.text('Play saved MP3 instead')
+            : find.text('Play offline recording');
+        if (legacyOverride && offersFlac) {
+          expect(
+            find.text(
+              'Playing will fetch FLAC unless you keep it offline first.',
+            ),
+            findsOneWidget,
+          );
+          final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
+          expect(tester.widget<OutlinedButton>(keep).onPressed, isNotNull);
+        }
+        if (!offersFlac) {
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Keep offline'),
+                )
+                .onPressed,
+            isNull,
+          );
+        }
+        await tester.ensureVisible(play);
+        await tester.pumpAndSettle();
+        await tester.tap(play);
+        await _wait(tester, () => playedPath != null);
+        expect(
+          playedPath,
+          endsWith(legacyOverride ? '.mp3' : '.${preferred.extension}'),
+        );
+        expect(playedId, offer.assetId);
+        await _wait(tester, () => find.text('Cancel').evaluate().isEmpty);
+        final copy = find.text('Copy recording to a folder');
+        await tester.ensureVisible(copy);
+        await tester.pumpAndSettle();
+        await tester.tap(copy);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog);
+        final select = find.descendant(
+          of: dialog,
+          matching: find.byType(DropdownButton<OfficialRecordingFormat>),
+        );
+        final choose = find.widgetWithText(FilledButton, 'Choose folder');
+        expect(
+          tester.widget<DropdownButton<OfficialRecordingFormat>>(select).value,
+          preferred,
+        );
+        if (legacyOverride) {
+          final downloadAndCopy = find.widgetWithText(
+            FilledButton,
+            'Download and copy',
+          );
+          expect(
+            tester.widget<FilledButton>(downloadAndCopy).onPressed,
+            offersFlac ? isNotNull : isNull,
+          );
+          await tester.tap(select);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('MP3').last);
+          await tester.pumpAndSettle();
+          expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
+        } else {
+          expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
+        }
+        await tester.tap(
+          find.descendant(of: dialog, matching: find.text('Cancel')),
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          expect(await OfficialAudioPreferenceStore(root).load(), preferred);
+        });
+      },
+      skip: Platform.environment['OCF_TEST_NATIVE_LAYOUT'] != '1',
+    );
+  }
+}

@@ -8,9 +8,10 @@ namespace ocf {
 inline std::unique_ptr<TimelineStream> open_timeline_mix(
     const ocf_timeline_block* blocks, std::size_t count, ma_result& result,
     const ocf_timeline_sweep* sweeps, std::size_t sweep_count,
-    std::uint64_t stop, const ocf_timeline_c1* waking, bool offline = false) {
+    std::uint64_t stop, const ocf_timeline_c1* waking, bool offline = false,
+    const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1) {
   return TimelineStream::open(blocks, count, result, sweeps, sweep_count,
-                              stop, waking, true, true, true, offline);
+                              stop, waking, true, true, true, offline, window, window_count);
 }
 
 // A finite offline render has no output device or underrun padding. Its
@@ -21,7 +22,8 @@ ma_result render_timeline_pcm(
     const ocf_timeline_block* blocks, std::size_t count,
     const ocf_timeline_sweep* sweeps, std::size_t sweep_count,
     std::uint64_t stop, std::uint64_t fade, const ocf_timeline_c1* waking,
-    float master, Sink&& sink, Cancelled&& cancelled) {
+    float master, Sink&& sink, Cancelled&& cancelled,
+    const ocf_timeline_c1_window* window = nullptr, std::size_t window_count = 1) {
   try {
     if ((stop && stop > TimelineStream::frame_limit) || fade > stop ||
         !std::isfinite(master) || master < 0 || master > 1)
@@ -29,7 +31,7 @@ ma_result render_timeline_pcm(
     if (cancelled()) return MA_CANCELLED;
     ma_result result = MA_ERROR;
     auto stream = open_timeline_mix(blocks, count, result, sweeps, sweep_count,
-                                    stop, waking, true);
+                                    stop, waking, true, window, window_count);
     if (!stream) return result;
     Mixer mix;
     mix.master(master, 0);

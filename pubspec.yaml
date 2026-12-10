@@ -1,7 +1,7 @@
 name: ocf_preview
 description: Offline native Open Consciousness Functions preview.
 publish_to: 'none'
-version: 0.1.0-alpha.29+29
+version: 0.1.0-alpha.101+101
 environment:
   sdk: ^3.14.0
 dependencies:
@@ -13,13 +13,27 @@ dependencies:
   file_selector_linux: 0.9.4+1
   file_selector_windows: 0.9.3+6
   file_selector_platform_interface: 2.7.0
+  url_launcher: 6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
 flutter:
   uses-material-design: true
   assets:
+    - CHANGELOG.md
+    - assets/legal/android-privacy.md
+    - assets/help/listening-help.json
+    - assets/catalog/catalog.json
+    - assets/catalog/documentation-index.json
+    - assets/catalog/function-guides.json
     - assets/starter/stereo-reference.wav
+    - assets/starter/stereo-check-left.wav
+    - assets/starter/stereo-check-right.wav
+    - assets/practice/affirmations.json
+    - assets/practice/morning-cues.json
     - assets/personal/en-US.json
+    - assets/personal/official-0.3.0.json
     - assets/focus/focus-up.flac
     - assets/focus/focus-down.flac
+    - assets/focus/official-beds.json
+    - native/third_party/libflac/COPYING.Xiph

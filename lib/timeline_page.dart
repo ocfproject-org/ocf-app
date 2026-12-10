@@ -7,6 +7,10 @@ import 'media.dart';
 import 'mix.dart';
 import 'session_page.dart';
 import 'timeline.dart';
+import 'template_origin.dart';
+import 'navigation_path.dart';
+import 'official_focus_beds.dart';
+import 'listening_help.dart';
 
 String _time(int frames) {
   final seconds = frames ~/ timelineRate;
@@ -49,12 +53,18 @@ class TimelinePage extends StatefulWidget {
     required this.media,
     this.imported,
     this.starter,
+    this.saveNamedSession,
+    this.loadFocusBeds = loadOfficialFocusBeds,
+    this.saveFocusBed,
   });
 
   final ManagedLibrary library;
   final List<LocalAudio> media;
   final SessionSelection? imported;
+  final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
+  final SaveOfficialFocusBed? saveFocusBed;
   final SessionTimeline? starter;
+  final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -69,6 +79,10 @@ class _TimelinePageState extends State<TimelinePage> {
   final _returned = TextEditingController();
   final _closer = TextEditingController();
   final _lastWord = TextEditingController();
+  final _c1Tail = TextEditingController(text: '30');
+  bool _legacyC1 = false;
+  bool get _separateLibrary =>
+      widget.starter != null || widget.imported != null;
   TimelineEnding _ending = TimelineEnding.unchanged;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
@@ -77,6 +91,7 @@ class _TimelinePageState extends State<TimelinePage> {
   bool _importPreview = false;
   String? _status;
   Uint8List? _artwork;
+  TemplateOrigin? _templateOrigin;
   late final _media = {for (final item in widget.media) item.key: item};
 
   @override
@@ -97,6 +112,10 @@ class _TimelinePageState extends State<TimelinePage> {
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
+        _templateOrigin = timeline.templateOrigin;
+        _legacyC1 = timeline.wakingMarkers != null;
+        if (timeline.wakingTailFrames case final tail?)
+          _c1Tail.text = _seconds(tail);
         if (timeline.wakingMarkers case final markers?) {
           _returned.text = _seconds(markers.returned);
           _closer.text = _seconds(markers.closer);
@@ -122,11 +141,15 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   SessionTimeline _document() => SessionTimeline(
+    templateOrigin: _templateOrigin,
     title: _title.text,
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
-    wakingMarkers: _ending != TimelineEnding.wakingC1
+    wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
+        ? _parseTime(_c1Tail.text)
+        : null,
+    wakingMarkers: _ending != TimelineEnding.wakingC1 || !_legacyC1
         ? null
         : (
             returned: _parseTime(_returned.text),
@@ -134,6 +157,37 @@ class _TimelinePageState extends State<TimelinePage> {
             lastWord: _parseTime(_lastWord.text),
           ),
   );
+
+  Future<void> _saveNamed() async {
+    final save = widget.saveNamedSession;
+    if (save == null || !_ready || _busy) return;
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      final saved = _document();
+      if (saved.blocks.isEmpty)
+        throw const FormatException('Add a block before saving a session.');
+      saved.resolveDurations(_media);
+      await save((timeline: saved, artwork: _artwork));
+      if (mounted)
+        setState(
+          () => _status =
+              'Named session saved. Add it in My Morning when you want.',
+        );
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _status = e.message);
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _status =
+              'Could not save the named session. Your draft was kept.',
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _save({bool play = false}) async {
     if (!_ready || _busy) return;
@@ -211,6 +265,9 @@ class _TimelinePageState extends State<TimelinePage> {
     final result = await Navigator.of(context).push<_BlockEditResult>(
       MaterialPageRoute(
         builder: (_) => _SegmentEditor(
+          library: widget.library,
+          loadFocusBeds: widget.loadFocusBeds,
+          saveFocusBed: widget.saveFocusBed,
           media: _media,
           initial: initial,
           canAddToOrder: initial == null && _blocks.length < timelineMaxBlocks,
@@ -236,6 +293,133 @@ class _TimelinePageState extends State<TimelinePage> {
     });
   }
 
+  Future<void> _browseSavedBlocks() async {
+    if (_blocks.length >= timelineMaxBlocks || _presets.isEmpty) return;
+    final selected = await showDialog<SessionSegment>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Browse saved blocks'),
+        children: [
+          for (final block in _presets)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, block),
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(block.title),
+                subtitle: Text('${block.voices.length} voice clips'),
+                trailing: const Icon(Icons.add),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || selected == null) return;
+    setState(() {
+      _blocks.add(selected);
+      _status = 'Added ${selected.title} to play order.';
+    });
+  }
+
+  bool _hasSeparateBed(SessionSegment block) {
+    final role = _media[block.bedKey]?.role;
+    return role == MediaRole.signalBed || role == MediaRole.ambience;
+  }
+
+  Future<void> _bulkLevels() async {
+    final bedBlocks = _blocks.where(_hasSeparateBed).toList();
+    final voices = _blocks.expand((b) => b.voices).toList();
+    if (bedBlocks.isEmpty && voices.isEmpty) return;
+
+    var changeBed = false;
+    var changeVoice = false;
+    var bed = bedBlocks.isEmpty ? .65 : bedBlocks.first.bedGain;
+    var voice = voices.isEmpty ? 1.0 : voices.first.gain;
+    final levels = await showDialog<({double? bed, double? voice})>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: const Text('Set timeline levels'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.',
+              ),
+              if (bedBlocks.isNotEmpty) ...[
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Set background bed level'),
+                  value: changeBed,
+                  onChanged: (value) =>
+                      setDialogState(() => changeBed = value == true),
+                ),
+                if (changeBed) ...[
+                  Text('Background bed: ${(bed * 100).round()}%'),
+                  Slider(
+                    value: bed,
+                    divisions: 100,
+                    label: '${(bed * 100).round()}%',
+                    semanticFormatterCallback: (value) =>
+                        'Background bed: ${(value * 100).round()}%',
+                    onChanged: (value) => setDialogState(() => bed = value),
+                  ),
+                ],
+              ],
+              if (voices.isNotEmpty) ...[
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Set voice clip level'),
+                  value: changeVoice,
+                  onChanged: (value) =>
+                      setDialogState(() => changeVoice = value == true),
+                ),
+                if (changeVoice) ...[
+                  Text('Voice clips: ${(voice * 100).round()}%'),
+                  Slider(
+                    value: voice,
+                    divisions: 100,
+                    label: '${(voice * 100).round()}%',
+                    semanticFormatterCallback: (value) =>
+                        'Voice clips: ${(value * 100).round()}%',
+                    onChanged: (value) => setDialogState(() => voice = value),
+                  ),
+                ],
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: !changeBed && !changeVoice
+                  ? null
+                  : () => Navigator.pop(context, (
+                      bed: changeBed ? bed : null,
+                      voice: changeVoice ? voice : null,
+                    )),
+              child: const Text('Apply levels'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || levels == null) return;
+    setState(() {
+      for (var i = 0; i < _blocks.length; i++) {
+        _blocks[i] = _blocks[i].withLevels(
+          bed: _hasSeparateBed(_blocks[i]) ? levels.bed : null,
+          voice: levels.voice,
+        );
+      }
+      _status = 'Play order levels updated. Save timeline to keep them.';
+    });
+  }
+
   void _move(int from, int to) {
     if (to < 0 || to >= _blocks.length) return;
     setState(() {
@@ -251,6 +435,7 @@ class _TimelinePageState extends State<TimelinePage> {
     _returned.dispose();
     _closer.dispose();
     _lastWord.dispose();
+    _c1Tail.dispose();
     super.dispose();
   }
 
@@ -275,7 +460,10 @@ class _TimelinePageState extends State<TimelinePage> {
       }
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Session timeline')),
+      appBar: AppBar(
+        title: const Text('Session timeline'),
+        actions: const [AppHelpButton(AppHelpTopic.create)],
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -301,6 +489,13 @@ class _TimelinePageState extends State<TimelinePage> {
                           : 'Save timeline',
                     ),
                   ),
+                  if (widget.saveNamedSession != null)
+                    OutlinedButton(
+                      onPressed: enabled && _blocks.isNotEmpty
+                          ? _saveNamed
+                          : null,
+                      child: const Text('Save as named session'),
+                    ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty
                         ? () => _save(play: true)
@@ -317,6 +512,9 @@ class _TimelinePageState extends State<TimelinePage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          const NavigationPath(['Create', 'Session timeline']),
+          if (_templateOrigin case final source?)
+            Text('Custom based on ${source.label}'),
           const Text(
             'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.',
           ),
@@ -324,7 +522,7 @@ class _TimelinePageState extends State<TimelinePage> {
             Text(
               widget.starter == null
                   ? 'Imported timeline. Play it without replacing your current draft.'
-                  : 'Personal Function preview. Play it without replacing your current draft.',
+                  : 'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.',
             ),
           const SizedBox(height: 12),
           TextField(
@@ -367,12 +565,29 @@ class _TimelinePageState extends State<TimelinePage> {
               ),
             ],
           ),
-          if (_ending == TimelineEnding.wakingC1) ...[
-            const Text(
-              'Add the OCF stereo waking signal underneath your closer and for 30 seconds after the last spoken word. It does not add a spoken return or extend your timeline.',
+          if (_ending == TimelineEnding.wakingC1 && !_legacyC1) ...[
+            TextField(
+              controller: _c1Tail,
+              enabled: enabled,
+              keyboardType: TextInputType.text,
+              decoration: const InputDecoration(
+                labelText: 'Play waking signal for the last',
+                hintText: 'Seconds or minutes:seconds',
+              ),
             ),
             const Text(
-              'Enter times from the start of the timeline, not from the start of the clip. Mark the last spoken word, not the end of the file. Recheck these times if you move or trim blocks.',
+              'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.',
+            ),
+          ],
+          if (_ending == TimelineEnding.wakingC1 && _legacyC1) ...[
+            const Text(
+              'This timeline already has exact timing markers. Keep them or switch to a duration from the end.',
+            ),
+            TextButton(
+              onPressed: enabled
+                  ? () => setState(() => _legacyC1 = false)
+                  : null,
+              child: const Text('Use last-block duration instead'),
             ),
             for (final marker in [
               (_returned, 'Waking return complete'),
@@ -395,9 +610,15 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
           const SizedBox(height: 20),
           Text('Play order', style: Theme.of(context).textTheme.titleLarge),
+          if (_blocks.any((b) => _hasSeparateBed(b) || b.voices.isNotEmpty))
+            OutlinedButton.icon(
+              onPressed: enabled ? _bulkLevels : null,
+              icon: const Icon(Icons.tune),
+              label: const Text('Set timeline levels'),
+            ),
           if (_blocks.isEmpty)
             const Text(
-              'Nothing is queued. Use Add to play order on a building block below.',
+              'Nothing is queued. Create a block or choose one from your library.',
             ),
           if (_blocks.isNotEmpty && known)
             Text('Total before time limit: ${_time(running)}'),
@@ -424,28 +645,40 @@ class _TimelinePageState extends State<TimelinePage> {
                               ? () => _move(i, i - 1)
                               : null,
                           tooltip: 'Move block ${i + 1} up',
-                          icon: const Icon(Icons.arrow_upward),
+                          icon: Icon(
+                            Icons.arrow_upward,
+                            semanticLabel: 'Move block ${i + 1} up',
+                          ),
                         ),
                         IconButton(
                           onPressed: enabled && i + 1 < _blocks.length
                               ? () => _move(i, i + 1)
                               : null,
                           tooltip: 'Move block ${i + 1} down',
-                          icon: const Icon(Icons.arrow_downward),
+                          icon: Icon(
+                            Icons.arrow_downward,
+                            semanticLabel: 'Move block ${i + 1} down',
+                          ),
                         ),
                         IconButton(
                           onPressed: enabled
                               ? () => _edit(inTimeline: i)
                               : null,
                           tooltip: 'Edit block ${i + 1}',
-                          icon: const Icon(Icons.edit_outlined),
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            semanticLabel: 'Edit block ${i + 1}',
+                          ),
                         ),
                         IconButton(
                           onPressed: enabled
                               ? () => setState(() => _blocks.removeAt(i))
                               : null,
                           tooltip: 'Remove block ${i + 1}',
-                          icon: const Icon(Icons.remove_circle_outline),
+                          icon: Icon(
+                            Icons.remove_circle_outline,
+                            semanticLabel: 'Remove block ${i + 1}',
+                          ),
                         ),
                       ],
                     ),
@@ -458,14 +691,24 @@ class _TimelinePageState extends State<TimelinePage> {
             'Reusable building blocks',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const Text(
-            'Edits here do not change blocks already added to your timeline.',
+          Text(
+            _separateLibrary
+                ? 'Saved blocks stay in your library until you choose one.'
+                : 'Edits here do not change blocks already added to your timeline.',
           ),
+          if (_separateLibrary)
+            OutlinedButton.icon(
+              onPressed:
+                  enabled &&
+                      _presets.isNotEmpty &&
+                      _blocks.length < timelineMaxBlocks
+                  ? _browseSavedBlocks
+                  : null,
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: const Text('Browse saved blocks'),
+            ),
           OutlinedButton.icon(
-            onPressed:
-                enabled &&
-                    _presets.length < timelineMaxBlocks &&
-                    _media.isNotEmpty
+            onPressed: enabled && _presets.length < timelineMaxBlocks
                 ? () => _edit()
                 : null,
             icon: const Icon(Icons.add),
@@ -473,45 +716,50 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
           if (_media.isEmpty)
             const Text(
-              'Add or record audio in your library to create a block.',
+              'Choose an official Focus bed in a new block, or add local audio to your Library.',
             ),
-          for (final (i, block) in _presets.indexed)
-            Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ListTile(
-                    title: Text(block.title),
-                    subtitle: Text('${block.voices.length} voice clips'),
-                    trailing: IconButton(
-                      onPressed: enabled ? () => _edit(inLibrary: i) : null,
-                      tooltip: 'Edit saved block ${block.title}',
-                      icon: const Icon(Icons.edit_outlined),
+          if (!_separateLibrary)
+            for (final (i, block) in _presets.indexed)
+              Card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ListTile(
+                      title: Text(block.title),
+                      subtitle: Text('${block.voices.length} voice clips'),
+                      trailing: IconButton(
+                        onPressed: enabled ? () => _edit(inLibrary: i) : null,
+                        tooltip: 'Edit saved block ${block.title}',
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          semanticLabel: 'Edit saved block ${block.title}',
+                        ),
+                      ),
                     ),
-                  ),
-                  Wrap(
-                    children: [
-                      TextButton(
-                        onPressed: enabled && _blocks.length < timelineMaxBlocks
-                            ? () => setState(() {
-                                _blocks.add(block);
-                                _status =
-                                    'Added ${block.title} as block ${_blocks.length}.';
-                              })
-                            : null,
-                        child: Text('Add ${block.title} to play order'),
-                      ),
-                      TextButton(
-                        onPressed: enabled
-                            ? () => setState(() => _presets.removeAt(i))
-                            : null,
-                        child: Text('Remove saved ${block.title}'),
-                      ),
-                    ],
-                  ),
-                ],
+                    Wrap(
+                      children: [
+                        TextButton(
+                          onPressed:
+                              enabled && _blocks.length < timelineMaxBlocks
+                              ? () => setState(() {
+                                  _blocks.add(block);
+                                  _status =
+                                      'Added ${block.title} as block ${_blocks.length}.';
+                                })
+                              : null,
+                          child: Text('Add ${block.title} to play order'),
+                        ),
+                        TextButton(
+                          onPressed: enabled
+                              ? () => setState(() => _presets.removeAt(i))
+                              : null,
+                          child: Text('Remove saved ${block.title}'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
         ],
       ),
     );
@@ -532,14 +780,20 @@ typedef _BlockEditResult = ({SessionSegment block, bool addToOrder});
 
 class _SegmentEditor extends StatefulWidget {
   const _SegmentEditor({
+    required this.library,
     required this.media,
     required this.canAddToOrder,
+    required this.loadFocusBeds,
+    required this.saveFocusBed,
     this.initial,
   });
 
+  final ManagedLibrary library;
   final Map<String, LocalAudio> media;
   final SessionSegment? initial;
   final bool canAddToOrder;
+  final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
+  final SaveOfficialFocusBed? saveFocusBed;
 
   @override
   State<_SegmentEditor> createState() => _SegmentEditorState();
@@ -556,6 +810,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   late final _tail = TextEditingController(
     text: _seconds(widget.initial?.tailFrames ?? 5 * timelineRate),
   );
+  late final _exitDuration = TextEditingController(
+    text: _seconds(widget.initial?.exitSignalFrames ?? 30 * timelineRate),
+  );
+  late bool _exit = widget.initial?.exitSignalFrames != null;
   late final _voices = [
     for (final voice in widget.initial?.voices ?? <SegmentVoice>[])
       _VoiceDraft(voice),
@@ -575,6 +833,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     ValueChanged<String?> onChanged,
   ) {
     return DropdownButtonFormField<String>(
+      key: label == 'Sound bed' ? ValueKey(current) : null,
       isExpanded: true,
       initialValue: current ?? '',
       decoration: InputDecoration(labelText: label),
@@ -598,6 +857,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         title: _name.text,
         focusLevel: _focus == 0 ? null : _focus,
         sweepToNext: _sweep,
+        exitSignalFrames: _exit ? _parseTime(_exitDuration.text) : null,
         bedKey: _bed,
         loopBed: _bed != null && _repeat,
         bedGain: _bedGain,
@@ -638,6 +898,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
     _duration.dispose();
     _bedOffset.dispose();
     _tail.dispose();
+    _exitDuration.dispose();
     for (final voice in _voices) {
       voice.start.dispose();
     }
@@ -646,162 +907,204 @@ class _SegmentEditorState extends State<_SegmentEditor> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Building block')),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        TextField(
-          controller: _name,
-          maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Block name'),
-        ),
-        _picker(
-          'Sound bed',
-          _bed,
-          (s) => setState(() {
-            _bed = s;
-            _bedOffset.text = s == widget.initial?.bedKey
-                ? _seconds(widget.initial?.bedOffsetFrames ?? 0)
-                : s != null && s == widget.initial?.bedOriginalKey
-                ? _seconds(
-                    widget.initial!.bedWindowStart +
-                        widget.initial!.bedOffsetFrames,
-                  )
-                : '0';
-          }),
-        ),
-        if (_bed != null) ...[
+    appBar: AppBar(
+      title: const Text('Building block'),
+      actions: const [AppHelpButton(AppHelpTopic.create)],
+    ),
+    body: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
           TextField(
-            controller: _bedOffset,
-            decoration: InputDecoration(
-              labelText: 'Start within bed (seconds or mm:ss)',
-              helperText:
-                  _bed == widget.initial?.bedKey &&
-                      (widget.initial?.bedOriginalFrames ?? 0) > 0
-                  ? 'Time is relative to the included compact audio.'
-                  : 'For example, 5:00 skips the first five minutes.',
-            ),
+            controller: _name,
+            maxLength: 120,
+            decoration: const InputDecoration(labelText: 'Block name'),
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Loop the bed if it ends early'),
-            subtitle: const Text(
-              'A loop wraps to the beginning of the source. Voice timing stays the same.',
-            ),
-            value: _repeat,
-            onChanged: (value) => setState(() => _repeat = value),
+          _picker(
+            'Sound bed',
+            _bed,
+            (s) => setState(() {
+              _bed = s;
+              _bedOffset.text = s == widget.initial?.bedKey
+                  ? _seconds(widget.initial?.bedOffsetFrames ?? 0)
+                  : s != null && s == widget.initial?.bedOriginalKey
+                  ? _seconds(
+                      widget.initial!.bedWindowStart +
+                          widget.initial!.bedOffsetFrames,
+                    )
+                  : '0';
+            }),
           ),
-          _level('Bed volume', _bedGain, (g) => setState(() => _bedGain = g)),
-        ],
-        const SizedBox(height: 8),
-        DropdownButtonFormField<int>(
-          initialValue: _focus,
-          decoration: const InputDecoration(
-            labelText: 'Focus level (optional)',
+          OfficialFocusBedButton(
+            library: widget.library,
+            load: widget.loadFocusBeds,
+            save: widget.saveFocusBed,
+            onSelected: (bed, item) => setState(() {
+              widget.media[item.key] = item;
+              _bed = item.key;
+              _bedOffset.text = '0';
+              _repeat = true;
+              _focus = selectableFocusLevels.contains(bed.level)
+                  ? bed.level
+                  : 0;
+              if (_focus == 0 || _focus == 20) _sweep = false;
+            }),
           ),
-          items: [
-            const DropdownMenuItem(value: 0, child: Text('Unspecified')),
-            for (final level in selectableFocusLevels)
-              DropdownMenuItem(
-                value: level,
-                child: Text(level == 20 ? 'Focus 20 (sleep)' : 'Focus $level'),
+          if (_bed != null) ...[
+            TextField(
+              controller: _bedOffset,
+              decoration: InputDecoration(
+                labelText: 'Start within bed (seconds or mm:ss)',
+                helperText:
+                    _bed == widget.initial?.bedKey &&
+                        (widget.initial?.bedOriginalFrames ?? 0) > 0
+                    ? 'Time is relative to the included compact audio.'
+                    : 'For example, 5:00 skips the first five minutes.',
               ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Loop the bed if it ends early'),
+              subtitle: const Text(
+                'The start offset applies only on entry. Loops restart at the beginning of the source.',
+              ),
+              value: _repeat,
+              onChanged: (value) => setState(() => _repeat = value),
+            ),
+            _level('Bed volume', _bedGain, (g) => setState(() => _bedGain = g)),
           ],
-          onChanged: (level) => setState(() {
-            _focus = level ?? 0;
-            if (_focus == 0 || _focus == 20) _sweep = false;
-          }),
-        ),
-        if (_focus != 0 && _focus != 20)
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int>(
+            key: ValueKey(('focus-level', _focus)),
+            isExpanded: true,
+            initialValue: _focus,
+            decoration: const InputDecoration(
+              labelText: 'Focus level (optional)',
+            ),
+            items: [
+              const DropdownMenuItem(value: 0, child: Text('Unspecified')),
+              for (final level in selectableFocusLevels)
+                DropdownMenuItem(
+                  value: level,
+                  child: Text(
+                    level == 20 ? 'Focus 20 (sleep)' : 'Focus $level',
+                  ),
+                ),
+            ],
+            onChanged: (level) => setState(() {
+              _focus = level ?? 0;
+              if (_focus == 0 || _focus == 20) _sweep = false;
+            }),
+          ),
+          if (_focus != 0 && _focus != 20)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Stereo sweep into next block'),
+              subtitle: const Text(
+                'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.',
+              ),
+              value: _sweep,
+              onChanged: (value) => setState(() => _sweep = value),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Stereo sweep into next block'),
+            title: const Text('Exit signal'),
             subtitle: const Text(
-              'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.',
+              'Play the waking C1 tone near the end of this block. The next block still plays.',
             ),
-            value: _sweep,
-            onChanged: (value) => setState(() => _sweep = value),
+            value: _exit,
+            onChanged: (value) => setState(() => _exit = value),
           ),
-        const SizedBox(height: 8),
-        for (final (i, voice) in _voices.indexed)
-          Card(
-            key: ObjectKey(voice),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  _picker(
-                    'Voice clip ${i + 1}',
-                    voice.key,
-                    (key) => setState(() => voice.key = key),
-                  ),
-                  TextField(
-                    controller: voice.start,
-                    decoration: const InputDecoration(
-                      labelText: 'Voice starts at (seconds or mm:ss)',
-                    ),
-                  ),
-                  _level(
-                    'Voice clip ${i + 1} volume',
-                    voice.gain,
-                    (g) => setState(() => voice.gain = g),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _voices.remove(voice));
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => voice.start.dispose(),
-                      );
-                    },
-                    child: Text('Remove voice clip ${i + 1}'),
-                  ),
-                ],
+          if (_exit)
+            TextField(
+              controller: _exitDuration,
+              decoration: const InputDecoration(
+                labelText: 'Exit signal duration (seconds or mm:ss)',
+                helperText: 'For example, 30 or 1:00.',
               ),
             ),
-          ),
-        OutlinedButton(
-          onPressed: _voices.length >= timelineMaxVoices
-              ? null
-              : () => setState(() => _voices.add(_VoiceDraft())),
-          child: const Text('Add voice clip'),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Fit duration to voice'),
-          subtitle: const Text(
-            'Use the last voice ending plus your chosen tail.',
-          ),
-          value: _fit,
-          onChanged: (value) => setState(() => _fit = value),
-        ),
-        if (_fit)
-          TextField(
-            controller: _tail,
-            decoration: const InputDecoration(
-              labelText: 'Tail after last voice (seconds or mm:ss)',
+          const SizedBox(height: 8),
+          for (final (i, voice) in _voices.indexed)
+            Card(
+              key: ObjectKey(voice),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    _picker(
+                      'Voice clip ${i + 1}',
+                      voice.key,
+                      (key) => setState(() => voice.key = key),
+                    ),
+                    TextField(
+                      controller: voice.start,
+                      decoration: const InputDecoration(
+                        labelText: 'Voice starts at (seconds or mm:ss)',
+                      ),
+                    ),
+                    _level(
+                      'Voice clip ${i + 1} volume',
+                      voice.gain,
+                      (g) => setState(() => voice.gain = g),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() => _voices.remove(voice));
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => voice.start.dispose(),
+                        );
+                      },
+                      child: Text('Remove voice clip ${i + 1}'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          )
-        else
-          TextField(
-            controller: _duration,
-            decoration: const InputDecoration(
-              labelText: 'Block length (seconds or mm:ss)',
-            ),
-          ),
-        const SizedBox(height: 16),
-        if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-        if (widget.canAddToOrder) ...[
-          FilledButton(
-            onPressed: () => _finish(addToOrder: true),
-            child: const Text('Keep block and add to play order'),
-          ),
           OutlinedButton(
-            onPressed: _finish,
-            child: const Text('Keep in building blocks only'),
+            onPressed: _voices.length >= timelineMaxVoices
+                ? null
+                : () => setState(() => _voices.add(_VoiceDraft())),
+            child: const Text('Add voice clip'),
           ),
-        ] else
-          FilledButton(onPressed: _finish, child: const Text('Save block')),
-      ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Fit duration to voice'),
+            subtitle: const Text(
+              'Use the last voice ending plus your chosen tail.',
+            ),
+            value: _fit,
+            onChanged: (value) => setState(() => _fit = value),
+          ),
+          if (_fit)
+            TextField(
+              controller: _tail,
+              decoration: const InputDecoration(
+                labelText: 'Tail after last voice (seconds or mm:ss)',
+              ),
+            )
+          else
+            TextField(
+              controller: _duration,
+              decoration: const InputDecoration(
+                labelText: 'Block length (seconds or mm:ss)',
+              ),
+            ),
+          const SizedBox(height: 16),
+          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
+          if (widget.canAddToOrder) ...[
+            FilledButton(
+              onPressed: () => _finish(addToOrder: true),
+              child: const Text('Keep block and add to play order'),
+            ),
+            OutlinedButton(
+              onPressed: _finish,
+              child: const Text('Keep in building blocks only'),
+            ),
+          ] else
+            FilledButton(onPressed: _finish, child: const Text('Save block')),
+        ],
+      ),
     ),
   );
 

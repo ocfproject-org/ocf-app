@@ -46,6 +46,9 @@ int main(int argc, char** argv) {
   // The UI may poll after the cleanup worker has erased the live counters.
   std::this_thread::sleep_for(120ms);
   assert(ocf_track_duration(engine) < 0 && ocf_track_completed(engine));
+  // The rewind to .07 filled the gap left by the forward seek.
+  assert(ocf_take_whole_track_receipt(engine));
+  assert(!ocf_take_whole_track_receipt(engine));
   assert(ocf_play_file(engine, argv[1], 1, 0, 0) == 0);
   assert(ocf_track_elapsed(engine) < 0 && ocf_track_duration(engine) < 0 &&
          !ocf_track_completed(engine));
@@ -53,7 +56,7 @@ int main(int argc, char** argv) {
   assert(ocf_stop(engine) == 0 && ocf_track_elapsed(engine) < 0 && !ocf_track_completed(engine));
   assert(ocf_play_file(engine, argv[1], 0, .15, 0) == 0);
   assert(wait_until([&] { return ocf_state(engine) == OCF_EXPIRED; }));
-  assert(!ocf_track_completed(engine));
+  assert(!ocf_track_completed(engine) && !ocf_take_whole_track_receipt(engine));
   assert(ocf_play_file(engine, argv[1], 0, 2, .1) == 0);
   assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
   assert(ocf_pause(engine) == 0);
@@ -71,6 +74,46 @@ int main(int argc, char** argv) {
   assert(ocf_play_noise(engine, 1, 1, 0) == 0);
   assert(ocf_remaining(engine) > 0 && ocf_track_elapsed(engine) < 0);
   assert(ocf_stop(engine) == 0);
+  for (int repetition = 0; repetition < 2; ++repetition) {
+    assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
+    assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));
+    assert(!ocf_take_whole_track_receipt(engine));
+    assert(ocf_pause(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+    assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
+    // Replaying audio already heard does not create a coverage gap.
+    assert(ocf_track_seek(engine, .05) == 0);
+    assert(wait_until([&] { return ocf_track_seek_state(engine) == OCF_SEEK_IDLE; }));
+    assert(ocf_resume(engine) == 0);
+    assert(wait_until([&] { return ocf_track_elapsed(engine) < 0; }));
+    assert(ocf_track_completed(engine) && ocf_take_whole_track_receipt(engine));
+    assert(!ocf_take_whole_track_receipt(engine));
+  }
+  assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
+  assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
+  assert(ocf_track_seek(engine, .99) == 0);
+  assert(wait_until([&] { return ocf_track_completed(engine); }));
+  assert(!ocf_take_whole_track_receipt(engine));
+  assert(ocf_stop(engine) == 0 && !ocf_take_whole_track_receipt(engine));
+  assert(ocf_play_file_excerpt(engine, argv[1], .8, 1.1) == 0);
+  assert(wait_until([&] { return ocf_track_completed(engine); }));
+  assert(!ocf_take_whole_track_receipt(engine));
+  // Lock-screen/system Stop after natural EOF must not erase earned proof.
+  assert(ocf_play_practice_file(engine, argv[1], 41) == 0);
+  assert(wait_until([&] { return ocf_track_completed(engine); }));
+  assert(ocf_stop(engine) == 0);
+  assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
+  assert(wait_until([&] { return ocf_track_completed(engine); }));
+  assert(ocf_play_practice_file(engine, argv[1], 42) != 0);
+  assert(ocf_take_practice_receipt(engine) == 41);
+  assert(!ocf_take_practice_receipt(engine));
+  assert(ocf_play_practice_file(engine, argv[1], 42) == 0);
+  assert(wait_until([&] { return ocf_track_duration(engine) == 1.0; }));
+  assert(ocf_track_seek(engine, .99) == 0);
+  assert(wait_until([&] { return ocf_track_completed(engine); }));
+  assert(!ocf_take_practice_receipt(engine));
+  assert(ocf_play_practice_file(engine, argv[1], 43) == 0);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > .08; }));
+  assert(ocf_stop(engine) == 0 && !ocf_take_practice_receipt(engine));
   ocf_engine_free(engine);
   std::cout << "Native output advances elapsed, seeks during play and pause, preserves timer, clears at EOF, and rejects stale seek work after Stop. Natural EOF survives cleanup but explicit stop and timers do not count.\n";
 }

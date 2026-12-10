@@ -1,0 +1,40 @@
+{
+  "beds": [
+    {
+      "bytes": 233840556,
+      "level": 10,
+      "seconds": 1200,
+      "sha256": "73c242ce345faa305b1dd3aa33eabb62cd2f947f865b8031826f6ad45b151147",
+      "tag": "focus-beds-0.3.0"
+    },
+    {
+      "bytes": 260832803,
+      "level": 11,
+      "seconds": 1200,
+      "sha256": "3af2599de72bce354e206b9b833a8abb66108429d70a6d387a19fc5c67008b96",
+      "tag": "focus-beds-0.3.0"
+    },
+    {
+      "bytes": 238412462,
+      "level": 12,
+      "seconds": 1200,
+      "sha256": "fe9be32735bfe40cff6d1047a40666e0ee9ea43182da1b2b09fe4bd76066f6cc",
+      "tag": "focus-beds-0.3.0"
+    },
+    {
+      "bytes": 192671489,
+      "level": 15,
+      "seconds": 1200,
+      "sha256": "a6c2a5c835f496a956f938fec36eb70b59628306716b5e79941a8a57e18b0317",
+      "tag": "focus-beds-0.3.0"
+    },
+    {
+      "bytes": 265412474,
+      "level": 21,
+      "seconds": 1200,
+      "sha256": "8bc0398e31fa2a5ee3bd3434aff13d25184303198f9fcff245331f85bf4b6c80",
+      "tag": "focus-beds-0.3.0"
+    }
+  ],
+  "schema": 1
+}
