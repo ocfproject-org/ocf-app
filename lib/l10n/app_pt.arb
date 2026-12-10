@@ -372,5 +372,11 @@
   "realityCheckPersonalTotemLabel": "Totem pessoal",
   "realityCheckPersonalTotemPrompt": "Pense no objeto que costuma usar para testar se está sonhando. Ele parece ou se comporta como você espera?",
   "realityCheckTraceStepsLabel": "Relembrar seus passos",
-  "realityCheckTraceStepsPrompt": "Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?"
+  "realityCheckTraceStepsPrompt": "Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?",
+  "previewTextTitle": "Prévia da tradução",
+  "previewTextNotice": "Apenas texto provisório. A gravação oficial e seus comandos continuam em inglês.",
+  "previewTextNoAudio": "Não há áudio oficial traduzido.",
+  "previewTextUnavailable": "Não foi possível abrir a tradução.",
+  "previewTextSpoken": "Comando falado",
+  "previewTextScript": "Roteiro"
 }

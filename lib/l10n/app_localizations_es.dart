@@ -1454,4 +1454,23 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get previewTextTitle => 'Vista previa de traducción';
+
+  @override
+  String get previewTextNotice =>
+      'Solo texto provisional. La grabación oficial y sus claves siguen en inglés.';
+
+  @override
+  String get previewTextNoAudio => 'No se incluye audio oficial traducido.';
+
+  @override
+  String get previewTextUnavailable => 'No se pudo abrir la traducción.';
+
+  @override
+  String get previewTextSpoken => 'Clave hablada';
+
+  @override
+  String get previewTextScript => 'Guion';
 }

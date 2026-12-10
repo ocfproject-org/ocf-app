@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'bundled_function_guide_locales.dart';
 import 'cue_prose_locales.dart';
 import 'function_guide_locales.dart';
+import 'function_text_preview_panel.dart';
 import 'guide_supplement_locales.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
@@ -364,6 +365,8 @@ class OfficialFunctionGuidePage extends StatelessWidget {
             children: [
               if (guide != null) ...[
                 Text(localized?.guide.description ?? guide.description),
+                if (functionTextPreviewEnabled && id != null)
+                  FunctionTextPreviewPanel(functionId: id!),
                 if (uiLanguage != 'en')
                   Text(
                     !anyLocalized

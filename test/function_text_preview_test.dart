@@ -9,7 +9,7 @@ import 'package:ocf_preview/function_text_preview.dart';
 const _ids = {'OCF-CMD-BOD-010-PRIMARY', 'OCF-CMD-BOD-010-FOOD-LESS'};
 
 List<int> _fixture(String locale) =>
-    File('test/fixtures/text_preview/nutricia-$locale.json').readAsBytesSync();
+    File('assets/previews/nutricia-$locale.json').readAsBytesSync();
 
 FunctionTextPreview _read(
   List<int> bytes, {
