@@ -18,6 +18,7 @@ import 'app_identity.dart';
 import 'about.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
+import 'linux_stall_pulse.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_store.dart';
@@ -98,6 +99,7 @@ void main() {
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
   runApp(const OcfPreview());
+  startLinuxStallPulse();
 }
 
 class OcfPreview extends StatefulWidget {
