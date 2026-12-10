@@ -56,6 +56,29 @@ class ReleaseNotesTest(unittest.TestCase):
             self.assertNotIn(excluded, result)
         self.assertEqual(self.render(source), result)
 
+    def test_bundled_changelog_contains_a_single_new_release_and_exact_history(self):
+        history = "# OCF app changelog\n\n## Unreleased\n\nDraft.\n\n## 0.1.0-alpha.101\n\nPrevious.\n"
+        (self.repo / "CHANGELOG.md").write_text(history, encoding="utf-8")
+        self.write("install-start-low.txt", "Start low, especially with headphones.")
+        self.write("fix-stereo-check.txt", "Left & right controls.")
+        source = self.commit()
+        version = "0.1.0-alpha.121"
+        result = NOTES.render(self.repo, self.previous, source, version, bundled=True)
+        self.assertEqual(
+            [line for line in result.splitlines() if line.startswith("## ")],
+            [f"## {version} — public prerelease", "## Unreleased", "## 0.1.0-alpha.101"],
+        )
+        self.assertIn("- Start low, especially with headphones.", result)
+        self.assertIn("- Left & right controls.", result)
+        self.assertTrue(result.endswith(history))
+        self.assertIn("## Installation and updates", self.render(source))
+        self.assertIn("Left &#38; right controls.", self.render(source))
+
+    def test_bundled_notes_reject_duplicate_installed_version(self):
+        (self.repo / "CHANGELOG.md").write_text("## 0.1.0-alpha.121 — duplicated\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "already appears"):
+            NOTES.render(self.repo, self.previous, self.commit(), "0.1.0-alpha.121", bundled=True)
+
     def test_empty_range_is_explicit(self):
         self.assertIn("No user-facing changes", self.render(self.previous))
 

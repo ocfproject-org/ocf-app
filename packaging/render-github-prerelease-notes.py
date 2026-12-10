@@ -29,17 +29,22 @@ def git(repo, *args):
     ).stdout
 
 
-def read_line(data):
+def read_line(data, *, github=True):
     value = data.decode("utf-8")
     value = value[:-1] if value.endswith("\n") else value
     if (not value or len(value) > 280 or value != value.strip()
             or any(unicodedata.category(c).startswith("C") for c in value)
             or any(mark in value for mark in "\u2028\u2029") or LINK.search(value)):
         raise ValueError("fragments must be one plain-text line, up to 280 characters, without links")
+    if not github:
+        # The in-app reader treats double asterisks as bold markup.
+        if "**" in value:
+            raise ValueError("fragments must not include inline emphasis")
+        return value
     return "".join(f"&#{ord(c)};" if c in NEUTRAL else c for c in value)
 
 
-def render(repo, previous, source, version):
+def render(repo, previous, source, version, *, bundled=False):
     """Read only committed fragments, never commit subjects, issues or logs."""
     if not all(SHA.fullmatch(sha) for sha in (previous, source)) or not VERSION.fullmatch(version):
         raise ValueError("use two full commit SHAs and the planned alpha version")
@@ -63,19 +68,30 @@ def render(repo, previous, source, version):
             record = git(repo, "ls-tree", source, "--", path)
             if not record.startswith(b"100644 blob "):
                 raise ValueError("release fragments must be ordinary non-executable files")
-            grouped[match[1]].append((name, read_line(git(repo, "cat-file", "blob", f"{source}:{path}"))))
+            data = git(repo, "cat-file", "blob", f"{source}:{path}")
+            grouped[match[1]].append((name, read_line(data, github=not bundled)))
+        if bundled:
+            history = git(repo, "cat-file", "blob", f"{source}:CHANGELOG.md").decode("utf-8")
+            if any(line.split(maxsplit=2)[:2] == ["##", version] for line in history.splitlines()):
+                raise ValueError("planned version already appears in bundled history")
     except subprocess.CalledProcessError as exc:
         raise ValueError("commit history unavailable or previous release is not an ancestor") from exc
-    lines = [f"# OCF App {version}", "", "Test release.", ""]
+    if bundled:
+        lines = [f"## {version} — public prerelease", "", "Test release.", ""]
+    else:
+        lines = [f"# OCF App {version}", "", "Test release.", ""]
     if any(grouped.values()):
         for category, title in GROUPS.items():
             if grouped[category]:
-                lines.extend([f"## {title}", ""])
+                lines.extend([title if bundled else f"## {title}", ""])
                 lines.extend(f"- {value}" for _, value in sorted(grouped[category]))
                 lines.append("")
     else:
         lines.extend(["No user-facing changes were listed for this range.", ""])
-    lines.extend([f"Source: {source}", f"Previous release source: {previous}", ""])
+    if bundled:
+        lines.extend([history])
+    else:
+        lines.extend([f"Source: {source}", f"Previous release source: {previous}", ""])
     return "\n".join(lines)
 
 
@@ -85,9 +101,10 @@ def main():
     cli.add_argument("--previous", required=True)
     cli.add_argument("--source", required=True)
     cli.add_argument("--version", required=True)
+    cli.add_argument("--bundled", action="store_true", help="render offline in-app changelog with existing history")
     args = cli.parse_args()
     try:
-        notes = render(args.repo, args.previous, args.source, args.version)
+        notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled)
     except (ValueError, OSError) as exc:
         cli.error(str(exc))
     print(notes, end="")
