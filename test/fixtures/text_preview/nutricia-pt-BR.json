@@ -1,0 +1,106 @@
+{
+  "schema": "ocf-function-text-preview/v1",
+  "status": "provisional",
+  "scope": "function-sections-only",
+  "production_authorized": false,
+  "official_audio_available": false,
+  "locale": "pt-BR",
+  "function_id": "OCF-BOD-010",
+  "source": {
+    "file": "OCF-BOD-010-Nutricia.yaml",
+    "sha256": "49b9f1ff780a76aea51e4fb855850af7efefd2bee61ca814260dc183fd2277ac"
+  },
+  "guide": {
+    "title": "Nutricia",
+    "description": "Ajuste como você aproveita a energia e os nutrientes dos alimentos, desde aproveitar mais até reduzir o armazenamento desnecessário.",
+    "commands": [
+      {
+        "id": "OCF-CMD-BOD-010-PRIMARY",
+        "role": "activation",
+        "display_cue": "ATIVE O MODO DE MAIOR APROVEITAMENTO",
+        "spoken_cue": "Ative o modo de maior aproveitamento",
+        "label": "Comando principal de ativação",
+        "explanation": "Este é o comando principal da função.",
+        "usage": "Use somente quando decidir ativar esta função.",
+        "steps": [
+          {
+            "id": "inhale",
+            "text": "Inspire profundamente."
+          },
+          {
+            "id": "hold",
+            "text": "Prenda a respiração suavemente."
+          },
+          {
+            "id": "command",
+            "text": "Enquanto prende a respiração, repita mentalmente o comando do modo escolhido."
+          },
+          {
+            "id": "exhale",
+            "text": "Depois, solte o ar devagar pela boca."
+          }
+        ]
+      },
+      {
+        "id": "OCF-CMD-BOD-010-FOOD-LESS",
+        "role": "mode",
+        "display_cue": "ATIVE O MODO DE MENOR RETENÇÃO",
+        "spoken_cue": "Ative o modo de menor retenção",
+        "label": "Modo alternativo de aproveitamento dos alimentos",
+        "explanation": "Seleciona a resposta alternativa de retenção. Não reduz nem altera a intensidade do modo de maior aproveitamento.",
+        "usage": "Use o comando completo deste modo para escolher nutrição suficiente com menos retenção e armazenamento desnecessários.",
+        "steps": [
+          {
+            "id": "inhale",
+            "text": "Inspire profundamente."
+          },
+          {
+            "id": "hold",
+            "text": "Prenda a respiração suavemente."
+          },
+          {
+            "id": "command",
+            "text": "Enquanto prende a respiração, repita mentalmente o comando do modo escolhido."
+          },
+          {
+            "id": "exhale",
+            "text": "Depois, solte o ar devagar pela boca."
+          }
+        ]
+      }
+    ],
+    "uses": [
+      "Refletir sobre a intenção de aproveitar os nutrientes dos alimentos.",
+      "Explorar a diferença entre nutrição suficiente e retenção desnecessária como imagem mental, não como maneira de controlar o metabolismo ou substituir uma alimentação adequada.",
+      "No modo de maior aproveitamento, reflita sobre nutrição adequada e sobre receber o que precisa das refeições habituais.",
+      "No modo de menor retenção, reflita sobre satisfação e sobre evitar retenção desnecessária sem restringir a nutrição de que precisa.",
+      "Explore Nutricia junto com Eat/No Eat com uma intenção de controle de peso, como Barbara Bullard descreveu em Odyssey Part II em 1993.",
+      "Na sequência do OCF para controle de peso, use Nutricia antes de Appetite Choice, Habit Freedom quando necessário e Detox como prática final separada e opcional."
+    ],
+    "trigger_conditions": [],
+    "safety_notes": [
+      "Prática de bem-estar autodirigida. Não substitui avaliação ou tratamento por um profissional de saúde. Nenhum efeito é garantido."
+    ],
+    "related_functions": []
+  },
+  "script_sections": [
+    {
+      "key": "hplus.function.ocf-bod-010.opener",
+      "role": "opener",
+      "repetitions": 1,
+      "text": "Este exercício do OCF vai ensinar você a direcionar como seu corpo aproveita a energia e os nutrientes dos alimentos que você come, estabelecendo um padrão duradouro que permanece ativo até você decidir mudá-lo."
+    },
+    {
+      "key": "hplus.function.ocf-bod-010.function-body",
+      "role": "function-body",
+      "repetitions": 4,
+      "text": "A partir de agora, permita que os processos naturais de digestão, nutrição e aproveitamento de energia do seu corpo funcionem juntos com fluidez e eficiência.\n\nSeu corpo recebe os nutrientes de que precisa, utiliza adequadamente a energia disponível e mantém seus processos naturais de equilíbrio e renovação.\n\nVocê tem dois comandos para direcionar esse padrão.\n\nO primeiro é “Ative o modo de maior aproveitamento”.\n\nEsse modo incentiva seu corpo a extrair e aproveitar melhor a energia disponível e os nutrientes úteis dos alimentos que você come.\n\nO segundo é “Ative o modo de menor retenção”.\n\nEsse modo incentiva seu corpo a obter nutrientes suficientes para funcionar de forma saudável, reduzindo a retenção e o armazenamento desnecessários de energia.\n\nNos dois modos, as necessidades nutricionais essenciais do seu corpo continuam sendo atendidas.\n\nO modo que você escolher passa a ser seu padrão ativo.\n\nO modo escolhido continua automaticamente no dia a dia, durante as refeições, as atividades, o descanso e o sono, sem precisar ser ativado repetidas vezes.\n\nEle permanece ativo até você escolher deliberadamente o outro modo.\n\nAo trocar de modo, a nova escolha substitui a anterior.\n\nPara escolher ou mudar de modo, decida qual resposta prefere.\n\nInspire profundamente e prenda a respiração suavemente.\n\nEnquanto prende a respiração, repita mentalmente “Ative o modo de maior aproveitamento” ou “Ative o modo de menor retenção”, conforme sua escolha.\n\nDepois, solte o ar devagar pela boca.\n\nO modo escolhido fica estabelecido e permanece ativo até você mudá-lo.\n\nNão é necessário repetir o comando antes de cada refeição.\n\nSempre que quiser reforçar sua escolha atual, você pode usar o comando novamente.\n\nQuanto mais familiaridade tiver com esses comandos, mais fácil e natural será escolher e reforçar o modo que prefere.\n\nOs processos naturais de nutrição, aproveitamento de energia e manutenção do seu corpo continuam automaticamente de acordo com o padrão que você escolheu."
+    },
+    {
+      "key": "hplus.function.ocf-bod-010.closer",
+      "role": "closer",
+      "repetitions": 1,
+      "text": "Lembre-se: Nutricia permite escolher entre aproveitar melhor os nutrientes e a energia com “Ative o modo de maior aproveitamento”, ou obter nutrientes suficientes com menos retenção e armazenamento desnecessários com “Ative o modo de menor retenção”. O último modo escolhido permanece ativo até você mudá-lo deliberadamente.\n\nPara escolher, mudar ou reforçar seu modo, inspire profundamente e prenda a respiração suavemente.\n\nRepita mentalmente “Ative o modo de maior aproveitamento” ou “Ative o modo de menor retenção”.\n\nDepois, solte o ar devagar pela boca.\n\nAqui termina seu exercício do OCF."
+    }
+  ]
+}
