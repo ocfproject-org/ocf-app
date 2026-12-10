@@ -95,6 +95,10 @@ void main() {
     testWidgets(
       '$tag chain displays its text and tags exact Food Less speech',
       (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 1000);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
         final locales = english.withReviewed(tag, jsonEncode(fixture(tag)));
         final guides = OfficialFunctionGuides.read(
           raw,
@@ -118,6 +122,7 @@ void main() {
         await tester.pumpAndSettle();
         final chain = find.text('Fixture: Weight management');
         await tester.scrollUntilVisible(chain, 240);
+        await tester.ensureVisible(chain);
         await tester.tap(chain);
         await tester.pumpAndSettle();
         final item = find.text('1. Nutricia');
@@ -150,6 +155,7 @@ void main() {
         }
 
         checkCueSpan(subtitle);
+        await tester.ensureVisible(item);
         await tester.tap(item);
         await tester.pumpAndSettle();
         final less = find.text('Plus Food Less');

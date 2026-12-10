@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/imported_learning.dart';
 import 'package:ocf_preview/official.dart';
@@ -98,6 +99,59 @@ void main() {
     expect(
       tester.getTopLeft(find.text('Plus Food More')).dy,
       lessThan(tester.getTopLeft(find.text('Plus Food Less')).dy),
+    );
+  });
+
+  testWidgets('guide index localizes matching preparation copy only', (
+    tester,
+  ) async {
+    final raw = File('assets/catalog/function-guides.json').readAsStringSync();
+    final canonical =
+        (jsonDecode(raw) as Map<String, dynamic>)['preparation'] as String;
+    Future<void> show(Locale locale, String source) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey((locale, source)),
+          locale: locale,
+          supportedLocales: const [
+            Locale('en'),
+            Locale('es'),
+            Locale('pt', 'BR'),
+          ],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: OfficialFunctionGuidePage(
+            content: OfficialFunctionGuides.read(source),
+            preparationId: preparationLearningId,
+            hasRecording: const {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(const Locale('en'), raw);
+    expect(find.text(canonical), findsOneWidget);
+    await show(const Locale('es'), raw);
+    expect(
+      find.textContaining('Completa Aprendizaje de preparación'),
+      findsOneWidget,
+    );
+    expect(find.text(canonical), findsNothing);
+    await show(const Locale('pt', 'BR'), raw);
+    expect(
+      find.textContaining('Conclua o Aprendizado de preparação'),
+      findsOneWidget,
+    );
+    expect(find.text(canonical), findsNothing);
+    const updated = 'Updated preparation instructions from the catalog.';
+    await show(const Locale('es'), raw.replaceFirst(canonical, updated));
+    expect(find.text(updated), findsOneWidget);
+    expect(
+      find.textContaining('Completa Aprendizaje de preparación'),
+      findsNothing,
     );
   });
 

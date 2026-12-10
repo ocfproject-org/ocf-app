@@ -9,6 +9,7 @@ import 'cue_prose_locales.dart';
 import 'function_guide_locales.dart';
 import 'function_text_preview_panel.dart';
 import 'guide_supplement_locales.dart';
+import 'l10n/app_localizations_en.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
 import 'official_transcript.dart';
@@ -449,7 +450,13 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                 initiallyExpanded: !preparationAcknowledged,
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(content.preparation),
+                  Text(
+                    // Never replace changed catalog copy with a stale translation.
+                    content.preparation ==
+                            AppLocalizationsEn().guidePreparationBody
+                        ? l10n.guidePreparationBody
+                        : content.preparation,
+                  ),
                   if (hasRecording.contains(preparationId))
                     Align(
                       alignment: Alignment.centerLeft,

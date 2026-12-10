@@ -304,6 +304,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get guidePreparationFirst => 'Primero, la preparación';
 
   @override
+  String get guidePreparationBody =>
+      'Completa Aprendizaje de preparación antes de usar cualquier función de OCF. Solo puedes omitirlo si ya aprendiste con la pista oficial de preparación de Human Plus.';
+
+  @override
   String get guideOpenPreparation => 'Abrir Aprendizaje de preparación';
 
   @override

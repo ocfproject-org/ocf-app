@@ -630,6 +630,12 @@ abstract class AppLocalizations {
   /// **'Preparation first'**
   String get guidePreparationFirst;
 
+  /// No description provided for @guidePreparationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Preparation Learning before using any OCF function. Only people who have already learned the official Human Plus preparation track may skip it.'**
+  String get guidePreparationBody;
+
   /// No description provided for @guideOpenPreparation.
   ///
   /// In en, this message translates to:
