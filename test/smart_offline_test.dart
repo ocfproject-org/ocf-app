@@ -7,6 +7,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_edition_transcripts.dart';
+import 'package:ocf_preview/official_function_guide.dart';
+import 'package:ocf_preview/offline_editions.dart';
 import 'package:ocf_preview/smart.dart';
 
 const id = 'OCF-BOD-003';
@@ -110,9 +113,20 @@ class _Client implements HttpClient {
 }
 
 class _Fixture {
-  _Fixture() {
-    original.setAll(0, frame);
-    final master = ['original-$id', 0, frame.length, 192, 1];
+  _Fixture({bool compact = false})
+    : original = Uint8List(compact ? 42 + frame.length : _chunk + 47) {
+    final offset = compact ? 42 : 0;
+    if (compact) {
+      // A complete stereo FLAC sharing the exact Smart Play master hash.
+      ByteData.sublistView(original)
+        ..setUint32(0, 0x664c6143)
+        ..setUint32(4, 0x80000022)
+        ..setUint16(8, 192)
+        ..setUint16(10, 192)
+        ..setUint64(18, (44100 << 44) | (1 << 41) | (15 << 36) | 192);
+    }
+    original.setAll(offset, frame);
+    final master = ['original-$id', offset, frame.length, 192, 1];
     final replacement = ['return-short', 0, frame.length, 192, 1];
     final control = {
       'control': 'return',
@@ -183,13 +197,14 @@ class _Fixture {
       edition: '0.3.0',
       revision: revision,
       registry: proof(registry),
+      originalProofs: {id: (bytes: original.length, sha: digest(original))},
       assetCount: 2,
       mediaBytes: original.length + clip.length,
       indexes: {id: proof(index)},
     );
   }
 
-  final original = Uint8List(_chunk + 47);
+  final Uint8List original;
   final clip = [...frame, 42];
   late final List<int> registry, index;
   late final SmartOfflineSeal seal;
@@ -253,6 +268,263 @@ void main() {
   });
   tearDown(() => root.delete(recursive: true));
 
+  test(
+    'cold reopen with HTTP blocked after download and older edition removal',
+    () async {
+      const format = OfficialRecordingFormat.flac;
+      final catalog = OfficialAudio.browse(
+        File('assets/catalog/catalog.json').readAsBytesSync(),
+      );
+      final published = catalog.firstWhere(
+        (r) => r.functionId == id && r.edition == '0.3.0',
+      );
+      fixture = _Fixture(compact: true);
+      final flac = fixture.original;
+      final mp3 = File('test/fixtures/official-encoding/official.mp3')
+          .readAsBytesSync();
+      final voice = published.stableVoiceId!;
+      final encoded = {
+        'assetId': 'asset-${'f' * 64}',
+        'sha256': digest(flac),
+        'bytes': flac.length,
+        'filename': 'offline-test.flac',
+      };
+      final session = {
+        'function_id': id,
+        'kind': 'function',
+        'title': published.title,
+        'locale': published.locale,
+        'edition': published.edition,
+        'voice_id': voice,
+        'voice_name': published.voice,
+      };
+      final provenance = {
+        'master_sha256': 'a' * 64,
+        'source_manifest_sha256': 'b' * 64,
+      };
+      final manifest = utf8.encode(
+        jsonEncode({
+          'schema_version': 1,
+          'tag': published.tag,
+          'repository': 'ocfproject-org/open-consciousness-functions-audio',
+          'source_commit': published.sourceCommit,
+          'edition': published.edition,
+          'assets': [
+            {
+              'asset_id': published.assetId,
+              'sha256': digest(mp3),
+              'size_bytes': mp3.length,
+              'remote_filename': 'offline-test.mp3',
+              'format': 'mp3',
+              'session': session,
+              'provenance': provenance,
+            },
+            {
+              'asset_id': encoded['assetId'],
+              'sha256': encoded['sha256'],
+              'size_bytes': flac.length,
+              'remote_filename': encoded['filename'],
+              'format': 'flac',
+              'session': session,
+              'provenance': provenance,
+            },
+          ],
+        }),
+      );
+      final recording = OfficialAudio.fromJson({
+        ...published.toJson(),
+        'manifestSha256': digest(manifest),
+        'filename': 'offline-test.mp3',
+        'sha256': digest(mp3),
+        'bytes': mp3.length,
+        'flacEncoding': encoded,
+      });
+      final guideData = jsonDecode(
+        File('assets/catalog/function-guides.json').readAsStringSync(),
+      );
+      final words = utf8.encode(
+        'Synthetic transcript for offline verification.',
+      );
+      final entry = guideData['editions'][recording.assetId];
+      entry['sha'] = recording.sha;
+      final sidecar = entry['transcript'];
+      sidecar['size_bytes'] = words.length;
+      sidecar['sha256'] = digest(words);
+      final guides = OfficialFunctionGuides.read(jsonEncode(guideData));
+      final item = guides.recording(recording)!.transcript!;
+      final requests = <String>[];
+      final originals = OfficialTransfer(
+        client: _Client((uri, range) {
+          final filename = uri.pathSegments.last;
+          requests.add(filename);
+          final bytes = switch (filename) {
+            'publication.json' => manifest,
+            'offline-test.flac' => flac,
+            _ => throw StateError('Unexpected download: $filename'),
+          };
+          return _Reply(200, bytes.length, Stream.value(bytes));
+        }),
+      );
+      final reused = SmartOfflineOriginals([recording], seal: fixture.seal);
+      expect(reused.bytes, flac.length);
+      final smart = fixture.transfer();
+      final plan = await smart.offlineInventory('0.3.0');
+      final pack = OfflineEdition([recording]);
+      final store = OfflineEditionStore(root);
+      final transcriptClient = HttpClient();
+      expect(
+        await smart.missingOfflineBytes(stage, '0.3.0', originals: reused),
+        plan.totalBytes - flac.length,
+      );
+      final totalBytes =
+          flac.length + plan.totalBytes - reused.bytes + words.length;
+      final progressValues = <int>[];
+      await store.download(
+        pack,
+        originals: originals,
+        format: format,
+        checkEnvironment: (_) async {},
+        checkCancelled: () {},
+        progress: (current, total, _) {
+          expect(total, totalBytes);
+          expect(current, inInclusiveRange(0, total));
+          progressValues.add(current);
+        },
+        supplement: OfflineEditionSupplement(
+          revision: plan.revision,
+          bytes: plan.totalBytes - reused.bytes + words.length,
+          fetch: (folder, check, progress) async {
+            await OfficialEditionTranscripts.verifyOrFetch(
+              folder,
+              item,
+              client: transcriptClient,
+              beforeFile: check,
+              cancelled: () => false,
+              fetchForTest: (_) async => words,
+            );
+            await smart.downloadOffline(
+              folder,
+              plan,
+              originals: reused,
+              beforeFile: check,
+              progress: (actual, _) => progress(words.length + actual),
+            );
+          },
+          verify: (folder) async {
+            expect(
+              await OfficialEditionTranscripts.checkStored(folder, item),
+              isTrue,
+            );
+            await smart.verifyOffline(folder, plan, originals: reused);
+          },
+          cancel: smart.cancel,
+        ),
+      );
+      expect(progressValues.last, totalBytes);
+      expect(await fixture.master(stage).exists(), isFalse);
+      expect(fixture.requests.map((r) => r.$1), isNot(contains('master.flac')));
+      expect(
+        await smart.missingOfflineBytes(stage, '0.3.0', originals: reused),
+        0,
+      );
+      expect(
+        await smart.hasOfflineLayout(stage, '0.3.0', originals: reused),
+        isTrue,
+      );
+      originals.close();
+      smart.close();
+      transcriptClient.close();
+      expect(requests, ['publication.json', 'offline-test.flac']);
+      expect(await File('${stage.path}/ready.json').exists(), isFalse);
+
+      // The new MP3 cache carries only original tracks/transcripts.
+      // It must not mask the later or earlier complete FLAC Smart Play cache.
+      await File('${stage.path}/ready.json').writeAsString(
+        jsonEncode({
+          'schema': 1,
+          'tag': recording.tag,
+          'edition': recording.edition,
+          'manifestSha256': recording.manifestSha,
+          'assets': [recording.assetId],
+          'smartRevision': null,
+        }),
+      );
+      final older = OfficialTransfer.editionPath(root, 'audio-0.2.0');
+      await older.create(recursive: true);
+      await store.removeDownload('audio-0.2.0');
+      expect(await older.exists(), isFalse);
+      await HttpOverrides.runZoned(() async {
+        final saved = (await OfflineEditionStore(
+          root,
+        ).savedRecordings()).single;
+        final audio = await OfficialTransfer.resolveVerifiedOfflineFile(
+          root,
+          saved,
+          format: format,
+        );
+        expect(audio!.path, endsWith('.flac'));
+        expect(await audio.readAsBytes(), flac);
+        expect(
+          await OfficialTransfer.resolveVerifiedOfflineFile(root, saved),
+          isNull,
+        );
+        expect(
+          await OfficialEditionTranscripts.readReady(
+            root,
+            saved,
+            item,
+            guides: guides,
+          ),
+          utf8.decode(words),
+        );
+        final local = fixture.transfer(
+          (_, _) => throw StateError('Network is disabled'),
+        );
+        try {
+          final resolver = await SmartOfflineResolver.forOffer(
+            root,
+            saved,
+            seal: fixture.seal,
+          );
+          expect(resolver, isNotNull);
+          final options = await local.catalog(offline: resolver);
+          final output = await local.prepare(root, saved, options, {
+            'return': 'short',
+          }, offline: resolver);
+          expect((await output.readAsBytes()).take(4), ascii.encode('fLaC'));
+          final damaged = List<int>.of(flac)..[flac.length - 1] ^= 1;
+          await audio.writeAsBytes(damaged);
+          await expectLater(
+            local.prepare(root, saved, options, {
+              'return': 'short',
+            }, offline: resolver),
+            throwsFormatException,
+          );
+        } finally {
+          local.close();
+        }
+      }, createHttpClient: (_) => throw StateError('Network is disabled'));
+    },
+  );
+
+  test('MP3-only receipt never claims Smart Play is cached', () async {
+    await stage.create(recursive: true);
+    await File('${stage.path}/ready.json').writeAsString(
+      jsonEncode({
+        'schema': 1,
+        'tag': 'audio-0.3.0',
+        'edition': '0.3.0',
+        'manifestSha256': _manifest,
+        'assets': [_assetId],
+        'smartRevision': null,
+      }),
+    );
+    expect(
+      await SmartOfflineResolver.forOffer(root, _offer(), seal: fixture.seal),
+      isNull,
+    );
+  });
+
   test('committed sealed edition cold-reopens and renders offline; corruption never streams', () async {
     final transfer = fixture.transfer();
     final plan = await transfer.offlineInventory('0.3.0');
@@ -280,6 +552,13 @@ void main() {
       isNull,
     );
     await fixture.ready(stage);
+    final originalsOnly = File('${stage.path}/ready-flac.json');
+    final data = jsonDecode(
+      await File('${stage.path}/ready.json').readAsString(),
+    );
+    data['smartRevision'] = null;
+    await originalsOnly.writeAsString(jsonEncode(data));
+
     final cold = fixture.transfer(
       (_, _) => throw StateError('Network must not be used'),
     );

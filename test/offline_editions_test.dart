@@ -30,11 +30,17 @@ OfficialAudio recording(
 
 class _SyntheticTransfer implements OfficialTransfer {
   final seen = <String>[];
+  final formats = <OfficialRecordingFormat>[];
+  List<int>? flacBytes;
   String? fail;
   List<String>? expected;
   @override
-  Future<void> verifyEditionManifest(List<OfficialAudio> offers) async {
+  Future<void> verifyEditionManifest(
+    List<OfficialAudio> offers, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
     expect(offers.map((item) => item.assetId).toList(), expected);
+    formats.add(format);
   }
 
   @override
@@ -42,14 +48,19 @@ class _SyntheticTransfer implements OfficialTransfer {
     Directory root,
     Directory edition,
     OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     void Function(int, int)? progress,
   }) async {
     seen.add(asset.assetId);
     if (asset.assetId == fail) throw const TransferCancelled();
-    final f = OfficialTransfer.editionAudioPath(edition, asset);
+    final f = OfficialTransfer.editionAudioPath(edition, asset, format: format);
     await f.parent.create(recursive: true);
     return f.writeAsBytes(
-      asset.assetId.endsWith('1') ? firstBytes : secondBytes,
+      format == OfficialRecordingFormat.flac
+          ? flacBytes!
+          : asset.assetId.endsWith('1')
+          ? firstBytes
+          : secondBytes,
     );
   }
 
@@ -58,6 +69,153 @@ class _SyntheticTransfer implements OfficialTransfer {
 }
 
 void main() {
+  test(
+    'FLAC edition survives reload without replacing the MP3 edition files',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-flac-edition-');
+      addTearDown(() => root.delete(recursive: true));
+      const flac = OfficialRecordingFormat.flac,
+          mp3 = OfficialRecordingFormat.mp3;
+      const payload = [102, 76, 97, 67, 0, 1, 2];
+      final a = OfficialAudio.fromJson({
+        ...recording('1', firstBytes).toJson(),
+        'stableVoiceId': 'fixture-voice',
+        'flacEncoding': {
+          'assetId': 'asset-${'2' * 64}',
+          'sha256': sha256.convert(payload).toString(),
+          'bytes': payload.length,
+          'filename': 'fixture.flac',
+        },
+      });
+      final pack = OfflineEdition([a]);
+      final store = OfflineEditionStore(root);
+      final transfer = _SyntheticTransfer()
+        ..expected = [a.assetId]
+        ..flacBytes = payload;
+      final needed = <int>[];
+      Future<void> fetch(
+        OfficialRecordingFormat format, {
+        OfflineEditionSupplement? supplement,
+      }) => store.download(
+        pack,
+        originals: transfer,
+        format: format,
+        supplement: supplement,
+        existingSmartRevision: '1234567890abcdef',
+        checkEnvironment: (bytes) async => needed.add(bytes),
+        checkCancelled: () {},
+        progress: (_, _, _) {},
+      );
+      expect(pack.recordingBytes(flac), payload.length);
+      await fetch(flac);
+      expect(needed, [payload.length, payload.length]);
+      expect(transfer.formats, [flac]);
+      expect(await store.isReady(pack, format: flac), isTrue);
+      expect(await store.isReady(pack, format: mp3), isFalse);
+      expect(
+        await OfficialTransfer.availableOfflineFile(root, a, format: mp3),
+        isNull,
+      );
+      final verified = await OfficialTransfer.resolveVerifiedOfflineFile(
+        root,
+        a,
+        format: flac,
+      );
+      expect(verified!.path, endsWith('.flac'));
+      expect(await verified.readAsBytes(), payload);
+      expect(
+        (await store.savedRecordings()).single.encoding(flac)!.bytes,
+        payload.length,
+      );
+      expect(
+        (await OfficialTransfer.editionSupplementReceipt(store.directory(pack)))
+            .path,
+        endsWith('ready-flac.json'),
+      );
+      const revision = '1234567890abcdef';
+      expect(
+        await store.isReady(pack, format: flac, smartRevision: revision),
+        isFalse,
+      );
+      var smartDownloads = 0;
+      await fetch(
+        flac,
+        supplement: OfflineEditionSupplement(
+          revision: revision,
+          bytes: 1,
+          fetch: (_, _, progress) async {
+            smartDownloads++;
+            progress(1);
+          },
+          verify: (_) async {},
+          cancel: () {},
+        ),
+      );
+      expect(smartDownloads, 1);
+      expect(transfer.seen, [
+        a.assetId,
+      ]); // Upgrading does not fetch the original again.
+      expect(
+        await store.isReady(pack, format: flac, legacySmartRevision: revision),
+        isTrue,
+      );
+      await fetch(
+        flac,
+      ); // Originals-only repair does not remove the Smart receipt.
+      expect(smartDownloads, 1);
+      expect(
+        await store.isReady(pack, format: flac, smartRevision: revision),
+        isTrue,
+      );
+      await fetch(mp3);
+      expect(await store.isReady(pack, format: mp3), isTrue);
+      expect(
+        await store.isReady(pack, format: flac, legacySmartRevision: revision),
+        isTrue,
+      );
+      expect(await verified.readAsBytes(), payload);
+    },
+  );
+
+  test('removing only one recognized edition leaves personal data and unrelated packs', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'ocf-remove-one-edition-',
+    );
+    addTearDown(() => root.delete(recursive: true));
+    final store = OfflineEditionStore(root);
+    final old = OfficialTransfer.editionPath(root, 'audio-0.1.0');
+    final current = OfficialTransfer.editionPath(root, 'audio-0.3.0');
+    final unrecognized = Directory('${old.parent.path}/not-an-edition');
+    for (final folder in [old, current, unrecognized]) {
+      await folder.create(recursive: true);
+    }
+    final customPaths = [
+      'session-timeline.json',
+      'personal-accepted-takes.json',
+      'templates/my-template.json',
+      'media/my-voice.wav',
+      'official-offline/keep-this-recording.flac',
+    ];
+    final kept = <File>[];
+    for (final path in customPaths) {
+      final file = File('${root.path}/$path');
+      await file.parent.create(recursive: true);
+      kept.add(await file.writeAsString(path));
+    }
+    await Link('${old.path}/link-to-voice-dir').create('${root.path}/media');
+    await Link('${old.parent.path}/audio-0.2.0').create('${root.path}/media');
+    expect(await store.downloadedTags(), ['audio-0.3.0', 'audio-0.1.0']);
+    await store.removeDownload('audio-0.1.0');
+    await store.removeDownload('audio-0.2.0');
+    await expectLater(store.removeDownload('../media'), throwsFormatException);
+    expect(await old.exists(), isFalse);
+    expect(await current.exists(), isTrue);
+    expect(await unrecognized.exists(), isTrue);
+    for (final (index, file) in kept.indexed) {
+      expect(await file.readAsString(), customPaths[index]);
+    }
+  });
+
   test('public edition manifests agree with every catalog MP3', () {
     final fixture = Platform.environment['OCF_EDITION_METADATA_PROOFS']!;
     final offers = OfficialAudio.browse(
@@ -68,6 +226,11 @@ void main() {
     for (final pack in packs) {
       final body = File('$fixture/${pack.tag}.json').readAsBytesSync();
       validateCompleteEditionManifest(pack.recordings, body);
+      if (pack.supports(OfficialRecordingFormat.flac)) {
+        for (final recording in pack.recordings) {
+          recording.verifyManifest(body, format: OfficialRecordingFormat.flac);
+        }
+      }
       expect(
         () => validateCompleteEditionManifest(
           pack.recordings.skip(1).toList(),
@@ -158,6 +321,10 @@ void main() {
     );
     expect(await store.isReady(pack), isFalse);
     expect(
+      await store.isReady(pack, legacySmartRevision: supplement.revision),
+      isTrue,
+    );
+    expect(
       await (await OfficialTransfer.availableOfflineFile(
         root,
         b,
@@ -175,6 +342,105 @@ void main() {
     expect(await oldMarker.readAsString(), 'retain');
     expect(await OfficialTransfer.availableOfflineFile(root, b), isNull);
   });
+
+  for (final problem in [
+    const HttpException('Smart index unavailable'),
+    const TransferCancelled(),
+    const FormatException('Smart clip did not verify'),
+  ]) {
+    test(
+      'fresh FLAC remains offline-ready after ${problem.runtimeType}',
+      () async {
+        final root = await Directory.systemTemp.createTemp('ocf-smart-tail-');
+        addTearDown(() => root.delete(recursive: true));
+        const flac = OfficialRecordingFormat.flac;
+        const revision = '1234567890abcdef';
+        const payload = [102, 76, 97, 67, 1, 2, 3];
+        final a = OfficialAudio.fromJson({
+          ...recording('1', firstBytes).toJson(),
+          'stableVoiceId': 'fixture-voice',
+          'flacEncoding': {
+            'assetId': 'asset-${'2' * 64}',
+            'sha256': sha256.convert(payload).toString(),
+            'bytes': payload.length,
+            'filename': 'fixture.flac',
+          },
+        });
+        final pack = OfflineEdition([a]);
+        final store = OfflineEditionStore(root);
+        final transfer = _SyntheticTransfer()
+          ..expected = [a.assetId]
+          ..flacBytes = payload;
+        var rejectBase = true, rejectSmart = true, smartAttempts = 0;
+        final supplement = OfflineEditionSupplement(
+          revision: revision,
+          bytes: 6,
+          fetchBeforeSmart: (folder, before, progress) async {
+            await before();
+            if (rejectBase) throw const FormatException('Bad transcript');
+            await File('${folder.path}/fixture-transcript')
+                .writeAsString('text');
+            progress(4);
+          },
+          fetch: (folder, before, progress) async {
+            smartAttempts++;
+            expect(await store.isReady(pack, format: flac), isTrue);
+            expect(
+              await store.isReady(pack, format: flac, smartRevision: revision),
+              isFalse,
+            );
+            if (rejectSmart && problem is! FormatException) throw problem;
+            progress(6);
+          },
+          verify: (_) async {
+            if (rejectSmart) throw problem;
+          },
+          cancel: () {},
+        );
+        Future<void> download() => store.download(
+          pack,
+          originals: transfer,
+          format: flac,
+          supplement: supplement,
+          checkEnvironment: (_) async {},
+          checkCancelled: () {},
+          progress: (_, _, _) {},
+        );
+        await expectLater(download(), throwsFormatException);
+        expect(smartAttempts, 0);
+        expect(await store.isReady(pack, format: flac), isFalse);
+        rejectBase = false;
+        await expectLater(download(), throwsA(same(problem)));
+        await HttpOverrides.runZoned(() async {
+          final reopened = OfflineEditionStore(root);
+          final local = (await reopened.savedRecordings()).single;
+          expect(await reopened.isReady(pack, format: flac), isTrue);
+          expect(
+            await reopened.isReady(pack, format: flac, smartRevision: revision),
+            isFalse,
+          );
+          expect(
+            await File('${reopened.directory(pack).path}/fixture-transcript')
+                .readAsString(),
+            'text',
+          );
+          final file = await OfficialTransfer.resolveVerifiedOfflineFile(
+            root,
+            local,
+            format: flac,
+          );
+          expect(await file!.readAsBytes(), payload);
+        }, createHttpClient: (_) => throw StateError('Network denied'));
+        rejectSmart = false;
+        await download();
+        expect(
+          await store.isReady(pack, format: flac, smartRevision: revision),
+          isTrue,
+        );
+        expect(transfer.seen, [a.assetId]);
+      },
+    );
+  }
 
   test(
     'a failed Smart Play verification cannot install a ready receipt',

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +20,16 @@ void main() {
       tester.view.physicalSize = const Size(420, 800);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final fixtures = OfflineEdition.fromCatalog(
-        OfficialAudio.browse(
-          File('assets/catalog/catalog.json').readAsBytesSync(),
-        ),
+      final rows = OfficialAudio.browse(
+        File('assets/catalog/catalog.json').readAsBytesSync(),
       );
+      final fixtures = OfflineEdition.fromCatalog([
+        for (final row in rows)
+          if (row.edition == '0.2.0')
+            OfficialAudio.fromJson(row.toJson()..remove('flacEncoding'))
+          else
+            row,
+      ]);
       final guides = OfficialFunctionGuides.read(
         File('assets/catalog/function-guides.json').readAsStringSync(),
       );
@@ -31,50 +37,173 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       int environmentReads = 0;
       final recent = fixtures.firstWhere((item) => item.version == '0.3.0');
-      final content = offlineEditionContent(recent, guides);
+      final content = offlineEditionContent(
+        recent,
+        guides,
+        format: OfficialRecordingFormat.flac,
+        includeSmartPlay: true,
+      );
       expect(content, isNotNull);
       expect(content!.revision, isNotNull);
+      final reuse = SmartOfflineOriginals(recent.recordings);
+      expect(reuse.bytes, 4853512559);
       expect(
-        content.bytes,
-        greaterThan(smartOfflineEstimate('0.3.0')!.totalBytes),
+        recent.recordingBytes(OfficialRecordingFormat.flac) + content.bytes,
+        5059750355,
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: OfflineEditionsPage(
-            root: root,
-            packs: fixtures,
-            supplementFor: (pack) => offlineEditionContent(pack, guides),
-            smartRequired: (pack) => pack.recordings.any(smartEdition),
-            environment: () async {
-              environmentReads++;
-              return (available: 0, validated: false, unmetered: false);
-            },
-          ),
-        ),
+      final row = recent.recordings.firstWhere(smartEdition);
+      final data = row.toJson();
+      final encoding = data['flacEncoding']! as Map<String, Object?>;
+      final different = OfficialAudio.fromJson({
+        ...data,
+        'flacEncoding': {...encoding, 'sha256': '0' * 64},
+      });
+      expect(SmartOfflineOriginals([different]).bytes, 0);
+      final mp3Content = offlineEditionContent(
+        recent,
+        guides,
+        format: OfficialRecordingFormat.mp3,
+        includeSmartPlay: true,
+      )!;
+      expect(mp3Content.revision, isNull);
+      expect(
+        mp3Content.bytes,
+        content.bytes + reuse.bytes - smartOfflineEstimate('0.3.0')!.totalBytes,
       );
       await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfflineEditionsPage(
+              root: root,
+              packs: fixtures,
+              preferredFormat: OfficialRecordingFormat.flac,
+              supplementFor: (pack, format, includeSmartPlay) =>
+                  offlineEditionContent(
+                    pack,
+                    guides,
+                    format: format,
+                    includeSmartPlay: includeSmartPlay,
+                  ),
+              smartRevisionFor: (pack) => smartOfflineRevision(pack.version),
+              hasSmartPlay: (pack) => pack.recordings.any(smartEdition),
+              environment: () async {
+                environmentReads++;
+                return (available: 0, validated: false, unmetered: false);
+              },
+            ),
+          ),
+        );
         for (var i = 0; i < 20; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump();
         }
       });
-      expect(find.textContaining('60 original MP3s'), findsOneWidget);
-      expect(find.textContaining('Smart Play choices'), findsOneWidget);
+      expect(
+        find.textContaining('60 original recordings (FLAC)'),
+        findsOneWidget,
+      );
+      final checkbox = find.widgetWithText(
+        CheckboxListTile,
+        'Include Smart Play',
+      );
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isFalse);
+      expect(
+        find.textContaining('Total package size · 4.61 GiB'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Smart Play and transcripts ·'), findsNothing);
+      Future<void> toggleSmart() async {
+        await tester.runAsync(() async {
+          await tester.ensureVisible(checkbox);
+          await tester.tap(checkbox);
+          for (var i = 0; i < 20; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      await toggleSmart();
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+      expect(
+        find.textContaining('Smart Play and transcripts ·'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Total package size · 4.71 GiB'),
+        findsOneWidget,
+      );
+      await toggleSmart();
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isFalse);
+      expect(
+        find.textContaining('Total package size · 4.61 GiB'),
+        findsOneWidget,
+      );
+      await toggleSmart();
       expect(find.text('Download this edition'), findsOneWidget);
       expect(environmentReads, 0);
-      final selector = find.byType(DropdownButton<OfflineEdition>);
-      await tester.ensureVisible(selector);
-      await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('0.2.0').last);
+      Future<void> chooseFormat(String label) async {
+        await tester.runAsync(() async {
+          final format = find.byType(DropdownButton<OfficialRecordingFormat>);
+          await tester.ensureVisible(format);
+          await tester.tap(format);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(label).last);
+          for (var i = 0; i < 20; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      await chooseFormat('MP3');
+      expect(checkbox, findsNothing);
+      expect(
+        find.textContaining('60 original recordings (MP3) · 3.68 GiB'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Total package size · 3.68 GiB'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('No FLAC Smart Play files will be downloaded.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Smart Play and transcripts ·'), findsNothing);
+      await chooseFormat('FLAC');
+
       await tester.runAsync(() async {
+        final selector = find.byType(DropdownButton<OfflineEdition>);
+        await tester.ensureVisible(selector);
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('0.2.0').last);
         for (var i = 0; i < 20; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 16));
         }
       });
       await tester.pumpAndSettle();
-      expect(find.textContaining('59 original MP3s'), findsOneWidget);
+      expect(
+        find.textContaining('FLAC is not available for every recording'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Download this edition'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await chooseFormat('MP3');
+      expect(
+        find.textContaining('59 original recordings (MP3)'),
+        findsOneWidget,
+      );
       expect(
         find.text('This edition has no supported Smart Play download.'),
         findsOneWidget,
@@ -83,19 +212,173 @@ void main() {
     },
   );
 
+  testWidgets('adding Smart Play never disables copying ready FLAC originals', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(440, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final offer = OfficialAudio.browse(
+      File('assets/catalog/catalog.json').readAsBytesSync(),
+    ).firstWhere(smartEdition);
+    final tinyOriginal = OfficialAudio.fromJson({
+      ...offer.toJson(),
+      'flacEncoding': {
+        ...(offer.toJson()['flacEncoding']! as Map<String, Object?>),
+        'bytes': 4,
+      },
+    });
+    final pack = OfflineEdition([tinyOriginal]);
+    const format = OfficialRecordingFormat.flac;
+    final root = Directory.systemTemp.createTempSync('ocf-edition-add-smart');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final folder = OfflineEditionStore(root).directory(pack);
+    final audio = OfficialTransfer.editionAudioPath(
+      folder,
+      tinyOriginal,
+      format: format,
+    );
+    audio.parent.createSync(recursive: true);
+    audio.writeAsStringSync('fLaC');
+    OfficialTransfer.editionReadyPath(folder, format).writeAsStringSync(
+      jsonEncode({
+        'schema': 1,
+        'tag': pack.tag,
+        'edition': pack.version,
+        'manifestSha256': pack.manifest,
+        'smartRevision': null,
+        'assets': pack.assetIds,
+        'recordingFormat': 'flac',
+        'encodingAssets': [tinyOriginal.encoding(format)!.assetId],
+      }),
+    );
+    const revision = '1234567890abcdef';
+    final extra = OfflineEditionSupplement(
+      revision: revision,
+      bytes: 4,
+      fetch: (_, _, _) async => fail('Toggling must not download anything'),
+      verify: (_) async {},
+      cancel: () {},
+    );
+    var copies = 0;
+    Future<void> settleIO() async {
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: OfflineEditionsPage(
+            root: root,
+            packs: [pack],
+            preferredFormat: format,
+            supplementFor: (_, _, include) => include ? extra : null,
+            smartRevisionFor: (_) => revision,
+            hasSmartPlay: (_) => true,
+            export: (recordings, selectedFormat) async {
+              expect(recordings.single.assetId, tinyOriginal.assetId);
+              expect(selectedFormat, format);
+              copies++;
+              return null;
+            },
+          ),
+        ),
+      );
+      await settleIO();
+    });
+    final toggle = find.widgetWithText(CheckboxListTile, 'Include Smart Play');
+    await tester.runAsync(() async {
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await settleIO();
+    });
+    expect(find.widgetWithText(FilledButton, 'Add Smart Play'), findsOneWidget);
+    final copy = find.widgetWithText(
+      FilledButton,
+      'Copy FLAC recordings to a folder',
+    );
+    await tester.runAsync(() async {
+      await tester.ensureVisible(copy);
+      await tester.tap(copy);
+      await settleIO();
+    });
+    expect(copies, 1);
+    expect(find.widgetWithText(FilledButton, 'Add Smart Play'), findsOneWidget);
+  });
+
+  testWidgets(
+    'older local edition can be removed even after leaving the catalog',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-edition-remove-widget-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final old = OfficialTransfer.editionPath(root, 'audio-0.1.0');
+      final recent = OfficialTransfer.editionPath(root, 'audio-0.3.0');
+      old.createSync(recursive: true);
+      recent.createSync(recursive: true);
+      final custom = File('${root.path}/session-timeline.json')
+        ..writeAsStringSync('keep');
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfflineEditionsPage(
+              root: root,
+              packs: const [],
+              supplementFor: (_, _, _) => null,
+              hasSmartPlay: (_) => false,
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      });
+      expect(find.text('Downloaded editions'), findsOneWidget);
+      final remove = find.widgetWithText(
+        OutlinedButton,
+        'Remove edition 0.1.0?',
+      );
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          'Your custom sessions, templates, voice recordings',
+        ),
+        findsOneWidget,
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Remove edition'));
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(remove, findsNothing);
+      expect(find.text('Remove edition 0.3.0?'), findsOneWidget);
+      expect(old.existsSync(), isFalse);
+      expect(recent.existsSync(), isTrue);
+      expect(custom.readAsStringSync(), 'keep');
+    },
+  );
+
   for (final fixture in [
     (
       locale: const Locale('es'),
       title: 'Descargar una edición sin conexión',
       download: 'Descargar esta edición',
-      count: '60 MP3 originales',
+      count: '60 grabaciones originales (MP3)',
       failed: 'Conéctate a una red con acceso a internet para continuar.',
     ),
     (
       locale: const Locale('pt', 'BR'),
       title: 'Baixar uma edição offline',
       download: 'Baixar esta edição',
-      count: '60 MP3 originais',
+      count: '60 gravações originais (MP3)',
       failed: 'Conecte-se a uma rede com acesso à internet para continuar.',
     ),
   ]) {
@@ -114,27 +397,27 @@ void main() {
         final root = Directory.systemTemp.createTempSync('ocf-edition-draft');
         addTearDown(() => root.deleteSync(recursive: true));
         var checks = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: fixture.locale,
-            supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            home: OfflineEditionsPage(
-              root: root,
-              packs: [pack],
-              supplementFor: (_) => null,
-              smartRequired: (_) => false,
-              environment: () async {
-                checks++;
-                return (available: null, validated: false, unmetered: false);
-              },
-            ),
-          ),
-        );
         await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: fixture.locale,
+              supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              home: OfflineEditionsPage(
+                root: root,
+                packs: [pack],
+                supplementFor: (_, _, _) => null,
+                hasSmartPlay: (_) => false,
+                environment: () async {
+                  checks++;
+                  return (available: null, validated: false, unmetered: false);
+                },
+              ),
+            ),
+          );
           for (var i = 0; i < 20; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
             await tester.pump();

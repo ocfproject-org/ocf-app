@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'official.dart';
 
+part 'smart_original_proofs.dart';
+
 const _dir = '/assets/data/smart-play/';
 const _edition = '0.3.0';
 final _digest = RegExp(r'^[a-f0-9]{64}$');
@@ -30,6 +32,7 @@ const _publishedSeal = SmartOfflineSeal(
     bytes: 365494,
     sha: '50d392cf66cac35145ce4647ad9bc83ceb4274fad33217e509f7942f876cd42d',
   ),
+  originalProofs: _publishedOriginalProofs,
   assetCount: 67,
   mediaBytes: 4878010997,
   indexes: {
@@ -339,12 +342,13 @@ class SmartOfflineSeal {
     required this.assetCount,
     required this.mediaBytes,
     required this.indexes,
+    this.originalProofs = const {},
   });
 
   final String edition, revision;
   final _FileProof registry;
   final int assetCount, mediaBytes;
-  final Map<String, _FileProof> indexes;
+  final Map<String, _FileProof> indexes, originalProofs;
 
   int get fileCount => 1 + indexes.length + assetCount;
   int get totalBytes =>
@@ -366,6 +370,51 @@ String? smartOfflineRevision(String edition) =>
         fileCount: _publishedSeal.fileCount,
       )
     : null;
+
+/// Exact same-edition original bindings. Paths are derived, never read from
+/// a receipt or remote registry. Only screened FLACs can serve both readers.
+class SmartOfflineOriginals {
+  SmartOfflineOriginals(
+    Iterable<OfficialAudio> recordings, {
+    @visibleForTesting SmartOfflineSeal seal = _publishedSeal,
+  }) : _offers = {
+         for (final row in recordings)
+           if (row.edition == seal.edition &&
+               smartEdition(row) &&
+               _sameOriginal(row, seal.originalProofs[row.functionId]))
+             'original-${row.functionId}': row,
+       };
+
+  final Map<String, OfficialAudio> _offers;
+
+  int get bytes => _offers.values.fold(
+    0,
+    (size, offer) => size + offer.encoding(OfficialRecordingFormat.flac)!.bytes,
+  );
+
+  File? _path(Directory folder, String key, _SmartAsset asset) {
+    final offer = _offers[key];
+    if (offer == null) return null;
+    if (!_sameOriginal(offer, asset.proof) ||
+        folder.uri.pathSegments.where((part) => part.isNotEmpty).last !=
+            offer.tag) {
+      _invalid();
+    }
+    return OfficialTransfer.editionAudioPath(
+      folder,
+      offer,
+      format: OfficialRecordingFormat.flac,
+    );
+  }
+}
+
+bool _sameOriginal(OfficialAudio offer, _FileProof? proof) {
+  final encoding = offer.encoding(OfficialRecordingFormat.flac);
+  return encoding != null &&
+      proof != null &&
+      encoding.sha == proof.sha &&
+      encoding.bytes == proof.bytes;
+}
 
 class SmartOfflineInventory {
   SmartOfflineInventory._(this._seal, this._registry, this._assets);
@@ -490,6 +539,9 @@ SmartOfflineInventory _inventory(SmartOfflineSeal seal, List<int> bytes) {
       _invalid();
     }
   }
+  for (final entry in seal.originalProofs.entries) {
+    if (assets['original-${entry.key}']?.proof != entry.value) _invalid();
+  }
   return SmartOfflineInventory._(
     seal,
     List.unmodifiable(bytes),
@@ -514,10 +566,16 @@ Future<void> _plainDirectory(Directory folder, {bool create = false}) async {
 /// Opens a committed pack only. An existing but damaged marker or missing
 /// local data throws, so an advertised offline session never silently streams.
 class SmartOfflineResolver {
-  const SmartOfflineResolver._(this._folder, this._seal, [this._offer]);
+  const SmartOfflineResolver._(
+    this._folder,
+    this._seal, [
+    this._offer,
+    this._originals,
+  ]);
   final Directory _folder;
   final SmartOfflineSeal _seal;
   final OfficialAudio? _offer;
+  final SmartOfflineOriginals? _originals;
 
   bool _isFor(OfficialAudio target) =>
       _offer?.tag == target.tag &&
@@ -539,31 +597,45 @@ class SmartOfflineResolver {
     }
     final editions = Directory('${root.path}/official-editions');
     final edition = Directory('${editions.path}/${offer.tag}');
-    final marker = File('${edition.path}/ready.json');
-    final kind = await FileSystemEntity.type(marker.path, followLinks: false);
-    if (kind == FileSystemEntityType.notFound) return null;
-    await _plainDirectory(editions);
-    await _plainDirectory(edition);
-    if (kind != FileSystemEntityType.file ||
-        await marker.length() > 1024 * 1024) {
-      _invalid();
+    for (final format in [
+      OfficialRecordingFormat.flac,
+      OfficialRecordingFormat.mp3,
+    ]) {
+      final marker = OfficialTransfer.editionReadyPath(edition, format);
+      final kind = await FileSystemEntity.type(marker.path, followLinks: false);
+      if (kind == FileSystemEntityType.notFound) continue;
+      await _plainDirectory(editions);
+      await _plainDirectory(edition);
+      if (kind != FileSystemEntityType.file ||
+          await marker.length() > 1024 * 1024) {
+        _invalid();
+      }
+      final data = _json(await marker.readAsBytes());
+      final assets = data['assets'];
+      if (data['schema'] != 1 ||
+          data['tag'] != offer.tag ||
+          data['edition'] != offer.edition ||
+          data['manifestSha256'] != offer.manifestSha ||
+          assets is! List ||
+          !assets.contains(offer.assetId) ||
+          assets.any(
+            (v) => v is! String || !RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(v),
+          ) ||
+          assets.toSet().length != assets.length) {
+        _invalid();
+      }
+      final revision = data['smartRevision'];
+      // An originals-only FLAC pack must not hide legacy Smart Play.
+      if (revision == null) continue;
+      if (revision != seal.revision) _invalid();
+      return SmartOfflineResolver._(
+        _smartDirectory(edition),
+        seal,
+        offer,
+        SmartOfflineOriginals([offer], seal: seal),
+      );
     }
-    final data = _json(await marker.readAsBytes());
-    final assets = data['assets'];
-    if (data['schema'] != 1 ||
-        data['tag'] != offer.tag ||
-        data['edition'] != offer.edition ||
-        data['manifestSha256'] != offer.manifestSha ||
-        data['smartRevision'] != seal.revision ||
-        assets is! List ||
-        !assets.contains(offer.assetId) ||
-        assets.any(
-          (v) => v is! String || !RegExp(r'^asset-[a-f0-9]{64}$').hasMatch(v),
-        ) ||
-        assets.toSet().length != assets.length) {
-      _invalid();
-    }
-    return SmartOfflineResolver._(_smartDirectory(edition), seal, offer);
+    return null;
   }
 
   Future<SmartOfflineInventory> _load() async {
@@ -583,7 +655,20 @@ class SmartOfflineResolver {
     return _json(await _localMetadata(_indexFile(_folder, id), proof));
   }
 
-  Future<File> _media(_SmartAsset asset, void Function() check) async {
+  Future<File> _media(
+    String key,
+    _SmartAsset asset,
+    void Function() check,
+  ) async {
+    final shared = _originals?._path(_folder.parent, key, asset);
+    if (shared != null &&
+        await FileSystemEntity.type(shared.parent.path, followLinks: false) ==
+            FileSystemEntityType.directory &&
+        await _matches(shared, asset.proof, check)) {
+      return shared;
+    }
+    // Legacy packs stored a separate sealed copy. Its bytes must still match.
+
     await _plainDirectory(Directory('${_folder.path}/assets'));
     final file = _assetFile(_folder, asset);
     if (!await _matches(file, asset.proof, check)) _invalid();
@@ -816,6 +901,7 @@ class SmartTransfer {
   Future<void> downloadOffline(
     Directory editionDirectory,
     SmartOfflineInventory inventory, {
+    SmartOfflineOriginals? originals,
     Future<void> Function()? beforeFile,
     void Function(int verifiedBytes, int totalBytes)? progress,
   }) async {
@@ -826,6 +912,7 @@ class SmartTransfer {
     await _plainDirectory(folder, create: true);
     await _plainDirectory(Directory('${folder.path}/assets'), create: true);
     var completed = 0;
+    final total = inventory.totalBytes - (originals?.bytes ?? 0);
     final found = <String>{};
     final c = SmartCatalog.parse(inventory._registry);
 
@@ -841,7 +928,7 @@ class SmartTransfer {
       await _writeMetadata(folder, registry, inventory._registry);
     }
     completed += _seal.registry.bytes;
-    progress?.call(completed, inventory.totalBytes);
+    progress?.call(completed, total);
 
     for (final entry in _seal.indexes.entries) {
       await gate();
@@ -856,17 +943,24 @@ class SmartTransfer {
       _check();
       if (!existing) await _writeMetadata(folder, target, bytes);
       completed += proof.bytes;
-      progress?.call(completed, inventory.totalBytes);
+      progress?.call(completed, total);
     }
     if (!_exactSet(found, inventory._assets.keys)) _invalid();
 
-    for (final asset in inventory._assets.values) {
+    for (final entry in inventory._assets.entries) {
       await gate();
+      final asset = entry.value;
+      final shared = originals?._path(editionDirectory, entry.key, asset);
+      if (shared != null) {
+        await _plainDirectory(shared.parent);
+        if (!await _matches(shared, asset.proof, _check)) _invalid();
+        continue;
+      }
       await _downloadSealedAsset(_assetFile(folder, asset), asset, (offset) {
-        progress?.call(completed + offset, inventory.totalBytes);
+        progress?.call(completed + offset, total);
       });
       completed += asset.proof.bytes;
-      progress?.call(completed, inventory.totalBytes);
+      progress?.call(completed, total);
     }
     _check();
   }
@@ -875,12 +969,13 @@ class SmartTransfer {
   /// file, and fails on any missing or cross-edition input. Never uses HTTP.
   Future<void> verifyOffline(
     Directory editionDirectory,
-    SmartOfflineInventory inventory,
-  ) async {
+    SmartOfflineInventory inventory, {
+    SmartOfflineOriginals? originals,
+  }) async {
     _checkPlan(inventory);
     _check();
     final folder = _smartDirectory(editionDirectory);
-    final resolver = SmartOfflineResolver._(folder, _seal);
+    final resolver = SmartOfflineResolver._(folder, _seal, null, originals);
     final loaded = await resolver._load();
     final c = SmartCatalog.parse(loaded._registry);
     final found = <String>{};
@@ -891,8 +986,8 @@ class SmartTransfer {
       );
     }
     if (!_exactSet(found, loaded._assets.keys)) _invalid();
-    for (final item in loaded._assets.values) {
-      await resolver._media(item, _check);
+    for (final item in loaded._assets.entries) {
+      await resolver._media(item.key, item.value, _check);
     }
     _check();
   }
@@ -902,13 +997,14 @@ class SmartTransfer {
   /// their payload. This does not replace verifyOffline before readiness.
   Future<bool> hasOfflineLayout(
     Directory editionDirectory,
-    String edition,
-  ) async {
+    String edition, {
+    SmartOfflineOriginals? originals,
+  }) async {
     if (edition != _seal.edition) return false;
     _check();
     try {
       final folder = _smartDirectory(editionDirectory);
-      final resolver = SmartOfflineResolver._(folder, _seal);
+      final resolver = SmartOfflineResolver._(folder, _seal, null, originals);
       final inventory = await resolver._load();
       await _plainDirectory(Directory('${folder.path}/assets'));
       for (final entry in _seal.indexes.entries) {
@@ -920,8 +1016,18 @@ class SmartTransfer {
           return false;
         }
       }
-      for (final asset in inventory._assets.values) {
+      for (final entry in inventory._assets.entries) {
         _check();
+        final asset = entry.value;
+        final shared = originals?._path(editionDirectory, entry.key, asset);
+        if (shared != null &&
+            await FileSystemEntity.type(
+                  shared.parent.path,
+                  followLinks: false,
+                ) ==
+                FileSystemEntityType.directory &&
+            await _hasLength(shared, asset.proof.bytes))
+          continue;
         if (!await _hasLength(_assetFile(folder, asset), asset.proof.bytes)) {
           return false;
         }
@@ -936,26 +1042,32 @@ class SmartTransfer {
 
   Future<int> missingOfflineBytes(
     Directory editionDirectory,
-    String edition,
-  ) async {
+    String edition, {
+    SmartOfflineOriginals? originals,
+  }) async {
     if (edition != _seal.edition) return 0;
+    final total = _seal.totalBytes - (originals?.bytes ?? 0);
     final registry = _registryFile(_smartDirectory(editionDirectory));
-    if (!await _matches(registry, _seal.registry, _check))
-      return _seal.totalBytes;
+    if (!await _matches(registry, _seal.registry, _check)) return total;
     final inventory = _inventory(
       _seal,
       await _localMetadata(registry, _seal.registry),
     );
-    return _seal.totalBytes -
-        await verifiedOfflineBytes(editionDirectory, inventory);
+    return total -
+        await verifiedOfflineBytes(
+          editionDirectory,
+          inventory,
+          originals: originals,
+        );
   }
 
   /// Bytes already stored and hash-verified, including durable partial chunks.
   /// This is an estimate from one read-only scan, not a free-space reservation.
   Future<int> verifiedOfflineBytes(
     Directory editionDirectory,
-    SmartOfflineInventory inventory,
-  ) async {
+    SmartOfflineInventory inventory, {
+    SmartOfflineOriginals? originals,
+  }) async {
     _checkPlan(inventory);
     _check();
     final folder = _smartDirectory(editionDirectory);
@@ -977,7 +1089,10 @@ class SmartTransfer {
     );
     if (mediaKind == FileSystemEntityType.notFound) return bytes;
     await _plainDirectory(media);
-    for (final asset in inventory._assets.values) {
+    for (final entry in inventory._assets.entries) {
+      final asset = entry.value;
+      if (originals?._path(editionDirectory, entry.key, asset) != null)
+        continue;
       final target = _assetFile(folder, asset);
       bytes += await _matches(target, asset.proof, _check)
           ? asset.proof.bytes
@@ -1192,7 +1307,7 @@ class SmartTransfer {
       if (offline != null && local != null) {
         final asset = local._assets[key];
         if (asset == null) _invalid();
-        sources[key] = (await offline._media(asset, _check)).path;
+        sources[key] = (await offline._media(key, asset, _check)).path;
       } else {
         sources[key] = (await _asset(cache, trustedCatalog, key)).path;
       }
