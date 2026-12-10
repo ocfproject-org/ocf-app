@@ -70,7 +70,9 @@ class ReleaseNotesTest(unittest.TestCase):
         )
         self.assertIn("- Start low, especially with headphones.", result)
         self.assertIn("- Left & right controls.", result)
-        self.assertTrue(result.endswith(history))
+        intro, first_heading, sections = history.partition("## Unreleased")
+        self.assertTrue(result.startswith(intro + f"## {version}"))
+        self.assertTrue(result.endswith(first_heading + sections))
         self.assertIn("## Installation and updates", self.render(source))
         self.assertIn("Left &#38; right controls.", self.render(source))
 

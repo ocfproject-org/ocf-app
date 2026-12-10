@@ -1,1 +1,1 @@
-The in-app stereo check uses compact left and right controls and clearer test tones.\n
+The in-app stereo check uses compact left and right controls and clearer test tones.

@@ -89,7 +89,11 @@ def render(repo, previous, source, version, *, bundled=False):
     else:
         lines.extend(["No user-facing changes were listed for this range.", ""])
     if bundled:
-        lines.extend([history])
+        sections = re.search(r"^## ", history, re.MULTILINE)
+        if sections is None:
+            raise ValueError("bundled history must contain existing release headings")
+        intro, existing = history[:sections.start()], history[sections.start():]
+        return intro.rstrip() + "\n\n" + "\n".join(lines) + "\n" + existing
     else:
         lines.extend([f"Source: {source}", f"Previous release source: {previous}", ""])
     return "\n".join(lines)
