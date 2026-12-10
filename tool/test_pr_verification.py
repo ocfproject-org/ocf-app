@@ -104,6 +104,7 @@ def parse(text):
 CONTRACT_RUN = '''python3 -m venv "$RUNNER_TEMP/workflow-tests"
 "$RUNNER_TEMP/workflow-tests/bin/pip" install --only-binary=:all: -r tool/requirements-ci.txt
 "$RUNNER_TEMP/workflow-tests/bin/python" tool/test_pr_verification.py
+"$RUNNER_TEMP/workflow-tests/bin/python" tool/test_windows_bootstrap.py
 '''
 
 ANDROID_RUN = '''set -euo pipefail
@@ -231,6 +232,10 @@ class PullRequestWorkflowContract(unittest.TestCase):
             fixtures.append(candidate)
         candidate = expected_workflow()
         del candidate['jobs']['flutter']['steps'][1]
+        fixtures.append(candidate)
+        candidate = expected_workflow()
+        candidate['jobs']['flutter']['steps'][1]['run'] = CONTRACT_RUN.replace(
+            '"$RUNNER_TEMP/workflow-tests/bin/python" tool/test_windows_bootstrap.py\n', '')
         fixtures.append(candidate)
         for index, candidate in enumerate(fixtures):
             with self.subTest(fixture=index), self.assertRaises(ValueError):

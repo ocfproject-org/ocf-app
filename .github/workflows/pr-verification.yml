@@ -31,6 +31,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/workflow-tests"
           "$RUNNER_TEMP/workflow-tests/bin/pip" install --only-binary=:all: -r tool/requirements-ci.txt
           "$RUNNER_TEMP/workflow-tests/bin/python" tool/test_pr_verification.py
+          "$RUNNER_TEMP/workflow-tests/bin/python" tool/test_windows_bootstrap.py
       - name: Install pinned Flutter
         shell: bash
         run: |
