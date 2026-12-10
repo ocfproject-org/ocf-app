@@ -18,7 +18,6 @@ import 'function_catalog_preview.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
-import 'l10n/strings.dart';
 
 const spanishPersonalRecordingPreview = bool.fromEnvironment(
   'OCF_SPANISH_PERSONAL_RECORDING_PREVIEW',
@@ -34,12 +33,15 @@ class PersonalFunctionPage extends StatefulWidget {
     this.template,
     this.spanishDraft = false,
     this.ptBrDraft = false,
+    this.draftFunctionId,
   }) : assert(!(spanishDraft && ptBrDraft)),
-       assert(!(spanishDraft || ptBrDraft) || template == null);
+       assert(!(spanishDraft || ptBrDraft) || template == null),
+       assert(draftFunctionId == null || spanishDraft || ptBrDraft);
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
   final bool spanishDraft, ptBrDraft;
+  final String? draftFunctionId;
 
   @override
   State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
@@ -96,7 +98,10 @@ class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
         _media = {for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
-          final starter = _draft
+          final requestedDraft = widget.draftFunctionId;
+          final starter = requestedDraft != null
+              ? catalog.functions.firstWhere((f) => f.id == requestedDraft)
+              : _draft
               ? catalog.functions.firstWhere(
                   (f) => f.id == 'OCF-BOD-010',
                   orElse: () => catalog.functions.first,

@@ -1303,6 +1303,7 @@ class _ListeningPageState extends State<ListeningPage>
     OfficialTemplateSelection? template,
     bool spanishDraft = false,
     bool ptBrDraft = false,
+    String? draftFunctionId,
   }) async {
     final library = _library;
     final engine = _engine;
@@ -1315,6 +1316,7 @@ class _ListeningPageState extends State<ListeningPage>
           template: template,
           spanishDraft: spanishDraft,
           ptBrDraft: ptBrDraft,
+          draftFunctionId: draftFunctionId,
         ),
       ),
     );
@@ -1354,6 +1356,11 @@ class _ListeningPageState extends State<ListeningPage>
         onStarted: _officialStarted,
         playVerifiedOfficial: _playVerifiedOfficial,
         practiceChanges: _practiceChanges,
+        onRecordDraft: (functionId, locale) => _personalFunction(
+          spanishDraft: locale == 'es',
+          ptBrDraft: locale == 'pt-BR',
+          draftFunctionId: functionId,
+        ),
         onCustomize: (template) =>
             unawaited(_personalFunction(template: template)),
         parentLabel: from ?? _tabLabels(context)[_tab],

@@ -44,6 +44,7 @@ class OfficialPage extends StatefulWidget {
     required this.onStarted,
     this.parentLabel = 'Play',
     this.onCustomize,
+    this.onRecordDraft,
     this.playbackActive,
     this.transportFooter,
     this.playVerifiedOfficial,
@@ -56,6 +57,7 @@ class OfficialPage extends StatefulWidget {
   final String parentLabel;
   final OfficialPlaybackStarted onStarted;
   final ValueChanged<OfficialTemplateSelection>? onCustomize;
+  final Future<void> Function(String functionId, String locale)? onRecordDraft;
   final ValueListenable<bool>? playbackActive;
   final Widget? transportFooter;
   final ValueListenable<int>? practiceChanges;
@@ -104,6 +106,7 @@ class _OfficialPageState extends State<OfficialPage> {
           hasRecording: _catalog.map((audio) => audio.functionId).toSet(),
           preparationId: preparationLearningId,
           preparationAcknowledged: _learning?.preparationAcknowledged ?? false,
+          onRecordDraft: widget.onRecordDraft,
         ),
       ),
     );

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,15 +7,21 @@ import 'complete_text_preview.dart';
 import 'function_text_preview.dart';
 import 'function_catalog_preview.dart';
 import 'l10n/strings.dart';
+import 'personal_function_page.dart' show spanishPersonalRecordingPreview;
 
 const functionTextPreviewEnabled = bool.fromEnvironment(
   'OCF_PROVISIONAL_TEXT_PREVIEW',
 );
 
 class FunctionTextPreviewPanel extends StatelessWidget {
-  const FunctionTextPreviewPanel({super.key, required this.functionId});
+  const FunctionTextPreviewPanel({
+    super.key,
+    required this.functionId,
+    this.onRecordDraft,
+  });
 
   final String functionId;
+  final Future<void> Function(String functionId, String locale)? onRecordDraft;
 
   static const _sources = {
     'OCF-BOD-010': {
@@ -44,9 +51,16 @@ class FunctionTextPreviewPanel extends StatelessWidget {
       final portuguese = useCatalog && locale == 'pt-BR';
       final source = _sources[functionId]?[locale];
       final FunctionTextPreview preview;
+      var canRecord = false;
       if (useCatalog) {
-        preview = (await FunctionCatalogPreview.load(locale))
-            .function(functionId);
+        final catalog = await FunctionCatalogPreview.load(locale);
+        preview = catalog.function(functionId);
+        canRecord =
+            !kReleaseMode &&
+            catalog.canSelfRecord(functionId) &&
+            (portuguese
+                ? ptBrPersonalRecordingPreview
+                : spanishPersonalRecordingPreview);
       } else {
         if (source == null) throw const FormatException('Unknown preview.');
         final bytes = await rootBundle.load(source.asset);
@@ -88,11 +102,13 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                       if (useCatalog) ...[
                         ..._paragraphs('Usos', preview.uses),
                         ..._paragraphs(
-                          'Cuándo usarla',
+                          portuguese ? 'Quando usar' : 'Cuándo usarla',
                           preview.triggerConditions,
                         ),
                         ..._paragraphs(
-                          'Notas de seguridad',
+                          portuguese
+                              ? 'Notas de segurança'
+                              : 'Notas de seguridad',
                           preview.safetyNotes,
                         ),
                         ..._paragraphs(
@@ -132,6 +148,16 @@ class FunctionTextPreviewPanel extends StatelessWidget {
                             ? 'Não há áudio oficial traduzido.'
                             : s.previewTextNoAudio,
                       ),
+                      if (canRecord && onRecordDraft != null)
+                        OutlinedButton.icon(
+                          onPressed: () => onRecordDraft!(functionId, locale),
+                          icon: const Icon(Icons.mic_none),
+                          label: Text(
+                            portuguese
+                                ? 'Gravar minha própria sessão'
+                                : 'Grabar mi propia sesión',
+                          ),
+                        ),
                     ],
                   ),
                 ),

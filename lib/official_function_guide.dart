@@ -221,10 +221,12 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     this.preparationAcknowledged = false,
     this.id,
     this.stackCue,
+    this.onRecordDraft,
   });
 
   final OfficialFunctionGuides content;
   final String? id, stackCue;
+  final Future<void> Function(String functionId, String locale)? onRecordDraft;
   final Set<String> hasRecording;
   final String preparationId;
   final bool preparationAcknowledged;
@@ -244,6 +246,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
           hasRecording: hasRecording,
           preparationId: preparationId,
           preparationAcknowledged: preparationAcknowledged,
+          onRecordDraft: onRecordDraft,
         ),
       ),
     );
@@ -366,7 +369,10 @@ class OfficialFunctionGuidePage extends StatelessWidget {
               if (guide != null) ...[
                 Text(localized?.guide.description ?? guide.description),
                 if (functionTextPreviewEnabled && id != null)
-                  FunctionTextPreviewPanel(functionId: id!),
+                  FunctionTextPreviewPanel(
+                    functionId: id!,
+                    onRecordDraft: onRecordDraft,
+                  ),
                 if (uiLanguage != 'en')
                   Text(
                     !anyLocalized
