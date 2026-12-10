@@ -49,6 +49,7 @@ class OfficialPage extends StatefulWidget {
     this.playVerifiedOfficial,
     this.practiceChanges,
     this.loadFunctionGuides = OfficialFunctionGuides.load,
+    this.createTransfer = OfficialTransfer.new,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
@@ -59,6 +60,7 @@ class OfficialPage extends StatefulWidget {
   final Widget? transportFooter;
   final ValueListenable<int>? practiceChanges;
   final Future<OfficialFunctionGuides> Function() loadFunctionGuides;
+  final OfficialTransfer Function() createTransfer;
   final void Function(OfficialAudio offer, String path, String? consent)?
   playVerifiedOfficial;
 
@@ -394,7 +396,7 @@ class _OfficialPageState extends State<OfficialPage> {
     final root = widget.library.root;
     final offer = _offer;
     if (download && (offer == null || !_canUse(offer, format))) return;
-    final transfer = OfficialTransfer();
+    final transfer = widget.createTransfer();
     setState(() {
       _transfer = transfer;
       _progress = null;
@@ -591,7 +593,7 @@ class _OfficialPageState extends State<OfficialPage> {
         widget.playbackActive?.value == true)
       return;
     diagnosticsLog.record(DiagnosticEvent.officialPlaybackRequested);
-    final transfer = OfficialTransfer();
+    final transfer = widget.createTransfer();
     setState(() {
       _transfer = transfer;
       _working = true;
@@ -795,6 +797,33 @@ class _OfficialPageState extends State<OfficialPage> {
     final editions = offer == null
         ? const <OfficialAudio>[]
         : groups[offer.functionId] ?? [offer];
+    final desktopActions =
+        offer != null &&
+        switch (Theme.of(context).platform) {
+          TargetPlatform.linux ||
+          TargetPlatform.macOS ||
+          TargetPlatform.windows => true,
+          _ => false,
+        };
+    Widget playAction() => FilledButton.icon(
+      onPressed: busy || playbackActive || selectedFormat == null
+          ? null
+          : () => _play(preferred!),
+      icon: const Icon(Icons.play_arrow),
+      label: Text(pinned ? l10n.detailPlayOffline : l10n.tabPlay),
+    );
+    Widget keepAction() => OutlinedButton(
+      onPressed: busy || selectedFormat == null
+          ? null
+          : () => _run(download: true, format: preferred),
+      child: Text(
+        selectedFormat == null
+            ? l10n.detailKeepOffline
+            : pinned
+            ? l10n.detailVerifyFormat(selectedFormat.format.label)
+            : l10n.detailKeepFormat(selectedFormat.format.label),
+      ),
+    );
     return PopScope(
       canPop: offer == null,
       onPopInvokedWithResult: (popped, _) {
@@ -829,8 +858,27 @@ class _OfficialPageState extends State<OfficialPage> {
                   ),
                 ),
         ),
-        body: SafeArea(
-          top: false,
+        body: _OfficialTransferBody(
+          actions: desktopActions
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [playAction(), keepAction()],
+                    ),
+                  ),
+                )
+              : null,
+          notice: _transfer != null || _status != null
+              ? _OfficialTransferNotice(
+                  status: _status?.call(l10n),
+                  progress: _progress,
+                  onCancel: _transfer?.cancel,
+                )
+              : null,
           child: ListView.builder(
             key: PageStorageKey(
               offer == null ? 'official-browse' : 'official-detail',
@@ -1118,16 +1166,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     Text(
                       l10n.detailSource(offer.sourceCommit.substring(0, 12)),
                     ),
-                    FilledButton.icon(
-                      onPressed:
-                          busy || playbackActive || selectedFormat == null
-                          ? null
-                          : () => _play(preferred!),
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(
-                        pinned ? l10n.detailPlayOffline : l10n.tabPlay,
-                      ),
-                    ),
+                    if (!desktopActions) playAction(),
                     if (preferred != null && selectedFormat != null && !pinned)
                       Text(l10n.detailWillFetch(preferred.label)),
                     for (final other in OfficialRecordingFormat.values)
@@ -1287,22 +1326,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.detailCopyToFolder),
                       ),
-                    OutlinedButton(
-                      onPressed: busy || selectedFormat == null
-                          ? null
-                          : () => _run(download: true, format: preferred),
-                      child: Text(
-                        selectedFormat == null
-                            ? l10n.detailKeepOffline
-                            : pinned
-                            ? l10n.detailVerifyFormat(
-                                selectedFormat.format.label,
-                              )
-                            : l10n.detailKeepFormat(
-                                selectedFormat.format.label,
-                              ),
-                      ),
-                    ),
+                    if (!desktopActions) keepAction(),
                     if (preferred != null && selectedFormat == null)
                       for (final other in OfficialRecordingFormat.values)
                         if (other != preferred &&
@@ -1315,22 +1339,78 @@ class _OfficialPageState extends State<OfficialPage> {
                             child: Text(l10n.detailKeepAlternate(other.label)),
                           ),
                   ],
-                  if (_transfer != null) ...[
-                    LinearProgressIndicator(
-                      value: _progress,
-                      semanticsLabel: l10n.detailProgress,
-                    ),
-                    OutlinedButton(
-                      onPressed: () => _transfer?.cancel(),
-                      child: Text(l10n.cancel),
-                    ),
-                  ],
-                  if (_status != null)
-                    Semantics(liveRegion: true, child: Text(_status!(l10n))),
                 ],
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OfficialTransferBody extends StatelessWidget {
+  const _OfficialTransferBody({
+    required this.actions,
+    required this.notice,
+    required this.child,
+  });
+  final Widget? actions;
+  final Widget? notice;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Column(
+      children: [
+        if (actions != null) actions!,
+        if (notice != null) notice!,
+        Expanded(child: child),
+      ],
+    ),
+  );
+}
+
+class _OfficialTransferNotice extends StatelessWidget {
+  const _OfficialTransferNotice({
+    required this.status,
+    required this.progress,
+    required this.onCancel,
+  });
+
+  final String? status;
+  final double? progress;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (onCancel != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      semanticsLabel: l10n.detailProgress,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: onCancel, child: Text(l10n.cancel)),
+                ],
+              ),
+            Semantics(
+              liveRegion: true,
+              child: Text(status ?? l10n.detailProgress),
+            ),
+          ],
         ),
       ),
     );
