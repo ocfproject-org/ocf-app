@@ -46,3 +46,19 @@ The checked-in dry-run planner is read-only and has synthetic tests. It does not
 enable auto-publishing; the app's present hosted main predates recent previews.
 The next steps are the main-baseline reconciliation, checked-in changelog
 generator, candidate build jobs, and publication job with exact-asset checks.
+
+## Linux rehearsal
+
+The manual Linux rehearsal combines the exact checkout, peeled release tags,
+a reconciled delivered alpha floor, and a reviewed previous source. It passes
+the planned version to a Debian package without changing pubspec or Android
+versionCode. It checks package identity, architecture, version, and checksum.
+GitHub does not retain the installer; this workflow cannot reserve a version,
+write a tag, publish a release, or upload to a store.
+
+Do not use a successful rehearsal as release eligibility. Compare the exact
+candidate with the previous delivered build, not merely the last public source.
+For the current desktop preview, verify visible Play/Keep download controls in
+short windows at 200% text, cold offline playback, cancellation and existing
+data retention. Apple native storage/playback, signing, and Android signing
+identity and versionCode are separate platform checks.
