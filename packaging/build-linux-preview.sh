@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 flutter=${FLUTTER:-flutter}
 output=$(realpath -m "${1:?usage: build-linux-preview.sh OUTPUT_DEB}")
 cd "$root"
-line=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)
+line=${OCF_LINUX_PREVIEW_VERSION:-$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)}
 [[ $line =~ ^([0-9]+[.][0-9]+[.][0-9]+)-([a-z]+[.][0-9]+)[+]([0-9]+)$ ]]
 version="$line"
 deb_version="${BASH_REMATCH[1]}~${BASH_REMATCH[2]}-1"
