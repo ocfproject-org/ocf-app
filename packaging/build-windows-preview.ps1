@@ -18,8 +18,19 @@ $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPath
 Push-Location $root
 try {
     $null = Get-Command flutter
-    $versionInfo = (& flutter --version --machine | Out-String | ConvertFrom-Json)
-    if ($LASTEXITCODE -ne 0 -or $versionInfo.frameworkVersion -ne '3.50.1') {
+    # A fresh Windows SDK can print bootstrap diagnostics before its JSON.
+    $versionOutput = & flutter --no-version-check --version --machine | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output $versionOutput
+        throw 'Unable to inspect the pinned Flutter SDK.'
+    }
+    $jsonStart = $versionOutput.IndexOf('{')
+    if ($jsonStart -lt 0) {
+        Write-Output $versionOutput
+        throw 'Flutter did not return its machine-readable version.'
+    }
+    $versionInfo = $versionOutput.Substring($jsonStart) | ConvertFrom-Json
+    if ($versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
     $versionText = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+\d+\s*$').Matches[0].Groups[1].Value
