@@ -1,0 +1,1 @@
+Smart Play downloads are optional. Adding Smart Play to a verified FLAC edition reuses matching originals instead of downloading them again.
