@@ -649,7 +649,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineEditionSelector => 'Edición de las grabaciones';
 
   @override
-  String offlineEditionInventory(int count, String size) {
+  String get offlineEditionFormat => 'Formato de las grabaciones originales';
+
+  @override
+  String offlineEditionInventory(String format, int count, String size) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -657,10 +660,25 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString MP3 originales',
-      one: '$countString MP3 original',
+      other: '$countString grabaciones originales',
+      one: '$countString grabación original',
     );
-    return '$_temp0 · $size en total';
+    return '$_temp0 ($format) · $size';
+  }
+
+  @override
+  String offlineEditionFormatUnavailable(String format) {
+    return 'No todas las grabaciones de esta edición están disponibles en $format. Elige otro formato para descargarla.';
+  }
+
+  @override
+  String offlineEditionExtrasSize(String size) {
+    return 'Reproducción inteligente y transcripciones · $size';
+  }
+
+  @override
+  String offlineEditionTotalSize(String size) {
+    return 'Tamaño total del paquete · $size';
   }
 
   @override
@@ -668,8 +686,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Incluye las transcripciones publicadas correspondientes cuando están disponibles.';
 
   @override
-  String get offlineEditionSmartIncluded =>
-      'También incluye el audio y los índices de las opciones de Smart Play de esta edición.';
+  String get offlineEditionAddSmart => 'Añadir Smart Play';
+
+  @override
+  String get offlineEditionIncludeSmart => 'Incluir Smart Play';
+
+  @override
+  String get offlineEditionSmartDownloadHelp =>
+      'Añade opciones de reproducción sin conexión solo en OCF. Deja la casilla sin marcar para descargar solo los originales y las transcripciones disponibles.';
+
+  @override
+  String get offlineEditionNoMp3Smart =>
+      'Esta edición no ofrece reproducción inteligente en MP3. No se descargarán archivos FLAC de reproducción inteligente.';
 
   @override
   String get offlineEditionNoSmart =>
@@ -700,7 +728,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineEditionPause => 'Pausar la descarga';
 
   @override
-  String get offlineEditionCopy => 'Copiar los MP3 a una carpeta';
+  String offlineEditionCopy(String format) {
+    return 'Copiar las grabaciones $format a una carpeta';
+  }
+
+  @override
+  String offlineEditionTranscriptSize(String size) {
+    return 'Transcripciones · $size';
+  }
 
   @override
   String get offlineEditionRemoveDownload =>
@@ -750,8 +785,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionDownloadedHeading => 'Ediciones descargadas';
+
+  @override
   String get offlineEditionRemoveHelp =>
-      'Esto elimina la descarga en la aplicación. Se conservan las grabaciones guardadas por separado y las carpetas que exportaste.';
+      'Se eliminan las descargas de esta edición en la aplicación, incluidos ambos formatos, la reproducción inteligente y las transcripciones. Se conservan las grabaciones que guardaste por separado y las carpetas exportadas. Se conservan tus sesiones personalizadas, plantillas, grabaciones y otras ediciones.';
 
   @override
   String get offlineEditionKeep => 'Conservar';

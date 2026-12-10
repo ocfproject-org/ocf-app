@@ -102,7 +102,7 @@ abstract final class OfficialEditionTranscripts {
             FileSystemEntityType.directory)
           return null;
       }
-      final marker = File('${pack.path}/ready.json');
+      final marker = await OfficialTransfer.editionSupplementReceipt(pack);
       final markerText = utf8.decode(await _read(marker, 1024 * 1024));
       final identity = jsonDecode(markerText);
       if (identity is! Map<String, dynamic> ||
