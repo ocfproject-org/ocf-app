@@ -6648,6 +6648,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording preview'**
   String get recorderPreview;
+
+  /// No description provided for @backupPrivateStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Private backup storage is unavailable.'**
+  String get backupPrivateStorageUnavailable;
+
+  /// No description provided for @backupChooseOcfFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an OCF app backup (.ocfbackup).'**
+  String get backupChooseOcfFile;
+
+  /// No description provided for @backupPriorReviewPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Review or discard the previous backup first.'**
+  String get backupPriorReviewPending;
+
+  /// No description provided for @backupPreparationInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup preparation was interrupted. Open the original backup to try again. No changes were restored.'**
+  String get backupPreparationInterrupted;
+
+  /// No description provided for @backupPreparationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check that backup. Check available storage and try again.'**
+  String get backupPreparationFailed;
 }
 
 class _AppLocalizationsDelegate

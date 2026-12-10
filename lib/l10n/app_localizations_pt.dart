@@ -4023,6 +4023,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recorderPreview => 'Prévia da gravação';
+
+  @override
+  String get backupPrivateStorageUnavailable =>
+      'O armazenamento privado de backups não está disponível.';
+
+  @override
+  String get backupChooseOcfFile =>
+      'Escolha um backup do app OCF (.ocfbackup).';
+
+  @override
+  String get backupPriorReviewPending =>
+      'Revise ou descarte primeiro o backup anterior.';
+
+  @override
+  String get backupPreparationInterrupted =>
+      'A preparação do backup foi interrompida. Abra o backup original para tentar novamente. Nenhuma alteração foi restaurada.';
+
+  @override
+  String get backupPreparationFailed =>
+      'Não foi possível verificar o backup. Confira o espaço disponível e tente novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -3971,4 +3971,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recorderPreview => 'Recording preview';
+
+  @override
+  String get backupPrivateStorageUnavailable =>
+      'Private backup storage is unavailable.';
+
+  @override
+  String get backupChooseOcfFile => 'Choose an OCF app backup (.ocfbackup).';
+
+  @override
+  String get backupPriorReviewPending =>
+      'Review or discard the previous backup first.';
+
+  @override
+  String get backupPreparationInterrupted =>
+      'Backup preparation was interrupted. Open the original backup to try again. No changes were restored.';
+
+  @override
+  String get backupPreparationFailed =>
+      'Could not check that backup. Check available storage and try again.';
 }

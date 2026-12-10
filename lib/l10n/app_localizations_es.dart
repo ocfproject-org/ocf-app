@@ -4063,4 +4063,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recorderPreview => 'Escucha de prueba de la grabación';
+
+  @override
+  String get backupPrivateStorageUnavailable =>
+      'El almacenamiento privado para copias de seguridad no está disponible.';
+
+  @override
+  String get backupChooseOcfFile =>
+      'Elige una copia de seguridad de la app de OCF (.ocfbackup).';
+
+  @override
+  String get backupPriorReviewPending =>
+      'Primero revisa o descarta la copia de seguridad anterior.';
+
+  @override
+  String get backupPreparationInterrupted =>
+      'Se interrumpió la preparación de la copia. Abre la copia original para volver a intentarlo. No se restauró ningún cambio.';
+
+  @override
+  String get backupPreparationFailed =>
+      'No se pudo comprobar la copia. Revisa el espacio disponible y vuelve a intentarlo.';
 }

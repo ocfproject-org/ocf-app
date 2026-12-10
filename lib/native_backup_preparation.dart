@@ -8,6 +8,24 @@ import 'native_backup_import.dart';
 import 'native_backup_ready_receipt.dart';
 import 'portable_store_access.dart';
 
+enum NativeBackupIssue {
+  privateStorageUnavailable('Private backup storage is unavailable.'),
+  chooseOcfFile('Choose an OCF app backup (.ocfbackup).'),
+  priorReviewPending('Review or discard the previous backup first.'),
+  interrupted(
+    'Backup preparation was interrupted. Open the original backup to try again. No changes were restored.',
+  ),
+  failed('Could not check that backup. Check available storage and try again.');
+
+  const NativeBackupIssue(this.message);
+  final String message;
+}
+
+final class NativeBackupInputException extends FormatException {
+  NativeBackupInputException(this.issue) : super(issue.message);
+  final NativeBackupIssue issue;
+}
+
 /// Owns one restore preparation and its review independently of any route.
 /// Retained mode can reopen a verified stage. It never applies data.
 final class NativeBackupPreparation extends ChangeNotifier {
@@ -23,6 +41,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
   NativeBackupReadProgress? _progress;
   String? _reviewName;
   String? _failure;
+  NativeBackupIssue? _failureIssue;
 
   bool get running => _running;
   bool get cancelling => _running && _cancelled;
@@ -30,6 +49,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
   PreparedNativeRestore? get review => _review;
   String? get reviewName => _reviewName;
   String? get failure => _failure;
+  NativeBackupIssue? get failureIssue => _failureIssue;
   bool get pending => _pending;
 
   void _publish() {
@@ -92,9 +112,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     final receipt = NativeBackupReadyReceipt(work);
     if (retainReady && await receipt.hasPending()) {
       _pending = true;
-      throw const FormatException(
-        'Review or discard the previous backup first.',
-      );
+      throw NativeBackupInputException(NativeBackupIssue.priorReviewPending);
     }
     if (retainReady) await receipt.recoverInterruptedIntake();
     var intakeStarted = false;
@@ -139,9 +157,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
         final interrupted = await receipt.recoverInterruptedIntake();
         _pending = await receipt.hasPending();
         if (!_pending && interrupted) {
-          throw const FormatException(
-            'Backup preparation was interrupted. Open the original backup to try again. No changes were restored.',
-          );
+          throw NativeBackupInputException(NativeBackupIssue.interrupted);
         }
         if (!_pending) return null;
         return reopenNativeRestore(
@@ -160,6 +176,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     await (NativeBackupReadyReceipt(await workParent())).discardPending();
     _pending = false;
     _failure = null;
+    _failureIssue = null;
     _publish();
   }
 
@@ -181,6 +198,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _cancelled = false;
     _progress = null;
     _failure = null;
+    _failureIssue = null;
     _publish();
     try {
       final review = await prepare(() => _closed || _cancelled, (event) {
@@ -200,6 +218,13 @@ final class NativeBackupPreparation extends ChangeNotifier {
       if (review != null) _pending = false;
       _reviewName = review == null ? null : name ?? fallbackName;
     } catch (error) {
+      _failureIssue = switch (error) {
+        NativeBackupInputException(:final issue) => issue,
+        NativeBackupCancelled() ||
+        PortableStoreBusy() ||
+        FormatException() => null,
+        _ => NativeBackupIssue.failed,
+      };
       _failure = switch (error) {
         NativeBackupCancelled() => 'Backup operation cancelled.',
         PortableStoreBusy() =>
@@ -238,6 +263,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _review = null;
     _reviewName = null;
     _failure = null;
+    _failureIssue = null;
     _publish();
     return review;
   }

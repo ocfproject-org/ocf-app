@@ -1089,5 +1089,10 @@
   "recorderFinishBeforeLeaving": "Pare a gravação e salve ou descarte o rascunho antes de sair.",
   "recorderSpokenClip": "Trecho de voz",
   "recorderAdjustedPreview": "Prévia da gravação ajustada",
-  "recorderPreview": "Prévia da gravação"
+  "recorderPreview": "Prévia da gravação",
+  "backupPrivateStorageUnavailable": "O armazenamento privado de backups não está disponível.",
+  "backupChooseOcfFile": "Escolha um backup do app OCF (.ocfbackup).",
+  "backupPriorReviewPending": "Revise ou descarte primeiro o backup anterior.",
+  "backupPreparationInterrupted": "A preparação do backup foi interrompida. Abra o backup original para tentar novamente. Nenhuma alteração foi restaurada.",
+  "backupPreparationFailed": "Não foi possível verificar o backup. Confira o espaço disponível e tente novamente."
 }

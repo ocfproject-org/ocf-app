@@ -86,11 +86,22 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       if (await folder.resolveSymbolicLinks() != folder.path ||
           await FileSystemEntity.type(folder.path, followLinks: false) !=
               FileSystemEntityType.directory) {
-        throw const FormatException('Private backup storage is unavailable.');
+        throw NativeBackupInputException(
+          NativeBackupIssue.privateStorageUnavailable,
+        );
       }
     }
     return folder;
   }
+
+  String _issueText(NativeBackupIssue issue) => switch (issue) {
+    NativeBackupIssue.privateStorageUnavailable =>
+      _s.backupPrivateStorageUnavailable,
+    NativeBackupIssue.chooseOcfFile => _s.backupChooseOcfFile,
+    NativeBackupIssue.priorReviewPending => _s.backupPriorReviewPending,
+    NativeBackupIssue.interrupted => _s.backupPreparationInterrupted,
+    NativeBackupIssue.failed => _s.backupPreparationFailed,
+  };
 
   Future<void> _run(
     String label,
@@ -110,6 +121,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = _s.nativeBackupCancelled;
     } on PortableStoreBusy {
       _status = _s.nativeBackupDataBusy;
+    } on NativeBackupInputException catch (error) {
+      _status = _issueText(error.issue);
     } on FormatException catch (error) {
       _status = error.message;
     } on PlatformException catch (error) {
@@ -234,7 +247,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     try {
       if (!mounted) return;
       if (!result.name.toLowerCase().endsWith('.ocfbackup')) {
-        throw const FormatException('Choose an OCF app backup (.ocfbackup).');
+        throw NativeBackupInputException(NativeBackupIssue.chooseOcfFile);
       }
       await _job.prepare(
         archive: result.file,
@@ -312,6 +325,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               : _s.nativeBackupCheckingChanges)
         : _busy;
     final restore = _job.review;
+    final failureIssue = _job.failureIssue;
+    final failure = failureIssue == null
+        ? _job.failure
+        : _issueText(failureIssue);
     // Verified archive bytes are not the same as a completed restore review.
     final fraction =
         progress != null && !progress.verified && progress.totalBytes > 0
@@ -459,7 +476,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                       : null,
                   child: Text(_s.nativeBackupDiscardReview),
                 ),
-              if ((_status ?? _job.failure) case final status?)
+              if ((_status ?? failure) case final status?)
                 Semantics(liveRegion: true, child: Text(status)),
             ],
           ),

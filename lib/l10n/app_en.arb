@@ -2301,5 +2301,10 @@
   "recorderFinishBeforeLeaving": "Stop, then save or discard your draft before leaving.",
   "recorderSpokenClip": "Spoken clip",
   "recorderAdjustedPreview": "Adjusted recording preview",
-  "recorderPreview": "Recording preview"
+  "recorderPreview": "Recording preview",
+  "backupPrivateStorageUnavailable": "Private backup storage is unavailable.",
+  "backupChooseOcfFile": "Choose an OCF app backup (.ocfbackup).",
+  "backupPriorReviewPending": "Review or discard the previous backup first.",
+  "backupPreparationInterrupted": "Backup preparation was interrupted. Open the original backup to try again. No changes were restored.",
+  "backupPreparationFailed": "Could not check that backup. Check available storage and try again."
 }
