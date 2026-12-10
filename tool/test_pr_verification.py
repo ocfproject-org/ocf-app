@@ -119,6 +119,14 @@ gradle.beforeProject { project ->
         project.androidComponents.finalizeDsl { android ->
             android.buildTypes.getByName('debug').signingConfig = null
         }
+        project.androidComponents.onVariants(project.androidComponents.selector().withBuildType('debug')) { variant ->
+            // AGP's variant wrapper can default V2 on even with null DSL signing.
+            // Disable capabilities before metadata tasks capture/finalize them.
+            variant.signingConfig.enableV1Signing.set(false)
+            variant.signingConfig.enableV2Signing.set(false)
+            variant.signingConfig.enableV3Signing.set(false)
+            variant.signingConfig.enableV4Signing.set(false)
+        }
     }
 }
 gradle.taskGraph.whenReady { graph ->
@@ -321,6 +329,33 @@ class PullRequestWorkflowContract(unittest.TestCase):
             'APK verification removed': ANDROID_RUN.replace(
                 '"$apksigner" verify --verbose "$apk"', 'false'),
         }
+        for name, run in fixtures.items():
+            with self.subTest(fixture=name):
+                self.assertNotEqual(run, ANDROID_RUN)
+                candidate = expected_workflow()
+                candidate['jobs']['flutter']['steps'][-1]['run'] = run
+                with self.assertRaises(ValueError):
+                    validate(candidate, PARITY.encode())
+
+    def test_explicit_variant_signing_disabling(self):
+        # Static contract fixtures; real AGP execution remains an independent CI check.
+        callback = "project.androidComponents.onVariants(project.androidComponents.selector().withBuildType('debug'))"
+        self.assertLess(ANDROID_RUN.index(callback), ANDROID_RUN.index('gradle.taskGraph.whenReady'))
+        fixtures = {
+            'wrong lifecycle': ANDROID_RUN.replace(callback, 'project.afterEvaluate'),
+            'wrong build type': ANDROID_RUN.replace("withBuildType('debug')", "withBuildType('release')"),
+        }
+        for scheme in range(1, 5):
+            assignment = f'variant.signingConfig.enableV{scheme}Signing.set(false)'
+            self.assertIn(assignment, ANDROID_RUN)
+            for label, replacement in (
+                ('missing', ''),
+                ('commented', '// ' + assignment),
+                ('enabled', assignment.replace('false', 'true')),
+                ('late mutation', 'project.gradle.taskGraph.whenReady { '
+                 + assignment + ' }'),
+            ):
+                fixtures[f'V{scheme} {label}'] = ANDROID_RUN.replace(assignment, replacement)
         for name, run in fixtures.items():
             with self.subTest(fixture=name):
                 self.assertNotEqual(run, ANDROID_RUN)

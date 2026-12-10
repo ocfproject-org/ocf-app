@@ -70,6 +70,14 @@ jobs:
                   project.androidComponents.finalizeDsl { android ->
                       android.buildTypes.getByName('debug').signingConfig = null
                   }
+                  project.androidComponents.onVariants(project.androidComponents.selector().withBuildType('debug')) { variant ->
+                      // AGP's variant wrapper can default V2 on even with null DSL signing.
+                      // Disable capabilities before metadata tasks capture/finalize them.
+                      variant.signingConfig.enableV1Signing.set(false)
+                      variant.signingConfig.enableV2Signing.set(false)
+                      variant.signingConfig.enableV3Signing.set(false)
+                      variant.signingConfig.enableV4Signing.set(false)
+                  }
               }
           }
           gradle.taskGraph.whenReady { graph ->
