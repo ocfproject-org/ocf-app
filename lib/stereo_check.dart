@@ -24,6 +24,10 @@ abstract interface class StereoCheckAudio {
   void dispose();
 }
 
+/// With the current -18 dBFS assets, this caps the active channel at -27 dBFS.
+double stereoCheckVolume(double appVolume) =>
+    appVolume.isFinite ? appVolume.clamp(0.0, 0.35) : 0.0;
+
 /// Use a locally owned engine, not the session engine or Android MediaSession.
 /// The assets can be replaced with authorized spoken labels, as long as each
 /// clip remains a stereo file with digital silence on the opposite channel.
@@ -56,8 +60,8 @@ final class NativeStereoCheckAudio implements StereoCheckAudio {
       );
       if (_disposed || ticket != _generation || !canStart()) return false;
       final engine = _engine ??= NativeEngine(independent: true);
-      engine.setVolume(volume().clamp(0.0, 0.5));
-      engine.playFile(file.path, false, 0, 0);
+      engine.setVolume(stereoCheckVolume(volume()));
+      engine.playRecording(file.path, false, 0, 0);
       _temporary = folder;
       staged = null;
       return true;
@@ -219,29 +223,74 @@ class _StereoCheckPageState extends State<StereoCheckPage>
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text(l10n.stereoCheckInstructions),
-              const SizedBox(height: 16),
-              for (final side in StereoChannel.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: OutlinedButton(
-                    onPressed: _loading ? null : () => _play(side),
-                    child: Text(switch (side) {
-                      StereoChannel.left => l10n.stereoCheckPlayLeft,
-                      StereoChannel.right => l10n.stereoCheckPlayRight,
-                    }),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              // These are physical positions, not reading order.
+                              textDirection: TextDirection.ltr,
+                              children: [
+                                for (final side in StereoChannel.values) ...[
+                                  if (side == StereoChannel.right)
+                                    const SizedBox(width: 12),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 48),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 8,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                      ),
+                                      onPressed: _loading
+                                          ? null
+                                          : () => _play(side),
+                                      child: Text(switch (side) {
+                                        StereoChannel.left =>
+                                          l10n.stereoCheckPlayLeft,
+                                        StereoChannel.right =>
+                                          l10n.stereoCheckPlayRight,
+                                      }, textAlign: TextAlign.center),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_loading || _hasStarted)
+                        Center(
+                          child: TextButton(
+                            onPressed: () => _stop(
+                              status: (l10n) => l10n.stereoCheckStopped,
+                            ),
+                            child: Text(l10n.stereoCheckStop),
+                          ),
+                        ),
+                      if (_status case final status?)
+                        Semantics(liveRegion: true, child: Text(status(l10n))),
+                      const SizedBox(height: 20),
+                      Text(l10n.stereoCheckInstructions),
+                      const SizedBox(height: 12),
+                      Text(l10n.stereoCheckTroubleshooting),
+                    ],
                   ),
                 ),
-              if (_loading || _hasStarted)
-                TextButton(
-                  onPressed: () =>
-                      _stop(status: (l10n) => l10n.stereoCheckStopped),
-                  child: Text(l10n.stereoCheckStop),
-                ),
-              if (_status case final status?)
-                Semantics(liveRegion: true, child: Text(status(l10n))),
-              const SizedBox(height: 16),
-              Text(l10n.stereoCheckTroubleshooting),
+              ),
             ],
           ),
         ),
