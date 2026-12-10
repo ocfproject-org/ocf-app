@@ -19,11 +19,10 @@ language picker or in store claims.
    For a **provisional localized script**, translate the entire spoken and
    display cue in the core locale YAML using the locale's documented
    prefix and the same command ID. Do not add new health or safety claims.
-3. A native speaker of the target variety must review the actual text
-   against the pinned English source. For cue instructions, check mode
-   differences, ordering, and negative instructions. Record the review
-   date, attribution, and the exact revision covered. A draft author or an
-   automated check does not stand in for this review.
+3. Keep pretranslated copy marked provisional. A translation-only PR can
+   merge once required checks pass and English is unchanged. Do not add a
+   native-speaker review hold on provisional copy. Record actual native
+   review against the exact revision before marking copy reviewed.
 4. Promote reviewed content in a separate PR: generate the reviewed
    pack envelope, place it in `assets/catalog/function-locales-reviewed/`,
    add its explicit asset to the app manifest and retain its provenance.
@@ -148,3 +147,30 @@ the saved session. Show an explicit English fallback when a translation
 is missing and do not fill missing speech from another language. Keep
 the current recording language and learned cue intact. No automatic
 localized-template picker is included in this PR.
+
+### Guide-to-recorder preview
+
+Author the entire session, including shared narration, in the canonical Core
+locale YAML. Preserve all stable function and command IDs. Author whole
+locale-native cues (`Activa` in Spanish and `Ative` in Brazilian Portuguese);
+do not translate what the existing English recordings actually say.
+
+Use a non-release build with the relevant pair of `--dart-define` switches:
+`OCF_SPANISH_CATALOG_PREVIEW=true` and
+`OCF_SPANISH_PERSONAL_RECORDING_PREVIEW=true`, or
+`OCF_PT_BR_CATALOG_PREVIEW=true` and
+`OCF_PT_BR_PERSONAL_RECORDING_PREVIEW=true`. Previewing translated interface
+copy is separate: `OCF_PROVISIONAL_TEXT_PREVIEW=true` with
+`OCF_UI_LOCALE_PREVIEW=es` or `pt-BR`.
+
+Open the draft guide and use its self-recording button. Check the exact
+function ID and script locale, the full cue, the large-text layout, and
+that official English assets are unchanged. Run
+`flutter test test/localized_guide_recording_handoff_test.dart test/spanish_personal_recorder_test.dart`
+with those defines. The large-text recorder tests also need
+`OCF_TEST_NATIVE_LAYOUT=1` and the local native engine on the loader path.
+Test actual microphone capture, saved takes after relaunch, and playback
+separately with disposable data. No official translated audio is included.
+
+User guides: [Spanish](drafts/self-recording-and-feedback.es.md) and
+[Brazilian Portuguese](drafts/self-recording-and-feedback.pt-BR.md).

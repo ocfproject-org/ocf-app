@@ -10,7 +10,8 @@ vista previa. Las frases clave y los guiones aún pueden cambiar.
   detalles de una función y elige **Español · borrador** para leer su guía.
   No cambia el idioma de la grabación oficial.
 - Si la compilación también incluye la grabadora experimental en español,
-  abre la opción para crear una función personal en **Crear**. Sigue los
+  elige **Grabar mi propia sesión** en la guía para abrir esa función
+  con su guion en español. Sigue los
   textos de cada paso y graba con tu propia voz. Escucha cada toma antes
   de aceptarla. Las tomas se guardan en el dispositivo.
 - Usa la frase clave completa que corresponde a la versión con la que

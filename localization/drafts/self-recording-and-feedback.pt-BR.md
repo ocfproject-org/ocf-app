@@ -10,7 +10,8 @@ frases-chave e os roteiros ainda podem mudar.
   função e escolha **Português (Brasil) · rascunho** para ler o guia. Isso
   não altera o idioma da gravação oficial.
 - Se essa versão também incluir o gravador experimental em português, abra
-  a opção de criar uma função pessoal em **Criar**. Siga o texto de cada
+  **Gravar minha própria sessão** nesse guia para abrir essa função
+  com o roteiro em português do Brasil. Siga o texto de cada
   passo e grave com sua própria voz. Ouça cada tomada antes de aceitá-la.
   As tomadas ficam salvas no dispositivo.
 - Use a frase-chave completa da versão com a qual você praticou. Não
