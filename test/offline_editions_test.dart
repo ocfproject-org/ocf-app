@@ -127,13 +127,14 @@ void main() {
       },
       cancel: () {},
     );
+    final phases = <EditionStage>[];
     Future<void> download() => store.download(
       pack,
       originals: transfer,
       supplement: supplement,
       checkEnvironment: (_) async {},
       checkCancelled: () {},
-      progress: (_, _, _) {},
+      progress: (_, _, phase) => phases.add(phase),
     );
     await expectLater(download(), throwsA(isA<TransferCancelled>()));
     expect(
@@ -147,6 +148,10 @@ void main() {
     await download();
     expect(transfer.seen, [a.assetId, b.assetId, b.assetId]);
     expect(verified, isTrue);
+    expect(phases.last, isA<EditionVerified>());
+    expect(phases.whereType<EditionSmartPlay>(), isNotEmpty);
+    final stage = phases.whereType<EditionTrack>().first;
+    expect((stage.current, stage.total, stage.title), (1, 2, a.title));
     expect(
       await store.isReady(pack, smartRevision: supplement.revision),
       isTrue,

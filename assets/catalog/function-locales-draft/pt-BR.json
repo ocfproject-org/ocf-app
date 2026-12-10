@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "locale": "pt-BR",
+  "status": "translation-draft",
+  "source": {
+    "path": "assets/catalog/documentation-index.json",
+    "app_commit": "8fb3b7986663230bb461f7d59236f834ddc7360e",
+    "sha256": "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0",
+    "catalog_source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4"
+  },
+  "functions": [
+    {
+      "function_id": "OCF-AUT-001",
+      "title": "Ação automática",
+      "description": "Execute habilidades e atividades aprendidas de forma natural e automática, com menos esforço consciente."
+    },
+    {
+      "function_id": "OCF-BOD-001",
+      "title": "Circulação cerebral",
+      "description": "Melhore a circulação e a manutenção natural dos vasos sanguíneos do cérebro e do pescoço para pensar com mais clareza e se concentrar melhor."
+    },
+    {
+      "function_id": "OCF-BOD-002",
+      "title": "Circulação",
+      "description": "Melhore a circulação sanguínea no corpo todo para levar oxigênio e nutrientes e manter os vasos sanguíneos saudáveis."
+    },
+    {
+      "function_id": "OCF-BOD-003",
+      "title": "Conforto físico",
+      "description": "Alivie o desconforto físico em uma região do corpo que você escolher."
+    },
+    {
+      "function_id": "OCF-BOD-004",
+      "title": "Desintoxicação",
+      "description": "Reforce os processos naturais de limpeza, desintoxicação e renovação do corpo."
+    },
+    {
+      "function_id": "OCF-BOD-005",
+      "title": "Escolhas sobre o apetite",
+      "description": "Controle vontades desnecessárias de comer, reconheça a fome real e faça escolhas conscientes sobre o que come."
+    },
+    {
+      "function_id": "OCF-BOD-006",
+      "title": "Circulação cardíaca",
+      "description": "Melhore o funcionamento do coração, a circulação e a manutenção natural do sistema cardiovascular."
+    },
+    {
+      "function_id": "OCF-BOD-007",
+      "title": "Equilíbrio da pressão arterial",
+      "description": "Regule a pressão arterial de forma natural, adaptando o funcionamento do coração e dos vasos sanguíneos às mudanças nas necessidades do corpo."
+    },
+    {
+      "function_id": "OCF-BOD-008",
+      "title": "Preparo do sistema imunológico",
+      "description": "Melhore a capacidade do sistema imunológico de reconhecer ameaças, proteger o corpo e se recuperar, preservando os tecidos saudáveis."
+    },
+    {
+      "function_id": "OCF-BOD-009",
+      "title": "Respire melhor",
+      "description": "Melhore a eficiência da respiração, a função respiratória e a manutenção natural das vias aéreas."
+    },
+    {
+      "function_id": "OCF-BOD-010",
+      "title": "Nutricia",
+      "description": "Ajuste a forma como o corpo aproveita a energia e os nutrientes dos alimentos, seja para usá-los melhor, seja para reduzir seu armazenamento desnecessário."
+    },
+    {
+      "function_id": "OCF-BOD-011",
+      "title": "Transições hormonais",
+      "description": "Equilibre as mudanças hormonais ao longo da vida para ter mais conforto físico, estabilidade emocional e clareza mental."
+    },
+    {
+      "function_id": "OCF-BOD-012",
+      "title": "Desejo sexual",
+      "description": "Aumente ou diminua o desejo sexual, a excitação e a capacidade de resposta sexual."
+    },
+    {
+      "function_id": "OCF-BOD-013",
+      "title": "Ajuste geral do corpo",
+      "description": "Reforce a recuperação, o reparo, a regeneração e a manutenção de todo o corpo. Se quiser, concentre-se em regiões específicas."
+    },
+    {
+      "function_id": "OCF-BOD-014",
+      "title": "Regenerar",
+      "description": "Regenere e restaure estruturas danificadas, enfraquecidas ou ausentes em uma parte do corpo que você escolher."
+    },
+    {
+      "function_id": "OCF-BOD-015",
+      "title": "Redução temporária da sensibilidade",
+      "description": "Reduza temporariamente a sensibilidade e o desconforto em uma região do corpo que você escolher e recupere a sensibilidade normal quando quiser."
+    },
+    {
+      "function_id": "OCF-COG-001",
+      "title": "Acesso à informação",
+      "description": "Acesse conhecimentos, lembranças e informações já armazenados e conecte o que aprendeu para responder a perguntas."
+    },
+    {
+      "function_id": "OCF-COG-002",
+      "title": "Cálculo mental",
+      "description": "Melhore a compreensão matemática, a memória, a velocidade e a precisão dos cálculos, o reconhecimento de padrões e a resolução de problemas."
+    },
+    {
+      "function_id": "OCF-COG-003",
+      "title": "Contemplação",
+      "description": "Abra um canal de comunicação com seu eu integral para aprofundar a reflexão, encontrar novas perspectivas e compreender melhor."
+    },
+    {
+      "function_id": "OCF-COG-004",
+      "title": "Fixar na memória",
+      "description": "Registre e retenha informações e experiências para recordá-las com clareza e de forma confiável."
+    },
+    {
+      "function_id": "OCF-COG-005",
+      "title": "Opções",
+      "description": "Descubra novas possibilidades, explore alternativas e compreenda seus possíveis resultados."
+    },
+    {
+      "function_id": "OCF-COG-006",
+      "title": "Recordar",
+      "description": "Recorde experiências passadas, lembranças e informações aprendidas com mais clareza e detalhes."
+    },
+    {
+      "function_id": "OCF-COG-007",
+      "title": "Pense rápido",
+      "description": "Pense com mais rapidez e clareza, raciocine com mais agilidade e resolva problemas com mais precisão."
+    },
+    {
+      "function_id": "OCF-COM-001",
+      "title": "Fale com confiança",
+      "description": "Fale e leia em voz alta com clareza, fluência e confiança, com expressão natural e pronúncia precisa."
+    },
+    {
+      "function_id": "OCF-EMG-001",
+      "title": "Resposta a lesões",
+      "description": "Reforce a proteção automática, a cicatrização e a recuperação após uma lesão física."
+    },
+    {
+      "function_id": "OCF-EMG-002",
+      "title": "Resposta à exposição a substâncias tóxicas",
+      "description": "Reforce a resposta do corpo a substâncias nocivas por meio da proteção, da desintoxicação e da eliminação."
+    },
+    {
+      "function_id": "OCF-EMO-001",
+      "title": "Soltar",
+      "description": "Solte emoções indesejadas e a tensão emocional para recuperar a calma e a clareza."
+    },
+    {
+      "function_id": "OCF-EMO-002",
+      "title": "Alívio mental",
+      "description": "Deixe de lado pensamentos indesejados e padrões emocionais recorrentes para reduzir o ruído mental."
+    },
+    {
+      "function_id": "OCF-EMO-003",
+      "title": "Empatizar",
+      "description": "Conecte-se e comunique-se com outro ser por meio da empatia, da intuição e da consciência do seu eu integral, para além dos sentidos físicos."
+    },
+    {
+      "function_id": "OCF-EXP-001",
+      "title": "Manifestar",
+      "description": "Manifeste um resultado escolhido dentro do prazo desejado por meio da intenção e do alinhamento com seu eu integral."
+    },
+    {
+      "function_id": "OCF-EXP-002",
+      "title": "Isolar",
+      "description": "Adapte sua proteção contra influências físicas, ambientais, emocionais e energéticas indesejadas."
+    },
+    {
+      "function_id": "OCF-EXP-003",
+      "title": "Dissolver",
+      "description": "Dissolva crenças, expectativas, reações emocionais e padrões recorrentes que você não quer manter."
+    },
+    {
+      "function_id": "OCF-EXP-005",
+      "title": "Zona livre",
+      "description": "Mantenha uma zona pessoal livre que desestimule naturalmente o contato indesejado com insetos."
+    },
+    {
+      "function_id": "OCF-EXP-006",
+      "title": "Intuição",
+      "description": "Acesse a orientação intuitiva por meio do seu eu integral, do seu eu superior e de uma consciência mais ampla."
+    },
+    {
+      "function_id": "OCF-EXP-007",
+      "title": "Esfera de energia",
+      "description": "Forme uma esfera de energia giratória ao seu redor ou ao redor de um espaço escolhido. Preencha-a com as qualidades que escolher e mantenha-a ao seu redor ou traga-a de volta para dentro de si."
+    },
+    {
+      "function_id": "OCF-FND-001",
+      "title": "Acesso à energia",
+      "description": "Acesse a energia M e direcione-a a objetivos que escolher, como vitalidade, força, recuperação, proteção e clareza mental."
+    },
+    {
+      "function_id": "OCF-FND-002",
+      "title": "Foco",
+      "description": "Fortaleça a concentração, mantenha a atenção e reduza as distrações."
+    },
+    {
+      "function_id": "OCF-FND-003",
+      "title": "Recarga rápida",
+      "description": "Entre em um sono breve e revigorante e acorde com mais energia, atenção e disposição."
+    },
+    {
+      "function_id": "OCF-FND-004",
+      "title": "Relaxe",
+      "description": "Solte a tensão física e mental para recuperar a sensação de relaxamento profundo e calma."
+    },
+    {
+      "function_id": "OCF-FND-005",
+      "title": "Renovação",
+      "description": "Saia do cansaço e da falta de energia para recuperar o estado de alerta, a clareza, a força e a confiança."
+    },
+    {
+      "function_id": "OCF-FND-006",
+      "title": "Encerrar aplicações",
+      "description": "Encerre aplicações temporárias de OCF que você escolher sem perder as habilidades aprendidas."
+    },
+    {
+      "function_id": "OCF-LIF-001",
+      "title": "Livre de hábitos indesejados",
+      "description": "Elimine hábitos indesejados e padrões automáticos de comportamento."
+    },
+    {
+      "function_id": "OCF-PRF-001",
+      "title": "Faça agora",
+      "description": "Transforme suas intenções em ação, supere a hesitação, ganhe impulso e vá até o fim."
+    },
+    {
+      "function_id": "OCF-PRF-002",
+      "title": "Poder interior",
+      "description": "Recorra à força, à sabedoria e à confiança do seu eu integral no dia a dia."
+    },
+    {
+      "function_id": "OCF-PRF-003",
+      "title": "Coordenação",
+      "description": "Mova-se com mais coordenação, velocidade e precisão."
+    },
+    {
+      "function_id": "OCF-PRF-004",
+      "title": "Passo leve",
+      "description": "Mova-se com passos mais leves e silenciosos, com mais equilíbrio e eficiência."
+    },
+    {
+      "function_id": "OCF-PRF-005",
+      "title": "Dê forma ao seu dia",
+      "description": "Dê forma ao seu dia com intenções claras e ações com propósito, buscando oportunidades e resultados favoráveis."
+    },
+    {
+      "function_id": "OCF-PRF-006",
+      "title": "Força e rapidez",
+      "description": "Recorra a força, velocidade e coordenação excepcionais quando precisar agir de imediato."
+    },
+    {
+      "function_id": "OCF-SEN-001",
+      "title": "Audição",
+      "description": "Aumente ou reduza a percepção de sons externos e internos e fortaleça a memória e a imaginação auditivas."
+    },
+    {
+      "function_id": "OCF-SEN-002",
+      "title": "Visão",
+      "description": "Fortaleça a visão, o processamento visual, a memória visual e a capacidade de criar e modificar imagens mentais."
+    },
+    {
+      "function_id": "OCF-SEN-003",
+      "title": "Olfato",
+      "description": "Fortaleça o olfato, ajuste a sensibilidade a odores e melhore sua capacidade de lembrar e imaginar cheiros."
+    },
+    {
+      "function_id": "OCF-SEN-004",
+      "title": "Paladar",
+      "description": "Fortaleça o paladar, ajuste a sensibilidade a sabores e melhore sua capacidade de lembrar e imaginar sabores."
+    },
+    {
+      "function_id": "OCF-SEN-005",
+      "title": "Tato",
+      "description": "Fortaleça o tato, ajuste a sensibilidade às sensações físicas e melhore sua capacidade de lembrar e imaginar sensações táteis."
+    },
+    {
+      "function_id": "OCF-SLP-001",
+      "title": "Sono restaurador",
+      "description": "Sono profundo e restaurador que reforça os processos naturais de recuperação, reparo, renovação e regeneração do corpo."
+    },
+    {
+      "function_id": "OCF-SLP-002",
+      "title": "Durma",
+      "description": "Adormeça naturalmente, descanse profundamente e acorde no horário que desejar."
+    },
+    {
+      "function_id": "OCF-SLP-003",
+      "title": "Tema do sonho",
+      "description": "Escolha os sonhos que deseja ter e fortaleça sua capacidade de lembrá-los ao acordar."
+    },
+    {
+      "function_id": "OCF-SLP-004",
+      "title": "Compreensão pelo sono",
+      "description": "Encontre respostas, explore soluções e aprofunde sua compreensão por meio do sono."
+    },
+    {
+      "function_id": "OCF-SLP-005",
+      "title": "Durma com facilidade",
+      "description": "Adormeça, mantenha o sono e volte a dormir com tranquilidade mesmo em ambientes desconhecidos ou na presença de ruídos e distrações."
+    },
+    {
+      "function_id": "OCF-SLP-006",
+      "title": "Mantenha-se acordado",
+      "description": "Aumente a vigília, a clareza mental e o estado de alerta físico quando precisar se manter acordado."
+    }
+  ]
+}

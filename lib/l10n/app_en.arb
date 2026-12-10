@@ -1,0 +1,822 @@
+{
+  "@@locale": "en",
+  "tabPlay": "Play",
+  "@tabPlay": {
+    "description": "Main navigation tab for choosing audio to listen to, not a transport button."
+  },
+  "tabLibrary": "Library",
+  "tabCreate": "Create",
+  "@tabCreate": {
+    "description": "Main navigation tab for creating sessions, recordings, and mixes."
+  },
+  "tabSettings": "Settings",
+  "listenHeading": "Listen",
+  "listenDescription": "Choose an official OCF recording and start listening.",
+  "checkStereo": "Check left and right audio",
+  "hideStereoTip": "Hide stereo tip",
+  "browseOfficial": "Browse official recordings",
+  "playTabPaths": "Use Library for audio you added, or Create to build a custom session.",
+  "personalPractice": "Personal practice",
+  "affirmations": "Affirmations",
+  "myMorning": "My Morning",
+  "@myMorning": {
+    "description": "Name of the personal morning practice dashboard."
+  },
+  "newToOcf": "New to OCF?",
+  "quickTourDescription": "See where to listen, create and change settings.",
+  "takeQuickTour": "Take a quick tour",
+  "dismiss": "Dismiss",
+  "realityChecks": "Reality checks",
+  "addAudio": "Add WAV, FLAC, or MP3",
+  "trimAudio": "Open audio to trim",
+  "addSyntheticReference": "Add synthetic stereo reference",
+  "officialAudio": "Official OCF audio",
+  "@officialAudio": {
+    "description": "Label for the library of project-published official audio."
+  },
+  "templateRecordings": "Template recordings",
+  "libraryEmpty": "Your imported or recorded audio appears here.",
+  "createDescription": "Mix a sound bed with your own audio, build a timeline, or open a saved session.",
+  "customMix": "Custom mix",
+  "buildMix": "Build a custom mix",
+  "buildTimeline": "Build a session timeline",
+  "playLocal": "Play local audio or noise",
+  "buildPersonalFunction": "Build a Personal Function",
+  "sharedVoice": "Set up shared voice",
+  "recordClip": "Record a spoken clip",
+  "importExportSession": "Import or export a session",
+  "openQuickTour": "Open quick tour",
+  "listeningHelp": "Listening help",
+  "appearance": "Appearance",
+  "appTheme": "App theme",
+  "systemTheme": "System",
+  "lightTheme": "Light",
+  "darkTheme": "Dark",
+  "themeDescription": "System follows your device’s light or dark setting.",
+  "stereoCheck": "Stereo check",
+  "practiceReminders": "Practice reminders",
+  "importWebsiteBackup": "Import website backup",
+  "backupRestore": "App backup and restore",
+  "manageStorage": "Manage local storage",
+  "openSessionPortability": "Open session import and export",
+  "licenses": "Open-source licenses",
+  "nowPlaying": "Now playing",
+  "backToBrowsing": "Back to browsing",
+  "preparingPlayback": "Preparing playback",
+  "playing": "Playing",
+  "paused": "Paused",
+  "stopped": "Stopped",
+  "timerEnded": "Timer ended",
+  "decodeFailed": "Playback stopped. A source could not be decoded.",
+  "localPlayback": "Local playback",
+  "localPlaybackIntro": "Local audio and stereo noise. No account or connection required.",
+  "importingAudio": "Importing audio…",
+  "sessionsPortability": "Sessions and portability",
+  "mixLayers": "Mix multiple layers",
+  "saveMix": "Save mix as named session",
+  "repeatRecording": "Repeat whole recording",
+  "fadeSleep": "Fade out before timer ends",
+  "stop": "Stop",
+  "cancel": "Cancel",
+  "languageLabel": "App language",
+  "systemLanguage": "Follow device",
+  "@systemLanguage": {
+    "description": "Language option that follows the device preference."
+  },
+  "languageHelp": "Changes the app’s menus and translated controls. Recording language and cue wording do not change.",
+  "@languageHelp": {
+    "description": "Explains that app interface language does not replace recordings or cue wording."
+  },
+  "languageLoadError": "Could not read the saved app language.",
+  "languageSaveError": "Could not save the app language. Try again.",
+  "couldNotSavePreference": "Could not save that preference. Try again.",
+  "backToDestination": "Back to {destination}",
+  "@backToDestination": {
+    "description": "Accessibility tooltip for a back button with a localized destination label.",
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "savedTakes": "{count, plural, one{1 saved take} other{{count} saved takes}}",
+  "@savedTakes": {
+    "description": "Number of saved template voice recordings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guideIndexTitle": "Function guides",
+  "guideIndexButton": "Function guides and chains",
+  "guideHowTo": "How to use this function",
+  "guideStackCue": "Selected stack cue",
+  "guidePrimaryCue": "Primary activation",
+  "guideSecondaryCue": "Secondary command",
+  "guideStepsPending": "No activation steps are published for this command.",
+  "guideStepsAbsent": "No activation steps are specified. Don’t infer a procedure from the cue.",
+  "guideDuration": "Use and duration",
+  "guideAphantasia": "Aphantasia-friendly tip",
+  "guidePreparationTitle": "Preparation Learning",
+  "guidePreparationFirst": "Preparation first",
+  "guideOpenPreparation": "Open Preparation Learning",
+  "guidePrior": "Optional prior practice",
+  "guideEnergyPrior": "If you already know it, you can use it during Energy Ball. You can also learn Energy Ball on its own.",
+  "guideRelated": "Explore related practices",
+  "guideNoRelated": "No related practice is listed. You can choose this one independently.",
+  "guideRelatedOptional": "These links are optional, one-way suggestions, not prerequisites.",
+  "guideChains": "Function Chains",
+  "guideChainDescription": "Optional sequences. You can use the whole chain or choose individual practices. Nothing plays automatically.",
+  "guideHistory": "Function change history",
+  "guideHistoryNotes": "Up to five canonical-file source revisions through {revision}. This does not include older or shared-file changes, and it does not establish that a new recording was published.",
+  "guideNoHistory": "No source revision records are available at this revision.",
+  "guideOpenRecordings": "Open available recordings",
+  "guideNoRecordings": "No published recording is listed in this app’s catalog.",
+  "guideAll": "All function guides",
+  "guideEnglishProse": "Some guide details are currently in English.",
+  "guideEnglishOnly": "This function guide is not translated yet. It is shown in English.",
+  "guideNumberedEntry": "{index}. {title}",
+  "@guideHistoryNotes": {
+    "description": "Scope of function source history, not audio publication history.",
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "@guideNumberedEntry": {
+    "description": "Numbered entry in an ordered cue chain.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "browseHelp": "Play the latest recording from the list, or open a session for older editions and Smart Play. Keep offline saves a copy for later.",
+  "browseRetryFormat": "Retry reading the audio format preference",
+  "browseCatalogOpening": "Opening official catalog",
+  "browseCatalogLoad": "Load official catalog",
+  "browseCatalogRefresh": "Refresh catalog",
+  "browseEditionDownload": "Download a whole edition",
+  "browseExternalPreparationLearned": "Official Human Plus preparation marked learned",
+  "browseSearch": "Search sessions",
+  "browseFilter": "Filter sessions",
+  "browseSurprise": "Surprise me",
+  "browseLearnedDescription": "Shows the newest marked edition of each session.",
+  "browseUnlearnedDescription": "Shows sessions whose latest edition is not marked learned.",
+  "browseNoMatches": "No sessions match this search and filter.",
+  "browseCount": "{count, plural, one{1 session} other{{count} sessions}}",
+  "browseBack": "Back to sessions",
+  "browsePlayLatest": "Play latest {title}",
+  "browsePlayEdition": "Play {title}, edition {edition}",
+  "browseAll": "All sessions",
+  "browseUnlearned": "Not learned",
+  "browseLearned": "Learned",
+  "browseTodo": "To do",
+  "browseFavorites": "Favorites",
+  "browseNoListens": "No completed listens",
+  "browseListenedOnce": "Completed once",
+  "browseListenedAgain": "Completed twice or more",
+  "@browseCount": {
+    "description": "Number of sessions matching the current search and filter.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@browsePlayLatest": {
+    "description": "Play button tooltip. Keep the authored recording title unchanged.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@browsePlayEdition": {
+    "description": "Tooltip. Title and version are authored recording metadata, not translated UI.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCuesAndPractice": "Cues and ways to practice",
+  "detailCues": "Cues",
+  "detailEditionLabel": "Recording edition",
+  "detailEditionIdentity": "Edition {edition} · {locale} · {voice}",
+  "detailReadingFormat": "Reading preferred audio format…",
+  "detailOriginal": "Original recording · {format} · {size} MB",
+  "detailFormatUnavailable": "{format} is not available for this recording. You can choose another published format below.",
+  "detailSource": "Source revision {revision}",
+  "detailPlayOffline": "Play offline recording",
+  "detailWillFetch": "Playing will fetch {format} unless you keep it offline first.",
+  "detailPlaySavedFormat": "Play saved {format} instead",
+  "detailPlayPublishedFormat": "Play published {format} instead",
+  "detailReadTranscript": "Read transcript · edition {edition}",
+  "detailNoTranscript": "No verified transcript is listed in the app for this recording.",
+  "detailReleaseNotes": "Recording release notes",
+  "detailReleaseScope": "Audio release: {release}. These notes cover the release, not necessarily this function.",
+  "detailNoReleaseNotes": "No audio release notes are available in the app for this edition.",
+  "detailSavedFormats": "Saved on this device: {formats}.",
+  "detailFavorite": "Favorite",
+  "detailImportedLearned": "This edition was marked learned in an imported library.",
+  "detailUnmarkLearned": "Unmark this edition as learned",
+  "detailMarkLearned": "Mark this edition learned",
+  "detailPlaybackActive": "Stop the current session to start another.",
+  "detailEditableCopy": "Build an editable copy",
+  "detailSmartSettings": "Smart Play settings",
+  "detailCopyToFolder": "Copy recording to a folder",
+  "detailKeepOffline": "Keep offline",
+  "detailVerifyFormat": "Verify or re-download {format}",
+  "detailKeepFormat": "Keep {format} offline",
+  "detailKeepAlternate": "Keep {format} offline instead",
+  "detailProgress": "Official download progress",
+  "transcriptTitle": "Recording transcript",
+  "transcriptFailed": "Could not load the verified transcript for this edition. Check the connection and try again. No other edition will be substituted.",
+  "transcriptRetry": "Retry transcript",
+  "transcriptProgress": "Loading edition-matched transcript",
+  "@detailEditionIdentity": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      },
+      "voice": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailOriginal": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "size": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "@detailFormatUnavailable": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailSource": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailWillFetch": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailPlaySavedFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailPlayPublishedFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailReadTranscript": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailReleaseScope": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailSavedFormats": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "formats": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailVerifyFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailKeepFormat": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailKeepAlternate": {
+    "description": "Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCopyTitle": "Copy recording",
+  "detailCopyIntro": "Choose the format for this copy. Your audio preference will not change.",
+  "detailCopyFormat": "Copy format",
+  "detailCopyNotPublished": "No published {format} for this recording.",
+  "detailCopyDownloadFirst": "Download and keep the original {format} for offline listening, then choose where to copy it.",
+  "detailCopyWithoutConversion": "Copy the original {format} without converting it.",
+  "detailCopyChooseFolder": "Choose folder",
+  "detailCopyDownloadAndCopy": "Download and copy",
+  "@detailCopyNotPublished": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailCopyDownloadFirst": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@detailCopyWithoutConversion": {
+    "description": "The format placeholder is an unchanged encoding label such as FLAC or MP3.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionTitle": "Download an offline edition",
+  "offlineEditionMissing": "Load the official catalog to choose a recording edition.",
+  "offlineEditionIntro": "Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.",
+  "offlineEditionSelector": "Recording edition",
+  "offlineEditionInventory": "{count, plural, one{{count} original MP3} other{{count} original MP3s}} · {size} total",
+  "@offlineEditionInventory": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionTranscripts": "Includes matching published transcripts when listed.",
+  "offlineEditionSmartIncluded": "Also includes the audio and indexes for this edition’s Smart Play choices.",
+  "offlineEditionNoSmart": "This edition has no supported Smart Play download.",
+  "offlineEditionSmartUnavailable": "The verified Smart Play inventory for this edition is not available in this build.",
+  "offlineEditionMetered": "Allow a metered download",
+  "offlineEditionMeteredHelp": "Off by default. Mobile data can count against your plan.",
+  "offlineEditionVerified": "Downloaded and verified.",
+  "offlineEditionResume": "Resume or repair edition",
+  "offlineEditionDownload": "Download this edition",
+  "offlineEditionPause": "Pause download",
+  "offlineEditionCopy": "Copy MP3s to a folder",
+  "offlineEditionRemoveDownload": "Remove edition download",
+  "offlineEditionPausing": "Pausing. Completed files will be kept.",
+  "offlineEditionPaused": "Paused. You can resume without re-downloading completed files.",
+  "offlineEditionInternet": "Connect to a network with internet access to continue.",
+  "offlineEditionUnmetered": "Use an unmetered network or choose Allow a metered download.",
+  "offlineEditionSpace": "Not enough free space. The download still needs about {size} plus working space.",
+  "@offlineEditionSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionCheck": "Checking the release and available space…",
+  "offlineEditionConnectionChanged": "Connection changed. Completed files are kept; resume on an allowed network.",
+  "offlineEditionReady": "Edition {version} is ready to use offline.",
+  "@offlineEditionReady": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionFailed": "Download stopped. Check the connection and free space, then resume. Completed files are kept.",
+  "offlineEditionRemoveTitle": "Remove edition {version}?",
+  "@offlineEditionRemoveTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionRemoveHelp": "This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.",
+  "offlineEditionKeep": "Keep it",
+  "offlineEditionRemove": "Remove edition",
+  "offlineEditionRemoved": "Edition removed.",
+  "offlineEditionRemoveFailed": "Could not remove this edition. Stop playback or transfers and try again.",
+  "offlineEditionCopyFailed": "Could not copy the edition. Check your destination and free space.",
+  "offlineEditionTrack": "Recording {current} of {total}: {title}",
+  "@offlineEditionTrack": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditionSmartProgress": "Saving Smart Play for offline use",
+  "offlineEditionVerifiedProgress": "Edition verified",
+  "officialStatusCheckOffline": "Could not check the offline copy.",
+  "officialStatusListFailed": "Could not save this list change. Try again.",
+  "officialStatusMissingCatalog": "No local catalog is available. Try loading the official catalog.",
+  "officialStatusCheckRelease": "Checking release and starting {format} download…",
+  "@officialStatusCheckRelease": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCheckCatalog": "Checking the official catalog…",
+  "officialStatusDownloading": "Downloading verified {format}…",
+  "@officialStatusDownloading": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusSaved": "{format} saved for offline listening.",
+  "@officialStatusSaved": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCatalogCheckingGuides": "Catalog updated. Checking session guides…",
+  "officialStatusCatalogUpdated": "Catalog and guides updated. No audio downloaded.",
+  "officialStatusGuidesCancelled": "Guide refresh cancelled. Existing guides were kept.",
+  "officialStatusGuidesFailed": "Catalog updated. Could not refresh the session guides.",
+  "officialStatusCancelled": "Cancelled. Existing offline audio was kept.",
+  "officialStatusReleaseFailed": "Could not reach the official release. Existing offline audio was kept.",
+  "officialStatusReleaseInvalid": "The official release could not be verified. Existing offline audio was kept.",
+  "officialStatusEditionInvalid": "Could not open the offline editions. Refresh the official catalog and try again.",
+  "officialStatusVerifyingCopy": "Verifying the saved {format}…",
+  "@officialStatusVerifyingCopy": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyFailed": "Could not copy this {format}. Check the destination and free space.",
+  "@officialStatusCopyFailed": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyInvalid": "Could not verify the saved {format}. Download it again before copying.",
+  "@officialStatusCopyInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyOne": "Copied {name} to {folder}.",
+  "@officialStatusCopyOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyMany": "Copied {count} MP3s to {folder}.",
+  "@officialStatusCopyMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusCopyPartial": "{count} copied before the copy stopped. Check offline files, folder access and free space. An incomplete file may remain in the selected folder.",
+  "@officialStatusCopyPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "officialStatusPreparing": "Preparing {format}…",
+  "@officialStatusPreparing": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusSavedInvalid": "The saved {format} could not be verified. No download started.",
+  "@officialStatusSavedInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusDownloadingTemporary": "Downloading {format} for this play only…",
+  "@officialStatusDownloadingTemporary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusPlaybackCancelled": "Playback download cancelled.",
+  "officialStatusPlaybackFailed": "Could not play the {format} recording. Check your connection or choose a saved format.",
+  "@officialStatusPlaybackFailed": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusPlaybackInvalid": "The {format} recording could not be verified. Try refreshing the catalog or choose a saved format.",
+  "@officialStatusPlaybackInvalid": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "officialStatusTemplateInvalid": "Could not open an editable copy of this recording.",
+  "helpTopic": "Help: {topic}",
+  "@helpTopic": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "helpTitle": "Listening help",
+  "helpBackSettings": "Back to Settings",
+  "helpBackArticle": "Back to previous help page",
+  "helpLoadFailed": "The bundled guides could not be read.",
+  "helpIntro": "Find out how to listen, use Smart Play, and make sessions in this app. These guides are available offline.",
+  "helpSearch": "Search listening help",
+  "helpReference": "OCF reference",
+  "helpNoMatch": "No matching guide sections.",
+  "helpOpenCreate": "Open Create",
+  "helpOpenOfficial": "Browse official recordings in the app",
+  "helpOpenStereo": "Open stereo check",
+  "helpOpenFailed": "Could not open the website.",
+  "helpWebsitePlayerNote": "This reference describes the website player. In this app, open Smart Play settings from an eligible recording’s details instead.",
+  "helpWebsiteSmartPlay": "Website Smart Play reference",
+  "helpWebsiteOriginal": "Open original on the OCF website",
+  "helpEnglishGuideNotice": "The guide text and search are currently in English.",
+  "helpTopicListen": "getting started",
+  "helpTopicPlayer": "playback and timers",
+  "helpTopicSmartPlay": "Smart Play",
+  "helpTopicOffline": "official recordings and offline listening",
+  "helpTopicStereo": "the stereo check",
+  "helpTopicLibrary": "your Library",
+  "helpTopicTrim": "trimming audio",
+  "helpTopicCreate": "mixes and timelines",
+  "helpTopicVoices": "recording and reusable voices",
+  "helpTopicPractice": "Affirmations and My Morning",
+  "helpTopicReminders": "practice reminders",
+  "helpTopicReality": "reality checks",
+  "helpTopicSessionFiles": "session files and exports",
+  "helpTopicAppBackup": "app backup and restore",
+  "helpTopicWebsiteBackup": "website backup import",
+  "reminderBack": "Back to previous page",
+  "reminderRealityPage": "Reality check reminders",
+  "reminderTitle": "Practice reminders",
+  "reminderRealityPath": "Reality check",
+  "reminderPath": "Reminders",
+  "reminderPrivacy": "All reminders are optional. They stay on this device and don’t show your personal text on the lock screen.",
+  "reminderChecking": "Checking reminders",
+  "reminderAndroidOnly": "Reminder delivery is currently available on Android.",
+  "reminderAffirmation": "Daily affirmation reminder",
+  "reminderAffirmationTime": "Affirmations time",
+  "reminderMorning": "Daily My Morning reminder",
+  "reminderMorningTime": "My Morning time",
+  "reminderReality": "Reality checks",
+  "reminderSafeCheck": "Choose a check you can do safely where you are. Your reminders use its instruction.",
+  "reminderChooseChecks": "Choose reality checks",
+  "reminderChecksPer": "Checks per notification",
+  "reminderAllChecks": "All selected checks",
+  "reminderShuffle": "Shuffle {count} checks",
+  "@reminderShuffle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "reminderNotificationPreview": "Notification preview",
+  "reminderNotificationExample": "Notification preview (example mix)",
+  "reminderCadence": "How often",
+  "reminderHourly": "Hourly",
+  "reminderRandom": "Random times",
+  "reminderDayStart": "Start of check window",
+  "reminderDayEnd": "End of check window",
+  "reminderRandomCount": "Random checks per day",
+  "reminderQuietDay": "No reality checks outside the selected daytime window.",
+  "reminderBedtime": "Bedtime cues",
+  "reminderEnableBedtime": "Enable bedtime cues",
+  "reminderBedtimeHelp": "Optional short tones in a clock window you choose. OCF does not detect sleep. Android may delay or skip a cue; notification volume and Do Not Disturb still apply.",
+  "reminderBedtimeTone": "Bedtime tone",
+  "reminderPreviewTone": "Preview tone",
+  "reminderPreviewPolicy": "Samples use your media volume and current audio output. Scheduled cues use Android notification settings.",
+  "reminderBedtimeStart": "Bedtime window start",
+  "reminderBedtimeEnd": "Bedtime window end",
+  "reminderInterval": "Interval",
+  "reminderMinutes": "{count, plural, one{{count} minute} other{{count} minutes}}",
+  "@reminderMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "reminderCap": "Maximum cues per night",
+  "reminderPair": "Pair with a check (optional)",
+  "reminderNoPreference": "No preference",
+  "reminderBedtimeQuiet": "The first cue is planned one interval after the window opens. The end time is quiet.",
+  "reminderDream": "Dream reminder",
+  "reminderDreamOnce": "One-time dream tone",
+  "reminderDreamHelp": "Plays one short tone, with no looping or dismissal needed. Your phone’s volume, notification, and Do Not Disturb settings still apply.",
+  "reminderChooseDate": "Choose date and time",
+  "reminderDreamTone": "Dream tone",
+  "reminderPrecise": "Android precise alarm settings",
+  "reminderDeliveryLate": "Android may deliver ordinary reminders late.",
+  "reminderRefill": "Daily reminders and reality checks are scheduled up to 18 days ahead. Opening OCF refreshes them. Android may deliver ordinary reminders late.",
+  "reminderSave": "Save reminders",
+  "reminderDeviceTone": "Device notification tone",
+  "reminderChime": "Soft chime",
+  "reminderBell": "Soft bell",
+  "reminderPreviewing": "Previewing {tone}…",
+  "@reminderPreviewing": {
+    "placeholders": {
+      "tone": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderMuted": "Media volume is muted. Turn it up and try Preview tone again.",
+  "reminderPreviewFailed": "Could not play that sample. Check your audio output and try again.",
+  "reminderClockLabel": "{label}: {time}",
+  "@reminderClockLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOpenFailed": "Could not open reminder settings. Nothing was changed.",
+  "reminderBedtimeOff": "Bedtime cues are off. Other changes need notification permission to save.",
+  "reminderRealityOff": "Reality check saved. Reminders are off.",
+  "reminderOff": "Reminders are off.",
+  "reminderInexact": "Saved. The dream tone may be delayed unless you allow precise alarms in Android settings.",
+  "reminderSaved": "Reminders saved.",
+  "reminderSaveFailed": "Could not schedule reminders. Check notification settings and try again.",
+  "reminderAlarmSettingsFailed": "Could not open Android alarm settings.",
+  "reminderClockSkipped": "That local time is skipped by a clock change. Choose another time.",
+  "reminderInvalidDraft": "Could not save these reminder settings. Check your choices and try again.",
+  "reminderUnsupported": "Notifications aren’t supported on this build.",
+  "reminderDenied": "Notifications weren’t enabled. Your previous settings are unchanged.",
+  "reminderDreamFuture": "Choose a future dream reminder within 30 days.",
+  "reminderShortWindow": "Choose a same-day check window at least 15 minutes long.",
+  "reminderRandomFit": "Choose 1 to 12 random checks that fit the selected window.",
+  "reminderWindowAndCap": "Choose a bedtime window longer than the interval, with at most four cues.",
+  "reminderCheckDialog": "Reality checks in reminders",
+  "reminderCheckDialogHelp": "Choose at least one. A notification can show all selected checks or shuffle a smaller mix.",
+  "reminderManageCheck": "Manage {name}",
+  "@reminderManageCheck": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderEditCheck": "Edit",
+  "reminderRemoveCheck": "Remove",
+  "reminderAddCheck": "Add custom check",
+  "reminderCancel": "Cancel",
+  "reminderUseChecks": "Use selected checks",
+  "reminderDateTime": "{date}, {time}",
+  "@reminderDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "realityCheckStandardLabel": "Ask and observe",
+  "realityCheckStandardPrompt": "Am I dreaming? Pause and notice what is happening around you.",
+  "realityCheckFingerThroughPalmLabel": "Finger through palm",
+  "realityCheckFingerThroughPalmPrompt": "Gently press one finger against your opposite palm. Does it pass through unexpectedly? Never force it.",
+  "realityCheckStretchFingerLabel": "Finger stretch",
+  "realityCheckStretchFingerPrompt": "Lightly tug a finger without bending or forcing it. Does it seem to stretch in an impossible way?",
+  "realityCheckPinchNoseLabel": "Pinch nose and breathe",
+  "realityCheckPinchNosePrompt": "Gently pinch your nostrils and try one light breath through your nose. Let go right away. Does air still pass?",
+  "realityCheckReadTwiceLabel": "Read twice",
+  "realityCheckReadTwicePrompt": "Read a short line. Look away, then reread it. Did anything change?",
+  "realityCheckCountFingersLabel": "Count your fingers",
+  "realityCheckCountFingersPrompt": "Look at one hand and count your fingers slowly. Look again. Is anything unusual?",
+  "realityCheckCheckTimeLabel": "Check the time twice",
+  "realityCheckCheckTimePrompt": "Look at a clock, look away, then check again. Did the time or display change unexpectedly?",
+  "realityCheckSimpleMathLabel": "Do simple math",
+  "realityCheckSimpleMathPrompt": "Try a simple sum in your head, then check it again. Does the answer stay consistent?",
+  "realityCheckMentalFlightLabel": "Imagine floating",
+  "realityCheckMentalFlightPrompt": "With your feet on the ground, imagine floating or flying. Notice what happens. Never actually jump.",
+  "realityCheckCheckReflectionLabel": "Check a reflection",
+  "realityCheckCheckReflectionPrompt": "If a mirror is nearby, look away and back. Does anything about the reflection seem off?",
+  "realityCheckPersonalTotemLabel": "Personal totem",
+  "realityCheckPersonalTotemPrompt": "Think of your usual reality-check object. Does it look or behave the way you expect?",
+  "realityCheckTraceStepsLabel": "Trace your steps",
+  "realityCheckTraceStepsPrompt": "Think back a few minutes. What were you doing, and how did you get here?",
+  "stereoCheckTitle": "Stereo check",
+  "stereoCheckBack": "Back from stereo check",
+  "stereoCheckInstructions": "Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.",
+  "stereoCheckPlayLeft": "Play left tone",
+  "stereoCheckPlayRight": "Play right tone",
+  "stereoCheckStop": "Stop test",
+  "stereoCheckStopped": "Stereo test stopped.",
+  "stereoCheckBusy": "Stop the current session before testing stereo.",
+  "stereoCheckLeftSent": "Left tone sent. You should hear it only on the left.",
+  "stereoCheckRightSent": "Right tone sent. You should hear it only on the right.",
+  "stereoCheckNotStarted": "The tone did not start. Stop any active audio and try again.",
+  "stereoCheckFailed": "Could not play the test tone. Check your audio output and try again.",
+  "stereoCheckTroubleshooting": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test."
+}

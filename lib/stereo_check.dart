@@ -6,14 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'listening_help.dart';
 
 enum StereoChannel {
-  left('Left', 'assets/starter/stereo-check-left.wav'),
-  right('Right', 'assets/starter/stereo-check-right.wav');
+  left('assets/starter/stereo-check-left.wav'),
+  right('assets/starter/stereo-check-right.wav');
 
-  const StereoChannel(this.label, this.asset);
-  final String label;
+  const StereoChannel(this.asset);
   final String asset;
 }
 
@@ -119,7 +120,7 @@ class _StereoCheckPageState extends State<StereoCheckPage>
   bool _hasStarted = false;
   bool _foreground = true;
   int _generation = 0;
-  String? _status;
+  String Function(AppLocalizations)? _status;
 
   @override
   void initState() {
@@ -136,9 +137,7 @@ class _StereoCheckPageState extends State<StereoCheckPage>
   Future<void> _play(StereoChannel side) async {
     if (_loading) return;
     if (!_canStart()) {
-      setState(
-        () => _status = 'Stop the current session before testing stereo.',
-      );
+      setState(() => _status = (l10n) => l10n.stereoCheckBusy);
       return;
     }
     final ticket = ++_generation;
@@ -152,22 +151,25 @@ class _StereoCheckPageState extends State<StereoCheckPage>
       if (started) widget.onToneStarted?.call(side);
       setState(() {
         _hasStarted = started;
-        _status = started
-            ? '${side.label} tone sent. You should hear it only on the ${side.name}.'
-            : 'The tone did not start. Stop any active audio and try again.';
+        _status = (l10n) => !started
+            ? l10n.stereoCheckNotStarted
+            : switch (side) {
+                StereoChannel.left => l10n.stereoCheckLeftSent,
+                StereoChannel.right => l10n.stereoCheckRightSent,
+              };
       });
     } catch (_) {
       if (!mounted || ticket != _generation) return;
       setState(() {
         _hasStarted = false;
-        _status = 'Could not play the test tone. Check your audio output and try again.';
+        _status = (l10n) => l10n.stereoCheckFailed;
       });
     } finally {
       if (mounted && ticket == _generation) setState(() => _loading = false);
     }
   }
 
-  void _stop({String? status}) {
+  void _stop({String Function(AppLocalizations)? status}) {
     ++_generation;
     widget.audio.stop();
     setState(() {
@@ -191,56 +193,59 @@ class _StereoCheckPageState extends State<StereoCheckPage>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    onPopInvokedWithResult: (didPop, _) {
-      if (didPop) {
-        ++_generation;
-        widget.audio.stop();
-      }
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Stereo check'),
-        actions: [AppHelpButton(AppHelpTopic.stereo, beforeOpen: _stop)],
-        leading: IconButton(
-          tooltip: 'Back from stereo check',
-          icon: Icon(
-            Icons.adaptive.arrow_back,
-            semanticLabel: 'Back from stereo check',
+  Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          ++_generation;
+          widget.audio.stop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.stereoCheckTitle),
+          actions: [AppHelpButton(AppHelpTopic.stereo, beforeOpen: _stop)],
+          leading: IconButton(
+            tooltip: l10n.stereoCheckBack,
+            icon: Icon(
+              Icons.adaptive.arrow_back,
+              semanticLabel: l10n.stereoCheckBack,
+            ),
+            onPressed: () => Navigator.maybePop(context),
           ),
-          onPressed: () => Navigator.maybePop(context),
         ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const Text(
-              'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.',
-            ),
-            const SizedBox(height: 16),
-            for (final side in StereoChannel.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton(
-                  onPressed: _loading ? null : () => _play(side),
-                  child: Text('Play ${side.name} tone'),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(l10n.stereoCheckInstructions),
+              const SizedBox(height: 16),
+              for (final side in StereoChannel.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton(
+                    onPressed: _loading ? null : () => _play(side),
+                    child: Text(switch (side) {
+                      StereoChannel.left => l10n.stereoCheckPlayLeft,
+                      StereoChannel.right => l10n.stereoCheckPlayRight,
+                    }),
+                  ),
                 ),
-              ),
-            if (_loading || _hasStarted)
-              TextButton(
-                onPressed: () => _stop(status: 'Stereo test stopped.'),
-                child: const Text('Stop test'),
-              ),
-            if (_status case final status?)
-              Semantics(liveRegion: true, child: Text(status)),
-            const SizedBox(height: 16),
-            const Text(
-              'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.',
-            ),
-          ],
+              if (_loading || _hasStarted)
+                TextButton(
+                  onPressed: () =>
+                      _stop(status: (l10n) => l10n.stereoCheckStopped),
+                  child: Text(l10n.stereoCheckStop),
+                ),
+              if (_status case final status?)
+                Semantics(liveRegion: true, child: Text(status(l10n))),
+              const SizedBox(height: 16),
+              Text(l10n.stereoCheckTroubleshooting),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

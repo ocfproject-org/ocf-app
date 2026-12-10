@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-const _destinations = <(IconData, String)>[
-  (Icons.play_arrow, 'Play'),
-  (Icons.library_music_outlined, 'Library'),
-  (Icons.add_circle_outline, 'Create'),
-  (Icons.settings_outlined, 'Settings'),
-];
+import 'l10n/strings.dart';
 
 /// Adapts navigation and transport without moving the active page subtree.
 class AdaptiveShell extends StatefulWidget {
@@ -34,6 +29,13 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   Widget build(BuildContext context) => SafeArea(
     child: LayoutBuilder(
       builder: (context, constraints) {
+        final l10n = ocfStrings(context);
+        final destinations = [
+          (Icons.play_arrow, l10n.tabPlay),
+          (Icons.library_music_outlined, l10n.tabLibrary),
+          (Icons.add_circle_outline, l10n.tabCreate),
+          (Icons.settings_outlined, l10n.tabSettings),
+        ];
         // Leave enough room for a readable single-column body beside the rail.
         // Large text expands the rail's labels; no device or OS assumptions.
         final labelSize = MediaQuery.textScalerOf(context).scale(14);
@@ -58,7 +60,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                     onDestinationSelected: widget.onSelected,
                     labelType: NavigationRailLabelType.all,
                     destinations: [
-                      for (final (icon, label) in _destinations)
+                      for (final (icon, label) in destinations)
                         NavigationRailDestination(
                           icon: Icon(icon),
                           label: Text(label),
@@ -82,7 +84,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                       selectedIndex: widget.selectedIndex,
                       onDestinationSelected: widget.onSelected,
                       destinations: [
-                        for (final (icon, label) in _destinations)
+                        for (final (icon, label) in destinations)
                           NavigationDestination(icon: Icon(icon), label: label),
                       ],
                     ),

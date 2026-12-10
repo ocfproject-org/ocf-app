@@ -1,9 +1,43 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/stereo_check.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/app_localizations_en.dart';
+
+class _FixtureStrings extends AppLocalizationsEn {
+  _FixtureStrings(this.values);
+  final Map<String, String> values;
+
+  @override
+  String get stereoCheckPlayLeft => values['stereoCheckPlayLeft']!;
+  @override
+  String get stereoCheckPlayRight => values['stereoCheckPlayRight']!;
+  @override
+  String get stereoCheckLeftSent => values['stereoCheckLeftSent']!;
+  @override
+  String get stereoCheckRightSent => values['stereoCheckRightSent']!;
+}
+
+class _FixtureDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _FixtureDelegate(this.locale, this.values);
+  final Locale locale;
+  final Map<String, String> values;
+
+  @override
+  bool isSupported(Locale candidate) => candidate == locale;
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture<AppLocalizations>(_FixtureStrings(values));
+  @override
+  bool shouldReload(_FixtureDelegate old) => values != old.values;
+}
 
 class _Audio implements StereoCheckAudio {
   final started = <StereoChannel>[];
@@ -33,14 +67,25 @@ Future<void> _open(
   _Audio audio, {
   required bool Function() canPlay,
   ValueChanged<StereoChannel>? onToneStarted,
+  TextDirection direction = TextDirection.ltr,
+  _FixtureDelegate? fixture,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData.dark(),
+      locale: fixture?.locale,
+      supportedLocales: [
+        const Locale('en'),
+        if (fixture != null) fixture.locale,
+      ],
+      localizationsDelegates: [
+        if (fixture != null) fixture,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: const TextScaler.linear(2)),
-        child: child!,
+        child: Directionality(textDirection: direction, child: child!),
       ),
       home: Builder(
         builder: (context) => Scaffold(
@@ -100,6 +145,100 @@ void main() {
     await tester.tap(find.byTooltip('Back from stereo check'));
     await tester.pumpAndSettle();
     expect(audio.disposed, isTrue);
+  });
+
+  for (final locale in [const Locale('es'), const Locale('pt', 'BR')]) {
+    testWidgets(
+      'draft ${locale.toLanguageTag()} pairs native labels and status at 200%',
+      (tester) async {
+        final draft = jsonDecode(
+          File('localization/stereo-draft/${locale.toLanguageTag()}.json')
+              .readAsStringSync(),
+        ) as Map<String, dynamic>;
+        final source =
+            jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map;
+        expect(draft['status'], 'translation-draft');
+        final rows = (draft['strings'] as Map).cast<String, dynamic>();
+        expect(
+          rows.keys.toSet(),
+          source.keys
+              .whereType<String>()
+              .where(
+                (key) => key.startsWith('stereoCheck') && key != 'stereoCheck',
+              )
+              .toSet(),
+        );
+        final values = <String, String>{};
+        for (final entry in rows.entries) {
+          expect(entry.value['source'], source[entry.key]);
+          values[entry.key] = entry.value['translation'] as String;
+        }
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final audio = _Audio();
+        await _open(
+          tester,
+          audio,
+          canPlay: () => true,
+          fixture: _FixtureDelegate(locale, values),
+        );
+        for (final (side, suffix) in [
+          (StereoChannel.left, 'Left'),
+          (StereoChannel.right, 'Right'),
+        ]) {
+          final button = find.text(values['stereoCheckPlay$suffix']!);
+          await tester.scrollUntilVisible(button, 110);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(audio.started.last, side);
+          final status = find.text(values['stereoCheck${suffix}Sent']!);
+          await tester.scrollUntilVisible(status, 110);
+          expect(
+            find.ancestor(
+              of: status,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Semantics && widget.properties.liveRegion == true,
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+
+  testWidgets('RTL at 200% keeps both stereo controls tied to physical ears', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final audio = _Audio();
+    await _open(
+      tester,
+      audio,
+      canPlay: () => true,
+      direction: TextDirection.rtl,
+    );
+    for (final side in [StereoChannel.right, StereoChannel.left]) {
+      final button = find.text('Play ${side.name} tone');
+      await tester.scrollUntilVisible(
+        button,
+        side == StereoChannel.right ? 110 : -110,
+      );
+      expect(Directionality.of(tester.element(button)), TextDirection.rtl);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(audio.started.last, side);
+      expect(find.textContaining('only on the ${side.name}'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    expect(audio.started, [StereoChannel.right, StereoChannel.left]);
   });
 
   testWidgets('does not replace an active session or play after Back', (

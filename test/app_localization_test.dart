@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/adaptive_shell.dart';
+import 'package:ocf_preview/appearance.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/l10n/strings.dart';
+import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/welcome.dart';
+
+class _Appearance implements AppearanceStore {
+  @override
+  Future<ThemeMode> load() async => ThemeMode.system;
+  @override
+  Future<void> save(ThemeMode mode) async {}
+}
+
+class _Welcome implements WelcomeStore {
+  @override
+  Future<bool> isDismissed() async => true;
+  @override
+  Future<void> dismiss() async {}
+}
+
+class _Language implements LanguageStore {
+  _Language(this.stored);
+  final OcfLanguage stored;
+  @override
+  Future<OcfLanguage> load() async => stored;
+  @override
+  Future<void> save(OcfLanguage choice) =>
+      throw StateError('No selector should be available.');
+}
+
+void main() {
+  test('regional approval does not spill into another region', () {
+    const baseline = [Locale('en')];
+    const futureApproved = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+    expect(OcfLanguage.resolveLocale(null, baseline), const Locale('en'));
+    expect(
+      OcfLanguage.resolveLocale([const Locale('pt', 'BR')], baseline),
+      const Locale('en'),
+    );
+    expect(
+      OcfLanguage.resolveLocale([const Locale('pt', 'PT')], futureApproved),
+      const Locale('en'),
+    );
+    expect(
+      OcfLanguage.resolveLocale([const Locale('pt')], futureApproved),
+      const Locale('en'),
+    );
+    expect(
+      OcfLanguage.resolveLocale([const Locale('pt', 'BR')], futureApproved),
+      const Locale('pt', 'BR'),
+    );
+    expect(
+      OcfLanguage.resolveLocale([
+        const Locale('pt', 'PT'),
+        const Locale('es', 'MX'),
+      ], futureApproved),
+      const Locale('es'),
+    );
+  });
+
+  test('language preference is local, atomic, and drafts cannot resolve as approved', () async {
+    final root = Directory.systemTemp.createTempSync('ocf-l10n-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final store = LocalLanguageStore(root: root);
+    expect(await store.load(), OcfLanguage.device);
+    await store.save(OcfLanguage.english);
+    expect(await LocalLanguageStore(root: root).load(), OcfLanguage.english);
+    await store.save(OcfLanguage.spanish);
+    expect((await store.load()).approvedOrDevice, OcfLanguage.device);
+    expect(
+      OcfLanguage.brazilianPortuguese.approvedOrDevice,
+      OcfLanguage.device,
+    );
+    expect(OcfLanguage.supportedLocales, [const Locale('en')]);
+    expect(root.listSync().length, 1);
+  });
+
+  testWidgets(
+    'production stays in English on Spanish and Portuguese devices even with draft preference',
+    (tester) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = const [Locale('es', 'MX')];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(403, 897);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        OcfPreview(
+          appearance: _Appearance(),
+          language: _Language(OcfLanguage.brazilianPortuguese),
+          welcome: _Welcome(),
+          createEngine: () =>
+              throw StateError('No engine needed for locale validation'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final listen = find.text('Browse official recordings');
+      expect(listen, findsOneWidget);
+      expect(
+        Localizations.localeOf(tester.element(listen)),
+        const Locale('en'),
+      );
+      expect(find.text('Explorar grabaciones oficiales'), findsNothing);
+      expect(find.text('Explorar gravações oficiais'), findsNothing);
+      dispatcher.localesTestValue = const [Locale('pt', 'BR')];
+      await tester.pumpAndSettle();
+      expect(
+        Localizations.localeOf(tester.element(listen)),
+        const Locale('en'),
+      );
+      dispatcher.localesTestValue = const [Locale('pt', 'PT')];
+      await tester.pumpAndSettle();
+      expect(
+        Localizations.localeOf(tester.element(listen)),
+        const Locale('en'),
+      );
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DropdownButton<OcfLanguage>), findsNothing);
+      expect(find.text('App language'), findsNothing);
+      expect(find.text('Appearance'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'private draft fixture loads Spanish mobile UI and Brazilian Portuguese desktop UI',
+    (tester) async {
+      Future<void> launch(Locale locale, Size size) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [
+              Locale('en'),
+              Locale('es'),
+              Locale('pt', 'BR'),
+            ],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: Scaffold(
+              body: AdaptiveShell(
+                selectedIndex: 0,
+                onSelected: (_) {},
+                transport: const SizedBox.shrink(),
+                content: Builder(
+                  builder: (context) {
+                    final text = ocfStrings(context);
+                    return Column(
+                      children: [
+                        Text(text.browseOfficial),
+                        Text(text.savedTakes(1)),
+                        Text(text.savedTakes(3)),
+                        Text(text.browseCount(1)),
+                        Text(text.browseCount(2)),
+                        Text(text.browsePlayEdition('Nutricia', '0.3.0')),
+                        Text(text.detailOriginal('FLAC', 12.5)),
+                        Text(
+                          text.detailEditionIdentity('0.3.0', 'en-US', 'Mike'),
+                        ),
+                        Text(text.detailCopyWithoutConversion('MP3')),
+                        Text(
+                          MaterialLocalizations.of(context).cancelButtonLabel,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await launch(const Locale('es'), const Size(403, 897));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Explorar grabaciones oficiales'), findsOneWidget);
+      expect(find.text('1 toma guardada'), findsOneWidget);
+      expect(find.text('3 tomas guardadas'), findsOneWidget);
+      expect(find.text('1 sesión'), findsOneWidget);
+      expect(find.text('2 sesiones'), findsOneWidget);
+      expect(find.text('Reproducir Nutricia, edición 0.3.0'), findsOneWidget);
+      expect(find.text('Grabación original · FLAC · 12,5 MB'), findsOneWidget);
+      expect(find.text('Edición 0.3.0 · en-US · Mike'), findsOneWidget);
+      expect(
+        find.text('Copia el MP3 original sin convertirlo.'),
+        findsOneWidget,
+      );
+      expect(find.text('Cancelar', findRichText: true), findsOneWidget);
+      await launch(const Locale('pt', 'BR'), const Size(1040, 760));
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.text('Configurações'), findsOneWidget);
+      expect(find.text('Explorar gravações oficiais'), findsOneWidget);
+      expect(find.text('1 tomada salva'), findsOneWidget);
+      expect(find.text('3 tomadas salvas'), findsOneWidget);
+      expect(find.text('1 sessão'), findsOneWidget);
+      expect(find.text('2 sessões'), findsOneWidget);
+      expect(find.text('Reproduzir Nutricia, edição 0.3.0'), findsOneWidget);
+      expect(find.text('Gravação original · FLAC · 12,5 MB'), findsOneWidget);
+      expect(find.text('Edição 0.3.0 · en-US · Mike'), findsOneWidget);
+      expect(
+        find.text('Copie o MP3 original sem convertê-lo.'),
+        findsOneWidget,
+      );
+    },
+  );
+}

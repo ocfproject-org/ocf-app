@@ -20,6 +20,7 @@ import 'offline_editions.dart';
 import 'offline_editions_page.dart';
 import 'official_template_index.dart';
 import 'official_guides.dart';
+import 'official_guide_search.dart';
 import 'official_function_guide.dart';
 import 'official_transcript.dart';
 import 'official_edition_transcripts.dart';
@@ -31,6 +32,9 @@ import 'smart.dart';
 import 'smart_page.dart';
 import 'transport_platform.dart';
 import 'listening_help.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
+import 'l10n/official_copy_strings.dart';
 
 class OfficialPage extends StatefulWidget {
   const OfficialPage({
@@ -44,6 +48,7 @@ class OfficialPage extends StatefulWidget {
     this.transportFooter,
     this.playVerifiedOfficial,
     this.practiceChanges,
+    this.loadFunctionGuides = OfficialFunctionGuides.load,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
@@ -53,6 +58,7 @@ class OfficialPage extends StatefulWidget {
   final ValueListenable<bool>? playbackActive;
   final Widget? transportFooter;
   final ValueListenable<int>? practiceChanges;
+  final Future<OfficialFunctionGuides> Function() loadFunctionGuides;
   final void Function(OfficialAudio offer, String path, String? consent)?
   playVerifiedOfficial;
 
@@ -63,7 +69,7 @@ class OfficialPage extends StatefulWidget {
 class _OfficialPageState extends State<OfficialPage> {
   List<OfficialAudio> _catalog = const [];
   OfficialAudio? _offer;
-  Map<String, OfficialGuide> _guides = const {};
+  OfficialGuideSnapshot? _guideSnapshot;
   String _query = '';
   OfficialBrowseFilter _filter = OfficialBrowseFilter.all;
   ImportedLearning? _learning;
@@ -74,7 +80,7 @@ class _OfficialPageState extends State<OfficialPage> {
 
   Future<void> _loadFullGuides() async {
     try {
-      final bundle = await OfficialFunctionGuides.load();
+      final bundle = await widget.loadFunctionGuides();
       if (mounted) setState(() => _fullGuides = bundle);
     } catch (_) {
       // A damaged or missing guide bundle must not prevent playing audio.
@@ -111,7 +117,7 @@ class _OfficialPageState extends State<OfficialPage> {
     setState(() {
       _offer = offer;
       _savedFormats = const {};
-      _status = '';
+      _status = null;
     });
     if (offer == null) return;
     diagnosticsLog.record(DiagnosticEvent.officialDetailsRequested);
@@ -130,7 +136,7 @@ class _OfficialPageState extends State<OfficialPage> {
         stack: stack,
       );
       if (mounted && selection == _selection) {
-        setState(() => _status = 'Could not check the offline copy.');
+        setState(() => _status = (l10n) => l10n.officialStatusCheckOffline);
       }
     }
   }
@@ -171,7 +177,7 @@ class _OfficialPageState extends State<OfficialPage> {
   }
 
   double? _progress;
-  String _status = '';
+  String Function(AppLocalizations)? _status;
 
   @override
   void initState() {
@@ -200,24 +206,38 @@ class _OfficialPageState extends State<OfficialPage> {
   }
 
   Future<void> _restoreGuides() async {
-    var guides = await OfficialTransfer.cachedGuides(widget.library.root);
-    if (guides.isEmpty) {
+    var snapshot = await OfficialTransfer.cachedGuideSnapshot(
+      widget.library.root,
+    );
+    if (snapshot == null) {
       try {
         final data = await rootBundle.load(
           'assets/catalog/documentation-index.json',
         );
-        guides = OfficialGuide.read(
+        snapshot = OfficialGuideSnapshot.read(
           data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
         );
       } catch (_) {
         // Descriptions are optional; recording metadata can still be used.
       }
     }
-    if (mounted && _guides.isEmpty) setState(() => _guides = guides);
+    if (mounted && _guideSnapshot == null)
+      setState(() => _guideSnapshot = snapshot);
   }
 
   OfficialGuide? _guide(OfficialAudio offer) =>
-      offer.locale == 'en-US' ? _guides[offer.functionId] : null;
+      offer.locale == 'en-US' ? _guideSnapshot?.guides[offer.functionId] : null;
+
+  OfficialGuide? _reviewedBrowseGuide(OfficialAudio offer, String locale) {
+    final full = _fullGuides;
+    final snapshot = _guideSnapshot;
+    if (offer.locale != 'en-US' ||
+        full == null ||
+        snapshot == null ||
+        full.locales?.sourceSha256 != snapshot.sha256Hex)
+      return null;
+    return full.translated(offer.functionId, locale)?.guide;
+  }
 
   String _summary(OfficialAudio offer) {
     final category = _guide(offer)?.category ?? '';
@@ -276,11 +296,11 @@ class _OfficialPageState extends State<OfficialPage> {
         setState(() {
           _learning = library;
           _learnedLabels = library.labelsFor(_catalog);
-          _status = '';
+          _status = null;
         });
     } catch (_) {
       if (mounted)
-        setState(() => _status = 'Could not save this list change. Try again.');
+        setState(() => _status = (l10n) => l10n.officialStatusListFailed);
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -352,7 +372,8 @@ class _OfficialPageState extends State<OfficialPage> {
         _loadingCatalog = false;
         if (_transfer == null && _catalog.isEmpty) {
           _replaceCatalog(catalog);
-          if (catalog.isEmpty) _status = 'No local catalog is available. Try loading the official catalog.';
+          if (catalog.isEmpty)
+            _status = (l10n) => l10n.officialStatusMissingCatalog;
         }
       });
     }
@@ -377,9 +398,9 @@ class _OfficialPageState extends State<OfficialPage> {
     setState(() {
       _transfer = transfer;
       _progress = null;
-      _status = download
-          ? 'Checking release and starting ${format!.label} download…'
-          : 'Checking the official catalog…';
+      _status = (l10n) => download
+          ? l10n.officialStatusCheckRelease(format!.label)
+          : l10n.officialStatusCheckCatalog;
     });
     try {
       if (download && offer != null) {
@@ -392,7 +413,8 @@ class _OfficialPageState extends State<OfficialPage> {
             if (mounted && _progress != step) {
               setState(() {
                 _progress = step;
-                _status = 'Downloading verified ${format.label}…';
+                _status = (l10n) =>
+                    l10n.officialStatusDownloading(format.label);
               });
             }
           },
@@ -400,7 +422,7 @@ class _OfficialPageState extends State<OfficialPage> {
         if (mounted)
           setState(() {
             _savedFormats = {..._savedFormats, format};
-            _status = '${format.label} saved for offline listening.';
+            _status = (l10n) => l10n.officialStatusSaved(format.label);
           });
       } else {
         final result = await _mergeSavedEditions(
@@ -409,35 +431,36 @@ class _OfficialPageState extends State<OfficialPage> {
         if (mounted) {
           setState(() {
             _replaceCatalog(result);
-            _status = 'Catalog updated. Checking session guides…';
+            _status = (l10n) => l10n.officialStatusCatalogCheckingGuides;
           });
         }
         try {
-          final guides = await transfer.refreshGuides(root);
+          final guides = await transfer.refreshGuideSnapshot(root);
           if (mounted) {
             setState(() {
-              _guides = guides;
-              _status = 'Catalog and guides updated. No audio downloaded.';
+              _guideSnapshot = guides;
+              _status = (l10n) => l10n.officialStatusCatalogUpdated;
             });
           }
         } catch (_) {
           if (mounted) {
             setState(
-              () => _status = transfer.cancelled
-                  ? 'Guide refresh cancelled. Existing guides were kept.'
-                  : 'Catalog updated. Could not refresh the session guides.',
+              () => _status = (l10n) => transfer.cancelled
+                  ? l10n.officialStatusGuidesCancelled
+                  : l10n.officialStatusGuidesFailed,
             );
           }
         }
       }
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+    } on FormatException {
+      if (mounted)
+        setState(() => _status = (l10n) => l10n.officialStatusReleaseInvalid);
     } catch (_) {
       if (mounted)
         setState(
-          () => _status = transfer.cancelled
-              ? 'Cancelled. Existing offline audio was kept.'
-              : 'Could not reach the official release. Existing offline audio was kept.',
+          () => _status = (l10n) => transfer.cancelled
+              ? l10n.officialStatusCancelled
+              : l10n.officialStatusReleaseFailed,
         );
     } finally {
       transfer.close();
@@ -452,20 +475,13 @@ class _OfficialPageState extends State<OfficialPage> {
   bool get _canCopyOffline =>
       Platform.isAndroid || Platform.isLinux || Platform.isWindows;
 
-  Future<String?> _copyRecordings(List<OfficialAudio> assets) async {
-    final copied = await exportOfflineOfficialRecordings(
-      widget.library.root,
-      assets,
-      resolveSource: OfficialTransfer.resolveVerifiedOfflineFile,
-    );
-    if (copied == null) return null;
-    if (copied.issue case final issue?) {
-      return '${copied.filenames.length} copied. $issue';
-    }
-    return copied.filenames.length == 1
-        ? 'Copied ${copied.filenames.single} to ${copied.destination}.'
-        : 'Copied ${copied.filenames.length} MP3s to ${copied.destination}.';
-  }
+  Future<OfficialAudioExportResult?> _copyRecordings(
+    List<OfficialAudio> assets,
+  ) => exportOfflineOfficialRecordings(
+    widget.library.root,
+    assets,
+    resolveSource: OfficialTransfer.resolveVerifiedOfflineFile,
+  );
 
   Future<void> _openOfflineEditions() async {
     final guides = _fullGuides;
@@ -495,8 +511,9 @@ class _OfficialPageState extends State<OfficialPage> {
         if (mounted && _offer == selected)
           setState(() => _savedFormats = saved);
       }
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+    } on FormatException {
+      if (mounted)
+        setState(() => _status = (l10n) => l10n.officialStatusEditionInvalid);
     }
   }
 
@@ -521,11 +538,12 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     if (!_savedFormats.contains(format)) {
       await _run(download: true, format: format);
-      if (!mounted || _offer != offer || !_savedFormats.contains(format)) return;
+      if (!mounted || _offer != offer || !_savedFormats.contains(format))
+        return;
     }
     setState(() {
       _working = true;
-      _status = 'Verifying the saved ${format.label}…';
+      _status = (l10n) => l10n.officialStatusVerifyingCopy(format.label);
     });
     try {
       final copied = await officialCacheAccess.use(
@@ -536,17 +554,19 @@ class _OfficialPageState extends State<OfficialPage> {
       if (mounted)
         setState(
           () => _status = copied == null
-              ? ''
-              : copied.issue ??
-                    'Copied ${copied.filenames.single} to ${copied.destination}.',
+              ? null
+              : (l10n) => officialCopyStatus(l10n, copied),
         );
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+    } on FormatException {
+      if (mounted)
+        setState(
+          () =>
+              _status = (l10n) => l10n.officialStatusCopyInvalid(format.label),
+        );
     } catch (_) {
       if (mounted)
         setState(
-          () => _status =
-              'Could not copy this ${format.label}. Check the destination and free space.',
+          () => _status = (l10n) => l10n.officialStatusCopyFailed(format.label),
         );
     } finally {
       if (mounted) setState(() => _working = false);
@@ -576,7 +596,7 @@ class _OfficialPageState extends State<OfficialPage> {
       _transfer = transfer;
       _working = true;
       _progress = null;
-      _status = 'Preparing ${format.label}…';
+      _status = (l10n) => l10n.officialStatusPreparing(format.label);
     });
     File? temporary;
     var handedOff = false;
@@ -598,8 +618,9 @@ class _OfficialPageState extends State<OfficialPage> {
         if (savedOnly) {
           if (mounted)
             setState(
-              () => _status =
-                  'The saved ${format.label} could not be verified. No download started.',
+              () =>
+                  _status = (l10n) =>
+                      l10n.officialStatusSavedInvalid(format.label),
             );
           return;
         }
@@ -614,7 +635,8 @@ class _OfficialPageState extends State<OfficialPage> {
             if (mounted && _progress != step) {
               setState(() {
                 _progress = step;
-                _status = 'Downloading ${format.label} for this play only…';
+                _status = (l10n) =>
+                    l10n.officialStatusDownloadingTemporary(format.label);
               });
             }
           },
@@ -650,12 +672,17 @@ class _OfficialPageState extends State<OfficialPage> {
         metadataToken: metadataToken,
       );
       handedOff = true;
-    } on FormatException catch (e, stack) {
+    } on FormatException catch (_, stack) {
       diagnosticsLog.record(
         DiagnosticEvent.officialPlaybackFailed,
         stack: stack,
       );
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () =>
+              _status = (l10n) =>
+                  l10n.officialStatusPlaybackInvalid(format.label),
+        );
     } catch (_, stack) {
       if (!transfer.cancelled)
         diagnosticsLog.record(
@@ -664,9 +691,9 @@ class _OfficialPageState extends State<OfficialPage> {
         );
       if (mounted) {
         setState(
-          () => _status = transfer.cancelled
-              ? 'Playback download cancelled.'
-              : 'Could not play the ${format.label} recording. Check your connection or choose a saved format.',
+          () => _status = (l10n) => transfer.cancelled
+              ? l10n.officialStatusPlaybackCancelled
+              : l10n.officialStatusPlaybackFailed(format.label),
         );
       }
     } finally {
@@ -701,6 +728,7 @@ class _OfficialPageState extends State<OfficialPage> {
   }
 
   Widget _buildCatalog(BuildContext context, bool playbackActive) {
+    final l10n = ocfStrings(context);
     final offer = _offer;
     final busy = _transfer != null || _working;
     final colors = Theme.of(context).colorScheme;
@@ -708,19 +736,33 @@ class _OfficialPageState extends State<OfficialPage> {
     for (final item in _catalog) {
       groups.putIfAbsent(item.functionId, () => []).add(item);
     }
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final query = _query.trim().toLowerCase();
+    final foldedQuery = foldPriorityGuideSearch(query);
+    final reviewed = <String, OfficialGuide?>{};
+    OfficialGuide? reviewedFor(OfficialAudio row) => row.locale != 'en-US'
+        ? null
+        : reviewed.putIfAbsent(
+            row.functionId,
+            () => _reviewedBrowseGuide(row, locale),
+          );
     bool matchesQuery(OfficialAudio row) {
       final guide = _guide(row);
+      final localized = reviewedFor(row);
       return [
-        row.title,
-        row.functionId,
-        if (guide != null) ...[
-          guide.title,
-          guide.category,
-          guide.description,
-          ...guide.cues,
-        ],
-      ].any((text) => text.toLowerCase().contains(query));
+            row.title,
+            row.functionId,
+            if (guide != null) ...[
+              guide.title,
+              guide.category,
+              guide.description,
+              ...guide.cues,
+            ],
+          ].any((text) => text.toLowerCase().contains(query)) ||
+          (localized != null &&
+              [localized.title, localized.description].any(
+                (text) => foldPriorityGuideSearch(text).contains(foldedQuery),
+              ));
     }
 
     final filtered =
@@ -745,6 +787,10 @@ class _OfficialPageState extends State<OfficialPage> {
         ? null
         : offer.encoding(preferred);
     final pinned = preferred != null && _savedFormats.contains(preferred);
+    final offerGuide = offer == null ? null : _guide(offer);
+    final offerDescription = offer == null
+        ? ''
+        : reviewedFor(offer)?.description ?? offerGuide?.description ?? '';
     final reading = offer == null ? null : _fullGuides?.recording(offer);
     final editions = offer == null
         ? const <OfficialAudio>[]
@@ -759,25 +805,27 @@ class _OfficialPageState extends State<OfficialPage> {
             ? null
             : SafeArea(top: false, child: widget.transportFooter!),
         appBar: AppBar(
-          title: Text(offer?.title ?? 'Official OCF audio'),
+          title: Text(offer?.title ?? l10n.officialAudio),
           actions: const [AppHelpButton(AppHelpTopic.offline)],
           leading: offer == null
               ? Navigator.canPop(context)
                     ? IconButton(
                         onPressed: () => Navigator.maybePop(context),
-                        tooltip: 'Back to ${widget.parentLabel}',
+                        tooltip: l10n.backToDestination(widget.parentLabel),
                         icon: Icon(
                           Icons.adaptive.arrow_back,
-                          semanticLabel: 'Back to ${widget.parentLabel}',
+                          semanticLabel: l10n.backToDestination(
+                            widget.parentLabel,
+                          ),
                         ),
                       )
                     : null
               : IconButton(
                   onPressed: busy ? null : () => _choose(null),
-                  tooltip: 'Back to sessions',
+                  tooltip: l10n.browseBack,
                   icon: Icon(
                     Icons.adaptive.arrow_back,
-                    semanticLabel: 'Back to sessions',
+                    semanticLabel: l10n.browseBack,
                   ),
                 ),
         ),
@@ -794,7 +842,10 @@ class _OfficialPageState extends State<OfficialPage> {
             itemBuilder: (context, index) {
               if (index != 0) {
                 final first = filtered[index - 1];
-                final guide = _guide(first);
+                final description =
+                    reviewedFor(first)?.description ??
+                    _guide(first)?.description ??
+                    '';
                 final summary = _summary(first);
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 5),
@@ -825,11 +876,11 @@ class _OfficialPageState extends State<OfficialPage> {
                             summary,
                             style: TextStyle(color: colors.onSurface),
                           ),
-                        if (guide != null && guide.description.isNotEmpty)
+                        if (description.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              guide.description,
+                              description,
                               style: TextStyle(color: colors.onSurface),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -839,13 +890,16 @@ class _OfficialPageState extends State<OfficialPage> {
                     ),
                     trailing: IconButton(
                       tooltip: _filter == OfficialBrowseFilter.all
-                          ? 'Play latest ${first.title}'
-                          : 'Play ${first.title}, edition ${first.edition}',
+                          ? l10n.browsePlayLatest(first.title)
+                          : l10n.browsePlayEdition(first.title, first.edition),
                       icon: Icon(
                         Icons.play_arrow,
                         semanticLabel: _filter == OfficialBrowseFilter.all
-                            ? 'Play latest ${first.title}'
-                            : 'Play ${first.title}, edition ${first.edition}',
+                            ? l10n.browsePlayLatest(first.title)
+                            : l10n.browsePlayEdition(
+                                first.title,
+                                first.edition,
+                              ),
                       ),
                       onPressed:
                           busy || playbackActive || !_canUse(first, preferred)
@@ -863,25 +917,21 @@ class _OfficialPageState extends State<OfficialPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (offer == null) ...[
-                    const Text(
-                      'Play the latest recording from the list, or open a session for older editions and Smart Play. Keep offline saves a copy for later.',
-                    ),
+                    Text(l10n.browseHelp),
                     if (_formatLoadFailed)
                       TextButton(
                         onPressed: _restoreFormat,
-                        child: const Text(
-                          'Retry reading the audio format preference',
-                        ),
+                        child: Text(l10n.browseRetryFormat),
                       ),
                     if (_fullGuides != null)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.menu_book_outlined),
                         onPressed: busy ? null : () => _showFunctionGuide(),
-                        label: const Text('Function guides and chains'),
+                        label: Text(ocfStrings(context).guideIndexButton),
                       ),
                     if (_loadingCatalog)
-                      const LinearProgressIndicator(
-                        semanticsLabel: 'Opening official catalog',
+                      LinearProgressIndicator(
+                        semanticsLabel: l10n.browseCatalogOpening,
                       ),
                     OutlinedButton(
                       onPressed: busy || _loadingCatalog
@@ -889,8 +939,8 @@ class _OfficialPageState extends State<OfficialPage> {
                           : () => _run(download: false),
                       child: Text(
                         _catalog.isEmpty
-                            ? 'Load official catalog'
-                            : 'Refresh catalog',
+                            ? l10n.browseCatalogLoad
+                            : l10n.browseCatalogRefresh,
                       ),
                     ),
                     if (_catalog.isNotEmpty && _fullGuides != null)
@@ -899,17 +949,15 @@ class _OfficialPageState extends State<OfficialPage> {
                             ? null
                             : _openOfflineEditions,
                         icon: const Icon(Icons.download_for_offline_outlined),
-                        label: const Text('Download a whole edition'),
+                        label: Text(l10n.browseEditionDownload),
                       ),
                     if (_learning?.externalPreparation == true)
-                      const Text(
-                        'Official Human Plus preparation marked learned',
-                      ),
+                      Text(l10n.browseExternalPreparationLearned),
                     if (_catalog.isNotEmpty) ...[
                       TextFormField(
                         initialValue: _query,
-                        decoration: const InputDecoration(
-                          labelText: 'Search sessions',
+                        decoration: InputDecoration(
+                          labelText: l10n.browseSearch,
                         ),
                         onChanged: (value) => setState(() => _query = value),
                       ),
@@ -918,8 +966,8 @@ class _OfficialPageState extends State<OfficialPage> {
                         child: DropdownButtonFormField<OfficialBrowseFilter>(
                           initialValue: _filter,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Filter sessions',
+                          decoration: InputDecoration(
+                            labelText: l10n.browseFilter,
                           ),
                           items: [
                             for (final filter in OfficialBrowseFilter.values)
@@ -928,7 +976,23 @@ class _OfficialPageState extends State<OfficialPage> {
                                   (_learning?.showsPracticeFilters ?? false))
                                 DropdownMenuItem(
                                   value: filter,
-                                  child: Text(filter.label),
+                                  child: Text(switch (filter) {
+                                    OfficialBrowseFilter.all => l10n.browseAll,
+                                    OfficialBrowseFilter.unlearned =>
+                                      l10n.browseUnlearned,
+                                    OfficialBrowseFilter.learned =>
+                                      l10n.browseLearned,
+                                    OfficialBrowseFilter.todo =>
+                                      l10n.browseTodo,
+                                    OfficialBrowseFilter.favorite =>
+                                      l10n.browseFavorites,
+                                    OfficialBrowseFilter.noCompletions =>
+                                      l10n.browseNoListens,
+                                    OfficialBrowseFilter.completedOnce =>
+                                      l10n.browseListenedOnce,
+                                    OfficialBrowseFilter.repeated =>
+                                      l10n.browseListenedAgain,
+                                  }),
                                 ),
                           ],
                           onChanged: busy
@@ -946,49 +1010,45 @@ class _OfficialPageState extends State<OfficialPage> {
                                 filtered[Random().nextInt(filtered.length)],
                               ),
                         icon: const Icon(Icons.shuffle),
-                        label: const Text('Surprise me'),
+                        label: Text(l10n.browseSurprise),
                       ),
                       if (_filter == OfficialBrowseFilter.learned)
-                        const Text(
-                          'Shows the newest marked edition of each session.',
-                        ),
+                        Text(l10n.browseLearnedDescription),
                       if (_filter == OfficialBrowseFilter.unlearned)
-                        const Text(
-                          'Shows sessions whose latest edition is not marked learned.',
-                        ),
+                        Text(l10n.browseUnlearnedDescription),
                       Semantics(
                         liveRegion: true,
                         child: Text(
                           filtered.isEmpty
-                              ? 'No sessions match this search and filter.'
-                              : '${filtered.length} sessions',
+                              ? l10n.browseNoMatches
+                              : l10n.browseCount(filtered.length),
                         ),
                       ),
                     ],
                   ] else ...[
                     NavigationPath([
                       widget.parentLabel,
-                      'Official OCF audio',
+                      l10n.officialAudio,
                       offer.title,
                     ]),
                     if (_summary(offer).isNotEmpty) Text(_summary(offer)),
-                    if (_guide(offer) case final guide?) ...[
-                      if (guide.description.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(guide.description),
-                        ),
+                    if (offerDescription.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(offerDescription),
+                      ),
+                    if (offerGuide case final guide?) ...[
                       if (guide.cues.isNotEmpty || guide.examples.isNotEmpty)
                         ExpansionTile(
                           key: PageStorageKey('cues-${offer.assetId}'),
                           tilePadding: EdgeInsets.zero,
-                          title: const Text('Cues and ways to practice'),
+                          title: Text(l10n.detailCuesAndPractice),
                           expandedCrossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (guide.cues.isNotEmpty)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: const Text('Cues'),
+                                title: Text(l10n.detailCues),
                                 subtitle: Text(guide.cues.join(' · ')),
                               ),
                             for (final example in guide.examples.take(3))
@@ -1006,7 +1066,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         onPressed: busy
                             ? null
                             : () => _showFunctionGuide(id: offer.functionId),
-                        label: const Text('How to use this function'),
+                        label: Text(l10n.guideHowTo),
                       ),
                     if (editions.length > 1)
                       DropdownButtonFormField<OfficialAudio>(
@@ -1016,8 +1076,8 @@ class _OfficialPageState extends State<OfficialPage> {
                           orElse: () => editions.first,
                         ),
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Recording edition',
+                        decoration: InputDecoration(
+                          labelText: l10n.detailEditionLabel,
                         ),
                         items: [
                           for (final row in editions)
@@ -1033,27 +1093,30 @@ class _OfficialPageState extends State<OfficialPage> {
                       )
                     else
                       Text(
-                        'Edition ${offer.edition} · ${offer.locale} · ${offer.voice}',
+                        l10n.detailEditionIdentity(
+                          offer.edition,
+                          offer.locale,
+                          offer.voice,
+                        ),
                       ),
                     if (_formatLoadFailed)
                       TextButton(
                         onPressed: _restoreFormat,
-                        child: const Text(
-                          'Retry reading the audio format preference',
-                        ),
+                        child: Text(l10n.browseRetryFormat),
                       )
                     else if (preferred == null)
-                      const Text('Reading preferred audio format…')
+                      Text(l10n.detailReadingFormat)
                     else if (selectedFormat != null)
                       Text(
-                        'Original recording · ${preferred.label} · ${(selectedFormat.bytes / 1000000).toStringAsFixed(1)} MB',
+                        l10n.detailOriginal(
+                          preferred.label,
+                          selectedFormat.bytes / 1000000,
+                        ),
                       )
                     else
-                      Text(
-                        '${preferred.label} is not available for this recording. You can choose another published format below.',
-                      ),
+                      Text(l10n.detailFormatUnavailable(preferred.label)),
                     Text(
-                      'Source revision ${offer.sourceCommit.substring(0, 12)}',
+                      l10n.detailSource(offer.sourceCommit.substring(0, 12)),
                     ),
                     FilledButton.icon(
                       onPressed:
@@ -1061,12 +1124,12 @@ class _OfficialPageState extends State<OfficialPage> {
                           ? null
                           : () => _play(preferred!),
                       icon: const Icon(Icons.play_arrow),
-                      label: Text(pinned ? 'Play offline recording' : 'Play'),
+                      label: Text(
+                        pinned ? l10n.detailPlayOffline : l10n.tabPlay,
+                      ),
                     ),
                     if (preferred != null && selectedFormat != null && !pinned)
-                      Text(
-                        'Playing will fetch ${preferred.label} unless you keep it offline first.',
-                      ),
+                      Text(l10n.detailWillFetch(preferred.label)),
                     for (final other in OfficialRecordingFormat.values)
                       if (preferred != null &&
                           other != preferred &&
@@ -1082,16 +1145,14 @@ class _OfficialPageState extends State<OfficialPage> {
                                 ),
                           child: Text(
                             _savedFormats.contains(other)
-                                ? 'Play saved ${other.label} instead'
-                                : 'Play published ${other.label} instead',
+                                ? l10n.detailPlaySavedFormat(other.label)
+                                : l10n.detailPlayPublishedFormat(other.label),
                           ),
                         ),
                     if (reading?.transcript case final transcript?)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(
-                          'Read transcript · edition ${offer.edition}',
-                        ),
+                        label: Text(l10n.detailReadTranscript(offer.edition)),
                         onPressed: () => Navigator.push<void>(
                           context,
                           MaterialPageRoute(
@@ -1110,22 +1171,16 @@ class _OfficialPageState extends State<OfficialPage> {
                         ),
                       )
                     else
-                      const Text(
-                        'No verified transcript is listed in the app for this recording.',
-                      ),
+                      Text(l10n.detailNoTranscript),
                     ExpansionTile(
                       key: PageStorageKey('release-notes-${offer.assetId}'),
                       tilePadding: EdgeInsets.zero,
-                      title: const Text('Recording release notes'),
+                      title: Text(l10n.detailReleaseNotes),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Audio release: ${offer.tag}. These notes cover the release, not necessarily this function.',
-                        ),
+                        Text(l10n.detailReleaseScope(offer.tag)),
                         if (reading == null || reading.notes.isEmpty)
-                          const Text(
-                            'No audio release notes are available in the app for this edition.',
-                          )
+                          Text(l10n.detailNoReleaseNotes)
                         else
                           for (final note in reading.notes)
                             Padding(
@@ -1136,14 +1191,18 @@ class _OfficialPageState extends State<OfficialPage> {
                     ),
                     if (_savedFormats.isNotEmpty)
                       Text(
-                        'Saved on this device: ${_savedFormats.map((format) => format.label).join(', ')}.',
+                        l10n.detailSavedFormats(
+                          _savedFormats
+                              .map((format) => format.label)
+                              .join(', '),
+                        ),
                       ),
                     Wrap(
                       spacing: 8,
                       children: [
                         for (final (kind, label) in [
-                          ('todo', 'To do'),
-                          ('favorite', 'Favorite'),
+                          ('todo', l10n.browseTodo),
+                          ('favorite', l10n.detailFavorite),
                         ])
                           FilterChip(
                             label: Text(label),
@@ -1155,9 +1214,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       ],
                     ),
                     if (_learning?.hasImportedMark(offer) ?? false)
-                      const Text(
-                        'This edition was marked learned in an imported library.',
-                      )
+                      Text(l10n.detailImportedLearned)
                     else
                       OutlinedButton(
                         onPressed: busy
@@ -1170,12 +1227,11 @@ class _OfficialPageState extends State<OfficialPage> {
                               ),
                         child: Text(
                           (_learning?.hasNativeMark(offer) ?? false)
-                              ? 'Unmark this edition as learned'
-                              : 'Mark this edition learned',
+                              ? l10n.detailUnmarkLearned
+                              : l10n.detailMarkLearned,
                         ),
                       ),
-                    if (playbackActive)
-                      const Text('Stop the current session to start another.'),
+                    if (playbackActive) Text(l10n.detailPlaybackActive),
                     if (_templateIndex?.originFor(offer) != null)
                       OutlinedButton.icon(
                         onPressed: busy || playbackActive
@@ -1185,12 +1241,16 @@ class _OfficialPageState extends State<OfficialPage> {
                                   widget.onCustomize?.call(
                                     _templateIndex!.select(offer),
                                   );
-                                } on FormatException catch (error) {
-                                  setState(() => _status = error.message);
+                                } on FormatException {
+                                  setState(
+                                    () =>
+                                        _status = (l10n) =>
+                                            l10n.officialStatusTemplateInvalid,
+                                  );
                                 }
                               },
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Build an editable copy'),
+                        label: Text(l10n.detailEditableCopy),
                       ),
                     if (smartEdition(offer))
                       OutlinedButton(
@@ -1217,7 +1277,7 @@ class _OfficialPageState extends State<OfficialPage> {
                                   ),
                                 ),
                               ),
-                        child: const Text('Smart Play settings'),
+                        child: Text(l10n.detailSmartSettings),
                       ),
                     if (_canCopyOffline && preferred != null)
                       OutlinedButton.icon(
@@ -1225,7 +1285,7 @@ class _OfficialPageState extends State<OfficialPage> {
                             ? null
                             : () => _copyCurrent(offer, preferred),
                         icon: const Icon(Icons.folder_open_outlined),
-                        label: const Text('Copy recording to a folder'),
+                        label: Text(l10n.detailCopyToFolder),
                       ),
                     OutlinedButton(
                       onPressed: busy || selectedFormat == null
@@ -1233,10 +1293,14 @@ class _OfficialPageState extends State<OfficialPage> {
                           : () => _run(download: true, format: preferred),
                       child: Text(
                         selectedFormat == null
-                            ? 'Keep offline'
+                            ? l10n.detailKeepOffline
                             : pinned
-                            ? 'Verify or re-download ${selectedFormat.format.label}'
-                            : 'Keep ${selectedFormat.format.label} offline',
+                            ? l10n.detailVerifyFormat(
+                                selectedFormat.format.label,
+                              )
+                            : l10n.detailKeepFormat(
+                                selectedFormat.format.label,
+                              ),
                       ),
                     ),
                     if (preferred != null && selectedFormat == null)
@@ -1248,21 +1312,21 @@ class _OfficialPageState extends State<OfficialPage> {
                             onPressed: busy
                                 ? null
                                 : () => _run(download: true, format: other),
-                            child: Text('Keep ${other.label} offline instead'),
+                            child: Text(l10n.detailKeepAlternate(other.label)),
                           ),
                   ],
                   if (_transfer != null) ...[
                     LinearProgressIndicator(
                       value: _progress,
-                      semanticsLabel: 'Official download progress',
+                      semanticsLabel: l10n.detailProgress,
                     ),
                     OutlinedButton(
                       onPressed: () => _transfer?.cancel(),
-                      child: const Text('Cancel'),
+                      child: Text(l10n.cancel),
                     ),
                   ],
-                  if (_status.isNotEmpty)
-                    Semantics(liveRegion: true, child: Text(_status)),
+                  if (_status != null)
+                    Semantics(liveRegion: true, child: Text(_status!(l10n))),
                 ],
               );
             },
@@ -1293,53 +1357,52 @@ class _CopyRecordingFormatDialogState
   late OfficialRecordingFormat _selected = widget.preferred;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Copy recording'),
-    scrollable: true,
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Choose the format for this copy. Your audio preference will not change.',
+  Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    return AlertDialog(
+      title: Text(l10n.detailCopyTitle),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.detailCopyIntro),
+          DropdownButtonFormField<OfficialRecordingFormat>(
+            isExpanded: true,
+            initialValue: _selected,
+            decoration: InputDecoration(labelText: l10n.detailCopyFormat),
+            items: [
+              for (final format in OfficialRecordingFormat.values)
+                DropdownMenuItem(value: format, child: Text(format.label)),
+            ],
+            onChanged: (format) {
+              if (format != null) setState(() => _selected = format);
+            },
+          ),
+          if (widget.offer.encoding(_selected) == null)
+            Text(l10n.detailCopyNotPublished(_selected.label))
+          else if (!widget.saved.contains(_selected))
+            Text(l10n.detailCopyDownloadFirst(_selected.label))
+          else
+            Text(l10n.detailCopyWithoutConversion(_selected.label)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
         ),
-        DropdownButtonFormField<OfficialRecordingFormat>(
-          isExpanded: true,
-          initialValue: _selected,
-          decoration: const InputDecoration(labelText: 'Copy format'),
-          items: [
-            for (final format in OfficialRecordingFormat.values)
-              DropdownMenuItem(value: format, child: Text(format.label)),
-          ],
-          onChanged: (format) {
-            if (format != null) setState(() => _selected = format);
-          },
+        FilledButton(
+          onPressed: widget.offer.encoding(_selected) != null
+              ? () => Navigator.pop(context, _selected)
+              : null,
+          child: Text(
+            widget.saved.contains(_selected)
+                ? l10n.detailCopyChooseFolder
+                : l10n.detailCopyDownloadAndCopy,
+          ),
         ),
-        if (widget.offer.encoding(_selected) == null)
-          Text('No published ${_selected.label} for this recording.')
-        else if (!widget.saved.contains(_selected))
-          Text(
-            'Download and keep the original ${_selected.label} for offline listening, then choose where to copy it.',
-          )
-        else
-          Text('Copy the original ${_selected.label} without converting it.'),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: widget.offer.encoding(_selected) != null
-            ? () => Navigator.pop(context, _selected)
-            : null,
-        child: Text(
-          widget.saved.contains(_selected)
-              ? 'Choose folder'
-              : 'Download and copy',
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }

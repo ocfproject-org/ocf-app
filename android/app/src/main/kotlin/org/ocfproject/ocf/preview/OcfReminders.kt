@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
@@ -174,7 +175,10 @@ internal class OcfReminders(private val context: Context) {
             // our reality cards, including ones created by older app versions.
             notifications.activeNotifications
                 .filter { it.id == NOTIFICATION_ID && it.tag != null &&
-                    it.notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() == REALITY_TITLE }
+                    OcfReminderPlan.isRealityCard(
+                        it.notification.extras?.getString(EXTRA_ACTION),
+                        it.notification.extras?.getCharSequence(Notification.EXTRA_TITLE),
+                    ) }
                 .forEach { notifications.cancel(it.tag, it.id) }
         }
         if (state.rules.find { it.action == "bedtime" } != rules.find { it.action == "bedtime" }) {
@@ -274,6 +278,31 @@ internal class OcfReminders(private val context: Context) {
         }
     }
 
+    private val realityCopyResources = mapOf(
+        "standard" to (R.string.ocf_reminder_reality_standard_label to R.string.ocf_reminder_reality_standard_prompt),
+        "fingerThroughPalm" to (R.string.ocf_reminder_reality_finger_through_palm_label to R.string.ocf_reminder_reality_finger_through_palm_prompt),
+        "stretchFinger" to (R.string.ocf_reminder_reality_stretch_finger_label to R.string.ocf_reminder_reality_stretch_finger_prompt),
+        "pinchNose" to (R.string.ocf_reminder_reality_pinch_nose_label to R.string.ocf_reminder_reality_pinch_nose_prompt),
+        "checkTime" to (R.string.ocf_reminder_reality_check_time_label to R.string.ocf_reminder_reality_check_time_prompt),
+        "simpleMath" to (R.string.ocf_reminder_reality_simple_math_label to R.string.ocf_reminder_reality_simple_math_prompt),
+        "mentalFlight" to (R.string.ocf_reminder_reality_mental_flight_label to R.string.ocf_reminder_reality_mental_flight_prompt),
+        "checkReflection" to (R.string.ocf_reminder_reality_check_reflection_label to R.string.ocf_reminder_reality_check_reflection_prompt),
+        "readTwice" to (R.string.ocf_reminder_reality_read_twice_label to R.string.ocf_reminder_reality_read_twice_prompt),
+        "countFingers" to (R.string.ocf_reminder_reality_count_fingers_label to R.string.ocf_reminder_reality_count_fingers_prompt),
+        "personalTotem" to (R.string.ocf_reminder_reality_personal_totem_label to R.string.ocf_reminder_reality_personal_totem_prompt),
+        "traceSteps" to (R.string.ocf_reminder_reality_trace_steps_label to R.string.ocf_reminder_reality_trace_steps_prompt),
+    )
+
+    private fun realityCopy(): OcfReminderPlan.RealityCopy = OcfReminderPlan.RealityCopy(
+        prompt = { id -> context.getString(realityCopyResources.getValue(id).second) },
+        label = { id -> context.getString(realityCopyResources.getValue(id).first) },
+        countSummary = { count ->
+            context.resources.getQuantityString(R.plurals.ocf_reminder_reality_count, count, count)
+        },
+        customLine = { title, prompt -> context.getString(R.string.ocf_reminder_reality_custom_line, title, prompt) },
+        missingCustom = { context.getString(R.string.ocf_reminder_reality_missing_custom) },
+    )
+
     private fun post(event: OcfReminderEvent, custom: Map<String, OcfReminderPlan.CustomCheck>) {
         val sound = tones.getValue(event.tone)
         val toneUri = if (sound == null) Settings.System.DEFAULT_NOTIFICATION_URI
@@ -292,11 +321,11 @@ internal class OcfReminders(private val context: Context) {
         val tap = PendingIntent.getActivity(context, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = when (event.action) {
-            "affirmations" -> "Affirmations"
-            "morning" -> "My Morning"
-            "reality" -> REALITY_TITLE
-            "bedtime" -> "Bedtime cue"
-            else -> "Lucid dream reminder"
+            "affirmations" -> context.getString(R.string.ocf_reminder_affirmations)
+            "morning" -> context.getString(R.string.ocf_reminder_morning)
+            "reality" -> context.getString(R.string.ocf_reminder_reality)
+            "bedtime" -> context.getString(R.string.ocf_reminder_bedtime)
+            else -> context.getString(R.string.ocf_reminder_dream)
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             val audio = AudioAttributes.Builder()
@@ -306,7 +335,9 @@ internal class OcfReminders(private val context: Context) {
             notifications.createNotificationChannel(
                 NotificationChannel(
                     channel,
-                    if (bedtime) "Bedtime cues · ${toneLabel(event.tone)}" else channelNames.getValue(event.tone),
+                    if (bedtime) context.getString(R.string.ocf_reminder_channel_bedtime,
+                        context.getString(toneLabelResource(event.tone)))
+                    else context.getString(channelNames.getValue(event.tone)),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
                     .apply { setSound(toneUri, audio); enableVibration(false) },
@@ -318,6 +349,8 @@ internal class OcfReminders(private val context: Context) {
             Notification.Builder(context).setSound(toneUri)
         }
         builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            // A stable action marker, not display text, identifies new cards.
+            .addExtras(Bundle().apply { putString(EXTRA_ACTION, event.action) })
             .setContentTitle(title)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(if (bedtime) Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PRIVATE)
@@ -325,12 +358,12 @@ internal class OcfReminders(private val context: Context) {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
         if (event.action == "reality") {
-            val notice = OcfReminderPlan.realityNotice(event, custom)
+            val notice = OcfReminderPlan.realityNotice(event, realityCopy(), custom)
             val publicBuilder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, channel)
                 else @Suppress("DEPRECATION") Notification.Builder(context)
             val publicNotice = publicBuilder
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(REALITY_TITLE)
+                .setContentTitle(context.getString(R.string.ocf_reminder_reality))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build()
@@ -358,7 +391,7 @@ internal class OcfReminders(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             notifications.createNotificationChannel(
-                NotificationChannel(RESTORE_CHANNEL, "Backup review", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(RESTORE_CHANNEL, context.getString(R.string.ocf_reminder_backup_channel), NotificationManager.IMPORTANCE_LOW),
             )
             Notification.Builder(context, RESTORE_CHANNEL)
         } else {
@@ -367,8 +400,8 @@ internal class OcfReminders(private val context: Context) {
         }
         notifications.notify(RESTORE_ID, builder
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Backup ready to review")
-            .setContentText("Open OCF to review before restoring.")
+            .setContentTitle(context.getString(R.string.ocf_reminder_backup_title))
+            .setContentText(context.getString(R.string.ocf_reminder_backup_body))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(tap)
             .setAutoCancel(true)
@@ -411,7 +444,6 @@ internal class OcfReminders(private val context: Context) {
         private const val BED_QUEUE = "bedtime-v1-queue"
         private const val BED_RULES = "bedtime-v1-rules"
         private const val BED_CONSUMED = "bedtime-v1-consumed"
-        private const val REALITY_TITLE = "Reality check"
         private const val NOTIFICATION_ID = 9721
         private const val RESTORE_ID = 9722
         private const val RESTORE_CHANNEL = "ocf-backup-review-v1"
@@ -419,7 +451,8 @@ internal class OcfReminders(private val context: Context) {
         internal fun previewResource(tone: String?) =
             tone?.takeIf { it in OcfReminderPlan.gentleTones }?.let(tones::get)
 
-        private fun toneLabel(tone: String) = if (tone == "soft-bell") "Soft bell" else "Soft chime"
+        private fun toneLabelResource(tone: String) =
+            if (tone == "soft-bell") R.string.ocf_reminder_tone_bell else R.string.ocf_reminder_tone_chime
         internal const val FIRE_BEDTIME = "org.ocfproject.ocf.reminder.FIRE_BEDTIME"
         internal const val FIRE = "org.ocfproject.ocf.reminder.FIRE"
         private const val OPEN = "org.ocfproject.ocf.reminder.OPEN"
@@ -434,9 +467,9 @@ internal class OcfReminders(private val context: Context) {
             "soft-bell" to R.raw.ocf_soft_bell,
         )
         private val channelNames = mapOf(
-            OcfReminderPlan.DEFAULT_TONE to "OCF reminders · Device tone",
-            "soft-chime" to "OCF reminders · Soft chime",
-            "soft-bell" to "OCF reminders · Soft bell",
+            OcfReminderPlan.DEFAULT_TONE to R.string.ocf_reminder_channel_device,
+            "soft-chime" to R.string.ocf_reminder_channel_chime,
+            "soft-bell" to R.string.ocf_reminder_channel_bell,
         )
 
     }

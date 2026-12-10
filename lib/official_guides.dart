@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 final officialGuideIndexUri = Uri.https(
   'ocfproject.org',
   '/documentation-index.json',
@@ -73,4 +75,16 @@ class OfficialGuide {
     }
     return Map.unmodifiable(result);
   }
+}
+
+/// Validated documentation and provenance for optional display overlays.
+class OfficialGuideSnapshot {
+  OfficialGuideSnapshot._(this.guides, this.sha256Hex);
+  final Map<String, OfficialGuide> guides;
+  final String sha256Hex;
+
+  factory OfficialGuideSnapshot.read(List<int> body) => OfficialGuideSnapshot._(
+    OfficialGuide.read(body),
+    sha256.convert(body).toString(),
+  );
 }

@@ -4,6 +4,21 @@ import 'dart:math';
 import 'custom_reality_check.dart';
 
 /// Stable, non-content route IDs used by notification payloads.
+// Stable validation codes for UI recovery while retaining FormatException.
+enum ReminderValidationCode {
+  unsupported,
+  denied,
+  dreamFuture,
+  shortWindow,
+  randomFit,
+  windowAndCap,
+}
+
+final class ReminderValidationFailure extends FormatException {
+  const ReminderValidationFailure(this.code, String message) : super(message);
+  final ReminderValidationCode code;
+}
+
 enum ReminderAction { affirmations, morning, reality, dream, bedtime }
 
 enum ReminderCadence { daily, hourly, random, once, bedtime }
@@ -211,7 +226,8 @@ class ReminderWindow {
     if (startMinute < 0 ||
         endMinute > 1440 ||
         endMinute - startMinute < minimumGapMinutes) {
-      throw const FormatException(
+      throw const ReminderValidationFailure(
+        ReminderValidationCode.shortWindow,
         'Choose a same-day check window at least 15 minutes long.',
       );
     }
@@ -297,7 +313,8 @@ class ReminderRule {
     if (checksPerDay < 1 ||
         checksPerDay > 12 ||
         checksPerDay > window.length ~/ ReminderWindow.minimumGapMinutes) {
-      throw const FormatException(
+      throw const ReminderValidationFailure(
+        ReminderValidationCode.randomFit,
         'Choose 1 to 12 random checks that fit the selected window.',
       );
     }
@@ -736,7 +753,8 @@ class BedtimeWindow {
         maxCues < 1 ||
         maxCues > 4 ||
         (end - start) % 1440 <= interval) {
-      throw const FormatException(
+      throw const ReminderValidationFailure(
+        ReminderValidationCode.windowAndCap,
         'Choose a bedtime window longer than the interval, with at most four cues.',
       );
     }

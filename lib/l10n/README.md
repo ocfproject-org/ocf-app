@@ -1,0 +1,61 @@
+# App interface localization
+
+English is the only approved production interface locale. Spanish
+(`app_es.arb`) and Brazilian Portuguese (`app_pt.arb`, inherited by the
+`pt_BR` regional bundle) are **drafts for native-speaker review**. The
+generated delegates contain drafts so they can be reviewed and exercised
+offline, but the production app does not select them even on Spanish- or
+Portuguese-language devices. The language selector is hidden until there is
+a second approved language.
+
+New user-facing interface text goes into `app_en.arb` with an explanatory
+resource attribute where useful, plus translations when reviewed. Use
+`ocfStrings(context)` for a lookup and ICU placeholders/plurals instead of
+concatenating strings. Never localize stable IDs, preference keys, authored
+cues, function data, transcripts, or audio metadata through an interface ARB.
+
+## Generate
+
+Use the pinned Flutter SDK and its dependency cache:
+
+```sh
+flutter pub get --offline
+flutter gen-l10n
+flutter analyze --no-pub
+```
+
+Commit generated Dart files with their ARBs. Use the standalone
+`material_ui` localization delegates alongside `AppLocalizations.delegate`;
+the generated Flutter 3.50 list still refers to deprecated Material and
+Cupertino variants. Reference: [Flutter internationalization](https://docs.flutter.dev/ui/internationalization).
+
+## Approve a locale
+
+1. Inventory the shipped interface and close coverage gaps, including
+   accessibility labels, error paths, dialogs, and OS-specific entry points.
+2. Obtain native-speaker review of the actual strings and their UI context;
+   confirm terminology and shorter labels at phone widths and large text.
+   Verify that recordings and cues retain their actual language and wording.
+3. Regenerate after corrections and test locale resolution, device changes,
+   explicit preference persistence, and fallback. Update platform supported
+   language declarations before claiming native platform language support.
+4. Add the reviewed choice to `OcfLanguage.approvedChoices`. Only this
+   reviewed allowlist controls device resolution and the visible selector.
+
+The packaged Android English baseline has no generated or manual
+`android:localeConfig`; the shared APK verifier rejects one. If we later
+expose Android's system app-language picker, limit any generated locale
+configuration to reviewed locales with a matching allowlist and verify
+the compiled base APK and Android Settings before release. Do not infer
+approval from strings bundled by Android dependencies.
+
+A generic approved locale may satisfy a regional OS preference, but a
+regional or script-specific approval never acts as a generic fallback.
+For example, approved `pt-BR` alone cannot satisfy `pt-PT` or unqualified
+`pt`. Test both preferred-locale order and English fallback. Keep audio
+edition identity, Learned status, and spoken cues independent of the
+interface and guide language.
+
+[Android app language preferences](https://developer.android.com/guide/topics/resources/app-languages)
+and [Flutter default locale matching](https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html)
+describe the native and framework behavior these gates constrain.

@@ -376,11 +376,11 @@ void main() {
       find.text('Add a saved block to Play order to enable playback.'),
       findsOneWidget,
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Save timeline'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
+    await tester.runAsync(() => tester.tap(find.text('Save timeline')));
+    await _waitForWidget(
+      tester,
+      find.text('Building blocks saved. Add them to Play order to listen.'),
+    );
     expect(playButton().onPressed, isNull);
     expect(
       find.text('Building blocks saved. Add them to Play order to listen.'),
@@ -417,10 +417,8 @@ void main() {
     expect(find.text('4. Direct bed'), findsOneWidget);
     expect(find.text('5. Direct bed'), findsNothing);
     await tester.ensureVisible(find.text('Play timeline'));
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Play timeline'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
+    await tester.runAsync(() => tester.tap(find.text('Play timeline')));
+    await _waitForWidget(tester, find.text('Open timeline'));
     await tester.pumpAndSettle();
     expect(chosen?.blocks.map((b) => b.title), [
       'Follow-up',

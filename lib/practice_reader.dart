@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/strings.dart';
+import 'l10n/reality_check_strings.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -785,16 +788,26 @@ class _PracticeReaderState extends State<PracticeReader> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.check_circle_outline),
-              title: Text(selection.label(id)),
-              subtitle: Text(selection.expandedPreview([id])),
+              title: Text(
+                selectedRealityCheckLabel(ocfStrings(context), selection, id),
+              ),
+              subtitle: Text(
+                selectedRealityCheckPreview(ocfStrings(context), selection, [
+                  id,
+                ]),
+              ),
             ),
           )
       else
         Card(
           child: ListTile(
             leading: const Icon(Icons.check_circle_outline),
-            title: Text(_selectedCheck.label),
-            subtitle: Text(_selectedCheck.instruction),
+            title: Text(
+              realityCheckCopy(ocfStrings(context), _selectedCheck).label,
+            ),
+            subtitle: Text(
+              realityCheckCopy(ocfStrings(context), _selectedCheck).prompt,
+            ),
           ),
         ),
       if (widget.openRealitySettings case final open?)
@@ -839,8 +852,8 @@ class _PracticeReaderState extends State<PracticeReader> {
       ))
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(check.label),
-          subtitle: Text(check.instruction),
+          title: Text(realityCheckCopy(ocfStrings(context), check).label),
+          subtitle: Text(realityCheckCopy(ocfStrings(context), check).prompt),
         ),
     ],
   );

@@ -56,6 +56,8 @@ for function in functions:
                     steps.append(step["instruction"])
                     latest = current
         commands.append({
+            "command_id": command["command_id"],
+            "primary":        commands.append({
             "primary": command["designation"] == "primary",
             "cue": command["spoken_cue"],
             "usage": usage,

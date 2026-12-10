@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/reminder_platform.dart';
 import 'package:ocf_preview/practice_reader.dart';
 import 'package:ocf_preview/reminder_schedule.dart';
@@ -725,4 +726,96 @@ void main() {
       expect(bridge.requests, 0);
     },
   );
+
+  for (final draft in [
+    (
+      locale: const Locale('es'),
+      title: 'Recordatorios de pruebas de realidad',
+      tone: 'Tono nocturno',
+      option: 'Campana suave',
+      muted: 'El volumen multimedia está silenciado.',
+      save: 'Guardar recordatorios',
+      denied: 'No se activaron las notificaciones. Tus ajustes anteriores no cambiaron.',
+    ),
+    (
+      locale: const Locale('pt', 'BR'),
+      title: 'Lembretes de testes de realidade',
+      tone: 'Tom noturno',
+      option: 'Campainha suave',
+      muted: 'O volume de mídia está silenciado.',
+      save: 'Salvar lembretes',
+      denied: 'As notificações não foram ativadas. Suas configurações anteriores não mudaram.',
+    ),
+  ]) {
+    testWidgets(
+      'draft reminder labels (${draft.locale}) preserve preview IDs and never schedule',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 1500));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final store = _MemoryRules();
+        final bridge = _FakePlatform()
+          ..previewOutcome = TonePreviewResult.mediaMuted
+          ..grant = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: draft.locale,
+            supportedLocales: const [Locale('es'), Locale('pt', 'BR')],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: ReminderSettingsPage(
+              store: store,
+              platform: bridge,
+              now: () => now,
+              realityOnly: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(draft.title),
+          ),
+          findsOneWidget,
+        );
+        final control = find.byKey(const ValueKey('bedtime-tone'));
+        await tester.scrollUntilVisible(control, 250);
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        expect(find.text(draft.tone), findsOneWidget);
+        await tester.tap(
+          find.descendant(
+            of: control,
+            matching: find.byType(DropdownButton<String>),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(draft.option).last);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(draft.muted), findsOneWidget);
+        expect(bridge.previewed, ['soft-bell']);
+        expect(bridge.requests, 0);
+        expect(bridge.nativeRules, isEmpty);
+        expect(await store.load(), isEmpty);
+        final realityToggle = find.widgetWithText(SwitchListTile, draft.title);
+        await tester.ensureVisible(realityToggle);
+        await tester.tap(realityToggle);
+        await tester.pumpAndSettle();
+        final save = find.text(draft.save);
+        await tester.scrollUntilVisible(save, 240);
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        expect(save.hitTestable(), findsOneWidget);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text(draft.denied), 170);
+        expect(find.text(draft.denied), findsOneWidget);
+        expect(bridge.requests, 1);
+        expect(bridge.nativeRules, isEmpty);
+        expect(await store.load(), isEmpty);
+      },
+    );
+  }
 }

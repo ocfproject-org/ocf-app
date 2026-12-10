@@ -2,22 +2,49 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'diagnostics.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
+import 'l10n/official_copy_strings.dart';
 import 'local_storage.dart';
 import 'media.dart';
 import 'offline_editions.dart';
 import 'official.dart';
+import 'official_audio_export.dart';
 
 typedef EditionEnvironment = ({int? available, bool validated, bool unmetered});
-typedef EditionExport = Future<String?> Function(
+typedef EditionExport = Future<OfficialAudioExportResult?> Function(
   List<OfficialAudio> recordings,
 );
 
-String _size(int bytes) => bytes >= 1024 * 1024 * 1024
-    ? '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GiB'
-    : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
+typedef _EditionMessage = String Function(AppLocalizations strings);
+
+enum _NetworkGate { internet, unmetered, space }
+
+class _EditionEnvironmentException implements Exception {
+  const _EditionEnvironmentException(this.gate, [this.bytes = 0]);
+  final _NetworkGate gate;
+  final int bytes;
+
+  String message(AppLocalizations strings) => switch (gate) {
+    _NetworkGate.internet => strings.offlineEditionInternet,
+    _NetworkGate.unmetered => strings.offlineEditionUnmetered,
+    _NetworkGate.space => strings.offlineEditionSpace(_size(strings, bytes)),
+  };
+}
+
+String _size(AppLocalizations strings, int bytes) {
+  const gib = 1024 * 1024 * 1024;
+  final large = bytes >= gib;
+  final formatted = NumberFormat.decimalPatternDigits(
+    locale: strings.localeName,
+    decimalDigits: large ? 2 : 1,
+  ).format(bytes / (large ? gib : 1024 * 1024));
+  return '$formatted ${large ? 'GiB' : 'MiB'}';
+}
 
 Future<EditionEnvironment> editionTransferEnvironment(Directory root) async {
   if (Platform.isAndroid) {
@@ -73,7 +100,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   bool _busy = false, _loading = false, _ready = false, _exists = false;
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
-  String? _status;
+  _EditionMessage? _status;
+  EditionStage? _phase;
+  bool _userPaused = false;
   OfficialTransfer? _transfer;
   OfflineEditionSupplement? _activeSupplement;
 
@@ -112,15 +141,18 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     }
   }
 
-  void _cancel([String? message]) {
+  void _cancel({bool connectionChanged = false}) {
     if (_transfer == null || _cancelled) return;
     _cancelled = true;
+    _userPaused = !connectionChanged;
     diagnosticsLog.record(DiagnosticEvent.offlineEditionPaused);
     _transfer?.cancel();
     _activeSupplement?.cancel();
     if (mounted) {
       setState(
-        () => _status = message ?? 'Pausing. Completed files will be kept.',
+        () => _status = (l10n) => connectionChanged
+            ? l10n.offlineEditionConnectionChanged
+            : l10n.offlineEditionPausing,
       );
     }
   }
@@ -135,22 +167,16 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         await (widget.environment?.call() ??
             editionTransferEnvironment(widget.root));
     if (!mode.validated) {
-      throw const FormatException(
-        'Connect to a network with internet access to continue.',
-      );
+      throw const _EditionEnvironmentException(_NetworkGate.internet);
     }
     if (!_metered && !mode.unmetered) {
-      throw const FormatException(
-        'Use an unmetered network or choose Allow a metered download.',
-      );
+      throw const _EditionEnvironmentException(_NetworkGate.unmetered);
     }
     final available = mode.available;
     if (bytes > 0 &&
         available != null &&
         available < bytes + 300 * 1024 * 1024) {
-      throw FormatException(
-        'Not enough free space. The download still needs about ${_size(bytes)} plus working space.',
-      );
+      throw _EditionEnvironmentException(_NetworkGate.space, bytes);
     }
   }
 
@@ -168,7 +194,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     setState(() {
       _busy = true;
       _done = 0;
-      _status = 'Checking the release and available space…';
+      _total = 0;
+      _phase = null;
+      _status = (l10n) => l10n.offlineEditionCheck;
     });
     final monitor = Platform.isAndroid
         ? Timer.periodic(const Duration(seconds: 4), (_) async {
@@ -179,9 +207,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               await _checkEnvironment(0);
             } catch (_) {
               if (identical(_transfer, transfer)) {
-                _cancel(
-                  'Connection changed. Completed files are kept; resume on an allowed network.',
-                );
+                _cancel(connectionChanged: true);
               }
             } finally {
               checking = false;
@@ -196,15 +222,21 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           supplement: supplement,
           checkEnvironment: _checkEnvironment,
           checkCancelled: _checkCancelled,
-          progress: (done, total, text) {
-            if (!mounted) return;
-            if (_status != text ||
+          progress: (done, total, phase) {
+            if (!mounted || _cancelled) return;
+            if (_phase != phase ||
                 (done - _done).abs() >= 1024 * 1024 ||
                 done == total) {
               setState(() {
                 _done = done;
                 _total = total;
-                _status = text;
+                _phase = phase;
+                _status = (l10n) => switch (phase) {
+                  EditionTrack(:final current, :final total, :final title) =>
+                    l10n.offlineEditionTrack(current, total, title),
+                  EditionSmartPlay() => l10n.offlineEditionSmartProgress,
+                  EditionVerified() => l10n.offlineEditionVerifiedProgress,
+                };
               });
             }
           },
@@ -213,17 +245,17 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
       if (mounted)
         setState(
-          () => _status = 'Edition ${pack.version} is ready to use offline.',
+          () => _status = (l10n) => l10n.offlineEditionReady(pack.version),
         );
-    } on FormatException catch (error) {
+    } on _EditionEnvironmentException catch (error) {
       if (!_cancelled)
         diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
       if (mounted && !_cancelled) setState(() => _status = error.message);
     } catch (_) {
-      if (mounted && !_cancelled) {
-        setState(
-          () => _status = 'Download stopped. Check the connection and free space, then resume. Completed files are kept.',
-        );
+      if (!_cancelled) {
+        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+        if (mounted)
+          setState(() => _status = (l10n) => l10n.offlineEditionFailed);
       }
     } finally {
       monitor?.cancel();
@@ -234,9 +266,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          if (_cancelled &&
-              _status == 'Pausing. Completed files will be kept.') {
-            _status = 'Paused. You can resume without re-downloading completed files.';
+          if (_cancelled && _userPaused) {
+            _status = (l10n) => l10n.offlineEditionPaused;
           }
         });
         await _reload();
@@ -250,18 +281,18 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Remove edition ${pack.version}?'),
-        content: const Text(
-          'This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.',
+        title: Text(
+          ocfStrings(context).offlineEditionRemoveTitle(pack.version),
         ),
+        content: Text(ocfStrings(context).offlineEditionRemoveHelp),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
+            child: Text(ocfStrings(context).offlineEditionKeep),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove edition'),
+            child: Text(ocfStrings(context).offlineEditionRemove),
           ),
         ],
       ),
@@ -270,12 +301,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     setState(() => _busy = true);
     try {
       await officialCacheAccess.clear(() => _store.remove(pack));
-      if (mounted) setState(() => _status = 'Edition removed.');
+      if (mounted)
+        setState(() => _status = (l10n) => l10n.offlineEditionRemoved);
     } catch (_) {
       if (mounted)
-        setState(
-          () => _status = 'Could not remove this edition. Stop playback or transfers and try again.',
-        );
+        setState(() => _status = (l10n) => l10n.offlineEditionRemoveFailed);
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -293,14 +323,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       final result = await officialCacheAccess.use(
         () => export(pack.recordings),
       );
-      if (mounted && result != null) setState(() => _status = result);
-    } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted && result != null)
+        setState(() => _status = (l10n) => officialCopyStatus(l10n, result));
     } catch (_) {
       if (mounted)
-        setState(
-          () => _status = 'Could not copy the edition. Check your destination and free space.',
-        );
+        setState(() => _status = (l10n) => l10n.offlineEditionCopyFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -315,6 +342,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
     final pack = _pack;
     final supplement = pack == null ? null : widget.supplementFor(pack);
     final blocked =
@@ -323,26 +351,22 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Download an offline edition')),
+        appBar: AppBar(title: Text(l10n.offlineEditionTitle)),
         body: SafeArea(
           top: false,
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
               if (pack == null)
-                const Text(
-                  'Load the official catalog to choose a recording edition.',
-                )
+                Text(l10n.offlineEditionMissing)
               else ...[
-                const Text(
-                  'Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.',
-                ),
+                Text(l10n.offlineEditionIntro),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<OfflineEdition>(
                   initialValue: pack,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Recording edition',
+                  decoration: InputDecoration(
+                    labelText: l10n.offlineEditionSelector,
                   ),
                   items: [
                     for (final item in widget.packs)
@@ -365,30 +389,22 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '${pack.recordings.length} original MP3s · ${_size(total)} total',
+                  l10n.offlineEditionInventory(
+                    pack.recordings.length,
+                    _size(l10n, total),
+                  ),
                 ),
-                const Text(
-                  'Includes matching published transcripts when listed.',
-                ),
+                Text(l10n.offlineEditionTranscripts),
                 if (supplement?.revision != null)
-                  const Text(
-                    'Also includes the audio and indexes for this edition’s Smart Play choices.',
-                  )
+                  Text(l10n.offlineEditionSmartIncluded)
                 else if (!blocked)
-                  const Text(
-                    'This edition has no supported Smart Play download.',
-                  ),
-                if (blocked)
-                  const Text(
-                    'The verified Smart Play inventory for this edition is not available in this build.',
-                  ),
+                  Text(l10n.offlineEditionNoSmart),
+                if (blocked) Text(l10n.offlineEditionSmartUnavailable),
                 if (Platform.isAndroid)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Allow a metered download'),
-                    subtitle: const Text(
-                      'Off by default. Mobile data can count against your plan.',
-                    ),
+                    title: Text(l10n.offlineEditionMetered),
+                    subtitle: Text(l10n.offlineEditionMeteredHelp),
                     value: _metered,
                     onChanged: _busy
                         ? null
@@ -402,31 +418,31 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         : null,
                   ),
                 if (_status != null)
-                  Semantics(liveRegion: true, child: Text(_status!)),
-                if (_ready) const Text('Downloaded and verified.'),
+                  Semantics(liveRegion: true, child: Text(_status!(l10n))),
+                if (_ready) Text(l10n.offlineEditionVerified),
                 if (!_ready)
                   FilledButton(
                     onPressed: _busy || _loading || blocked ? null : _start,
                     child: Text(
                       _exists
-                          ? 'Resume or repair edition'
-                          : 'Download this edition',
+                          ? l10n.offlineEditionResume
+                          : l10n.offlineEditionDownload,
                     ),
                   ),
                 if (_busy && _transfer != null)
                   OutlinedButton(
                     onPressed: _cancelled ? null : () => _cancel(),
-                    child: const Text('Pause download'),
+                    child: Text(l10n.offlineEditionPause),
                   ),
                 if (_ready && widget.export != null)
                   FilledButton(
                     onPressed: _busy ? null : _export,
-                    child: const Text('Copy MP3s to a folder'),
+                    child: Text(l10n.offlineEditionCopy),
                   ),
                 if (_exists)
                   TextButton(
                     onPressed: _busy || _loading ? null : _remove,
-                    child: const Text('Remove edition download'),
+                    child: Text(l10n.offlineEditionRemoveDownload),
                   ),
               ],
             ],

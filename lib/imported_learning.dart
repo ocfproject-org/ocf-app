@@ -12,17 +12,14 @@ enum LearnedLabel {
 }
 
 enum OfficialBrowseFilter {
-  all('All sessions'),
-  unlearned('Not learned'),
-  learned('Learned'),
-  todo('To do'),
-  favorite('Favorites'),
-  noCompletions('No completed listens'),
-  completedOnce('Completed once'),
-  repeated('Completed twice or more');
-
-  const OfficialBrowseFilter(this.label);
-  final String label;
+  all,
+  unlearned,
+  learned,
+  todo,
+  favorite,
+  noCompletions,
+  completedOnce,
+  repeated;
 
   bool get isPractice => switch (this) {
     OfficialBrowseFilter.noCompletions ||

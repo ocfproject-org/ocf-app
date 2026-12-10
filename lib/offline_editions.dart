@@ -4,7 +4,29 @@ import 'dart:io';
 
 import 'official.dart';
 
-typedef EditionProgress = void Function(int done, int total, String phase);
+sealed class EditionStage {
+  const EditionStage();
+}
+
+final class EditionTrack extends EditionStage {
+  const EditionTrack(this.current, this.total, this.title);
+  final int current, total;
+  final String title;
+}
+
+final class EditionSmartPlay extends EditionStage {
+  const EditionSmartPlay();
+}
+
+final class EditionVerified extends EditionStage {
+  const EditionVerified();
+}
+
+typedef EditionProgress = void Function(
+  int done,
+  int total,
+  EditionStage phase,
+);
 
 class OfflineEdition {
   OfflineEdition(List<OfficialAudio> recordings)
@@ -225,8 +247,7 @@ class OfflineEditionStore {
     var verified = 0;
     var track = 0;
     for (final asset in pack.recordings) {
-      final phase =
-          'Recording ${++track} of ${pack.recordings.length}: ${asset.title}';
+      final phase = EditionTrack(++track, pack.recordings.length, asset.title);
       // Re-use cryptographically verified files from interrupted runs.
       final target = OfficialTransfer.editionAudioPath(folder, asset);
       if (!await OfficialTransfer.verifyEditionFile(target, asset)) {
@@ -244,18 +265,10 @@ class OfflineEditionStore {
       progress(verified, total, phase);
     }
     if (supplement != null) {
-      await supplement.fetch(
-        folder,
-        () async {
-          checkCancelled();
-          await checkEnvironment(0);
-        },
-        (done) => progress(
-          verified + done,
-          total,
-          'Saving Smart Play for offline use',
-        ),
-      );
+      await supplement.fetch(folder, () async {
+        checkCancelled();
+        await checkEnvironment(0);
+      }, (done) => progress(verified + done, total, const EditionSmartPlay()));
       checkCancelled();
       await supplement.verify(folder);
     }
@@ -297,7 +310,7 @@ class OfflineEditionStore {
     } finally {
       await stage.delete(recursive: true);
     }
-    progress(total, total, 'Edition verified');
+    progress(total, total, const EditionVerified());
   }
 
   Future<void> remove(OfflineEdition pack) async {

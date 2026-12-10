@@ -19,6 +19,9 @@ import 'about.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
 import 'listening_help.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/language_store.dart';
+import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
@@ -102,11 +105,13 @@ class OcfPreview extends StatefulWidget {
     super.key,
     this.createEngine,
     this.appearance = const LocalAppearanceStore(),
+    this.language = const LocalLanguageStore(),
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
+  final LanguageStore language;
   final WelcomeStore welcome;
 
   @override
@@ -117,11 +122,16 @@ class _OcfPreviewState extends State<OcfPreview> {
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
   String? _appearanceError;
+  OcfLanguage _language = OcfLanguage.device;
+  bool _languageBusy = true;
+  bool _languageError = false;
+  bool _languageReadFailed = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadAppearance());
+    unawaited(_loadLanguage());
   }
 
   Future<void> _loadAppearance() async {
@@ -161,9 +171,57 @@ class _OcfPreviewState extends State<OcfPreview> {
     }
   }
 
+  Future<void> _loadLanguage() async {
+    try {
+      final choice = await widget.language.load();
+      if (mounted) setState(() => _language = choice.approvedOrDevice);
+    } on BackupRecoveryBlocked {
+      // The home screen handles blocked storage before editing settings.
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _languageError = true;
+          _languageReadFailed = true;
+        });
+    } finally {
+      if (mounted) setState(() => _languageBusy = false);
+    }
+  }
+
+  Future<void> _chooseLanguage(OcfLanguage? value) async {
+    if (value == null ||
+        !OcfLanguage.approvedChoices.contains(value) ||
+        _languageBusy ||
+        value == _language)
+      return;
+    setState(() {
+      _languageBusy = true;
+      _languageError = false;
+    });
+    try {
+      await widget.language.save(value);
+      if (mounted) setState(() => _language = value);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _languageError = true;
+          _languageReadFailed = false;
+        });
+    } finally {
+      if (mounted) setState(() => _languageBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: ocfAppName,
+    locale: _language.locale,
+    supportedLocales: OcfLanguage.supportedLocales,
+    localeListResolutionCallback: OcfLanguage.resolveLocale,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
@@ -174,6 +232,10 @@ class _OcfPreviewState extends State<OcfPreview> {
       appearanceError: _appearanceError,
       reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
+      language: _language,
+      onLanguageChanged: _languageBusy ? null : _chooseLanguage,
+      languageError: _languageError,
+      languageReadFailed: _languageReadFailed,
     ),
   );
 }
@@ -188,6 +250,10 @@ class ListeningPage extends StatefulWidget {
     this.reloadAppearance,
     this.welcome = const LocalWelcomeStore(),
     this.stereoPrompt = const LocalStereoPromptStore(),
+    this.language = OcfLanguage.device,
+    this.onLanguageChanged,
+    this.languageError = false,
+    this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
   final ThemeMode themeMode;
@@ -196,6 +262,9 @@ class ListeningPage extends StatefulWidget {
   final Future<void> Function()? reloadAppearance;
   final WelcomeStore welcome;
   final StereoPromptStore stereoPrompt;
+  final OcfLanguage language;
+  final ValueChanged<OcfLanguage?>? onLanguageChanged;
+  final bool languageError, languageReadFailed;
 
   @override
   State<ListeningPage> createState() => _ListeningPageState();
@@ -248,13 +317,14 @@ class _ListeningPageState extends State<ListeningPage>
     valueListenable: _miniChanges,
     builder: (context, playback, child) {
       if (playback == null) return const SizedBox.shrink();
+      final l10n = ocfStrings(context);
       return MiniPlayer(
         title: playback.title,
         status: playback.preparing
-            ? 'Preparing playback'
+            ? l10n.preparingPlayback
             : playback.paused
-            ? 'Paused'
-            : 'Playing',
+            ? l10n.paused
+            : l10n.playing,
         paused: playback.paused,
         open: _openNowPlaying,
         toggle: playback.preparing ? null : _toggleActive,
@@ -294,7 +364,10 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   int _setupParent = 2;
-  static const _tabLabels = ['Play', 'Library', 'Create', 'Settings'];
+  static List<String> _tabLabels(BuildContext context) {
+    final l10n = ocfStrings(context);
+    return [l10n.tabPlay, l10n.tabLibrary, l10n.tabCreate, l10n.tabSettings];
+  }
 
   void _upFromSetup() => setState(() {
     _tab = _setupParent;
@@ -1256,7 +1329,7 @@ class _ListeningPageState extends State<ListeningPage>
         practiceChanges: _practiceChanges,
         onCustomize: (template) =>
             unawaited(_personalFunction(template: template)),
-        parentLabel: from ?? _tabLabels[_tab],
+        parentLabel: from ?? _tabLabels(context)[_tab],
         playbackActive: _activePlayback,
         transportFooter: _miniPlayer(),
       ),
@@ -1681,9 +1754,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not save that preference. Try again.'),
-          ),
+          SnackBar(content: Text(ocfStrings(context).couldNotSavePreference)),
         );
       }
     } finally {
@@ -1714,6 +1785,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   Widget _otherTab(bool active, bool enabled) {
+    final l10n = ocfStrings(context);
     final browsable = enabled && !_importing && _library != null;
     final ready = browsable && !active;
     return ListView(
@@ -1721,9 +1793,12 @@ class _ListeningPageState extends State<ListeningPage>
       padding: const EdgeInsets.all(24),
       children: [
         if (_tab == 0) ...[
-          Text('Listen', style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            l10n.listenHeading,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           const SizedBox(height: 8),
-          const Text('Choose an official OCF recording and start listening.'),
+          Text(l10n.listenDescription),
           if (_stereoPromptDismissed == false)
             Wrap(
               spacing: 8,
@@ -1733,11 +1808,11 @@ class _ListeningPageState extends State<ListeningPage>
                       ? _openStereoCheck
                       : null,
                   icon: const Icon(Icons.headphones),
-                  label: const Text('Check left and right audio'),
+                  label: Text(l10n.checkStereo),
                 ),
                 TextButton(
                   onPressed: _dismissingStereoPrompt ? null : _dismissStereoTip,
-                  child: const Text('Hide stereo tip'),
+                  child: Text(l10n.hideStereoTip),
                 ),
               ],
             ),
@@ -1745,15 +1820,13 @@ class _ListeningPageState extends State<ListeningPage>
           FilledButton.icon(
             onPressed: browsable ? _official : null,
             icon: const Icon(Icons.library_music_outlined),
-            label: const Text('Browse official recordings'),
+            label: Text(l10n.browseOfficial),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Use Library for audio you added, or Create to build a custom session.',
-          ),
+          Text(l10n.playTabPaths),
           const SizedBox(height: 16),
           Text(
-            'Personal practice',
+            l10n.personalPractice,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           OutlinedButton.icon(
@@ -1761,14 +1834,14 @@ class _ListeningPageState extends State<ListeningPage>
                 ? () => _openPractice(PracticeReaderDestination.affirmations)
                 : null,
             icon: const Icon(Icons.notes_outlined),
-            label: const Text('Affirmations'),
+            label: Text(l10n.affirmations),
           ),
           OutlinedButton.icon(
             onPressed: browsable
                 ? () => _openPractice(PracticeReaderDestination.morning)
                 : null,
             icon: const Icon(Icons.wb_sunny_outlined),
-            label: const Text('My Morning'),
+            label: Text(l10n.myMorning),
           ),
           if (_showWelcome) ...[
             const SizedBox(height: 20),
@@ -1778,20 +1851,18 @@ class _ListeningPageState extends State<ListeningPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('New to OCF?'),
-                    const Text(
-                      'See where to listen, create and change settings.',
-                    ),
+                    Text(l10n.newToOcf),
+                    Text(l10n.quickTourDescription),
                     Wrap(
                       spacing: 8,
                       children: [
                         TextButton(
                           onPressed: _welcomeBusy ? null : _openWelcome,
-                          child: const Text('Take a quick tour'),
+                          child: Text(l10n.takeQuickTour),
                         ),
                         TextButton(
                           onPressed: _welcomeBusy ? null : _dismissWelcome,
-                          child: const Text('Dismiss'),
+                          child: Text(l10n.dismiss),
                         ),
                       ],
                     ),
@@ -1807,50 +1878,53 @@ class _ListeningPageState extends State<ListeningPage>
                 ? () => _openPractice(PracticeReaderDestination.reality)
                 : null,
             icon: const Icon(Icons.visibility_outlined),
-            label: const Text('Reality checks'),
+            label: Text(l10n.realityChecks),
           ),
         ] else if (_tab == 1) ...[
-          Text('Library', style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            l10n.tabLibrary,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: ready ? _addAudio : null,
-            child: const Text('Add WAV, FLAC, or MP3'),
+            child: Text(l10n.addAudio),
           ),
           OutlinedButton.icon(
             onPressed: ready ? _openAudioExcerpt : null,
             icon: const Icon(Icons.content_cut),
-            label: const Text('Open audio to trim'),
+            label: Text(l10n.trimAudio),
           ),
           OutlinedButton(
             onPressed: ready ? _starter : null,
-            child: const Text('Add synthetic stereo reference'),
+            child: Text(l10n.addSyntheticReference),
           ),
           OutlinedButton(
             onPressed: browsable ? _official : null,
-            child: const Text('Official OCF audio'),
+            child: Text(l10n.officialAudio),
           ),
           for (final item in _media.where((item) => !_isTemplateTake(item)))
             _libraryRecording(item, ready),
           if (_media.any(_isTemplateTake))
             ExpansionTile(
               key: const PageStorageKey('library-template-recordings'),
-              title: const Text('Template recordings'),
+              title: Text(l10n.templateRecordings),
               subtitle: Text(
-                '${_media.where(_isTemplateTake).length} saved takes',
+                l10n.savedTakes(_media.where(_isTemplateTake).length),
               ),
               children: [
                 for (final item in _media.where(_isTemplateTake))
                   _libraryRecording(item, ready),
               ],
             ),
-          if (_media.isEmpty)
-            const Text('Your imported or recorded audio appears here.'),
+          if (_media.isEmpty) Text(l10n.libraryEmpty),
         ] else if (_tab == 2) ...[
-          Text('Create', style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 8),
-          const Text(
-            'Mix a sound bed with your own audio, build a timeline, or open a saved session.',
+          Text(
+            l10n.tabCreate,
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
+          const SizedBox(height: 8),
+          Text(l10n.createDescription),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: ready
@@ -1861,12 +1935,12 @@ class _ListeningPageState extends State<ListeningPage>
                   })
                 : null,
             icon: const Icon(Icons.tune),
-            label: const Text('Build a custom mix'),
+            label: Text(l10n.buildMix),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _timeline : null,
             icon: const Icon(Icons.view_timeline_outlined),
-            label: const Text('Build a session timeline'),
+            label: Text(l10n.buildTimeline),
           ),
           OutlinedButton(
             onPressed: ready
@@ -1876,35 +1950,38 @@ class _ListeningPageState extends State<ListeningPage>
                     _showCreateSetup = true;
                   })
                 : null,
-            child: const Text('Play local audio or noise'),
+            child: Text(l10n.playLocal),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _personalFunction : null,
             icon: const Icon(Icons.record_voice_over_outlined),
-            label: const Text('Build a Personal Function'),
+            label: Text(l10n.buildPersonalFunction),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _sharedVoiceSetup : null,
             icon: const Icon(Icons.playlist_add_check),
-            label: const Text('Set up shared voice'),
+            label: Text(l10n.sharedVoice),
           ),
           OutlinedButton(
             onPressed: ready ? _record : null,
-            child: const Text('Record a spoken clip'),
+            child: Text(l10n.recordClip),
           ),
           OutlinedButton(
             onPressed: ready ? _sessions : null,
-            child: const Text('Import or export a session'),
+            child: Text(l10n.importExportSession),
           ),
         ] else ...[
-          Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            l10n.tabSettings,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: _openWelcome,
               icon: const Icon(Icons.help_outline),
-              label: const Text('Open quick tour'),
+              label: Text(l10n.openQuickTour),
             ),
           ),
           Align(
@@ -1914,7 +1991,7 @@ class _ListeningPageState extends State<ListeningPage>
                 MaterialPageRoute<void>(
                   builder: (helpContext) => ListeningHelpPage(
                     openOfficial: browsable
-                        ? () => _official(from: 'Listening help')
+                        ? () => _official(from: l10n.listeningHelp)
                         : null,
                     openStereo: _canTestStereo() ? _openStereoCheck : null,
                     openCreate: () {
@@ -1929,31 +2006,71 @@ class _ListeningPageState extends State<ListeningPage>
                 ),
               ),
               icon: const Icon(Icons.menu_book_outlined),
-              label: const Text('Listening help'),
+              label: Text(l10n.listeningHelp),
             ),
           ),
           const AppBuildInfoCard(),
-          const Text(
-            'Appearance',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+          if (OcfLanguage.hasApprovedTranslations) ...[
+            Text(
+              l10n.languageLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Semantics(
+              label: l10n.languageLabel,
+              child: DropdownButton<OcfLanguage>(
+                value: widget.language,
+                isExpanded: true,
+                onChanged: widget.onLanguageChanged,
+                items: [
+                  for (final language in OcfLanguage.approvedChoices)
+                    DropdownMenuItem(
+                      value: language,
+                      child: Text(switch (language) {
+                        OcfLanguage.device => l10n.systemLanguage,
+                        OcfLanguage.english => 'English',
+                        OcfLanguage.spanish => 'Español',
+                        OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            Text(l10n.languageHelp),
+            if (widget.languageError)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  widget.languageReadFailed
+                      ? l10n.languageLoadError
+                      : l10n.languageSaveError,
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
+          Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
           Semantics(
-            label: 'App theme',
+            label: l10n.appTheme,
             child: DropdownButton<ThemeMode>(
               value: widget.themeMode,
               isExpanded: true,
               onChanged: widget.onThemeChanged,
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: ThemeMode.system,
-                  child: Text('System'),
+                  child: Text(l10n.systemTheme),
                 ),
-                DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-                DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+                DropdownMenuItem(
+                  value: ThemeMode.light,
+                  child: Text(l10n.lightTheme),
+                ),
+                DropdownMenuItem(
+                  value: ThemeMode.dark,
+                  child: Text(l10n.darkTheme),
+                ),
               ],
             ),
           ),
-          const Text('System follows your device’s light or dark setting.'),
+          Text(l10n.themeDescription),
           if (_library case final library?) ...[
             const SizedBox(height: 12),
             OfficialAudioPreferenceSetting(
@@ -1968,14 +2085,14 @@ class _ListeningPageState extends State<ListeningPage>
                   ? _openStereoCheck
                   : null,
               icon: const Icon(Icons.headphones),
-              label: const Text('Stereo check'),
+              label: Text(l10n.stereoCheck),
             ),
           ),
           if (Platform.isAndroid)
             OutlinedButton.icon(
               onPressed: browsable ? _openReminderSettings : null,
               icon: const Icon(Icons.notifications_outlined),
-              label: const Text('Practice reminders'),
+              label: Text(l10n.practiceReminders),
             ),
           if (_library case final library?)
             PracticeSettings(
@@ -1985,7 +2102,7 @@ class _ListeningPageState extends State<ListeningPage>
           if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
             OutlinedButton(
               onPressed: ready ? _openWebsiteBackup : null,
-              child: const Text('Import website backup'),
+              child: Text(l10n.importWebsiteBackup),
             ),
           if (Platform.isLinux || Platform.isAndroid || Platform.isWindows)
             OutlinedButton.icon(
@@ -1993,7 +2110,7 @@ class _ListeningPageState extends State<ListeningPage>
                   ? _openNativeBackup
                   : null,
               icon: const Icon(Icons.save_alt),
-              label: const Text('App backup and restore'),
+              label: Text(l10n.backupRestore),
             ),
           if (widget.appearanceError case final error?)
             Semantics(liveRegion: true, child: Text(error)),
@@ -2023,7 +2140,7 @@ class _ListeningPageState extends State<ListeningPage>
                     );
                   }
                 : null,
-            child: const Text('Manage local storage'),
+            child: Text(l10n.manageStorage),
           ),
           const Text(
             'Exporting recipe JSON shares settings and audio references. Exporting a session ZIP includes its cover and only the audio you select. Review personal covers and notes before sharing.',
@@ -2039,12 +2156,12 @@ class _ListeningPageState extends State<ListeningPage>
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: ready ? _sessions : null,
-            child: const Text('Open session import and export'),
+            child: Text(l10n.openSessionPortability),
           ),
           TextButton(
             onPressed: () =>
                 showLicensePage(context: context, applicationName: ocfAppName),
-            child: const Text('Open-source licenses'),
+            child: Text(l10n.licenses),
           ),
         ],
         if (_importing)
@@ -2209,63 +2326,66 @@ class _ListeningPageState extends State<ListeningPage>
     super.dispose();
   }
 
-  Widget _buildNowPlaying() => Scaffold(
-    appBar: AppBar(
-      title: const Text('Now playing'),
-      actions: const [AppHelpButton(AppHelpTopic.player)],
-      leading: IconButton(
-        tooltip: 'Back to browsing',
-        onPressed: _closeNowPlaying,
-        icon: const Icon(
-          Icons.keyboard_arrow_down,
-          semanticLabel: 'Back to browsing',
+  Widget _buildNowPlaying() {
+    final l10n = ocfStrings(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.nowPlaying),
+        actions: const [AppHelpButton(AppHelpTopic.player)],
+        leading: IconButton(
+          tooltip: l10n.backToBrowsing,
+          onPressed: _closeNowPlaying,
+          icon: Icon(
+            Icons.keyboard_arrow_down,
+            semanticLabel: l10n.backToBrowsing,
+          ),
         ),
       ),
-    ),
-    body: NowPlayingPanel(
-      title: _playingTitle,
-      mode: _playingMode,
-      artwork: _playingArtwork,
-      generatedCover: _generatedCover,
-      details: _playingCustom?.layers ?? const [],
-      timerLabel: _playingCustom?.timerLabel,
-      paused: _state == PlaybackState.paused,
-      preparing: _preparing,
-      remaining: _remaining,
-      elapsed: _elapsed.floor(),
-      position: _elapsed,
-      duration: _trackDuration,
-      seeking: _seekStatus == 1,
-      onSeek: _preparing || _trackDuration <= 0
-          ? null
-          : (seconds) => _control((engine) => engine.seekTo(seconds)),
-      volume: _volume,
-      onVolume: (value) {
-        _engine?.setVolume(value);
-        setState(() => _volume = value);
-        _signalPlayer();
-      },
-      onToggle: _preparing ? null : _toggleActive,
-      onStop: _preparing ? null : () => _control((engine) => engine.stop()),
-      onNewSession: _preparing ? null : _newSession,
-      error: _error,
-    ),
-  );
+      body: NowPlayingPanel(
+        title: _playingTitle,
+        mode: _playingMode,
+        artwork: _playingArtwork,
+        generatedCover: _generatedCover,
+        details: _playingCustom?.layers ?? const [],
+        timerLabel: _playingCustom?.timerLabel,
+        paused: _state == PlaybackState.paused,
+        preparing: _preparing,
+        remaining: _remaining,
+        elapsed: _elapsed.floor(),
+        position: _elapsed,
+        duration: _trackDuration,
+        seeking: _seekStatus == 1,
+        onSeek: _preparing || _trackDuration <= 0
+            ? null
+            : (seconds) => _control((engine) => engine.seekTo(seconds)),
+        volume: _volume,
+        onVolume: (value) {
+          _engine?.setVolume(value);
+          setState(() => _volume = value);
+          _signalPlayer();
+        },
+        onToggle: _preparing ? null : _toggleActive,
+        onStop: _preparing ? null : () => _control((engine) => engine.stop()),
+        onNewSession: _preparing ? null : _newSession,
+        error: _error,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
     if (_backupRecoveryBlocked) return const BackupRecoveryBlockedPage();
     final active =
         _preparing ||
         _state == PlaybackState.playing ||
         _state == PlaybackState.paused;
     final status = switch (_state) {
-      PlaybackState.stopped => 'Stopped',
-      PlaybackState.playing => 'Playing',
-      PlaybackState.paused => 'Paused',
-      PlaybackState.expired => 'Timer ended',
-      PlaybackState.failed =>
-        'Playback stopped. A source could not be decoded.',
+      PlaybackState.stopped => l10n.stopped,
+      PlaybackState.playing => l10n.playing,
+      PlaybackState.paused => l10n.paused,
+      PlaybackState.expired => l10n.timerEnded,
+      PlaybackState.failed => l10n.decodeFailed,
     };
     final timers = <int, String>{
       0: 'Off',
@@ -2299,7 +2419,9 @@ class _ListeningPageState extends State<ListeningPage>
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            setup ? (_useMix ? 'Custom mix' : 'Local playback') : ocfAppName,
+            setup
+                ? (_useMix ? l10n.customMix : l10n.localPlayback)
+                : ocfAppName,
           ),
           actions: [
             if (_tab < 3)
@@ -2312,7 +2434,9 @@ class _ListeningPageState extends State<ListeningPage>
           leading: setup
               ? IconButton(
                   onPressed: _upFromSetup,
-                  tooltip: 'Back to ${_tabLabels[_setupParent]}',
+                  tooltip: l10n.backToDestination(
+                    _tabLabels(context)[_setupParent],
+                  ),
                   icon: const Icon(Icons.arrow_back),
                 )
               : null,
@@ -2339,13 +2463,11 @@ class _ListeningPageState extends State<ListeningPage>
                         padding: const EdgeInsets.all(24),
                         children: [
                           NavigationPath([
-                            _tabLabels[_setupParent],
-                            _useMix ? 'Custom mix' : 'Local playback',
+                            _tabLabels(context)[_setupParent],
+                            _useMix ? l10n.customMix : l10n.localPlayback,
                           ]),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Local audio and stereo noise. No account or connection required.',
-                          ),
+                          Text(l10n.localPlaybackIntro),
                           const SizedBox(height: 20),
                           OutlinedButton.icon(
                             onPressed:
@@ -2357,9 +2479,7 @@ class _ListeningPageState extends State<ListeningPage>
                                 : null,
                             icon: const Icon(Icons.audio_file_outlined),
                             label: Text(
-                              _importing
-                                  ? 'Importing audio…'
-                                  : 'Add WAV, FLAC, or MP3',
+                              _importing ? l10n.importingAudio : l10n.addAudio,
                             ),
                           ),
                           OutlinedButton.icon(
@@ -2371,7 +2491,7 @@ class _ListeningPageState extends State<ListeningPage>
                                 ? _record
                                 : null,
                             icon: const Icon(Icons.mic_none),
-                            label: const Text('Record a spoken clip'),
+                            label: Text(l10n.recordClip),
                           ),
                           OutlinedButton.icon(
                             onPressed:
@@ -2382,7 +2502,7 @@ class _ListeningPageState extends State<ListeningPage>
                                 ? _official
                                 : null,
                             icon: const Icon(Icons.download_outlined),
-                            label: const Text('Official OCF audio'),
+                            label: Text(l10n.officialAudio),
                           ),
                           OutlinedButton.icon(
                             onPressed:
@@ -2393,11 +2513,11 @@ class _ListeningPageState extends State<ListeningPage>
                                 ? _sessions
                                 : null,
                             icon: const Icon(Icons.folder_open),
-                            label: const Text('Sessions and portability'),
+                            label: Text(l10n.sessionsPortability),
                           ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Mix multiple layers'),
+                            title: Text(l10n.mixLayers),
                             value: _useMix,
                             onChanged: enabled && !active && _library != null
                                 ? (value) => setState(() => _useMix = value)
@@ -2421,7 +2541,7 @@ class _ListeningPageState extends State<ListeningPage>
                               onPressed: enabled && !_preparing
                                   ? _saveNamedMix
                                   : null,
-                              child: const Text('Save mix as named session'),
+                              child: Text(l10n.saveMix),
                             ),
                           if (!_useMix && _media.isNotEmpty)
                             DropdownButtonFormField<String>(
@@ -2455,7 +2575,7 @@ class _ListeningPageState extends State<ListeningPage>
                           if (!_useMix && source != null)
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('Repeat whole recording'),
+                              title: Text(l10n.repeatRecording),
                               subtitle: Text(_roleName(source.role)),
                               value: _repeat,
                               onChanged: enabled && !active
@@ -2505,7 +2625,7 @@ class _ListeningPageState extends State<ListeningPage>
                           if (_seconds > 0) const Text(sleepTimerHelp),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Fade out before timer ends'),
+                            title: Text(l10n.fadeSleep),
                             value: _fade && _seconds > 0,
                             onChanged: enabled && !active && _seconds > 0
                                 ? (v) => setState(() => _fade = v)
@@ -2544,7 +2664,7 @@ class _ListeningPageState extends State<ListeningPage>
                                       ? () =>
                                             _control((engine) => engine.stop())
                                       : null,
-                                  child: const Text('Stop'),
+                                  child: Text(l10n.stop),
                                 ),
                               ],
                             ),

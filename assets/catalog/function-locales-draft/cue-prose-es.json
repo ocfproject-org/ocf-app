@@ -1,0 +1,2090 @@
+{
+  "schema_version": 1,
+  "locale": "es",
+  "status": "translation-draft",
+  "source_locale": "en-US",
+  "source_commit": "22e65458a575e0a876a46f5d76b779521f758dc4",
+  "guide_sha256": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+  "commands": [
+    {
+      "function_id": "OCF-AUT-001",
+      "command_id": "OCF-CMD-AUT-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Automate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the activity you want to perform.",
+          "translation": "Elige la actividad que quieres realizar."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-001",
+      "command_id": "OCF-CMD-BOD-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Brain Flow",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        },
+        "step_6": {
+          "source": "Then open your eyes.",
+          "translation": "Luego abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-002",
+      "command_id": "OCF-CMD-BOD-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Circulate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-003",
+      "command_id": "OCF-CMD-BOD-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Comfort",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Bring the selected area where you want comfort into your awareness.",
+          "translation": "Lleva tu atención a la zona donde quieres sentir alivio."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-004",
+      "command_id": "OCF-CMD-BOD-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Detox",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-005",
+      "command_id": "OCF-CMD-BOD-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Satisfied",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select an unnecessary craving to release; this does not suppress genuine hunger.",
+          "translation": "Elige un antojo innecesario que quieras soltar. Esto no suprime el hambre real."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-006",
+      "command_id": "OCF-CMD-BOD-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Heart Flow",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-007",
+      "command_id": "OCF-CMD-BOD-007-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Balance Blood Pressure",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a comfortable breath in.",
+          "translation": "Inhala sin forzar la respiración."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-008",
+      "command_id": "OCF-CMD-BOD-008-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Immune Ready",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-009",
+      "command_id": "OCF-CMD-BOD-009-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Breathe Better",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-010",
+      "command_id": "OCF-CMD-BOD-010-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Food More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the selected mode command to yourself.",
+          "translation": "Mientras contienes la respiración, di mentalmente el comando del modo seleccionado."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-010",
+      "command_id": "OCF-CMD-BOD-010-FOOD-LESS",
+      "spoken_cue_do_not_translate": "Plus Food Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use the complete Plus Food Less cue to select sufficient nourishment with reduced unnecessary retention and storage.",
+          "translation": "Usa el comando completo Plus Food Less para elegir una nutrición suficiente y reducir la retención y el almacenamiento innecesarios."
+        },
+        "explanation": {
+          "source": "Selects the alternative retention response; it does not decrement or modify a Food More intensity level.",
+          "translation": "Selecciona la respuesta alternativa de retención. No reduce ni modifica un nivel de intensidad de Food More."
+        },
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the selected mode command to yourself.",
+          "translation": "Mientras contienes la respiración, di mentalmente el comando del modo seleccionado."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-011",
+      "command_id": "OCF-CMD-BOD-011-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Hormone Balance",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-012",
+      "command_id": "OCF-CMD-BOD-012-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Sex More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "Elige una intención."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "Sigue respirando con normalidad."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-012",
+      "command_id": "OCF-CMD-BOD-012-SEX-LESS",
+      "spoken_cue_do_not_translate": "Plus Sex Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "Úsalo cuando quieras reducir la respuesta de la función seleccionada."
+        },
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "Este comando selecciona el modo de reducción."
+        },
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "Elige una intención."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "Sigue respirando con normalidad."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-013",
+      "command_id": "OCF-CMD-BOD-013-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Tune Up",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Let the reinforcement apply throughout your entire body; optionally include a particular area.",
+          "translation": "Deja que el refuerzo se aplique a todo tu cuerpo. Si quieres, incluye una zona en particular."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        },
+        "step_7": {
+          "source": "Then open your eyes.",
+          "translation": "Luego abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-014",
+      "command_id": "OCF-CMD-BOD-014-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Regenerate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Think of the specific part you wish to regenerate; no visualization is required.",
+          "translation": "Piensa en la parte específica que quieres regenerar. No hace falta visualizarla."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        },
+        "step_7": {
+          "source": "Then open your eyes.",
+          "translation": "Luego abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-015",
+      "command_id": "OCF-CMD-BOD-015-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Numb",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Think of the specific selected area you wish to affect.",
+          "translation": "Piensa en la zona específica que elegiste y sobre la que quieres actuar."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-BOD-015",
+      "command_id": "OCF-CMD-BOD-015-LEGACY-02",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Ends the temporary numbing response; normal sensitivity returns while the learned ability remains available.",
+          "translation": "Termina la reducción temporal de la sensibilidad. La sensibilidad normal vuelve y puedes seguir usando la habilidad aprendida."
+        },
+        "explanation": {
+          "source": "This command releases or suspends the current application as documented.",
+          "translation": "Este comando termina o pone en pausa la aplicación actual, según se indica en la guía."
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Think of the same selected area.",
+          "translation": "Piensa en la misma zona que elegiste."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-001",
+      "command_id": "OCF-CMD-COG-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Access Info",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the question you want to explore.",
+          "translation": "Elige la pregunta que quieres explorar."
+        },
+        "step_2": {
+          "source": "Then silently say the command to yourself.",
+          "translation": "Luego di el comando mentalmente para ti."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-002",
+      "command_id": "OCF-CMD-COG-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Calculate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-003",
+      "command_id": "OCF-CMD-COG-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Open",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "Sigue respirando con normalidad."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-003",
+      "command_id": "OCF-CMD-COG-003-CLOSED",
+      "spoken_cue_do_not_translate": "Plus Closed",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use to close the current function state; session return remains separate.",
+          "translation": "Úsalo para cerrar el estado actual de la función. El retorno de la sesión se realiza por separado."
+        },
+        "explanation": {
+          "source": "This command closes the current function state.",
+          "translation": "Este comando cierra el estado actual de la función."
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-004",
+      "command_id": "OCF-CMD-COG-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Imprint",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select information or an experience to remember.",
+          "translation": "Elige la información o la experiencia que quieres recordar."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Focus attention on the selected target.",
+          "translation": "Centra la atención en lo que seleccionaste."
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-004",
+      "command_id": "OCF-CMD-COG-004-RECALL",
+      "spoken_cue_do_not_translate": "Plus Recall",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use to retrieve information or experience selected or imprinted with this function.",
+          "translation": "Úsalo para recuperar información o una experiencia que hayas seleccionado o fijado en la memoria con esta función."
+        },
+        "explanation": {
+          "source": "This command retrieves selected or imprinted information.",
+          "translation": "Este comando recupera la información que seleccionaste o fijaste en la memoria."
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-005",
+      "command_id": "OCF-CMD-COG-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Options",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Focus attention on the selected target.",
+          "translation": "Centra la atención en lo que seleccionaste."
+        },
+        "step_5": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-006",
+      "command_id": "OCF-CMD-COG-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Recall",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select information or an experience to remember.",
+          "translation": "Elige la información o la experiencia que quieres recordar."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COG-007",
+      "command_id": "OCF-CMD-COG-007-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Think",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-COM-001",
+      "command_id": "OCF-CMD-COM-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Speak Up",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EMG-001",
+      "command_id": "OCF-CMD-EMG-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Injury Response",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EMG-002",
+      "command_id": "OCF-CMD-EMG-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Toxic Clear",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EMO-001",
+      "command_id": "OCF-CMD-EMO-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Let Go",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the unwanted emotion you wish to release.",
+          "translation": "Elige la emoción no deseada que quieres soltar."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EMO-002",
+      "command_id": "OCF-CMD-EMO-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Offload",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select an unwanted thought, emotional response, or recurring pattern to offload.",
+          "translation": "Elige un pensamiento, una reacción emocional o un patrón recurrente no deseado del que quieras desprenderte."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Continue breathing normally.",
+          "translation": "Sigue respirando con normalidad."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EMO-003",
+      "command_id": "OCF-CMD-EMO-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Empathize",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the being you wish to empathize with.",
+          "translation": "Elige el ser con el que quieres conectar mediante la empatía."
+        },
+        "step_2": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-001",
+      "command_id": "OCF-CMD-EXP-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Manifest",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the outcome you wish to manifest and its desired completion time.",
+          "translation": "Elige el resultado que quieres manifestar y cuándo deseas que se concrete."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-002",
+      "command_id": "OCF-CMD-EXP-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Insulate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-002",
+      "command_id": "OCF-CMD-EXP-002-CANCEL",
+      "spoken_cue_do_not_translate": "Plus Cancel",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use to cancel the current adjustment.",
+          "translation": "Úsalo para cancelar el ajuste actual."
+        },
+        "explanation": {
+          "source": "This command cancels the current adjustment.",
+          "translation": "Este comando cancela el ajuste actual."
+        },
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-002",
+      "command_id": "OCF-CMD-EXP-002-RELEASE",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Places Insulate on hold; Plus Cancel ends the current adjustment.",
+          "translation": "Pone en pausa Insulate. Plus Cancel termina el ajuste actual."
+        },
+        "explanation": {
+          "source": "This command releases or suspends the current application as documented.",
+          "translation": "Este comando termina o pone en pausa la aplicación actual, según se indica en la guía."
+        },
+        "step_1": {
+          "source": "Bring the current Insulate application into awareness.",
+          "translation": "Lleva tu atención a la aplicación actual de Insulate."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-003",
+      "command_id": "OCF-CMD-EXP-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Dissolve",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "Sigue los pasos que se indican a continuación."
+        },
+        "explanation": {
+          "source": "Consciously dissolve a selected unwanted belief, expectation, emotional response or recurring life pattern while preserving useful learning.",
+          "translation": "Disuelve de forma consciente una creencia, expectativa, reacción emocional o patrón recurrente de tu vida que ya no deseas mantener, sin perder lo que te haya servido aprender."
+        },
+        "step_1": {
+          "source": "Select the unwanted belief, expectation, emotional response, or recurring pattern you wish to dissolve.",
+          "translation": "Elige la creencia, expectativa, reacción emocional o patrón recurrente no deseado que quieres disolver."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-005",
+      "command_id": "OCF-CMD-EXP-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Clear Zone",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "Sigue los pasos que se indican a continuación."
+        },
+        "explanation": {
+          "source": "Establish an ongoing intention to discourage unwanted insect contact while maintaining calm awareness.",
+          "translation": "Mantén la intención de desalentar el contacto no deseado con insectos sin perder la calma ni la atención."
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-005",
+      "command_id": "OCF-CMD-EXP-005-OBSERVE",
+      "spoken_cue_do_not_translate": "Plus Clear Zone, Observe",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "Sigue los pasos que se indican a continuación."
+        },
+        "explanation": {
+          "source": "Pause outward-directed insect-discouragement intention while calm awareness remains.",
+          "translation": "Pon en pausa la intención dirigida al exterior de desalentar el contacto con insectos y mantén la calma y la atención."
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-005",
+      "command_id": "OCF-CMD-EXP-005-SUSPEND",
+      "spoken_cue_do_not_translate": "Plus Clear Zone, Suspend",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Follow the steps below.",
+          "translation": "Sigue los pasos que se indican a continuación."
+        },
+        "explanation": {
+          "source": "Pause the entire application while ordinary awareness and natural bodily responses remain intact.",
+          "translation": "Pon en pausa toda la aplicación sin alterar tu estado habitual de conciencia ni las reacciones naturales de tu cuerpo."
+        },
+        "step_1": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-006",
+      "command_id": "OCF-CMD-EXP-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Intuition",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Bring one question or situation into awareness; think or say Plus Intuition in the mind; allow a quiet moment; consider and choose a response.",
+          "translation": "Lleva tu atención a una pregunta o situación. Piensa en Plus Intuition o dilo mentalmente. Date un momento de calma y, después, considera y elige una respuesta."
+        },
+        "explanation": {
+          "source": "Calm discernment and constructive purposeful response; impressions are not unquestionable evidence of external facts.",
+          "translation": "Mantén un criterio sereno y responde de manera constructiva y deliberada. Las impresiones no son pruebas irrefutables de hechos externos."
+        },
+        "step_1": {
+          "source": "Bring one question or situation into awareness.",
+          "translation": "Lleva tu atención a una pregunta o situación."
+        },
+        "step_2": {
+          "source": "Think or say the selected command in the mind.",
+          "translation": "Piensa en el comando seleccionado o dilo mentalmente."
+        },
+        "step_3": {
+          "source": "Allow a quiet moment to notice what arises.",
+          "translation": "Date un momento de calma para observar lo que surja."
+        },
+        "step_4": {
+          "source": "Consider its meaning and choose a response with care and discernment.",
+          "translation": "Considera qué significa y elige una respuesta con cuidado y criterio."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-007",
+      "command_id": "OCF-CMD-EXP-007-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Inflate",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Deliberately think or say in your mind, \"Plus Inflate.\" No special breath, posture, movement, eye closure, image or sensation is required. A comfortable breath and imagined push are optional aids. Choose any change in size, speed, color or imagined quality yourself. Hearing or reading the cue does not invoke it.",
+          "translation": "Piensa deliberadamente en «Plus Inflate» o dilo mentalmente. No necesitas respirar de una forma especial, adoptar una postura, moverte, cerrar los ojos, formar una imagen mental ni experimentar una sensación. Si quieres, puedes ayudarte con una respiración cómoda y un impulso imaginado. Tú decides si quieres cambiar el tamaño, la velocidad, el color o cualquier otra cualidad imaginada. Oír o leer el comando no lo activa."
+        },
+        "explanation": {
+          "source": "A fresh invocation establishes the familiar personal ball. Repeating the cue renews the same active ball at its chosen extent and with its chosen qualities, without stacking or enlarging it. It can have any color or appearance, or no mental image.",
+          "translation": "Una nueva activación establece tu esfera personal habitual. Repetir el comando renueva la misma esfera activa con las dimensiones y cualidades elegidas, sin superponer otra esfera ni agrandarla. Puede tener cualquier color o aspecto, y no hace falta formar una imagen mental."
+        },
+        "step_1": {
+          "source": "Think or say in your mind, \"Plus Inflate.\"",
+          "translation": "Piensa en «Plus Inflate» o dilo mentalmente."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-EXP-007",
+      "command_id": "OCF-CMD-EXP-007-DEFLATE",
+      "spoken_cue_do_not_translate": "Plus Deflate",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Deliberately think or say in your mind, \"Plus Deflate.\" Hearing or reading the cue does not invoke it. Closing Access, sleep reinforcement, waking and playback completion do not draw it back within.",
+          "translation": "Piensa deliberadamente en «Plus Deflate» o dilo mentalmente. Oír o leer el comando no lo activa. Cerrar Access, el refuerzo durante el sueño, el despertar y el final de la reproducción no traen la esfera de vuelta a tu interior."
+        },
+        "explanation": {
+          "source": "Draw the entire current ball back within, even if enlarged. Only this application ends; learned availability and other functions are unchanged.",
+          "translation": "Trae toda la esfera actual de vuelta a tu interior, aunque la hayas agrandado. Solo termina esta aplicación: puedes seguir usando la habilidad aprendida y las demás funciones no cambian."
+        },
+        "step_1": {
+          "source": "Think or say in your mind, \"Plus Deflate.\"",
+          "translation": "Piensa en «Plus Deflate» o dilo mentalmente."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-001",
+      "command_id": "OCF-CMD-FND-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Energize",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the purpose or goal for using this function.",
+          "translation": "Elige el propósito o el objetivo para el que quieres usar esta función."
+        },
+        "step_2": {
+          "source": "Silently say the command to yourself.",
+          "translation": "Di el comando mentalmente para ti."
+        },
+        "step_3": {
+          "source": "Then hold your intended result in your awareness. There is no need to picture it. Simply know what you want to accomplish and allow your total self to respond to that intention.",
+          "translation": "Luego mantén presente el resultado que buscas. No hace falta imaginarlo. Basta con saber qué quieres lograr y dejar que tu ser integral responda a esa intención."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-002",
+      "command_id": "OCF-CMD-FND-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Focus",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-003",
+      "command_id": "OCF-CMD-FND-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Recharge",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-004",
+      "command_id": "OCF-CMD-FND-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Relax",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-005",
+      "command_id": "OCF-CMD-FND-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Reset",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-FND-006",
+      "command_id": "OCF-CMD-FND-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Release",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select one or more temporary applications to end.",
+          "translation": "Elige una o más aplicaciones temporales que quieras terminar."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-LIF-001",
+      "command_id": "OCF-CMD-LIF-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Free This Habit",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose an intention.",
+          "translation": "Elige una intención."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-001",
+      "command_id": "OCF-CMD-PRF-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Do This Now",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the activity you want to perform.",
+          "translation": "Elige la actividad que quieres realizar."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-002",
+      "command_id": "OCF-CMD-PRF-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Inner Power",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-003",
+      "command_id": "OCF-CMD-PRF-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Coordinate",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_2": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_3": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_4": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-004",
+      "command_id": "OCF-CMD-PRF-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Light Step",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-005",
+      "command_id": "OCF-CMD-PRF-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus This Day",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the outcomes you intend for today.",
+          "translation": "Elige los resultados que quieres alcanzar hoy."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-PRF-006",
+      "command_id": "OCF-CMD-PRF-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Strong Quick",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Select the immediate action that is needed.",
+          "translation": "Elige la acción que debes realizar de inmediato."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-001",
+      "command_id": "OCF-CMD-SEN-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Hear More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-001",
+      "command_id": "OCF-CMD-SEN-001-HEAR-LESS",
+      "spoken_cue_do_not_translate": "Plus Hear Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "Úsalo cuando quieras reducir la respuesta de la función seleccionada."
+        },
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "Este comando selecciona el modo de reducción."
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-002",
+      "command_id": "OCF-CMD-SEN-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus See Better",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-003",
+      "command_id": "OCF-CMD-SEN-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Smell More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-003",
+      "command_id": "OCF-CMD-SEN-003-SMELL-LESS",
+      "spoken_cue_do_not_translate": "Plus Smell Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "Úsalo cuando quieras reducir la respuesta de la función seleccionada."
+        },
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "Este comando selecciona el modo de reducción."
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-004",
+      "command_id": "OCF-CMD-SEN-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Taste More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-004",
+      "command_id": "OCF-CMD-SEN-004-TASTE-LESS",
+      "spoken_cue_do_not_translate": "Plus Taste Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "Úsalo cuando quieras reducir la respuesta de la función seleccionada."
+        },
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "Este comando selecciona el modo de reducción."
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-005",
+      "command_id": "OCF-CMD-SEN-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Touch More",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SEN-005",
+      "command_id": "OCF-CMD-SEN-005-TOUCH-LESS",
+      "spoken_cue_do_not_translate": "Plus Touch Less",
+      "status_do_not_change": "documented",
+      "text": {
+        "usage": {
+          "source": "Use when you choose to decrease the selected function response.",
+          "translation": "Úsalo cuando quieras reducir la respuesta de la función seleccionada."
+        },
+        "explanation": {
+          "source": "This command selects the decrease mode.",
+          "translation": "Este comando selecciona el modo de reducción."
+        },
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Open your eyes.",
+          "translation": "Abre los ojos."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-001",
+      "command_id": "OCF-CMD-SLP-001-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Restorative Sleep",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Let your intention extend throughout your entire body; optionally include a particular area you wish to restore.",
+          "translation": "Deja que tu intención abarque todo tu cuerpo. Si quieres, incluye una zona en particular que desees restaurar."
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_3": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_4": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_5": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_6": {
+          "source": "Then slowly exhale through your mouth.",
+          "translation": "Luego exhala lentamente por la boca."
+        },
+        "step_7": {
+          "source": "Continue breathing naturally.",
+          "translation": "Sigue respirando de forma natural."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-002",
+      "command_id": "OCF-CMD-SLP-002-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Sleep",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_2": {
+          "source": "Take a deep breath in.",
+          "translation": "Inhala profundamente."
+        },
+        "step_3": {
+          "source": "Gently hold your breath.",
+          "translation": "Contén la respiración sin forzarla."
+        },
+        "step_4": {
+          "source": "While holding your breath, silently say the command to yourself.",
+          "translation": "Mientras contienes la respiración, di el comando mentalmente para ti."
+        },
+        "step_5": {
+          "source": "Then slowly exhale and continue breathing naturally.",
+          "translation": "Luego exhala lentamente y sigue respirando de forma natural."
+        },
+        "step_6": {
+          "source": "Continue breathing naturally; keep your eyes closed.",
+          "translation": "Sigue respirando de forma natural y mantén los ojos cerrados."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-003",
+      "command_id": "OCF-CMD-SLP-003-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Dream",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose a dream theme.",
+          "translation": "Elige un tema para tus sueños."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Breathe slowly and deeply.",
+          "translation": "Respira lenta y profundamente."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-004",
+      "command_id": "OCF-CMD-SLP-004-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Sleep Insight",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose a question to explore.",
+          "translation": "Elige una pregunta que quieras explorar."
+        },
+        "step_2": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_3": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_4": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_5": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_6": {
+          "source": "Breathe slowly and deeply.",
+          "translation": "Respira lenta y profundamente."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-005",
+      "command_id": "OCF-CMD-SLP-005-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Sleep Easy",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Choose the purpose for using this function.",
+          "translation": "Elige el propósito para el que quieres usar esta función."
+        },
+        "step_2": {
+          "source": "Close your eyes.",
+          "translation": "Cierra los ojos."
+        },
+        "step_3": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_4": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_5": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_6": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        },
+        "step_7": {
+          "source": "Continue breathing normally.",
+          "translation": "Sigue respirando con normalidad."
+        }
+      }
+    },
+    {
+      "function_id": "OCF-SLP-006",
+      "command_id": "OCF-CMD-SLP-006-PRIMARY",
+      "spoken_cue_do_not_translate": "Plus Awake",
+      "status_do_not_change": "documented",
+      "text": {
+        "step_1": {
+          "source": "Inhale.",
+          "translation": "Inhala."
+        },
+        "step_2": {
+          "source": "Hold your breath.",
+          "translation": "Contén la respiración."
+        },
+        "step_3": {
+          "source": "Think or say the command.",
+          "translation": "Piensa en el comando o dilo."
+        },
+        "step_4": {
+          "source": "Exhale.",
+          "translation": "Exhala."
+        }
+      }
+    }
+  ]
+}

@@ -4,8 +4,15 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'bundled_function_guide_locales.dart';
+import 'cue_prose_locales.dart';
+import 'function_guide_locales.dart';
+import 'guide_supplement_locales.dart';
+import 'l10n/strings.dart';
 import 'official.dart';
 import 'official_transcript.dart';
+
+const _spokenCueLocale = Locale('en', 'US');
 
 typedef _GuideLink = ({String id, String reason, String? cue});
 typedef _Chain = ({
@@ -15,6 +22,7 @@ typedef _Chain = ({
 });
 typedef _Revision = ({String date, String commit, String subject});
 typedef _Command = ({
+  String? id,
   bool primary,
   String cue,
   String usage,
@@ -40,12 +48,25 @@ class OfficialFunctionGuides {
     this.guides,
     this.chains,
     this._editions,
+    this.locales,
+    this.cueLocales,
+    this.supplementLocales,
   );
 
   final String source, preparation;
   final Map<String, _Guide> guides;
   final List<_Chain> chains;
   final Map<String, dynamic> _editions;
+  final FunctionGuideLocales? locales;
+  final CueProseLocales? cueLocales;
+  final GuideSupplementLocales? supplementLocales;
+
+  LocalizedFunctionGuide? translated(String id, String locale) {
+    final match = locales?.resolve(id, locale);
+    return match == null || match.contentLocale == canonicalFunctionGuideLocale
+        ? null
+        : match;
+  }
 
   ({List<String> notes, OfficialTranscript? transcript})? recording(
     OfficialAudio asset,
@@ -66,12 +87,42 @@ class OfficialFunctionGuides {
 
   bool contains(String id) => guides.containsKey(id);
 
-  static Future<OfficialFunctionGuides> load() async =>
-      OfficialFunctionGuides.read(
-        await rootBundle.loadString('assets/catalog/function-guides.json'),
-      );
+  static Future<OfficialFunctionGuides> load() async {
+    final raw = await rootBundle.loadString(
+      'assets/catalog/function-guides.json',
+    );
+    FunctionGuideLocales? locales;
+    try {
+      locales = await loadBundledFunctionGuideLocales(rootBundle);
+    } catch (_) {
+      // Locale assets are optional; the canonical function guide still opens.
+    }
+    CueProseLocales? cueLocales;
+    try {
+      cueLocales = await CueProseLocales.load(rootBundle, raw);
+    } catch (_) {
+      // The canonical guide stays readable if optional locale files fail.
+    }
+    GuideSupplementLocales? supplementLocales;
+    try {
+      supplementLocales = await GuideSupplementLocales.load(rootBundle, raw);
+    } catch (_) {
+      // English guides remain available if optional locale assets fail.
+    }
+    return OfficialFunctionGuides.read(
+      raw,
+      locales: locales,
+      cueLocales: cueLocales,
+      supplementLocales: supplementLocales,
+    );
+  }
 
-  static OfficialFunctionGuides read(String raw) {
+  static OfficialFunctionGuides read(
+    String raw, {
+    FunctionGuideLocales? locales,
+    CueProseLocales? cueLocales,
+    GuideSupplementLocales? supplementLocales,
+  }) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
     if (data['schema'] != 1) {
       throw const FormatException('Unsupported function guide bundle.');
@@ -93,6 +144,7 @@ class OfficialFunctionGuides {
       final commands = convert<_Command>(
         guide['commands'],
         (row) => (
+          id: row['command_id'] as String?,
           primary: row['primary'] as bool,
           cue: row['cue'] as String,
           usage: row['usage'] as String,
@@ -152,6 +204,9 @@ class OfficialFunctionGuides {
       Map.unmodifiable(guides),
       chains,
       Map.unmodifiable(data['editions'] as Map<String, dynamic>),
+      locales?.sourceCommit == data['source'] ? locales : null,
+      cueLocales,
+      supplementLocales?.matches(raw) == true ? supplementLocales : null,
     );
   }
 }
@@ -196,6 +251,14 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     if (context.mounted && picked != null) Navigator.pop(context, picked);
   }
 
+  String _title(BuildContext context, String id) =>
+      content
+          .translated(id, Localizations.localeOf(context).toLanguageTag())
+          ?.guide
+          .title ??
+      content.guides[id]?.title ??
+      id;
+
   Widget _link(
     BuildContext context,
     _GuideLink link, {
@@ -213,10 +276,26 @@ class OfficialFunctionGuidePage extends StatelessWidget {
       ?cue,
       if (link.reason.isNotEmpty) link.reason,
     ].join(' · ');
+    final mixedLanguage =
+        cue != null &&
+        Localizations.localeOf(context).languageCode !=
+            _spokenCueLocale.languageCode;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(title ?? content.guides[link.id]?.title ?? link.id),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+      title: Text(title ?? _title(context, link.id)),
+      subtitle: subtitle.isEmpty
+          ? null
+          : mixedLanguage
+          ? Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: cue, locale: _spokenCueLocale),
+                  if (link.reason.isNotEmpty)
+                    TextSpan(text: ' · ${link.reason}'),
+                ],
+              ),
+            )
+          : Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: !content.contains(link.id)
           ? null
@@ -226,25 +305,57 @@ class OfficialFunctionGuidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    final uiLocale = Localizations.localeOf(context);
+    final uiLanguage = uiLocale.languageCode;
+    final uiTag = uiLocale.toLanguageTag();
     final guide = content.guides[id];
+    final localized = id == null
+        ? null
+        : content.translated(
+            id!,
+            Localizations.localeOf(context).toLanguageTag(),
+          );
     final commands = [
       if (stackCue != null)
         ...?guide?.commands.where((command) => command.cue == stackCue),
       ...?guide?.commands.where((command) => command.cue != stackCue),
     ];
+    final prose = {
+      for (final command in commands)
+        command: content.cueLocales?.resolve(command.id, uiTag),
+    };
+    final supplement =
+        content.supplementLocales?.resolve(uiTag) ?? const <String, String>{};
+    final guideAddress = '/guides/$id';
+    _GuideLink translatedLink(_GuideLink link, String address) => (
+      id: link.id,
+      reason: supplement[address] ?? link.reason,
+      cue: link.cue,
+    );
+    final anyLocalized =
+        localized != null ||
+        prose.values.any((v) => v != null) ||
+        supplement.keys.any((address) => address.startsWith('$guideAddress/'));
     final styles = Theme.of(context).textTheme;
     final functions = content.guides.entries.toList()
-      ..sort((a, b) => a.value.title.compareTo(b.value.title));
-    final chains = guide == null
-        ? content.chains
-        : content.chains.where(
-            (chain) => [
-              ...chain.steps,
-              ...chain.variations,
-            ].any((step) => step.id == id),
-          );
+      ..sort(
+        (a, b) => _title(context, a.key).compareTo(_title(context, b.key)),
+      );
+    final chains = content.chains.indexed.where(
+      (entry) =>
+          guide == null ||
+          [
+            ...entry.$2.steps,
+            ...entry.$2.variations,
+          ].any((step) => step.id == id),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(guide?.title ?? 'Function guides')),
+      appBar: AppBar(
+        title: Text(
+          guide == null ? l10n.guideIndexTitle : _title(context, id!),
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: SelectionArea(
@@ -252,24 +363,39 @@ class OfficialFunctionGuidePage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               if (guide != null) ...[
-                Text(guide.description),
+                Text(localized?.guide.description ?? guide.description),
+                if (uiLanguage != 'en')
+                  Text(
+                    !anyLocalized
+                        ? l10n.guideEnglishOnly
+                        : l10n.guideEnglishProse,
+                  ),
                 const SizedBox(height: 16),
-                Text('How to use this function', style: styles.titleLarge),
+                Text(l10n.guideHowTo, style: styles.titleLarge),
                 for (final command in commands) ...[
                   const SizedBox(height: 12),
                   Text(
                     command.cue == stackCue
-                        ? 'Selected stack cue'
+                        ? l10n.guideStackCue
                         : command.primary
-                        ? 'Primary activation'
-                        : 'Secondary command',
+                        ? l10n.guidePrimaryCue
+                        : l10n.guideSecondaryCue,
                     style: styles.titleMedium,
                   ),
-                  Text(command.cue, style: styles.titleSmall),
-                  if (command.usage.isNotEmpty) Text(command.usage),
-                  if (command.explanation.isNotEmpty) Text(command.explanation),
+                  Text(
+                    command.cue,
+                    style: styles.titleSmall,
+                    locale: uiLanguage == _spokenCueLocale.languageCode
+                        ? null
+                        : _spokenCueLocale,
+                  ),
+                  if (command.usage.isNotEmpty)
+                    Text(prose[command]?.usage ?? command.usage),
+                  if (command.explanation.isNotEmpty)
+                    Text(prose[command]?.explanation ?? command.explanation),
                   if (command.status == 'documented')
-                    for (final (index, step) in command.steps.indexed)
+                    for (final (index, step)
+                        in (prose[command]?.steps ?? command.steps).indexed)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text('${index + 1}. $step'),
@@ -277,26 +403,28 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                   else
                     Text(
                       command.status == 'review-pending'
-                          ? 'No activation steps are published for this command.'
-                          : 'No activation steps are specified. Don’t infer a procedure from the cue.',
+                          ? l10n.guideStepsPending
+                          : l10n.guideStepsAbsent,
                     ),
                 ],
                 if (guide.duration.isNotEmpty)
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: const Text('Use and duration'),
+                    title: Text(l10n.guideDuration),
                     children: [
-                      for (final line in guide.duration)
+                      for (final (index, line) in guide.duration.indexed)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(line),
+                          title: Text(
+                            supplement['$guideAddress/duration/$index'] ?? line,
+                          ),
                         ),
                     ],
                   ),
                 if (guide.tip case final tip?) ...[
                   const SizedBox(height: 12),
-                  Text('Aphantasia-friendly tip', style: styles.titleMedium),
-                  Text(tip),
+                  Text(l10n.guideAphantasia, style: styles.titleMedium),
+                  Text(supplement['$guideAddress/tip'] ?? tip),
                 ],
                 const SizedBox(height: 16),
               ],
@@ -305,8 +433,8 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                 tilePadding: EdgeInsets.zero,
                 title: Text(
                   preparationAcknowledged
-                      ? 'Preparation Learning'
-                      : 'Preparation first',
+                      ? l10n.guidePreparationTitle
+                      : l10n.guidePreparationFirst,
                   style: styles.titleLarge,
                 ),
                 initiallyExpanded: !preparationAcknowledged,
@@ -318,70 +446,82 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         onPressed: () => Navigator.pop(context, preparationId),
-                        child: const Text('Open Preparation Learning'),
+                        child: Text(l10n.guideOpenPreparation),
                       ),
                     ),
                 ],
               ),
               if (guide case final guide?) ...[
                 if (guide.prior case final prior?) ...[
-                  Text('Optional prior practice', style: styles.titleLarge),
+                  Text(l10n.guidePrior, style: styles.titleLarge),
                   _link(context, (
                     id: prior,
                     cue: null,
-                    reason: 'If you already know it, you can use it during Energy Ball. You can also learn Energy Ball on its own.',
+                    reason: l10n.guideEnergyPrior,
                   )),
                 ],
                 const SizedBox(height: 12),
-                Text('Explore related practices', style: styles.titleLarge),
+                Text(l10n.guideRelated, style: styles.titleLarge),
                 if (guide.related.isEmpty)
-                  const Text(
-                    'No related practice is listed. You can choose this one independently.',
-                  )
+                  Text(l10n.guideNoRelated)
                 else ...[
-                  const Text(
-                    'These links are optional, one-way suggestions, not prerequisites.',
-                  ),
-                  for (final link in guide.related) _link(context, link),
+                  Text(l10n.guideRelatedOptional),
+                  for (final (index, link) in guide.related.indexed)
+                    _link(
+                      context,
+                      translatedLink(
+                        link,
+                        '$guideAddress/related/$index/reason',
+                      ),
+                    ),
                 ],
               ],
               if (chains.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text('Function Chains', style: styles.titleLarge),
-                const Text(
-                  'Optional sequences. You can use the whole chain or choose individual practices. Nothing plays automatically.',
-                ),
-                for (final chain in chains)
+                Text(l10n.guideChains, style: styles.titleLarge),
+                Text(l10n.guideChainDescription),
+                for (final (chainIndex, chain) in chains)
                   ExpansionTile(
                     key: PageStorageKey(chain.title),
-                    title: Text(chain.title),
+                    title: Text(
+                      supplement['/chains/$chainIndex/title'] ?? chain.title,
+                    ),
                     tilePadding: EdgeInsets.zero,
                     children: [
                       for (final (index, link) in chain.steps.indexed)
                         _link(
                           context,
-                          link,
+                          translatedLink(
+                            link,
+                            '/chains/$chainIndex/steps/$index/reason',
+                          ),
                           showCue: true,
-                          title:
-                              '${index + 1}. ${content.guides[link.id]?.title ?? link.id}',
+                          title: l10n.guideNumberedEntry(
+                            index + 1,
+                            _title(context, link.id),
+                          ),
                         ),
-                      for (final link in chain.variations) _link(context, link),
+                      for (final (index, link) in chain.variations.indexed)
+                        _link(
+                          context,
+                          translatedLink(
+                            link,
+                            '/chains/$chainIndex/variations/$index/reason',
+                          ),
+                        ),
                     ],
                   ),
               ],
               if (guide != null) ...[
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
-                  title: const Text('Function change history'),
+                  title: Text(l10n.guideHistory),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Up to five canonical-file source revisions through ${content.source.substring(0, 12)}. This does not include older or shared-file changes, and it does not establish that a new recording was published.',
+                      l10n.guideHistoryNotes(content.source.substring(0, 12)),
                     ),
-                    if (guide.history.isEmpty)
-                      const Text(
-                        'No source revision records are available at this revision.',
-                      ),
+                    if (guide.history.isEmpty) Text(l10n.guideNoHistory),
                     for (final revision in guide.history)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -395,15 +535,13 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                 if (hasRecording.contains(id))
                   FilledButton(
                     onPressed: () => Navigator.pop(context, id),
-                    child: const Text('Open available recordings'),
+                    child: Text(l10n.guideOpenRecordings),
                   )
                 else
-                  const Text(
-                    'No published recording is listed in this app’s catalog.',
-                  ),
+                  Text(l10n.guideNoRecordings),
               ] else ...[
                 const SizedBox(height: 16),
-                Text('All function guides', style: styles.titleLarge),
+                Text(l10n.guideAll, style: styles.titleLarge),
                 for (final entry in functions)
                   _link(context, (id: entry.key, reason: '', cue: null)),
               ],

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="ocf_reminder_affirmations">Affirmations</string>
+    <string name="ocf_reminder_morning">My Morning</string>
+    <string name="ocf_reminder_reality">Reality check</string>
+    <string name="ocf_reminder_bedtime">Bedtime cue</string>
+    <string name="ocf_reminder_dream">Lucid dream reminder</string>
+    <string name="ocf_reminder_tone_chime">Soft chime</string>
+    <string name="ocf_reminder_tone_bell">Soft bell</string>
+    <string name="ocf_reminder_channel_device">OCF reminders · Device tone</string>
+    <string name="ocf_reminder_channel_chime">OCF reminders · Soft chime</string>
+    <string name="ocf_reminder_channel_bell">OCF reminders · Soft bell</string>
+    <string name="ocf_reminder_channel_bedtime">Bedtime cues · %1$s</string>
+    <string name="ocf_reminder_backup_channel">Backup review</string>
+    <string name="ocf_reminder_backup_title">Backup ready to review</string>
+    <string name="ocf_reminder_backup_body">Open OCF to review before restoring.</string>
+
+    <!-- Built-in reality-check copy mirrors the Flutter picker. -->
+    <string name="ocf_reminder_reality_standard_label">Ask and observe</string>
+    <string name="ocf_reminder_reality_standard_prompt">Am I dreaming? Pause and notice what is happening around you.</string>
+    <string name="ocf_reminder_reality_finger_through_palm_label">Finger through palm</string>
+    <string name="ocf_reminder_reality_finger_through_palm_prompt">Gently press one finger against your opposite palm. Does it pass through unexpectedly? Never force it.</string>
+    <string name="ocf_reminder_reality_stretch_finger_label">Finger stretch</string>
+    <string name="ocf_reminder_reality_stretch_finger_prompt">Lightly tug a finger without bending or forcing it. Does it seem to stretch in an impossible way?</string>
+    <string name="ocf_reminder_reality_pinch_nose_label">Pinch nose and breathe</string>
+    <string name="ocf_reminder_reality_pinch_nose_prompt">Gently pinch your nostrils and try one light breath through your nose. Let go right away. Does air still pass?</string>
+    <string name="ocf_reminder_reality_check_time_label">Check the time twice</string>
+    <string name="ocf_reminder_reality_check_time_prompt">Look at a clock, look away, then check again. Did the time or display change unexpectedly?</string>
+    <string name="ocf_reminder_reality_simple_math_label">Do simple math</string>
+    <string name="ocf_reminder_reality_simple_math_prompt">Try a simple sum in your head, then check it again. Does the answer stay consistent?</string>
+    <string name="ocf_reminder_reality_mental_flight_label">Imagine floating</string>
+    <string name="ocf_reminder_reality_mental_flight_prompt">With your feet on the ground, imagine floating or flying. Notice what happens. Never actually jump.</string>
+    <string name="ocf_reminder_reality_check_reflection_label">Check a reflection</string>
+    <string name="ocf_reminder_reality_check_reflection_prompt">If a mirror is nearby, look away and back. Does anything about the reflection seem off?</string>
+    <string name="ocf_reminder_reality_read_twice_label">Read twice</string>
+    <string name="ocf_reminder_reality_read_twice_prompt">Read a short line. Look away, then reread it. Did anything change?</string>
+    <string name="ocf_reminder_reality_count_fingers_label">Count your fingers</string>
+    <string name="ocf_reminder_reality_count_fingers_prompt">Look at one hand and count your fingers slowly. Look again. Is anything unusual?</string>
+    <string name="ocf_reminder_reality_personal_totem_label">Personal totem</string>
+    <string name="ocf_reminder_reality_personal_totem_prompt">Think of your usual reality-check object. Does it look or behave the way you expect?</string>
+    <string name="ocf_reminder_reality_trace_steps_label">Trace your steps</string>
+    <string name="ocf_reminder_reality_trace_steps_prompt">Think back a few minutes. What were you doing, and how did you get here?</string>
+    <string name="ocf_reminder_reality_custom_line">%1$s: %2$s</string>
+    <string name="ocf_reminder_reality_missing_custom">Custom check</string>
+    <plurals name="ocf_reminder_reality_count">
+        <item quantity="other">%1$d checks · Expand to see them</item>
+    </plurals>
+</resources>

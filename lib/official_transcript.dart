@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'official.dart';
 
 class OfficialTranscript {
@@ -130,30 +131,33 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
   @override
   Widget build(BuildContext context) {
     final audio = widget.asset;
+    final l10n = ocfStrings(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Recording transcript')),
+      appBar: AppBar(title: Text(l10n.transcriptTitle)),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(audio.title, style: Theme.of(context).textTheme.titleLarge),
-            Text('Edition ${audio.edition} · ${audio.locale} · ${audio.voice}'),
+            Text(
+              l10n.detailEditionIdentity(
+                audio.edition,
+                audio.locale,
+                audio.voice,
+              ),
+            ),
             const SizedBox(height: 16),
             if (_error) ...[
-              const Text(
-                'Could not load the verified transcript for this edition. Check the connection and try again. No other edition will be substituted.',
-              ),
+              Text(l10n.transcriptFailed),
               OutlinedButton(
                 onPressed: _read,
-                child: const Text('Retry transcript'),
+                child: Text(l10n.transcriptRetry),
               ),
             ] else if (_text case final text?)
               SelectableText(text)
             else
-              const LinearProgressIndicator(
-                semanticsLabel: 'Loading edition-matched transcript',
-              ),
+              LinearProgressIndicator(semanticsLabel: l10n.transcriptProgress),
           ],
         ),
       ),

@@ -1,0 +1,2468 @@
+// ignore_for_file: deprecated_member_use
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_pt.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('es'),
+    Locale('pt'),
+    Locale('pt', 'BR'),
+  ];
+
+  /// Main navigation tab for choosing audio to listen to, not a transport button.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get tabPlay;
+
+  /// No description provided for @tabLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get tabLibrary;
+
+  /// Main navigation tab for creating sessions, recordings, and mixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get tabCreate;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @listenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get listenHeading;
+
+  /// No description provided for @listenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an official OCF recording and start listening.'**
+  String get listenDescription;
+
+  /// No description provided for @checkStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'Check left and right audio'**
+  String get checkStereo;
+
+  /// No description provided for @hideStereoTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide stereo tip'**
+  String get hideStereoTip;
+
+  /// No description provided for @browseOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse official recordings'**
+  String get browseOfficial;
+
+  /// No description provided for @playTabPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Library for audio you added, or Create to build a custom session.'**
+  String get playTabPaths;
+
+  /// No description provided for @personalPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal practice'**
+  String get personalPractice;
+
+  /// No description provided for @affirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmations'**
+  String get affirmations;
+
+  /// Name of the personal morning practice dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'My Morning'**
+  String get myMorning;
+
+  /// No description provided for @newToOcf.
+  ///
+  /// In en, this message translates to:
+  /// **'New to OCF?'**
+  String get newToOcf;
+
+  /// No description provided for @quickTourDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'See where to listen, create and change settings.'**
+  String get quickTourDescription;
+
+  /// No description provided for @takeQuickTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a quick tour'**
+  String get takeQuickTour;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @realityChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality checks'**
+  String get realityChecks;
+
+  /// No description provided for @addAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Add WAV, FLAC, or MP3'**
+  String get addAudio;
+
+  /// No description provided for @trimAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open audio to trim'**
+  String get trimAudio;
+
+  /// No description provided for @addSyntheticReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Add synthetic stereo reference'**
+  String get addSyntheticReference;
+
+  /// Label for the library of project-published official audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Official OCF audio'**
+  String get officialAudio;
+
+  /// No description provided for @templateRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Template recordings'**
+  String get templateRecordings;
+
+  /// No description provided for @libraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your imported or recorded audio appears here.'**
+  String get libraryEmpty;
+
+  /// No description provided for @createDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix a sound bed with your own audio, build a timeline, or open a saved session.'**
+  String get createDescription;
+
+  /// No description provided for @customMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom mix'**
+  String get customMix;
+
+  /// No description provided for @buildMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a custom mix'**
+  String get buildMix;
+
+  /// No description provided for @buildTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a session timeline'**
+  String get buildTimeline;
+
+  /// No description provided for @playLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Play local audio or noise'**
+  String get playLocal;
+
+  /// No description provided for @buildPersonalFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a Personal Function'**
+  String get buildPersonalFunction;
+
+  /// No description provided for @sharedVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up shared voice'**
+  String get sharedVoice;
+
+  /// No description provided for @recordClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a spoken clip'**
+  String get recordClip;
+
+  /// No description provided for @importExportSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Import or export a session'**
+  String get importExportSession;
+
+  /// No description provided for @openQuickTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Open quick tour'**
+  String get openQuickTour;
+
+  /// No description provided for @listeningHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening help'**
+  String get listeningHelp;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @appTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'App theme'**
+  String get appTheme;
+
+  /// No description provided for @systemTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemTheme;
+
+  /// No description provided for @lightTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightTheme;
+
+  /// No description provided for @darkTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkTheme;
+
+  /// No description provided for @themeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'System follows your device’s light or dark setting.'**
+  String get themeDescription;
+
+  /// No description provided for @stereoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo check'**
+  String get stereoCheck;
+
+  /// No description provided for @practiceReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice reminders'**
+  String get practiceReminders;
+
+  /// No description provided for @importWebsiteBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import website backup'**
+  String get importWebsiteBackup;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'App backup and restore'**
+  String get backupRestore;
+
+  /// No description provided for @manageStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage local storage'**
+  String get manageStorage;
+
+  /// No description provided for @openSessionPortability.
+  ///
+  /// In en, this message translates to:
+  /// **'Open session import and export'**
+  String get openSessionPortability;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get licenses;
+
+  /// No description provided for @nowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get nowPlaying;
+
+  /// No description provided for @backToBrowsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to browsing'**
+  String get backToBrowsing;
+
+  /// No description provided for @preparingPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing playback'**
+  String get preparingPlayback;
+
+  /// No description provided for @playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get playing;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get stopped;
+
+  /// No description provided for @timerEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer ended'**
+  String get timerEnded;
+
+  /// No description provided for @decodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback stopped. A source could not be decoded.'**
+  String get decodeFailed;
+
+  /// No description provided for @localPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Local playback'**
+  String get localPlayback;
+
+  /// No description provided for @localPlaybackIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Local audio and stereo noise. No account or connection required.'**
+  String get localPlaybackIntro;
+
+  /// No description provided for @importingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing audio…'**
+  String get importingAudio;
+
+  /// No description provided for @sessionsPortability.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions and portability'**
+  String get sessionsPortability;
+
+  /// No description provided for @mixLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix multiple layers'**
+  String get mixLayers;
+
+  /// No description provided for @saveMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mix as named session'**
+  String get saveMix;
+
+  /// No description provided for @repeatRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat whole recording'**
+  String get repeatRecording;
+
+  /// No description provided for @fadeSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade out before timer ends'**
+  String get fadeSleep;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get languageLabel;
+
+  /// Language option that follows the device preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow device'**
+  String get systemLanguage;
+
+  /// Explains that app interface language does not replace recordings or cue wording.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the app’s menus and translated controls. Recording language and cue wording do not change.'**
+  String get languageHelp;
+
+  /// No description provided for @languageLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved app language.'**
+  String get languageLoadError;
+
+  /// No description provided for @languageSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the app language. Try again.'**
+  String get languageSaveError;
+
+  /// No description provided for @couldNotSavePreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that preference. Try again.'**
+  String get couldNotSavePreference;
+
+  /// Accessibility tooltip for a back button with a localized destination label.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {destination}'**
+  String backToDestination(String destination);
+
+  /// Number of saved template voice recordings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 saved take} other{{count} saved takes}}'**
+  String savedTakes(int count);
+
+  /// No description provided for @guideIndexTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Function guides'**
+  String get guideIndexTitle;
+
+  /// No description provided for @guideIndexButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Function guides and chains'**
+  String get guideIndexButton;
+
+  /// No description provided for @guideHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use this function'**
+  String get guideHowTo;
+
+  /// No description provided for @guideStackCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected stack cue'**
+  String get guideStackCue;
+
+  /// No description provided for @guidePrimaryCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary activation'**
+  String get guidePrimaryCue;
+
+  /// No description provided for @guideSecondaryCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary command'**
+  String get guideSecondaryCue;
+
+  /// No description provided for @guideStepsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'No activation steps are published for this command.'**
+  String get guideStepsPending;
+
+  /// No description provided for @guideStepsAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'No activation steps are specified. Don’t infer a procedure from the cue.'**
+  String get guideStepsAbsent;
+
+  /// No description provided for @guideDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Use and duration'**
+  String get guideDuration;
+
+  /// No description provided for @guideAphantasia.
+  ///
+  /// In en, this message translates to:
+  /// **'Aphantasia-friendly tip'**
+  String get guideAphantasia;
+
+  /// No description provided for @guidePreparationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation Learning'**
+  String get guidePreparationTitle;
+
+  /// No description provided for @guidePreparationFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation first'**
+  String get guidePreparationFirst;
+
+  /// No description provided for @guideOpenPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Preparation Learning'**
+  String get guideOpenPreparation;
+
+  /// No description provided for @guidePrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional prior practice'**
+  String get guidePrior;
+
+  /// No description provided for @guideEnergyPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'If you already know it, you can use it during Energy Ball. You can also learn Energy Ball on its own.'**
+  String get guideEnergyPrior;
+
+  /// No description provided for @guideRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore related practices'**
+  String get guideRelated;
+
+  /// No description provided for @guideNoRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'No related practice is listed. You can choose this one independently.'**
+  String get guideNoRelated;
+
+  /// No description provided for @guideRelatedOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'These links are optional, one-way suggestions, not prerequisites.'**
+  String get guideRelatedOptional;
+
+  /// No description provided for @guideChains.
+  ///
+  /// In en, this message translates to:
+  /// **'Function Chains'**
+  String get guideChains;
+
+  /// No description provided for @guideChainDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional sequences. You can use the whole chain or choose individual practices. Nothing plays automatically.'**
+  String get guideChainDescription;
+
+  /// No description provided for @guideHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Function change history'**
+  String get guideHistory;
+
+  /// Scope of function source history, not audio publication history.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to five canonical-file source revisions through {revision}. This does not include older or shared-file changes, and it does not establish that a new recording was published.'**
+  String guideHistoryNotes(String revision);
+
+  /// No description provided for @guideNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No source revision records are available at this revision.'**
+  String get guideNoHistory;
+
+  /// No description provided for @guideOpenRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open available recordings'**
+  String get guideOpenRecordings;
+
+  /// No description provided for @guideNoRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'No published recording is listed in this app’s catalog.'**
+  String get guideNoRecordings;
+
+  /// No description provided for @guideAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All function guides'**
+  String get guideAll;
+
+  /// No description provided for @guideEnglishProse.
+  ///
+  /// In en, this message translates to:
+  /// **'Some guide details are currently in English.'**
+  String get guideEnglishProse;
+
+  /// No description provided for @guideEnglishOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This function guide is not translated yet. It is shown in English.'**
+  String get guideEnglishOnly;
+
+  /// Numbered entry in an ordered cue chain.
+  ///
+  /// In en, this message translates to:
+  /// **'{index}. {title}'**
+  String guideNumberedEntry(int index, String title);
+
+  /// No description provided for @browseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the latest recording from the list, or open a session for older editions and Smart Play. Keep offline saves a copy for later.'**
+  String get browseHelp;
+
+  /// No description provided for @browseRetryFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry reading the audio format preference'**
+  String get browseRetryFormat;
+
+  /// No description provided for @browseCatalogOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening official catalog'**
+  String get browseCatalogOpening;
+
+  /// No description provided for @browseCatalogLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load official catalog'**
+  String get browseCatalogLoad;
+
+  /// No description provided for @browseCatalogRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh catalog'**
+  String get browseCatalogRefresh;
+
+  /// No description provided for @browseEditionDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a whole edition'**
+  String get browseEditionDownload;
+
+  /// No description provided for @browseExternalPreparationLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Human Plus preparation marked learned'**
+  String get browseExternalPreparationLearned;
+
+  /// No description provided for @browseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions'**
+  String get browseSearch;
+
+  /// No description provided for @browseFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter sessions'**
+  String get browseFilter;
+
+  /// No description provided for @browseSurprise.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get browseSurprise;
+
+  /// No description provided for @browseLearnedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the newest marked edition of each session.'**
+  String get browseLearnedDescription;
+
+  /// No description provided for @browseUnlearnedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows sessions whose latest edition is not marked learned.'**
+  String get browseUnlearnedDescription;
+
+  /// No description provided for @browseNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions match this search and filter.'**
+  String get browseNoMatches;
+
+  /// Number of sessions matching the current search and filter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 session} other{{count} sessions}}'**
+  String browseCount(int count);
+
+  /// No description provided for @browseBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sessions'**
+  String get browseBack;
+
+  /// Play button tooltip. Keep the authored recording title unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Play latest {title}'**
+  String browsePlayLatest(String title);
+
+  /// Tooltip. Title and version are authored recording metadata, not translated UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}, edition {edition}'**
+  String browsePlayEdition(String title, String edition);
+
+  /// No description provided for @browseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get browseAll;
+
+  /// No description provided for @browseUnlearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not learned'**
+  String get browseUnlearned;
+
+  /// No description provided for @browseLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned'**
+  String get browseLearned;
+
+  /// No description provided for @browseTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get browseTodo;
+
+  /// No description provided for @browseFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get browseFavorites;
+
+  /// No description provided for @browseNoListens.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed listens'**
+  String get browseNoListens;
+
+  /// No description provided for @browseListenedOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed once'**
+  String get browseListenedOnce;
+
+  /// No description provided for @browseListenedAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed twice or more'**
+  String get browseListenedAgain;
+
+  /// No description provided for @detailCuesAndPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Cues and ways to practice'**
+  String get detailCuesAndPractice;
+
+  /// No description provided for @detailCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Cues'**
+  String get detailCues;
+
+  /// No description provided for @detailEditionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording edition'**
+  String get detailEditionLabel;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition {edition} · {locale} · {voice}'**
+  String detailEditionIdentity(String edition, String locale, String voice);
+
+  /// No description provided for @detailReadingFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading preferred audio format…'**
+  String get detailReadingFormat;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recording · {format} · {size} MB'**
+  String detailOriginal(String format, double size);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} is not available for this recording. You can choose another published format below.'**
+  String detailFormatUnavailable(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Source revision {revision}'**
+  String detailSource(String revision);
+
+  /// No description provided for @detailPlayOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Play offline recording'**
+  String get detailPlayOffline;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing will fetch {format} unless you keep it offline first.'**
+  String detailWillFetch(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Play saved {format} instead'**
+  String detailPlaySavedFormat(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Play published {format} instead'**
+  String detailPlayPublishedFormat(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Read transcript · edition {edition}'**
+  String detailReadTranscript(String edition);
+
+  /// No description provided for @detailNoTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified transcript is listed in the app for this recording.'**
+  String get detailNoTranscript;
+
+  /// No description provided for @detailReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording release notes'**
+  String get detailReleaseNotes;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio release: {release}. These notes cover the release, not necessarily this function.'**
+  String detailReleaseScope(String release);
+
+  /// No description provided for @detailNoReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio release notes are available in the app for this edition.'**
+  String get detailNoReleaseNotes;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device: {formats}.'**
+  String detailSavedFormats(String formats);
+
+  /// No description provided for @detailFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get detailFavorite;
+
+  /// No description provided for @detailImportedLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'This edition was marked learned in an imported library.'**
+  String get detailImportedLearned;
+
+  /// No description provided for @detailUnmarkLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmark this edition as learned'**
+  String get detailUnmarkLearned;
+
+  /// No description provided for @detailMarkLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this edition learned'**
+  String get detailMarkLearned;
+
+  /// No description provided for @detailPlaybackActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the current session to start another.'**
+  String get detailPlaybackActive;
+
+  /// No description provided for @detailEditableCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Build an editable copy'**
+  String get detailEditableCopy;
+
+  /// No description provided for @detailSmartSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play settings'**
+  String get detailSmartSettings;
+
+  /// No description provided for @detailCopyToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy recording to a folder'**
+  String get detailCopyToFolder;
+
+  /// No description provided for @detailKeepOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep offline'**
+  String get detailKeepOffline;
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify or re-download {format}'**
+  String detailVerifyFormat(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {format} offline'**
+  String detailKeepFormat(String format);
+
+  /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {format} offline instead'**
+  String detailKeepAlternate(String format);
+
+  /// No description provided for @detailProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Official download progress'**
+  String get detailProgress;
+
+  /// No description provided for @transcriptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording transcript'**
+  String get transcriptTitle;
+
+  /// No description provided for @transcriptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the verified transcript for this edition. Check the connection and try again. No other edition will be substituted.'**
+  String get transcriptFailed;
+
+  /// No description provided for @transcriptRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry transcript'**
+  String get transcriptRetry;
+
+  /// No description provided for @transcriptProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading edition-matched transcript'**
+  String get transcriptProgress;
+
+  /// No description provided for @detailCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy recording'**
+  String get detailCopyTitle;
+
+  /// No description provided for @detailCopyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the format for this copy. Your audio preference will not change.'**
+  String get detailCopyIntro;
+
+  /// No description provided for @detailCopyFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy format'**
+  String get detailCopyFormat;
+
+  /// The format placeholder is an unchanged encoding label such as FLAC or MP3.
+  ///
+  /// In en, this message translates to:
+  /// **'No published {format} for this recording.'**
+  String detailCopyNotPublished(String format);
+
+  /// The format placeholder is an unchanged encoding label such as FLAC or MP3.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and keep the original {format} for offline listening, then choose where to copy it.'**
+  String detailCopyDownloadFirst(String format);
+
+  /// The format placeholder is an unchanged encoding label such as FLAC or MP3.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the original {format} without converting it.'**
+  String detailCopyWithoutConversion(String format);
+
+  /// No description provided for @detailCopyChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get detailCopyChooseFolder;
+
+  /// No description provided for @detailCopyDownloadAndCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and copy'**
+  String get detailCopyDownloadAndCopy;
+
+  /// No description provided for @offlineEditionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download an offline edition'**
+  String get offlineEditionTitle;
+
+  /// No description provided for @offlineEditionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Load the official catalog to choose a recording edition.'**
+  String get offlineEditionMissing;
+
+  /// No description provided for @offlineEditionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.'**
+  String get offlineEditionIntro;
+
+  /// No description provided for @offlineEditionSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording edition'**
+  String get offlineEditionSelector;
+
+  /// No description provided for @offlineEditionInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} original MP3} other{{count} original MP3s}} · {size} total'**
+  String offlineEditionInventory(int count, String size);
+
+  /// No description provided for @offlineEditionTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes matching published transcripts when listed.'**
+  String get offlineEditionTranscripts;
+
+  /// No description provided for @offlineEditionSmartIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Also includes the audio and indexes for this edition’s Smart Play choices.'**
+  String get offlineEditionSmartIncluded;
+
+  /// No description provided for @offlineEditionNoSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'This edition has no supported Smart Play download.'**
+  String get offlineEditionNoSmart;
+
+  /// No description provided for @offlineEditionSmartUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The verified Smart Play inventory for this edition is not available in this build.'**
+  String get offlineEditionSmartUnavailable;
+
+  /// No description provided for @offlineEditionMetered.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow a metered download'**
+  String get offlineEditionMetered;
+
+  /// No description provided for @offlineEditionMeteredHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Mobile data can count against your plan.'**
+  String get offlineEditionMeteredHelp;
+
+  /// No description provided for @offlineEditionVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded and verified.'**
+  String get offlineEditionVerified;
+
+  /// No description provided for @offlineEditionResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume or repair edition'**
+  String get offlineEditionResume;
+
+  /// No description provided for @offlineEditionDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download this edition'**
+  String get offlineEditionDownload;
+
+  /// No description provided for @offlineEditionPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get offlineEditionPause;
+
+  /// No description provided for @offlineEditionCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy MP3s to a folder'**
+  String get offlineEditionCopy;
+
+  /// No description provided for @offlineEditionRemoveDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove edition download'**
+  String get offlineEditionRemoveDownload;
+
+  /// No description provided for @offlineEditionPausing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing. Completed files will be kept.'**
+  String get offlineEditionPausing;
+
+  /// No description provided for @offlineEditionPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused. You can resume without re-downloading completed files.'**
+  String get offlineEditionPaused;
+
+  /// No description provided for @offlineEditionInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a network with internet access to continue.'**
+  String get offlineEditionInternet;
+
+  /// No description provided for @offlineEditionUnmetered.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an unmetered network or choose Allow a metered download.'**
+  String get offlineEditionUnmetered;
+
+  /// No description provided for @offlineEditionSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space. The download still needs about {size} plus working space.'**
+  String offlineEditionSpace(String size);
+
+  /// No description provided for @offlineEditionCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the release and available space…'**
+  String get offlineEditionCheck;
+
+  /// No description provided for @offlineEditionConnectionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection changed. Completed files are kept; resume on an allowed network.'**
+  String get offlineEditionConnectionChanged;
+
+  /// No description provided for @offlineEditionReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition {version} is ready to use offline.'**
+  String offlineEditionReady(String version);
+
+  /// No description provided for @offlineEditionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download stopped. Check the connection and free space, then resume. Completed files are kept.'**
+  String get offlineEditionFailed;
+
+  /// No description provided for @offlineEditionRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove edition {version}?'**
+  String offlineEditionRemoveTitle(String version);
+
+  /// No description provided for @offlineEditionRemoveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes its in-app download. Individual Keep offline recordings and folders you exported are unchanged.'**
+  String get offlineEditionRemoveHelp;
+
+  /// No description provided for @offlineEditionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get offlineEditionKeep;
+
+  /// No description provided for @offlineEditionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove edition'**
+  String get offlineEditionRemove;
+
+  /// No description provided for @offlineEditionRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition removed.'**
+  String get offlineEditionRemoved;
+
+  /// No description provided for @offlineEditionRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove this edition. Stop playback or transfers and try again.'**
+  String get offlineEditionRemoveFailed;
+
+  /// No description provided for @offlineEditionCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the edition. Check your destination and free space.'**
+  String get offlineEditionCopyFailed;
+
+  /// No description provided for @offlineEditionTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording {current} of {total}: {title}'**
+  String offlineEditionTrack(int current, int total, String title);
+
+  /// No description provided for @offlineEditionSmartProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving Smart Play for offline use'**
+  String get offlineEditionSmartProgress;
+
+  /// No description provided for @offlineEditionVerifiedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition verified'**
+  String get offlineEditionVerifiedProgress;
+
+  /// No description provided for @officialStatusCheckOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the offline copy.'**
+  String get officialStatusCheckOffline;
+
+  /// No description provided for @officialStatusListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this list change. Try again.'**
+  String get officialStatusListFailed;
+
+  /// No description provided for @officialStatusMissingCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No local catalog is available. Try loading the official catalog.'**
+  String get officialStatusMissingCatalog;
+
+  /// No description provided for @officialStatusCheckRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking release and starting {format} download…'**
+  String officialStatusCheckRelease(String format);
+
+  /// No description provided for @officialStatusCheckCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the official catalog…'**
+  String get officialStatusCheckCatalog;
+
+  /// No description provided for @officialStatusDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading verified {format}…'**
+  String officialStatusDownloading(String format);
+
+  /// No description provided for @officialStatusSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} saved for offline listening.'**
+  String officialStatusSaved(String format);
+
+  /// No description provided for @officialStatusCatalogCheckingGuides.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog updated. Checking session guides…'**
+  String get officialStatusCatalogCheckingGuides;
+
+  /// No description provided for @officialStatusCatalogUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog and guides updated. No audio downloaded.'**
+  String get officialStatusCatalogUpdated;
+
+  /// No description provided for @officialStatusGuidesCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide refresh cancelled. Existing guides were kept.'**
+  String get officialStatusGuidesCancelled;
+
+  /// No description provided for @officialStatusGuidesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog updated. Could not refresh the session guides.'**
+  String get officialStatusGuidesFailed;
+
+  /// No description provided for @officialStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. Existing offline audio was kept.'**
+  String get officialStatusCancelled;
+
+  /// No description provided for @officialStatusReleaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the official release. Existing offline audio was kept.'**
+  String get officialStatusReleaseFailed;
+
+  /// No description provided for @officialStatusReleaseInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The official release could not be verified. Existing offline audio was kept.'**
+  String get officialStatusReleaseInvalid;
+
+  /// No description provided for @officialStatusEditionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the offline editions. Refresh the official catalog and try again.'**
+  String get officialStatusEditionInvalid;
+
+  /// No description provided for @officialStatusVerifyingCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the saved {format}…'**
+  String officialStatusVerifyingCopy(String format);
+
+  /// No description provided for @officialStatusCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy this {format}. Check the destination and free space.'**
+  String officialStatusCopyFailed(String format);
+
+  /// No description provided for @officialStatusCopyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the saved {format}. Download it again before copying.'**
+  String officialStatusCopyInvalid(String format);
+
+  /// No description provided for @officialStatusCopyOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {name} to {folder}.'**
+  String officialStatusCopyOne(String name, String folder);
+
+  /// No description provided for @officialStatusCopyMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {count} MP3s to {folder}.'**
+  String officialStatusCopyMany(int count, String folder);
+
+  /// No description provided for @officialStatusCopyPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} copied before the copy stopped. Check offline files, folder access and free space. An incomplete file may remain in the selected folder.'**
+  String officialStatusCopyPartial(int count);
+
+  /// No description provided for @officialStatusPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing {format}…'**
+  String officialStatusPreparing(String format);
+
+  /// No description provided for @officialStatusSavedInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved {format} could not be verified. No download started.'**
+  String officialStatusSavedInvalid(String format);
+
+  /// No description provided for @officialStatusDownloadingTemporary.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {format} for this play only…'**
+  String officialStatusDownloadingTemporary(String format);
+
+  /// No description provided for @officialStatusPlaybackCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback download cancelled.'**
+  String get officialStatusPlaybackCancelled;
+
+  /// No description provided for @officialStatusPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play the {format} recording. Check your connection or choose a saved format.'**
+  String officialStatusPlaybackFailed(String format);
+
+  /// No description provided for @officialStatusPlaybackInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The {format} recording could not be verified. Try refreshing the catalog or choose a saved format.'**
+  String officialStatusPlaybackInvalid(String format);
+
+  /// No description provided for @officialStatusTemplateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open an editable copy of this recording.'**
+  String get officialStatusTemplateInvalid;
+
+  /// No description provided for @helpTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Help: {topic}'**
+  String helpTopic(String topic);
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening help'**
+  String get helpTitle;
+
+  /// No description provided for @helpBackSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Settings'**
+  String get helpBackSettings;
+
+  /// No description provided for @helpBackArticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to previous help page'**
+  String get helpBackArticle;
+
+  /// No description provided for @helpLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The bundled guides could not be read.'**
+  String get helpLoadFailed;
+
+  /// No description provided for @helpIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Find out how to listen, use Smart Play, and make sessions in this app. These guides are available offline.'**
+  String get helpIntro;
+
+  /// No description provided for @helpSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search listening help'**
+  String get helpSearch;
+
+  /// No description provided for @helpReference.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF reference'**
+  String get helpReference;
+
+  /// No description provided for @helpNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching guide sections.'**
+  String get helpNoMatch;
+
+  /// No description provided for @helpOpenCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Create'**
+  String get helpOpenCreate;
+
+  /// No description provided for @helpOpenOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse official recordings in the app'**
+  String get helpOpenOfficial;
+
+  /// No description provided for @helpOpenStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open stereo check'**
+  String get helpOpenStereo;
+
+  /// No description provided for @helpOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the website.'**
+  String get helpOpenFailed;
+
+  /// No description provided for @helpWebsitePlayerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This reference describes the website player. In this app, open Smart Play settings from an eligible recording’s details instead.'**
+  String get helpWebsitePlayerNote;
+
+  /// No description provided for @helpWebsiteSmartPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Website Smart Play reference'**
+  String get helpWebsiteSmartPlay;
+
+  /// No description provided for @helpWebsiteOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open original on the OCF website'**
+  String get helpWebsiteOriginal;
+
+  /// No description provided for @helpEnglishGuideNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The guide text and search are currently in English.'**
+  String get helpEnglishGuideNotice;
+
+  /// No description provided for @helpTopicListen.
+  ///
+  /// In en, this message translates to:
+  /// **'getting started'**
+  String get helpTopicListen;
+
+  /// No description provided for @helpTopicPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'playback and timers'**
+  String get helpTopicPlayer;
+
+  /// No description provided for @helpTopicSmartPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play'**
+  String get helpTopicSmartPlay;
+
+  /// No description provided for @helpTopicOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'official recordings and offline listening'**
+  String get helpTopicOffline;
+
+  /// No description provided for @helpTopicStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'the stereo check'**
+  String get helpTopicStereo;
+
+  /// No description provided for @helpTopicLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'your Library'**
+  String get helpTopicLibrary;
+
+  /// No description provided for @helpTopicTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'trimming audio'**
+  String get helpTopicTrim;
+
+  /// No description provided for @helpTopicCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'mixes and timelines'**
+  String get helpTopicCreate;
+
+  /// No description provided for @helpTopicVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'recording and reusable voices'**
+  String get helpTopicVoices;
+
+  /// No description provided for @helpTopicPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmations and My Morning'**
+  String get helpTopicPractice;
+
+  /// No description provided for @helpTopicReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'practice reminders'**
+  String get helpTopicReminders;
+
+  /// No description provided for @helpTopicReality.
+  ///
+  /// In en, this message translates to:
+  /// **'reality checks'**
+  String get helpTopicReality;
+
+  /// No description provided for @helpTopicSessionFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'session files and exports'**
+  String get helpTopicSessionFiles;
+
+  /// No description provided for @helpTopicAppBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'app backup and restore'**
+  String get helpTopicAppBackup;
+
+  /// No description provided for @helpTopicWebsiteBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'website backup import'**
+  String get helpTopicWebsiteBackup;
+
+  /// No description provided for @reminderBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to previous page'**
+  String get reminderBack;
+
+  /// No description provided for @reminderRealityPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality check reminders'**
+  String get reminderRealityPage;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice reminders'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderRealityPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality check'**
+  String get reminderRealityPath;
+
+  /// No description provided for @reminderPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get reminderPath;
+
+  /// No description provided for @reminderPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'All reminders are optional. They stay on this device and don’t show your personal text on the lock screen.'**
+  String get reminderPrivacy;
+
+  /// No description provided for @reminderChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking reminders'**
+  String get reminderChecking;
+
+  /// No description provided for @reminderAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder delivery is currently available on Android.'**
+  String get reminderAndroidOnly;
+
+  /// No description provided for @reminderAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily affirmation reminder'**
+  String get reminderAffirmation;
+
+  /// No description provided for @reminderAffirmationTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmations time'**
+  String get reminderAffirmationTime;
+
+  /// No description provided for @reminderMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily My Morning reminder'**
+  String get reminderMorning;
+
+  /// No description provided for @reminderMorningTime.
+  ///
+  /// In en, this message translates to:
+  /// **'My Morning time'**
+  String get reminderMorningTime;
+
+  /// No description provided for @reminderReality.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality checks'**
+  String get reminderReality;
+
+  /// No description provided for @reminderSafeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a check you can do safely where you are. Your reminders use its instruction.'**
+  String get reminderSafeCheck;
+
+  /// No description provided for @reminderChooseChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose reality checks'**
+  String get reminderChooseChecks;
+
+  /// No description provided for @reminderChecksPer.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks per notification'**
+  String get reminderChecksPer;
+
+  /// No description provided for @reminderAllChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'All selected checks'**
+  String get reminderAllChecks;
+
+  /// No description provided for @reminderShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle {count} checks'**
+  String reminderShuffle(int count);
+
+  /// No description provided for @reminderNotificationPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preview'**
+  String get reminderNotificationPreview;
+
+  /// No description provided for @reminderNotificationExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preview (example mix)'**
+  String get reminderNotificationExample;
+
+  /// No description provided for @reminderCadence.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get reminderCadence;
+
+  /// No description provided for @reminderHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly'**
+  String get reminderHourly;
+
+  /// No description provided for @reminderRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random times'**
+  String get reminderRandom;
+
+  /// No description provided for @reminderDayStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of check window'**
+  String get reminderDayStart;
+
+  /// No description provided for @reminderDayEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End of check window'**
+  String get reminderDayEnd;
+
+  /// No description provided for @reminderRandomCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Random checks per day'**
+  String get reminderRandomCount;
+
+  /// No description provided for @reminderQuietDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No reality checks outside the selected daytime window.'**
+  String get reminderQuietDay;
+
+  /// No description provided for @reminderBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime cues'**
+  String get reminderBedtime;
+
+  /// No description provided for @reminderEnableBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable bedtime cues'**
+  String get reminderEnableBedtime;
+
+  /// No description provided for @reminderBedtimeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional short tones in a clock window you choose. OCF does not detect sleep. Android may delay or skip a cue; notification volume and Do Not Disturb still apply.'**
+  String get reminderBedtimeHelp;
+
+  /// No description provided for @reminderBedtimeTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime tone'**
+  String get reminderBedtimeTone;
+
+  /// No description provided for @reminderPreviewTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview tone'**
+  String get reminderPreviewTone;
+
+  /// No description provided for @reminderPreviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples use your media volume and current audio output. Scheduled cues use Android notification settings.'**
+  String get reminderPreviewPolicy;
+
+  /// No description provided for @reminderBedtimeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime window start'**
+  String get reminderBedtimeStart;
+
+  /// No description provided for @reminderBedtimeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime window end'**
+  String get reminderBedtimeEnd;
+
+  /// No description provided for @reminderInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get reminderInterval;
+
+  /// No description provided for @reminderMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} minute} other{{count} minutes}}'**
+  String reminderMinutes(int count);
+
+  /// No description provided for @reminderCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum cues per night'**
+  String get reminderCap;
+
+  /// No description provided for @reminderPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with a check (optional)'**
+  String get reminderPair;
+
+  /// No description provided for @reminderNoPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'No preference'**
+  String get reminderNoPreference;
+
+  /// No description provided for @reminderBedtimeQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'The first cue is planned one interval after the window opens. The end time is quiet.'**
+  String get reminderBedtimeQuiet;
+
+  /// No description provided for @reminderDream.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream reminder'**
+  String get reminderDream;
+
+  /// No description provided for @reminderDreamOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time dream tone'**
+  String get reminderDreamOnce;
+
+  /// No description provided for @reminderDreamHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays one short tone, with no looping or dismissal needed. Your phone’s volume, notification, and Do Not Disturb settings still apply.'**
+  String get reminderDreamHelp;
+
+  /// No description provided for @reminderChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date and time'**
+  String get reminderChooseDate;
+
+  /// No description provided for @reminderDreamTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream tone'**
+  String get reminderDreamTone;
+
+  /// No description provided for @reminderPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Android precise alarm settings'**
+  String get reminderPrecise;
+
+  /// No description provided for @reminderDeliveryLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may deliver ordinary reminders late.'**
+  String get reminderDeliveryLate;
+
+  /// No description provided for @reminderRefill.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminders and reality checks are scheduled up to 18 days ahead. Opening OCF refreshes them. Android may deliver ordinary reminders late.'**
+  String get reminderRefill;
+
+  /// No description provided for @reminderSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save reminders'**
+  String get reminderSave;
+
+  /// No description provided for @reminderDeviceTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Device notification tone'**
+  String get reminderDeviceTone;
+
+  /// No description provided for @reminderChime.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft chime'**
+  String get reminderChime;
+
+  /// No description provided for @reminderBell.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft bell'**
+  String get reminderBell;
+
+  /// No description provided for @reminderPreviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Previewing {tone}…'**
+  String reminderPreviewing(String tone);
+
+  /// No description provided for @reminderMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Media volume is muted. Turn it up and try Preview tone again.'**
+  String get reminderMuted;
+
+  /// No description provided for @reminderPreviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play that sample. Check your audio output and try again.'**
+  String get reminderPreviewFailed;
+
+  /// No description provided for @reminderClockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {time}'**
+  String reminderClockLabel(String label, String time);
+
+  /// No description provided for @reminderOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open reminder settings. Nothing was changed.'**
+  String get reminderOpenFailed;
+
+  /// No description provided for @reminderBedtimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime cues are off. Other changes need notification permission to save.'**
+  String get reminderBedtimeOff;
+
+  /// No description provided for @reminderRealityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality check saved. Reminders are off.'**
+  String get reminderRealityOff;
+
+  /// No description provided for @reminderOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders are off.'**
+  String get reminderOff;
+
+  /// No description provided for @reminderInexact.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The dream tone may be delayed unless you allow precise alarms in Android settings.'**
+  String get reminderInexact;
+
+  /// No description provided for @reminderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders saved.'**
+  String get reminderSaved;
+
+  /// No description provided for @reminderSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not schedule reminders. Check notification settings and try again.'**
+  String get reminderSaveFailed;
+
+  /// No description provided for @reminderAlarmSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Android alarm settings.'**
+  String get reminderAlarmSettingsFailed;
+
+  /// No description provided for @reminderClockSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'That local time is skipped by a clock change. Choose another time.'**
+  String get reminderClockSkipped;
+
+  /// No description provided for @reminderInvalidDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save these reminder settings. Check your choices and try again.'**
+  String get reminderInvalidDraft;
+
+  /// No description provided for @reminderUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications aren’t supported on this build.'**
+  String get reminderUnsupported;
+
+  /// No description provided for @reminderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications weren’t enabled. Your previous settings are unchanged.'**
+  String get reminderDenied;
+
+  /// No description provided for @reminderDreamFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a future dream reminder within 30 days.'**
+  String get reminderDreamFuture;
+
+  /// No description provided for @reminderShortWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a same-day check window at least 15 minutes long.'**
+  String get reminderShortWindow;
+
+  /// No description provided for @reminderRandomFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose 1 to 12 random checks that fit the selected window.'**
+  String get reminderRandomFit;
+
+  /// No description provided for @reminderWindowAndCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bedtime window longer than the interval, with at most four cues.'**
+  String get reminderWindowAndCap;
+
+  /// No description provided for @reminderCheckDialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Reality checks in reminders'**
+  String get reminderCheckDialog;
+
+  /// No description provided for @reminderCheckDialogHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one. A notification can show all selected checks or shuffle a smaller mix.'**
+  String get reminderCheckDialogHelp;
+
+  /// No description provided for @reminderManageCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage {name}'**
+  String reminderManageCheck(String name);
+
+  /// No description provided for @reminderEditCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get reminderEditCheck;
+
+  /// No description provided for @reminderRemoveCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get reminderRemoveCheck;
+
+  /// No description provided for @reminderAddCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom check'**
+  String get reminderAddCheck;
+
+  /// No description provided for @reminderCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get reminderCancel;
+
+  /// No description provided for @reminderUseChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Use selected checks'**
+  String get reminderUseChecks;
+
+  /// No description provided for @reminderDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String reminderDateTime(String date, String time);
+
+  /// No description provided for @realityCheckStandardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask and observe'**
+  String get realityCheckStandardLabel;
+
+  /// No description provided for @realityCheckStandardPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Am I dreaming? Pause and notice what is happening around you.'**
+  String get realityCheckStandardPrompt;
+
+  /// No description provided for @realityCheckFingerThroughPalmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Finger through palm'**
+  String get realityCheckFingerThroughPalmLabel;
+
+  /// No description provided for @realityCheckFingerThroughPalmPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Gently press one finger against your opposite palm. Does it pass through unexpectedly? Never force it.'**
+  String get realityCheckFingerThroughPalmPrompt;
+
+  /// No description provided for @realityCheckStretchFingerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Finger stretch'**
+  String get realityCheckStretchFingerLabel;
+
+  /// No description provided for @realityCheckStretchFingerPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightly tug a finger without bending or forcing it. Does it seem to stretch in an impossible way?'**
+  String get realityCheckStretchFingerPrompt;
+
+  /// No description provided for @realityCheckPinchNoseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch nose and breathe'**
+  String get realityCheckPinchNoseLabel;
+
+  /// No description provided for @realityCheckPinchNosePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Gently pinch your nostrils and try one light breath through your nose. Let go right away. Does air still pass?'**
+  String get realityCheckPinchNosePrompt;
+
+  /// No description provided for @realityCheckReadTwiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Read twice'**
+  String get realityCheckReadTwiceLabel;
+
+  /// No description provided for @realityCheckReadTwicePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a short line. Look away, then reread it. Did anything change?'**
+  String get realityCheckReadTwicePrompt;
+
+  /// No description provided for @realityCheckCountFingersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Count your fingers'**
+  String get realityCheckCountFingersLabel;
+
+  /// No description provided for @realityCheckCountFingersPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at one hand and count your fingers slowly. Look again. Is anything unusual?'**
+  String get realityCheckCountFingersPrompt;
+
+  /// No description provided for @realityCheckCheckTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the time twice'**
+  String get realityCheckCheckTimeLabel;
+
+  /// No description provided for @realityCheckCheckTimePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at a clock, look away, then check again. Did the time or display change unexpectedly?'**
+  String get realityCheckCheckTimePrompt;
+
+  /// No description provided for @realityCheckSimpleMathLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Do simple math'**
+  String get realityCheckSimpleMathLabel;
+
+  /// No description provided for @realityCheckSimpleMathPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a simple sum in your head, then check it again. Does the answer stay consistent?'**
+  String get realityCheckSimpleMathPrompt;
+
+  /// No description provided for @realityCheckMentalFlightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Imagine floating'**
+  String get realityCheckMentalFlightLabel;
+
+  /// No description provided for @realityCheckMentalFlightPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'With your feet on the ground, imagine floating or flying. Notice what happens. Never actually jump.'**
+  String get realityCheckMentalFlightPrompt;
+
+  /// No description provided for @realityCheckCheckReflectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a reflection'**
+  String get realityCheckCheckReflectionLabel;
+
+  /// No description provided for @realityCheckCheckReflectionPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'If a mirror is nearby, look away and back. Does anything about the reflection seem off?'**
+  String get realityCheckCheckReflectionPrompt;
+
+  /// No description provided for @realityCheckPersonalTotemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal totem'**
+  String get realityCheckPersonalTotemLabel;
+
+  /// No description provided for @realityCheckPersonalTotemPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Think of your usual reality-check object. Does it look or behave the way you expect?'**
+  String get realityCheckPersonalTotemPrompt;
+
+  /// No description provided for @realityCheckTraceStepsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace your steps'**
+  String get realityCheckTraceStepsLabel;
+
+  /// No description provided for @realityCheckTraceStepsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Think back a few minutes. What were you doing, and how did you get here?'**
+  String get realityCheckTraceStepsPrompt;
+
+  /// No description provided for @stereoCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo check'**
+  String get stereoCheckTitle;
+
+  /// No description provided for @stereoCheckBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from stereo check'**
+  String get stereoCheckBack;
+
+  /// No description provided for @stereoCheckInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.'**
+  String get stereoCheckInstructions;
+
+  /// No description provided for @stereoCheckPlayLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Play left tone'**
+  String get stereoCheckPlayLeft;
+
+  /// No description provided for @stereoCheckPlayRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Play right tone'**
+  String get stereoCheckPlayRight;
+
+  /// No description provided for @stereoCheckStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop test'**
+  String get stereoCheckStop;
+
+  /// No description provided for @stereoCheckStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo test stopped.'**
+  String get stereoCheckStopped;
+
+  /// No description provided for @stereoCheckBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the current session before testing stereo.'**
+  String get stereoCheckBusy;
+
+  /// No description provided for @stereoCheckLeftSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Left tone sent. You should hear it only on the left.'**
+  String get stereoCheckLeftSent;
+
+  /// No description provided for @stereoCheckRightSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Right tone sent. You should hear it only on the right.'**
+  String get stereoCheckRightSent;
+
+  /// No description provided for @stereoCheckNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The tone did not start. Stop any active audio and try again.'**
+  String get stereoCheckNotStarted;
+
+  /// No description provided for @stereoCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play the test tone. Check your audio output and try again.'**
+  String get stereoCheckFailed;
+
+  /// No description provided for @stereoCheckTroubleshooting.
+  ///
+  /// In en, this message translates to:
+  /// **'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.'**
+  String get stereoCheckTroubleshooting;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'es', 'pt'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'pt':
+      {
+        switch (locale.countryCode) {
+          case 'BR':
+            return AppLocalizationsPtBr();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'pt':
+      return AppLocalizationsPt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
