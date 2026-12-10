@@ -3951,4 +3951,42 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get practiceHistoryClearAction =>
       'Borrar los recuentos de escuchas completas';
+
+  @override
+  String get morningCueOriginalHumanPlus => 'Human Plus original';
+
+  @override
+  String get morningCueSearch => 'Buscar claves';
+
+  @override
+  String get morningCueLoadFailed =>
+      'No se pudo abrir el catálogo de claves. Las claves existentes no cambiaron.';
+
+  @override
+  String get morningCueLoading => 'Cargando las claves de las guías';
+
+  @override
+  String get morningCueEmpty => 'No se encontraron claves que coincidan.';
+
+  @override
+  String get morningCueAlreadyAdded => 'Ya añadido';
+
+  @override
+  String morningAffirmationPosition(int position) {
+    return '$position. Afirmación';
+  }
+
+  @override
+  String get morningSavedUnavailable => 'Sesión guardada no disponible';
+
+  @override
+  String get morningSavedUnavailableHelp =>
+      'Restaura la sesión guardada o quítala de Mi mañana.';
+
+  @override
+  String get morningSavedRestoreAudioBeforePlay =>
+      'Restaura el audio que falta para reproducir esta sesión.';
+
+  @override
+  String get morningSavedCustomTimeline => 'Línea de tiempo personalizada';
 }

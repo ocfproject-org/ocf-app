@@ -3861,4 +3861,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get practiceHistoryClearAction => 'Clear completed listen counts';
+
+  @override
+  String get morningCueOriginalHumanPlus => 'Original Human Plus';
+
+  @override
+  String get morningCueSearch => 'Search cues';
+
+  @override
+  String get morningCueLoadFailed =>
+      'Could not open the cue catalog. Existing cues were not changed.';
+
+  @override
+  String get morningCueLoading => 'Loading guide cues';
+
+  @override
+  String get morningCueEmpty => 'No matching cues.';
+
+  @override
+  String get morningCueAlreadyAdded => 'Already added';
+
+  @override
+  String morningAffirmationPosition(int position) {
+    return '$position. Affirmation';
+  }
+
+  @override
+  String get morningSavedUnavailable => 'Unavailable saved session';
+
+  @override
+  String get morningSavedUnavailableHelp =>
+      'Restore the saved session or remove it from My Morning.';
+
+  @override
+  String get morningSavedRestoreAudioBeforePlay =>
+      'Restore the missing audio to play this session.';
+
+  @override
+  String get morningSavedCustomTimeline => 'Custom timeline';
 }

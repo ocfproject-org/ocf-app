@@ -3911,6 +3911,44 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get practiceHistoryClearAction =>
       'Apagar contagens de reproduções completas';
+
+  @override
+  String get morningCueOriginalHumanPlus => 'Human Plus original';
+
+  @override
+  String get morningCueSearch => 'Buscar comandos';
+
+  @override
+  String get morningCueLoadFailed =>
+      'Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados.';
+
+  @override
+  String get morningCueLoading => 'Carregando os comandos dos guias';
+
+  @override
+  String get morningCueEmpty => 'Nenhum comando correspondente.';
+
+  @override
+  String get morningCueAlreadyAdded => 'Já adicionado';
+
+  @override
+  String morningAffirmationPosition(int position) {
+    return '$position. Afirmação';
+  }
+
+  @override
+  String get morningSavedUnavailable => 'Sessão salva indisponível';
+
+  @override
+  String get morningSavedUnavailableHelp =>
+      'Restaure a sessão salva ou remova-a de Minha manhã.';
+
+  @override
+  String get morningSavedRestoreAudioBeforePlay =>
+      'Restaure o áudio que falta para reproduzir esta sessão.';
+
+  @override
+  String get morningSavedCustomTimeline => 'Linha do tempo personalizada';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

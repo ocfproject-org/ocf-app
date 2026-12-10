@@ -6474,6 +6474,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear completed listen counts'**
   String get practiceHistoryClearAction;
+
+  /// No description provided for @morningCueOriginalHumanPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Human Plus'**
+  String get morningCueOriginalHumanPlus;
+
+  /// No description provided for @morningCueSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cues'**
+  String get morningCueSearch;
+
+  /// No description provided for @morningCueLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the cue catalog. Existing cues were not changed.'**
+  String get morningCueLoadFailed;
+
+  /// No description provided for @morningCueLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading guide cues'**
+  String get morningCueLoading;
+
+  /// No description provided for @morningCueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching cues.'**
+  String get morningCueEmpty;
+
+  /// No description provided for @morningCueAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already added'**
+  String get morningCueAlreadyAdded;
+
+  /// No description provided for @morningAffirmationPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{position}. Affirmation'**
+  String morningAffirmationPosition(int position);
+
+  /// No description provided for @morningSavedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable saved session'**
+  String get morningSavedUnavailable;
+
+  /// No description provided for @morningSavedUnavailableHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the saved session or remove it from My Morning.'**
+  String get morningSavedUnavailableHelp;
+
+  /// No description provided for @morningSavedRestoreAudioBeforePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing audio to play this session.'**
+  String get morningSavedRestoreAudioBeforePlay;
+
+  /// No description provided for @morningSavedCustomTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom timeline'**
+  String get morningSavedCustomTimeline;
 }
 
 class _AppLocalizationsDelegate
