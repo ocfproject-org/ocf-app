@@ -367,6 +367,8 @@ class OfficialFunctionGuidePage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              if (content.supplementLocales?.isDraft(uiTag) ?? false)
+                Text(l10n.previewTextNotice),
               if (guide != null) ...[
                 Text(localized?.guide.description ?? guide.description),
                 if (functionTextPreviewEnabled && id != null)

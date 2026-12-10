@@ -88,6 +88,45 @@ void main() {
     },
   );
 
+  test(
+    'provisional packs validate exact source and cannot become reviewed',
+    () {
+      for (final tag in ['es', 'pt-BR']) {
+        final draft = File(
+          'assets/catalog/function-locales-draft/guide-supplement-$tag.json',
+        ).readAsStringSync();
+        final pack = english.withDraft(tag, draft);
+        expect(pack.resolve(tag), hasLength(264));
+        expect(pack.isDraft(tag), isTrue);
+        expect(pack.resolve('en-US'), isEmpty);
+        expect(pack.isDraft('en-US'), isFalse);
+        expect(() => english.withReviewed(tag, draft), throwsFormatException);
+        expect(
+          () => GuideSupplementLocales.english('$raw ').withDraft(tag, draft),
+          throwsFormatException,
+        );
+        final altered = jsonDecode(draft) as Map<String, dynamic>;
+        final fields = altered['fields'] as List;
+        final step = fields.firstWhere(
+          (row) => row['spoken_cue_do_not_translate'] == 'Plus Food Less',
+        );
+        step['spoken_cue_do_not_translate'] = 'Plus Food More';
+        expect(
+          () => english.withDraft(tag, jsonEncode(altered)),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
+  testWidgets('normal guide load does not display bundled draft supplements', (
+    tester,
+  ) async {
+    final guides = await tester.runAsync(OfficialFunctionGuides.load);
+    expect(guides!.supplementLocales!.resolve('es'), isEmpty);
+    expect(guides.supplementLocales!.resolve('pt-BR'), isEmpty);
+  });
+
   for (final (tag, locale) in [
     ('es', const Locale('es')),
     ('pt-BR', const Locale('pt', 'BR')),
@@ -99,7 +138,11 @@ void main() {
         tester.view.physicalSize = const Size(800, 1000);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final locales = english.withReviewed(tag, jsonEncode(fixture(tag)));
+        final draft = File(
+          'assets/catalog/function-locales-draft/guide-supplement-$tag.json',
+        ).readAsStringSync();
+        final locales = english.withDraft(tag, draft);
+        final fields = locales.resolve(tag);
         final guides = OfficialFunctionGuides.read(
           raw,
           supplementLocales: locales,
@@ -120,7 +163,16 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final chain = find.text('Fixture: Weight management');
+        expect(
+          find.textContaining(
+            tag == 'es' ? 'Solo texto provisional' : 'Apenas texto provisório',
+          ),
+          findsOneWidget,
+        );
+        final index = guides.chains.indexWhere(
+          (chain) => chain.title == 'Weight management',
+        );
+        final chain = find.text(fields['/chains/$index/title']!);
         await tester.scrollUntilVisible(chain, 240);
         await tester.ensureVisible(chain);
         await tester.tap(chain);
@@ -128,7 +180,7 @@ void main() {
         final item = find.text('1. Nutricia');
         await tester.scrollUntilVisible(item, 160);
         final subtitle = find.textContaining(
-          'Plus Food Less · Fixture:',
+          'Plus Food Less · ' + fields['/chains/$index/steps/0/reason']!,
           findRichText: true,
         );
         expect(subtitle, findsOneWidget);

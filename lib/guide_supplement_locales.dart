@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 
 import 'function_guide_locales.dart';
+import 'l10n/ui_locale_preview.dart';
 
 const _prefix = 'assets/catalog/guide-supplement-reviewed/';
 const _keys = {
@@ -36,8 +37,14 @@ bool _plain(Object? text, int limit) =>
 /// Review-gated display text for one exact canonical guide. It cannot
 /// supply link targets, cue overrides, audio identity or guide ordering.
 class GuideSupplementLocales {
-  GuideSupplementLocales._(this.guideDigest, this._source, this._packs);
+  GuideSupplementLocales._(
+    this.guideDigest,
+    this._source,
+    this._packs,
+    this._draftLocales,
+  );
   final String guideDigest;
+  final Set<String> _draftLocales;
   final String _source;
   final Map<String, Map<String, String>> _packs;
 
@@ -45,6 +52,7 @@ class GuideSupplementLocales {
       GuideSupplementLocales._(
         sha256.convert(utf8.encode(source)).toString(),
         source,
+        const {},
         const {},
       );
 
@@ -65,6 +73,21 @@ class GuideSupplementLocales {
         // Reject a whole invalid pack without hiding another reviewed locale.
       } on FlutterError {
         // A missing optional asset must not prevent English guides opening.
+      }
+    }
+    final previewTag = OcfUiLocalePreview.current?.locale.toLanguageTag();
+    if (previewTag != null && !result._packs.containsKey(previewTag)) {
+      try {
+        result = result.withDraft(
+          previewTag,
+          await bundle.loadString(
+            'assets/catalog/function-locales-draft/guide-supplement-$previewTag.json',
+          ),
+        );
+      } on FormatException {
+        // Stale or malformed draft data never shadows the canonical guide.
+      } on FlutterError {
+        // The preview still opens if the optional asset is absent.
       }
     }
     return result;
@@ -104,12 +127,77 @@ class GuideSupplementLocales {
                 .substring(0, 10) !=
             day)
       reject();
-    final fields = data['fields'] as Map<String, dynamic>;
+    return _validateAndAdd(
+      locale,
+      base,
+      data['fields'] as Map<String, dynamic>,
+    );
+  }
+
+  /// Draft-only display strings, never promoted to the reviewed schema.
+  GuideSupplementLocales withDraft(String locale, String raw) {
+    Never reject() =>
+        throw const FormatException('Invalid draft guide supplement.');
+    if (!firstFunctionGuideLocales.contains(locale) ||
+        _packs.containsKey(locale) ||
+        raw.length > 512 * 1024 ||
+        utf8.encode(raw).length > 512 * 1024) {
+      reject();
+    }
+    final base = jsonDecode(_source) as Map<String, dynamic>;
+    final data = jsonDecode(raw);
+    const keys = {
+      'schema_version',
+      'status',
+      'locale',
+      'source_locale',
+      'source_commit',
+      'guide_sha256',
+      'fields',
+    };
+    if (data is! Map<String, dynamic> ||
+        data.length != keys.length ||
+        !data.keys.every(keys.contains) ||
+        data['schema_version'] is! int ||
+        data['schema_version'] != 1 ||
+        data['status'] != 'translation-draft' ||
+        data['locale'] != locale ||
+        data['source_locale'] != canonicalFunctionGuideLocale ||
+        data['source_commit'] != base['source'] ||
+        data['guide_sha256'] != guideDigest ||
+        data['fields'] is! List) {
+      reject();
+    }
+    final fields = <String, dynamic>{};
+    final draftRows = <String, Map<String, dynamic>>{};
+    for (final row in data['fields'] as List) {
+      if (row is! Map<String, dynamic> || row['address'] is! String) reject();
+      final address = row['address'] as String;
+      if (fields.containsKey(address)) reject();
+      fields[address] = row['translation'];
+      draftRows[address] = row;
+    }
+    return _validateAndAdd(locale, base, fields, draftRows: draftRows);
+  }
+
+  GuideSupplementLocales _validateAndAdd(
+    String locale,
+    Map<String, dynamic> base,
+    Map<String, dynamic> fields, {
+    Map<String, Map<String, dynamic>>? draftRows,
+  }) {
+    Never reject() =>
+        throw const FormatException('Invalid guide supplement fields.');
     final expected = <String, String>{};
+    final targets = <String, String>{};
+    final overrides = <String, String>{};
     final cues = <String>{};
     void reasons(String path, List<dynamic> rows) {
       for (final (i, row) in rows.indexed) {
-        expected['$path/$i/reason'] = row['reason'] as String;
+        final key = '$path/$i/reason';
+        expected[key] = row['reason'] as String;
+        targets[key] = row['id'] as String;
+        if (row['cue'] case final String cue) overrides[key] = cue;
       }
     }
 
@@ -144,6 +232,19 @@ class GuideSupplementLocales {
     ];
     final result = <String, String>{};
     for (final entry in expected.entries) {
+      if (draftRows != null) {
+        final row = draftRows[entry.key];
+        final target = targets[entry.key];
+        final override = overrides[entry.key];
+        if (row == null ||
+            row.length !=
+                3 + (target == null ? 0 : 1) + (override == null ? 0 : 1) ||
+            row['source'] != entry.value ||
+            row['function_id_do_not_change'] != target ||
+            row['spoken_cue_do_not_translate'] != override) {
+          reject();
+        }
+      }
       final value = fields[entry.key];
       if (!_plain(value, 2000)) reject();
       final text = value as String;
@@ -164,17 +265,22 @@ class GuideSupplementLocales {
         ..._packs,
         locale: Map<String, String>.unmodifiable(result),
       }),
+      Set.unmodifiable({..._draftLocales, if (draftRows != null) locale}),
     );
   }
 
-  Map<String, String> resolve(String requestedLocale) {
+  bool isDraft(String locale) => _draftLocales.contains(_resolveTag(locale));
+
+  String? _resolveTag(String requestedLocale) {
     var locale = normalizeFunctionGuideLocale(requestedLocale);
     while (locale != null) {
-      final fields = _packs[locale];
-      if (fields != null) return fields;
+      if (_packs.containsKey(locale)) return locale;
       final i = locale.lastIndexOf('-');
       locale = i < 0 ? null : locale.substring(0, i);
     }
-    return const {};
+    return null;
   }
+
+  Map<String, String> resolve(String locale) =>
+      _packs[_resolveTag(locale)] ?? const {};
 }
