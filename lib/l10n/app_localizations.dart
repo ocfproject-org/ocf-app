@@ -6564,6 +6564,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{position} seconds'**
   String createClipPositionSeconds(String position);
+
+  /// No description provided for @recorderMicrophoneDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was not granted. Playback is still available.'**
+  String get recorderMicrophoneDenied;
+
+  /// No description provided for @recorderStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start recording. Check the microphone and free space.'**
+  String get recorderStartFailed;
+
+  /// No description provided for @recorderFinishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording did not finish cleanly. Your draft was kept.'**
+  String get recorderFinishFailed;
+
+  /// No description provided for @recorderDraftPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft did not play successfully.'**
+  String get recorderDraftPlaybackFailed;
+
+  /// No description provided for @recorderAdjustedCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the adjusted copy. Your original is unchanged.'**
+  String get recorderAdjustedCopyFailed;
+
+  /// No description provided for @recorderPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play this recording.'**
+  String get recorderPlaybackFailed;
+
+  /// No description provided for @recorderAuditionControlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not pause or resume this audition.'**
+  String get recorderAuditionControlFailed;
+
+  /// No description provided for @recorderNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this recording a name first.'**
+  String get recorderNameRequired;
+
+  /// No description provided for @recorderNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.'**
+  String get recorderNoSignal;
+
+  /// No description provided for @recorderSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this recording. Check the free space. The local draft was kept.'**
+  String get recorderSaveFailed;
+
+  /// No description provided for @recorderFinishBeforeLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop, then save or discard your draft before leaving.'**
+  String get recorderFinishBeforeLeaving;
+
+  /// No description provided for @recorderSpokenClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken clip'**
+  String get recorderSpokenClip;
+
+  /// No description provided for @recorderAdjustedPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted recording preview'**
+  String get recorderAdjustedPreview;
+
+  /// No description provided for @recorderPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording preview'**
+  String get recorderPreview;
 }
 
 class _AppLocalizationsDelegate

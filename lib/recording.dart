@@ -112,10 +112,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 'requestMicrophone',
               ) !=
               true) {
-        if (mounted)
-          setState(
-            () => _error = 'Microphone permission was not granted. Playback is still available.',
-          );
+        if (mounted) setState(() => _error = _s.recorderMicrophoneDenied);
         return;
       }
       if (!mounted) return;
@@ -142,11 +139,7 @@ class _RecordingPageState extends State<RecordingPage> {
     } catch (_) {
       if (folder != null && await folder.exists())
         await folder.delete(recursive: true);
-      if (mounted)
-        setState(
-          () => _error =
-              'Could not start recording. Check the microphone and free space.',
-        );
+      if (mounted) setState(() => _error = _s.recorderStartFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -157,7 +150,7 @@ class _RecordingPageState extends State<RecordingPage> {
     try {
       _recorder.finish();
     } catch (_) {
-      error = 'Recording did not finish cleanly. Your draft was kept.';
+      error = _s.recorderFinishFailed;
     }
     setState(() {
       _recording = false;
@@ -183,10 +176,12 @@ class _RecordingPageState extends State<RecordingPage> {
       final source = await _auditionSource(take);
       if (!mounted) return;
       await preparePlayback(
-        title: _title.text.trim().isEmpty ? 'Spoken clip' : _title.text.trim(),
+        title: _title.text.trim().isEmpty
+            ? _s.recorderSpokenClip
+            : _title.text.trim(),
         subtitle: _usesAdjustment
-            ? 'Adjusted recording preview'
-            : 'Recording preview',
+            ? _s.recorderAdjustedPreview
+            : _s.recorderPreview,
       );
       if (!mounted) return;
       widget.engine.playFile(source.path, false, 0, 0);
@@ -211,7 +206,7 @@ class _RecordingPageState extends State<RecordingPage> {
               _audition = false;
               _auditionPaused = false;
               _auditioned = played;
-              if (!played) _error = 'This draft did not play successfully.';
+              if (!played) _error = _s.recorderDraftPlaybackFailed;
             });
           }
         } else if (mounted && widget.guided != null) {
@@ -229,8 +224,8 @@ class _RecordingPageState extends State<RecordingPage> {
       if (mounted)
         setState(
           () => _error = _usesAdjustment
-              ? 'Could not prepare the adjusted copy. Your original is unchanged.'
-              : 'Could not play this recording.',
+              ? _s.recorderAdjustedCopyFailed
+              : _s.recorderPlaybackFailed,
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -246,7 +241,7 @@ class _RecordingPageState extends State<RecordingPage> {
       }
       setState(() => _auditionPaused = !_auditionPaused);
     } catch (_) {
-      setState(() => _error = 'Could not pause or resume this audition.');
+      setState(() => _error = _s.recorderAuditionControlFailed);
     }
   }
 
@@ -261,7 +256,7 @@ class _RecordingPageState extends State<RecordingPage> {
     if (_usesAdjustment && adjusted == null) return;
     final name = _title.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Give this recording a name first.');
+      setState(() => _error = _s.recorderNameRequired);
       return;
     }
     setState(() => _busy = true);
@@ -270,9 +265,7 @@ class _RecordingPageState extends State<RecordingPage> {
       widget.engine.stop();
       if ((guided != null || widget.affirmationTrack) &&
           !await recordingHasSignal(take)) {
-        throw const FormatException(
-          'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.',
-        );
+        throw FormatException(_s.recorderNoSignal);
       }
       final item = await PortableStoreAccess.write(
         widget.library.root,
@@ -328,10 +321,7 @@ class _RecordingPageState extends State<RecordingPage> {
     } on PortableStoreBusy catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _error = 'Could not save this recording. Check the free space. The local draft was kept.',
-        );
+      if (mounted) setState(() => _error = _s.recorderSaveFailed);
     } finally {
       if (mounted)
         setState(() {
@@ -383,10 +373,7 @@ class _RecordingPageState extends State<RecordingPage> {
       canPop: !_busy && !_recording && _take == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy && mounted) {
-          setState(
-            () => _error =
-                'Stop, then save or discard your draft before leaving.',
-          );
+          setState(() => _error = _s.recorderFinishBeforeLeaving);
         }
       },
       child: Scaffold(

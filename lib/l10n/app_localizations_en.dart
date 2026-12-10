@@ -3920,4 +3920,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String createClipPositionSeconds(String position) {
     return '$position seconds';
   }
+
+  @override
+  String get recorderMicrophoneDenied =>
+      'Microphone permission was not granted. Playback is still available.';
+
+  @override
+  String get recorderStartFailed =>
+      'Could not start recording. Check the microphone and free space.';
+
+  @override
+  String get recorderFinishFailed =>
+      'Recording did not finish cleanly. Your draft was kept.';
+
+  @override
+  String get recorderDraftPlaybackFailed =>
+      'This draft did not play successfully.';
+
+  @override
+  String get recorderAdjustedCopyFailed =>
+      'Could not prepare the adjusted copy. Your original is unchanged.';
+
+  @override
+  String get recorderPlaybackFailed => 'Could not play this recording.';
+
+  @override
+  String get recorderAuditionControlFailed =>
+      'Could not pause or resume this audition.';
+
+  @override
+  String get recorderNameRequired => 'Give this recording a name first.';
+
+  @override
+  String get recorderNoSignal =>
+      'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.';
+
+  @override
+  String get recorderSaveFailed =>
+      'Could not save this recording. Check the free space. The local draft was kept.';
+
+  @override
+  String get recorderFinishBeforeLeaving =>
+      'Stop, then save or discard your draft before leaving.';
+
+  @override
+  String get recorderSpokenClip => 'Spoken clip';
+
+  @override
+  String get recorderAdjustedPreview => 'Adjusted recording preview';
+
+  @override
+  String get recorderPreview => 'Recording preview';
 }

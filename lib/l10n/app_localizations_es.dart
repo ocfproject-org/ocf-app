@@ -4011,4 +4011,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String createClipPositionSeconds(String position) {
     return '$position segundos';
   }
+
+  @override
+  String get recorderMicrophoneDenied =>
+      'No se concedió permiso para usar el micrófono. Aún puedes reproducir audio.';
+
+  @override
+  String get recorderStartFailed =>
+      'No se pudo iniciar la grabación. Revisa el micrófono y el espacio disponible.';
+
+  @override
+  String get recorderFinishFailed =>
+      'La grabación no terminó correctamente. Se conservó el borrador.';
+
+  @override
+  String get recorderDraftPlaybackFailed =>
+      'No se pudo reproducir este borrador correctamente.';
+
+  @override
+  String get recorderAdjustedCopyFailed =>
+      'No se pudo preparar la copia ajustada. La grabación original no cambió.';
+
+  @override
+  String get recorderPlaybackFailed => 'No se pudo reproducir esta grabación.';
+
+  @override
+  String get recorderAuditionControlFailed =>
+      'No se pudo pausar ni reanudar la escucha de prueba.';
+
+  @override
+  String get recorderNameRequired => 'Primero ponle un nombre a la grabación.';
+
+  @override
+  String get recorderNoSignal =>
+      'No se captó ninguna señal del micrófono. Comprueba el permiso de acceso y vuelve a intentarlo. La toma anterior no cambió.';
+
+  @override
+  String get recorderSaveFailed =>
+      'No se pudo guardar esta grabación. Revisa el espacio disponible. Se conservó el borrador local.';
+
+  @override
+  String get recorderFinishBeforeLeaving =>
+      'Detén la grabación y guarda o descarta el borrador antes de salir.';
+
+  @override
+  String get recorderSpokenClip => 'Fragmento de voz';
+
+  @override
+  String get recorderAdjustedPreview =>
+      'Escucha de prueba de la grabación ajustada';
+
+  @override
+  String get recorderPreview => 'Escucha de prueba de la grabación';
 }

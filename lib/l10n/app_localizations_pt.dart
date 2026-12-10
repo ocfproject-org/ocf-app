@@ -3971,6 +3971,58 @@ class AppLocalizationsPt extends AppLocalizations {
   String createClipPositionSeconds(String position) {
     return '$position segundos';
   }
+
+  @override
+  String get recorderMicrophoneDenied =>
+      'A permissão para usar o microfone não foi concedida. Você ainda pode reproduzir áudio.';
+
+  @override
+  String get recorderStartFailed =>
+      'Não foi possível começar a gravação. Confira o microfone e o espaço livre.';
+
+  @override
+  String get recorderFinishFailed =>
+      'A gravação não terminou corretamente. O rascunho foi mantido.';
+
+  @override
+  String get recorderDraftPlaybackFailed =>
+      'Não foi possível reproduzir este rascunho corretamente.';
+
+  @override
+  String get recorderAdjustedCopyFailed =>
+      'Não foi possível preparar a cópia ajustada. A gravação original não mudou.';
+
+  @override
+  String get recorderPlaybackFailed =>
+      'Não foi possível reproduzir esta gravação.';
+
+  @override
+  String get recorderAuditionControlFailed =>
+      'Não foi possível pausar nem retomar a escuta de teste.';
+
+  @override
+  String get recorderNameRequired => 'Dê um nome à gravação primeiro.';
+
+  @override
+  String get recorderNoSignal =>
+      'Não foi captado nenhum sinal do microfone. Confira a permissão de acesso e tente novamente. A tomada anterior não mudou.';
+
+  @override
+  String get recorderSaveFailed =>
+      'Não foi possível salvar esta gravação. Confira o espaço livre. O rascunho local foi mantido.';
+
+  @override
+  String get recorderFinishBeforeLeaving =>
+      'Pare a gravação e salve ou descarte o rascunho antes de sair.';
+
+  @override
+  String get recorderSpokenClip => 'Trecho de voz';
+
+  @override
+  String get recorderAdjustedPreview => 'Prévia da gravação ajustada';
+
+  @override
+  String get recorderPreview => 'Prévia da gravação';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

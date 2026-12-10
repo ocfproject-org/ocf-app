@@ -2287,5 +2287,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "recorderMicrophoneDenied": "Microphone permission was not granted. Playback is still available.",
+  "recorderStartFailed": "Could not start recording. Check the microphone and free space.",
+  "recorderFinishFailed": "Recording did not finish cleanly. Your draft was kept.",
+  "recorderDraftPlaybackFailed": "This draft did not play successfully.",
+  "recorderAdjustedCopyFailed": "Could not prepare the adjusted copy. Your original is unchanged.",
+  "recorderPlaybackFailed": "Could not play this recording.",
+  "recorderAuditionControlFailed": "Could not pause or resume this audition.",
+  "recorderNameRequired": "Give this recording a name first.",
+  "recorderNoSignal": "No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.",
+  "recorderSaveFailed": "Could not save this recording. Check the free space. The local draft was kept.",
+  "recorderFinishBeforeLeaving": "Stop, then save or discard your draft before leaving.",
+  "recorderSpokenClip": "Spoken clip",
+  "recorderAdjustedPreview": "Adjusted recording preview",
+  "recorderPreview": "Recording preview"
 }

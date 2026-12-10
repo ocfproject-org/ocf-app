@@ -1075,5 +1075,19 @@
   "createTimelineVoiceCount": "{count, plural, one {{count} fragmento de voz} other {{count} fragmentos de voz}}",
   "createTimelineUnspecified": "Sin especificar",
   "createClipFileType": "Audio WAV",
-  "createClipPositionSeconds": "{position} segundos"
+  "createClipPositionSeconds": "{position} segundos",
+  "recorderMicrophoneDenied": "No se concedió permiso para usar el micrófono. Aún puedes reproducir audio.",
+  "recorderStartFailed": "No se pudo iniciar la grabación. Revisa el micrófono y el espacio disponible.",
+  "recorderFinishFailed": "La grabación no terminó correctamente. Se conservó el borrador.",
+  "recorderDraftPlaybackFailed": "No se pudo reproducir este borrador correctamente.",
+  "recorderAdjustedCopyFailed": "No se pudo preparar la copia ajustada. La grabación original no cambió.",
+  "recorderPlaybackFailed": "No se pudo reproducir esta grabación.",
+  "recorderAuditionControlFailed": "No se pudo pausar ni reanudar la escucha de prueba.",
+  "recorderNameRequired": "Primero ponle un nombre a la grabación.",
+  "recorderNoSignal": "No se captó ninguna señal del micrófono. Comprueba el permiso de acceso y vuelve a intentarlo. La toma anterior no cambió.",
+  "recorderSaveFailed": "No se pudo guardar esta grabación. Revisa el espacio disponible. Se conservó el borrador local.",
+  "recorderFinishBeforeLeaving": "Detén la grabación y guarda o descarta el borrador antes de salir.",
+  "recorderSpokenClip": "Fragmento de voz",
+  "recorderAdjustedPreview": "Escucha de prueba de la grabación ajustada",
+  "recorderPreview": "Escucha de prueba de la grabación"
 }

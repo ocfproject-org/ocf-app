@@ -1075,5 +1075,19 @@
   "createTimelineVoiceCount": "{count, plural, one {{count} trecho de voz} other {{count} trechos de voz}}",
   "createTimelineUnspecified": "Não especificado",
   "createClipFileType": "Áudio WAV",
-  "createClipPositionSeconds": "{position} segundos"
+  "createClipPositionSeconds": "{position} segundos",
+  "recorderMicrophoneDenied": "A permissão para usar o microfone não foi concedida. Você ainda pode reproduzir áudio.",
+  "recorderStartFailed": "Não foi possível começar a gravação. Confira o microfone e o espaço livre.",
+  "recorderFinishFailed": "A gravação não terminou corretamente. O rascunho foi mantido.",
+  "recorderDraftPlaybackFailed": "Não foi possível reproduzir este rascunho corretamente.",
+  "recorderAdjustedCopyFailed": "Não foi possível preparar a cópia ajustada. A gravação original não mudou.",
+  "recorderPlaybackFailed": "Não foi possível reproduzir esta gravação.",
+  "recorderAuditionControlFailed": "Não foi possível pausar nem retomar a escuta de teste.",
+  "recorderNameRequired": "Dê um nome à gravação primeiro.",
+  "recorderNoSignal": "Não foi captado nenhum sinal do microfone. Confira a permissão de acesso e tente novamente. A tomada anterior não mudou.",
+  "recorderSaveFailed": "Não foi possível salvar esta gravação. Confira o espaço livre. O rascunho local foi mantido.",
+  "recorderFinishBeforeLeaving": "Pare a gravação e salve ou descarte o rascunho antes de sair.",
+  "recorderSpokenClip": "Trecho de voz",
+  "recorderAdjustedPreview": "Prévia da gravação ajustada",
+  "recorderPreview": "Prévia da gravação"
 }
