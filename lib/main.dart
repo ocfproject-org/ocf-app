@@ -1659,78 +1659,95 @@ class _ListeningPageState extends State<ListeningPage>
     }
     final store = WebBackupStore(library.root);
     final shelf = MorningSessionStore(library);
-    MorningTrackCard card(MorningSession item) => (
+    MorningTrackCard card(MorningSession item, AppLocalizations s) => (
       id: item.id,
-      title: item.title,
-      kind: item.recipe?.timeline != null ? 'Custom timeline' : 'Custom mix',
-      unavailable: item.unavailableReason,
+      title: item.recipe == null ? s.morningSavedUnavailable : item.title,
+      kind: item.recipe?.timeline != null
+          ? s.morningSavedCustomTimeline
+          : s.customMix,
+      unavailable: item.recipe == null
+          ? s.morningSavedUnavailableHelp
+          : item.missingKeys.isNotEmpty
+          ? s.morningSavedRestoreAudioBeforePlay
+          : item.unavailableReason,
     );
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(name: destination.route),
-      builder: (_) => PracticeReader(
-        destination: destination,
-        loadLibrary: store.load,
-        importBackup: _openWebsiteBackup,
-        openReminders:
-            Platform.isAndroid &&
-                destination != PracticeReaderDestination.reality
-            ? _openReminderSettings
-            : null,
-        loadRealityCheck: destination == PracticeReaderDestination.reality
-            ? () async {
-                final rules = await LocalReminderRules(library.root).load();
-                if (fromBedtimeCue) {
-                  for (final rule in rules) {
-                    if (rule.action == ReminderAction.bedtime &&
-                        rule.realityType != RealityCheckType.standard) {
-                      return rule.realityType;
+      builder: (routeContext) {
+        final strings = ocfStrings(routeContext);
+        return PracticeReader(
+          destination: destination,
+          loadLibrary: store.load,
+          importBackup: _openWebsiteBackup,
+          openReminders:
+              Platform.isAndroid &&
+                  destination != PracticeReaderDestination.reality
+              ? _openReminderSettings
+              : null,
+          loadRealityCheck: destination == PracticeReaderDestination.reality
+              ? () async {
+                  final rules = await LocalReminderRules(library.root).load();
+                  if (fromBedtimeCue) {
+                    for (final rule in rules) {
+                      if (rule.action == ReminderAction.bedtime &&
+                          rule.realityType != RealityCheckType.standard) {
+                        return rule.realityType;
+                      }
                     }
                   }
+                  for (final rule in rules) {
+                    if (rule.action == ReminderAction.reality)
+                      return rule.realityType;
+                  }
+                  return RealityCheckType.standard;
                 }
-                for (final rule in rules) {
-                  if (rule.action == ReminderAction.reality)
-                    return rule.realityType;
+              : null,
+          loadRealitySelection:
+              !fromBedtimeCue &&
+                  destination == PracticeReaderDestination.reality
+              ? () async {
+                  final rules = await LocalReminderRules(library.root).load();
+                  return rules
+                      .where((rule) => rule.action == ReminderAction.reality)
+                      .firstOrNull
+                      ?.realitySelection;
                 }
-                return RealityCheckType.standard;
-              }
-            : null,
-        loadRealitySelection:
-            !fromBedtimeCue && destination == PracticeReaderDestination.reality
-            ? () async {
-                final rules = await LocalReminderRules(library.root).load();
-                return rules
-                    .where((rule) => rule.action == ReminderAction.reality)
-                    .firstOrNull
-                    ?.realitySelection;
-              }
-            : null,
-        openRealitySettings:
-            Platform.isAndroid &&
-                destination == PracticeReaderDestination.reality
-            ? () => _openReminderSettings(realityOnly: true)
-            : null,
-        saveAffirmation: store.saveCustomAffirmation,
-        removeAffirmation: store.removeCustomAffirmation,
-        setFavorite: store.setAffirmationFavorite,
-        saveRoutine: store.saveRoutine,
-        saveRoutineWithAffirmations: store.saveRoutine,
-        recordAffirmations: _openAffirmationTrack,
-        openAffirmationLibrary: destination == PracticeReaderDestination.morning
-            ? () => _openPractice(PracticeReaderDestination.affirmations)
-            : null,
-        morningPlayback: destination != PracticeReaderDestination.morning
-            ? null
-            : MorningPlayback(
-                loadPinned: () async =>
-                    (await shelf.pinned()).map(card).toList(),
-                loadAvailable: () async =>
-                    (await shelf.list()).map(card).toList(),
-                pin: shelf.pin,
-                unpin: shelf.unpin,
-                play: (id) => _playMorningSession(shelf, id),
-                createAffirmation: _openAffirmationTrack,
-              ),
-      ),
+              : null,
+          openRealitySettings:
+              Platform.isAndroid &&
+                  destination == PracticeReaderDestination.reality
+              ? () => _openReminderSettings(realityOnly: true)
+              : null,
+          saveAffirmation: store.saveCustomAffirmation,
+          removeAffirmation: store.removeCustomAffirmation,
+          setFavorite: store.setAffirmationFavorite,
+          saveRoutine: store.saveRoutine,
+          saveRoutineWithAffirmations: store.saveRoutine,
+          recordAffirmations: _openAffirmationTrack,
+          openAffirmationLibrary:
+              destination == PracticeReaderDestination.morning
+              ? () => _openPractice(PracticeReaderDestination.affirmations)
+              : null,
+          morningPlayback: destination != PracticeReaderDestination.morning
+              ? null
+              : MorningPlayback(
+                  loadPinned: () async {
+                    return (await shelf.pinned())
+                        .map((item) => card(item, strings))
+                        .toList();
+                  },
+                  loadAvailable: () async {
+                    return (await shelf.list())
+                        .map((item) => card(item, strings))
+                        .toList();
+                  },
+                  pin: shelf.pin,
+                  unpin: shelf.unpin,
+                  play: (id) => _playMorningSession(shelf, id),
+                  createAffirmation: _openAffirmationTrack,
+                ),
+        );
+      },
     );
     final previous = _practiceRoute;
     _practiceRoute = route;

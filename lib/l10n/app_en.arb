@@ -2251,5 +2251,23 @@
   "practiceHistoryTitle": "Practice history",
   "practiceHistoryCountToggle": "Count completed listens",
   "practiceHistoryCountHelp": "Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.",
-  "practiceHistoryClearAction": "Clear completed listen counts"
+  "practiceHistoryClearAction": "Clear completed listen counts",
+  "morningCueOriginalHumanPlus": "Original Human Plus",
+  "morningCueSearch": "Search cues",
+  "morningCueLoadFailed": "Could not open the cue catalog. Existing cues were not changed.",
+  "morningCueLoading": "Loading guide cues",
+  "morningCueEmpty": "No matching cues.",
+  "morningCueAlreadyAdded": "Already added",
+  "morningAffirmationPosition": "{position}. Affirmation",
+  "morningSavedUnavailable": "Unavailable saved session",
+  "morningSavedUnavailableHelp": "Restore the saved session or remove it from My Morning.",
+  "morningSavedRestoreAudioBeforePlay": "Restore the missing audio to play this session.",
+  "morningSavedCustomTimeline": "Custom timeline",
+  "@morningAffirmationPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  }
 }

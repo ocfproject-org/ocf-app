@@ -1060,5 +1060,16 @@
   "practiceHistoryTitle": "Historial de práctica",
   "practiceHistoryCountToggle": "Contar las escuchas completas",
   "practiceHistoryCountHelp": "Los recuentos son opcionales y se quedan en este dispositivo, salvo que exportes una copia de seguridad. Completa la reproducción de una grabación oficial original para contar una escucha de esa edición. Smart Play, detener la reproducción antes de tiempo y saltar partes sin escuchar no cuentan. Esto no cambia tus marcas de aprendido.",
-  "practiceHistoryClearAction": "Borrar los recuentos de escuchas completas"
+  "practiceHistoryClearAction": "Borrar los recuentos de escuchas completas",
+  "morningCueOriginalHumanPlus": "Human Plus original",
+  "morningCueSearch": "Buscar claves",
+  "morningCueLoadFailed": "No se pudo abrir el catálogo de claves. Las claves existentes no cambiaron.",
+  "morningCueLoading": "Cargando las claves de las guías",
+  "morningCueEmpty": "No se encontraron claves que coincidan.",
+  "morningCueAlreadyAdded": "Ya añadido",
+  "morningAffirmationPosition": "{position}. Afirmación",
+  "morningSavedUnavailable": "Sesión guardada no disponible",
+  "morningSavedUnavailableHelp": "Restaura la sesión guardada o quítala de Mi mañana.",
+  "morningSavedRestoreAudioBeforePlay": "Restaura el audio que falta para reproducir esta sesión.",
+  "morningSavedCustomTimeline": "Línea de tiempo personalizada"
 }

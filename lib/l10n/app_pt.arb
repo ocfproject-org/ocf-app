@@ -1060,5 +1060,16 @@
   "practiceHistoryTitle": "Histórico de prática",
   "practiceHistoryCountToggle": "Contar reproduções completas",
   "practiceHistoryCountHelp": "As contagens são opcionais e ficam neste dispositivo, a menos que você exporte um backup. Ouça uma gravação oficial original até o fim para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera suas marcações de aprendizado.",
-  "practiceHistoryClearAction": "Apagar contagens de reproduções completas"
+  "practiceHistoryClearAction": "Apagar contagens de reproduções completas",
+  "morningCueOriginalHumanPlus": "Human Plus original",
+  "morningCueSearch": "Buscar comandos",
+  "morningCueLoadFailed": "Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados.",
+  "morningCueLoading": "Carregando os comandos dos guias",
+  "morningCueEmpty": "Nenhum comando correspondente.",
+  "morningCueAlreadyAdded": "Já adicionado",
+  "morningAffirmationPosition": "{position}. Afirmação",
+  "morningSavedUnavailable": "Sessão salva indisponível",
+  "morningSavedUnavailableHelp": "Restaure a sessão salva ou remova-a de Minha manhã.",
+  "morningSavedRestoreAudioBeforePlay": "Restaure o áudio que falta para reproduzir esta sessão.",
+  "morningSavedCustomTimeline": "Linha do tempo personalizada"
 }

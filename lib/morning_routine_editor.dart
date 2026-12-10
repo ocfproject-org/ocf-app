@@ -289,7 +289,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       key: ValueKey('affirmation:$id'),
       child: ListTile(
         title: Text(wording),
-        subtitle: Text('${index + 1}. Affirmation'),
+        subtitle: Text(_s.morningAffirmationPosition(index + 1)),
         trailing: _orderActions(
           wording: wording,
           index: index,
