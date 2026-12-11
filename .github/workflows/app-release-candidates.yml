@@ -101,6 +101,7 @@ jobs:
       contents: write
     outputs:
       previous: ${{ steps.freeze.outputs.previous }}
+      body-sha256: ${{ steps.freeze.outputs.body-sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -122,10 +123,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          previous=$(python3 packaging/reserve_release_plan.py --source "$SOURCE" \
-            --version "$VERSION" --previous "$PROPOSED_PREVIOUS")
-          [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
-          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          python3 packaging/reserve_release_plan.py --source "$SOURCE" \
+            --version "$VERSION" --previous "$PROPOSED_PREVIOUS" --github-outputs >> "$GITHUB_OUTPUT"
 
   linux:
     name: Linux amd64 Debian package
@@ -447,3 +446,36 @@ jobs:
           path: ${{ runner.temp }}/ocf-verified-desktop/*
           if-no-files-found: error
           retention-days: 7
+
+
+  publish-desktop:
+    name: Publish only verified desktop installers from main
+    needs: [plan, freeze-plan, verify-desktop]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.verify-desktop.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ocf-release-plan-${{ needs.plan.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          persist-credentials: false
+      - name: Check exact version, frozen notes, and verified bytes before promotion
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ARTIFACT_ID: ${{ needs.verify-desktop.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.verify-desktop.outputs.artifact-digest }}
+          FROZEN_BODY: ${{ needs.freeze-plan.outputs.body-sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" \
+            --body-sha256 "$FROZEN_BODY" --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"

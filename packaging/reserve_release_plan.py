@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reserve an OCF App release plan in an owned draft before any builds."""
 import argparse
+import hashlib
 from importlib import import_module
 import json
 import os
@@ -16,6 +17,13 @@ notes = import_module("render-github-prerelease-notes")
 
 def reserved_body(source, previous, marker, render):
     content = render(previous)[0].decode("utf-8").rstrip()
+    content += """
+
+## Desktop downloads
+Only packages listed under Assets are available for this version. Check the corresponding SHA-256 file before installing.
+- **Linux:** unsigned Debian package for Ubuntu/Pop!_OS 24.04 x86-64. Install or upgrade with `sudo apt install ./<downloaded-file>.deb`; do not uninstall first.
+- **Windows:** unsigned Windows 11 x64 portable ZIP. Extract the entire archive to a new folder and launch `ocf_preview.exe`. Keep your existing app data.
+- Back up from OCF Settings before switching channels. These are preview builds, not store updates."""
     return f"{content}\n\n{ownership_marker(source)}\n{marker}\n"
 
 
@@ -48,6 +56,7 @@ def main():
     cli.add_argument("--source", required=True)
     cli.add_argument("--version", required=True)
     cli.add_argument("--previous", required=True)
+    cli.add_argument("--github-outputs", action="store_true")
     args = cli.parse_args()
 
     def render(previous):
@@ -70,10 +79,15 @@ def main():
                                 {"type": "commit", "sha": args.source})
         tag_for_main_push(os.environ, args.source, args.version,
                           json.loads(gh("api", f"repos/{REPO}/git/ref/tags/{tag}"))["object"])
-        previous, _ = reserve(args.source, tag, lambda: args.previous, render, find, create)
+        previous, marker = reserve(args.source, tag, lambda: args.previous, render, find, create)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as error:
         cli.error(str(error))
-    print(previous)
+    if args.github_outputs:
+        body = reserved_body(args.source, previous, marker, render).encode("utf-8")
+        print(f"previous={previous}")
+        print(f"body-sha256={hashlib.sha256(body).hexdigest()}")
+    else:
+        print(previous)
 
 
 if __name__ == "__main__":
