@@ -102,6 +102,11 @@ class _OfficialPageState extends State<OfficialPage> {
           id: id,
           hasRecording: _catalog.map((audio) => audio.functionId).toSet(),
           preparationId: preparationLearningId,
+          learnedFunctions: {
+            for (final recording in _catalog)
+              if (_learnedLabels[recording.assetId] == LearnedLabel.exactRecording)
+                recording.functionId,
+          },
           preparationAcknowledged: _learning?.preparationAcknowledged ?? false,
         ),
       ),
