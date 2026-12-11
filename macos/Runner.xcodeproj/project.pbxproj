@@ -208,6 +208,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 33CC10FB2044A3C60003C045 /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				0CF0A201A1B2C3D4E5F61718 /* Build OCF native audio */,
 				33CC10E92044A3C60003C045 /* Sources */,
 				33CC10EA2044A3C60003C045 /* Frameworks */,
 				33CC10EB2044A3C60003C045 /* Resources */,
@@ -338,6 +339,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh && touch Flutter/ephemeral/tripwire";
+		};
+		0CF0A201A1B2C3D4E5F61718 /* Build OCF native audio */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Build OCF native audio";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/ocf-native/libocf_engine.a",
+				"$(DERIVED_FILE_DIR)/ocf-native/third_party/libflac/libocf_flac.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "bash \"$SRCROOT/../packaging/build-apple-audio.sh\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -486,6 +501,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -618,6 +636,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -638,6 +659,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
