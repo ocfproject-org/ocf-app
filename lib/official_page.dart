@@ -24,7 +24,6 @@ import 'official_guide_search.dart';
 import 'official_function_guide.dart';
 import 'official_transcript.dart';
 import 'official_edition_transcripts.dart';
-import 'navigation_path.dart';
 import 'imported_learning.dart';
 import 'web_backup_store.dart';
 import 'web_backup.dart' show nativePracticeConsent;
@@ -803,6 +802,13 @@ class _OfficialPageState extends State<OfficialPage> {
         : offer.encoding(preferred);
     final pinned = preferred != null && _savedFormats.contains(preferred);
     final offerGuide = offer == null ? null : _guide(offer);
+    final guideForQuickUse = offer?.locale == 'en-US' &&
+            Localizations.localeOf(context).languageCode == 'en'
+        ? _fullGuides
+        : null;
+    final quickSteps =
+        guideForQuickUse?.quickSteps(offer!.functionId) ?? const <String>[];
+    final recommended = guideForQuickUse?.recommendedPrior(offer!.functionId);
     final offerCues = offer == null
         ? const <String>[]
         : reviewedFor(offer)?.cues ?? offerGuide?.cues ?? const <String>[];
@@ -1106,11 +1112,6 @@ class _OfficialPageState extends State<OfficialPage> {
                       ),
                     ],
                   ] else ...[
-                    NavigationPath([
-                      widget.parentLabel,
-                      l10n.officialAudio,
-                      offer.title,
-                    ]),
                     if (offerCues.isNotEmpty)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -1123,6 +1124,47 @@ class _OfficialPageState extends State<OfficialPage> {
                         child: Text(offerDescription),
                       ),
                     if (_summary(offer).isNotEmpty) Text(_summary(offer)),
+                    if (!desktopActions) ...[
+                      playAction(),
+                      keepAction(),
+                    ],
+                    if (_formatLoadFailed)
+                      TextButton(
+                        onPressed: _restoreFormat,
+                        child: Text(l10n.browseRetryFormat),
+                      )
+                    else if (preferred == null)
+                      Text(l10n.detailReadingFormat)
+                    else if (selectedFormat != null)
+                      Text(
+                        l10n.detailOriginal(
+                          preferred.label,
+                          selectedFormat.bytes / 1000000,
+                        ),
+                      )
+                    else
+                      Text(l10n.detailFormatUnavailable(preferred.label)),
+                    if (preferred != null && selectedFormat != null && !pinned)
+                      Text(l10n.detailWillFetch(preferred.label)),
+                    for (final other in OfficialRecordingFormat.values)
+                      if (preferred != null &&
+                          other != preferred &&
+                          offer.encoding(other) != null &&
+                          (_savedFormats.contains(other) ||
+                              selectedFormat == null))
+                        OutlinedButton(
+                          onPressed: busy || playbackActive
+                              ? null
+                              : () => _play(
+                                  other,
+                                  savedOnly: _savedFormats.contains(other),
+                                ),
+                          child: Text(
+                            _savedFormats.contains(other)
+                                ? l10n.detailPlaySavedFormat(other.label)
+                                : l10n.detailPlayPublishedFormat(other.label),
+                          ),
+                        ),
                     if (offer.locale == 'en-US' &&
                         (_fullGuides?.contains(offer.functionId) ?? false))
                       OutlinedButton.icon(
@@ -1131,6 +1173,27 @@ class _OfficialPageState extends State<OfficialPage> {
                             ? null
                             : () => _showFunctionGuide(id: offer.functionId),
                         label: Text(l10n.guideHowTo),
+                      ),
+                    if (reading?.transcript case final transcript?)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(l10n.detailReadTranscript(offer.edition)),
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => OfficialTranscriptPage(
+                              asset: offer,
+                              transcript: transcript,
+                              loadLocal: (item) =>
+                                  OfficialEditionTranscripts.readReady(
+                                    widget.library.root,
+                                    offer,
+                                    item,
+                                    guides: _fullGuides!,
+                                  ),
+                            ),
+                          ),
+                        ),
                       ),
                     if (editions.length > 1)
                       DropdownButtonFormField<OfficialAudio>(
@@ -1154,85 +1217,37 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                         ],
                         onChanged: busy ? null : _choose,
-                      )
-                    else
-                      Text(
-                        l10n.detailEditionIdentity(
-                          offer.edition,
-                          offer.locale,
-                          offer.voice,
-                        ),
                       ),
-                    if (_formatLoadFailed)
-                      TextButton(
-                        onPressed: _restoreFormat,
-                        child: Text(l10n.browseRetryFormat),
-                      )
-                    else if (preferred == null)
-                      Text(l10n.detailReadingFormat)
-                    else if (selectedFormat != null)
-                      Text(
-                        l10n.detailOriginal(
-                          preferred.label,
-                          selectedFormat.bytes / 1000000,
+                    if (quickSteps.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(l10n.detailQuickUse, style: Theme.of(context).textTheme.titleMedium),
+                      for (final (index, step) in quickSteps.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('${index + 1}. $step'),
                         ),
-                      )
-                    else
-                      Text(l10n.detailFormatUnavailable(preferred.label)),
-                    if (!desktopActions) ...[
-                      playAction(),
-                      keepAction(),
                     ],
-                    if (preferred != null && selectedFormat != null && !pinned)
-                      Text(l10n.detailWillFetch(preferred.label)),
-                    for (final other in OfficialRecordingFormat.values)
-                      if (preferred != null &&
-                          other != preferred &&
-                          offer.encoding(other) != null &&
-                          (_savedFormats.contains(other) ||
-                              selectedFormat == null))
-                        OutlinedButton(
-                          onPressed: busy || playbackActive
-                              ? null
-                              : () => _play(
-                                  other,
-                                  savedOnly: _savedFormats.contains(other),
-                                ),
-                          child: Text(
-                            _savedFormats.contains(other)
-                                ? l10n.detailPlaySavedFormat(other.label)
-                                : l10n.detailPlayPublishedFormat(other.label),
-                          ),
-                        ),
-                    if (reading?.transcript case final transcript?)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.article_outlined),
-                        label: Text(l10n.detailReadTranscript(offer.edition)),
-                        onPressed: () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => OfficialTranscriptPage(
-                              asset: offer,
-                              transcript: transcript,
-                              loadLocal: (item) =>
-                                  OfficialEditionTranscripts.readReady(
-                                    widget.library.root,
-                                    offer,
-                                    item,
-                                    guides: _fullGuides!,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      Text(l10n.detailNoTranscript),
+                    if (recommended case final prior?)
+                      OutlinedButton(
+                        onPressed: busy ? null : () => _showFunctionGuide(id: prior.id),
+                        child: Text(l10n.detailRecommendedFirst(prior.title)),
+                      ),
                     ExpansionTile(
                       key: PageStorageKey('release-notes-${offer.assetId}'),
                       tilePadding: EdgeInsets.zero,
                       title: Text(l10n.detailMoreRecordingDetails),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (editions.length <= 1)
+                            Text(
+                              l10n.detailEditionIdentity(
+                                offer.edition,
+                                offer.locale,
+                                offer.voice,
+                              ),
+                            ),
+                        if (reading?.transcript == null)
+                          Text(l10n.detailNoTranscript),
                         if (offerGuide case final guide?)
                           for (final example in guide.examples.take(3))
                             Padding(

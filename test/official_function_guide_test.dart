@@ -298,6 +298,15 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Access to Energy'));
       await tester.pumpAndSettle();
       expect(find.text('Read transcript · edition 0.3.0'), findsOneWidget);
+      final detailList = find.byKey(const PageStorageKey('official-detail'));
+      Future<void> seek(Finder target, {bool earlier = false}) async {
+        for (var i = 0; i < 16 && target.hitTestable().evaluate().isEmpty; i++) {
+          await tester.drag(detailList, Offset(0, earlier ? 130 : -130));
+          await tester.pumpAndSettle();
+        }
+        expect(target.hitTestable(), findsOneWidget);
+      }
+      await seek(find.text('How to use this function'));
       await tester.runAsync(() async {
         await tester.tap(find.text('How to use this function'));
         for (
@@ -318,12 +327,16 @@ void main() {
       expect(find.text('Open Preparation Learning'), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<OfficialAudio>));
+      final editions = find.byType(DropdownButton<OfficialAudio>);
+      await seek(editions);
+      await tester.tap(editions);
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('0.2.0 · en-US').last);
       await tester.pumpAndSettle();
       expect(find.text('Read transcript · edition 0.2.0'), findsOneWidget);
-      await tester.tap(find.text('Read transcript · edition 0.2.0'));
+      final transcript = find.text('Read transcript · edition 0.2.0');
+      await seek(transcript, earlier: true);
+      await tester.tap(transcript);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       final reader = tester.widget<OfficialTranscriptPage>(
