@@ -138,6 +138,18 @@ void main() {
     expect(current.id, isNot(first.id));
     expect((await shelf.list()).map((value) => value.id), [current.id]);
     expect((await shelf.pinned()).map((value) => value.id), [current.id]);
+    final restored = await shelf.replaceNamedTimeline(current.id, timeline('First'));
+    expect(restored.id, first.id);
+    expect(await shelf.canEditNamedTimeline(restored.id), isTrue);
+    final revised = await shelf.replaceNamedTimeline(
+      restored.id,
+      SessionTimeline(title: 'First, revised', blocks: [
+        SessionSegment(title: 'Quiet', bedKey: secondBed.key,
+            fixedFrames: timelineRate, voices: const []),
+      ]),
+    );
+    expect((await shelf.list()).map((value) => value.id), [revised.id]);
+    expect((await shelf.pinned()).map((value) => value.id), [revised.id]);
     expect(await clip.exists(), isTrue);
     await RecordingRemoval(library).remove((await library.list()).singleWhere((a) => a.key == metadata.key));
     expect(await clip.exists(), isFalse);

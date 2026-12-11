@@ -205,7 +205,7 @@ final class MorningSessionStore {
         // New recipe is durable first. A failed/interrupted rename leaves both
         // recipes and never leaves My Morning pointing at a missing file.
         await _settings.replaceMorningPin(replaceId!, id);
-        await original.rename('${_packs.path}/.previous-$replaceId');
+        await _retireNamedTimeline(original, replaceId);
       }
       return _describe(id, recipe, actual, cover);
     });
@@ -224,11 +224,19 @@ final class MorningSessionStore {
             != FileSystemEntityType.notFound) {
       throw const FormatException('This session is not an editable named timeline.');
     }
-    if (await FileSystemEntity.type('${_packs.path}/.previous-$id', followLinks: false)
-        != FileSystemEntityType.notFound) {
-      throw const FormatException('A previous copy already exists. No files were replaced.');
-    }
     return folder;
+  }
+
+  Future<void> _retireNamedTimeline(Directory original, String id) async {
+    // A recipe can return to exactly the same content hash after a later
+    // edit. An independent history slot must not make it read-only again.
+    final history = await _packs.createTemp('.previous-$id-');
+    try {
+      await original.rename('${history.path}/$id');
+    } catch (_) {
+      await history.delete();
+      rethrow;
+    }
   }
 
   Future<bool> canEditNamedTimeline(String id) async {
