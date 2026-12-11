@@ -22,11 +22,10 @@ JsonObject selectBackupLibrary(
     'flags': learned ? source['flags'] : <Object?>[],
     'custom': affirmations ? source['custom'] : <Object?>[],
     'favorites': affirmations ? source['favorites'] : <Object?>[],
-    'routine': affirmations ? source['routine'] : <Object?>[],
+    // My Morning is a separate routine, not an affirmation collection.
+    'routine': <Object?>[],
     'site': settings ? source['site'] : null,
     'smart': settings ? source['smart'] : null,
-    if (affirmations && source.containsKey('nativeMorningAffirmations'))
-      'nativeMorningAffirmations': source['nativeMorningAffirmations'],
     if (includes(BackupCategory.sessions) &&
         source.containsKey('nativeMorningPins'))
       'nativeMorningPins': source['nativeMorningPins'],
