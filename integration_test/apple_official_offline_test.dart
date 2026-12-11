@@ -133,7 +133,7 @@ void main() {
       ),
     ));
 
-    Future<void> until(bool Function() ready, {int seconds = 35}) async {
+    Future<void> until(bool Function() ready, String stage, {int seconds = 35}) async {
       await tester.runAsync(() async {
         final end = Stopwatch()..start();
         while (!ready() && end.elapsed < Duration(seconds: seconds)) {
@@ -141,27 +141,27 @@ void main() {
           await tester.pump(const Duration(milliseconds: 60));
         }
       });
-      expect(ready(), isTrue);
+      expect(ready(), isTrue, reason: 'OCF_APPLE wait: $stage');
     }
 
     final searches = find.byType(TextFormField);
-    await until(() => searches.evaluate().isNotEmpty);
+    await until(() => searches.evaluate().isNotEmpty, 'catalog search');
     final search = searches.first;
     await tester.enterText(search, 'OCF-FND-001');
     FocusManager.instance.primaryFocus?.unfocus();
     final row = find.widgetWithText(ListTile, 'Access to Energy');
-    await until(() => row.evaluate().isNotEmpty);
+    await until(() => row.evaluate().isNotEmpty, 'exact recording row');
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
     if (!offline) {
-      final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
-      await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null);
+      final keep = find.widgetWithText(OutlinedButton, 'Keep offline');
+      await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null, 'Keep offline enabled');
       await tester.ensureVisible(keep);
       await tester.pumpAndSettle();
       await tester.tap(keep);
       final saved = find.text('FLAC saved for offline listening.');
-      await until(() => saved.evaluate().isNotEmpty, seconds: 160);
+      await until(() => saved.evaluate().isNotEmpty, 'FLAC pin completed', seconds: 160);
       await tester.runAsync(() async {
         expect(await file.length(), _bytes);
         expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
@@ -174,8 +174,8 @@ void main() {
       };
       debugPrint('OCF_APPLE_OFFICIAL_PIN_PASS $_sha $_bytes');
     } else {
-      final play = find.widgetWithText(FilledButton, 'Play offline recording');
-      await until(() => play.evaluate().isNotEmpty && tester.widget<FilledButton>(play).onPressed != null);
+      final play = find.widgetWithText(FilledButton, 'Play');
+      await until(() => play.evaluate().isNotEmpty && tester.widget<FilledButton>(play).onPressed != null, 'Play enabled without HTTP');
       await tester.ensureVisible(play);
       await tester.pumpAndSettle();
       expect(play.hitTestable(), findsOneWidget);
