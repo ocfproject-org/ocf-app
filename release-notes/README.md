@@ -1,5 +1,23 @@
 # App prerelease notes
 
+Use Angular-style Conventional Commits for new changes and squash subjects:
+`type(scope): short imperative summary`. For example,
+`fix(playback): keep offline playback on the selected format` or
+`feat(library): show which sessions use a recording`. Prefer `feat`, `fix`
+and routine types such as `docs`, `test`, `refactor`, `ci`, `build`, or
+`chore`. Scope is optional; for a breaking change use a `BREAKING CHANGE:`
+footer and explain the required migration in the reviewed release fragment.
+Do not rewrite already-pushed history to retrofit the convention.
+
+Both the first-parent alpha bump and the release-note range derive from exact
+Git commits. A merge gets the next alpha slot; a retry keeps the same slot and
+reuses the recorded previous release once the plan is reserved. A commit's
+type does not create a special alpha, keep an installer back, or authorize
+publishing. The public changelog uses the reviewed fragments added in that
+range rather than raw commit messages, which can expose internal details or
+include test and refactor noise. Write a fragment whenever people will notice
+a change, even if the commit title is not a `feat` or `fix`.
+
 Add a new file under release-notes/fragments in the PR that makes a user-facing
 change. Review it as public copy. Use one plain-text line, at most 280 characters,
 with no URLs, personal data, credentials, or unpublished material. Choose a
