@@ -1,0 +1,1 @@
+Stereo check now matches the other Settings menu buttons. Its Left and Right tests work the same way.
