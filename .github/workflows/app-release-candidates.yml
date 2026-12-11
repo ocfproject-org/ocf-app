@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, feat/automatic-release-train]
   workflow_dispatch:
+    inputs:
+      source:
+        description: 'Optional exact older main commit to replay (full SHA)'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ jobs:
     if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train')
     runs-on: ubuntu-24.04
     outputs:
+      source: ${{ steps.version.outputs.source }}
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.version.outputs.build }}
@@ -30,12 +36,23 @@ jobs:
           persist-credentials: false
       - id: version
         shell: bash
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
         run: |
           set -euo pipefail
+          source="$GITHUB_SHA"
           main=$(git rev-parse refs/remotes/origin/main)
-          if [[ "$GITHUB_REF" != refs/heads/main ]]; then main="$GITHUB_SHA"; fi
-          plan=$(python3 packaging/plan-main-release.py --source "$GITHUB_SHA" --main "$main")
-          jq -r '"tag=\(.tag)\nversion=\(.version)\nbuild=\(.build)"' <<< "$plan" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            test -z "$INPUT_SOURCE"
+            main="$GITHUB_SHA"
+          elif [[ -n "$INPUT_SOURCE" ]]; then
+            [[ "$INPUT_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            source="$INPUT_SOURCE"
+            # Do not backfill revisions from before the release workflow existed.
+            git cat-file -e "$source:.github/workflows/app-release-candidates.yml"
+          fi
+          plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
+          jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)"' <<< "$plan" >> "$GITHUB_OUTPUT"
           # Use the verified public baseline until publication automation can
           # select a newer verified baseline without skipping unpublished notes.
           echo 'previous=292e4ae407f81cdd69ccfae0de53e9096a3dfbcd' >> "$GITHUB_OUTPUT"
@@ -51,31 +68,37 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v0\.1\.0-alpha\.[1-9][0-9]*$ ]]
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
           # GitHub atomically refuses existing refs. Verify the exact target
           # even when the write succeeds; never move a tag on a retry.
           gh api "repos/$GITHUB_REPOSITORY/git/refs" \
-            -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null ||
+            -f "ref=refs/tags/$TAG" -f "sha=$SOURCE" >/dev/null ||
             echo 'Tag creation did not succeed; checking whether this is a retry.'
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + ":" + .object.sha')" = "commit:$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + ":" + .object.sha')" = "commit:$SOURCE"
 
   linux:
     name: Linux amd64 Debian package
     needs: [plan, tag]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
       PREVIOUS: ${{ needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install build requirements and pinned Flutter
@@ -93,17 +116,18 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/heads/main ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
-            git tag "$TAG" "$GITHUB_SHA"
+            git tag "$TAG" "$SOURCE"
           fi
-          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
-          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$GITHUB_SHA" 121 "$RUNNER_TEMP/ocf-linux"
+          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
           test -f "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ocf-linux-amd64-${{ github.sha }}
+          name: ocf-linux-amd64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/ocf-linux/*.deb
             ${{ runner.temp }}/ocf-linux/SHA256SUMS.txt
@@ -115,15 +139,20 @@ jobs:
     name: Windows x64 portable ZIP
     needs: [plan, tag]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: windows-2025
     timeout-minutes: 40
     env:
+      SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       PREVIOUS: ${{ needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install pinned Flutter
@@ -147,9 +176,10 @@ jobs:
           "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ocf-windows-x64-${{ github.sha }}
+          name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/ocf-windows/*.zip
             ${{ runner.temp }}/ocf-windows/SHA256SUMS.txt
