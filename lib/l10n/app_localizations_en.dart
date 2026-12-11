@@ -633,6 +633,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Load the official catalog to choose a recording edition.';
 
   @override
+  String get offlineEditionAndroidIntro =>
+      'You can switch apps while this edition downloads. If Android stops the app or you lose your connection, reopen OCF and resume with the same edition and format. Verified recordings play without internet.';
+
+  @override
+  String get offlineEditionBackgroundUnavailable =>
+      'Android could not keep the download running. Reopen OCF and resume; downloaded data is kept.';
+
+  @override
   String get offlineEditionIntro =>
       'Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.';
 

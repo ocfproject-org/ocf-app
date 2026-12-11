@@ -642,6 +642,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Carga el catálogo oficial para elegir una edición de las grabaciones.';
 
   @override
+  String get offlineEditionAndroidIntro =>
+      'Puedes usar otras aplicaciones mientras se descarga esta edición. Si Android detiene OCF o pierdes la conexión, vuelve a abrir OCF y reanuda con la misma edición y el mismo formato. Las grabaciones verificadas se reproducen sin internet.';
+
+  @override
+  String get offlineEditionBackgroundUnavailable =>
+      'Android no pudo mantener la descarga activa. Vuelve a abrir OCF y reanuda la descarga; se conservan los datos descargados.';
+
+  @override
   String get offlineEditionIntro =>
       'Elige una edición para guardar en OCF. Deja la aplicación abierta durante la descarga o ponla en pausa y reanúdala más tarde. Una vez verificadas, podrás reproducir sus grabaciones sin internet.';
 

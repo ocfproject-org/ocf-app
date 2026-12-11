@@ -281,12 +281,11 @@ class OfflineEditionStore {
     final folder = directory(pack);
     var remaining = 0;
     for (final a in pack.recordings) {
-      final file = OfficialTransfer.editionAudioPath(folder, a, format: format);
-      if (await FileSystemEntity.type(file.path, followLinks: false) !=
-              FileSystemEntityType.file ||
-          await file.length() != a.encoding(format)!.bytes) {
-        remaining += a.encoding(format)!.bytes;
-      }
+      remaining += await OfficialTransfer.editionRecordingRemaining(
+        folder,
+        a,
+        format: format,
+      );
     }
     return remaining;
   }
@@ -329,7 +328,12 @@ class OfflineEditionStore {
         asset,
         format: format,
       )) {
-        await checkEnvironment(bytes);
+        final remaining = await OfficialTransfer.editionRecordingRemaining(
+          folder,
+          asset,
+          format: format,
+        );
+        await checkEnvironment(remaining == 0 ? bytes : remaining);
         checkCancelled();
         await originals.downloadVerifiedEditionRecording(
           root,
