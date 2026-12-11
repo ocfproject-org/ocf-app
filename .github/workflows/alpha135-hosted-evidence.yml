@@ -1,0 +1,120 @@
+name: Alpha.135 exact-source Windows and Apple packages
+
+on:
+  push:
+    branches: [release/alpha135-hosted-evidence]
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  SOURCE: 9d4a61b872002fdc4ccd2d38633455ef5ee1a7c3
+  PREVIOUS: 86b03017974b976bcb550d6c0509d975f5defa79
+  VERSION: 0.1.0-alpha.135
+
+jobs:
+  windows:
+    if: github.repository == 'ocfproject-org/ocf-app'
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin Flutter and build the exact portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -cne $env:SOURCE) { throw 'Wrong source' }
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne $env:FLUTTER_REVISION) { throw 'Wrong Flutter SDK' }
+          $env:Path = "$sdk\bin;$env:Path"
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
+          .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$($env:VERSION)+135" -PreviousSource $env:PREVIOUS -SmokeNativeAudio
+          $name = "ocf-preview_$($env:VERSION)_windows-x64.zip"
+          $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $out $name)).Hash.ToLowerInvariant()
+          "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS-windows.txt')
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+          if ($LASTEXITCODE -ne 0) { throw 'Unexpected source changes' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-windows-alpha135-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-windows/
+          if-no-files-found: error
+          retention-days: 7
+
+  apple:
+    if: github.repository == 'ocfproject-org/ocf-app'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: .release-evidence
+          persist-credentials: false
+      - name: Provision pinned Flutter and reviewed release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cp .release-evidence/packaging/{apple-preview-evidence.sh,select-apple-simulator.py} packaging/
+          echo "APPLE_EVIDENCE=$RUNNER_TEMP/ocf-apple-evidence" >> "$GITHUB_ENV"
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          python3 packaging/render-github-prerelease-notes.py --previous "$PREVIOUS" --source "$SOURCE" \
+            --version "$VERSION" --bundled > "$RUNNER_TEMP/CHANGELOG.md"
+          python3 packaging/bundled_changelog.py "$VERSION" "$RUNNER_TEMP/CHANGELOG.md"
+          cp "$RUNNER_TEMP/CHANGELOG.md" CHANGELOG.md
+          "$sdk/bin/flutter" pub get --enforce-lockfile
+      - name: Build regular Apple apps without distribution signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          opts=(--no-pub --build-name="$VERSION" --build-number=135 --dart-define="OCF_APP_VERSION=$VERSION" --dart-define=OCF_APP_BUILD=135)
+          flutter build ios --release --no-codesign "${opts[@]}"
+          flutter build ios --debug --simulator --no-codesign "${opts[@]}"
+          flutter build macos --debug "${opts[@]}"
+          GITHUB_SHA="$SOURCE" bash packaging/apple-preview-evidence.sh package
+          GITHUB_SHA="$SOURCE" bash packaging/apple-preview-evidence.sh simulator
+          GITHUB_SHA="$SOURCE" bash packaging/apple-preview-evidence.sh macos
+      - name: Package and verify a real unsigned iPhone device IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ocf-ipa"
+          mkdir -p "$stage/Payload"
+          ditto build/ios/iphoneos/Runner.app "$stage/Payload/Runner.app"
+          app="$stage/Payload/Runner.app"
+          test "$(lipo -archs "$app/Runner")" = arm64
+          test ! -e "$app/embedded.mobileprovision"
+          plutil -extract MinimumOSVersion raw "$app/Info.plist" | tee "$APPLE_EVIDENCE/ios-minimum.txt"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 135
+          cmp CHANGELOG.md "$app/Frameworks/App.framework/flutter_assets/CHANGELOG.md"
+          name="ocf-preview_${VERSION}_ios_arm64_requires-signing.ipa"
+          (cd "$stage"; zip -qry "$APPLE_EVIDENCE/$name" Payload)
+          unzip -Z1 "$APPLE_EVIDENCE/$name" | grep -Fx 'Payload/Runner.app/Runner'
+          (cd "$APPLE_EVIDENCE"; shasum -a 256 "$name" > SHA256SUMS-ios.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-apple-alpha135-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-apple-evidence/
+          if-no-files-found: error
+          retention-days: 7
