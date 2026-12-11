@@ -66,7 +66,7 @@ jobs:
 
   tag:
     needs: plan
-    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -129,7 +129,7 @@ jobs:
   linux:
     name: Linux amd64 Debian package
     needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -166,7 +166,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" != refs/heads/main ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
             git tag "$TAG" "$SOURCE"
           fi
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
@@ -190,7 +190,7 @@ jobs:
   windows:
     name: Windows x64 portable ZIP
     needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -247,7 +247,7 @@ jobs:
   android:
     name: Android unsigned ${{ matrix.format }} signing input
     needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
