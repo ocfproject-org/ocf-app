@@ -53,8 +53,8 @@ jobs:
             git cat-file -e "$source:.github/workflows/app-release-candidates.yml"
           fi
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-              | jq 'add' > "$RUNNER_TEMP/published-app-releases.json"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' \
+              | jq -s '.' > "$RUNNER_TEMP/published-app-releases.json"
             plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main" \
               --published-releases "$RUNNER_TEMP/published-app-releases.json")
           else
