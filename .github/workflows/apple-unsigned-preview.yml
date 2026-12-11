@@ -119,8 +119,13 @@ jobs:
           version=$(xcrun --sdk iphoneos --show-sdk-version)
           test "${version%%.*}" -ge 26
           flutter --version
+          # The instrumented Simulator needs a dev-only plugin. Keep it
+          # out of normal pub get and the direct-Gradle release wrappers.
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
           flutter pub get --enforce-lockfile
-          git diff --exit-code -- pubspec.lock
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
       - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
         timeout-minutes: 29
         run: |
