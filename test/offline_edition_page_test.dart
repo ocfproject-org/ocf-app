@@ -168,6 +168,106 @@ void main() {
   }
 
   testWidgets(
+    'reopen offers Resume for the exact edition, FLAC and Smart Play',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 1100);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final root = Directory.systemTemp.createTempSync('ocf-edition-selection');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final packs = OfflineEdition.fromCatalog(
+        OfficialAudio.browse(
+          File('assets/catalog/catalog.json').readAsBytesSync(),
+        ),
+      );
+      final selected = packs.first;
+      final alternative = packs[1];
+      const revision = '1234567890abcdef';
+      const format = OfficialRecordingFormat.flac;
+      final transfer = _ControlledEditionTransfer();
+      var checks = 0;
+      final store = OfflineEditionStore(root);
+      final selection = (
+        tag: selected.tag,
+        manifest: selected.manifest,
+        format: format,
+        smartRevision: revision,
+      );
+      await tester.runAsync(() async {
+        await store.rememberDownload(selection);
+        expect(await OfflineEditionStore(root).pendingDownload(), selection);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: OfflineEditionsPage(
+              root: root,
+              packs: [alternative, selected],
+              preferredFormat: OfficialRecordingFormat.mp3,
+              smartRevisionFor: (_) => revision,
+              supplementFor: (_, _, includeSmartPlay) => includeSmartPlay
+                  ? OfflineEditionSupplement(
+                      revision: revision,
+                      bytes: 4,
+                      fetch: (_, _, _) async =>
+                          fail('Must not transfer on metered'),
+                      verify: (_) async {},
+                      cancel: () {},
+                    )
+                  : null,
+              hasSmartPlay: (_) => true,
+              environment: () async {
+                checks++;
+                return (available: null, validated: true, unmetered: false);
+              },
+              createTransfer: () => transfer,
+            ),
+          ),
+        );
+        for (var i = 0; i < 100; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+          if (find.text('Resume or repair edition').evaluate().isNotEmpty &&
+              tester
+                      .widget<FilledButton>(
+                        find.widgetWithText(
+                          FilledButton,
+                          'Resume or repair edition',
+                        ),
+                      )
+                      .onPressed !=
+                  null)
+            break;
+        }
+      });
+      expect(find.text(selected.version), findsWidgets);
+      expect(find.text(format.label), findsWidgets);
+      expect(
+        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+        isTrue,
+      );
+      expect(checks, 0);
+      final resume = find.text('Resume or repair edition');
+      expect(resume.hitTestable(), findsOneWidget);
+      await tester.runAsync(() async {
+        await tester.tap(resume);
+        for (var i = 0; i < 80 && checks == 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+        await tester.pump();
+      });
+      expect(checks, 1);
+      expect(transfer.downloads, 0);
+      expect(find.textContaining('Use an unmetered network'), findsOneWidget);
+      await tester.runAsync(() async {
+        expect(await store.pendingDownload(), selection);
+        await store.removeDownload(selected.tag);
+        expect(await store.pendingDownload(), isNull);
+      });
+    },
+  );
+
+  testWidgets(
     'whole-edition chooser shows scope without starting any transfer',
     (tester) async {
       tester.view.devicePixelRatio = 1;

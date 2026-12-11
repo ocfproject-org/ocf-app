@@ -111,7 +111,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   late OfflineEdition? _pack = widget.packs.firstOrNull;
   late OfficialRecordingFormat _format = widget.preferredFormat;
   bool _includeSmartPlay = false, _partial = false;
-  bool _busy = false, _loading = false, _ready = false, _originalsReady = false;
+  bool _busy = false, _loading = true, _ready = false, _originalsReady = false;
   List<String> _downloads = const [];
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
@@ -122,12 +122,51 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   OfficialTransfer? _transfer;
   OfflineEditionSupplement? _activeSupplement;
   String? _backgroundToken;
+  PendingEditionDownload? _pending;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_reload());
+    unawaited(_restoreSelection());
   }
+
+  Future<void> _restoreSelection() async {
+    final pending = await _store.pendingDownload();
+    if (!mounted) return;
+    if (pending != null) {
+      final pack = widget.packs
+          .where(
+            (pack) =>
+                pack.tag == pending.tag &&
+                pack.manifest == pending.manifest &&
+                pack.supports(pending.format),
+          )
+          .firstOrNull;
+      final wantsSmart = pending.smartRevision != null;
+      if (pack != null &&
+          (!wantsSmart ||
+              (_canIncludeSmart(pack, pending.format) &&
+                  widget.smartRevisionFor?.call(pack) ==
+                      pending.smartRevision))) {
+        setState(() {
+          _pack = pack;
+          _format = pending.format;
+          _includeSmartPlay = wantsSmart;
+          _pending = pending;
+        });
+      }
+    }
+    await _reload();
+  }
+
+  PendingEditionDownload _selection(OfflineEdition pack) => (
+    tag: pack.tag,
+    manifest: pack.manifest,
+    format: _format,
+    smartRevision: _needsSmart(pack, _format)
+        ? widget.smartRevisionFor?.call(pack)
+        : null,
+  );
 
   Future<void> _reload() async {
     final pack = _pack;
@@ -281,6 +320,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
     final format = _format;
+    final selection = _selection(pack);
     final supplement = _supplement(pack, format);
     if (_needsSmart(pack, format) && supplement == null) return;
     final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
@@ -359,14 +399,22 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           }
         });
       }
-      await officialCacheAccess.use(
-        () => _store.download(
+      var recorded = false;
+      await officialCacheAccess.use(() async {
+        await _store.download(
           pack,
           originals: transfer,
           format: format,
           supplement: supplement,
           existingSmartRevision: widget.smartRevisionFor?.call(pack),
-          checkEnvironment: _checkEnvironment,
+          checkEnvironment: (bytes) async {
+            await _checkEnvironment(bytes);
+            if (!recorded) {
+              await _store.rememberDownload(selection);
+              _pending = selection;
+              recorded = true;
+            }
+          },
           checkCancelled: _checkCancelled,
           progress: (done, total, phase) {
             if (!mounted || _cancelled) return;
@@ -392,8 +440,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               );
             }
           },
-        ),
-      );
+        );
+        await _store.forgetDownload(selection);
+        _pending = null;
+      });
       diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
       if (mounted)
         setState(
@@ -464,6 +514,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     });
     try {
       await officialCacheAccess.clear(() => _store.removeDownload(tag));
+      if (_pending?.tag == tag) _pending = null;
       if (mounted)
         setState(() => _status = (l10n) => l10n.offlineEditionRemoved);
     } catch (_) {
@@ -515,6 +566,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final blocked =
         pack != null && _needsSmart(pack, _format) && supplement == null;
     final supported = pack?.supports(_format) ?? false;
+    final resumeSelection = pack != null && _pending == _selection(pack);
     final originals = supported ? pack!.recordingBytes(_format) : 0;
     final additional = supplement?.bytes ?? 0;
     final total = originals + additional;
@@ -607,7 +659,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                               ? null
                               : _start,
                           child: Text(
-                            _originalsReady && _needsSmart(pack, _format)
+                            resumeSelection
+                                ? l10n.offlineEditionResume
+                                : _originalsReady && _needsSmart(pack, _format)
                                 ? l10n.offlineEditionAddSmart
                                 : _partial
                                 ? l10n.offlineEditionResume
@@ -648,6 +702,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<OfflineEdition>(
+                  key: ValueKey(pack.tag),
                   initialValue: pack,
                   isExpanded: true,
                   decoration: InputDecoration(
@@ -657,7 +712,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                     for (final item in widget.packs)
                       DropdownMenuItem(value: item, child: Text(item.version)),
                   ],
-                  onChanged: _busy
+                  onChanged: _busy || _loading
                       ? null
                       : (value) {
                           if (value == null) return;
@@ -674,6 +729,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<OfficialRecordingFormat>(
+                  key: ValueKey(_format),
                   initialValue: _format,
                   decoration: InputDecoration(
                     labelText: l10n.offlineEditionFormat,

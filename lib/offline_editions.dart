@@ -108,9 +108,76 @@ class OfflineEditionSupplement {
   final void Function() cancel;
 }
 
+typedef PendingEditionDownload = ({
+  String tag,
+  String manifest,
+  OfficialRecordingFormat format,
+  String? smartRevision,
+});
+
 class OfflineEditionStore {
   const OfflineEditionStore(this.root);
   final Directory root;
+  File get _pending => File('${root.path}/official-editions/pending.json');
+
+  Future<PendingEditionDownload?> pendingDownload() async {
+    try {
+      if (await FileSystemEntity.type(_pending.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await _pending.length() > 1024)
+        return null;
+      final row = jsonDecode(await _pending.readAsString());
+      if (row is! Map<String, Object?> ||
+          row['schema'] != 1 ||
+          row['tag'] is! String ||
+          row['manifest'] is! String ||
+          (row['smartRevision'] != null && row['smartRevision'] is! String))
+        return null;
+      final format = OfficialRecordingFormat.values
+          .where((format) => format.name == row['format'])
+          .firstOrNull;
+      if (format == null) return null;
+      return (
+        tag: row['tag']! as String,
+        manifest: row['manifest']! as String,
+        format: format,
+        smartRevision: row['smartRevision'] as String?,
+      );
+    } on FileSystemException {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> rememberDownload(PendingEditionDownload selection) async {
+    await _pending.parent.create(recursive: true);
+    final stage = await _pending.parent.createTemp('.selection-');
+    try {
+      final marker = await File('${stage.path}/pending.json').writeAsString(
+        jsonEncode({
+          'schema': 1,
+          'tag': selection.tag,
+          'manifest': selection.manifest,
+          'format': selection.format.name,
+          'smartRevision': selection.smartRevision,
+        }),
+        flush: true,
+      );
+      await marker.rename(_pending.path);
+    } finally {
+      await stage.delete(recursive: true);
+    }
+  }
+
+  Future<void> forgetDownload(PendingEditionDownload selection) async {
+    try {
+      if (await pendingDownload() == selection) await _pending.delete();
+    } on FileSystemException {
+      // A verified edition receipt takes precedence over a stale selection.
+    }
+  }
+
   Directory directory(OfflineEdition pack) =>
       OfficialTransfer.editionPath(root, pack.tag);
 
@@ -460,6 +527,10 @@ class OfflineEditionStore {
 
   Future<void> removeDownload(String tag) async {
     final folder = OfficialTransfer.editionPath(root, tag);
+    final selection = await pendingDownload();
+    if (selection != null && selection.tag == tag) {
+      await forgetDownload(selection);
+    }
     if (await FileSystemEntity.type(folder.parent.path, followLinks: false) !=
         FileSystemEntityType.directory)
       return;
