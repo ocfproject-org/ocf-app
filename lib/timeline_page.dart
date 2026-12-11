@@ -216,7 +216,7 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _save({bool play = false}) async {
-    if (!_ready || _busy) return;
+    if (!_ready || _busy || (widget.editingNamedSession && !play)) return;
     setState(() {
       _busy = true;
       _status = null;
@@ -229,7 +229,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (play || _media.keys.toSet().containsAll(draft.sources)) {
         draft.resolveDurations(_media);
       }
-      if (!play || !_importPreview) {
+      if (!widget.editingNamedSession && (!play || !_importPreview)) {
         await _store.write(draft, _presets, artwork: _artwork);
       }
       if (!mounted) return;
@@ -275,7 +275,9 @@ class _TimelinePageState extends State<TimelinePage> {
       setState(() {
         _title.text = selected.recipe.title;
         _artwork = selected.artwork;
-        _status = 'Cover and name updated. Save timeline to keep them on this device.';
+        _status = widget.editingNamedSession
+            ? 'Cover and name updated. Use Save changes to keep them.'
+            : 'Cover and name updated. Save timeline to keep them on this device.';
       });
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
@@ -442,7 +444,9 @@ class _TimelinePageState extends State<TimelinePage> {
           voice: levels.voice,
         );
       }
-      _status = 'Play order levels updated. Save timeline to keep them.';
+      _status = widget.editingNamedSession
+            ? 'Play order levels updated. Use Save changes to keep them.'
+            : 'Play order levels updated. Save timeline to keep them.';
     });
   }
 
@@ -507,14 +511,15 @@ class _TimelinePageState extends State<TimelinePage> {
                 spacing: 12,
                 alignment: WrapAlignment.center,
                 children: [
-                  OutlinedButton(
-                    onPressed: enabled ? _save : null,
-                    child: Text(
-                      _importPreview
-                          ? 'Keep as current timeline'
-                          : 'Save timeline',
+                  if (!widget.editingNamedSession)
+                    OutlinedButton(
+                      onPressed: enabled ? _save : null,
+                      child: Text(
+                        _importPreview
+                            ? 'Keep as current timeline'
+                            : 'Save timeline',
+                      ),
                     ),
-                  ),
                   if (widget.saveNamedSession != null)
                     OutlinedButton(
                       onPressed: enabled && _blocks.isNotEmpty
