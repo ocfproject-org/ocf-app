@@ -1503,6 +1503,30 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get affirmationRecorderEmptyMorning =>
       'Não há afirmações disponíveis na Minha manhã. Adicione algumas, escreva seu próprio texto ou selecione Sem roteiro.';
+
+  @override
+  String get savedSessionsTitle => 'Sessões salvas';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Sessão salva em Criar → Sessões salvas.';
+
+  @override
+  String get savedSessionsEmpty => 'Nenhuma sessão salva ainda.';
+
+  @override
+  String get savedSessionsRetry =>
+      'Não foi possível carregar as sessões salvas. Tentar novamente';
+
+  @override
+  String get savedSessionsPlayError =>
+      'Não foi possível reproduzir esta sessão.';
+
+  @override
+  String get savedSessionsTimeline => 'Sequência personalizada';
+
+  @override
+  String get savedSessionsMix => 'Mixagem personalizada';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

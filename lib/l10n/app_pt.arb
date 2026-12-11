@@ -387,5 +387,12 @@
   "affirmationRecorderMorning": "Afirmações da Minha manhã",
   "affirmationRecorderCustom": "Texto personalizado",
   "affirmationRecorderEnterScript": "Texto para ler durante a gravação",
-  "affirmationRecorderEmptyMorning": "Não há afirmações disponíveis na Minha manhã. Adicione algumas, escreva seu próprio texto ou selecione Sem roteiro."
+  "affirmationRecorderEmptyMorning": "Não há afirmações disponíveis na Minha manhã. Adicione algumas, escreva seu próprio texto ou selecione Sem roteiro.",
+  "savedSessionsTitle": "Sessões salvas",
+  "savedSessionsConfirmation": "Sessão salva em Criar → Sessões salvas.",
+  "savedSessionsEmpty": "Nenhuma sessão salva ainda.",
+  "savedSessionsRetry": "Não foi possível carregar as sessões salvas. Tentar novamente",
+  "savedSessionsPlayError": "Não foi possível reproduzir esta sessão.",
+  "savedSessionsTimeline": "Sequência personalizada",
+  "savedSessionsMix": "Mixagem personalizada"
 }
