@@ -94,3 +94,34 @@ def older_public_history(version, published, tag_commits, first_parents, limit=2
         entries[entry.version] = entry
         sources.add(source)
     return sorted(entries.values(), key=lambda row: int(row.version.rsplit(".", 1)[1]), reverse=True)
+
+
+def insert_public_history(bundled, version, entries):
+    """Add absent frozen public chapters without changing existing text."""
+    alpha = re.compile(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})")
+    heading = re.compile(r"(?m)^## (0[.]1[.]0-alpha[.]([1-9][0-9]{0,8}))(?=\s|$)")
+    current = alpha.fullmatch(version)
+    present = [match[1] for match in heading.finditer(bundled)]
+    if not current or present.count(version) != 1:
+        raise ValueError("Missing unique bundled release chapter")
+    maximum = int(current[1])
+    additions = {}
+    for entry in entries:
+        prior = alpha.fullmatch(entry.version)
+        if not prior or not 0 < int(prior[1]) < maximum:
+            raise ValueError("Invalid historical release version")
+        number = int(prior[1])
+        first = f"## {entry.version} — public prerelease\n"
+        if not entry.markdown.startswith(first) or re.search(r"(?m)^## ", entry.markdown[len(first):]):
+            raise ValueError("Invalid historical release chapter")
+        if number in additions:
+            raise ValueError("Duplicate historical release chapter")
+        additions[number] = entry.markdown.rstrip("\n") + "\n\n"
+    existing_numbers = {int(match[2]) for match in heading.finditer(bundled)}
+    for number in sorted(additions.keys() - existing_numbers, reverse=True):
+        older = next((match for match in heading.finditer(bundled) if int(match[2]) < number), None)
+        if older is None:
+            bundled += ("\n" if bundled.endswith("\n") else "\n\n") + additions[number]
+        else:
+            bundled = bundled[:older.start()] + additions[number] + bundled[older.start():]
+    return bundled

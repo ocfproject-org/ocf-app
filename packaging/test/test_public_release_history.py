@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import ownership_marker
-from public_release_history import older_public_history, verified_entry
+from public_release_history import insert_public_history, older_public_history, verified_entry
 from release_plan_receipt import PREFIX
 
 SOURCE = "a" * 40
@@ -79,3 +79,21 @@ class PublicHistoryTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             older_public_history("0.1.0-alpha.143", [release(), release()], refs, parents)
+
+    def test_bundle_preserves_existing_bytes_and_replays_idempotently(self):
+        chapter = verified_entry(release(), SOURCE)
+        latest = "## 0.1.0-alpha.143 — public prerelease\n\n- Current release.\n\n"
+        old = "## Unreleased\n\n- Keep this.\n\n## 0.1.0-alpha.139 — public prerelease\n\n- Old bytes.\n"
+        base = "# OCF app changelog\n\n" + latest + old
+        result = insert_public_history(base, "0.1.0-alpha.143", [chapter])
+        self.assertEqual(result.replace(chapter.markdown + "\n", ""), base)
+        self.assertLess(result.index(chapter.version), result.index("0.1.0-alpha.139"))
+        self.assertEqual(insert_public_history(result, "0.1.0-alpha.143", [chapter]), result)
+
+    def test_bundle_rejects_current_and_duplicate_history_entries(self):
+        chapter = verified_entry(release(), SOURCE)
+        base = "## 0.1.0-alpha.143 — public prerelease\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            insert_public_history(base, "0.1.0-alpha.143", [chapter, chapter])
+        with self.assertRaisesRegex(ValueError, "Invalid historical release version"):
+            insert_public_history(chapter.markdown, chapter.version, [chapter])
