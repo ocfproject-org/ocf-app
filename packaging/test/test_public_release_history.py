@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import ownership_marker
-from public_release_history import verified_entry
+from public_release_history import public_history_chain, verified_entry
 from release_plan_receipt import PREFIX
 
 SOURCE = "a" * 40
@@ -56,3 +56,16 @@ class PublicHistoryTests(unittest.TestCase):
             notes = NOTES.replace("- Tested installers include release history.", payload)
             with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, "Unexpected"):
                 verified_entry(release(notes), SOURCE)
+
+
+    def test_history_honors_current_baseline_and_omits_draft_versions(self):
+        manual_tag = "v0.1.0-alpha.139"
+        draft_tag = "v0.1.0-alpha.140"
+        manual = dict(release(), tag_name=manual_tag, body="Existing manual notes")
+        draft = dict(release(), tag_name=draft_tag, draft=True)
+        refs = {TAG: SOURCE, manual_tag: PREVIOUS, draft_tag: "c" * 40}
+        entries = public_history_chain(SOURCE, [draft, manual, release()], refs)
+        self.assertEqual([x.version for x in entries], [TAG[1:]])
+        self.assertEqual(public_history_chain(PREVIOUS, [draft, manual, release()], refs), [])
+        with self.assertRaisesRegex(ValueError, "same source"):
+            public_history_chain(SOURCE, [release(), release()], refs)
