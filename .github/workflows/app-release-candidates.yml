@@ -38,6 +38,7 @@ jobs:
         shell: bash
         env:
           INPUT_SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           source="$GITHUB_SHA"
@@ -51,11 +52,16 @@ jobs:
             # Do not backfill revisions from before the release workflow existed.
             git cat-file -e "$source:.github/workflows/app-release-candidates.yml"
           fi
-          plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
-          jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)"' <<< "$plan" >> "$GITHUB_OUTPUT"
-          # Use the verified public baseline until publication automation can
-          # select a newer verified baseline without skipping unpublished notes.
-          echo 'previous=292e4ae407f81cdd69ccfae0de53e9096a3dfbcd' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              | jq 'add' > "$RUNNER_TEMP/published-app-releases.json"
+            plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main" \
+              --published-releases "$RUNNER_TEMP/published-app-releases.json")
+          else
+            # Rehearsals do not publish and keep the fixed fixture baseline.
+            plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
+          fi
+          jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)\nprevious=\(.previous // "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd")"' <<< "$plan" >> "$GITHUB_OUTPUT"
 
   tag:
     needs: plan

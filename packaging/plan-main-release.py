@@ -45,13 +45,57 @@ def plan(source, main):
     return {"tag": tag, "version": tag[1:], "build": alpha, "source": source}
 
 
+def published_baseline(source, releases):
+    """Select a strictly older first-parent release with an installer receipt."""
+    if not isinstance(releases, list):
+        raise ValueError("expected a list of GitHub releases")
+    if not SHA.fullmatch(source):
+        raise ValueError("source must be a full commit ID")
+    history = git("rev-list", "--first-parent", source).splitlines()
+    try:
+        prior = history[1:history.index(ANCHOR) + 1]
+    except ValueError as error:
+        raise ValueError("published anchor is not on the source chain") from error
+    eligible = {f"{TAG}{FLOOR + len(prior) - index - 1}": oid
+                for index, oid in enumerate(prior)}
+    for release in sorted(
+        (row for row in releases if isinstance(row, dict)),
+        key=lambda row: len(prior) - prior.index(eligible[row["tag_name"]])
+        if isinstance(row.get("tag_name"), str) and row["tag_name"] in eligible else 0,
+        reverse=True,
+    ):
+        tag = release.get("tag_name")
+        if (not isinstance(tag, str) or tag not in eligible or
+                release.get("draft") is not False or not release.get("published_at")):
+            continue
+        assets = release.get("assets")
+        if not isinstance(assets, list):
+            continue
+        digested = {a.get("name") for a in assets if isinstance(a, dict)
+                    and isinstance(a.get("name"), str) and a.get("state") == "uploaded"
+                    and isinstance(a.get("digest"), str)
+                    and re.fullmatch(r"sha256:[0-9a-f]{64}", a["digest"])}
+        name = f"ocf-preview_{tag[1:]}_linux_amd64.deb"
+        if name not in digested or not ({"SHA256SUMS.txt", "SHA256SUMS-linux.txt"} & digested):
+            continue
+        if git("rev-parse", f"refs/tags/{tag}^{{commit}}") != eligible[tag]:
+            raise ValueError("published baseline tag does not match its first-parent position")
+        return eligible[tag]
+    raise ValueError("no prior published release with an installer and checksum receipt")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--source", required=True)
     cli.add_argument("--main", required=True)
+    cli.add_argument("--published-releases", type=argparse.FileType("r"))
     args = cli.parse_args()
     try:
         result = plan(args.source, args.main)
+        if args.published_releases:
+            result["previous"] = published_baseline(
+                args.source, json.load(args.published_releases)
+            )
     except (ValueError, subprocess.CalledProcessError) as error:
         cli.error(str(error))
     print(json.dumps(result, sort_keys=True))

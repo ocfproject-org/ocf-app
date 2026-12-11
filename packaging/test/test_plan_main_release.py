@@ -47,3 +47,31 @@ class ReleaseTrainTest(unittest.TestCase):
     def test_reject_changed_anchor(self):
         with self.fake_git(anchor=INVALID), self.assertRaisesRegex(ValueError, "anchor"):
             MOD.plan(OLDER, NEWER)
+
+    def release(self, alpha, *, draft=False, asset=True):
+        tag = f"{MOD.TAG}{alpha}"
+        names = ([f"ocf-preview_{tag[1:]}_linux_amd64.deb"] if asset else [])
+        names.append("SHA256SUMS-linux.txt")
+        return {"tag_name": tag, "draft": draft, "published_at": "published",
+                "assets": [{"name": name, "state": "uploaded",
+                            "digest": "sha256:" + "d" * 64} for name in names]}
+
+    def test_newest_published_strict_ancestor_wins(self):
+        with self.fake_git({f"{MOD.TAG}122": OLDER, f"{MOD.TAG}123": NEWER}):
+            self.assertEqual(MOD.published_baseline(
+                NEWER, [self.release(121), self.release(123), self.release(122)]
+            ), OLDER)
+
+    def test_draft_or_missing_installers_are_not_a_baseline(self):
+        with self.fake_git({f"{MOD.TAG}122": OLDER}):
+            for row in [self.release(122, draft=True), self.release(122, asset=False)]:
+                self.assertEqual(MOD.published_baseline(
+                    NEWER, [row, self.release(121)]
+                ), MOD.ANCHOR)
+            with self.assertRaisesRegex(ValueError, "no prior"):
+                MOD.published_baseline(NEWER, [self.release(122, asset=False)])
+
+    def test_published_moved_tag_does_not_silently_fall_back(self):
+        with self.fake_git({f"{MOD.TAG}122": INVALID}):
+            with self.assertRaisesRegex(ValueError, "tag does not match"):
+                MOD.published_baseline(NEWER, [self.release(122), self.release(121)])
