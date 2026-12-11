@@ -26,6 +26,7 @@ import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
+import 'saved_sessions_page.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
@@ -947,6 +948,7 @@ class _ListeningPageState extends State<ListeningPage>
           media: _media,
           imported: imported,
           starter: starter,
+          openSavedSessions: _openSavedSessions,
           saveNamedSession: (selection) async {
             await shelf.saveTimeline(
               selection.timeline,
@@ -1019,6 +1021,21 @@ class _ListeningPageState extends State<ListeningPage>
         _signalPlayer();
       }
     }
+  }
+
+  Future<void> _openSavedSessions() async {
+    final library = _library;
+    if (library == null || !mounted) return;
+    final shelf = MorningSessionStore(library);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'create/saved-sessions'),
+        builder: (_) => SavedSessionsPage(
+          load: shelf.list,
+          play: (id) => _playMorningSession(shelf, id),
+        ),
+      ),
+    );
   }
 
   Future<void> _playMorningSession(MorningSessionStore shelf, String id) async {
@@ -1968,6 +1985,11 @@ class _ListeningPageState extends State<ListeningPage>
             onPressed: ready && !_preparing ? _personalFunction : null,
             icon: const Icon(Icons.record_voice_over_outlined),
             label: Text(l10n.buildPersonalFunction),
+          ),
+          OutlinedButton.icon(
+            onPressed: ready ? _openSavedSessions : null,
+            icon: const Icon(Icons.library_music_outlined),
+            label: Text(l10n.savedSessionsTitle),
           ),
           OutlinedButton.icon(
             onPressed: ready && !_preparing ? _sharedVoiceSetup : null,

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/morning_sessions.dart';
@@ -12,6 +13,7 @@ import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_import.dart';
 import 'package:ocf_preview/recording_removal.dart';
 import 'package:ocf_preview/session_artwork.dart';
+import 'package:ocf_preview/saved_sessions_page.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/web_backup.dart';
 import 'package:ocf_preview/web_backup_store.dart';
@@ -56,6 +58,30 @@ void main() {
       ),
     ],
   );
+
+  testWidgets('a reopened shelf can play a named timeline without pinning', (
+    tester,
+  ) async {
+    final saved = await tester.runAsync(
+      () => shelf.saveTimeline(timeline('My Comfort')),
+    );
+    final reopened = MorningSessionStore(ManagedLibrary(source));
+    final entries = await tester.runAsync(reopened.list);
+    final plays = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SavedSessionsPage(
+          load: () async => entries!,
+          play: (id) async => plays.add(id),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My Comfort'));
+    await tester.pumpAndSettle();
+    expect(plays, [saved!.id]);
+    expect(await tester.runAsync(reopened.pinned), isEmpty);
+  });
 
   test(
     'recipes are stable, ordered pins are opt-in, and unpin does not delete',

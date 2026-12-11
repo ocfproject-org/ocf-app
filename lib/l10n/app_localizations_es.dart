@@ -1511,4 +1511,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get affirmationRecorderEmptyMorning =>
       'No hay afirmaciones disponibles en Mi mañana. Añade alguna, escribe tu propio texto o selecciona Sin guion.';
+
+  @override
+  String get savedSessionsTitle => 'Sesiones guardadas';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Sesión guardada en Crear → Sesiones guardadas.';
+
+  @override
+  String get savedSessionsEmpty => 'Aún no hay sesiones guardadas.';
+
+  @override
+  String get savedSessionsRetry =>
+      'No se pudieron cargar las sesiones guardadas. Volver a intentar';
+
+  @override
+  String get savedSessionsPlayError => 'No se pudo reproducir esta sesión.';
+
+  @override
+  String get savedSessionsTimeline => 'Secuencia personalizada';
+
+  @override
+  String get savedSessionsMix => 'Mezcla personalizada';
 }

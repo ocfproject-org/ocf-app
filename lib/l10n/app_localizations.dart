@@ -2507,6 +2507,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No affirmations are available in My Morning. Add some, choose custom text, or select No script.'**
   String get affirmationRecorderEmptyMorning;
+
+  /// No description provided for @savedSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sessions'**
+  String get savedSessionsTitle;
+
+  /// No description provided for @savedSessionsConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Session saved in Create → Saved sessions.'**
+  String get savedSessionsConfirmation;
+
+  /// No description provided for @savedSessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No named sessions saved yet.'**
+  String get savedSessionsEmpty;
+
+  /// No description provided for @savedSessionsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load saved sessions. Retry'**
+  String get savedSessionsRetry;
+
+  /// No description provided for @savedSessionsPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play this saved session.'**
+  String get savedSessionsPlayError;
+
+  /// No description provided for @savedSessionsTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom timeline'**
+  String get savedSessionsTimeline;
+
+  /// No description provided for @savedSessionsMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom mix'**
+  String get savedSessionsMix;
 }
 
 class _AppLocalizationsDelegate

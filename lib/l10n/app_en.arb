@@ -839,5 +839,12 @@
   "affirmationRecorderMorning": "My Morning affirmations",
   "affirmationRecorderCustom": "Custom text",
   "affirmationRecorderEnterScript": "Text to read while recording",
-  "affirmationRecorderEmptyMorning": "No affirmations are available in My Morning. Add some, choose custom text, or select No script."
+  "affirmationRecorderEmptyMorning": "No affirmations are available in My Morning. Add some, choose custom text, or select No script.",
+  "savedSessionsTitle": "Saved sessions",
+  "savedSessionsConfirmation": "Session saved in Create → Saved sessions.",
+  "savedSessionsEmpty": "No named sessions saved yet.",
+  "savedSessionsRetry": "Could not load saved sessions. Retry",
+  "savedSessionsPlayError": "Could not play this saved session.",
+  "savedSessionsTimeline": "Custom timeline",
+  "savedSessionsMix": "Custom mix"
 }
