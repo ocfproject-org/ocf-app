@@ -1133,7 +1133,10 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _openAffirmationTrack({String? wording}) async {
+  Future<void> _openAffirmationTrack({
+    String? wording,
+    bool useMorningByDefault = false,
+  }) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null || !mounted) return;
@@ -1144,13 +1147,19 @@ class _ListeningPageState extends State<ListeningPage>
         builder: (_) => AffirmationTrackPage(
           loadMedia: library.list,
           importBed: () => library.pickAndImport(MediaRole.signalBed),
-          recordVoice: () => Navigator.of(context).push<LocalAudio>(
+          loadMorningScript: () async => morningAffirmationScript(
+            await WebBackupStore(library.root).load(),
+            await loadPracticeCatalog(),
+          ),
+          initialScript: wording,
+          useMorningByDefault: useMorningByDefault,
+          recordVoice: (script) => Navigator.of(context).push<LocalAudio>(
             MaterialPageRoute(
               builder: (_) => RecordingPage(
                 library: library,
                 engine: engine,
                 affirmationTrack: true,
-                readingPrompt: wording,
+                readingPrompt: script,
               ),
             ),
           ),
@@ -1703,7 +1712,8 @@ class _ListeningPageState extends State<ListeningPage>
                 pin: shelf.pin,
                 unpin: shelf.unpin,
                 play: (id) => _playMorningSession(shelf, id),
-                createAffirmation: _openAffirmationTrack,
+                createAffirmation: () =>
+                    _openAffirmationTrack(useMorningByDefault: true),
               ),
       ),
     );
@@ -2012,43 +2022,41 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           const AppBuildInfoCard(),
-          if (OcfLanguage.hasApprovedTranslations) ...[
-            Text(
-              l10n.languageLabel,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+          Text(
+            l10n.languageLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Semantics(
+            label: l10n.languageLabel,
+            child: DropdownButton<OcfLanguage>(
+              value: widget.language,
+              isExpanded: true,
+              onChanged: widget.onLanguageChanged,
+              items: [
+                for (final language in OcfLanguage.approvedChoices)
+                  DropdownMenuItem(
+                    value: language,
+                    child: Text(switch (language) {
+                      OcfLanguage.device => l10n.systemLanguage,
+                      OcfLanguage.english => 'English',
+                      OcfLanguage.spanish => 'Español',
+                      OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
+                    }),
+                  ),
+              ],
             ),
+          ),
+          Text(l10n.languageHelp),
+          if (widget.languageError)
             Semantics(
-              label: l10n.languageLabel,
-              child: DropdownButton<OcfLanguage>(
-                value: widget.language,
-                isExpanded: true,
-                onChanged: widget.onLanguageChanged,
-                items: [
-                  for (final language in OcfLanguage.approvedChoices)
-                    DropdownMenuItem(
-                      value: language,
-                      child: Text(switch (language) {
-                        OcfLanguage.device => l10n.systemLanguage,
-                        OcfLanguage.english => 'English',
-                        OcfLanguage.spanish => 'Español',
-                        OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
-                      }),
-                    ),
-                ],
+              liveRegion: true,
+              child: Text(
+                widget.languageReadFailed
+                    ? l10n.languageLoadError
+                    : l10n.languageSaveError,
               ),
             ),
-            Text(l10n.languageHelp),
-            if (widget.languageError)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  widget.languageReadFailed
-                      ? l10n.languageLoadError
-                      : l10n.languageSaveError,
-                ),
-              ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 12),
           Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
           Semantics(
             label: l10n.appTheme,

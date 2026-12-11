@@ -5,8 +5,8 @@ English is the only approved production interface locale. Spanish
 `pt_BR` regional bundle) are **drafts for native-speaker review**. The
 generated delegates contain drafts so they can be reviewed and exercised
 offline, but the production app does not select them even on Spanish- or
-Portuguese-language devices. The language selector is hidden until there is
-a second approved language.
+Portuguese-language devices. Settings → App language always offers device default and English.
+Additional options appear only when that locale is ready for the build.
 
 New user-facing interface text goes into `app_en.arb` with an explanatory
 resource attribute where useful, plus translations when reviewed. Use
@@ -59,3 +59,11 @@ interface and guide language.
 [Android app language preferences](https://developer.android.com/guide/topics/resources/app-languages)
 and [Flutter default locale matching](https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html)
 describe the native and framework behavior these gates constrain.
+
+## Personal Function recording
+
+Use the same Personal Function entry point for all app languages. Resolve the
+script by the app locale and stable function ID; never add a language- or
+function-specific recorder button to Create. If a requested script is not
+available, identify that clearly instead of silently presenting translated
+recording as available or rewriting the existing English cue or script.

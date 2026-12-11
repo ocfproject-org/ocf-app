@@ -16,10 +16,8 @@ enum OcfLanguage {
   final Locale? locale;
 
   // Keep unreviewed drafts out of the production selector and resolution.
-  // Promote only after native-speaker review and coverage of shipped screens.
+  // Promote only after verifying coverage and behavior of shipped screens.
   static const approvedChoices = [device, english];
-
-  static bool get hasApprovedTranslations => approvedChoices.length > 2;
 
   OcfLanguage get approvedOrDevice =>
       approvedChoices.contains(this) ? this : device;

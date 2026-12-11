@@ -833,5 +833,11 @@
   "stereoCheckRightSent": "Right tone sent. You should hear it only on the right.",
   "stereoCheckNotStarted": "The tone did not start. Stop any active audio and try again.",
   "stereoCheckFailed": "Could not play the test tone. Check your audio output and try again.",
-  "stereoCheckTroubleshooting": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test."
+  "stereoCheckTroubleshooting": "If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.",
+  "affirmationRecorderScript": "Reading script (optional)",
+  "affirmationRecorderNoScript": "No script",
+  "affirmationRecorderMorning": "My Morning affirmations",
+  "affirmationRecorderCustom": "Custom text",
+  "affirmationRecorderEnterScript": "Text to read while recording",
+  "affirmationRecorderEmptyMorning": "No affirmations are available in My Morning. Add some, choose custom text, or select No script."
 }

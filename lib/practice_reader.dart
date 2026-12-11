@@ -54,6 +54,40 @@ Future<PracticeCatalog> loadPracticeCatalog() async {
   );
 }
 
+/// One source of truth for displayed and recorded My Morning affirmations.
+List<String> morningAffirmationSelection(
+  JsonObject library,
+  Iterable<String> knownIds,
+) {
+  final favorites =
+      (library['favorites'] as List?)?.whereType<String>().toSet() ??
+      <String>{};
+  return nativeMorningAffirmations(library) ??
+      [
+        for (final id in knownIds)
+          if (favorites.contains(id)) id,
+        for (final id in favorites)
+          if (!knownIds.contains(id)) id,
+      ];
+}
+
+String? morningAffirmationScript(JsonObject library, PracticeCatalog catalog) {
+  final byId = <String, String>{
+    for (final row in [
+      ...catalog.lines,
+      ...(library['custom'] as List? ?? const []).whereType<JsonObject>(),
+    ])
+      if (row['id'] case final String id)
+        if (row['text'] case final String wording) id: wording,
+  };
+  final lines = [
+    for (final id in morningAffirmationSelection(library, byId.keys))
+      if (byId[id] case final String wording)
+        if (wording.trim().isNotEmpty) wording,
+  ];
+  return lines.isEmpty ? null : lines.join('\n\n');
+}
+
 typedef SaveAffirmation = Future<String> Function({
   String? id,
   required String text,
@@ -645,14 +679,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       for (final row in [...catalog, ...personal]) row['id'] as String: row,
     };
     final ordered = nativeMorningAffirmations(_library ?? {});
-    final selected =
-        ordered ??
-        [
-          for (final id in all.keys)
-            if (favorites.contains(id)) id,
-          for (final id in favorites)
-            if (!all.containsKey(id)) id,
-        ];
+    final selected = morningAffirmationSelection(_library ?? {}, all.keys);
     final affirmations = selected
         .map((id) => all[id])
         .whereType<JsonObject>()
