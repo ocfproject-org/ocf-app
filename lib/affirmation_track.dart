@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'media.dart';
 import 'navigation_path.dart';
 import 'timeline.dart';
@@ -36,18 +37,26 @@ SessionTimeline buildAffirmationTrack({
   return track;
 }
 
+enum _ScriptSource { none, morning, custom }
+
 class AffirmationTrackPage extends StatefulWidget {
   const AffirmationTrackPage({
     super.key,
     required this.loadMedia,
     required this.recordVoice,
+    required this.loadMorningScript,
+    this.initialScript,
+    this.useMorningByDefault = false,
     required this.importBed,
     required this.preview,
     required this.save,
   });
 
   final Future<List<LocalAudio>> Function() loadMedia;
-  final Future<LocalAudio?> Function() recordVoice;
+  final Future<LocalAudio?> Function(String? script) recordVoice;
+  final Future<String?> Function() loadMorningScript;
+  final String? initialScript;
+  final bool useMorningByDefault;
   final Future<LocalAudio?> Function() importBed;
   final Future<void> Function(SessionTimeline timeline) preview;
   final Future<void> Function(SessionTimeline timeline, bool pin) save;
@@ -58,6 +67,12 @@ class AffirmationTrackPage extends StatefulWidget {
 
 class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   final _title = TextEditingController(text: 'My affirmations');
+  late final _script = TextEditingController(text: widget.initialScript);
+  late _ScriptSource _scriptSource = widget.initialScript != null
+      ? _ScriptSource.custom
+      : widget.useMorningByDefault
+      ? _ScriptSource.morning
+      : _ScriptSource.none;
   List<LocalAudio> _media = [];
   String? _voice;
   String? _bed;
@@ -75,6 +90,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   @override
   void dispose() {
     _title.dispose();
+    _script.dispose();
     super.dispose();
   }
 
@@ -149,6 +165,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final voices = _media.where((row) => row.role == MediaRole.affirmation);
     final beds = _media.where(_isBed);
     return Scaffold(
@@ -172,11 +189,62 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
               maxLength: 120,
               decoration: const InputDecoration(labelText: 'Track name'),
             ),
+            DropdownButtonFormField<_ScriptSource>(
+              initialValue: _scriptSource,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: copy.affirmationRecorderScript,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: _ScriptSource.none,
+                  child: Text(copy.affirmationRecorderNoScript),
+                ),
+                DropdownMenuItem(
+                  value: _ScriptSource.morning,
+                  child: Text(copy.affirmationRecorderMorning),
+                ),
+                DropdownMenuItem(
+                  value: _ScriptSource.custom,
+                  child: Text(copy.affirmationRecorderCustom),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) {
+                      if (value != null) setState(() => _scriptSource = value);
+                    },
+            ),
+            if (_scriptSource == _ScriptSource.custom)
+              TextField(
+                controller: _script,
+                enabled: !_busy,
+                minLines: 3,
+                maxLines: 7,
+                decoration: InputDecoration(
+                  labelText: copy.affirmationRecorderEnterScript,
+                ),
+              ),
             FilledButton.icon(
               onPressed: _busy
                   ? null
                   : () => _perform(() async {
-                      final clip = await widget.recordVoice();
+                      final script = switch (_scriptSource) {
+                        _ScriptSource.none => null,
+                        _ScriptSource.morning =>
+                          await widget.loadMorningScript(),
+                        _ScriptSource.custom => _script.text,
+                      };
+                      if (!mounted) return;
+                      if (_scriptSource == _ScriptSource.morning &&
+                          (script == null || script.trim().isEmpty)) {
+                        throw FormatException(
+                          copy.affirmationRecorderEmptyMorning,
+                        );
+                      }
+                      final clip = await widget.recordVoice(
+                        script == null || script.trim().isEmpty ? null : script,
+                      );
                       if (clip == null || !mounted) return;
                       await _reload();
                       if (mounted &&

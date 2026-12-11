@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/affirmation_track.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/morning_playback.dart';
+import 'package:ocf_preview/practice_reader.dart';
 import 'package:ocf_preview/timeline.dart';
 
 void main() {
@@ -48,7 +49,8 @@ void main() {
       MaterialApp(
         home: AffirmationTrackPage(
           loadMedia: () async => media.toList(),
-          recordVoice: () async {
+          loadMorningScript: () async => null,
+          recordVoice: (_) async {
             media.add(voice);
             return voice;
           },
@@ -92,6 +94,106 @@ void main() {
     expect(saved.single.$2, isTrue);
     expect(find.text('Track saved and pinned to My Morning.'), findsOneWidget);
   });
+
+  test(
+    'morning recording script uses only selected, resolvable lines in order',
+    () {
+      final catalog = (
+        categories: <String, String>{},
+        lines: <Map<String, Object?>>[
+          {'id': 'public:first', 'text': 'Public first'},
+          {'id': 'public:second', 'text': 'Public second'},
+        ],
+      );
+      expect(
+        morningAffirmationScript({
+          'nativeMorningAffirmations': [
+            'public:second',
+            'public:absent',
+            'custom:12345678-1234-1234-1234-123456789abc',
+            'public:first',
+          ],
+          'favorites': ['public:first'],
+          'custom': [
+            {
+              'id': 'custom:12345678-1234-1234-1234-123456789abc',
+              'text': 'My own words',
+            },
+          ],
+        }, catalog),
+        'Public second\n\nMy own words\n\nPublic first',
+      );
+      expect(
+        morningAffirmationScript({
+          'nativeMorningAffirmations': <String>[],
+          'favorites': ['public:first'],
+        }, catalog),
+        isNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'choose the current My Morning script, custom text, or no script',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 790));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final launched = <String?>[];
+      String? current = 'Second line\n\nFirst line';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AffirmationTrackPage(
+            loadMedia: () async => [],
+            recordVoice: (script) async {
+              launched.add(script);
+              return null;
+            },
+            loadMorningScript: () async => current,
+            useMorningByDefault: true,
+            importBed: () async => null,
+            preview: (_) async {},
+            save: (_, _) async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final record = find.text('Record your voice');
+      await tester.ensureVisible(record);
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      expect(launched, ['Second line\n\nFirst line']);
+      current = null;
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      expect(launched, hasLength(1));
+      expect(
+        find.textContaining('No affirmations are available'),
+        findsOneWidget,
+      );
+      Future<void> select(String from, String to) async {
+        await tester.ensureVisible(find.text(from));
+        await tester.tap(find.text(from));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(to).last);
+        await tester.pumpAndSettle();
+      }
+
+      await select('My Morning affirmations', 'Custom text');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Text to read while recording'),
+        'Custom words',
+      );
+      await tester.ensureVisible(record);
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      expect(launched.last, 'Custom words');
+      await select('Custom text', 'No script');
+      await tester.ensureVisible(record);
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      expect(launched, ['Second line\n\nFirst line', 'Custom words', null]);
+    },
+  );
 
   testWidgets('only picked sessions play, and removing a pin does not delete', (
     tester,

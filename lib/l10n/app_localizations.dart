@@ -2471,6 +2471,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.'**
   String get stereoCheckTroubleshooting;
+
+  /// No description provided for @affirmationRecorderScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading script (optional)'**
+  String get affirmationRecorderScript;
+
+  /// No description provided for @affirmationRecorderNoScript.
+  ///
+  /// In en, this message translates to:
+  /// **'No script'**
+  String get affirmationRecorderNoScript;
+
+  /// No description provided for @affirmationRecorderMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'My Morning affirmations'**
+  String get affirmationRecorderMorning;
+
+  /// No description provided for @affirmationRecorderCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom text'**
+  String get affirmationRecorderCustom;
+
+  /// No description provided for @affirmationRecorderEnterScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to read while recording'**
+  String get affirmationRecorderEnterScript;
+
+  /// No description provided for @affirmationRecorderEmptyMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'No affirmations are available in My Morning. Add some, choose custom text, or select No script.'**
+  String get affirmationRecorderEmptyMorning;
 }
 
 class _AppLocalizationsDelegate
