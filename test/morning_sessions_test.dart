@@ -147,14 +147,20 @@ void main() {
       );
       final item = (await library.list()).single;
       final first = await shelf.saveTimeline(timeline('First'));
+      final second = await shelf.saveTimeline(timeline('Second'));
       await expectLater(
         RecordingRemoval(library).remove(item),
         throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('a saved session'),
-          ),
+          isA<AudioInUse>()
+              .having((e) => e.message, 'message', contains('a saved session “First”'))
+              .having(
+                (e) => e.sessions,
+                'all blocking named sessions',
+                [
+                  (id: first.id, title: 'First', imported: false),
+                  (id: second.id, title: 'Second', imported: false),
+                ],
+              ),
         ),
       );
       await File('${source.path}/session-packs/${first.id}/session.json')
