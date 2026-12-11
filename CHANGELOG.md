@@ -6,6 +6,42 @@ Phone-specific verification is called out when it is still pending.
 
 ## Unreleased
 
+## 0.1.0-alpha.139 — public prerelease
+Test release.
+
+New features
+
+- Function chains show learned steps when expanded and a learned icon once all required steps are known.
+
+Fixes
+
+- Official recording lists explain the learned and favorite symbols and show which functions are favorites.
+- On Android, whole-edition downloads can keep running when you switch apps. If interrupted, Resume keeps completed recordings and requests only missing bytes of a partial recording when supported by the server.
+- Resume remembers the interrupted edition, audio format and Smart Play choice after reopening OCF. It checks your connection again without carrying forward permission to use mobile data.
+- Whole-edition downloads keep progress and Pause visible while the options scroll. If a connection is metered and mobile data is not allowed, the reason is highlighted beside Download.
+
+## 0.1.0-alpha.135 — public prerelease
+Test release.
+
+Fixes
+
+- Function details show Play and Keep offline, both using the audio format selected in Settings. Removed alternate-format buttons and duplicate download text; existing downloads are kept.
+- Recording details now lead with the cue, purpose, and playback, show short documented instructions and recommended first functions without digging, and move file information into More recording details.
+
+## 0.1.0-alpha.133 — public prerelease
+Test release.
+
+New features
+
+- When recording affirmations, read your saved My Morning lines in order, enter your own script, or record without one. With a script, the reading text scrolls while recording controls stay visible.
+
+Fixes
+
+- The in-app changelog shows the installed version and restores missing entries from earlier OCF previews.
+- Official recording cards show their cues and a short description at a glance. The detail page keeps cues and purpose visible and groups recording metadata and release notes under More recording details.
+- Find and play named timelines and mixes in Create → Saved sessions without pinning them in My Morning.
+- Stereo check now matches the other Settings menu buttons. Its Left and Right tests work the same way.
+
 ## 0.1.0-alpha.128 — private preview
 
 - Find and play named timelines and mixes in Create → Saved sessions without pinning them in My Morning. The timeline save confirmation also links there.
