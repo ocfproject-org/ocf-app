@@ -87,10 +87,43 @@ jobs:
             echo 'Tag creation did not succeed; checking whether this is a retry.'
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + ":" + .object.sha')" = "commit:$SOURCE"
 
+  freeze-plan:
+    name: Freeze the release notes before building
+    needs: [plan, tag]
+    if: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: ocf-release-plan-${{ needs.plan.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      previous: ${{ steps.freeze.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: freeze
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PROPOSED_PREVIOUS: ${{ needs.plan.outputs.previous }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          previous=$(python3 packaging/reserve_release_plan.py --source "$SOURCE" \
+            --version "$VERSION" --previous "$PROPOSED_PREVIOUS")
+          [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux amd64 Debian package
-    needs: [plan, tag]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -100,7 +133,7 @@ jobs:
       SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
-      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -143,8 +176,8 @@ jobs:
 
   windows:
     name: Windows x64 portable ZIP
-    needs: [plan, tag]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -154,7 +187,7 @@ jobs:
       SOURCE: ${{ needs.plan.outputs.source }}
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
-      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -194,8 +227,8 @@ jobs:
 
   android:
     name: Android unsigned ${{ matrix.format }} signing input
-    needs: [plan, tag]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -210,7 +243,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
-      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

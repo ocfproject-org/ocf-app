@@ -40,3 +40,37 @@ class FrozenReleasePlanTest(unittest.TestCase):
                 frozen_plan(TAG, SOURCE, body, lambda: ORIGINAL, render)
         with self.assertRaisesRegex(ValueError, "no longer match"):
             frozen_plan(TAG, SOURCE, marker, lambda: ORIGINAL, lambda _prev: (b"change", b"notes"))
+
+
+class DraftReservationTest(unittest.TestCase):
+    def test_reserve_once_then_reuse_older_plan_on_partial_retry(self):
+        from reserve_release_plan import reserve
+
+        records = []
+        creates = []
+
+        def create(tag, body):
+            creates.append(tag)
+            records.append(dict(tag_name=tag, prerelease=True, body=body,
+                                draft=True, assets=[]))
+
+        def find(tag):
+            return [record for record in records if record["tag_name"] == tag]
+
+        self.assertEqual(reserve(SOURCE, TAG, lambda: ORIGINAL, render, find, create)[0],
+                         ORIGINAL)
+        records[0]["draft"] = False
+        records[0]["assets"].append(dict(name=WIN, digest=DIGEST, state="uploaded"))
+        self.assertEqual(reserve(SOURCE, TAG, lambda: LATE, render, find, create)[0],
+                         ORIGINAL)
+        self.assertEqual(creates, [TAG])
+        self.assertEqual([asset["name"] for asset in records[0]["assets"]], [WIN])
+
+    def test_foreign_or_duplicate_release_never_creates(self):
+        from reserve_release_plan import reserve
+
+        entry = dict(tag_name=TAG, prerelease=True, body="A hand-published release")
+        for records in ([entry], [entry, entry]):
+            with self.assertRaises(ValueError):
+                reserve(SOURCE, TAG, lambda: ORIGINAL, render, lambda _tag: records,
+                        lambda *_: self.fail("Can't replace an existing release"))
