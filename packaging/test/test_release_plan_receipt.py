@@ -51,8 +51,10 @@ class DraftReservationTest(unittest.TestCase):
 
         def create(tag, body):
             creates.append(tag)
-            records.append(dict(tag_name=tag, prerelease=True, body=body,
-                                draft=True, assets=[]))
+            created = dict(id=922, tag_name=tag, prerelease=True, body=body,
+                           draft=True, assets=[])
+            records.append(created)
+            return created
 
         def find(tag):
             return [record for record in records if record["tag_name"] == tag]
@@ -66,14 +68,33 @@ class DraftReservationTest(unittest.TestCase):
         self.assertEqual(creates, [TAG])
         self.assertEqual([asset["name"] for asset in records[0]["assets"]], [WIN])
 
+    def test_lagging_release_list_does_not_discard_created_draft(self):
+        from reserve_release_plan import reserve
+
+        lookups = []
+
+        def find(tag):
+            lookups.append(tag)
+            return []
+
+        def create(tag, body):
+            return dict(id=923, tag_name=tag, prerelease=True, body=body,
+                        draft=True, assets=[])
+
+        previous, _, release_id = reserve(SOURCE, TAG, lambda: ORIGINAL, render, find, create)
+        self.assertEqual((previous, release_id), (ORIGINAL, 923))
+        self.assertEqual(lookups, [TAG])
+
     def test_notes_tampering_with_untouched_receipt_fails_closed(self):
         from reserve_release_plan import reserve
 
         records = []
 
         def create(tag, body):
-            records.append(dict(tag_name=tag, prerelease=True, body=body,
-                                draft=True, assets=[]))
+            created = dict(id=922, tag_name=tag, prerelease=True, body=body,
+                           draft=True, assets=[])
+            records.append(created)
+            return created
 
         def find(_tag):
             return records
