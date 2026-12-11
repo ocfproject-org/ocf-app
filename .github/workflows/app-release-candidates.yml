@@ -204,10 +204,12 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Provision pinned build inputs
         shell: bash
@@ -256,19 +258,29 @@ jobs:
           out="$RUNNER_TEMP/ocf-android-output"
           mkdir "$work" "$out"
           git archive "$SOURCE" | tar -xf - -C "$work"
+          python3 packaging/render-github-prerelease-notes.py \
+            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
+            > "$out/bundled-changelog.md"
+          cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
+          python3 packaging/render-github-prerelease-notes.py \
+            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
+            > "$out/release-notes.md"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
           case "$FORMAT" in
             apk)
               bash packaging/fdroid/build-unsigned.sh "$work" "$VERSION" "$BUILD" --online
               file="$work/build/app/outputs/flutter-apk/app-release.apk"
+              member=assets/flutter_assets/CHANGELOG.md
               ;;
             aab)
               OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
                 bash packaging/rehearse-play-aab.sh "$work"
               file="$work/build/app/outputs/bundle/release/app-release.aab"
+              member=base/assets/flutter_assets/CHANGELOG.md
               ;;
             *) exit 2 ;;
           esac
+          unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
           name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
           cp -- "$file" "$out/$name"
           (cd "$out"; sha256sum "$name") > "$out/SHA256SUMS.txt"
@@ -280,6 +292,8 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-android-output/*.apk
             ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error
           retention-days: 7
       - id: upload-aab
@@ -290,5 +304,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-android-output/*.aab
             ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error
           retention-days: 7
