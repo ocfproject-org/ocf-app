@@ -121,6 +121,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   bool _userPaused = false;
   OfficialTransfer? _transfer;
   OfflineEditionSupplement? _activeSupplement;
+  String? _backgroundToken;
 
   @override
   void initState() {
@@ -242,6 +243,40 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     }
   }
 
+  Future<void> _backgroundStatus(String status, int? percent) async {
+    final token = _backgroundToken;
+    if (token == null) return;
+    try {
+      await ManagedLibrary.channel.invokeMethod<void>(
+        'progressOfficialPackDownloadService',
+        {'token': token, 'status': status, 'percent': percent},
+      );
+    } catch (_) {
+      // The monitor will pause if Android has stopped the service.
+    }
+  }
+
+  Future<void> _stopBackground() async {
+    final token = _backgroundToken;
+    _backgroundToken = null;
+    if (token == null) return;
+    try {
+      await ManagedLibrary.channel.invokeMethod<void>(
+        'stopOfficialPackDownloadService',
+        {'token': token},
+      );
+    } catch (_) {
+      // The Activity may already be gone. Android stops the service with it.
+    }
+  }
+
+  Future<bool> _backgroundRunning(String token) async =>
+      await ManagedLibrary.channel.invokeMethod<bool>(
+        'officialPackDownloadServiceRunning',
+        {'token': token},
+      ) ??
+      false;
+
   Future<void> _start() async {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
@@ -262,29 +297,68 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       _statusIsError = false;
       _status = (l10n) => l10n.offlineEditionCheck;
     });
-    final monitor = Platform.isAndroid
-        ? Timer.periodic(const Duration(seconds: 4), (_) async {
-            if (checking || _cancelled || !identical(_transfer, transfer))
-              return;
-            checking = true;
-            try {
-              await _checkEnvironment(0);
-            } on _EditionEnvironmentException catch (error) {
-              if (identical(_transfer, transfer)) {
-                _cancel(warning: error.message);
-              }
-            } catch (_) {
+    Timer? monitor;
+    try {
+      final l10n = ocfStrings(context);
+      if (Platform.isAndroid) {
+        final token = await ManagedLibrary.channel.invokeMethod<String>(
+          'startOfficialPackDownloadService',
+          {
+            'title': l10n.offlineEditionTitle,
+            'status': l10n.offlineEditionCheck,
+          },
+        );
+        if (token == null) {
+          throw StateError('Android did not start the transfer service.');
+        }
+        _backgroundToken = token;
+        var running = false;
+        for (var attempt = 0; attempt < 30; attempt++) {
+          if (!mounted) return;
+          _checkCancelled();
+          if (await _backgroundRunning(token)) {
+            running = true;
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        if (!running) {
+          if (mounted) {
+            setState(() {
+              _status = (l10n) => l10n.offlineEditionBackgroundUnavailable;
+              _statusIsError = true;
+            });
+          }
+          diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+          return;
+        }
+
+        monitor = Timer.periodic(const Duration(seconds: 4), (_) async {
+          if (checking || _cancelled || !identical(_transfer, transfer)) return;
+          checking = true;
+          try {
+            if (!await _backgroundRunning(token)) {
               if (identical(_transfer, transfer)) {
                 _cancel(
-                  warning: (l10n) => l10n.offlineEditionConnectionChanged,
+                  warning: (l10n) => l10n.offlineEditionBackgroundUnavailable,
                 );
               }
-            } finally {
-              checking = false;
+              return;
             }
-          })
-        : null;
-    try {
+            await _checkEnvironment(0);
+          } on _EditionEnvironmentException catch (error) {
+            if (identical(_transfer, transfer)) {
+              _cancel(warning: error.message);
+            }
+          } catch (_) {
+            if (identical(_transfer, transfer)) {
+              _cancel(warning: (l10n) => l10n.offlineEditionConnectionChanged);
+            }
+          } finally {
+            checking = false;
+          }
+        });
+      }
       await officialCacheAccess.use(
         () => _store.download(
           pack,
@@ -310,6 +384,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   EditionVerified() => l10n.offlineEditionVerifiedProgress,
                 };
               });
+              unawaited(
+                _backgroundStatus(
+                  _status!(l10n),
+                  total > 0 ? ((done / total).clamp(0, 1) * 100).floor() : null,
+                ),
+              );
             }
           },
         ),
@@ -344,6 +424,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       _activeSupplement = null;
       supplement?.cancel();
       transfer.close();
+      await _stopBackground();
       if (mounted) {
         setState(() {
           _busy = false;
@@ -422,6 +503,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   void dispose() {
     _transfer?.cancel();
     _activeSupplement?.cancel();
+    unawaited(_stopBackground());
     super.dispose();
   }
 
@@ -559,7 +641,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               if (pack == null) ...[
                 Text(l10n.offlineEditionMissing),
               ] else ...[
-                Text(l10n.offlineEditionIntro),
+                Text(
+                  Platform.isAndroid
+                      ? l10n.offlineEditionAndroidIntro
+                      : l10n.offlineEditionIntro,
+                ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<OfflineEdition>(
                   initialValue: pack,
