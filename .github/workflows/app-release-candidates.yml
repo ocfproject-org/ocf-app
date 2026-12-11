@@ -218,11 +218,19 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
           (cd android && bash gradlew --version)
           gradle=$(find "$HOME/.gradle/wrapper/dists/gradle-9.5.0-all" -type f -path '*/gradle-9.5.0/bin/gradle' -print -quit)
           test -x "$gradle"
           {
+            echo "ANDROID_HOME=$android_sdk"
             echo "FLUTTER_SDK=$sdk"
             echo "JAVA_HOME=$JAVA_HOME"
             echo "GRADLE_BIN=$gradle"
