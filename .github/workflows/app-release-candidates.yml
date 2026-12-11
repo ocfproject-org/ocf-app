@@ -2,7 +2,7 @@ name: App release candidates
 
 on:
   push:
-    branches: [main, feat/automatic-release-train]
+    branches: [main, feat/automatic-release-train, "fix/release-*"]
   workflow_dispatch:
     inputs:
       source:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   plan:
-    if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train')
+    if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train' || startsWith(github.ref, 'refs/heads/fix/release-'))
     runs-on: ubuntu-24.04
     outputs:
       source: ${{ steps.version.outputs.source }}
