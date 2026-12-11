@@ -2,10 +2,13 @@
 """Read public notes only when they match an owned, exact-tag release receipt."""
 from dataclasses import dataclass
 import hashlib
+from importlib import import_module
 import re
 
 from desktop_promotion import ownership_marker
 from release_plan_receipt import LINE, PREFIX
+
+GROUP_HEADINGS = {f"## {title}" for title in import_module("render-github-prerelease-notes").GROUPS.values()}
 
 
 @dataclass(frozen=True)
@@ -50,7 +53,7 @@ def verified_entry(release, exact_tag_commit):
     text = canonical[len(prefix):].removesuffix(footer).strip()
     for line in text.splitlines():
         if not (line in ("", "Test release.")
-                or line in ("## New features", "## Fixes", "## Languages", "## Installation")
+                or line in GROUP_HEADINGS
                 or (line.startswith("- ") and len(line) <= 282 and not re.search(r"https?://|[<>]", line))):
             raise ValueError("Unexpected content in frozen release notes")
     if not re.search(r"(?m)^- \S", text):

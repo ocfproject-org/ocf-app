@@ -35,6 +35,12 @@ class PublicHistoryTests(unittest.TestCase):
         self.assertIn("\nFixes\n\n- Tested installers include release history.", item.markdown)
         self.assertNotIn("Install instructions.", item.markdown)
 
+    def test_the_renderer_language_and_installer_groups_are_supported(self):
+        for heading in ("Language updates", "Installation and updates"):
+            with self.subTest(heading=heading):
+                notes = NOTES.replace("## Fixes", f"## {heading}")
+                self.assertIn(f"\n{heading}\n", verified_entry(release(notes), SOURCE).markdown)
+
     def test_never_import_draft_wrong_tag_or_edited_notes(self):
         for row, sha, error in (
             (dict(release(), draft=True), SOURCE, "Not a published"),
