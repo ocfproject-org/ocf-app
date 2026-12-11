@@ -33,3 +33,8 @@ the preview's declared version in the bundled notes. Pass `--version-name` for
 other Android delivery channels. For other platforms use
 `python3 packaging/bundled_changelog.py VERSION FILE` on the extracted asset,
 or specify its exact `--member` for ZIP-based installers.
+
+For subsequent LAN builds, also pass `--prior-history` (the changelog asset
+extracted from the last verified delivered APK) and `--prior-version`. This
+carries forward already-shipped entries without overwriting corrected source
+history. Do not use a draft package as the history source.

@@ -87,6 +87,27 @@ class OfficialFunctionGuides {
 
   bool contains(String id) => guides.containsKey(id);
 
+  /// Excerpt only a complete documented sequence, never one step or an
+  /// arbitrarily chosen mode from a multi-command function.
+  List<String> quickSteps(String id) {
+    final guide = guides[id];
+    if (guide == null || guide.commands.length != 1) return const [];
+    final command = guide.commands.single;
+    if (command.status != 'documented' ||
+        command.steps.fold(0, (length, step) => length + step.length) > 400) {
+      return const [];
+    }
+    return command.steps;
+  }
+
+  ({String id, String title})? recommendedPrior(String id) {
+    final prior = guides[id]?.prior;
+    if (prior == null || prior == id) return null;
+    final title = guides[prior]?.title;
+    return title == null ? null : (id: prior, title: title);
+  }
+
+
   static Future<OfficialFunctionGuides> load() async {
     final raw = await rootBundle.loadString(
       'assets/catalog/function-guides.json',

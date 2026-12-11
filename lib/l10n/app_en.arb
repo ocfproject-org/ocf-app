@@ -846,5 +846,9 @@
   "savedSessionsRetry": "Could not load saved sessions. Retry",
   "savedSessionsPlayError": "Could not play this saved session.",
   "savedSessionsTimeline": "Custom timeline",
-  "savedSessionsMix": "Custom mix"
+  "savedSessionsMix": "Custom mix",
+  "detailMoreRecordingDetails": "More recording details",
+  "detailQuickUse": "How to use the cue",
+  "detailRecommendedFirst": "Recommended first: {title}",
+  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}}
 }

@@ -8,8 +8,11 @@ import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_page.dart';
+import 'package:ocf_preview/official_audio_preference.dart';
 
 final class _PausedDownload extends OfficialTransfer {
+  _PausedDownload(this.expectedFormat);
+  final OfficialRecordingFormat expectedFormat;
   final finish = Completer<File>();
   bool started = false;
 
@@ -17,7 +20,7 @@ final class _PausedDownload extends OfficialTransfer {
     OfficialRecordingFormat format,
     void Function(int, int)? progress,
   ) {
-    expect(format, OfficialRecordingFormat.flac);
+    expect(format, expectedFormat);
     started = true;
     progress?.call(31, 100);
     return finish.future;
@@ -56,11 +59,17 @@ void main() {
   ]) {
     for (final keep in [false, true]) {
       testWidgets(
-        '$platform progress stays beneath ${keep ? 'Keep' : 'Play'} at 200%',
+        '$platform progress stays beneath ${keep ? 'Keep offline' : 'Play'} at 200%',
         (tester) async {
           final root = Directory.systemTemp.createTempSync('ocf-progress-ui-');
           final engine = NativeEngine(independent: true);
-          final transfer = _PausedDownload();
+          final format = platform == TargetPlatform.windows
+              ? OfficialRecordingFormat.mp3
+              : OfficialRecordingFormat.flac;
+          final transfer = _PausedDownload(format);
+          await tester.runAsync(
+            () => OfficialAudioPreferenceStore(root).save(format),
+          );
           addTearDown(engine.dispose);
           addTearDown(() => root.deleteSync(recursive: true));
           tester.view.devicePixelRatio = 1;
@@ -115,13 +124,15 @@ void main() {
           await tapVisible(find.text('Access to Energy'));
           final action = find.widgetWithText(
             keep ? OutlinedButton : FilledButton,
-            keep ? 'Keep FLAC offline' : 'Play',
+            keep ? 'Keep offline' : 'Play',
           );
-          await until(() => action.evaluate().isNotEmpty);
+          await until(() =>
+              action.evaluate().isNotEmpty &&
+              tester.widget<ButtonStyleButton>(action).onPressed != null);
           await tapVisible(
             find.descendant(
               of: action,
-              matching: find.text(keep ? 'Keep FLAC offline' : 'Play'),
+              matching: find.text(keep ? 'Keep offline' : 'Play'),
             ),
           );
           final progress = find.byType(LinearProgressIndicator);
@@ -132,7 +143,7 @@ void main() {
           final play = find.widgetWithText(FilledButton, 'Play');
           final keepOffline = find.widgetWithText(
             OutlinedButton,
-            'Keep FLAC offline',
+            'Keep offline',
           );
           expect(play.hitTestable(), findsOneWidget);
           expect(keepOffline.hitTestable(), findsOneWidget);

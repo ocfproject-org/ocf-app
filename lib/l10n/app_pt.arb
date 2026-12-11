@@ -394,5 +394,8 @@
   "savedSessionsRetry": "Não foi possível carregar as sessões salvas. Tentar novamente",
   "savedSessionsPlayError": "Não foi possível reproduzir esta sessão.",
   "savedSessionsTimeline": "Sequência personalizada",
-  "savedSessionsMix": "Mixagem personalizada"
+  "savedSessionsMix": "Mixagem personalizada",
+  "detailMoreRecordingDetails": "Mais detalhes da gravação",
+  "detailQuickUse": "Como usar a sugestão",
+  "detailRecommendedFirst": "Recomendado primeiro: {title}"
 }

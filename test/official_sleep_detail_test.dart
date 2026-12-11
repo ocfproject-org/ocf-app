@@ -92,7 +92,17 @@ void main() {
     expect(find.text('Build an editable copy'), findsOneWidget);
     // A saved ScrollPosition is a double. It must not be restored as the
     // expansion state of the cues disclosure when the detail remounts.
-    await tester.tap(find.text('Cues and ways to practice'));
+    expect(find.text('Cues'), findsOneWidget);
+    expect(find.text('Plus Sleep'), findsOneWidget);
+    expect(find.text('How to use the cue'), findsOneWidget);
+    expect(find.text('1. Close your eyes.'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.widgetWithText(FilledButton, 'Play')).dy,
+      lessThan(tester.getTopLeft(find.text('How to use the cue')).dy),
+    );
+    final more = find.text('More recording details');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
     await tester.pumpAndSettle();
     final detail = find.byKey(const PageStorageKey('official-detail'));
     await tester.drag(detail, const Offset(0, -590));
@@ -149,7 +159,9 @@ void main() {
     await tester.tap(find.text('Learned').last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, 'Sleep'), findsOneWidget);
-    expect(find.textContaining('Learned recording'), findsOneWidget);
+    expect(find.byTooltip('Learned recording'), findsOneWidget);
+    expect(find.text('Plus Sleep'), findsOneWidget);
+    expect(find.textContaining('Learned recording'), findsNothing);
     // Widen the search: the learned filter still leaves only Sleep eligible.
     await tester.enterText(find.byType(TextFormField), '');
     await tester.pumpAndSettle();

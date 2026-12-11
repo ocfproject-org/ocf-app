@@ -86,8 +86,9 @@ void main() {
       await tester.enterText(find.byType(TextFormField), 'OCF-PRF-004');
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Light Foot'));
-      final play = find.widgetWithText(FilledButton, 'Play offline recording');
-      await until('pinned detected', () => visible(play));
+      final play = find.widgetWithText(FilledButton, 'Play');
+      await until('play enabled', () =>
+          visible(play) && tester.widget<FilledButton>(play).onPressed != null);
       await tester.tap(play);
       await until('player opened', () => visible(find.text('Now playing')));
       expect(engine.state, PlaybackState.playing);

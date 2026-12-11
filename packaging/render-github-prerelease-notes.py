@@ -100,6 +100,49 @@ def render(repo, previous, source, version, *, bundled=False, private=False):
     return "\n".join(lines)
 
 
+def carry_private_history(current, previous, version, prior_version):
+    """Keep unchanged, shipped versions absent from source history."""
+    def version_key(value):
+        if not VERSION.fullmatch(value):
+            raise ValueError("invalid private preview history version")
+        prefix, alpha = value.split("-alpha.")
+        return (*map(int, prefix.split(".")), int(alpha))
+
+    if version_key(prior_version) >= version_key(version):
+        raise ValueError("the previous private preview must precede this build")
+    pattern = re.compile(r"(?m)^(## ([0-9.]+-alpha\.[0-9]+)(?=\s|$).*)$")
+    existing = [heading[1] for heading in pattern.findall(current)]
+    additions = []
+    seen = set()
+    headings = list(re.finditer(r"(?m)^## .*$", previous))
+    for index, heading in enumerate(headings):
+        if not (match := pattern.fullmatch(heading[0])):
+            continue
+        number = match[2]
+        if number in seen or version_key(number) > version_key(prior_version):
+            raise ValueError("duplicate or future release in previous changelog")
+        seen.add(number)
+        if number in existing:
+            continue
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(previous)
+        block = previous[heading.start():end].strip()
+        if re.search(r"(?m)^- \S", block):
+            additions.append((number, block))
+    if prior_version not in seen:
+        raise ValueError("the previous private preview is missing from its changelog")
+    for number, block in sorted(additions, key=lambda row: version_key(row[0]), reverse=True):
+        older = next(
+            (heading for heading in pattern.finditer(current)
+             if version_key(heading[2]) < version_key(number)),
+            None,
+        )
+        if older is None:
+            current = current.rstrip() + "\n\n" + block + "\n"
+        else:
+            current = current[:older.start()] + block + "\n\n" + current[older.start():]
+    return current
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--repo", type=Path, default=Path.cwd(), help="root of the app checkout")
@@ -108,11 +151,21 @@ def main():
     cli.add_argument("--version", required=True)
     cli.add_argument("--bundled", action="store_true", help="render offline in-app changelog with existing history")
     cli.add_argument("--private", action="store_true", help="label a bundled LAN preview accurately")
+    cli.add_argument("--prior-history", type=Path, help="CHANGELOG.md extracted from the previous verified private APK")
+    cli.add_argument("--prior-version", help="version of that previous private APK")
     args = cli.parse_args()
+    if bool(args.prior_history) != bool(args.prior_version) or (args.prior_history and not args.private):
+        cli.error("prior history and version must be supplied together for a private bundle")
     if args.private and not args.bundled:
         cli.error("--private requires --bundled")
     try:
         notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled, private=args.private)
+        if args.prior_history:
+            with args.prior_history.open("rb") as handle:
+                prior = handle.read(1024 * 1024 + 1)
+            if len(prior) > 1024 * 1024:
+                raise ValueError("previous changelog is too large")
+            notes = carry_private_history(notes, prior.decode("utf-8"), args.version, args.prior_version)
     except (ValueError, OSError) as exc:
         cli.error(str(exc))
     print(notes, end="")

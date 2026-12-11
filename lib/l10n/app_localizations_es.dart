@@ -1534,4 +1534,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get savedSessionsMix => 'Mezcla personalizada';
+
+  @override
+  String get detailMoreRecordingDetails => 'Más detalles de la grabación';
+
+  @override
+  String get detailQuickUse => 'Cómo usar la señal';
+
+  @override
+  String detailRecommendedFirst(String title) {
+    return 'Primero se recomienda: $title';
+  }
 }

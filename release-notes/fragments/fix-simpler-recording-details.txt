@@ -1,0 +1,1 @@
+Recording details now lead with the cue, purpose, and playback, show short documented instructions and recommended first functions without digging, and move file information into More recording details.
