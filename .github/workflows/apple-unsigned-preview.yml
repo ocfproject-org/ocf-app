@@ -134,6 +134,11 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          mkdir -p integration_test
+          for source in packaging/apple/apple_official_offline_*.dart.template; do
+            name=${source##*/}
+            cp -- "$source" "integration_test/${name%.template}"
+          done
           target=integration_test/apple_official_offline_test.dart
           flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
             --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
