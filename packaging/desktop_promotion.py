@@ -45,3 +45,51 @@ def missing_assets(release, tag, source, expected):
         elif len(found) != 1 or found[0].get("state") != "uploaded" or found[0].get("digest") != checksum:
             raise ValueError(f"Refusing to replace existing release asset {name}")
     return missing
+
+
+def promote(tag, source, expected, find, upload, publish, check_plan):
+    """Upload only missing verified files and activate only after digest readback.
+
+    An exact owned draft and its frozen plan must exist before any write. A
+    public retry checks the same assets but never edits the release again.
+    """
+    def inspect():
+        release = find(tag)
+        needed = missing_assets(release, tag, source, expected)
+        check_plan(release)
+        if type(release.get("id")) is not int or release["id"] <= 0:
+            raise ValueError("Invalid release ID")
+        if type(release.get("draft")) is not bool:
+            raise ValueError("Invalid draft state")
+        return release, needed
+
+    release, needed = inspect()
+    release_id = release["id"]
+    if not release["draft"] and needed and release.get("immutable") is not False:
+        raise ValueError("Refusing to modify an immutable or unknown published release")
+
+    def same_release():
+        observed, remaining = inspect()
+        if observed["id"] != release_id:
+            raise ValueError("Reserved release ID changed")
+        return observed, remaining
+
+    for name in needed:
+        current, remaining = same_release()
+        if name not in remaining:
+            continue
+        if not current["draft"] and current.get("immutable") is not False:
+            raise ValueError("Release became immutable during promotion")
+        upload(release_id, name)
+        if name in same_release()[1]:
+            raise ValueError(f"Upload was not confirmed for {name}")
+
+    current, remaining = same_release()
+    if remaining:
+        raise ValueError("Refusing to publish before all verified files are present")
+    if current["draft"]:
+        publish(release_id)
+    result, remaining = same_release()
+    if result["draft"] or remaining or not result.get("published_at"):
+        raise ValueError("Public release or its verified assets could not be confirmed")
+    return result

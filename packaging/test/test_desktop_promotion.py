@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from desktop_promotion import missing_assets, ownership_marker, tag_for_main_push
+from desktop_promotion import missing_assets, ownership_marker, promote, tag_for_main_push
 
 SOURCE = "1" * 40
 VERSION = "0.1.0-alpha.139"
@@ -60,3 +60,47 @@ class DesktopPromotionTest(unittest.TestCase):
                        {"tag_name": "v0.1.0-alpha.138"}):
             with self.assertRaises(ValueError):
                 missing_assets(dict(release(), **values), TAG, SOURCE, {PACKAGE: DIGEST})
+
+
+    def test_promotion_retries_without_uploading_or_publishing_again(self):
+        state = dict(release(asset(PACKAGE)), id=4, draft=True)
+        calls = []
+
+        def upload(release_id, name):
+            self.assertEqual(release_id, 4)
+            calls.append(name)
+            state["assets"] += (asset(name),)
+
+        def publish(release_id):
+            self.assertEqual(release_id, 4)
+            calls.append("publish")
+            state.update(draft=False, published_at="just published")
+
+        expected = {PACKAGE: DIGEST, RECEIPT: DIGEST}
+        for _ in range(2):
+            result = promote(TAG, SOURCE, expected, lambda _: state,
+                             upload, publish, lambda row: self.assertEqual(row["id"], 4))
+            self.assertFalse(result["draft"])
+        self.assertEqual(calls, [RECEIPT, "publish"])
+
+    def test_unconfirmed_upload_never_activates_draft(self):
+        state = dict(release(asset(PACKAGE)), id=3, draft=True)
+        with self.assertRaisesRegex(ValueError, "not confirmed"):
+            promote(TAG, SOURCE, {PACKAGE: DIGEST, RECEIPT: DIGEST}, lambda _: state,
+                    lambda *_: None, lambda _: self.fail("unconfirmed draft published"),
+                    lambda _: None)
+
+    def test_frozen_plan_failure_prevents_any_writes(self):
+        def fail_plan(_):
+            raise ValueError("invalid frozen plan")
+        with self.assertRaisesRegex(ValueError, "invalid frozen plan"):
+            promote(TAG, SOURCE, {PACKAGE: DIGEST}, lambda _: release(),
+                    lambda *_: self.fail("asset uploaded"),
+                    lambda _: self.fail("draft published"), fail_plan)
+
+    def test_immutable_published_release_is_not_mutated(self):
+        state = dict(release(asset(PACKAGE)), id=2, draft=False, immutable=True)
+        with self.assertRaisesRegex(ValueError, "immutable"):
+            promote(TAG, SOURCE, {PACKAGE: DIGEST, RECEIPT: DIGEST}, lambda _: state,
+                    lambda *_: self.fail("asset uploaded"),
+                    lambda _: self.fail("draft published"), lambda _: None)

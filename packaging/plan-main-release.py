@@ -79,7 +79,11 @@ def published_baseline(source, releases):
                  and bool({"SHA256SUMS.txt", "SHA256SUMS-linux.txt"} & digested))
         windows = {f"ocf-preview_{tag[1:]}_windows-x64.zip",
                    "SHA256SUMS-windows.txt"} <= digested
-        if not (linux or windows):
+        android = (f"ocf-preview_{tag[1:]}_android_arm64.apk" in digested
+                   and bool({"SHA256SUMS", "SHA256SUMS-android.txt"} & digested))
+        iphone = {f"ocf-preview_{tag[1:]}_ios_arm64_requires-signing.ipa",
+                  "SHA256SUMS-ios.txt"} <= digested
+        if not (linux or windows or android or iphone):
             continue
         if git("rev-parse", f"refs/tags/{tag}^{{commit}}") != eligible[tag]:
             raise ValueError("published baseline tag does not match its first-parent position")

@@ -71,6 +71,19 @@ class ReleaseTrainTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no prior"):
                 MOD.published_baseline(NEWER, [self.release(122, asset=False)])
 
+    def test_android_only_release_is_a_baseline_but_unsigned_output_is_not(self):
+        android = self.release(122)
+        android["assets"][0]["name"] = "ocf-preview_0.1.0-alpha.122_android_arm64.apk"
+        android["assets"][1]["name"] = "SHA256SUMS"
+        with self.fake_git({f"{MOD.TAG}122": OLDER}):
+            self.assertEqual(MOD.published_baseline(
+                NEWER, [self.release(121), android]
+            ), OLDER)
+            android["assets"][0]["name"] = "ocf-preview_0.1.0-alpha.122_android_arm64-unsigned.apk"
+            self.assertEqual(MOD.published_baseline(
+                NEWER, [self.release(121), android]
+            ), MOD.ANCHOR)
+
     def test_published_moved_tag_does_not_silently_fall_back(self):
         with self.fake_git({f"{MOD.TAG}122": INVALID}):
             with self.assertRaisesRegex(ValueError, "tag does not match"):
