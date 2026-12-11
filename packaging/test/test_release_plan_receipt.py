@@ -66,6 +66,24 @@ class DraftReservationTest(unittest.TestCase):
         self.assertEqual(creates, [TAG])
         self.assertEqual([asset["name"] for asset in records[0]["assets"]], [WIN])
 
+    def test_notes_tampering_with_untouched_receipt_fails_closed(self):
+        from reserve_release_plan import reserve
+
+        records = []
+
+        def create(tag, body):
+            records.append(dict(tag_name=tag, prerelease=True, body=body,
+                                draft=True, assets=[]))
+
+        def find(_tag):
+            return records
+
+        reserve(SOURCE, TAG, lambda: ORIGINAL, render, find, create)
+        records[0]["body"] = records[0]["body"].replace("N and N+1", "different visible notes")
+        with self.assertRaisesRegex(ValueError, "body differs"):
+            reserve(SOURCE, TAG, lambda: LATE, render, find,
+                    lambda *_: self.fail("Must not overwrite changed notes"))
+
     def test_foreign_or_duplicate_release_never_creates(self):
         from reserve_release_plan import reserve
 

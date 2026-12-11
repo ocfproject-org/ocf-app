@@ -14,13 +14,17 @@ from release_plan_receipt import frozen_plan
 notes = import_module("render-github-prerelease-notes")
 
 
+def reserved_body(source, previous, marker, render):
+    content = render(previous)[0].decode("utf-8").rstrip()
+    return f"{content}\n\n{ownership_marker(source)}\n{marker}\n"
+
+
 def reserve(source, tag, choose_previous, render, find, create):
     """Read back the authoritative receipt after create; never overwrite it."""
     matches = find(tag)
     if not matches:
         previous, marker = frozen_plan(tag, source, None, choose_previous, render)
-        content = render(previous)[0].decode("utf-8").rstrip()
-        create(tag, f"{content}\n\n{ownership_marker(source)}\n{marker}\n")
+        create(tag, reserved_body(source, previous, marker, render))
         matches = find(tag)
     if len(matches) != 1:
         raise ValueError("Expected exactly one release for the reserved tag")
@@ -29,7 +33,10 @@ def reserve(source, tag, choose_previous, render, find, create):
     if (release.get("tag_name") != tag or release.get("prerelease") is not True
             or ownership_marker(source) not in body.splitlines()):
         raise ValueError("Refusing to adopt a foreign or non-preview release")
-    return frozen_plan(tag, source, body, choose_previous, render)
+    previous, marker = frozen_plan(tag, source, body, choose_previous, render)
+    if body != reserved_body(source, previous, marker, render):
+        raise ValueError("Existing release body differs from the frozen release notes")
+    return previous, marker
 
 
 def gh(*args):
