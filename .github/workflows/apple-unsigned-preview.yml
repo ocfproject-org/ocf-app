@@ -173,7 +173,10 @@ jobs:
           test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
           jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
           xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
-          git diff --exit-code -- pubspec.lock
+          # The expected test overlay is not a lockfile mutation. Undo just
+          # that patch and reject any other change to the dependency inputs.
+          git apply --reverse packaging/apple/integration-test-dependencies.patch
+          git diff --exit-code -- pubspec.yaml pubspec.lock
 
       - name: Retain only public-safe official offline receipts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
