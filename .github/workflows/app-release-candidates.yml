@@ -346,13 +346,21 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           verify() {
             local platform=$1 prefix=$2 id=$3 digest=$4 metadata
-            [[ "$id" =~ ^[1-9][0-9]*$ && "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
+            # upload-artifact exposes bare hex; the REST API uses a sha256: prefix.
+            if [[ ! "$id" =~ ^[1-9][0-9]*$ || ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "::error::Invalid $platform upload artifact ID or SHA-256 output"
+              return 1
+            fi
+            digest="sha256:$digest"
             metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id") || return 1
             jq -e --arg digest "$digest" --arg run "$GITHUB_RUN_ID" \
               --arg prefix "$prefix-$SOURCE-$GITHUB_RUN_ID-" \
               '.expired == false and .digest == $digest and (.workflow_run.id | tostring) == $run and
                (.name | startswith($prefix) and (ltrimstr($prefix) | test("^[1-9][0-9]*$")))' \
-              <<< "$metadata" > /dev/null || return 1
+              <<< "$metadata" > /dev/null || {
+                echo "::error::$platform artifact $id does not match this run, source, or digest"
+                return 1
+              }
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
               "$VERSION" "$platform" "$work/$platform" || return 1
