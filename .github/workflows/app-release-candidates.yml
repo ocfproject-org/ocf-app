@@ -15,6 +15,7 @@ permissions:
 
 env:
   CI: 'true'
+  OCF_CONVENTIONAL_NOTES: '1'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
   FLUTTER_VERSION: '3.50.1'
   FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
@@ -105,6 +106,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
       - id: freeze
         shell: bash
         env:
@@ -140,6 +147,12 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
       - name: Install build requirements and pinned Flutter
         shell: bash
         run: |
@@ -194,6 +207,12 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
       - name: Install pinned Flutter
         shell: pwsh
         run: |
@@ -250,6 +269,12 @@ jobs:
           ref: ${{ needs.plan.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
       - name: Provision pinned build inputs
         shell: bash
         run: |

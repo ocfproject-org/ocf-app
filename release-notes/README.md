@@ -13,10 +13,12 @@ Both the first-parent alpha bump and the release-note range derive from exact
 Git commits. A merge gets the next alpha slot; a retry keeps the same slot and
 reuses the recorded previous release once the plan is reserved. A commit's
 type does not create a special alpha, keep an installer back, or authorize
-publishing. The public changelog uses the reviewed fragments added in that
-range rather than raw commit messages, which can expose internal details or
-include test and refactor noise. Write a fragment whenever people will notice
-a change, even if the commit title is not a `feat` or `fix`.
+publishing. The release workflow uses reviewed fragments first. On a
+first-parent commit that adds none, the pinned Angular parser may include a
+filtered `feat`, `fix`, or `perf` subject as a fallback. Bodies, links, issue
+references and routine maintenance are excluded. Write a curated fragment
+whenever the title is not enough to explain the user-facing change. Private
+preview notes continue to use only reviewed fragments.
 
 Add a new file under release-notes/fragments in the PR that makes a user-facing
 change. Review it as public copy. Use one plain-text line, at most 280 characters,
@@ -36,8 +38,11 @@ Maintenance with no user-facing effect does not need a fragment.
 The generator takes the version planner's alpha version and two exact Git
 commit SHAs: the previous published release source and the candidate. For the
 first release, explicitly choose the reviewed starting commit. Both commits
-and their ancestry must be available in the app checkout. Only newly added
-fragments in that range are included. They are grouped and sorted consistently.
+and their ancestry must be available in the app checkout. Newly added
+fragments and eligible subjects in that range are grouped consistently. To
+rehearse the workflow path locally on Node 22 or newer, install with
+`npm ci --prefix packaging/conventional-notes --ignore-scripts` and set
+`OCF_CONVENTIONAL_NOTES=1` when invoking the renderer.
 The generator prints Markdown; it does not tag, publish, sign or update the
 source tree. Verified packages are the source of minimum OS, signing, download,
 hash and install or update details, not CI logs or commit messages.
