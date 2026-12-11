@@ -2012,43 +2012,41 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           const AppBuildInfoCard(),
-          if (OcfLanguage.hasApprovedTranslations) ...[
-            Text(
-              l10n.languageLabel,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+          Text(
+            l10n.languageLabel,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Semantics(
+            label: l10n.languageLabel,
+            child: DropdownButton<OcfLanguage>(
+              value: widget.language,
+              isExpanded: true,
+              onChanged: widget.onLanguageChanged,
+              items: [
+                for (final language in OcfLanguage.approvedChoices)
+                  DropdownMenuItem(
+                    value: language,
+                    child: Text(switch (language) {
+                      OcfLanguage.device => l10n.systemLanguage,
+                      OcfLanguage.english => 'English',
+                      OcfLanguage.spanish => 'Español',
+                      OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
+                    }),
+                  ),
+              ],
             ),
+          ),
+          Text(l10n.languageHelp),
+          if (widget.languageError)
             Semantics(
-              label: l10n.languageLabel,
-              child: DropdownButton<OcfLanguage>(
-                value: widget.language,
-                isExpanded: true,
-                onChanged: widget.onLanguageChanged,
-                items: [
-                  for (final language in OcfLanguage.approvedChoices)
-                    DropdownMenuItem(
-                      value: language,
-                      child: Text(switch (language) {
-                        OcfLanguage.device => l10n.systemLanguage,
-                        OcfLanguage.english => 'English',
-                        OcfLanguage.spanish => 'Español',
-                        OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
-                      }),
-                    ),
-                ],
+              liveRegion: true,
+              child: Text(
+                widget.languageReadFailed
+                    ? l10n.languageLoadError
+                    : l10n.languageSaveError,
               ),
             ),
-            Text(l10n.languageHelp),
-            if (widget.languageError)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  widget.languageReadFailed
-                      ? l10n.languageLoadError
-                      : l10n.languageSaveError,
-                ),
-              ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 12),
           Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
           Semantics(
             label: l10n.appTheme,

@@ -27,12 +27,11 @@ class _Welcome implements WelcomeStore {
 
 class _Language implements LanguageStore {
   _Language(this.stored);
-  final OcfLanguage stored;
+  OcfLanguage stored;
   @override
   Future<OcfLanguage> load() async => stored;
   @override
-  Future<void> save(OcfLanguage choice) =>
-      throw StateError('No selector should be available.');
+  Future<void> save(OcfLanguage choice) async => stored = choice;
 }
 
 void main() {
@@ -92,10 +91,11 @@ void main() {
       tester.view.physicalSize = const Size(403, 897);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      final language = _Language(OcfLanguage.brazilianPortuguese);
       await tester.pumpWidget(
         OcfPreview(
           appearance: _Appearance(),
-          language: _Language(OcfLanguage.brazilianPortuguese),
+          language: language,
           welcome: _Welcome(),
           createEngine: () =>
               throw StateError('No engine needed for locale validation'),
@@ -122,10 +122,31 @@ void main() {
         Localizations.localeOf(tester.element(listen)),
         const Locale('en'),
       );
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      expect(find.text('Build a Personal Function'), findsOneWidget);
+      expect(find.textContaining('Nutricia'), findsNothing);
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-      expect(find.byType(DropdownButton<OcfLanguage>), findsNothing);
-      expect(find.text('App language'), findsNothing);
+      final selector = find.byType(DropdownButton<OcfLanguage>);
+      expect(selector, findsOneWidget);
+      expect(find.text('App language'), findsOneWidget);
+      final dropdown = tester.widget<DropdownButton<OcfLanguage>>(selector);
+      expect(dropdown.value, OcfLanguage.device);
+      expect(dropdown.items!.map((item) => item.value), [
+        OcfLanguage.device,
+        OcfLanguage.english,
+      ]);
+      await tester.ensureVisible(selector);
+      await tester.tap(selector);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+      expect(language.stored, OcfLanguage.english);
+      expect(
+        tester.widget<DropdownButton<OcfLanguage>>(selector).value,
+        OcfLanguage.english,
+      );
       expect(find.text('Appearance'), findsOneWidget);
     },
   );
