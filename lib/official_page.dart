@@ -536,6 +536,19 @@ class _OfficialPageState extends State<OfficialPage> {
     OfficialRecordingFormat preferred,
   ) async {
     if (_working || _transfer != null) return;
+    setState(() => _working = true);
+    try {
+      final saved = await _findSavedFormats(offer);
+      if (!mounted || _offer != offer) return;
+      setState(() => _savedFormats = saved);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _status = (l10n) => l10n.officialStatusCheckOffline);
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
     final format = await showDialog<OfficialRecordingFormat>(
       context: context,
       builder: (_) => _CopyRecordingFormatDialog(
@@ -587,16 +600,10 @@ class _OfficialPageState extends State<OfficialPage> {
     }
   }
 
-  Future<void> _play(
-    OfficialRecordingFormat format, {
-    bool savedOnly = false,
-  }) =>
-      officialCacheAccess.use(() => _playLeased(format, savedOnly: savedOnly));
+  Future<void> _play(OfficialRecordingFormat format) =>
+      officialCacheAccess.use(() => _playLeased(format));
 
-  Future<void> _playLeased(
-    OfficialRecordingFormat format, {
-    required bool savedOnly,
-  }) async {
+  Future<void> _playLeased(OfficialRecordingFormat format) async {
     final offer = _offer;
     if (offer == null ||
         !_canUse(offer, format) ||
@@ -629,15 +636,6 @@ class _OfficialPageState extends State<OfficialPage> {
         }
       }
       if (file == null) {
-        if (savedOnly) {
-          if (mounted)
-            setState(
-              () =>
-                  _status = (l10n) =>
-                      l10n.officialStatusSavedInvalid(format.label),
-            );
-          return;
-        }
         await OfficialTransfer.pruneAbandonedTemporary(root);
         if (!mounted || transfer.cancelled) return;
         temporary = await transfer.temporary(
@@ -800,7 +798,6 @@ class _OfficialPageState extends State<OfficialPage> {
     final selectedFormat = preferred == null || offer == null
         ? null
         : offer.encoding(preferred);
-    final pinned = preferred != null && _savedFormats.contains(preferred);
     final offerGuide = offer == null ? null : _guide(offer);
     final guideForQuickUse = offer?.locale == 'en-US' &&
             Localizations.localeOf(context).languageCode == 'en'
@@ -832,19 +829,13 @@ class _OfficialPageState extends State<OfficialPage> {
           ? null
           : () => _play(preferred!),
       icon: const Icon(Icons.play_arrow),
-      label: Text(pinned ? l10n.detailPlayOffline : l10n.tabPlay),
+      label: Text(l10n.tabPlay),
     );
     Widget keepAction() => OutlinedButton(
       onPressed: busy || selectedFormat == null
           ? null
           : () => _run(download: true, format: preferred),
-      child: Text(
-        selectedFormat == null
-            ? l10n.detailKeepOffline
-            : pinned
-            ? l10n.detailVerifyFormat(selectedFormat.format.label)
-            : l10n.detailKeepFormat(selectedFormat.format.label),
-      ),
+      child: Text(l10n.detailKeepOffline),
     );
     return PopScope(
       canPop: offer == null,
@@ -1135,36 +1126,8 @@ class _OfficialPageState extends State<OfficialPage> {
                       )
                     else if (preferred == null)
                       Text(l10n.detailReadingFormat)
-                    else if (selectedFormat != null)
-                      Text(
-                        l10n.detailOriginal(
-                          preferred.label,
-                          selectedFormat.bytes / 1000000,
-                        ),
-                      )
-                    else
+                    else if (selectedFormat == null)
                       Text(l10n.detailFormatUnavailable(preferred.label)),
-                    if (preferred != null && selectedFormat != null && !pinned)
-                      Text(l10n.detailWillFetch(preferred.label)),
-                    for (final other in OfficialRecordingFormat.values)
-                      if (preferred != null &&
-                          other != preferred &&
-                          offer.encoding(other) != null &&
-                          (_savedFormats.contains(other) ||
-                              selectedFormat == null))
-                        OutlinedButton(
-                          onPressed: busy || playbackActive
-                              ? null
-                              : () => _play(
-                                  other,
-                                  savedOnly: _savedFormats.contains(other),
-                                ),
-                          child: Text(
-                            _savedFormats.contains(other)
-                                ? l10n.detailPlaySavedFormat(other.label)
-                                : l10n.detailPlayPublishedFormat(other.label),
-                          ),
-                        ),
                     if (offer.locale == 'en-US' &&
                         (_fullGuides?.contains(offer.functionId) ?? false))
                       OutlinedButton.icon(
@@ -1238,6 +1201,13 @@ class _OfficialPageState extends State<OfficialPage> {
                       title: Text(l10n.detailMoreRecordingDetails),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (selectedFormat != null)
+                          Text(
+                            l10n.detailOriginal(
+                              selectedFormat.format.label,
+                              selectedFormat.bytes / 1000000,
+                            ),
+                          ),
                         if (editions.length <= 1)
                             Text(
                               l10n.detailEditionIdentity(
@@ -1268,12 +1238,6 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                       ],
                     ),
-                    if (_savedFormats.isNotEmpty)
-                      Text(
-                        l10n.detailSavedFormats(
-                          _savedFormats.map((format) => format.label).join(', '),
-                        ),
-                      ),
                     Wrap(
                       spacing: 8,
                       children: [
@@ -1364,17 +1328,6 @@ class _OfficialPageState extends State<OfficialPage> {
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.detailCopyToFolder),
                       ),
-                    if (preferred != null && selectedFormat == null)
-                      for (final other in OfficialRecordingFormat.values)
-                        if (other != preferred &&
-                            offer.encoding(other) != null &&
-                            !_savedFormats.contains(other))
-                          OutlinedButton(
-                            onPressed: busy
-                                ? null
-                                : () => _run(download: true, format: other),
-                            child: Text(l10n.detailKeepAlternate(other.label)),
-                          ),
                   ],
                 ],
               );
