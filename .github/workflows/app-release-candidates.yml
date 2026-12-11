@@ -314,3 +314,55 @@ jobs:
             ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error
           retention-days: 7
+
+  verify-desktop:
+    name: Verify hosted desktop packages for promotion
+    needs: [plan, linux, windows]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify retained artifacts independently without publishing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          LINUX_RESULT: ${{ needs.linux.result }}
+          LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
+          LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          WINDOWS_ID: ${{ needs.windows.outputs.artifact-id }}
+          WINDOWS_DIGEST: ${{ needs.windows.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-verify.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          verify() {
+            local platform=$1 prefix=$2 id=$3 digest=$4 metadata
+            [[ "$id" =~ ^[1-9][0-9]*$ && "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
+            metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id") || return 1
+            jq -e --arg digest "$digest" --arg run "$GITHUB_RUN_ID" \
+              --arg prefix "$prefix-$SOURCE-$GITHUB_RUN_ID-" \
+              '.expired == false and .digest == $digest and (.workflow_run.id | tostring) == $run and
+               (.name | startswith($prefix) and (ltrimstr($prefix) | test("^[1-9][0-9]*$")))' \
+              <<< "$metadata" > /dev/null || return 1
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
+            python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
+              "$VERSION" "$platform" "$work/$platform" || return 1
+            cat "$work/$platform/SHA256SUMS-$platform.txt"
+          }
+          rc=0
+          if [[ "$LINUX_RESULT" == success ]]; then
+            verify linux ocf-linux-amd64 "$LINUX_ID" "$LINUX_DIGEST" || rc=1
+          fi
+          if [[ "$WINDOWS_RESULT" == success ]]; then
+            verify windows ocf-windows-x64 "$WINDOWS_ID" "$WINDOWS_DIGEST" || rc=1
+          fi
+          exit "$rc"
