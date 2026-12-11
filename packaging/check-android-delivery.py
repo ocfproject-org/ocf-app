@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from bundled_changelog import verify_archive
+
 REQUIRED = {"libapp.so", "libflutter.so", "libocf_engine.so"}
 ABI_MACHINES = {"arm64-v8a": "AArch64", "x86_64": "Advanced Micro Devices X86-64"}
 
@@ -29,6 +31,7 @@ def run(*args):
 
 
 def check(args):
+    version_name = getattr(args, "version_name", None)
     expected = args.cert_sha256.replace(":", "").lower()
     require(re.fullmatch(r"[0-9a-f]{64}", expected), "Invalid SHA-256 certificate fingerprint")
     inputs = [Path(path).resolve(strict=True) for path in args.apk]
@@ -75,6 +78,12 @@ def check(args):
                         f"{apk.name}: Android app-language settings are not approved")
             run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
             with zipfile.ZipFile(apk) as archive:
+                if not split and (args.package == "org.ocfproject.ocf.preview" or version_name):
+                    version = fields.get("versionName", "")
+                    require(not version_name or version_name == version,
+                            f"{apk.name}: unexpected version name")
+                    verify_archive(archive, version)
+                    print(f"Verified {apk.name}: bundled changelog for {version}")
                 for item in archive.infolist():
                     found = enumerated.fullmatch(item.filename)
                     if not found:
@@ -107,6 +116,7 @@ if __name__ == "__main__":
     parser.add_argument("--build-tools", required=True, type=Path)
     parser.add_argument("--package", required=True)
     parser.add_argument("--version-code", required=True)
+    parser.add_argument("--version-name", help="Require this version and bundled notes")
     parser.add_argument("--cert-sha256", required=True, help="Expected distribution signer")
     abi_mode = parser.add_mutually_exclusive_group(required=True)
     abi_mode.add_argument("--abi", choices=sorted(ABI_MACHINES))

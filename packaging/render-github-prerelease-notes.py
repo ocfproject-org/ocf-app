@@ -44,7 +44,7 @@ def read_line(data, *, github=True):
     return "".join(f"&#{ord(c)};" if c in NEUTRAL else c for c in value)
 
 
-def render(repo, previous, source, version, *, bundled=False):
+def render(repo, previous, source, version, *, bundled=False, private=False):
     """Read only committed fragments, never commit subjects, issues or logs."""
     if not all(SHA.fullmatch(sha) for sha in (previous, source)) or not VERSION.fullmatch(version):
         raise ValueError("use two full commit SHAs and the planned alpha version")
@@ -77,7 +77,8 @@ def render(repo, previous, source, version, *, bundled=False):
     except subprocess.CalledProcessError as exc:
         raise ValueError("commit history unavailable or previous release is not an ancestor") from exc
     if bundled:
-        lines = [f"## {version} — public prerelease", "", "Test release.", ""]
+        channel = "private preview" if private else "public prerelease"
+        lines = [f"## {version} — {channel}", "", "Test release.", ""]
     else:
         lines = [f"# OCF App {version}", "", "Test release.", ""]
     if any(grouped.values()):
@@ -106,9 +107,12 @@ def main():
     cli.add_argument("--source", required=True)
     cli.add_argument("--version", required=True)
     cli.add_argument("--bundled", action="store_true", help="render offline in-app changelog with existing history")
+    cli.add_argument("--private", action="store_true", help="label a bundled LAN preview accurately")
     args = cli.parse_args()
+    if args.private and not args.bundled:
+        cli.error("--private requires --bundled")
     try:
-        notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled)
+        notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled, private=args.private)
     except (ValueError, OSError) as exc:
         cli.error(str(exc))
     print(notes, end="")

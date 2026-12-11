@@ -10,6 +10,9 @@ from unittest import TestCase, mock
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 spec = spec_from_file_location(
     "delivery", Path(__file__).resolve().parents[1] / "check-android-delivery.py"
 )

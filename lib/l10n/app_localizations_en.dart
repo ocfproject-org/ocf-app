@@ -1492,4 +1492,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get affirmationRecorderEmptyMorning =>
       'No affirmations are available in My Morning. Add some, choose custom text, or select No script.';
+
+  @override
+  String get savedSessionsTitle => 'Saved sessions';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Session saved in Create → Saved sessions.';
+
+  @override
+  String get savedSessionsEmpty => 'No named sessions saved yet.';
+
+  @override
+  String get savedSessionsRetry => 'Could not load saved sessions. Retry';
+
+  @override
+  String get savedSessionsPlayError => 'Could not play this saved session.';
+
+  @override
+  String get savedSessionsTimeline => 'Custom timeline';
+
+  @override
+  String get savedSessionsMix => 'Custom mix';
 }
