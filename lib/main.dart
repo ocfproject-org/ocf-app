@@ -2110,15 +2110,12 @@ class _ListeningPageState extends State<ListeningPage>
               root: library.root,
             ),
           ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: enabled && !active && !_preparing
-                  ? _openStereoCheck
-                  : null,
-              icon: const Icon(Icons.headphones),
-              label: Text(l10n.stereoCheck),
-            ),
+          OutlinedButton.icon(
+            onPressed: enabled && !active && !_preparing
+                ? _openStereoCheck
+                : null,
+            icon: const Icon(Icons.headphones),
+            label: Text(l10n.stereoCheck),
           ),
           if (Platform.isAndroid)
             OutlinedButton.icon(
