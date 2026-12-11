@@ -536,6 +536,14 @@ class _OfficialPageState extends State<OfficialPage> {
     OfficialRecordingFormat preferred,
   ) async {
     if (_working || _transfer != null) return;
+    setState(() => _working = true);
+    try {
+      final saved = await _findSavedFormats(offer);
+      if (!mounted || _offer != offer) return;
+      setState(() => _savedFormats = saved);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
     final format = await showDialog<OfficialRecordingFormat>(
       context: context,
       builder: (_) => _CopyRecordingFormatDialog(

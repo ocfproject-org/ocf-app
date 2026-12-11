@@ -220,8 +220,9 @@ void main() {
         await tester.ensureVisible(copy);
         await tester.pumpAndSettle();
         await tester.tap(copy);
-        await tester.pumpAndSettle();
         final dialog = find.byType(AlertDialog);
+        await _wait(tester, () => dialog.evaluate().isNotEmpty);
+        await tester.pumpAndSettle();
         final select = find.descendant(
           of: dialog,
           matching: find.byType(DropdownButton<OfficialRecordingFormat>),
