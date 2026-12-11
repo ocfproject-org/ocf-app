@@ -1,0 +1,1 @@
+Whole-edition downloads keep progress and Pause visible while the options scroll. If a connection is metered and mobile data is not allowed, the reason is highlighted beside Download.
