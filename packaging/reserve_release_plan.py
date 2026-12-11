@@ -32,8 +32,9 @@ def reserve(source, tag, choose_previous, render, find, create):
     matches = find(tag)
     if not matches:
         previous, marker = frozen_plan(tag, source, None, choose_previous, render)
-        create(tag, reserved_body(source, previous, marker, render))
-        matches = find(tag)
+        # The aggregate release list can lag the creation response. Consume
+        # the actual release returned by GitHub, not a fresh list snapshot.
+        matches = [create(tag, reserved_body(source, previous, marker, render))]
     if len(matches) != 1:
         raise ValueError("Expected exactly one release for the reserved tag")
     release = matches[0]
@@ -44,7 +45,9 @@ def reserve(source, tag, choose_previous, render, find, create):
     previous, marker = frozen_plan(tag, source, body, choose_previous, render)
     if body != reserved_body(source, previous, marker, render):
         raise ValueError("Existing release body differs from the frozen release notes")
-    return previous, marker
+    if type(release.get("id")) is not int or release["id"] <= 0:
+        raise ValueError("Invalid reserved release ID")
+    return previous, marker, release["id"]
 
 
 def gh(*args):
@@ -70,21 +73,24 @@ def main():
         return [r for r in map(json.loads, records.splitlines()) if r["tag_name"] == tag]
 
     def create(tag, text):
-        gh("release", "create", tag, "--repo", REPO, "--verify-tag", "--draft",
-           "--prerelease", "--latest=false", "--title", f"OCF Preview {args.version}",
-           "--notes", text)
+        return json.loads(gh("api", "--method", "POST", f"repos/{REPO}/releases",
+                             "-f", f"tag_name={tag}", "-f", f"target_commitish={args.source}",
+                             "-F", "draft=true", "-F", "prerelease=true",
+                             "-f", "make_latest=false", "-f", f"name=OCF Preview {args.version}",
+                             "-f", f"body={text}"))
 
     try:
         tag = tag_for_main_push(os.environ, args.source, args.version,
                                 {"type": "commit", "sha": args.source})
         tag_for_main_push(os.environ, args.source, args.version,
                           json.loads(gh("api", f"repos/{REPO}/git/ref/tags/{tag}"))["object"])
-        previous, marker = reserve(args.source, tag, lambda: args.previous, render, find, create)
+        previous, marker, release_id = reserve(args.source, tag, lambda: args.previous, render, find, create)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as error:
         cli.error(str(error))
     if args.github_outputs:
         body = reserved_body(args.source, previous, marker, render).encode("utf-8")
         print(f"previous={previous}")
+        print(f"release-id={release_id}")
         print(f"body-sha256={hashlib.sha256(body).hexdigest()}")
     else:
         print(previous)
