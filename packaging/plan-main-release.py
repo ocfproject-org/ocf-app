@@ -75,8 +75,11 @@ def published_baseline(source, releases):
                     and isinstance(a.get("name"), str) and a.get("state") == "uploaded"
                     and isinstance(a.get("digest"), str)
                     and re.fullmatch(r"sha256:[0-9a-f]{64}", a["digest"])}
-        name = f"ocf-preview_{tag[1:]}_linux_amd64.deb"
-        if name not in digested or not ({"SHA256SUMS.txt", "SHA256SUMS-linux.txt"} & digested):
+        linux = (f"ocf-preview_{tag[1:]}_linux_amd64.deb" in digested
+                 and bool({"SHA256SUMS.txt", "SHA256SUMS-linux.txt"} & digested))
+        windows = {f"ocf-preview_{tag[1:]}_windows-x64.zip",
+                   "SHA256SUMS-windows.txt"} <= digested
+        if not (linux or windows):
             continue
         if git("rev-parse", f"refs/tags/{tag}^{{commit}}") != eligible[tag]:
             raise ValueError("published baseline tag does not match its first-parent position")
