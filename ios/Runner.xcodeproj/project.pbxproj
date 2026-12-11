@@ -152,6 +152,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				0CF0A201A1B2C3D4E5F61718 /* Build OCF native audio */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
@@ -265,6 +266,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
+		};
+		0CF0A201A1B2C3D4E5F61718 /* Build OCF native audio */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Build OCF native audio";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/ocf-native/libocf_engine.a",
+				"$(DERIVED_FILE_DIR)/ocf-native/third_party/libflac/libocf_flac.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "bash \"$SRCROOT/../packaging/build-apple-audio.sh\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -383,6 +398,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -564,6 +582,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -586,6 +607,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				ENABLE_DEBUG_DYLIB = NO;
+				DEAD_CODE_STRIPPING = NO;
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
 				PRODUCT_BUNDLE_IDENTIFIER = org.ocfproject.ocfPreview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";

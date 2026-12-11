@@ -162,7 +162,7 @@ class ManagedLibrary {
 
   static Future<ManagedLibrary> _open() async {
     String? base;
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
       base = await channel.invokeMethod<String>('appData');
     } else if (Platform.isLinux) {
       final locations = desktopDataRoot;
@@ -187,8 +187,10 @@ class ManagedLibrary {
     if (base == null || !base.startsWith('/')) {
       throw const FileSystemException('Local audio storage is unavailable.');
     }
-    // Android's app-private storage is used by the default app process.
-    return _recoverRoot(Directory(base));
+    final root = Directory(base);
+    // Multiple copies of the macOS app may refer to the same container.
+    if (Platform.isMacOS) await ManagedStorageLease.hold(root);
+    return _recoverRoot(root);
   }
 
   static Future<ManagedLibrary> _recoverRoot(Directory root) async {
