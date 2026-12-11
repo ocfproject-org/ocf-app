@@ -354,6 +354,31 @@ class MainActivity : FlutterActivity() {
                     }
                     "officialPackTransferEnvironment" ->
                         result.success(OfficialPackTransferEnvironment.read(this))
+                    "startOfficialPackDownloadService" -> {
+                        try {
+                            result.success(OcfEditionDownloadService.start(
+                                this,
+                                requireNotNull(call.argument<String>("title")),
+                                requireNotNull(call.argument<String>("status")),
+                            ))
+                        } catch (_: RuntimeException) {
+                            result.error("edition_background_unavailable", "Android could not start the download service.", null)
+                        }
+                    }
+                    "officialPackDownloadServiceRunning" ->
+                        result.success(OcfEditionDownloadService.isRunning(call.argument<String>("token")))
+                    "progressOfficialPackDownloadService" -> {
+                        OcfEditionDownloadService.progress(
+                            call.argument<String>("token"),
+                            call.argument<String>("status").orEmpty(),
+                            call.argument<Int>("percent"),
+                        )
+                        result.success(null)
+                    }
+                    "stopOfficialPackDownloadService" -> {
+                        OcfEditionDownloadService.stop(this, call.argument<String>("token"))
+                        result.success(null)
+                    }
                     "exportOfflineOfficialAudio" -> {
                         if (selection != null) {
                             result.error("busy", "A document picker is already open.", null)

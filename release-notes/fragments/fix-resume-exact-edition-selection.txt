@@ -1,0 +1,1 @@
+Resume remembers the interrupted edition, audio format and Smart Play choice after reopening OCF. It checks your connection again without carrying forward permission to use mobile data.
