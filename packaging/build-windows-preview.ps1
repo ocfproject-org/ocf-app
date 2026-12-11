@@ -5,6 +5,8 @@
 [CmdletBinding()]
 param(
     [string]$OutputDirectory = "",
+    [string]$PlannedVersion = "",
+    [string]$PreviousSource = "",
     [switch]$SmokeLaunch,
     [switch]$SmokeNativeAudio
 )
@@ -15,6 +17,8 @@ if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use a native x64 PowerShel
 $root = Split-Path -Parent $PSScriptRoot
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'build\preview-artifacts' }
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$changelog = Join-Path $root 'CHANGELOG.md'
+$originalChangelog = $null
 Push-Location $root
 try {
     $null = Get-Command flutter
@@ -33,10 +37,43 @@ try {
     if ($versionInfo.frameworkVersion -ne '3.50.1') {
         throw 'Use the project-pinned Flutter 3.50.1 SDK.'
     }
-    $versionText = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*([0-9.]+(?:-[A-Za-z0-9.]+)?)\+\d+\s*$').Matches[0].Groups[1].Value
+    if ([bool]$PlannedVersion -ne [bool]$PreviousSource) {
+        throw 'Supply both PlannedVersion (version+build) and PreviousSource (full commit SHA).'
+    }
+    $versionLine = $PlannedVersion
+    if (!$versionLine) {
+        $versionLine = (Select-String -LiteralPath pubspec.yaml -Pattern '^version:\s*(\S+)\s*$').Matches[0].Groups[1].Value
+    }
+    if ($versionLine -cnotmatch '^(?<name>(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})(?:-[a-z]+\.[1-9][0-9]*)?)\+(?<build>[1-9][0-9]{0,4})$') {
+        throw 'Use a numeric Windows build and an unambiguous app version.'
+    }
+    $versionText = $Matches.name
+    $buildNumber = $Matches.build
+    $productTuple = @($versionText.Split('-')[0].Split('.') | ForEach-Object { [int]$_ }) + [int]$buildNumber
+    if ($productTuple | Where-Object { $_ -gt 65535 }) {
+        throw 'Windows PE version fields must fit in unsigned 16-bit integers.'
+    }
+    $source = (& git rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0 -or $source -cnotmatch '^[a-f0-9]{40}$') {
+        throw 'Could not determine the build source.'
+    }
+    $epoch = (& git show -s --format=%ct $source)
+    if ($LASTEXITCODE -ne 0 -or $epoch -notmatch '^[0-9]+$') {
+        throw 'Could not determine the build source date.'
+    }
+    $utcDate = [DateTimeOffset]::FromUnixTimeSeconds([long]$epoch).UtcDateTime.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    if ($PlannedVersion) {
+        if ($PreviousSource -cnotmatch '^[a-f0-9]{40}$') { throw 'Use a full previous source commit SHA.' }
+        & git diff --exit-code HEAD -- CHANGELOG.md
+        if ($LASTEXITCODE -ne 0) { throw 'The tracked changelog must be clean before overlaying release notes.' }
+        $notes = & python -X utf8 packaging/render-github-prerelease-notes.py --previous $PreviousSource --source $source --version $versionText --bundled
+        if ($LASTEXITCODE -ne 0 -or !$notes) { throw 'Could not render the reviewed bundled changelog.' }
+        $originalChangelog = [IO.File]::ReadAllBytes($changelog)
+        [IO.File]::WriteAllText($changelog, ($notes -join [char]10) + [char]10, [Text.UTF8Encoding]::new($false))
+    }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
-    & flutter build windows --release --no-pub
+    & flutter build windows --release --no-pub "--build-name=$versionText" "--build-number=$buildNumber" "--dart-define=OCF_APP_VERSION=$versionText" "--dart-define=OCF_APP_BUILD=$buildNumber" "--dart-define=OCF_APP_BUILD_DATE_UTC=$utcDate"
     if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
     $bundle = Join-Path $root 'build\windows\x64\runner\Release'
     foreach ($name in @('ocf_preview.exe', 'ocf_engine.dll', 'flutter_windows.dll',
@@ -45,17 +82,35 @@ try {
             throw "Release bundle is missing $name."
         }
     }
+    function Assert-PreviewVersion([string]$Path) {
+        $resource = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
+        if ($resource.ProductVersion -cne $versionLine -or $resource.FileVersion -cne $versionLine) {
+            throw "PE version strings do not match $versionLine."
+        }
+        $found = @($resource.FileMajorPart, $resource.FileMinorPart, $resource.FileBuildPart, $resource.FilePrivatePart)
+        if (($found -join '.') -ne ($productTuple -join '.')) {
+            throw 'Numeric PE version does not match the requested release.'
+        }
+    }
+    Assert-PreviewVersion (Join-Path $bundle 'ocf_preview.exe')
     $null = New-Item -ItemType Directory -Force -Path $OutputDirectory
     $archive = Join-Path $OutputDirectory "ocf-preview_${versionText}_windows-x64.zip"
     if (Test-Path -LiteralPath $archive) { throw "Refusing to overwrite $archive." }
     Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
     Get-FileHash -LiteralPath $archive -Algorithm SHA256
-    if ($SmokeLaunch -or $SmokeNativeAudio) {
+    if ($PlannedVersion -or $SmokeLaunch -or $SmokeNativeAudio) {
         $scratch = Join-Path ([IO.Path]::GetTempPath()) ("ocf-smoke-" + [Guid]::NewGuid().ToString('N'))
         $process = $null
         $originalLocalAppData = $env:LOCALAPPDATA
         try {
             Expand-Archive -LiteralPath $archive -DestinationPath $scratch
+            Assert-PreviewVersion (Join-Path $scratch 'ocf_preview.exe')
+            if ($PlannedVersion) {
+                $packagedHistory = Join-Path $scratch 'data/flutter_assets/CHANGELOG.md'
+                if ((Get-FileHash -LiteralPath $packagedHistory).Hash -ne (Get-FileHash -LiteralPath $changelog).Hash) {
+                    throw 'Packaged release history does not match the reviewed changelog.'
+                }
+            }
             if ($SmokeNativeAudio) {
                 $null = Get-Command python
                 & python (Join-Path $root 'tool\check-packaged-audio.py') (Join-Path $scratch 'ocf_engine.dll')
@@ -89,5 +144,11 @@ try {
         }
     }
 } finally {
-    Pop-Location
+    try {
+        if ($null -ne $originalChangelog) {
+            [IO.File]::WriteAllBytes($changelog, $originalChangelog)
+        }
+    } finally {
+        Pop-Location
+    }
 }
