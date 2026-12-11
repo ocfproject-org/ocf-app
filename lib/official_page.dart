@@ -104,7 +104,7 @@ class _OfficialPageState extends State<OfficialPage> {
           preparationId: preparationLearningId,
           learnedFunctions: {
             for (final recording in _catalog)
-              if (_learnedLabels[recording.assetId] == LearnedLabel.exactRecording)
+              if (_learnedLabels[recording.assetId]?.countsAsLearned ?? false)
                 recording.functionId,
           },
           preparationAcknowledged: _learning?.preparationAcknowledged ?? false,
@@ -1049,7 +1049,7 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                             _statusKey(_learningIcon(null), l10n.browseUnlearned),
                             if (_learnedLabels.values.any(
-                              (label) => label != LearnedLabel.exactRecording,
+                              (label) => !label.countsAsLearned,
                             ))
                               _statusKey(
                                 _learningIcon(LearnedLabel.guide),
@@ -1282,6 +1282,8 @@ class _OfficialPageState extends State<OfficialPage> {
                           ),
                       ],
                     ),
+                    if (_learning?.hasPersonalMark(offer.functionId) ?? false)
+                      Text(LearnedLabel.personalFunction.text),
                     if (_learning?.hasImportedMark(offer) ?? false)
                       Text(l10n.detailImportedLearned)
                     else
@@ -1506,7 +1508,8 @@ class _CopyRecordingFormatDialogState
 }
 
 IconData _learningIcon(LearnedLabel? label) => switch (label) {
-  LearnedLabel.exactRecording => Icons.check_circle,
+  LearnedLabel.exactRecording || LearnedLabel.personalFunction =>
+    Icons.check_circle,
   LearnedLabel.anotherEdition || LearnedLabel.guide => Icons.history,
   null => Icons.radio_button_unchecked,
 };

@@ -2,10 +2,28 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/imported_learning.dart';
+import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/web_backup.dart';
 import 'package:ocf_preview/web_backup_store.dart';
 
 void main() {
+  test('only the matching function appears learned, without an official mark', () {
+    final offers = OfficialAudio.browse(
+      File('assets/catalog/catalog.json').readAsBytesSync(),
+    );
+    final practiced = offers.firstWhere((row) => !row.isPreparation);
+    final other = offers.firstWhere((row) => row.functionId != practiced.functionId);
+    final learning = ImportedLearning({'nativePersonalLearned': [practiced.functionId]});
+    final labels = learning.labelsFor(offers);
+    expect(labels[practiced.assetId], LearnedLabel.personalFunction);
+    expect(learning.hasNativeMark(practiced), isFalse);
+    expect(learning.completedPractices(practiced), 0);
+    expect(OfficialBrowseFilter.learned.includes(practiced, labels, learning), isTrue);
+    expect(OfficialBrowseFilter.unlearned.includes(practiced, labels, learning), isFalse);
+    expect(OfficialBrowseFilter.unlearned.includes(other, labels, learning), isTrue);
+  });
+
   test('personal function progress persists and merges without official marks',
       () async {
     final dir = await Directory.systemTemp.createTemp('ocf-personal-learning-');
