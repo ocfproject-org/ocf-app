@@ -58,6 +58,7 @@ import 'native_backup_page.dart';
 import 'native_backup_preparation.dart';
 import 'native_backup_files.dart';
 import 'recording.dart';
+import 'audio_references_dialog.dart';
 import 'recording_removal.dart';
 import 'personal_function_page.dart';
 import 'shared_voice_setup.dart';
@@ -830,7 +831,8 @@ class _ListeningPageState extends State<ListeningPage>
         _state == PlaybackState.paused)
       return;
     setState(() => _importing = true);
-    String message;
+    String? message;
+    AudioInUse? blocked;
     try {
       await RecordingRemoval(library)
           .remove(item, openMix: _mix.files.whereType<String>().toSet());
@@ -841,6 +843,8 @@ class _ListeningPageState extends State<ListeningPage>
           if (_selected == item.key) _selected = null;
         });
       message = 'Recording deleted.';
+    } on AudioInUse catch (error) {
+      blocked = error;
     } on FormatException catch (error) {
       message = error.message;
     } catch (_) {
@@ -848,7 +852,16 @@ class _ListeningPageState extends State<ListeningPage>
     } finally {
       if (mounted) setState(() => _importing = false);
     }
-    if (mounted) {
+    if (!mounted) return;
+    if (blocked case final references?) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => AudioReferencesDialog(
+          title: item.title,
+          references: references,
+        ),
+      );
+    } else if (message != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     }
