@@ -23,3 +23,13 @@ fragments in that range are included. They are grouped and sorted consistently.
 The generator prints Markdown; it does not tag, publish, sign or update the
 source tree. Verified packages are the source of minimum OS, signing, download,
 hash and install or update details, not CI logs or commit messages.
+
+For a signed private preview, render with `--bundled --private` from its last
+delivered source **before** packaging Flutter assets. Render into a temporary
+file and replace the build checkout's `CHANGELOG.md` only on success. Use a
+clean build checkout; do not commit generated build-only notes. Verify the
+actual delivery APK with `packaging/check-android-delivery.py`, which requires
+the preview's declared version in the bundled notes. Pass `--version-name` for
+other Android delivery channels. For other platforms use
+`python3 packaging/bundled_changelog.py VERSION FILE` on the extracted asset,
+or specify its exact `--member` for ZIP-based installers.
