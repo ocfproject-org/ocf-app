@@ -102,6 +102,11 @@ class _OfficialPageState extends State<OfficialPage> {
           id: id,
           hasRecording: _catalog.map((audio) => audio.functionId).toSet(),
           preparationId: preparationLearningId,
+          learnedFunctions: {
+            for (final recording in _catalog)
+              if (_learnedLabels[recording.assetId] == LearnedLabel.exactRecording)
+                recording.functionId,
+          },
           preparationAcknowledged: _learning?.preparationAcknowledged ?? false,
         ),
       ),
@@ -913,6 +918,7 @@ class _OfficialPageState extends State<OfficialPage> {
                 final cues = reviewed?.cues ?? guide?.cues ?? const <String>[];
                 final summary = _summary(first, showLearned: false);
                 final learned = _learnedLabels[first.assetId];
+                final favorite = _learning?.hasFlag(first, 'favorite') ?? false;
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 5),
                   color: colors.surfaceContainerHigh,
@@ -922,17 +928,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     iconColor: colors.onSurface,
                     leading: Tooltip(
                       message: learned?.text ?? l10n.browseUnlearned,
-                      child: CircleAvatar(
-                        child: Icon(
-                          learned == LearnedLabel.exactRecording
-                              ? Icons.check_circle_outline
-                              : learned != null
-                              ? Icons.history
-                              : first.isPreparation
-                              ? Icons.school_outlined
-                              : Icons.headphones,
-                        ),
-                      ),
+                      child: CircleAvatar(child: Icon(_learningIcon(learned))),
                     ),
                     title: Text(
                       first.title,
@@ -944,6 +940,16 @@ class _OfficialPageState extends State<OfficialPage> {
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (favorite)
+                          Tooltip(
+                            message: l10n.detailFavorite,
+                            child: Icon(
+                              Icons.favorite,
+                              size: 16,
+                              color: colors.primary,
+                              semanticLabel: l10n.detailFavorite,
+                            ),
+                          ),
                         if (cues.isNotEmpty)
                           Text(
                             cues.join(' · '),
@@ -1031,6 +1037,28 @@ class _OfficialPageState extends State<OfficialPage> {
                     if (_learning?.externalPreparation == true)
                       Text(l10n.browseExternalPreparationLearned),
                     if (_catalog.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            _statusKey(
+                              _learningIcon(LearnedLabel.exactRecording),
+                              l10n.browseLearned,
+                            ),
+                            _statusKey(_learningIcon(null), l10n.browseUnlearned),
+                            if (_learnedLabels.values.any(
+                              (label) => label != LearnedLabel.exactRecording,
+                            ))
+                              _statusKey(
+                                _learningIcon(LearnedLabel.guide),
+                                LearnedLabel.guide.text,
+                              ),
+                            _statusKey(Icons.favorite, l10n.detailFavorite),
+                          ],
+                        ),
+                      ),
                       TextFormField(
                         initialValue: _query,
                         decoration: InputDecoration(
@@ -1476,3 +1504,18 @@ class _CopyRecordingFormatDialogState
     );
   }
 }
+
+IconData _learningIcon(LearnedLabel? label) => switch (label) {
+  LearnedLabel.exactRecording => Icons.check_circle,
+  LearnedLabel.anotherEdition || LearnedLabel.guide => Icons.history,
+  null => Icons.radio_button_unchecked,
+};
+
+Widget _statusKey(IconData icon, String label) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Icon(icon, size: 16),
+    const SizedBox(width: 4),
+    Flexible(child: Text(label)),
+  ],
+);

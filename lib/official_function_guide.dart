@@ -239,6 +239,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     required this.hasRecording,
     required this.preparationId,
     this.preparationAcknowledged = false,
+    this.learnedFunctions = const {},
     this.id,
     this.stackCue,
   });
@@ -246,6 +247,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
   final OfficialFunctionGuides content;
   final String? id, stackCue;
   final Set<String> hasRecording;
+  final Set<String> learnedFunctions;
   final String preparationId;
   final bool preparationAcknowledged;
 
@@ -262,6 +264,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
           id: id,
           stackCue: stackCue,
           hasRecording: hasRecording,
+          learnedFunctions: learnedFunctions,
           preparationId: preparationId,
           preparationAcknowledged: preparationAcknowledged,
         ),
@@ -285,6 +288,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     _GuideLink link, {
     String? title,
     bool showCue = false,
+    bool showLearned = false,
   }) {
     final cue = showCue
         ? link.cue ??
@@ -303,6 +307,9 @@ class OfficialFunctionGuidePage extends StatelessWidget {
             _spokenCueLocale.languageCode;
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      leading: showLearned
+          ? _learnedIndicator(context, learnedFunctions.contains(link.id))
+          : null,
       title: Text(title ?? _title(context, link.id)),
       subtitle: subtitle.isEmpty
           ? null
@@ -321,6 +328,17 @@ class OfficialFunctionGuidePage extends StatelessWidget {
       onTap: !content.contains(link.id)
           ? null
           : () => _openGuide(context, link.id, stackCue: link.cue),
+    );
+  }
+
+  Widget _learnedIndicator(BuildContext context, bool learned) {
+    final l10n = ocfStrings(context);
+    return Tooltip(
+      message: learned ? l10n.browseLearned : l10n.browseUnlearned,
+      child: Icon(
+        learned ? Icons.check_circle : Icons.radio_button_unchecked,
+        size: 18,
+      ),
     );
   }
 
@@ -504,6 +522,12 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                 for (final (chainIndex, chain) in chains)
                   ExpansionTile(
                     key: PageStorageKey(chain.title),
+                    leading: chain.steps.isNotEmpty &&
+                            chain.steps.every(
+                              (step) => learnedFunctions.contains(step.id),
+                            )
+                        ? _learnedIndicator(context, true)
+                        : null,
                     title: Text(
                       supplement['/chains/$chainIndex/title'] ?? chain.title,
                     ),
@@ -517,6 +541,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                             '/chains/$chainIndex/steps/$index/reason',
                           ),
                           showCue: true,
+                          showLearned: true,
                           title: l10n.guideNumberedEntry(
                             index + 1,
                             _title(context, link.id),
@@ -529,6 +554,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                             link,
                             '/chains/$chainIndex/variations/$index/reason',
                           ),
+                          showLearned: true,
                         ),
                     ],
                   ),
