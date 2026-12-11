@@ -30,7 +30,19 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def inspect_deb(pkg, version):
+def assert_preserved_changelog(packaged, tracked, version):
+    verify_notes(packaged, version)
+    if tracked is not None:
+        text = packaged.decode("utf-8")
+        # Keep exact tracked history, not just current-version headings. The
+        # renderer inserts the new section after the intro and copies the
+        # complete historical tail byte for byte.
+        separator = re.search(r"(?m)^## ", tracked)
+        if separator is None or not text.endswith(tracked[separator.start():]):
+            raise ValueError("Installer dropped or rewrote shipped changelog history")
+
+
+def inspect_deb(pkg, version, tracked=None):
     for field, value in (("Package", "ocf-preview"), ("Architecture", "amd64"),
                          ("Version", version.replace("-", "~") + "-1")):
         require(subprocess.check_output(
@@ -45,10 +57,10 @@ def inspect_deb(pkg, version):
             require(len(matches) == 1 and matches[0].isfile() and
                     matches[0].size <= LIMIT, "Invalid Debian changelog")
             with archive.extractfile(matches[0]) as handle:
-                verify_notes(handle.read(LIMIT + 1), version)
+                assert_preserved_changelog(handle.read(LIMIT + 1), tracked, version)
 
 
-def inspect_zip(pkg, version):
+def inspect_zip(pkg, version, tracked=None):
     with ZipFile(pkg) as archive:
         entries = archive.infolist()
         exes = [i for i in entries if i.filename.rsplit("/", 1)[-1] == "ocf_preview.exe"]
@@ -63,10 +75,10 @@ def inspect_zip(pkg, version):
             handle.seek(offset)
             require(handle.read(6) == b"PE\0\0\x64\x86", "Expected a Windows x64 executable")
         require(archive.testzip() is None, "Corrupt Windows ZIP")
-        verify_notes(archive.read(notes[0]), version)
+        assert_preserved_changelog(archive.read(notes[0]), tracked, version)
 
 
-def stage(artifact, digest, version, platform, output):
+def stage(artifact, digest, version, platform, output, tracked=None):
     require(re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version), "Invalid release version")
     require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest) and
             sha256(artifact) == digest[7:], "Actions archive digest does not match")
@@ -92,7 +104,7 @@ def stage(artifact, digest, version, platform, output):
             with archive.open(binary) as stream, pkg.open("xb") as handle:
                 shutil.copyfileobj(stream, handle)
         require(sha256(pkg) == receipt[1], "Installer digest does not match receipt")
-        (inspect_deb if platform == "linux" else inspect_zip)(pkg, version)
+        (inspect_deb if platform == "linux" else inspect_zip)(pkg, version, tracked)
         (verified / f"SHA256SUMS-{platform}.txt").write_text(
             f"{receipt[1]}  {name}\n", encoding="ascii"
         )
@@ -106,9 +118,11 @@ if __name__ == "__main__":
     cli.add_argument("version")
     cli.add_argument("platform", choices=SUFFIX)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--keep-history", type=Path)
     args = cli.parse_args()
     try:
-        stage(args.artifact, args.digest, args.version, args.platform, args.output)
+        tracked = args.keep_history.read_text(encoding="utf-8") if args.keep_history else None
+        stage(args.artifact, args.digest, args.version, args.platform, args.output, tracked)
     except (OSError, ValueError, BadZipFile, tarfile.TarError,
             subprocess.CalledProcessError) as error:
         cli.error(str(error))
