@@ -56,7 +56,6 @@ jobs:
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
-      APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -74,6 +73,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
           cp .release-evidence/packaging/{apple-preview-evidence.sh,select-apple-simulator.py} packaging/
+          echo "APPLE_EVIDENCE=$RUNNER_TEMP/ocf-apple-evidence" >> "$GITHUB_ENV"
           sdk="$RUNNER_TEMP/flutter"
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
