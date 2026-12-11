@@ -122,7 +122,7 @@ class _OfficialAudioPreferenceSettingState
         ),
       ),
       const Text(
-        'FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Save offline for original official recordings. Existing copies and whole-edition packs are unchanged.',
+        'FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Keep offline for original official recordings. Existing copies and whole-edition packs are unchanged.',
       ),
       if (_error case final message?) ...[
         Text(message),

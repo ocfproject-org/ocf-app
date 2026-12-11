@@ -172,49 +172,50 @@ void main() {
         await tester.enterText(find.byType(TextFormField), 'OCF-FND-001');
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ListTile, 'Access to Energy'));
-        final save = find.widgetWithText(OutlinedButton, 'Save offline');
-        final legacyOverride =
-            preferred == OfficialRecordingFormat.flac && !hasSavedFlac;
-        final alternateNotice = find.text('Another format is already saved offline.');
-        final initialState = !legacyOverride
-            ? find.text('Play offline recording')
-            : offersFlac
-            ? alternateNotice
-            : find.text('Play saved MP3 instead');
-        await _wait(tester, () => initialState.evaluate().isNotEmpty);
-        expect(save, findsOneWidget);
+        final keep = find.widgetWithText(OutlinedButton, 'Keep offline');
+        final play = find.widgetWithText(FilledButton, 'Play');
+        final preferredIsSaved =
+            preferred == OfficialRecordingFormat.mp3 || hasSavedFlac;
+        await _wait(
+          tester,
+          () => keep.evaluate().isNotEmpty &&
+              (tester.widget<OutlinedButton>(keep).onPressed != null ||
+                  find.textContaining('FLAC is not available').evaluate().isNotEmpty),
+        );
+        expect(keep, findsOneWidget);
+        expect(play, findsOneWidget);
         expect(find.textContaining('Keep FLAC offline'), findsNothing);
         expect(find.textContaining('Keep MP3 offline'), findsNothing);
         expect(find.textContaining('Playing will fetch'), findsNothing);
         expect(find.textContaining('Original recording ·'), findsNothing);
-        expect(find.textContaining('Saved on this device:'), findsNothing);
-        expect(alternateNotice, legacyOverride && offersFlac ? findsOneWidget : findsNothing);
-        expect(tester.widget<OutlinedButton>(save).onPressed,
-            offersFlac ? isNotNull : isNull);
-        final alternate = find.text('Play saved MP3 instead');
-        if (legacyOverride && offersFlac) {
-          expect(alternate, findsNothing);
-          final more = find.text('More recording details');
-          await tester.ensureVisible(more);
-          await tester.pumpAndSettle();
-          await tester.tap(more.hitTestable());
-          await tester.pumpAndSettle();
-          expect(find.textContaining('Original recording · FLAC'), findsOneWidget);
-          expect(find.textContaining('Saved on this device: MP3'), findsOneWidget);
-        }
-        final play = legacyOverride
-            ? alternate
-            : find.text('Play offline recording');
-        await tester.ensureVisible(play);
+        final more = find.text('More recording details');
+        await tester.ensureVisible(more);
         await tester.pumpAndSettle();
-        await tester.tap(play);
-        await _wait(tester, () => playedPath != null);
+        await tester.tap(more.hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Saved on this device:'), findsNothing);
+        expect(find.text('Play saved MP3 instead'), findsNothing);
         expect(
-          playedPath,
-          endsWith(legacyOverride ? '.mp3' : '.${preferred.extension}'),
+          tester.widget<OutlinedButton>(keep).onPressed,
+          offersFlac ? isNotNull : isNull,
         );
-        expect(playedId, offer.assetId);
-        await _wait(tester, () => find.text('Cancel').evaluate().isEmpty);
+        expect(
+          tester.widget<FilledButton>(play).onPressed,
+          offersFlac ? isNotNull : isNull,
+        );
+        if (preferredIsSaved) {
+          await tester.ensureVisible(play);
+          await tester.pumpAndSettle();
+          await tester.tap(play.hitTestable());
+          await _wait(tester, () => playedPath != null);
+          expect(playedPath, endsWith('.${preferred.extension}'));
+          expect(playedId, offer.assetId);
+          await _wait(tester, () => find.text('Cancel').evaluate().isEmpty);
+        }
+        final legacyMp3 = OfficialTransfer.pinnedPath(
+          root, offer, format: OfficialRecordingFormat.mp3,
+        );
+        expect(legacyMp3.readAsBytesSync(), fixtures[OfficialRecordingFormat.mp3]);
         final copy = find.text('Copy recording to a folder');
         await tester.ensureVisible(copy);
         await tester.pumpAndSettle();
@@ -230,7 +231,7 @@ void main() {
           tester.widget<DropdownButton<OfficialRecordingFormat>>(select).value,
           preferred,
         );
-        if (legacyOverride) {
+        if (!preferredIsSaved) {
           final downloadAndCopy = find.widgetWithText(
             FilledButton,
             'Download and copy',

@@ -358,7 +358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browseHelp =>
-      'Play the latest recording from the list, or open a session for older editions and Smart Play. Save offline saves a copy for later.';
+      'Play the latest recording from the list, or open a session for older editions and Smart Play. Keep offline saves a copy for later.';
 
   @override
   String get browseRetryFormat => 'Retry reading the audio format preference';
@@ -561,14 +561,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCopyToFolder => 'Copy recording to a folder';
 
   @override
-  String get detailAlternateAlreadySaved =>
-      'Another format is already saved offline.';
-
-  @override
-  String get detailSaveOffline => 'Save offline';
-
-  @override
-  String get detailKeepOffline => 'Save offline';
+  String get detailKeepOffline => 'Keep offline';
 
   @override
   String detailVerifyFormat(String format) {
@@ -783,7 +776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionRemoveHelp =>
-      'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Save offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.';
+      'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.';
 
   @override
   String get offlineEditionKeep => 'Keep it';

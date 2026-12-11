@@ -1,1 +1,1 @@
-Function details have one Save offline button that follows your audio format setting. File sizes and previously saved alternatives are available under More recording details.
+Function details show Play and Keep offline, both using the audio format selected in Settings. Removed alternate-format buttons and duplicate download text; existing downloads are kept.

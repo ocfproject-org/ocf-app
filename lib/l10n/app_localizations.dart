@@ -723,7 +723,7 @@ abstract class AppLocalizations {
   /// No description provided for @browseHelp.
   ///
   /// In en, this message translates to:
-  /// **'Play the latest recording from the list, or open a session for older editions and Smart Play. Save offline saves a copy for later.'**
+  /// **'Play the latest recording from the list, or open a session for older editions and Smart Play. Keep offline saves a copy for later.'**
   String get browseHelp;
 
   /// No description provided for @browseRetryFormat.
@@ -1026,22 +1026,10 @@ abstract class AppLocalizations {
   /// **'Copy recording to a folder'**
   String get detailCopyToFolder;
 
-  /// No description provided for @detailAlternateAlreadySaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Another format is already saved offline.'**
-  String get detailAlternateAlreadySaved;
-
-  /// No description provided for @detailSaveOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Save offline'**
-  String get detailSaveOffline;
-
   /// No description provided for @detailKeepOffline.
   ///
   /// In en, this message translates to:
-  /// **'Save offline'**
+  /// **'Keep offline'**
   String get detailKeepOffline;
 
   /// Recording interface. Keep titles, version, source references, spoken cues and format names unchanged.
@@ -1359,7 +1347,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineEditionRemoveHelp.
   ///
   /// In en, this message translates to:
-  /// **'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Save offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.'**
+  /// **'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.'**
   String get offlineEditionRemoveHelp;
 
   /// No description provided for @offlineEditionKeep.

@@ -154,8 +154,6 @@
   "detailEditableCopy": "Criar uma cópia editável",
   "detailSmartSettings": "Configurações do Smart Play",
   "detailCopyToFolder": "Copiar gravação para uma pasta",
-  "detailAlternateAlreadySaved": "Já existe outro formato salvo para ouvir offline.",
-  "detailSaveOffline": "Salvar para ouvir offline",
   "detailKeepOffline": "Salvar para ouvir offline",
   "detailVerifyFormat": "Verificar ou baixar {format} novamente",
   "detailKeepFormat": "Salvar {format} para ouvir offline",

@@ -125,7 +125,7 @@ final _appGuides = [
     _nativeSection('choose-guidance', 'Change the guidance for a session', [
       'Open Play → Browse official recordings, choose a session, then open Smart Play settings in its recording details. If you don’t see it, check Recording edition. Only eligible recordings offer Smart Play; Preparation Learning and older editions use the original.',
       'Change one or more available sections and tap Play with these choices. Leave any section on Original to keep it unchanged. Turn on Remember these choices for this session before playing if you want the app to keep them.',
-      'The app prepares the edit on your device and downloads the required audio on the first play. To hear the unedited recording, go back to the details and tap Play or Play offline recording. Save offline saves the original recording, not a complete Smart Play edit.',
+      'The app prepares the edit on your device and downloads the required audio on the first play. To hear the unedited recording, go back to the details and tap Play. Keep offline saves the original recording, not a complete Smart Play edit.',
     ]),
     _nativeSection('website-choices', 'Use choices you saved on the website', [
       'In the app, go to Settings → Import website backup and review the file before importing. On the matching recording’s Smart Play screen, choose Use imported choices for this session or Use imported website default if shown. Review the choices, then tap Play with these choices.',
@@ -133,8 +133,8 @@ final _appGuides = [
   ]),
   _nativeGuide('app-offline', 'Keep a recording for offline listening', [
     _nativeSection('keep-offline', 'Save an original recording', [
-      'With a connection, open the recording’s details and tap Save offline. After the app confirms it is saved, use Play offline recording. Play latest from the browse list is a quick start, not a request to keep a permanent copy.',
-      'Library holds audio you add or record. Save offline does not create an editable copy or download an entire edition.',
+      'With a connection, open the recording’s details and tap Keep offline. After the app confirms it is saved, use Play. Play latest from the browse list is a quick start, not a request to keep a permanent copy.',
+      'Library holds audio you add or record. Keep offline does not create an editable copy or download an entire edition.',
     ]),
   ]),
   _nativeGuide('app-create', 'Make a custom session', [

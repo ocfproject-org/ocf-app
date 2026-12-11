@@ -59,7 +59,7 @@ void main() {
   ]) {
     for (final keep in [false, true]) {
       testWidgets(
-        '$platform progress stays beneath ${keep ? 'Save offline' : 'Play'} at 200%',
+        '$platform progress stays beneath ${keep ? 'Keep offline' : 'Play'} at 200%',
         (tester) async {
           final root = Directory.systemTemp.createTempSync('ocf-progress-ui-');
           final engine = NativeEngine(independent: true);
@@ -124,7 +124,7 @@ void main() {
           await tapVisible(find.text('Access to Energy'));
           final action = find.widgetWithText(
             keep ? OutlinedButton : FilledButton,
-            keep ? 'Save offline' : 'Play',
+            keep ? 'Keep offline' : 'Play',
           );
           await until(() =>
               action.evaluate().isNotEmpty &&
@@ -132,7 +132,7 @@ void main() {
           await tapVisible(
             find.descendant(
               of: action,
-              matching: find.text(keep ? 'Save offline' : 'Play'),
+              matching: find.text(keep ? 'Keep offline' : 'Play'),
             ),
           );
           final progress = find.byType(LinearProgressIndicator);
@@ -143,7 +143,7 @@ void main() {
           final play = find.widgetWithText(FilledButton, 'Play');
           final keepOffline = find.widgetWithText(
             OutlinedButton,
-            'Save offline',
+            'Keep offline',
           );
           expect(play.hitTestable(), findsOneWidget);
           expect(keepOffline.hitTestable(), findsOneWidget);

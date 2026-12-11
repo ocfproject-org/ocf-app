@@ -154,8 +154,6 @@
   "detailEditableCopy": "Crear una copia editable",
   "detailSmartSettings": "Ajustes de Smart Play",
   "detailCopyToFolder": "Copiar grabación a una carpeta",
-  "detailAlternateAlreadySaved": "Ya hay otro formato guardado sin conexión.",
-  "detailSaveOffline": "Guardar sin conexión",
   "detailKeepOffline": "Guardar sin conexión",
   "detailVerifyFormat": "Verificar o volver a descargar {format}",
   "detailKeepFormat": "Guardar {format} para escuchar sin conexión",
