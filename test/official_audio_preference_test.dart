@@ -172,44 +172,39 @@ void main() {
         await tester.enterText(find.byType(TextFormField), 'OCF-FND-001');
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ListTile, 'Access to Energy'));
-        await _wait(
-          tester,
-          () => find
-              .textContaining('Saved on this device:')
-              .evaluate()
-              .isNotEmpty,
-        );
-        expect(
-          offersFlac
-              ? find.textContaining('Original recording · ${preferred.label}')
-              : find.textContaining('FLAC is not available for this recording'),
-          findsOneWidget,
-        );
+        final save = find.widgetWithText(OutlinedButton, 'Save offline');
         final legacyOverride =
             preferred == OfficialRecordingFormat.flac && !hasSavedFlac;
-        final play = legacyOverride
-            ? find.text('Play saved MP3 instead')
-            : find.text('Play offline recording');
+        final alternateNotice = find.text('Another format is already saved offline.');
+        final initialState = !legacyOverride
+            ? find.text('Play offline recording')
+            : offersFlac
+            ? alternateNotice
+            : find.text('Play saved MP3 instead');
+        await _wait(tester, () => initialState.evaluate().isNotEmpty);
+        expect(save, findsOneWidget);
+        expect(find.textContaining('Keep FLAC offline'), findsNothing);
+        expect(find.textContaining('Keep MP3 offline'), findsNothing);
+        expect(find.textContaining('Playing will fetch'), findsNothing);
+        expect(find.textContaining('Original recording ·'), findsNothing);
+        expect(find.textContaining('Saved on this device:'), findsNothing);
+        expect(alternateNotice, legacyOverride && offersFlac ? findsOneWidget : findsNothing);
+        expect(tester.widget<OutlinedButton>(save).onPressed,
+            offersFlac ? isNotNull : isNull);
+        final alternate = find.text('Play saved MP3 instead');
         if (legacyOverride && offersFlac) {
-          expect(
-            find.text(
-              'Playing will fetch FLAC unless you keep it offline first.',
-            ),
-            findsOneWidget,
-          );
-          final keep = find.widgetWithText(OutlinedButton, 'Keep FLAC offline');
-          expect(tester.widget<OutlinedButton>(keep).onPressed, isNotNull);
+          expect(alternate, findsNothing);
+          final more = find.text('More recording details');
+          await tester.ensureVisible(more);
+          await tester.pumpAndSettle();
+          await tester.tap(more.hitTestable());
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Original recording · FLAC'), findsOneWidget);
+          expect(find.textContaining('Saved on this device: MP3'), findsOneWidget);
         }
-        if (!offersFlac) {
-          expect(
-            tester
-                .widget<OutlinedButton>(
-                  find.widgetWithText(OutlinedButton, 'Keep offline'),
-                )
-                .onPressed,
-            isNull,
-          );
-        }
+        final play = legacyOverride
+            ? alternate
+            : find.text('Play offline recording');
         await tester.ensureVisible(play);
         await tester.pumpAndSettle();
         await tester.tap(play);

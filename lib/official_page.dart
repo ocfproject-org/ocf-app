@@ -838,14 +838,21 @@ class _OfficialPageState extends State<OfficialPage> {
       onPressed: busy || selectedFormat == null
           ? null
           : () => _run(download: true, format: preferred),
-      child: Text(
-        selectedFormat == null
-            ? l10n.detailKeepOffline
-            : pinned
-            ? l10n.detailVerifyFormat(selectedFormat.format.label)
-            : l10n.detailKeepFormat(selectedFormat.format.label),
-      ),
+      child: Text(l10n.detailSaveOffline),
     );
+    Widget alternatePlayback(OfficialRecordingFormat other) {
+      final saved = _savedFormats.contains(other);
+      return TextButton(
+        onPressed: busy || playbackActive
+            ? null
+            : () => _play(other, savedOnly: saved),
+        child: Text(
+          saved
+              ? l10n.detailPlaySavedFormat(other.label)
+              : l10n.detailPlayPublishedFormat(other.label),
+        ),
+      );
+    }
     return PopScope(
       canPop: offer == null,
       onPopInvokedWithResult: (popped, _) {
@@ -1135,36 +1142,16 @@ class _OfficialPageState extends State<OfficialPage> {
                       )
                     else if (preferred == null)
                       Text(l10n.detailReadingFormat)
-                    else if (selectedFormat != null)
-                      Text(
-                        l10n.detailOriginal(
-                          preferred.label,
-                          selectedFormat.bytes / 1000000,
-                        ),
-                      )
-                    else
+                    else if (selectedFormat == null) ...[
                       Text(l10n.detailFormatUnavailable(preferred.label)),
-                    if (preferred != null && selectedFormat != null && !pinned)
-                      Text(l10n.detailWillFetch(preferred.label)),
-                    for (final other in OfficialRecordingFormat.values)
-                      if (preferred != null &&
-                          other != preferred &&
-                          offer.encoding(other) != null &&
-                          (_savedFormats.contains(other) ||
-                              selectedFormat == null))
-                        OutlinedButton(
-                          onPressed: busy || playbackActive
-                              ? null
-                              : () => _play(
-                                  other,
-                                  savedOnly: _savedFormats.contains(other),
-                                ),
-                          child: Text(
-                            _savedFormats.contains(other)
-                                ? l10n.detailPlaySavedFormat(other.label)
-                                : l10n.detailPlayPublishedFormat(other.label),
-                          ),
-                        ),
+                      for (final other in OfficialRecordingFormat.values)
+                        if (other != preferred && offer.encoding(other) != null)
+                          alternatePlayback(other),
+                    ],
+                    if (selectedFormat != null &&
+                        !pinned &&
+                        _savedFormats.isNotEmpty)
+                      Text(l10n.detailAlternateAlreadySaved),
                     if (offer.locale == 'en-US' &&
                         (_fullGuides?.contains(offer.functionId) ?? false))
                       OutlinedButton.icon(
@@ -1238,6 +1225,27 @@ class _OfficialPageState extends State<OfficialPage> {
                       title: Text(l10n.detailMoreRecordingDetails),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (selectedFormat != null)
+                          Text(
+                            l10n.detailOriginal(
+                              selectedFormat.format.label,
+                              selectedFormat.bytes / 1000000,
+                            ),
+                          ),
+                        if (_savedFormats.isNotEmpty)
+                          Text(
+                            l10n.detailSavedFormats(
+                              _savedFormats
+                                  .map((format) => format.label)
+                                  .join(', '),
+                            ),
+                          ),
+                        if (preferred != null && selectedFormat != null)
+                          for (final other in OfficialRecordingFormat.values)
+                            if (other != preferred &&
+                                offer.encoding(other) != null &&
+                                _savedFormats.contains(other))
+                              alternatePlayback(other),
                         if (editions.length <= 1)
                             Text(
                               l10n.detailEditionIdentity(
@@ -1268,12 +1276,6 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                       ],
                     ),
-                    if (_savedFormats.isNotEmpty)
-                      Text(
-                        l10n.detailSavedFormats(
-                          _savedFormats.map((format) => format.label).join(', '),
-                        ),
-                      ),
                     Wrap(
                       spacing: 8,
                       children: [
@@ -1364,17 +1366,6 @@ class _OfficialPageState extends State<OfficialPage> {
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.detailCopyToFolder),
                       ),
-                    if (preferred != null && selectedFormat == null)
-                      for (final other in OfficialRecordingFormat.values)
-                        if (other != preferred &&
-                            offer.encoding(other) != null &&
-                            !_savedFormats.contains(other))
-                          OutlinedButton(
-                            onPressed: busy
-                                ? null
-                                : () => _run(download: true, format: other),
-                            child: Text(l10n.detailKeepAlternate(other.label)),
-                          ),
                   ],
                 ],
               );

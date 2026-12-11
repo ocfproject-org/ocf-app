@@ -570,6 +570,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get detailCopyToFolder => 'Copiar grabación a una carpeta';
 
   @override
+  String get detailAlternateAlreadySaved =>
+      'Ya hay otro formato guardado sin conexión.';
+
+  @override
+  String get detailSaveOffline => 'Guardar sin conexión';
+
+  @override
   String get detailKeepOffline => 'Guardar sin conexión';
 
   @override

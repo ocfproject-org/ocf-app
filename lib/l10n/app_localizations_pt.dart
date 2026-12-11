@@ -566,6 +566,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get detailCopyToFolder => 'Copiar gravação para uma pasta';
 
   @override
+  String get detailAlternateAlreadySaved =>
+      'Já existe outro formato salvo para ouvir offline.';
+
+  @override
+  String get detailSaveOffline => 'Salvar para ouvir offline';
+
+  @override
   String get detailKeepOffline => 'Salvar para ouvir offline';
 
   @override

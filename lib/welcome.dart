@@ -74,7 +74,7 @@ class WelcomePage extends StatelessWidget {
               const _TourStep(
                 'Play',
                 'Browse official recordings and choose Play latest. '
-                    'Use Keep offline only if you want to save a copy for later.',
+                    'Use Save offline only if you want to save a copy for later.',
               ),
               const _TourStep(
                 'Library',

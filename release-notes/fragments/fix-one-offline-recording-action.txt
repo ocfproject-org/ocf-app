@@ -1,0 +1,1 @@
+Function details have one Save offline button that follows your audio format setting. File sizes and previously saved alternatives are available under More recording details.
