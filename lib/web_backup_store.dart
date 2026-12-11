@@ -449,6 +449,24 @@ class WebBackupStore {
 
   Future<List<String>> morningPins() async => nativeMorningPins(await load());
 
+  Future<void> replaceMorningPin(String oldId, String newId) async {
+    nativeMorningPins({'nativeMorningPins': [newId]});
+    await _apply(null, (current) {
+      final original = nativeMorningPins(current);
+      if (!original.contains(oldId)) {
+        return (state: current, counts: (added: 0, duplicates: 0, conflicts: 0));
+      }
+      final ids = {
+        for (final id in original)
+          if (id != newId) id == oldId ? newId : id,
+      };
+      return (
+        state: {...current, 'nativeMorningPins': ids.toList()},
+        counts: (added: 0, duplicates: 0, conflicts: 0),
+      );
+    });
+  }
+
   Future<void> setMorningPin(String id, bool pinned) async {
     nativeMorningPins({
       'nativeMorningPins': [id],

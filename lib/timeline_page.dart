@@ -55,6 +55,8 @@ class TimelinePage extends StatefulWidget {
     this.imported,
     this.starter,
     this.saveNamedSession,
+    this.starterArtwork,
+    this.editingNamedSession = false,
     this.openSavedSessions,
     this.loadFocusBeds = loadOfficialFocusBeds,
     this.saveFocusBed,
@@ -66,6 +68,8 @@ class TimelinePage extends StatefulWidget {
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
   final SessionTimeline? starter;
+  final Uint8List? starterArtwork;
+  final bool editingNamedSession;
   final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
   final Future<void> Function()? openSavedSessions;
 
@@ -127,7 +131,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _blocks.addAll(timeline.blocks);
         _presets.addAll(data.presets);
         _artwork = widget.starter != null
-            ? null
+            ? widget.starterArtwork
             : incoming == null
             ? data.artwork
             : incoming.artwork;
@@ -178,7 +182,9 @@ class _TimelinePageState extends State<TimelinePage> {
         final open = widget.openSavedSessions;
         final l10n = ocfStrings(context);
         setState(
-          () => _status = open == null
+          () => _status = widget.editingNamedSession
+              ? 'Saved session updated.'
+              : open == null
               ? 'Named session saved. Add it in My Morning when you want.'
               : l10n.savedSessionsConfirmation,
         );
@@ -514,7 +520,9 @@ class _TimelinePageState extends State<TimelinePage> {
                       onPressed: enabled && _blocks.isNotEmpty
                           ? _saveNamed
                           : null,
-                      child: const Text('Save as named session'),
+                      child: Text(widget.editingNamedSession
+                          ? 'Save changes'
+                          : 'Save as named session'),
                     ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty

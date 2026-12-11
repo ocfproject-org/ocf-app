@@ -9,11 +9,13 @@ class AudioReferencesDialog extends StatelessWidget {
     required this.title,
     required this.references,
     this.editSession,
+    this.editableIds,
   });
 
   final String title;
   final AudioInUse references;
   final Future<void> Function(String id)? editSession;
+  final Set<String>? editableIds;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,8 @@ class AudioReferencesDialog extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(session.title)),
-                  if (editSession case final open?)
+                  if (editSession case final open?
+                      when editableIds?.contains(session.id) ?? true)
                     TextButton(
                       onPressed: () async {
                         Navigator.pop(context);

@@ -115,6 +115,35 @@ void main() {
     },
   );
 
+  test('replacing a named timeline keeps pins and frees its old bed', () async {
+    final first = await shelf.saveTimeline(timeline('First'));
+    await shelf.pin(first.id);
+    expect(await shelf.canEditNamedTimeline(first.id), isTrue);
+    final secondBytes = utf8.encode('different synthetic bed');
+    final secondBed = LocalAudio(
+      sha256.convert(secondBytes).toString(), 'wav', 'New bed',
+      MediaRole.narration, 8,
+    );
+    final replacementFile = await File('${source.path}/media/${secondBed.key}')
+        .writeAsBytes(secondBytes);
+    await File('${replacementFile.path}.json')
+        .writeAsString(jsonEncode(secondBed.toJson()));
+    final current = await shelf.replaceNamedTimeline(
+      first.id,
+      SessionTimeline(title: 'First', blocks: [
+        SessionSegment(title: 'Quiet', bedKey: secondBed.key,
+            fixedFrames: timelineRate, voices: const []),
+      ]),
+    );
+    expect(current.id, isNot(first.id));
+    expect((await shelf.list()).map((value) => value.id), [current.id]);
+    expect((await shelf.pinned()).map((value) => value.id), [current.id]);
+    expect(await clip.exists(), isTrue);
+    await RecordingRemoval(library).remove((await library.list()).singleWhere((a) => a.key == metadata.key));
+    expect(await clip.exists(), isFalse);
+    expect(await replacementFile.exists(), isTrue);
+  });
+
   test(
     'missing source or recipe returns an unavailable pin without losing it',
     () async {
