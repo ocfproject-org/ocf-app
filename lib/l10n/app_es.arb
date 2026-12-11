@@ -395,5 +395,7 @@
   "savedSessionsPlayError": "No se pudo reproducir esta sesión.",
   "savedSessionsTimeline": "Secuencia personalizada",
   "savedSessionsMix": "Mezcla personalizada",
-  "detailMoreRecordingDetails": "Más detalles de la grabación"
+  "detailMoreRecordingDetails": "Más detalles de la grabación",
+  "detailQuickUse": "Cómo usar la señal",
+  "detailRecommendedFirst": "Primero se recomienda: {title}"
 }

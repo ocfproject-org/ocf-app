@@ -2555,6 +2555,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More recording details'**
   String get detailMoreRecordingDetails;
+
+  /// No description provided for @detailQuickUse.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use the cue'**
+  String get detailQuickUse;
+
+  /// No description provided for @detailRecommendedFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended first: {title}'**
+  String detailRecommendedFirst(String title);
 }
 
 class _AppLocalizationsDelegate

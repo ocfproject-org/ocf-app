@@ -94,6 +94,12 @@ void main() {
     // expansion state of the cues disclosure when the detail remounts.
     expect(find.text('Cues'), findsOneWidget);
     expect(find.text('Plus Sleep'), findsOneWidget);
+    expect(find.text('How to use the cue'), findsOneWidget);
+    expect(find.text('1. Close your eyes.'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.widgetWithText(FilledButton, 'Play')).dy,
+      lessThan(tester.getTopLeft(find.text('How to use the cue')).dy),
+    );
     final more = find.text('More recording details');
     await tester.ensureVisible(more);
     await tester.tap(more);
