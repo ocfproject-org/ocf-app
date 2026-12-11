@@ -677,7 +677,7 @@ class OfficialTransfer {
         _ => false,
       };
 
-  Future<HttpClientResponse> _fetch(Uri source) async {
+  Future<HttpClientResponse> _fetch(Uri source, {int offset = 0}) async {
     var uri = source;
     for (var hops = 0; hops < 6; hops++) {
       _check();
@@ -689,11 +689,16 @@ class OfficialTransfer {
       final request = await _client.getUrl(uri);
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+      if (offset > 0)
+        request.headers.set(HttpHeaders.rangeHeader, 'bytes=$offset-');
       final response = await request.close().timeout(
         const Duration(seconds: 30),
       );
       _check();
-      if (response.statusCode == 200) return response;
+      if (response.statusCode == 200 ||
+          (offset > 0 && response.statusCode == HttpStatus.partialContent)) {
+        return response;
+      }
       final location = response.headers.value(HttpHeaders.locationHeader);
       if (response.statusCode >= 300 &&
           response.statusCode < 400 &&
@@ -862,6 +867,25 @@ class OfficialTransfer {
     return File('${edition.path}/audio/${proof.assetId}.${format.extension}');
   }
 
+  static File _editionPartial(File target, String digest) =>
+      File('${target.path}.$digest.part');
+
+  static Future<int> editionRecordingRemaining(
+    Directory edition,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async {
+    final proof = asset._requireEncoding(format);
+    final target = editionAudioPath(edition, asset, format: format);
+    if (await _matchesLength(target, proof.bytes)) return 0;
+    final partial = _editionPartial(target, proof.sha);
+    if (await FileSystemEntity.type(partial.path, followLinks: false) !=
+        FileSystemEntityType.file)
+      return proof.bytes;
+    final offset = await partial.length();
+    return offset <= proof.bytes ? proof.bytes - offset : proof.bytes;
+  }
+
   static Future<bool> _matchesLength(File file, int bytes) async =>
       await FileSystemEntity.type(file.path, followLinks: false) ==
           FileSystemEntityType.file &&
@@ -973,19 +997,114 @@ class OfficialTransfer {
           );
         }
         _check();
-        return await copy.rename(target.path);
+        final installed = await copy.rename(target.path);
+        final partial = _editionPartial(target, proof.sha);
+        if (await FileSystemEntity.type(partial.path, followLinks: false) ==
+            FileSystemEntityType.file)
+          await partial.delete();
+        return installed;
       } finally {
         await stage.delete(recursive: true);
       }
     }
     _check();
-    return _downloadVerified(
-      target,
-      proof.url,
-      proof.bytes,
-      proof.sha,
-      progress,
-    );
+    return _resumeEditionRecording(target, proof, progress);
+  }
+
+  static final _activeEditionRecordings = <String>{};
+
+  Future<File> _resumeEditionRecording(
+    File target,
+    OfficialRecordingAsset asset,
+    void Function(int, int)? progress,
+  ) async {
+    final file = _editionPartial(target, asset.sha);
+    if (!_activeEditionRecordings.add(file.absolute.path)) {
+      throw const FileSystemException(
+        'An edition task is already writing this recording.',
+      );
+    }
+    try {
+      await target.parent.create(recursive: true);
+      final kind = await FileSystemEntity.type(file.path, followLinks: false);
+      if (kind != FileSystemEntityType.notFound &&
+          kind != FileSystemEntityType.file) {
+        throw const FileSystemException('Invalid recording checkpoint.');
+      }
+      var offset = kind == FileSystemEntityType.file ? await file.length() : 0;
+      if (offset >= asset.bytes) {
+        if (offset == asset.bytes &&
+            (await sha256.bind(file.openRead()).first).toString() ==
+                asset.sha) {
+          _check();
+          progress?.call(offset, asset.bytes);
+          return await file.rename(target.path);
+        }
+        await file.delete();
+        offset = 0;
+      }
+      _check();
+      final response = await _fetch(asset.url, offset: offset);
+      if (response.statusCode == HttpStatus.partialContent) {
+        if (response.headers.value(HttpHeaders.contentRangeHeader) !=
+            'bytes $offset-${asset.bytes - 1}/${asset.bytes}') {
+          await response.listen(null).cancel();
+          throw const FormatException(
+            'The server returned an invalid recording range.',
+          );
+        }
+      } else {
+        // A host that ignores Range returned the complete representation.
+        // Write it from zero; never append a 200 response to a partial.
+        offset = 0;
+      }
+      if (response.contentLength >= 0 &&
+          response.contentLength != asset.bytes - offset) {
+        await response.listen(null).cancel();
+        throw const FormatException(
+          'The audio size did not match the release.',
+        );
+      }
+      _check();
+      final writer = await file.open(
+        mode: offset > 0 ? FileMode.append : FileMode.write,
+      );
+      var count = offset;
+      progress?.call(count, asset.bytes);
+      try {
+        await for (final chunk in response.timeout(
+          const Duration(seconds: 35),
+        )) {
+          _check();
+          if (count + chunk.length > asset.bytes) {
+            await writer.truncate(offset);
+            throw const FormatException('The audio exceeded the release size.');
+          }
+          await writer.writeFrom(chunk);
+          count += chunk.length;
+          progress?.call(count, asset.bytes);
+        }
+        await writer.flush();
+      } finally {
+        await writer.close();
+      }
+      _check();
+      if (count != asset.bytes) {
+        throw const FormatException(
+          'The audio transfer ended early. Resume to finish it.',
+        );
+      }
+      if ((await sha256.bind(file.openRead()).first).toString() != asset.sha) {
+        await file.delete();
+        throw const FormatException(
+          'The download checksum did not match. Nothing was installed.',
+        );
+      }
+      _check();
+      return await file.rename(target.path);
+    } finally {
+      _activeEditionRecordings.remove(file.absolute.path);
+    }
   }
 
   static Directory _temporaryStore(Directory root) =>
