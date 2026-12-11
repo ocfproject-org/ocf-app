@@ -85,6 +85,7 @@ class OfflineEditionsPage extends StatefulWidget {
     this.smartRevisionFor,
     this.export,
     this.environment,
+    this.createTransfer,
   });
   final Directory root;
   final List<OfflineEdition> packs;
@@ -99,6 +100,7 @@ class OfflineEditionsPage extends StatefulWidget {
   final OfficialRecordingFormat preferredFormat;
   final EditionExport? export;
   final Future<EditionEnvironment> Function()? environment;
+  final OfficialTransfer Function()? createTransfer;
 
   @override
   State<OfflineEditionsPage> createState() => _OfflineEditionsPageState();
@@ -114,6 +116,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
   _EditionMessage? _status;
+  bool _statusIsError = false;
   EditionStage? _phase;
   bool _userPaused = false;
   OfficialTransfer? _transfer;
@@ -201,19 +204,18 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       widget.packs.where((pack) => pack.tag == tag).firstOrNull?.version ??
       tag.substring('audio-'.length);
 
-  void _cancel({bool connectionChanged = false}) {
+  void _cancel({_EditionMessage? warning}) {
     if (_transfer == null || _cancelled) return;
     _cancelled = true;
-    _userPaused = !connectionChanged;
+    _userPaused = warning == null;
     diagnosticsLog.record(DiagnosticEvent.offlineEditionPaused);
     _transfer?.cancel();
     _activeSupplement?.cancel();
     if (mounted) {
-      setState(
-        () => _status = (l10n) => connectionChanged
-            ? l10n.offlineEditionConnectionChanged
-            : l10n.offlineEditionPausing,
-      );
+      setState(() {
+        _status = warning ?? (l10n) => l10n.offlineEditionPausing;
+        _statusIsError = warning != null;
+      });
     }
   }
 
@@ -246,7 +248,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final format = _format;
     final supplement = _supplement(pack, format);
     if (_needsSmart(pack, format) && supplement == null) return;
-    final transfer = OfficialTransfer();
+    final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
     diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
     _transfer = transfer;
     _activeSupplement = supplement;
@@ -257,6 +259,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       _done = 0;
       _total = 0;
       _phase = null;
+      _statusIsError = false;
       _status = (l10n) => l10n.offlineEditionCheck;
     });
     final monitor = Platform.isAndroid
@@ -266,9 +269,15 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             checking = true;
             try {
               await _checkEnvironment(0);
+            } on _EditionEnvironmentException catch (error) {
+              if (identical(_transfer, transfer)) {
+                _cancel(warning: error.message);
+              }
             } catch (_) {
               if (identical(_transfer, transfer)) {
-                _cancel(connectionChanged: true);
+                _cancel(
+                  warning: (l10n) => l10n.offlineEditionConnectionChanged,
+                );
               }
             } finally {
               checking = false;
@@ -313,12 +322,21 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     } on _EditionEnvironmentException catch (error) {
       if (!_cancelled)
         diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-      if (mounted && !_cancelled) setState(() => _status = error.message);
+      if (mounted && !_cancelled) {
+        setState(() {
+          _status = error.message;
+          _statusIsError = true;
+        });
+      }
     } catch (_) {
       if (!_cancelled) {
         diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-        if (mounted)
-          setState(() => _status = (l10n) => l10n.offlineEditionFailed);
+        if (mounted) {
+          setState(() {
+            _status = (l10n) => l10n.offlineEditionFailed;
+            _statusIsError = true;
+          });
+        }
       }
     } finally {
       monitor?.cancel();
@@ -359,7 +377,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       ),
     );
     if (confirmed != true || !mounted || _busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _statusIsError = false;
+    });
     try {
       await officialCacheAccess.clear(() => _store.removeDownload(tag));
       if (mounted)
@@ -379,7 +400,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final pack = _pack;
     final export = widget.export;
     if (pack == null || export == null || !_originalsReady || _busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _statusIsError = false;
+    });
     try {
       final result = await officialCacheAccess.use(
         () => export(pack.recordings, _format),
@@ -412,10 +436,106 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final originals = supported ? pack!.recordingBytes(_format) : 0;
     final additional = supplement?.bytes ?? 0;
     final total = originals + additional;
+    final transferring = _busy && _transfer != null;
+    final colors = Theme.of(context).colorScheme;
+    final fraction = _total > 0
+        ? (_done / _total).clamp(0, 1).toDouble()
+        : null;
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.offlineEditionTitle)),
+        bottomNavigationBar: pack == null && _status == null
+            ? null
+            : Material(
+                color: colors.surfaceContainer,
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Column(
+                    key: const ValueKey('offline-edition-actions'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_loading && !transferring)
+                        const LinearProgressIndicator(),
+                      if (transferring)
+                        LinearProgressIndicator(
+                          key: const ValueKey('offline-edition-progress'),
+                          minHeight: 6,
+                          value: fraction,
+                        ),
+                      if (_status case final status?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: _statusIsError
+                                ? DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colors.errorContainer,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Icon(
+                                            Icons.error_outline,
+                                            color: colors.onErrorContainer,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              status(l10n),
+                                              style: TextStyle(
+                                                color: colors.onErrorContainer,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : Text(
+                                    status(l10n),
+                                    maxLines: transferring ? 2 : null,
+                                    overflow: transferring
+                                        ? TextOverflow.ellipsis
+                                        : null,
+                                  ),
+                          ),
+                        ),
+                      if (transferring && fraction != null)
+                        Text(
+                          NumberFormat.percentPattern(l10n.localeName)
+                              .format(fraction),
+                          textAlign: TextAlign.end,
+                        ),
+                      if (transferring)
+                        OutlinedButton(
+                          onPressed: _cancelled ? null : () => _cancel(),
+                          child: Text(l10n.offlineEditionPause),
+                        )
+                      else if (pack != null && !_ready)
+                        FilledButton(
+                          onPressed: _busy || _loading || blocked || !supported
+                              ? null
+                              : _start,
+                          child: Text(
+                            _originalsReady && _needsSmart(pack, _format)
+                                ? l10n.offlineEditionAddSmart
+                                : _partial
+                                ? l10n.offlineEditionResume
+                                : l10n.offlineEditionDownload,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
         body: SafeArea(
           top: false,
           child: ListView(
@@ -438,8 +558,6 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               ],
               if (pack == null) ...[
                 Text(l10n.offlineEditionMissing),
-                if (_status != null)
-                  Semantics(liveRegion: true, child: Text(_status!(l10n))),
               ] else ...[
                 Text(l10n.offlineEditionIntro),
                 const SizedBox(height: 16),
@@ -550,36 +668,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                     value: _metered,
                     onChanged: _busy
                         ? null
-                        : (value) => setState(() => _metered = value),
+                        : (value) => setState(() {
+                            _metered = value;
+                            _status = null;
+                          }),
                   ),
-                if (_loading) const LinearProgressIndicator(),
-                if (_busy && _transfer != null)
-                  LinearProgressIndicator(
-                    value: _total > 0
-                        ? (_done / _total).clamp(0, 1).toDouble()
-                        : null,
-                  ),
-                if (_status != null)
-                  Semantics(liveRegion: true, child: Text(_status!(l10n))),
                 if (_ready) Text(l10n.offlineEditionVerified),
-                if (!_ready)
-                  FilledButton(
-                    onPressed: _busy || _loading || blocked || !supported
-                        ? null
-                        : _start,
-                    child: Text(
-                      _originalsReady && _needsSmart(pack, _format)
-                          ? l10n.offlineEditionAddSmart
-                          : _partial
-                          ? l10n.offlineEditionResume
-                          : l10n.offlineEditionDownload,
-                    ),
-                  ),
-                if (_busy && _transfer != null)
-                  OutlinedButton(
-                    onPressed: _cancelled ? null : () => _cancel(),
-                    child: Text(l10n.offlineEditionPause),
-                  ),
                 if (_originalsReady && widget.export != null)
                   FilledButton(
                     onPressed: _busy ? null : _export,
