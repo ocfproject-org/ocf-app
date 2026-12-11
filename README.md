@@ -6,6 +6,12 @@ audio edition version. Documentation: [M1 plan](docs/milestones/M1_PLAN.md),
 [status](docs/milestones/M1_STATUS.md), [acceptance](docs/milestones/M1_ACCEPTANCE.md),
 and [recipe interchange](docs/SESSION_PACKS.md).
 
+## Download
+[Download the Linux x86-64 prerelease](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.121)
+for Ubuntu/Pop!_OS 24.04-class systems. The release includes an unsigned
+DEB, SHA-256 checksums, and install and upgrade instructions. No Flutter SDK or
+compiler is needed. [Browse all app releases](https://github.com/ocfproject-org/ocf-app/releases).
+
 ## Listening
 - **Quick tour:** the first-run card is optional. Dismiss it or finish the tour
   to hide it; reopen it from Settings any time.
