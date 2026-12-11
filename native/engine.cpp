@@ -61,6 +61,8 @@ struct ocf_engine {
   float applied_master = -1.0f;
   ocf::Mixer mixer;
   std::unique_ptr<ocf::TimelineStream> timeline;
+  std::uint64_t timeline_prefix = 0;
+  std::atomic<bool> whole_timeline_receipt{false};
   std::atomic<std::uint64_t> timeline_length{0};
   std::atomic<std::uint64_t> timeline_frames{ocf::SessionClock::no_deadline};
   std::array<std::unique_ptr<ocf::PcmStream>, ocf::Mixer::file_lanes> files;
@@ -155,8 +157,8 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   if (consumed) {
     auto& elapsed = e.timeline ? e.timeline_frames : e.track_frames;
     const auto first = elapsed.fetch_add(consumed, std::memory_order_relaxed);
-    if (!e.timeline && first <= e.track_prefix)
-      e.track_prefix = std::max(e.track_prefix, first + consumed);
+    auto& prefix = e.timeline ? e.timeline_prefix : e.track_prefix;
+    if (first <= prefix) prefix = std::max(prefix, first + consumed);
   }
   auto& clock = e.mixer.transport();
   e.remaining.store(clock.remaining(), std::memory_order_relaxed);
@@ -165,6 +167,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   } else if (e.timeline) {
     const auto failed = e.timeline->error() != MA_SUCCESS;
     if (failed || e.timeline->drained()) {
+      const auto length = e.timeline_length.load(std::memory_order_relaxed);
+      if (!failed && length > 0 && e.timeline_prefix == length &&
+          e.timeline_frames.load(std::memory_order_relaxed) == length)
+        e.whole_timeline_receipt.store(true, std::memory_order_release);
       clock.stop();
       e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
       e.state.store(failed ? OCF_FAILED : OCF_IDLE, std::memory_order_release);
@@ -204,6 +210,7 @@ void close_device(ocf_engine& e) noexcept {
   for (auto& file : e.files) file.reset();
   if (e.track_path || e.timeline) ++e.track_revision;
   e.timeline.reset();
+  e.timeline_prefix = 0;
   e.timeline_length.store(0, std::memory_order_relaxed);
   e.timeline_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.track_frames.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
@@ -498,6 +505,7 @@ static int play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks
   reset_clock(*e, seconds, fade);
   e->timeline_length.store(staged->length(), std::memory_order_relaxed);
   e->timeline = std::move(staged);
+  e->whole_timeline_receipt.store(false, std::memory_order_release);
   e->timeline_frames.store(0, std::memory_order_relaxed);
   return start_device(*e);
 }
@@ -523,6 +531,10 @@ int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block* blocks
   if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
   return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
                                nullptr, windows, window_count);
+}
+
+int ocf_take_whole_timeline_receipt(ocf_engine* e) {
+  return e && e->whole_timeline_receipt.exchange(false, std::memory_order_acq_rel);
 }
 
 double ocf_timeline_elapsed(const ocf_engine* e) {
