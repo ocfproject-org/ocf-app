@@ -70,7 +70,7 @@ void main() {
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Stereo check'), 250);
-      expect(find.text('Stereo check'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Stereo check'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Listening help'), -250);
       await tester.tap(find.text('Listening help'));
       await tester.pumpAndSettle();

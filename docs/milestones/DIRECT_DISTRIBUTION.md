@@ -36,6 +36,34 @@ channel. Keep current private QA builds separate from public releases.
 
 ## Android: verify updates in both directions
 
+### OCF signing identities
+
+- **Shared distribution identity:** On December 3, 2026, Play Console showed
+  the OCF-owned app-signing certificate as **In use** for
+  `org.ocfproject.ocf` after importing the encrypted key export. The certificate
+  fingerprint starts `EB:A6` and ends `DF:7E`. This abbreviated fingerprint is
+  a diagnostic hint, not a verification input. Pin and compare the complete
+  SHA-256 in the approved local signing setup.
+- **Play upload identity:** The AAB is signed with a separate upload key. Its
+  certificate starts `BC:DC:7F:1E` and ends `6B:21:DC:66`. Do not sign a
+  shared-channel APK with the upload key, or infer Play's installed signer from
+  the AAB.
+- **Existing private preview:** `org.ocfproject.ocf.preview` uses the separate
+  preview key. Do not change that package's signer or roll its versionCode
+  backward. It is not an in-place upgrade of a Play install.
+- Build and verify unsigned inputs in hosted CI. Keep the app-signing key out
+  of GitHub Actions and use the existing approved local signing path for an
+  exact verified APK. Match the full certificate digest against a current APK
+  delivered by the actual Play testing track, not Internal App Sharing. Record
+  the APK's package ID, signer, ABI, versionCode and SHA-256 before publishing.
+  No signing key rotation or Play upload is required merely to sign a GitHub APK.
+- If a user switches between the separately signed preview and Play packages,
+  export via **Settings → App backup and restore**, install the destination
+  alongside the source, then import and check recordings, sessions and settings.
+  Retain the original installation and backup until verified. Never uninstall
+  first. This fallback does not establish a successful in-place update.
+
+
 - Use one Android version-code ledger across Play and compatible GitHub APKs.
   Record the app ID, release source, channel or track, build code, and observed
   code for each shipped artifact. Check the signed APK with

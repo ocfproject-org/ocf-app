@@ -633,6 +633,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Load the official catalog to choose a recording edition.';
 
   @override
+  String get offlineEditionAndroidIntro =>
+      'You can switch apps while this edition downloads. If Android stops the app or you lose your connection, reopen OCF and resume with the same edition and format. Verified recordings play without internet.';
+
+  @override
+  String get offlineEditionBackgroundUnavailable =>
+      'Android could not keep the download running. Reopen OCF and resume; downloaded data is kept.';
+
+  @override
   String get offlineEditionIntro =>
       'Choose one release to keep in OCF. Keep the app open while downloading, or pause and resume later. Once verified, its recordings can play without internet.';
 
@@ -1473,4 +1481,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get affirmationRecorderScript => 'Reading script (optional)';
+
+  @override
+  String get affirmationRecorderNoScript => 'No script';
+
+  @override
+  String get affirmationRecorderMorning => 'My Morning affirmations';
+
+  @override
+  String get affirmationRecorderCustom => 'Custom text';
+
+  @override
+  String get affirmationRecorderEnterScript => 'Text to read while recording';
+
+  @override
+  String get affirmationRecorderEmptyMorning =>
+      'No affirmations are available in My Morning. Add some, choose custom text, or select No script.';
+
+  @override
+  String get savedSessionsTitle => 'Saved sessions';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Session saved in Create → Saved sessions.';
+
+  @override
+  String get savedSessionsEmpty => 'No named sessions saved yet.';
+
+  @override
+  String get savedSessionsRetry => 'Could not load saved sessions. Retry';
+
+  @override
+  String get savedSessionsPlayError => 'Could not play this saved session.';
+
+  @override
+  String get savedSessionsTimeline => 'Custom timeline';
+
+  @override
+  String get savedSessionsMix => 'Custom mix';
+
+  @override
+  String get detailMoreRecordingDetails => 'More recording details';
+
+  @override
+  String get detailQuickUse => 'How to use the cue';
+
+  @override
+  String detailRecommendedFirst(String title) {
+    return 'Recommended first: $title';
+  }
 }

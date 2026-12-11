@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
+import 'l10n/strings.dart';
 import 'mix.dart';
 import 'session_page.dart';
 import 'timeline.dart';
@@ -54,6 +55,7 @@ class TimelinePage extends StatefulWidget {
     this.imported,
     this.starter,
     this.saveNamedSession,
+    this.openSavedSessions,
     this.loadFocusBeds = loadOfficialFocusBeds,
     this.saveFocusBed,
   });
@@ -65,6 +67,7 @@ class TimelinePage extends StatefulWidget {
   final SaveOfficialFocusBed? saveFocusBed;
   final SessionTimeline? starter;
   final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
+  final Future<void> Function()? openSavedSessions;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -171,11 +174,28 @@ class _TimelinePageState extends State<TimelinePage> {
         throw const FormatException('Add a block before saving a session.');
       saved.resolveDurations(_media);
       await save((timeline: saved, artwork: _artwork));
-      if (mounted)
+      if (mounted) {
+        final open = widget.openSavedSessions;
+        final l10n = ocfStrings(context);
         setState(
-          () => _status =
-              'Named session saved. Add it in My Morning when you want.',
+          () => _status = open == null
+              ? 'Named session saved. Add it in My Morning when you want.'
+              : l10n.savedSessionsConfirmation,
         );
+        if (open != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.savedSessionsConfirmation),
+              action: SnackBarAction(
+                label: l10n.savedSessionsTitle,
+                onPressed: () async {
+                  if (mounted) await open();
+                },
+              ),
+            ),
+          );
+        }
+      }
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {

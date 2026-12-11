@@ -642,6 +642,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Carga el catálogo oficial para elegir una edición de las grabaciones.';
 
   @override
+  String get offlineEditionAndroidIntro =>
+      'Puedes usar otras aplicaciones mientras se descarga esta edición. Si Android detiene OCF o pierdes la conexión, vuelve a abrir OCF y reanuda con la misma edición y el mismo formato. Las grabaciones verificadas se reproducen sin internet.';
+
+  @override
+  String get offlineEditionBackgroundUnavailable =>
+      'Android no pudo mantener la descarga activa. Vuelve a abrir OCF y reanuda la descarga; se conservan los datos descargados.';
+
+  @override
   String get offlineEditionIntro =>
       'Elige una edición para guardar en OCF. Deja la aplicación abierta durante la descarga o ponla en pausa y reanúdala más tarde. Una vez verificadas, podrás reproducir sus grabaciones sin internet.';
 
@@ -1492,4 +1500,57 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get affirmationRecorderScript => 'Guion de lectura (opcional)';
+
+  @override
+  String get affirmationRecorderNoScript => 'Sin guion';
+
+  @override
+  String get affirmationRecorderMorning => 'Afirmaciones de Mi mañana';
+
+  @override
+  String get affirmationRecorderCustom => 'Texto personalizado';
+
+  @override
+  String get affirmationRecorderEnterScript => 'Texto para leer al grabar';
+
+  @override
+  String get affirmationRecorderEmptyMorning =>
+      'No hay afirmaciones disponibles en Mi mañana. Añade alguna, escribe tu propio texto o selecciona Sin guion.';
+
+  @override
+  String get savedSessionsTitle => 'Sesiones guardadas';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Sesión guardada en Crear → Sesiones guardadas.';
+
+  @override
+  String get savedSessionsEmpty => 'Aún no hay sesiones guardadas.';
+
+  @override
+  String get savedSessionsRetry =>
+      'No se pudieron cargar las sesiones guardadas. Volver a intentar';
+
+  @override
+  String get savedSessionsPlayError => 'No se pudo reproducir esta sesión.';
+
+  @override
+  String get savedSessionsTimeline => 'Secuencia personalizada';
+
+  @override
+  String get savedSessionsMix => 'Mezcla personalizada';
+
+  @override
+  String get detailMoreRecordingDetails => 'Más detalles de la grabación';
+
+  @override
+  String get detailQuickUse => 'Cómo usar la señal';
+
+  @override
+  String detailRecommendedFirst(String title) {
+    return 'Primero se recomienda: $title';
+  }
 }

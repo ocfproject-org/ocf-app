@@ -638,6 +638,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Carregue o catálogo oficial para escolher uma edição das gravações.';
 
   @override
+  String get offlineEditionAndroidIntro =>
+      'Você pode usar outros apps enquanto esta edição é baixada. Se o Android interromper o OCF ou a conexão cair, reabra o OCF e retome com a mesma edição e o mesmo formato. As gravações verificadas podem ser reproduzidas sem internet.';
+
+  @override
+  String get offlineEditionBackgroundUnavailable =>
+      'O Android não conseguiu manter o download ativo. Reabra o OCF e retome o download; os dados baixados são mantidos.';
+
+  @override
   String get offlineEditionIntro =>
       'Escolha uma edição para guardar no OCF. Mantenha o app aberto durante o download ou pause e retome depois. Após a verificação, você poderá ouvir as gravações sem internet.';
 
@@ -1483,6 +1491,61 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get affirmationRecorderScript => 'Roteiro de leitura (opcional)';
+
+  @override
+  String get affirmationRecorderNoScript => 'Sem roteiro';
+
+  @override
+  String get affirmationRecorderMorning => 'Afirmações da Minha manhã';
+
+  @override
+  String get affirmationRecorderCustom => 'Texto personalizado';
+
+  @override
+  String get affirmationRecorderEnterScript =>
+      'Texto para ler durante a gravação';
+
+  @override
+  String get affirmationRecorderEmptyMorning =>
+      'Não há afirmações disponíveis na Minha manhã. Adicione algumas, escreva seu próprio texto ou selecione Sem roteiro.';
+
+  @override
+  String get savedSessionsTitle => 'Sessões salvas';
+
+  @override
+  String get savedSessionsConfirmation =>
+      'Sessão salva em Criar → Sessões salvas.';
+
+  @override
+  String get savedSessionsEmpty => 'Nenhuma sessão salva ainda.';
+
+  @override
+  String get savedSessionsRetry =>
+      'Não foi possível carregar as sessões salvas. Tentar novamente';
+
+  @override
+  String get savedSessionsPlayError =>
+      'Não foi possível reproduzir esta sessão.';
+
+  @override
+  String get savedSessionsTimeline => 'Sequência personalizada';
+
+  @override
+  String get savedSessionsMix => 'Mixagem personalizada';
+
+  @override
+  String get detailMoreRecordingDetails => 'Mais detalhes da gravação';
+
+  @override
+  String get detailQuickUse => 'Como usar a sugestão';
+
+  @override
+  String detailRecommendedFirst(String title) {
+    return 'Recomendado primeiro: $title';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -6,11 +6,91 @@ Phone-specific verification is called out when it is still pending.
 
 ## Unreleased
 
-- Complete original recordings, imported files and finished Smart Play audio
-  now follow OCF volume directly. At 100% OCF applies no extra gain or mix
-  attenuation. Custom mixes and test tones retain their existing headroom.
-- Plain recordings can be louder than on earlier builds at the same slider
-  setting. Start low when first testing this update, especially with headphones.
+## 0.1.0-alpha.128 — private preview
+
+- Find and play named timelines and mixes in Create → Saved sessions without pinning them in My Morning. The timeline save confirmation also links there.
+
+## 0.1.0-alpha.127 — private preview
+
+- When recording an affirmation track, read your ordered My Morning affirmations, enter your own script, or record without one. The script scrolls while recording controls stay visible.
+
+## 0.1.0-alpha.126 — private preview
+
+- Settings → App language can follow your device or use English. Spanish and Brazilian Portuguese are not selectable in this build. Create uses the standard Personal Function flow without the Nutricia test shortcut.
+
+## 0.1.0-alpha.121 — GitHub Linux prerelease
+
+- A downloadable Linux x86-64 Debian package is available on GitHub Releases with a SHA-256 checksum. This release did not include public Windows, Android or Apple installers.
+
+## 0.1.0-alpha.120 — private preview
+
+- Desktop download progress and Cancel stay directly under Play and Keep, even when the rest of the recording detail page scrolls.
+
+## 0.1.0-alpha.119 — private preview
+
+- Refines the stereo check into a compact Left/Right row with matching buttons and narrower help text.
+
+## 0.1.0-alpha.118 — private preview
+
+- Desktop preview of the side-by-side stereo-check controls.
+
+## 0.1.0-alpha.117 — private preview · 2026-12-09
+
+- **See downloads without scrolling.** Download progress, cancellation and
+  final status stay under the heading while browsing an official recording.
+- **Stereo check is easier to hear.** Left and Right sit side by side; each
+  still plays only in the matching channel. OCF respects mute and caps both
+  test tones at a modest level.
+
+## 0.1.0-alpha.116 — private preview · 2026-12-09
+
+- **Play finished recordings at the intended level.** Official originals,
+  imported audio and finished Smart Play now follow OCF volume directly,
+  with no second reduction for mix headroom. At 100% there is no app gain
+  or attenuation. Custom mixing and test-tone headroom are unchanged.
+  Start with low device volume on first playback; recordings can be louder
+  than before at the same OCF setting.
+
+- **Choose whether to include Smart Play in an offline edition.** The
+  checkbox is off to start. Originals and transcripts stay downloadable
+  and copyable; adding Smart Play later reuses your verified FLACs.
+
+- **Download a smaller FLAC edition.** The complete 0.3.0 pack is 4.71 GiB
+  with Smart Play and transcripts. Smart Play reuses verified identical
+  FLAC originals instead of downloading them twice. Existing packs are
+  left in place. MP3 downloads still exclude FLAC Smart Play.
+
+## 0.1.0-alpha.115 — private preview
+
+- Adds a Safe Graphics option for the Linux first-click freeze and local stall diagnostics. Logs are not sent automatically.
+
+## 0.1.0-alpha.113 — private preview
+
+- Smart Play is optional when downloading a whole offline edition. Leave it unchecked for just the originals and transcripts, or add it later without redownloading verified FLAC originals.
+
+## 0.1.0-alpha.112 — private preview
+
+- Whole-edition FLAC downloads reuse identical originals for Smart Play instead of storing them twice. The 0.3.0 FLAC package with Smart Play and transcripts is about 4.71 GiB.
+
+## 0.1.0-alpha.111 — private preview
+
+- The whole-edition download chooser distinguishes the size and contents of MP3 and FLAC packs. MP3 packs do not include the FLAC Smart Play files.
+
+## 0.1.0-alpha.110 — private preview
+
+- Private test of the Spanish text-to-personal-recording flow for Nutricia. Not an app-wide Spanish language release.
+
+## 0.1.0-alpha.109 — private preview
+
+- Opt-in Spanish function text preview for testing. English remains the app default.
+
+## 0.1.0-alpha.108 — private preview
+
+- Continues the localization refactor while keeping the visible app English-only.
+
+## 0.1.0-alpha.102 — private preview
+
+- Reworks how app strings are handled behind the scenes, keeping the existing English wording and behavior.
 
 ## 0.1.0-alpha.101 — private preview · 2026-12-06
 

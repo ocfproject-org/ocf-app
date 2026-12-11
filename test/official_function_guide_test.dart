@@ -101,6 +101,39 @@ void main() {
     );
   });
 
+  testWidgets('chains show required progress and ignore optional variations', (tester) async {
+    final guides = OfficialFunctionGuides.read(
+      File('assets/catalog/function-guides.json').readAsStringSync(),
+    );
+    final chain = guides.chains.singleWhere((c) => c.title == 'Weight management');
+    final stack = find.widgetWithText(ExpansionTile, chain.title);
+    Future<void> show(Set<String> learned) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(MaterialApp(home: OfficialFunctionGuidePage(
+        content: guides,
+        learnedFunctions: learned,
+        preparationId: preparationLearningId,
+        hasRecording: const {},
+      )));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(stack, 240);
+    }
+
+    await show({chain.steps.first.id});
+    expect(tester.widget<ExpansionTile>(stack).leading, isNull);
+    await tester.tap(find.text(chain.title));
+    await tester.pumpAndSettle();
+    final nutricia = find.widgetWithText(ListTile, '1. Nutricia');
+    await tester.scrollUntilVisible(nutricia, 140);
+    expect((tester.widget<ListTile>(nutricia).leading as Tooltip).message, 'Learned');
+    final next = find.text('2. ${guides.guides[chain.steps[1].id]!.title}');
+    await tester.scrollUntilVisible(next, 140);
+    expect(find.byTooltip('Not learned'), findsWidgets);
+
+    await show(chain.steps.map((step) => step.id).toSet());
+    expect((tester.widget<ExpansionTile>(stack).leading as Tooltip).message, 'Learned');
+  });
+
   test('existing preparation marks or completions quiet only the guidance', () {
     final prep = OfficialAudio.browse(
       File('assets/catalog/catalog.json').readAsBytesSync(),
@@ -298,6 +331,15 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Access to Energy'));
       await tester.pumpAndSettle();
       expect(find.text('Read transcript · edition 0.3.0'), findsOneWidget);
+      final detailList = find.byKey(const PageStorageKey('official-detail'));
+      Future<void> seek(Finder target, {bool earlier = false}) async {
+        for (var i = 0; i < 16 && target.hitTestable().evaluate().isEmpty; i++) {
+          await tester.drag(detailList, Offset(0, earlier ? 130 : -130));
+          await tester.pumpAndSettle();
+        }
+        expect(target.hitTestable(), findsOneWidget);
+      }
+      await seek(find.text('How to use this function'));
       await tester.runAsync(() async {
         await tester.tap(find.text('How to use this function'));
         for (
@@ -318,12 +360,16 @@ void main() {
       expect(find.text('Open Preparation Learning'), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<OfficialAudio>));
+      final editions = find.byType(DropdownButton<OfficialAudio>);
+      await seek(editions);
+      await tester.tap(editions);
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('0.2.0 · en-US').last);
       await tester.pumpAndSettle();
       expect(find.text('Read transcript · edition 0.2.0'), findsOneWidget);
-      await tester.tap(find.text('Read transcript · edition 0.2.0'));
+      final transcript = find.text('Read transcript · edition 0.2.0');
+      await seek(transcript, earlier: true);
+      await tester.tap(transcript);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       final reader = tester.widget<OfficialTranscriptPage>(

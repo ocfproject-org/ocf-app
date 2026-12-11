@@ -1,0 +1,1 @@
+On Android, whole-edition downloads can keep running when you switch apps. If interrupted, Resume keeps completed recordings and requests only missing bytes of a partial recording when supported by the server.

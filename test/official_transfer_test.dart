@@ -10,12 +10,21 @@ import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
 
 class _Response extends Stream<List<int>> implements HttpClientResponse {
-  _Response(this.stream, this.contentLength);
+  _Response(
+    this.stream,
+    this.contentLength, {
+    this.statusCode = 200,
+    this.range,
+  });
   final Stream<List<int>> stream;
   @override
   final int contentLength;
   @override
-  int get statusCode => 200;
+  final int statusCode;
+  final String? range;
+  @override
+  HttpHeaders get headers =>
+      _Headers()..values[HttpHeaders.contentRangeHeader] = range;
   @override
   StreamSubscription<List<int>> listen(
     void Function(List<int>)? onData, {
@@ -34,8 +43,14 @@ class _Response extends Stream<List<int>> implements HttpClientResponse {
 }
 
 class _Headers implements HttpHeaders {
+  final values = <String, Object?>{};
   @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {
+    values[name] = value;
+  }
+
+  @override
+  String? value(String name) => values[name] as String?;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -83,6 +98,7 @@ class _DirectClient implements HttpClient {
   final Uri url;
   final _Response response;
   int requests = 0;
+  late _Request lastRequest;
   @override
   Duration? connectionTimeout;
   @override
@@ -93,7 +109,7 @@ class _DirectClient implements HttpClient {
   Future<HttpClientRequest> getUrl(Uri uri) async {
     expect(uri, url);
     requests++;
-    return _Request(response);
+    return lastRequest = _Request(response);
   }
 
   @override
@@ -103,6 +119,101 @@ class _DirectClient implements HttpClient {
 void main() {
   final expected = [1, 2, 3, 4, 5, 6];
   final hash = sha256.convert(expected).toString();
+  for (final rangeSupported in [true, false]) {
+    test(
+      'edition retry requests only missing bytes (Range: $rangeSupported)',
+      () async {
+        final root = await Directory.systemTemp.createTemp(
+          'ocf-edition-partial-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        final edition = OfficialTransfer.editionPath(root, 'audio-0.3.0');
+        final audio = OfficialAudio(
+          assetId: 'asset-${'1' * 64}',
+          title: 'Synthetic recording',
+          functionId: 'OCF-FND-001',
+          tag: 'audio-0.3.0',
+          edition: '0.3.0',
+          locale: 'en-US',
+          voice: 'Fixture',
+          sha: hash,
+          bytes: expected.length,
+          filename: 'fixture.mp3',
+          sourceCommit: 'a' * 40,
+          manifestSha: 'a' * 64,
+        );
+        final target = OfficialTransfer.editionAudioPath(edition, audio);
+        Future<File> download(_DirectClient client) async {
+          final transfer = OfficialTransfer(client: client);
+          try {
+            return await transfer.downloadVerifiedEditionRecording(
+              root,
+              edition,
+              audio,
+            );
+          } finally {
+            transfer.close();
+          }
+        }
+
+        final first = _DirectClient(
+          audio.url,
+          _Response(() async* {
+            yield expected.take(3).toList();
+            throw const SocketException('Synthetic drop');
+          }(), expected.length),
+        );
+        await expectLater(download(first), throwsA(isA<SocketException>()));
+        expect(
+          first.lastRequest.headers.value(HttpHeaders.rangeHeader),
+          isNull,
+        );
+        expect(await target.exists(), isFalse);
+        expect(
+          await OfficialTransfer.editionRecordingRemaining(edition, audio),
+          3,
+        );
+
+        final bad = _DirectClient(
+          audio.url,
+          _Response(
+            Stream.value([4, 5, 6]),
+            3,
+            statusCode: 206,
+            range: 'bytes 2-4/6',
+          ),
+        );
+        await expectLater(download(bad), throwsFormatException);
+        expect(
+          await OfficialTransfer.editionRecordingRemaining(edition, audio),
+          3,
+        );
+        expect(await target.exists(), isFalse);
+
+        final second = _DirectClient(
+          audio.url,
+          _Response(
+            Stream.value(rangeSupported ? expected.skip(3).toList() : expected),
+            rangeSupported ? 3 : expected.length,
+            statusCode: rangeSupported ? 206 : 200,
+            range: rangeSupported ? 'bytes 3-5/6' : null,
+          ),
+        );
+        expect(await (await download(second)).readAsBytes(), expected);
+        expect(
+          second.lastRequest.headers.value(HttpHeaders.rangeHeader),
+          'bytes=3-',
+        );
+        expect(await target.parent.list().toList(), hasLength(1));
+        final reused = _DirectClient(
+          audio.url,
+          _Response(const Stream.empty(), 0),
+        );
+        expect(await (await download(reused)).readAsBytes(), expected);
+        expect(reused.requests, 0);
+      },
+    );
+  }
   test('Pinned Focus payload streams from exact GitHub URL and checks bytes and digest', () async {
     final root = await Directory.systemTemp.createTemp('ocf-focus-transfer-');
     addTearDown(() => root.delete(recursive: true));

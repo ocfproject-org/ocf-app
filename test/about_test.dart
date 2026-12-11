@@ -59,7 +59,7 @@ void main() {
       Future<void> scrollTo(Finder target) async {
         for (
           var i = 0;
-          i < 40 && target.hitTestable().evaluate().isEmpty;
+          i < 160 && target.hitTestable().evaluate().isEmpty;
           i++
         ) {
           await tester.drag(find.byType(ListView), const Offset(0, -100));

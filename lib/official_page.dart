@@ -24,7 +24,6 @@ import 'official_guide_search.dart';
 import 'official_function_guide.dart';
 import 'official_transcript.dart';
 import 'official_edition_transcripts.dart';
-import 'navigation_path.dart';
 import 'imported_learning.dart';
 import 'web_backup_store.dart';
 import 'web_backup.dart' show nativePracticeConsent;
@@ -103,6 +102,11 @@ class _OfficialPageState extends State<OfficialPage> {
           id: id,
           hasRecording: _catalog.map((audio) => audio.functionId).toSet(),
           preparationId: preparationLearningId,
+          learnedFunctions: {
+            for (final recording in _catalog)
+              if (_learnedLabels[recording.assetId] == LearnedLabel.exactRecording)
+                recording.functionId,
+          },
           preparationAcknowledged: _learning?.preparationAcknowledged ?? false,
         ),
       ),
@@ -241,7 +245,7 @@ class _OfficialPageState extends State<OfficialPage> {
     return full.translated(offer.functionId, locale)?.guide;
   }
 
-  String _summary(OfficialAudio offer) {
+  String _summary(OfficialAudio offer, {bool showLearned = true}) {
     final category = _guide(offer)?.category ?? '';
     final seconds = offer.durationSeconds;
     return [
@@ -250,7 +254,8 @@ class _OfficialPageState extends State<OfficialPage> {
       else if (category.isNotEmpty)
         category,
       if (seconds != null) '${(seconds / 60).ceil()} min',
-      if (_learnedLabels[offer.assetId] case final label?) label.text,
+      if (showLearned)
+        if (_learnedLabels[offer.assetId] case final label?) label.text,
       if (_practiceLabel(offer) case final label?) label,
     ].join(' · ');
   }
@@ -536,6 +541,19 @@ class _OfficialPageState extends State<OfficialPage> {
     OfficialRecordingFormat preferred,
   ) async {
     if (_working || _transfer != null) return;
+    setState(() => _working = true);
+    try {
+      final saved = await _findSavedFormats(offer);
+      if (!mounted || _offer != offer) return;
+      setState(() => _savedFormats = saved);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _status = (l10n) => l10n.officialStatusCheckOffline);
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
     final format = await showDialog<OfficialRecordingFormat>(
       context: context,
       builder: (_) => _CopyRecordingFormatDialog(
@@ -587,16 +605,10 @@ class _OfficialPageState extends State<OfficialPage> {
     }
   }
 
-  Future<void> _play(
-    OfficialRecordingFormat format, {
-    bool savedOnly = false,
-  }) =>
-      officialCacheAccess.use(() => _playLeased(format, savedOnly: savedOnly));
+  Future<void> _play(OfficialRecordingFormat format) =>
+      officialCacheAccess.use(() => _playLeased(format));
 
-  Future<void> _playLeased(
-    OfficialRecordingFormat format, {
-    required bool savedOnly,
-  }) async {
+  Future<void> _playLeased(OfficialRecordingFormat format) async {
     final offer = _offer;
     if (offer == null ||
         !_canUse(offer, format) ||
@@ -629,15 +641,6 @@ class _OfficialPageState extends State<OfficialPage> {
         }
       }
       if (file == null) {
-        if (savedOnly) {
-          if (mounted)
-            setState(
-              () =>
-                  _status = (l10n) =>
-                      l10n.officialStatusSavedInvalid(format.label),
-            );
-          return;
-        }
         await OfficialTransfer.pruneAbandonedTemporary(root);
         if (!mounted || transfer.cancelled) return;
         temporary = await transfer.temporary(
@@ -800,8 +803,17 @@ class _OfficialPageState extends State<OfficialPage> {
     final selectedFormat = preferred == null || offer == null
         ? null
         : offer.encoding(preferred);
-    final pinned = preferred != null && _savedFormats.contains(preferred);
     final offerGuide = offer == null ? null : _guide(offer);
+    final guideForQuickUse = offer?.locale == 'en-US' &&
+            Localizations.localeOf(context).languageCode == 'en'
+        ? _fullGuides
+        : null;
+    final quickSteps =
+        guideForQuickUse?.quickSteps(offer!.functionId) ?? const <String>[];
+    final recommended = guideForQuickUse?.recommendedPrior(offer!.functionId);
+    final offerCues = offer == null
+        ? const <String>[]
+        : reviewedFor(offer)?.cues ?? offerGuide?.cues ?? const <String>[];
     final offerDescription = offer == null
         ? ''
         : reviewedFor(offer)?.description ?? offerGuide?.description ?? '';
@@ -822,19 +834,13 @@ class _OfficialPageState extends State<OfficialPage> {
           ? null
           : () => _play(preferred!),
       icon: const Icon(Icons.play_arrow),
-      label: Text(pinned ? l10n.detailPlayOffline : l10n.tabPlay),
+      label: Text(l10n.tabPlay),
     );
     Widget keepAction() => OutlinedButton(
       onPressed: busy || selectedFormat == null
           ? null
           : () => _run(download: true, format: preferred),
-      child: Text(
-        selectedFormat == null
-            ? l10n.detailKeepOffline
-            : pinned
-            ? l10n.detailVerifyFormat(selectedFormat.format.label)
-            : l10n.detailKeepFormat(selectedFormat.format.label),
-      ),
+      child: Text(l10n.detailKeepOffline),
     );
     return PopScope(
       canPop: offer == null,
@@ -902,11 +908,17 @@ class _OfficialPageState extends State<OfficialPage> {
             itemBuilder: (context, index) {
               if (index != 0) {
                 final first = filtered[index - 1];
-                final description =
-                    reviewedFor(first)?.description ??
-                    _guide(first)?.description ??
-                    '';
-                final summary = _summary(first);
+                final guide = _guide(first);
+                final reviewed = reviewedFor(first);
+                final description = reviewed?.description ?? guide?.description ?? '';
+                final sentenceEnd = RegExp(r'[.!?](?:\s|$)').firstMatch(description);
+                final intro = sentenceEnd == null
+                    ? description
+                    : description.substring(0, sentenceEnd.start + 1);
+                final cues = reviewed?.cues ?? guide?.cues ?? const <String>[];
+                final summary = _summary(first, showLearned: false);
+                final learned = _learnedLabels[first.assetId];
+                final favorite = _learning?.hasFlag(first, 'favorite') ?? false;
                 return Card(
                   margin: const EdgeInsets.symmetric(vertical: 5),
                   color: colors.surfaceContainerHigh,
@@ -914,12 +926,9 @@ class _OfficialPageState extends State<OfficialPage> {
                   child: ListTile(
                     textColor: colors.onSurface,
                     iconColor: colors.onSurface,
-                    leading: CircleAvatar(
-                      child: Icon(
-                        first.isPreparation
-                            ? Icons.school_outlined
-                            : Icons.headphones,
-                      ),
+                    leading: Tooltip(
+                      message: learned?.text ?? l10n.browseUnlearned,
+                      child: CircleAvatar(child: Icon(_learningIcon(learned))),
                     ),
                     title: Text(
                       first.title,
@@ -931,20 +940,33 @@ class _OfficialPageState extends State<OfficialPage> {
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (favorite)
+                          Tooltip(
+                            message: l10n.detailFavorite,
+                            child: Icon(
+                              Icons.favorite,
+                              size: 16,
+                              color: colors.primary,
+                              semanticLabel: l10n.detailFavorite,
+                            ),
+                          ),
+                        if (cues.isNotEmpty)
+                          Text(
+                            cues.join(' · '),
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (intro.isNotEmpty)
+                          Text(
+                            intro,
+                            style: TextStyle(color: colors.onSurface),
+                          ),
                         if (summary.isNotEmpty)
                           Text(
                             summary,
                             style: TextStyle(color: colors.onSurface),
-                          ),
-                        if (description.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              description,
-                              style: TextStyle(color: colors.onSurface),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
                           ),
                       ],
                     ),
@@ -1015,6 +1037,28 @@ class _OfficialPageState extends State<OfficialPage> {
                     if (_learning?.externalPreparation == true)
                       Text(l10n.browseExternalPreparationLearned),
                     if (_catalog.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            _statusKey(
+                              _learningIcon(LearnedLabel.exactRecording),
+                              l10n.browseLearned,
+                            ),
+                            _statusKey(_learningIcon(null), l10n.browseUnlearned),
+                            if (_learnedLabels.values.any(
+                              (label) => label != LearnedLabel.exactRecording,
+                            ))
+                              _statusKey(
+                                _learningIcon(LearnedLabel.guide),
+                                LearnedLabel.guide.text,
+                              ),
+                            _statusKey(Icons.favorite, l10n.detailFavorite),
+                          ],
+                        ),
+                      ),
                       TextFormField(
                         initialValue: _query,
                         decoration: InputDecoration(
@@ -1087,39 +1131,31 @@ class _OfficialPageState extends State<OfficialPage> {
                       ),
                     ],
                   ] else ...[
-                    NavigationPath([
-                      widget.parentLabel,
-                      l10n.officialAudio,
-                      offer.title,
-                    ]),
-                    if (_summary(offer).isNotEmpty) Text(_summary(offer)),
+                    if (offerCues.isNotEmpty)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.detailCues),
+                        subtitle: Text(offerCues.join(' · ')),
+                      ),
                     if (offerDescription.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(offerDescription),
                       ),
-                    if (offerGuide case final guide?) ...[
-                      if (guide.cues.isNotEmpty || guide.examples.isNotEmpty)
-                        ExpansionTile(
-                          key: PageStorageKey('cues-${offer.assetId}'),
-                          tilePadding: EdgeInsets.zero,
-                          title: Text(l10n.detailCuesAndPractice),
-                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (guide.cues.isNotEmpty)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(l10n.detailCues),
-                                subtitle: Text(guide.cues.join(' · ')),
-                              ),
-                            for (final example in guide.examples.take(3))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Text(example),
-                              ),
-                          ],
-                        ),
+                    if (_summary(offer).isNotEmpty) Text(_summary(offer)),
+                    if (!desktopActions) ...[
+                      playAction(),
+                      keepAction(),
                     ],
+                    if (_formatLoadFailed)
+                      TextButton(
+                        onPressed: _restoreFormat,
+                        child: Text(l10n.browseRetryFormat),
+                      )
+                    else if (preferred == null)
+                      Text(l10n.detailReadingFormat)
+                    else if (selectedFormat == null)
+                      Text(l10n.detailFormatUnavailable(preferred.label)),
                     if (offer.locale == 'en-US' &&
                         (_fullGuides?.contains(offer.functionId) ?? false))
                       OutlinedButton.icon(
@@ -1128,6 +1164,27 @@ class _OfficialPageState extends State<OfficialPage> {
                             ? null
                             : () => _showFunctionGuide(id: offer.functionId),
                         label: Text(l10n.guideHowTo),
+                      ),
+                    if (reading?.transcript case final transcript?)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(l10n.detailReadTranscript(offer.edition)),
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => OfficialTranscriptPage(
+                              asset: offer,
+                              transcript: transcript,
+                              loadLocal: (item) =>
+                                  OfficialEditionTranscripts.readReady(
+                                    widget.library.root,
+                                    offer,
+                                    item,
+                                    guides: _fullGuides!,
+                                  ),
+                            ),
+                          ),
+                        ),
                       ),
                     if (editions.length > 1)
                       DropdownButtonFormField<OfficialAudio>(
@@ -1151,85 +1208,53 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                         ],
                         onChanged: busy ? null : _choose,
-                      )
-                    else
-                      Text(
-                        l10n.detailEditionIdentity(
-                          offer.edition,
-                          offer.locale,
-                          offer.voice,
-                        ),
                       ),
-                    if (_formatLoadFailed)
-                      TextButton(
-                        onPressed: _restoreFormat,
-                        child: Text(l10n.browseRetryFormat),
-                      )
-                    else if (preferred == null)
-                      Text(l10n.detailReadingFormat)
-                    else if (selectedFormat != null)
-                      Text(
-                        l10n.detailOriginal(
-                          preferred.label,
-                          selectedFormat.bytes / 1000000,
+                    if (quickSteps.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(l10n.detailQuickUse, style: Theme.of(context).textTheme.titleMedium),
+                      for (final (index, step) in quickSteps.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('${index + 1}. $step'),
                         ),
-                      )
-                    else
-                      Text(l10n.detailFormatUnavailable(preferred.label)),
-                    Text(
-                      l10n.detailSource(offer.sourceCommit.substring(0, 12)),
-                    ),
-                    if (!desktopActions) playAction(),
-                    if (preferred != null && selectedFormat != null && !pinned)
-                      Text(l10n.detailWillFetch(preferred.label)),
-                    for (final other in OfficialRecordingFormat.values)
-                      if (preferred != null &&
-                          other != preferred &&
-                          offer.encoding(other) != null &&
-                          (_savedFormats.contains(other) ||
-                              selectedFormat == null))
-                        OutlinedButton(
-                          onPressed: busy || playbackActive
-                              ? null
-                              : () => _play(
-                                  other,
-                                  savedOnly: _savedFormats.contains(other),
-                                ),
-                          child: Text(
-                            _savedFormats.contains(other)
-                                ? l10n.detailPlaySavedFormat(other.label)
-                                : l10n.detailPlayPublishedFormat(other.label),
-                          ),
-                        ),
-                    if (reading?.transcript case final transcript?)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.article_outlined),
-                        label: Text(l10n.detailReadTranscript(offer.edition)),
-                        onPressed: () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => OfficialTranscriptPage(
-                              asset: offer,
-                              transcript: transcript,
-                              loadLocal: (item) =>
-                                  OfficialEditionTranscripts.readReady(
-                                    widget.library.root,
-                                    offer,
-                                    item,
-                                    guides: _fullGuides!,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      Text(l10n.detailNoTranscript),
+                    ],
+                    if (recommended case final prior?)
+                      OutlinedButton(
+                        onPressed: busy ? null : () => _showFunctionGuide(id: prior.id),
+                        child: Text(l10n.detailRecommendedFirst(prior.title)),
+                      ),
                     ExpansionTile(
                       key: PageStorageKey('release-notes-${offer.assetId}'),
                       tilePadding: EdgeInsets.zero,
-                      title: Text(l10n.detailReleaseNotes),
+                      title: Text(l10n.detailMoreRecordingDetails),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (selectedFormat != null)
+                          Text(
+                            l10n.detailOriginal(
+                              selectedFormat.format.label,
+                              selectedFormat.bytes / 1000000,
+                            ),
+                          ),
+                        if (editions.length <= 1)
+                            Text(
+                              l10n.detailEditionIdentity(
+                                offer.edition,
+                                offer.locale,
+                                offer.voice,
+                              ),
+                            ),
+                        if (reading?.transcript == null)
+                          Text(l10n.detailNoTranscript),
+                        if (offerGuide case final guide?)
+                          for (final example in guide.examples.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(example),
+                            ),
+                        Text(l10n.detailSource(offer.sourceCommit.substring(0, 12))),
+                        const SizedBox(height: 12),
+                        Text(l10n.detailReleaseNotes),
                         Text(l10n.detailReleaseScope(offer.tag)),
                         if (reading == null || reading.notes.isEmpty)
                           Text(l10n.detailNoReleaseNotes)
@@ -1241,14 +1266,6 @@ class _OfficialPageState extends State<OfficialPage> {
                             ),
                       ],
                     ),
-                    if (_savedFormats.isNotEmpty)
-                      Text(
-                        l10n.detailSavedFormats(
-                          _savedFormats
-                              .map((format) => format.label)
-                              .join(', '),
-                        ),
-                      ),
                     Wrap(
                       spacing: 8,
                       children: [
@@ -1339,18 +1356,6 @@ class _OfficialPageState extends State<OfficialPage> {
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.detailCopyToFolder),
                       ),
-                    if (!desktopActions) keepAction(),
-                    if (preferred != null && selectedFormat == null)
-                      for (final other in OfficialRecordingFormat.values)
-                        if (other != preferred &&
-                            offer.encoding(other) != null &&
-                            !_savedFormats.contains(other))
-                          OutlinedButton(
-                            onPressed: busy
-                                ? null
-                                : () => _run(download: true, format: other),
-                            child: Text(l10n.detailKeepAlternate(other.label)),
-                          ),
                   ],
                 ],
               );
@@ -1499,3 +1504,18 @@ class _CopyRecordingFormatDialogState
     );
   }
 }
+
+IconData _learningIcon(LearnedLabel? label) => switch (label) {
+  LearnedLabel.exactRecording => Icons.check_circle,
+  LearnedLabel.anotherEdition || LearnedLabel.guide => Icons.history,
+  null => Icons.radio_button_unchecked,
+};
+
+Widget _statusKey(IconData icon, String label) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Icon(icon, size: 16),
+    const SizedBox(width: 4),
+    Flexible(child: Text(label)),
+  ],
+);
