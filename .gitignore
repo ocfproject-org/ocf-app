@@ -10,3 +10,6 @@ key.properties
 /coverage/
 *.p12
 /android/.kotlin/
+
+/packaging/conventional-notes/node_modules/
+/packaging/**/__pycache__/

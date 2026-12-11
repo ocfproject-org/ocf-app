@@ -1,0 +1,11 @@
+{
+  "name": "ocf-release-commit-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "conventional-changelog-angular": "9.4.1",
+    "conventional-commits-parser": "7.1.5"
+  }
+}

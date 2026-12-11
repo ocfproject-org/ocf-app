@@ -1,0 +1,1 @@
+Tested Linux and Windows installers now publish automatically with checksums and release notes.

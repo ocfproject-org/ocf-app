@@ -1140,6 +1140,18 @@ abstract class AppLocalizations {
   /// **'Load the official catalog to choose a recording edition.'**
   String get offlineEditionMissing;
 
+  /// No description provided for @offlineEditionAndroidIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch apps while this edition downloads. If Android stops the app or you lose your connection, reopen OCF and resume with the same edition and format. Verified recordings play without internet.'**
+  String get offlineEditionAndroidIntro;
+
+  /// No description provided for @offlineEditionBackgroundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Android could not keep the download running. Reopen OCF and resume; downloaded data is kept.'**
+  String get offlineEditionBackgroundUnavailable;
+
   /// No description provided for @offlineEditionIntro.
   ///
   /// In en, this message translates to:
