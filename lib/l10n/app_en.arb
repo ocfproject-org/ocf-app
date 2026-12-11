@@ -846,5 +846,6 @@
   "savedSessionsRetry": "Could not load saved sessions. Retry",
   "savedSessionsPlayError": "Could not play this saved session.",
   "savedSessionsTimeline": "Custom timeline",
-  "savedSessionsMix": "Custom mix"
+  "savedSessionsMix": "Custom mix",
+  "detailMoreRecordingDetails": "More recording details"
 }

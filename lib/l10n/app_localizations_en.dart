@@ -1514,4 +1514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedSessionsMix => 'Custom mix';
+
+  @override
+  String get detailMoreRecordingDetails => 'More recording details';
 }

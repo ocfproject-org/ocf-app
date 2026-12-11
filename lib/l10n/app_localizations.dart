@@ -2549,6 +2549,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom mix'**
   String get savedSessionsMix;
+
+  /// No description provided for @detailMoreRecordingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More recording details'**
+  String get detailMoreRecordingDetails;
 }
 
 class _AppLocalizationsDelegate

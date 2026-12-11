@@ -394,5 +394,6 @@
   "savedSessionsRetry": "No se pudieron cargar las sesiones guardadas. Volver a intentar",
   "savedSessionsPlayError": "No se pudo reproducir esta sesión.",
   "savedSessionsTimeline": "Secuencia personalizada",
-  "savedSessionsMix": "Mezcla personalizada"
+  "savedSessionsMix": "Mezcla personalizada",
+  "detailMoreRecordingDetails": "Más detalles de la grabación"
 }

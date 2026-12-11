@@ -1,0 +1,1 @@
+Official recording cards show their cues and a short description at a glance. The detail page keeps cues and purpose visible and groups recording metadata and release notes under More recording details.
