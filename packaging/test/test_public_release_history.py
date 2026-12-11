@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import ownership_marker
-from public_release_history import public_history_chain, verified_entry
+from public_release_history import older_public_history, verified_entry
 from release_plan_receipt import PREFIX
 
 SOURCE = "a" * 40
@@ -19,12 +19,12 @@ NOTES = (
 )
 
 
-def release(notes=NOTES):
+def release(notes=NOTES, tag=TAG, source=SOURCE):
     digest = hashlib.sha256(notes.encode()).hexdigest()
-    receipt = f"{PREFIX} {TAG} {SOURCE} {PREVIOUS} {digest} {'1' * 64} -->"
+    receipt = f"{PREFIX} {tag} {source} {PREVIOUS} {digest} {'1' * 64} -->"
     body = notes.rstrip() + "\n\n## Desktop downloads\n- Install instructions.\n\n"
-    return dict(tag_name=TAG, draft=False, prerelease=True, published_at="2026-12-11T17:45:00Z",
-                body=body + ownership_marker(SOURCE) + "\n" + receipt + "\n")
+    return dict(tag_name=tag, draft=False, prerelease=True, published_at="2026-12-11T17:45:00Z",
+                body=body + ownership_marker(source) + "\n" + receipt + "\n")
 
 
 class PublicHistoryTests(unittest.TestCase):
@@ -58,14 +58,24 @@ class PublicHistoryTests(unittest.TestCase):
                 verified_entry(release(notes), SOURCE)
 
 
-    def test_history_honors_current_baseline_and_omits_draft_versions(self):
-        manual_tag = "v0.1.0-alpha.139"
-        draft_tag = "v0.1.0-alpha.140"
-        manual = dict(release(), tag_name=manual_tag, body="Existing manual notes")
-        draft = dict(release(), tag_name=draft_tag, draft=True)
-        refs = {TAG: SOURCE, manual_tag: PREVIOUS, draft_tag: "c" * 40}
-        entries = public_history_chain(SOURCE, [draft, manual, release()], refs)
-        self.assertEqual([x.version for x in entries], [TAG[1:]])
-        self.assertEqual(public_history_chain(PREVIOUS, [draft, manual, release()], refs), [])
-        with self.assertRaisesRegex(ValueError, "same source"):
-            public_history_chain(SOURCE, [release(), release()], refs)
+    def test_history_includes_late_publish_with_same_previous_baseline(self):
+        later_tag, later_sha = "v0.1.0-alpha.142", "c" * 40
+        later_notes = NOTES.replace("0.1.0-alpha.141", later_tag[1:]).replace(SOURCE, later_sha)
+        later = release(later_notes, tag=later_tag, source=later_sha)
+        manual = dict(release(), tag_name="v0.1.0-alpha.139", body="Legacy manual notes")
+        draft = dict(release(), tag_name="v0.1.0-alpha.140", draft=True)
+        refs = {TAG: SOURCE, later_tag: later_sha, "v0.1.0-alpha.139": PREVIOUS}
+        parents = [later_sha, SOURCE, PREVIOUS]
+        entries = older_public_history("0.1.0-alpha.143", [later, draft, manual, release()], refs, parents)
+        self.assertEqual([x.version for x in entries], [later_tag[1:], TAG[1:]])
+        self.assertEqual([x.previous for x in entries], [PREVIOUS, PREVIOUS])
+        self.assertEqual(
+            [x.version for x in older_public_history(later_tag[1:], [later, release()], refs, parents)],
+            [TAG[1:]],
+        )
+        self.assertEqual(
+            [x.version for x in older_public_history("0.1.0-alpha.143", [later, release()], refs, [SOURCE])],
+            [TAG[1:]],
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            older_public_history("0.1.0-alpha.143", [release(), release()], refs, parents)

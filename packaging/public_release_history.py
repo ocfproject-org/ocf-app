@@ -63,36 +63,34 @@ def verified_entry(release, exact_tag_commit):
                               f"## {version} — public prerelease\n\n{bundled}\n")
 
 
-def public_history_chain(previous_source, published, tag_commits, limit=200):
-    """Follow exact recorded source links, stopping at the first manual release.
+def older_public_history(version, published, tag_commits, first_parents, limit=200):
+    """Return every verified earlier public alpha on the build's first-parent line.
 
-    Failed or unpublished alphas are not synthesized. The caller supplies
-    public release records and lightweight tag refs fetched by the planner.
+    Baseline pointers define the notes *within* each entry, not which earlier
+    versions were published. A previously slow version might publish later.
     """
-    indexed = {}
+    alpha = re.fullmatch(r"0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})", version)
+    if alpha is None:
+        raise ValueError("Invalid candidate alpha")
+    maximum = int(alpha[1])
+    parents = set(first_parents)
+    entries = {}
+    sources = set()
     for row in published:
-        if row.get("draft") or not row.get("published_at"):
+        if row.get("draft") is not False or not row.get("published_at"):
             continue
         tag = row.get("tag_name")
+        match = re.fullmatch(r"v0[.]1[.]0-alpha[.]([1-9][0-9]{0,8})", tag or "")
         source = tag_commits.get(tag)
-        if source is None:
+        if not match or int(match[1]) >= maximum or source not in parents:
             continue
-        if source in indexed:
-            raise ValueError("Multiple public release entries claim the same source")
-        indexed[source] = row
-    current = previous_source
-    seen = set()
-    entries = []
-    while current in indexed:
-        row = indexed[current]
-        if PREFIX not in (row.get("body") or ""):
-            break
-        if current in seen or len(entries) >= limit:
-            raise ValueError("Public release history loop or size limit")
-        entry = verified_entry(row, current)
-        if entries and int(entry.version.split(".")[-1]) >= int(entries[-1].version.split(".")[-1]):
-            raise ValueError("Public notes do not move backward in alpha version")
-        entries.append(entry)
-        seen.add(current)
-        current = entry.previous
-    return entries
+        body = row.get("body") or ""
+        if PREFIX not in body and ownership_marker(source) not in body:
+            # Legacy manual public releases are covered by tracked history.
+            continue
+        entry = verified_entry(row, source)
+        if entry.version in entries or source in sources or len(entries) >= limit:
+            raise ValueError("Duplicate or oversized verified public history")
+        entries[entry.version] = entry
+        sources.add(source)
+    return sorted(entries.values(), key=lambda row: int(row.version.rsplit(".", 1)[1]), reverse=True)
