@@ -541,6 +541,11 @@ class _OfficialPageState extends State<OfficialPage> {
       final saved = await _findSavedFormats(offer);
       if (!mounted || _offer != offer) return;
       setState(() => _savedFormats = saved);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _status = (l10n) => l10n.officialStatusCheckOffline);
+      }
+      return;
     } finally {
       if (mounted) setState(() => _working = false);
     }
