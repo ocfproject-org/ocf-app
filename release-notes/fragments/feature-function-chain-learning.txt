@@ -1,0 +1,1 @@
+Function chains show learned steps when expanded and a learned icon once all required steps are known.
