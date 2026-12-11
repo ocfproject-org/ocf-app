@@ -113,7 +113,7 @@ def render(repo, previous, source, version, *, bundled=False, private=False):
                 lines.extend(f"- {value}" for _, value in sorted(grouped[category]))
                 lines.append("")
     else:
-        lines.extend(["No user-facing changes were listed for this range.", ""])
+        lines.extend(["- Maintenance release. No user-facing app changes.", ""])
     if bundled:
         sections = re.search(r"^## ", history, re.MULTILINE)
         if sections is None:
