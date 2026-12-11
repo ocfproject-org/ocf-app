@@ -427,7 +427,6 @@ jobs:
               }
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
-              "
               "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md || return 1
             cat "$work/$platform/SHA256SUMS-$platform.txt" || return 1
             cp -- "$work/$platform/"* "$stage/" || return 1
