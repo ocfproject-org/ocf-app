@@ -1,0 +1,157 @@
+name: App release candidates
+
+on:
+  push:
+    branches: [main, feat/automatic-release-train]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  plan:
+    if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train')
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      previous: ${{ steps.version.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          main=$(git rev-parse refs/remotes/origin/main)
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then main="$GITHUB_SHA"; fi
+          plan=$(python3 packaging/plan-main-release.py --source "$GITHUB_SHA" --main "$main")
+          jq -r '"tag=\(.tag)\nversion=\(.version)\nbuild=\(.build)"' <<< "$plan" >> "$GITHUB_OUTPUT"
+          # Use the verified public baseline until publication automation can
+          # select a newer verified baseline without skipping unpublished notes.
+          echo 'previous=292e4ae407f81cdd69ccfae0de53e9096a3dfbcd' >> "$GITHUB_OUTPUT"
+
+  tag:
+    needs: plan
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve the exact main commit once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v0\.1\.0-alpha\.[1-9][0-9]*$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          # GitHub atomically refuses existing refs. Verify the exact target
+          # even when the write succeeds; never move a tag on a retry.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null ||
+            echo 'Tag creation did not succeed; checking whether this is a retry.'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + ":" + .object.sha')" = "commit:$GITHUB_SHA"
+
+  linux:
+    name: Linux amd64 Debian package
+    needs: [plan, tag]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install build requirements and pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Build and inspect the versioned Debian package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git tag "$TAG" "$GITHUB_SHA"
+          fi
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          flutter pub get --enforce-lockfile
+          mkdir "$RUNNER_TEMP/ocf-linux"
+          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$GITHUB_SHA" 121 "$RUNNER_TEMP/ocf-linux"
+          test -f "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-linux-amd64-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-linux/*.deb
+            ${{ runner.temp }}/ocf-linux/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-linux/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 portable ZIP
+    needs: [plan, tag]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || (github.ref != 'refs/heads/main' && needs.tag.result == 'skipped')) }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Verify Windows native audio and versioned bundle
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
+          .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$env:VERSION+$env:BUILD" -PreviousSource $env:PREVIOUS -SmokeNativeAudio
+          $name = "ocf-preview_$($env:VERSION)_windows-x64.zip"
+          $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $out $name)).Hash.ToLowerInvariant()
+          "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+          if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-x64-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ocf-windows/*.zip
+            ${{ runner.temp }}/ocf-windows/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
