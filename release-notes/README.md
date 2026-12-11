@@ -1,6 +1,6 @@
 # App prerelease notes
 
-Use Angular-style Conventional Commits for new changes and squash subjects:
+Use [Conventional Changelog’s Angular preset](https://github.com/conventional-changelog/conventional-changelog) for new changes and squash subjects:
 `type(scope): short imperative summary`. For example,
 `fix(playback): keep offline playback on the selected format` or
 `feat(library): show which sessions use a recording`. Prefer `feat`, `fix`
