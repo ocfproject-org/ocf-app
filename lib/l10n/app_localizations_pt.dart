@@ -1527,6 +1527,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get savedSessionsMix => 'Mixagem personalizada';
+
+  @override
+  String get detailMoreRecordingDetails => 'Mais detalhes da gravação';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
