@@ -16,6 +16,7 @@ void main() {
     'website-library.json',
     'personal-accepted-takes.json',
     'session-timeline.json',
+    'saved-mix.json',
     'appearance-v1.txt',
     'private.json',
   };
@@ -28,7 +29,7 @@ void main() {
       );
 
   test(
-    'session selections include dependencies once, without unrelated audio',
+    'saved sessions carry dependencies once, without audio or working-state spill',
     () {
       final paths = choose({BackupCategory.sessions, BackupCategory.voice});
       expect(
@@ -39,13 +40,20 @@ void main() {
           'media/$voice',
           'media/$voice.json',
           pack,
-          'website-library.json',
           'personal-accepted-takes.json',
-          'session-timeline.json',
         ]),
       );
     },
   );
+
+  test('saved sessions omit working mix, timeline, and My Morning settings', () {
+    final paths = choose({BackupCategory.sessions});
+    expect(paths, contains(pack));
+    expect(paths, isNot(contains('session-timeline.json')));
+    expect(paths, isNot(contains('saved-mix.json')));
+    expect(paths, isNot(contains('website-library.json')));
+    expect(paths, isNot(contains('personal-accepted-takes.json')));
+  });
 
   test('voice-only keeps voice pairs, not settings or session drafts', () {
     expect(

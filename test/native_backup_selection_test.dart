@@ -79,7 +79,7 @@ void main() {
     expect(after['favorites'], contains(share));
   });
 
-  test('sessions-only selection does not clear existing learned status', () async {
+  test('sessions-only selection does not copy pins or clear learned status', () async {
     final directory = await Directory.systemTemp.createTemp('ocf-backup-category-');
     addTearDown(() => directory.delete(recursive: true));
     final incoming = WebBackupStore(await Directory('${directory.path}/incoming').create());
@@ -89,10 +89,12 @@ void main() {
     ).first;
     await target.setRecordingLearned(official, true);
     await incoming.setMorningPin('2' * 64, true);
+    await target.setMorningPin('3' * 64, true);
     final selection = selectBackupLibrary(await incoming.load(), {BackupCategory.sessions});
+    expect(nativeMorningPins(selection), isEmpty);
     final review = await target.reviewNativeRestore(selection);
     await target.applyNativeRestore(review);
-    expect(nativeMorningPins(await target.load()), ['2' * 64]);
+    expect(nativeMorningPins(await target.load()), ['3' * 64]);
     expect(nativeLearnedRows(await target.load()), hasLength(1));
   });
 }

@@ -26,9 +26,6 @@ JsonObject selectBackupLibrary(
     'routine': <Object?>[],
     'site': settings ? source['site'] : null,
     'smart': settings ? source['smart'] : null,
-    if (includes(BackupCategory.sessions) &&
-        source.containsKey('nativeMorningPins'))
-      'nativeMorningPins': source['nativeMorningPins'],
     if (learned)
       for (final key in ['nativeLearned', 'nativePracticeEvents'])
         if (source.containsKey(key)) key: source[key],
@@ -66,12 +63,15 @@ Set<String> selectNativeBackupPaths(
     if (NativeBackupInventory.maxFileSize(path) == null) continue;
     final keep = switch (path) {
       'personal-accepted-takes.json' => selected.contains(BackupCategory.voice),
-      'saved-mix.json' ||
-      'session-timeline.json' => selected.contains(BackupCategory.sessions),
+      // The working draft and current mix belong to a full-device backup.
+      'saved-mix.json' || 'session-timeline.json' => false,
       'appearance-v1.txt' ||
       'welcome-v1-dismissed' => selected.contains(BackupCategory.settings),
       'website-library.json' => selected.any(
-        (item) => item != BackupCategory.voice,
+        (item) =>
+            item == BackupCategory.learned ||
+            item == BackupCategory.affirmations ||
+            item == BackupCategory.settings,
       ),
       _ =>
         (path.startsWith('session-packs/') &&
