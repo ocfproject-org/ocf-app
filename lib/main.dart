@@ -1133,7 +1133,10 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _openAffirmationTrack({String? wording}) async {
+  Future<void> _openAffirmationTrack({
+    String? wording,
+    bool useMorningByDefault = false,
+  }) async {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null || !mounted) return;
@@ -1144,13 +1147,19 @@ class _ListeningPageState extends State<ListeningPage>
         builder: (_) => AffirmationTrackPage(
           loadMedia: library.list,
           importBed: () => library.pickAndImport(MediaRole.signalBed),
-          recordVoice: () => Navigator.of(context).push<LocalAudio>(
+          loadMorningScript: () async => morningAffirmationScript(
+            await WebBackupStore(library.root).load(),
+            await loadPracticeCatalog(),
+          ),
+          initialScript: wording,
+          useMorningByDefault: useMorningByDefault,
+          recordVoice: (script) => Navigator.of(context).push<LocalAudio>(
             MaterialPageRoute(
               builder: (_) => RecordingPage(
                 library: library,
                 engine: engine,
                 affirmationTrack: true,
-                readingPrompt: wording,
+                readingPrompt: script,
               ),
             ),
           ),
@@ -1703,7 +1712,8 @@ class _ListeningPageState extends State<ListeningPage>
                 pin: shelf.pin,
                 unpin: shelf.unpin,
                 play: (id) => _playMorningSession(shelf, id),
-                createAffirmation: _openAffirmationTrack,
+                createAffirmation: () =>
+                    _openAffirmationTrack(useMorningByDefault: true),
               ),
       ),
     );

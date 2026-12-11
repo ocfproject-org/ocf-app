@@ -381,5 +381,11 @@
   "realityCheckPersonalTotemLabel": "Tótem personal",
   "realityCheckPersonalTotemPrompt": "Piensa en el objeto que sueles usar para comprobar si estás soñando. ¿Se ve o se comporta como esperas?",
   "realityCheckTraceStepsLabel": "Reconstruir tus pasos",
-  "realityCheckTraceStepsPrompt": "Piensa en lo que pasó hace unos minutos. ¿Qué estabas haciendo y cómo llegaste aquí?"
+  "realityCheckTraceStepsPrompt": "Piensa en lo que pasó hace unos minutos. ¿Qué estabas haciendo y cómo llegaste aquí?",
+  "affirmationRecorderScript": "Guion de lectura (opcional)",
+  "affirmationRecorderNoScript": "Sin guion",
+  "affirmationRecorderMorning": "Afirmaciones de Mi mañana",
+  "affirmationRecorderCustom": "Texto personalizado",
+  "affirmationRecorderEnterScript": "Texto para leer al grabar",
+  "affirmationRecorderEmptyMorning": "No hay afirmaciones disponibles en Mi mañana. Añade alguna, escribe tu propio texto o selecciona Sin guion."
 }

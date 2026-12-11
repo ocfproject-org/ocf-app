@@ -1473,4 +1473,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get affirmationRecorderScript => 'Reading script (optional)';
+
+  @override
+  String get affirmationRecorderNoScript => 'No script';
+
+  @override
+  String get affirmationRecorderMorning => 'My Morning affirmations';
+
+  @override
+  String get affirmationRecorderCustom => 'Custom text';
+
+  @override
+  String get affirmationRecorderEnterScript => 'Text to read while recording';
+
+  @override
+  String get affirmationRecorderEmptyMorning =>
+      'No affirmations are available in My Morning. Add some, choose custom text, or select No script.';
 }

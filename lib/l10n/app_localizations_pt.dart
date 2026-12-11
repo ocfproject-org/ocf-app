@@ -1483,6 +1483,26 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get stereoCheckTroubleshooting =>
       'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+
+  @override
+  String get affirmationRecorderScript => 'Roteiro de leitura (opcional)';
+
+  @override
+  String get affirmationRecorderNoScript => 'Sem roteiro';
+
+  @override
+  String get affirmationRecorderMorning => 'Afirmações da Minha manhã';
+
+  @override
+  String get affirmationRecorderCustom => 'Texto personalizado';
+
+  @override
+  String get affirmationRecorderEnterScript =>
+      'Texto para ler durante a gravação';
+
+  @override
+  String get affirmationRecorderEmptyMorning =>
+      'Não há afirmações disponíveis na Minha manhã. Adicione algumas, escreva seu próprio texto ou selecione Sem roteiro.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
