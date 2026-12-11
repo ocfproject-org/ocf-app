@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Builds a diagnostic unsigned bundle. Never signs, uploads, or picks a release version.
+# Builds a diagnostic unsigned bundle. Never signs, uploads, or allocates a release version.
 set -euo pipefail
 [[ $# == 1 || ( $# == 2 && $2 == --offline ) ]] || exit 2
 : "${FLUTTER_SDK:?Set the pinned Flutter SDK path}"
@@ -8,6 +8,9 @@ set -euo pipefail
 : "${GRADLE_BIN:?Set the pinned Gradle executable}"
 : "${SOURCE_DATE_EPOCH:?Set the source commit timestamp}"
 [[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
+version_name=${OCF_ANDROID_UNSIGNED_VERSION_NAME:-0.0.0-rehearsal}
+version_code=${OCF_ANDROID_UNSIGNED_VERSION_CODE:-1}
+[[ $version_name =~ ^[0-9][A-Za-z0-9.+-]*$ && $version_code =~ ^[1-9][0-9]{0,8}$ ]]
 for path in "$FLUTTER_SDK" "$ANDROID_HOME" "$GRADLE_BIN"; do
   [[ $path == /* && $path != *[$'\r\n\\']* ]]
 done
@@ -22,8 +25,8 @@ if [[ ${2-} == --offline ]]; then offline=(--offline); fi
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
 [[ "$(sha256sum pubspec.lock)" == "$lock" ]]
-printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=0.0.0-rehearsal\nflutter.versionCode=1\n' \
-  "$FLUTTER_SDK" "$ANDROID_HOME" > android/local.properties
+printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' \
+  "$FLUTTER_SDK" "$ANDROID_HOME" "$version_name" "$version_code" > android/local.properties
 (
   cd android
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \

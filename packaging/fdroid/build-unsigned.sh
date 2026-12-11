@@ -2,10 +2,12 @@
 # Use a fresh, disposable archive at a fixed absolute path. Pre-populate
 # SDK and dependency caches; neither signing credentials nor network needed.
 set -euo pipefail
-if [[ $# != 3 ]]; then
-  echo "Usage: $0 CLEAN_SOURCE_DIR VERSION_NAME VERSION_CODE" >&2
+if [[ $# != 3 && ! ( $# == 4 && $4 == --online ) ]]; then
+  echo "Usage: $0 CLEAN_SOURCE_DIR VERSION_NAME VERSION_CODE [--online]" >&2
   exit 2
 fi
+offline=(--offline)
+if [[ ${4-} == --online ]]; then offline=(); fi
 root=$(realpath -e -- "$1")
 name=$2
 code=$3
@@ -36,12 +38,12 @@ export CI=true FLUTTER_SUPPRESS_ANALYTICS=true SOURCE_DATE_EPOCH ANDROID_HOME PU
 unset OCF_ANDROID_SIGNING_DIR
 cd "$root"
 lock_before=$(sha256sum pubspec.lock)
-"$FLUTTER_SDK/bin/flutter" pub get --offline --enforce-lockfile
+"$FLUTTER_SDK/bin/flutter" pub get "${offline[@]}" --enforce-lockfile
 test "$(sha256sum pubspec.lock)" = "$lock_before"
 printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' \
   "$FLUTTER_SDK" "$ANDROID_HOME" "$name" "$code" >android/local.properties
 cd android
-"$GRADLE_BIN" --offline --no-daemon --no-build-cache \
+"$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
   -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
   -Ptarget-platform=android-arm64,android-x64 \
   -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:assembleRelease
