@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Promote verified desktop bytes on an exact main push, without running them."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from urllib.parse import urlencode
+from zipfile import BadZipFile, ZipFile
+
+from desktop_promotion import REPO, promote, tag_for_main_push
+
+MAX_PACKAGE = 256 * 1024**2
+SUFFIXES = {"linux": "linux_amd64.deb", "windows": "windows-x64.zip"}
+
+
+def digest(path):
+    checksum = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(block)
+    return "sha256:" + checksum.hexdigest()
+
+
+def stage(archive_path, expected_digest, version, destination):
+    if not re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version):
+        raise ValueError("Invalid desktop version")
+    if digest(archive_path) != expected_digest:
+        raise ValueError("Verified artifact archive digest does not match")
+    allowed = {f"ocf-preview_{version}_{suffix}": f"SHA256SUMS-{platform}.txt"
+               for platform, suffix in SUFFIXES.items()}
+    with ZipFile(archive_path) as archive:
+        members = archive.namelist()
+        selected = {name: receipt for name, receipt in allowed.items() if name in members}
+        if not selected or sorted(members) != sorted([*selected, *selected.values()]):
+            raise ValueError("Unexpected, missing or duplicate upload entries")
+        hashes = {}
+        for name, receipt in selected.items():
+            package = archive.getinfo(name)
+            check = archive.getinfo(receipt)
+            if not (0 < package.file_size <= MAX_PACKAGE and 0 < check.file_size <= 1024):
+                raise ValueError("Unexpected validated member size")
+            data = archive.read(check)
+            pattern = rb"([a-f0-9]{64})  " + re.escape(name.encode("ascii")) + rb"\n"
+            match = re.fullmatch(pattern, data)
+            if not match:
+                raise ValueError("Invalid validated checksum receipt")
+            with archive.open(package) as incoming, (destination / name).open("xb") as outgoing:
+                shutil.copyfileobj(incoming, outgoing)
+            hashes[name] = digest(destination / name)
+            if hashes[name] != "sha256:" + match[1].decode("ascii"):
+                raise ValueError("Validated package does not match its checksum")
+            (destination / receipt).write_bytes(data)
+            hashes[receipt] = digest(destination / receipt)
+        return hashes
+
+
+def check_body(release, expected):
+    body = release.get("body")
+    if not isinstance(body, str) or hashlib.sha256(body.encode("utf-8")).hexdigest() != expected:
+        raise ValueError("Frozen release body changed before promotion")
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", "api", *args], text=True)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    for arg in ("source", "version", "body-sha256", "artifact-id", "artifact-digest"):
+        cli.add_argument("--" + arg, required=True)
+    args = cli.parse_args()
+    try:
+        tag = tag_for_main_push(os.environ, args.source, args.version,
+                                {"type": "commit", "sha": args.source})
+        if not all(re.fullmatch(r"[a-f0-9]{64}", field)
+                   for field in (args.body_sha256, args.artifact_digest)):
+            raise ValueError("Invalid expected digest")
+        if not re.fullmatch(r"[1-9][0-9]*", args.artifact_id):
+            raise ValueError("Invalid verified artifact ID")
+        api = f"repos/{REPO}"
+
+        def ensure_tag():
+            tag_for_main_push(os.environ, args.source, args.version,
+                              json.loads(gh(f"{api}/git/ref/tags/{tag}"))["object"])
+
+        ensure_tag()
+        artifact_endpoint = f"{api}/actions/artifacts/{args.artifact_id}"
+        row = json.loads(gh(artifact_endpoint))
+        run = os.environ["GITHUB_RUN_ID"]
+        expected_digest = "sha256:" + args.artifact_digest
+        expected_name = rf"ocf-verified-desktop-{args.source}-{re.escape(run)}-[1-9][0-9]*"
+        if not (row["expired"] is False and row["digest"] == expected_digest
+                and str(row["workflow_run"]["id"]) == run
+                and re.fullmatch(expected_name, row["name"])
+                and 0 < row["size_in_bytes"] <= 2 * MAX_PACKAGE + 1024**2):
+            raise ValueError("Verified artifact is not from this exact run")
+
+        def find(_tag):
+            ensure_tag()
+            rows = gh("--paginate", f"{api}/releases?per_page=100", "--jq", ".[]")
+            matches = [r for r in map(json.loads, rows.splitlines()) if r["tag_name"] == tag]
+            if len(matches) != 1:
+                raise ValueError("Expected one owned release reservation")
+            return matches[0]
+
+        with tempfile.TemporaryDirectory(prefix="ocf-publish-") as tmp:
+            work = Path(tmp)
+            archive = work / "verified.zip"
+            with archive.open("xb") as handle:
+                subprocess.run(["gh", "api", f"{artifact_endpoint}/zip"], stdout=handle, check=True)
+            packages = work / "uploads"
+            packages.mkdir()
+            hashes = stage(archive, expected_digest, args.version, packages)
+
+            def upload(reserved_id, name):
+                endpoint = f"https://uploads.github.com/{api}/releases/{reserved_id}/assets"
+                gh("--method", "POST", f"{endpoint}?{urlencode({'name': name})}",
+                   "-H", "Content-Type: application/octet-stream", "--input", str(packages / name))
+
+            def publish(reserved_id):
+                gh("--method", "PATCH", f"{api}/releases/{reserved_id}",
+                   "-F", "draft=false", "-f", "make_latest=false")
+
+            result = promote(tag, args.source, hashes, find, upload, publish,
+                             lambda release: check_body(release, args.body_sha256))
+            print(f"Verified public release {tag} ({result['id']}): " + ", ".join(sorted(hashes)))
+    except (BadZipFile, KeyError, OSError, TypeError, ValueError, subprocess.CalledProcessError) as error:
+        cli.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

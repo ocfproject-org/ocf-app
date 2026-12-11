@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Render reviewed OCF App notes from an exact ancestor-to-candidate range."""
 import argparse
+import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -44,8 +46,26 @@ def read_line(data, *, github=True):
     return "".join(f"&#{ord(c)};" if c in NEUTRAL else c for c in value)
 
 
+def conventional_lines(repo, previous, source):
+    helper = Path(__file__).resolve().parent / "conventional-notes" / "summaries.mjs"
+    raw = subprocess.check_output(
+        ["node", str(helper), str(repo), previous, source], text=True
+    )
+    entries = json.loads(raw)
+    if not isinstance(entries, list) or len(entries) > 1000:
+        raise ValueError("invalid commit-summary list")
+    for entry in entries:
+        if (not isinstance(entry, dict) or set(entry) != {"kind", "text", "commit"}
+                or entry["kind"] not in ("fix", "feature")
+                or not isinstance(entry["commit"], str)
+                or not SHA.fullmatch(entry["commit"])
+                or not isinstance(entry["text"], str)):
+            raise ValueError("invalid conventional commit summary")
+        yield entry["kind"], entry["commit"], entry["text"]
+
+
 def render(repo, previous, source, version, *, bundled=False, private=False):
-    """Read only committed fragments, never commit subjects, issues or logs."""
+    """Render reviewed fragments and optional filtered first-parent subjects."""
     if not all(SHA.fullmatch(sha) for sha in (previous, source)) or not VERSION.fullmatch(version):
         raise ValueError("use two full commit SHAs and the planned alpha version")
     try:
@@ -70,6 +90,11 @@ def render(repo, previous, source, version, *, bundled=False, private=False):
                 raise ValueError("release fragments must be ordinary non-executable files")
             data = git(repo, "cat-file", "blob", f"{source}:{path}")
             grouped[match[1]].append((name, read_line(data, github=not bundled)))
+        if not private and os.environ.get("OCF_CONVENTIONAL_NOTES") == "1":
+            for kind, commit, subject in conventional_lines(repo, previous, source):
+                safe = read_line(subject.encode("utf-8"), github=not bundled)
+                if not any(existing == safe for _, existing in grouped[kind]):
+                    grouped[kind].append((f"zz-commit-{commit}", safe))
         if bundled:
             history = git(repo, "cat-file", "blob", f"{source}:CHANGELOG.md").decode("utf-8")
             if any(line.split(maxsplit=2)[:2] == ["##", version] for line in history.splitlines()):

@@ -1,0 +1,481 @@
+name: App release candidates
+
+on:
+  push:
+    branches: [main, feat/automatic-release-train]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Optional exact older main commit to replay (full SHA)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  OCF_CONVENTIONAL_NOTES: '1'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  plan:
+    if: github.repository == 'ocfproject-org/ocf-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/automatic-release-train')
+    runs-on: ubuntu-24.04
+    outputs:
+      source: ${{ steps.version.outputs.source }}
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      previous: ${{ steps.version.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        shell: bash
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source="$GITHUB_SHA"
+          main=$(git rev-parse refs/remotes/origin/main)
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            test -z "$INPUT_SOURCE"
+            main="$GITHUB_SHA"
+          elif [[ -n "$INPUT_SOURCE" ]]; then
+            [[ "$INPUT_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            source="$INPUT_SOURCE"
+            # Do not backfill revisions from before the release workflow existed.
+            git cat-file -e "$source:.github/workflows/app-release-candidates.yml"
+          fi
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' \
+              | jq -s '.' > "$RUNNER_TEMP/published-app-releases.json"
+            plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main" \
+              --published-releases "$RUNNER_TEMP/published-app-releases.json")
+          else
+            # Rehearsals do not publish and keep the fixed fixture baseline.
+            plan=$(python3 packaging/plan-main-release.py --source "$source" --main "$main")
+          fi
+          jq -r '"source=\(.source)\ntag=\(.tag)\nversion=\(.version)\nbuild=\(.build)\nprevious=\(.previous // "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd")"' <<< "$plan" >> "$GITHUB_OUTPUT"
+
+  tag:
+    needs: plan
+    if: github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve the exact main commit once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v0\.1\.0-alpha\.[1-9][0-9]*$ ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          # GitHub atomically refuses existing refs. Verify the exact target
+          # even when the write succeeds; never move a tag on a retry.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$TAG" -f "sha=$SOURCE" >/dev/null ||
+            echo 'Tag creation did not succeed; checking whether this is a retry.'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + ":" + .object.sha')" = "commit:$SOURCE"
+
+  freeze-plan:
+    name: Freeze the release notes before building
+    needs: [plan, tag]
+    if: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: ocf-release-plan-${{ needs.plan.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      previous: ${{ steps.freeze.outputs.previous }}
+      body-sha256: ${{ steps.freeze.outputs.body-sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - id: freeze
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PROPOSED_PREVIOUS: ${{ needs.plan.outputs.previous }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/reserve_release_plan.py --source "$SOURCE" \
+            --version "$VERSION" --previous "$PROPOSED_PREVIOUS" --github-outputs >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux amd64 Debian package
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Install build requirements and pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Build and inspect the versioned Debian package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git tag "$TAG" "$SOURCE"
+          fi
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
+          flutter pub get --enforce-lockfile
+          mkdir "$RUNNER_TEMP/ocf-linux"
+          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
+          test -f "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          bash packaging/smoke-release-deb.sh "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-linux-amd64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-linux/*.deb
+            ${{ runner.temp }}/ocf-linux/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-linux/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 portable ZIP
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Verify Windows native audio and versioned bundle
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
+          .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$env:VERSION+$env:BUILD" -PreviousSource $env:PREVIOUS -SmokeLaunch -SmokeNativeAudio
+          $name = "ocf-preview_$($env:VERSION)_windows-x64.zip"
+          $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $out $name)).Hash.ToLowerInvariant()
+          "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+          git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
+          if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-windows/*.zip
+            ${{ runner.temp }}/ocf-windows/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android unsigned ${{ matrix.format }} signing input
+    needs: [plan, tag, freeze-plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [apk, aab]
+    outputs:
+      apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
+      aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+      FORMAT: ${{ matrix.format }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned release-note parser
+        shell: bash
+        run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Verify unsigned package, keep only signing inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          work="$RUNNER_TEMP/ocf-android-source"
+          out="$RUNNER_TEMP/ocf-android-output"
+          mkdir "$work" "$out"
+          git archive "$SOURCE" | tar -xf - -C "$work"
+          python3 packaging/render-github-prerelease-notes.py \
+            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
+            > "$out/bundled-changelog.md"
+          cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
+          python3 packaging/render-github-prerelease-notes.py \
+            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
+            > "$out/release-notes.md"
+          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
+          case "$FORMAT" in
+            apk)
+              bash packaging/fdroid/build-unsigned.sh "$work" "$VERSION" "$BUILD" --online
+              file="$work/build/app/outputs/flutter-apk/app-release.apk"
+              member=assets/flutter_assets/CHANGELOG.md
+              ;;
+            aab)
+              OCF_ANDROID_UNSIGNED_VERSION_NAME="$VERSION" OCF_ANDROID_UNSIGNED_VERSION_CODE="$BUILD" \
+                bash packaging/rehearse-play-aab.sh "$work"
+              file="$work/build/app/outputs/bundle/release/app-release.aab"
+              member=base/assets/flutter_assets/CHANGELOG.md
+              ;;
+            *) exit 2 ;;
+          esac
+          unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
+          name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+          cp -- "$file" "$out/$name"
+          (cd "$out"; sha256sum "$name") > "$out/SHA256SUMS.txt"
+      - id: upload-apk
+        if: matrix.format == 'apk'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-android-unsigned-apk-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-android-output/*.apk
+            ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+      - id: upload-aab
+        if: matrix.format == 'aab'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-android-unsigned-aab-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-android-output/*.aab
+            ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-desktop:
+    name: Verify hosted desktop packages for promotion
+    needs: [plan, linux, windows]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify retained artifacts independently without publishing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          LINUX_RESULT: ${{ needs.linux.result }}
+          LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
+          LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          WINDOWS_ID: ${{ needs.windows.outputs.artifact-id }}
+          WINDOWS_DIGEST: ${{ needs.windows.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ocf-verified-desktop"
+          mkdir -- "$stage"
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-verify.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          verify() {
+            local platform=$1 prefix=$2 id=$3 digest=$4 metadata
+            # upload-artifact exposes bare hex; the REST API uses a sha256: prefix.
+            if [[ ! "$id" =~ ^[1-9][0-9]*$ || ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+              echo "::error::Invalid $platform upload artifact ID or SHA-256 output"
+              return 1
+            fi
+            digest="sha256:$digest"
+            metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id") || return 1
+            jq -e --arg digest "$digest" --arg run "$GITHUB_RUN_ID" \
+              --arg prefix "$prefix-$SOURCE-$GITHUB_RUN_ID-" \
+              '.expired == false and .digest == $digest and (.workflow_run.id | tostring) == $run and
+               (.name | startswith($prefix) and (ltrimstr($prefix) | test("^[1-9][0-9]*$")))' \
+              <<< "$metadata" > /dev/null || {
+                echo "::error::$platform artifact $id does not match this run, source, or digest"
+                return 1
+              }
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
+            python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
+              "$VERSION" "$platform" "$work/$platform" || return 1
+            cat "$work/$platform/SHA256SUMS-$platform.txt" || return 1
+            cp -- "$work/$platform/"* "$stage/" || return 1
+          }
+          verified=0
+          if [[ "$LINUX_RESULT" == success ]]; then
+            verify linux ocf-linux-amd64 "$LINUX_ID" "$LINUX_DIGEST" && verified=$((verified + 1)) || echo "::warning::Linux candidate was not verified."
+          fi
+          if [[ "$WINDOWS_RESULT" == success ]]; then
+            verify windows ocf-windows-x64 "$WINDOWS_ID" "$WINDOWS_DIGEST" && verified=$((verified + 1)) || echo "::warning::Windows candidate was not verified."
+          fi
+          test "$verified" -gt 0
+      - name: Retain only verified desktop installers and checksum receipts
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-verified-desktop-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ocf-verified-desktop/*
+          if-no-files-found: error
+          retention-days: 7
+
+
+  publish-desktop:
+    name: Publish only verified desktop installers from main
+    needs: [plan, freeze-plan, verify-desktop]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.verify-desktop.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ocf-release-plan-${{ needs.plan.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          persist-credentials: false
+      - name: Check exact version, frozen notes, and verified bytes before promotion
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ARTIFACT_ID: ${{ needs.verify-desktop.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.verify-desktop.outputs.artifact-digest }}
+          FROZEN_BODY: ${{ needs.freeze-plan.outputs.body-sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" \
+            --body-sha256 "$FROZEN_BODY" --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"
