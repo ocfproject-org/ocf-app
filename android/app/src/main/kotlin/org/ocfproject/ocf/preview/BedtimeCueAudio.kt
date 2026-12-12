@@ -20,7 +20,7 @@ internal object BedtimeCueAudio {
         "Choose an uncompressed 16-bit PCM WAV, up to 8 seconds, with mono or stereo audio.",
     )
 
-    fun prepare(source: InputStream, checkActive: () -> Unit): ByteArray {
+    fun readBounded(source: InputStream, checkActive: () -> Unit): ByteArray {
         val staged = ByteArrayOutputStream()
         val array = ByteArray(32768)
         while (true) {
@@ -31,7 +31,11 @@ internal object BedtimeCueAudio {
             staged.write(array, 0, count)
         }
         checkActive()
-        val raw = staged.toByteArray()
+        return staged.toByteArray()
+    }
+
+    fun prepare(source: InputStream, checkActive: () -> Unit): ByteArray {
+        val raw = readBounded(source, checkActive)
         if (raw.size < 44) invalid()
         val inBytes = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
         fun matches(at: Int, chars: String) = chars.indices.all { raw[at + it].toInt() == chars[it].code }
@@ -63,11 +67,20 @@ internal object BedtimeCueAudio {
             inBytes.getShort(format + 12).toInt() != stride ||
             inBytes.getInt(format + 8) != rate * stride || length % stride != 0
         ) invalid()
+        return preparePcm(raw.copyOfRange(start, start + length), rate, channels, checkActive)
+    }
+
+    fun preparePcm(pcm: ByteArray, rate: Int, channels: Int, checkActive: () -> Unit): ByteArray {
+        if (rate !in 8000..48000 || channels !in 1..2) invalid()
+        val inBytes = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+        val stride = channels * 2
+        val length = pcm.size
+        if (length % stride != 0) invalid()
         val frames = length / stride
         if (frames < rate / 20 || frames > rate * MaxSeconds) invalid()
         var peak = 0
         for (sample in 0 until length / 2) {
-            peak = maxOf(peak, abs(inBytes.getShort(start + sample * 2).toInt()))
+            peak = maxOf(peak, abs(inBytes.getShort(sample * 2).toInt()))
         }
         if (peak == 0) throw IOException("This sound is silent. Choose a different file.")
         val output = ByteBuffer.allocate(44 + length).order(ByteOrder.LITTLE_ENDIAN)
@@ -82,7 +95,7 @@ internal object BedtimeCueAudio {
             if (frame % 4096 == 0) checkActive()
             val edge = min(fade, min(frame, frames - 1 - frame))
             for (channel in 0 until channels) {
-                val sample = inBytes.getShort(start + frame * stride + channel * 2).toInt()
+                val sample = inBytes.getShort(frame * stride + channel * 2).toInt()
                 output.putShort((sample.toLong() * Peak * edge / (divisor.toLong() * fade)).toShort())
             }
         }

@@ -20,7 +20,9 @@ internal object OcfReminderPlan {
     internal val gentleTones = setOf("soft-chime", "soft-bell")
     const val DEFAULT_TONE = "device"
     val actions = setOf("affirmations", "morning", "reality", "dream", "bedtime")
-    fun bedtimeTone(tone: String) = tone in gentleTones || BedtimeCueDraft.isCustom(tone)
+    private val customToneId = Regex("clip-[0-9a-f]{24}")
+    fun customTone(tone: String?) = tone != null && customToneId.matches(tone)
+    fun bedtimeTone(tone: String) = tone in gentleTones || customTone(tone)
     fun acceptsTone(action: String, tone: String) =
         if (action == "bedtime") bedtimeTone(tone) else tone in tones
     val tones = setOf(DEFAULT_TONE, "soft-chime", "soft-bell")

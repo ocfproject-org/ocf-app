@@ -55,6 +55,7 @@ class MainActivity : FlutterActivity() {
     private var backupSource: BackupSource? = null
     private data class BackupSource(val file: File, val expected: BackupDocumentTransfer.Receipt)
     private val bedtimeSoundRequest = 1015
+    private var previousBedtimeSound: String? = null
     private val bedtimeCueDraft by lazy { BedtimeCueDraft(this) }
     private var bedtimePreview: MediaPlayer? = null
     private var bedtimePreviewResult: MethodChannel.Result? = null
@@ -171,6 +172,8 @@ class MainActivity : FlutterActivity() {
                             type = "audio/*"
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
+                        if (selection == null) previousBedtimeSound =
+                            (call.arguments as? String)?.takeIf(OcfReminderPlan::customTone)
                         choose(intent, bedtimeSoundRequest, result)
                     }
                     "discardBedtimeSoundDraft" -> {
@@ -556,13 +559,15 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (requestCode == bedtimeSoundRequest) {
+            val keep = previousBedtimeSound
+            previousBedtimeSound = null
             executor.execute {
                 try {
                     checkBackupActive()
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IOException("Could not open the selected sound.")
                     val id = input.use {
-                        bedtimeCueDraft.stage(it, reminderScheduler.activeCustomToneId(), ::checkBackupActive)
+                        bedtimeCueDraft.stage(it, reminderScheduler.activeCustomToneId(), keep, ::checkBackupActive)
                     }
                     runOnUiThread {
                         if (!destroyed.get()) {
@@ -574,7 +579,7 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread {
                         if (!destroyed.get()) {
                             selection = null
-                            result.error("bedtime_sound", "Choose a non-silent 16-bit PCM WAV, up to 8 seconds, with mono or stereo audio.", null)
+                            result.error("bedtime_sound", "Choose a non-silent WAV, MP3, or FLAC clip up to 8 seconds with mono or stereo audio and a compatible encoding.", null)
                         }
                     }
                 }

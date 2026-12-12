@@ -11,6 +11,7 @@ import java.security.MessageDigest
 
 /** A normalized local sound, addressed by content; a draft is not an armed cue. */
 internal class BedtimeCueDraft(context: Context) {
+    private val cache = context.cacheDir
     private val directory = File(context.noBackupFilesDir, "custom-bedtime-cues")
 
     fun file(id: String): File {
@@ -20,8 +21,8 @@ internal class BedtimeCueDraft(context: Context) {
 
     fun available(id: String) = isCustom(id) && file(id).isFile
 
-    fun stage(input: InputStream, active: String?, checkActive: () -> Unit): String {
-        val sound = BedtimeCueAudio.prepare(input, checkActive)
+    fun stage(input: InputStream, active: String?, keep: String?, checkActive: () -> Unit): String {
+        val sound = BedtimeCueDecoder.prepare(input, cache, checkActive)
         checkActive()
         val digest = MessageDigest.getInstance("SHA-256").digest(sound)
         val id = "clip-" + digest.take(12).joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -38,7 +39,7 @@ internal class BedtimeCueDraft(context: Context) {
                 throw e
             }
         }
-        pruneExcept(id, active)
+        pruneExcept(id, active, keep)
         return id
     }
 
@@ -48,17 +49,16 @@ internal class BedtimeCueDraft(context: Context) {
         if (id != active) AtomicFile(file(id)).delete()
     }
 
-    private fun pruneExcept(draft: String, active: String?) {
+    private fun pruneExcept(draft: String, active: String?, keep: String?) {
         directory.listFiles()?.forEach { item ->
             val id = item.name.removeSuffix(".wav")
-            if (item.name.endsWith(".wav") && isCustom(id) && id != draft && id != active) {
+            if (item.name.endsWith(".wav") && isCustom(id) && id != draft && id != active && id != keep) {
                 AtomicFile(item).delete()
             }
         }
     }
 
     companion object {
-        private val id = Regex("clip-[0-9a-f]{24}")
-        fun isCustom(value: String?) = value != null && id.matches(value)
+        fun isCustom(value: String?) = OcfReminderPlan.customTone(value)
     }
 }
