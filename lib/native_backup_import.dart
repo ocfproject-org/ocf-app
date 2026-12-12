@@ -132,7 +132,7 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestore({
   int? maxStagedBytes,
   bool Function()? cancelled,
   BackupAudioProbe inspectAudio = probeBackupAudio,
-  void Function(NativeBackupReadProgress)? onArchiveProgress,
+  void Function(SelectiveBackupProgress)? onArchiveProgress,
 }) async {
   final selected = Set<BackupCategory>.unmodifiable(categories);
   final extracted = await stageSelectedBackupFile(

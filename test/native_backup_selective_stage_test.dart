@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_selection.dart';
 import 'package:ocf_preview/native_backup_selective_stage.dart';
@@ -70,12 +71,25 @@ void main() {
       await take(chosen);
       final archive = await write();
       expect(archive.bytes, greaterThan(1 << 20));
+      final events = <SelectiveBackupProgress>[];
       final staged = await stageSelectedBackupFile(
         archive: archive.file,
         workParent: work,
         categories: {BackupCategory.voice},
         maxStagedBytes: 4096,
+        onProgress: events.add,
       );
+      expect(events.map((e) => e.phase).toSet().toList(), [
+        SelectiveBackupPhase.checkingBackup,
+        SelectiveBackupPhase.preparingSelectedItems,
+      ]);
+      for (final phase in SelectiveBackupPhase.values) {
+        final scans = events.where((e) => e.phase == phase).map((e) => e.scan);
+        expect(scans.first.copiedBytes, 0);
+        expect(scans.first.verified, isFalse);
+        expect(scans.last.copiedBytes, scans.last.totalBytes);
+        expect(scans.last.verified, isTrue);
+      }
       expect(staged.inventory.entries.keys, [
         'media/$chosen',
         'media/$chosen.json',
@@ -93,6 +107,56 @@ void main() {
             .where((f) => f is Directory && f.path.contains('ocf-backup-read-'))
             .length,
         1,
+      );
+    },
+  );
+
+  test(
+    'slow first scan reports bytes and can cancel before reopening',
+    () async {
+      final chosen = await media('Selected take', 256);
+      await media('Large unselected recording', 3 << 20);
+      await take(chosen);
+      final backup = await write();
+      final input = _SlowFile(backup.file);
+      final events = <SelectiveBackupProgress>[];
+      var cancelled = false;
+      await expectLater(
+        stageSelectedBackupFile(
+          archive: input,
+          workParent: work,
+          categories: {BackupCategory.voice},
+          maxStagedBytes: 4096,
+          cancelled: () => cancelled,
+          onProgress: (event) {
+            events.add(event);
+            if (event.scan.copiedBytes > 0) cancelled = true;
+          },
+        ),
+        throwsA(isA<NativeBackupCancelled>()),
+      );
+      expect(input.opens, 1);
+      expect(events, hasLength(2));
+      expect(
+        events.every(
+          (e) =>
+              e.phase == SelectiveBackupPhase.checkingBackup &&
+              !e.scan.verified,
+        ),
+        isTrue,
+      );
+      expect(events.first.scan.copiedBytes, 0);
+      expect(events.last.scan.copiedBytes, greaterThan(0));
+      expect(
+        events.last.scan.copiedBytes,
+        lessThan(events.last.scan.totalBytes),
+      );
+      expect(
+        await work
+            .list()
+            .where((f) => f is Directory && f.path.contains('ocf-backup-read-'))
+            .length,
+        0,
       );
     },
   );
@@ -146,6 +210,36 @@ class _ReopenedFile implements File {
   @override
   Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
       (++opens == 1 ? first : second).open(mode: mode);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+// A slow, but otherwise exact file stream that takes multiple progress chunks.
+class _SlowFile extends _ReopenedFile {
+  _SlowFile(File source) : super(source, source);
+
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) async =>
+      _SlowReader(await super.open(mode: mode));
+}
+
+class _SlowReader implements RandomAccessFile {
+  _SlowReader(this.delegate);
+
+  final RandomAccessFile delegate;
+
+  @override
+  Future<Uint8List> read(int count) async {
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    return delegate.read(count);
+  }
+
+  @override
+  Future<int> length() => delegate.length();
+
+  @override
+  Future<void> close() => delegate.close();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

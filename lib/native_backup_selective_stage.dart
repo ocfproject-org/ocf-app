@@ -8,6 +8,15 @@ import 'native_backup_selection.dart';
 import 'personal_takes.dart';
 import 'session_pack.dart';
 
+/// Which verification pass consumes the reported archive bytes.
+enum SelectiveBackupPhase { checkingBackup, preparingSelectedItems }
+
+/// Even a completed pass is not a restore or confirmation to apply.
+typedef SelectiveBackupProgress = ({
+  SelectiveBackupPhase phase,
+  NativeBackupReadProgress scan,
+});
+
 typedef SelectiveBackupStage = ({
   Directory stage,
   NativeBackupInventory inventory,
@@ -23,7 +32,7 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
   required Set<BackupCategory> categories,
   int? maxStagedBytes,
   bool Function()? cancelled,
-  void Function(NativeBackupReadProgress)? onProgress,
+  void Function(SelectiveBackupProgress)? onProgress,
 }) async {
   final selected = Set<BackupCategory>.unmodifiable(categories);
   if (selected.isEmpty)
@@ -40,6 +49,14 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
     sessionMedia: sessionMedia,
     voiceMedia: voiceMedia,
   );
+  void Function(NativeBackupReadProgress)? progressFor(
+    SelectiveBackupPhase phase,
+  ) {
+    final report = onProgress;
+    if (report == null) return null;
+    return (scan) => report((phase: phase, scan: scan));
+  }
+
   if (!needsVoice && !needsSessions) {
     return NativeBackupArchive.read(
       archive: archive,
@@ -47,7 +64,7 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
       selectPaths: paths,
       maxStagedBytes: maxStagedBytes,
       cancelled: cancelled,
-      onProgress: onProgress,
+      onProgress: progressFor(SelectiveBackupPhase.checkingBackup),
     );
   }
 
@@ -57,6 +74,7 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
     workParent: workParent,
     cancelled: cancelled,
     maxStagedBytes: maxStagedBytes,
+    onProgress: progressFor(SelectiveBackupPhase.checkingBackup),
     // These are bounded metadata records only, never audio or art bytes.
     selectPaths: (inventory) {
       source = inventory;
@@ -106,7 +124,7 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
     workParent: workParent,
     cancelled: cancelled,
     maxStagedBytes: maxStagedBytes,
-    onProgress: onProgress,
+    onProgress: progressFor(SelectiveBackupPhase.preparingSelectedItems),
     selectPaths: (inventory) {
       final before = source.entries;
       final after = inventory.entries;
