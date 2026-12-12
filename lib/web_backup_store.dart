@@ -97,6 +97,7 @@ class WebBackupStore {
       );
     }
     nativeMorningAffirmations(value);
+    nativePersonalLearnedIds(value);
     return (bytes: bytes, state: value);
   }
 
@@ -328,6 +329,20 @@ class WebBackupStore {
         ...current,
         'favorites': favorites.toList(),
       };
+      WebBackup.fromNativeLibrary(next);
+      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+    });
+  }
+
+  Future<void> completePersonalFunction(String id) async {
+    nativePersonalLearnedIds({
+      'nativePersonalLearned': [id],
+    });
+    await _apply(null, (current) {
+      WebBackup.fromNativeLibrary(current);
+      final learned = nativePersonalLearnedIds(current).toSet();
+      if (learned.length < 500) learned.add(id);
+      final next = {...current, 'nativePersonalLearned': learned.toList()..sort()};
       WebBackup.fromNativeLibrary(next);
       return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
     });
@@ -595,6 +610,20 @@ _mergeImport(JsonObject current, WebBackup backup, {required bool replace}) {
     }
   }
   if (localMarks.isNotEmpty) state = {...state, 'nativeLearned': localMarks};
+  final personal = nativePersonalLearnedIds(state).toSet();
+  for (final id in nativePersonalLearnedIds(incoming)) {
+    if (personal.contains(id)) {
+      duplicates++;
+    } else if (personal.length == 500) {
+      conflicts++;
+    } else {
+      personal.add(id);
+      added++;
+    }
+  }
+  if (personal.isNotEmpty) {
+    state = {...state, 'nativePersonalLearned': personal.toList()..sort()};
+  }
   final pins = nativeMorningPins(state).toSet();
   for (final id in nativeMorningPins(incoming)) {
     if (pins.contains(id)) {

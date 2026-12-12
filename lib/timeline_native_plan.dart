@@ -13,6 +13,21 @@ typedef NativeTimelinePlan = ({
   int fade,
 });
 
+/// Eligibility only. The native engine must also confirm uninterrupted
+/// natural completion before progress is written.
+String? personalFunctionCompletionCandidate(
+  SessionTimeline timeline, {
+  required int stopFrames,
+}) {
+  if (stopFrames != 0 ||
+      !timeline.blocks.any(
+        (block) => block.voices.any((voice) => voice.gain > 0),
+      )) {
+    return null;
+  }
+  return timeline.templateOrigin?.functionId;
+}
+
 /// One resolved plan for interactive playback and offline audio export.
 Future<NativeTimelinePlan> buildNativeTimelinePlan(
   SessionTimeline timeline,

@@ -433,6 +433,33 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
+  String? _pendingPersonalFunction;
+
+  void _collectPersonalFunction(NativeEngine engine) {
+    final id = _pendingPersonalFunction;
+    if (id == null) return;
+    final complete = engine.takeWholeTimelineReceipt();
+    if (!complete && _hasPlayback(engine.state)) return;
+    // Re-read the one-shot receipt if EOF raced with the state lookup.
+    final verified = complete || engine.takeWholeTimelineReceipt();
+    _pendingPersonalFunction = null;
+    final library = _library;
+    if (verified && library != null) {
+      unawaited(_savePersonalFunction(WebBackupStore(library.root), id));
+    }
+  }
+
+  Future<void> _savePersonalFunction(WebBackupStore store, String id) async {
+    try {
+      await store.completePersonalFunction(id);
+      if (mounted) _practiceChanges.value++;
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save learned progress for this function.');
+      }
+    }
+  }
+
   int _nextPracticePlay = 0;
   ({int id, OfficialAudio offer, String? consent, String eventId})?
   _pendingPractice;
@@ -994,12 +1021,17 @@ class _ListeningPageState extends State<ListeningPage>
           : 'Custom · based on ${chosen.templateOrigin!.label}';
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
+      _collectPersonalFunction(engine);
       engine.playTimeline(
         plan.blocks,
         plan.stop / timelineRate,
         plan.fade / timelineRate,
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
+      );
+      _pendingPersonalFunction = personalFunctionCompletionCandidate(
+        chosen,
+        stopFrames: plan.stop,
       );
       _clearArtwork();
       _playingOfficial = false;
@@ -2281,6 +2313,7 @@ class _ListeningPageState extends State<ListeningPage>
     if (engine == null || !mounted) return;
     final state = engine.state;
     _collectPractice(engine);
+    _collectPersonalFunction(engine);
     final remaining = engine.remaining.ceil();
     final trackElapsed = engine.trackElapsed;
     final nativeElapsed = trackElapsed < 0

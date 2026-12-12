@@ -221,6 +221,8 @@ final class NativeEngine {
         int Function(Pointer<_Engine>)
       >('ocf_take_practice_receipt');
   late final _wholeTrackReceipt = _command('ocf_take_whole_track_receipt');
+  late final _wholeTimelineReceipt =
+      _command('ocf_take_whole_timeline_receipt');
   late final _trackElapsed = _lib
       .lookupFunction<
         Double Function(Pointer<_Engine>),
@@ -300,6 +302,8 @@ final class NativeEngine {
   );
 
   int takePracticeReceipt() => _practiceReceipt(_ptr);
+
+  bool takeWholeTimelineReceipt() => _wholeTimelineReceipt(_ptr) != 0;
 
   void playFile(String path, bool repeat, double seconds, double fade) =>
       _playFile('ocf_play_file', path, repeat, seconds, fade);
