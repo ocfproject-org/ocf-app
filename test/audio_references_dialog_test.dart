@@ -17,7 +17,10 @@ void main() {
             references: AudioInUse({'the open mix'}, [
               (id: 'one', title: 'Evening plan', imported: false),
               (id: 'two', title: 'Morning plan', imported: false),
+              (id: 'legacy', title: 'Saved mix', imported: false),
+              (id: 'imported', title: 'Imported pack', imported: true),
             ]),
+            editableIds: {'one', 'two'},
             editSession: (id) async { picked = id; },
           ),
         ),
@@ -30,6 +33,11 @@ void main() {
     expect(find.text('Morning plan'), findsOneWidget);
     expect(find.text('the open mix'), findsOneWidget);
     expect(find.textContaining('was not deleted'), findsOneWidget);
+    expect(find.text('Edit'), findsNWidgets(2));
+    expect(find.text('Saved mix'), findsOneWidget);
+    expect(find.text('Cannot be edited here'), findsOneWidget);
+    expect(find.text('Imported pack'), findsOneWidget);
+    expect(find.text('Protected imported session'), findsOneWidget);
     await tester.tap(find.text('Edit').last);
     await tester.pumpAndSettle();
     expect(picked, 'two');

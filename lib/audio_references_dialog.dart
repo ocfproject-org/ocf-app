@@ -26,7 +26,7 @@ class AudioReferencesDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('“$title” was not deleted. Remove or replace it in the items below first.'),
+          Text('“$title” was not deleted. Remove or replace it in the items below where editing is available.'),
           const SizedBox(height: 8),
           for (final session in references.sessions)
             Padding(
@@ -42,6 +42,13 @@ class AudioReferencesDialog extends StatelessWidget {
                         await open(session.id);
                       },
                       child: const Text('Edit'),
+                    ),
+                  if (editSession == null ||
+                      !(editableIds?.contains(session.id) ?? true))
+                    Expanded(
+                      child: Text(session.imported
+                          ? 'Protected imported session'
+                          : 'Cannot be edited here'),
                     ),
                 ],
               ),
