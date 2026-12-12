@@ -143,6 +143,55 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestore({
     cancelled: cancelled,
     onProgress: onArchiveProgress,
   );
+  return _reviewSelected(
+    extracted,
+    selected: selected,
+    target: target,
+    maxStagedBytes: maxStagedBytes,
+    cancelled: cancelled,
+    inspectAudio: inspectAudio,
+  );
+}
+
+/// Prepare a selective review through a reopenable provider. As with the
+/// file-backed route, verified bytes are not permission to apply anything.
+Future<PreparedNativeRestore> prepareSelectedNativeRestoreForward({
+  required SelectiveBackupReadSession withReader,
+  required Directory target,
+  required Directory workParent,
+  required Set<BackupCategory> categories,
+  int? maxStagedBytes,
+  bool Function()? cancelled,
+  BackupAudioProbe inspectAudio = probeBackupAudio,
+  void Function(SelectiveBackupProgress)? onArchiveProgress,
+}) async {
+  final selected = Set<BackupCategory>.unmodifiable(categories);
+  final extracted = await stageSelectedBackupForward(
+    withReader: withReader,
+    workParent: workParent,
+    categories: selected,
+    maxStagedBytes: maxStagedBytes,
+    cancelled: cancelled,
+    onProgress: onArchiveProgress,
+  );
+  return _reviewSelected(
+    extracted,
+    selected: selected,
+    target: target,
+    maxStagedBytes: maxStagedBytes,
+    cancelled: cancelled,
+    inspectAudio: inspectAudio,
+  );
+}
+
+Future<PreparedNativeRestore> _reviewSelected(
+  SelectiveBackupStage extracted, {
+  required Set<BackupCategory> selected,
+  required Directory target,
+  required int? maxStagedBytes,
+  required bool Function()? cancelled,
+  required BackupAudioProbe inspectAudio,
+}) async {
   NativeBackupInventory inventory;
   try {
     inventory = extracted.inventory;

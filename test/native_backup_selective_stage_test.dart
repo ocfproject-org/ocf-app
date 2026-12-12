@@ -162,6 +162,71 @@ void main() {
   );
 
   test(
+    'forward-only provider reopens and retains only the chosen take',
+    () async {
+      final chosen = await media('Selected take', 256);
+      await media('Unused recording', 1 << 20);
+      await take(chosen);
+      final archive = await write();
+      var opens = 0;
+      var closes = 0;
+      final staged = await stageSelectedBackupForward(
+        withReader: (consume) async {
+          opens++;
+          final stream = await archive.file.open();
+          try {
+            return await consume(
+              (maximum) => stream.read(maximum < 4096 ? maximum : 4096),
+            );
+          } finally {
+            await stream.close();
+            closes++;
+          }
+        },
+        workParent: work,
+        categories: {BackupCategory.voice},
+        maxStagedBytes: 4096,
+      );
+      expect((opens, closes), (2, 2));
+      expect(staged.inventory.entries.keys, [
+        'media/$chosen',
+        'media/$chosen.json',
+        'personal-accepted-takes.json',
+      ]);
+      await staged.inventory.verifyStage(staged.stage);
+    },
+  );
+
+  test('provider closure failure leaves no private intake stage', () async {
+    final chosen = await media('Selected take', 256);
+    await take(chosen);
+    final archive = await write();
+    await expectLater(
+      stageSelectedBackupForward(
+        withReader: (consume) async {
+          final stream = await archive.file.open();
+          try {
+            await consume(stream.read);
+          } finally {
+            await stream.close();
+          }
+          throw const FormatException('Provider failed to close.');
+        },
+        workParent: work,
+        categories: {BackupCategory.voice},
+      ),
+      throwsFormatException,
+    );
+    expect(
+      await work
+          .list()
+          .where((f) => f is Directory && f.path.contains('ocf-backup-read-'))
+          .length,
+      0,
+    );
+  });
+
+  test(
     'a different valid second archive cannot change the reviewed selection',
     () async {
       final first = await media('First take', 256);
