@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 import hashlib
+from importlib import import_module
 from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import ownership_marker
 from public_release_history import insert_public_history, older_public_history, verified_entry
-from release_plan_receipt import PREFIX
+from release_plan_receipt import PREFIX, frozen_plan
 
 SOURCE = "a" * 40
 PREVIOUS = "b" * 40
@@ -97,3 +100,35 @@ class PublicHistoryTests(unittest.TestCase):
             insert_public_history(base, "0.1.0-alpha.143", [chapter, chapter])
         with self.assertRaisesRegex(ValueError, "Invalid historical release version"):
             insert_public_history(chapter.markdown, chapter.version, [chapter])
+
+    def test_real_maintenance_render_and_receipt_round_trip(self):
+        renderer = import_module("render-github-prerelease-notes")
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+            git("init", "-q")
+            git("config", "user.email", "tests@example.invalid")
+            git("config", "user.name", "OCF tests")
+            (repo / "CHANGELOG.md").write_text("# Changelog\n\n## Unreleased\n")
+            git("add", "CHANGELOG.md")
+            git("commit", "-qm", "chore: setup fixture")
+            previous = git("rev-parse", "HEAD")
+            git("commit", "--allow-empty", "-qm", "chore: maintain release workflow")
+            source = git("rev-parse", "HEAD")
+
+            def render(baseline):
+                return tuple(
+                    renderer.render(repo, baseline, source, TAG[1:], bundled=bundled).encode()
+                    for bundled in (False, True)
+                )
+
+            _, receipt = frozen_plan(TAG, source, None, lambda: previous, render)
+            public, _ = render(previous)
+            body = public.decode() + "\n" + ownership_marker(source) + "\n" + receipt + "\n"
+            row = dict(release(), body=body)
+            entry = verified_entry(row, source)
+            self.assertRegex(entry.markdown, "No user-facing changes|Maintenance release")
+            self.assertEqual(frozen_plan(TAG, source, body, lambda: source, render), (previous, receipt))

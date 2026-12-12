@@ -51,12 +51,16 @@ def verified_entry(release, exact_tag_commit):
     if hashlib.sha256(canonical.encode("utf-8")).hexdigest() != notes_hash:
         raise ValueError("Public notes do not match the frozen SHA-256")
     text = canonical[len(prefix):].removesuffix(footer).strip()
+    # Older releases used a single plain-text line rather than a bullet.
+    maintenance = text == "Test release.\n\nNo user-facing changes were listed for this range."
     for line in text.splitlines():
+        if maintenance:
+            break
         if not (line in ("", "Test release.")
                 or line in GROUP_HEADINGS
                 or (line.startswith("- ") and len(line) <= 282 and not re.search(r"https?://|[<>]", line))):
             raise ValueError("Unexpected content in frozen release notes")
-    if not re.search(r"(?m)^- \S", text):
+    if not maintenance and not re.search(r"(?m)^- \S", text):
         raise ValueError("Historical version is missing a usable note")
     bundled = re.sub(r"(?m)^## ", "", text)
     return PublicHistoryEntry(version, source, previous,
