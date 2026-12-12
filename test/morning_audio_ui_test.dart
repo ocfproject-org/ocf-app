@@ -224,6 +224,7 @@ void main() {
                 loadAvailable: () async => shelf.toList(),
                 pin: (id) async => pins.add(id),
                 unpin: (id) async => pins.remove(id),
+                movePin: (_, _, {required earlier}) async => false,
                 play: (id) async => plays.add(id),
                 createAffirmation: () async {},
               ),
@@ -282,6 +283,7 @@ void main() {
               removed.add(id);
               pinned.removeWhere((row) => row.id == id);
             },
+            movePin: (_, _, {required earlier}) async => false,
             play: (id) async => played.add(id),
             createAffirmation: () async {},
           ),

@@ -362,6 +362,12 @@ final class MorningSessionStore {
     return true;
   }
 
+  Future<bool> movePin(
+    List<String> displayed,
+    String id, {
+    required bool earlier,
+  }) => _settings.moveMorningPin(displayed, id, earlier: earlier);
+
   Future<Map<String, LocalAudio>> _inventory() async {
     final rows = await library.list();
     final result = <String, LocalAudio>{};

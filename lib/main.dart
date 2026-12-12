@@ -1832,6 +1832,7 @@ class _ListeningPageState extends State<ListeningPage>
                     (await shelf.list()).map(card).toList(),
                 pin: shelf.pin,
                 unpin: shelf.unpin,
+                movePin: shelf.movePin,
                 play: (id) => _playMorningSession(shelf, id),
                 createAffirmation: () =>
                     _openAffirmationTrack(useMorningByDefault: true),
