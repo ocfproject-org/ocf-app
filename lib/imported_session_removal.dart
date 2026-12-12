@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'import_removal_journal.dart';
 import 'media.dart';
 import 'morning_sessions.dart';
 import 'portable_store_access.dart';
@@ -11,7 +12,6 @@ import 'recording_removal.dart';
 import 'session_artwork.dart';
 import 'session_pack.dart';
 import 'session_zip.dart';
-import 'web_backup_store.dart';
 
 final class ImportedCopyInUse implements Exception {
   const ImportedCopyInUse(this.references);
@@ -35,7 +35,8 @@ final class ImportedSessionRemoval {
 
   Future<void> remove(String id, {required Set<String> openMix}) =>
       PortableStoreAccess.exclusive(library.root, () async {
-        final (folder, recipe, files, directories) = await _inspect(id);
+        await ImportRemovalJournal(library.root).recover();
+        final recipe = await _inspect(id);
         final atRisk = <String>{};
         for (final item in recipe.media) {
           if (recipe.included.contains(item.key) &&
@@ -51,34 +52,10 @@ final class ImportedSessionRemoval {
         );
         if (references != null) throw ImportedCopyInUse(references);
 
-        final staged = await _packs.createTemp('.removed-import-');
-        Directory? moved;
-        try {
-          moved = await folder.rename('${staged.path}/$id');
-          try {
-            await WebBackupStore(library.root)
-                .removeMorningPinWithExclusiveLease(id);
-          } catch (_) {
-            await moved.rename(folder.path);
-            rethrow;
-          }
-          // Delete only inspected app-owned paths. Never recursively walk a
-          // directory, follow a link, or touch any picker/source location.
-          for (final relative in files) {
-            await File('${moved.path}/$relative').delete();
-          }
-          for (final relative in directories) {
-            await Directory('${moved.path}/$relative').delete();
-          }
-          await moved.delete();
-        } finally {
-          if (await staged.list().isEmpty) await staged.delete();
-        }
+        await ImportRemovalJournal(library.root).remove(id);
       });
 
-  Future<(Directory, PackRecipe, Set<String>, Set<String>)> _inspect(
-    String id,
-  ) async {
+  Future<PackRecipe> _inspect(String id) async {
     const unverified = FormatException(
       'This copy could not be verified as an imported session. Nothing was removed.',
     );
@@ -133,7 +110,7 @@ final class ImportedSessionRemoval {
         throw unverified;
       }
     }
-    return (folder, recipe, files, directories);
+    return recipe;
   }
 
   // Match ManagedLibrary's standalone-first, then sorted pack precedence.
