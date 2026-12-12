@@ -50,6 +50,14 @@ public final class BedtimeCueAudioCheck {
         dishonest[40] = (byte)0xff;
         dishonest[41] = (byte)0xff;
         rejects(dishonest);
+        var plan = OcfReminderPlan.INSTANCE;
+        var custom = "clip-0123456789abcdef01234567";
+        require(plan.acceptsTone("bedtime", custom));
+        require(plan.acceptsTone("bedtime", "soft-bell"));
+        require(!plan.acceptsTone("bedtime", "device"));
+        require(!plan.acceptsTone("reality", custom));
+        require(!plan.acceptsTone("dream", custom));
+        require(!plan.acceptsTone("bedtime", "../active.wav"));
         System.out.println("Custom cue PCM: bounded input, no amplification, peak and fades, invalid/silent audio rejected");
     }
 }

@@ -90,6 +90,77 @@ class _MemoryRules implements ReminderRulesStore {
 void main() {
   var now = DateTime(2026, 12, 5, 6);
   testWidgets(
+    'saved custom cue changes only on Save, and removal reverts to the built-in',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 860));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final store = _MemoryRules();
+      final bridge = _SoundFake()..enabled = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReminderSettingsPage(
+            store: store,
+            platform: bridge,
+            now: () => now,
+            realityOnly: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> press(String label, double scroll) async {
+        final control = find.text(label);
+        if (control.evaluate().isEmpty)
+          await tester.scrollUntilVisible(control, scroll);
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        expect(control.hitTestable(), findsOneWidget);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+      }
+
+      await press('Choose a sound file', 180);
+      await press('Save reminders', 200);
+      expect(
+        store.rules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        _SoundFake.id,
+      );
+      expect(
+        store.rules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .enabled,
+        isFalse,
+      );
+      expect(bridge.requests, 0);
+      expect(bridge.events, isEmpty);
+      await press('Enable bedtime cues', -250);
+      await press('Save reminders', 220);
+      final custom = bridge.nativeRules.singleWhere(
+        (r) => r.action == ReminderAction.bedtime,
+      );
+      expect(custom.enabled, isTrue);
+      expect(custom.toneId, _SoundFake.id);
+      await press('Remove custom sound', -250);
+      expect(
+        bridge.nativeRules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        _SoundFake.id,
+      );
+      expect(bridge.removed, isEmpty);
+      await press('Save reminders', 220);
+      expect(
+        bridge.nativeRules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        'soft-chime',
+      );
+      expect(bridge.removed, [_SoundFake.id]);
+    },
+  );
+
+  testWidgets(
     'custom file selection previews without permission or scheduling',
     (tester) async {
       final store = _MemoryRules();

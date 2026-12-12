@@ -241,15 +241,25 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
 
   ReminderRule? _buildBedtime() {
     if (!_bedtime && !isCustomBedtimeSound(_bedtimeTone)) return null;
+    late BedtimeWindow window;
+    try {
+      window = BedtimeWindow(
+        start: _minute(_bedtimeStart),
+        end: _minute(_bedtimeEnd),
+        interval: _bedtimeInterval,
+        maxCues: _bedtimeCap,
+      );
+    } on ReminderValidationFailure {
+      if (_bedtime) rethrow;
+      window = BedtimeWindow(
+        start: 23 * 60,
+        end: 7 * 60,
+        interval: 60,
+        maxCues: 2,
+      );
+    }
     return ReminderRule.bedtime(
-      window: !_bedtime
-          ? BedtimeWindow(start: 23 * 60, end: 7 * 60, interval: 60, maxCues: 2)
-          : BedtimeWindow(
-              start: _minute(_bedtimeStart),
-              end: _minute(_bedtimeEnd),
-              interval: _bedtimeInterval,
-              maxCues: _bedtimeCap,
-            ),
+      window: window,
       toneId: _bedtimeTone,
       realityType: _bedtimeCheck,
       enabled: _bedtime,
@@ -281,9 +291,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
           widget.platform is NativeReminderPlatform) {
         // Opt-out must not ask for permission or change other saved rules.
         await (widget.platform as NativeReminderPlatform).cancelBedtime();
-        await widget.store.save(
-          old.where((rule) => rule.action != ReminderAction.bedtime).toList(),
-        );
+        await widget.store.save([
+          ...old.where((rule) => rule.action != ReminderAction.bedtime),
+          if (_buildBedtime() case final disabled?) disabled,
+        ]);
+        await _cleanupSavedClip(_buildBedtime()?.toneId);
         if (mounted) {
           setState(() => _status = (l10n) => l10n.reminderBedtimeOff);
         }
@@ -309,23 +321,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         await widget.store.save(old);
         rethrow;
       }
-      final saved = rules
-          .where((rule) => rule.action == ReminderAction.bedtime)
-          .firstOrNull
-          ?.toneId;
-      final removing = _pendingRemove;
-      if (removing != null && removing != saved) {
-        try {
-          await _soundPlatform?.discardBedtimeSound(removing);
-        } catch (_) {
-          // Settings have saved. A later import can prune unused clip bytes.
-        }
-      }
+      await _cleanupSavedClip(
+        rules
+            .where((rule) => rule.action == ReminderAction.bedtime)
+            .firstOrNull
+            ?.toneId,
+      );
       final capabilities = await widget.platform.status();
       if (mounted) {
         setState(() {
-          _pendingRemove = null;
-          _savedSound = isCustomBedtimeSound(saved) ? saved : null;
           _capabilities = capabilities;
           _status = (l10n) => !hasAlerts
               ? (widget.realityOnly
@@ -477,6 +481,23 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         _realityDelivery = RealityDelivery.together;
       }
     });
+  }
+
+  Future<void> _cleanupSavedClip(String? saved) async {
+    final removing =
+        _pendingRemove ??
+        (isCustomBedtimeSound(saved) && _savedSound != saved
+            ? _savedSound
+            : null);
+    if (removing != null && removing != saved) {
+      try {
+        await _soundPlatform?.discardBedtimeSound(removing);
+      } catch (_) {
+        // Settings have saved. A later import can prune unused clip bytes.
+      }
+    }
+    _pendingRemove = null;
+    _savedSound = isCustomBedtimeSound(saved) ? saved : null;
   }
 
   Future<void> _pickBedtimeSound() async {
