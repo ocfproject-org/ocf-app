@@ -1718,6 +1718,29 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get savedMixSaveError =>
       'Could not save this mix. Your changes are still here so you can try again.';
+
+  @override
+  String get savedSessionsImportedCopy => 'Imported copy';
+
+  @override
+  String get savedSessionsRemoveImport => 'Remove imported copy';
+
+  @override
+  String savedSessionsConfirmRemoveImport(String title) {
+    return 'Remove the OCF copy of “$title” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.';
+  }
+
+  @override
+  String get savedSessionsStopToRemoveImport =>
+      'Stop playback and wait for any current import to finish before removing this copy.';
+
+  @override
+  String get savedSessionsImportInUse => 'Imported audio is still in use';
+
+  @override
+  String savedSessionsImportInUseDetails(String title) {
+    return '“$title” was not removed. Remove or replace its audio in the items below before trying again.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

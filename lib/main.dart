@@ -26,6 +26,7 @@ import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
+import 'imported_session_removal.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
 import 'adaptive_shell.dart';
@@ -1058,7 +1059,7 @@ class _ListeningPageState extends State<ListeningPage>
           media: _media,
           imported: imported,
           starter: starter,
-          openSavedSessions: _openSavedSessions,
+          openSavedSessions: () => _openSavedSessions(allowRemoveImported: false),
           audioReference: audioReference,
           saveNamedSession: (selection) async {
             await shelf.saveTimeline(
@@ -1139,10 +1140,11 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _openSavedSessions() async {
+  Future<void> _openSavedSessions({bool allowRemoveImported = true}) async {
     final library = _library;
     if (library == null || !mounted) return;
     final shelf = MorningSessionStore(library);
+    final imports = ImportedSessionRemoval(library);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'create/saved-sessions'),
@@ -1153,13 +1155,71 @@ class _ListeningPageState extends State<ListeningPage>
           canDelete: shelf.canDeleteLocalSession,
           edit: (id) => _editReferencedSession(shelf, id),
           delete: shelf.deleteLocalSession,
+          canRemoveImported: allowRemoveImported ? imports.canRemove : null,
+          removeImported: allowRemoveImported
+              ? (id) => _removeImportedSession(imports, id)
+              : null,
+          showImportedBlockers: (title, failure) =>
+              _showImportedBlockers(shelf, title, failure),
         ),
       ),
     );
   }
 
+  Future<void> _removeImportedSession(
+    ImportedSessionRemoval imports,
+    String id,
+  ) async {
+    final l10n = ocfStrings(context);
+    if (_importing || _preparing || _hasPlayback(_engine?.state)) {
+      throw FormatException(l10n.savedSessionsStopToRemoveImport);
+    }
+    setState(() => _importing = true);
+    try {
+      await imports.remove(id, openMix: _mix.files.whereType<String>().toSet());
+      final media = await imports.library.list();
+      if (mounted) {
+        setState(() {
+          _media = media;
+          if (!media.any((item) => item.key == _selected)) _selected = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _showImportedBlockers(
+    MorningSessionStore shelf,
+    String title,
+    ImportedCopyInUse failure,
+  ) async {
+    final editable = <String>{};
+    for (final session in failure.references.sessions) {
+      if (await shelf.canDeleteLocalSession(session.id)) {
+        editable.add(session.id);
+      }
+    }
+    if (!mounted) return;
+    final l10n = ocfStrings(context);
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AudioReferencesDialog(
+        title: title,
+        heading: l10n.savedSessionsImportInUse,
+        explanation: l10n.savedSessionsImportInUseDetails(title),
+        references: failure.references,
+        editableIds: editable,
+        editSession: (id) => _editReferencedSession(shelf, id),
+        editBlock: (reference) => _timeline(audioReference: reference),
+      ),
+    );
+  }
+
   Future<void> _playMorningSession(MorningSessionStore shelf, String id) async {
+    if (_importing) return;
     final saved = await shelf.load(id);
+    if (_importing) return;
     final recipe = saved.recipe;
     if (recipe == null || !saved.playable) {
       throw FormatException(

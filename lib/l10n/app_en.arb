@@ -940,5 +940,17 @@
   "savedMixTimerInvalid": "Enter a whole number from 0 to 86,400.",
   "savedMixSave": "Save changes",
   "savedMixCheckFields": "Check the highlighted fields before saving.",
-  "savedMixSaveError": "Could not save this mix. Your changes are still here so you can try again."
+  "savedMixSaveError": "Could not save this mix. Your changes are still here so you can try again.",
+  "savedSessionsImportedCopy": "Imported copy",
+  "savedSessionsRemoveImport": "Remove imported copy",
+  "savedSessionsConfirmRemoveImport": "Remove the OCF copy of “{title}” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.",
+  "@savedSessionsConfirmRemoveImport": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "savedSessionsStopToRemoveImport": "Stop playback and wait for any current import to finish before removing this copy.",
+  "savedSessionsImportInUse": "Imported audio is still in use",
+  "savedSessionsImportInUseDetails": "“{title}” was not removed. Remove or replace its audio in the items below before trying again.",
+  "@savedSessionsImportInUseDetails": {
+    "placeholders": {"title": {"type": "String"}}
+  }
 }

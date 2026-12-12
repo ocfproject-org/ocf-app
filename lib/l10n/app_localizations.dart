@@ -2859,6 +2859,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save this mix. Your changes are still here so you can try again.'**
   String get savedMixSaveError;
+
+  /// No description provided for @savedSessionsImportedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported copy'**
+  String get savedSessionsImportedCopy;
+
+  /// No description provided for @savedSessionsRemoveImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove imported copy'**
+  String get savedSessionsRemoveImport;
+
+  /// No description provided for @savedSessionsConfirmRemoveImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the OCF copy of “{title}” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.'**
+  String savedSessionsConfirmRemoveImport(String title);
+
+  /// No description provided for @savedSessionsStopToRemoveImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback and wait for any current import to finish before removing this copy.'**
+  String get savedSessionsStopToRemoveImport;
+
+  /// No description provided for @savedSessionsImportInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported audio is still in use'**
+  String get savedSessionsImportInUse;
+
+  /// No description provided for @savedSessionsImportInUseDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” was not removed. Remove or replace its audio in the items below before trying again.'**
+  String savedSessionsImportInUseDetails(String title);
 }
 
 class _AppLocalizationsDelegate
