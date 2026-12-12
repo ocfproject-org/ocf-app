@@ -34,10 +34,13 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
   int? maxStagedBytes,
   bool Function()? cancelled,
   void Function(SelectiveBackupProgress)? onProgress,
+  Future<void> Function(Directory)? onStage,
+  Future<void> Function()? onMetadataRetired,
 }) => _stageSelected(
   categories: categories,
   cancelled: cancelled,
   onProgress: onProgress,
+  onMetadataRetired: onMetadataRetired,
   readPass: (selectPaths, progress) => NativeBackupArchive.read(
     archive: archive,
     workParent: workParent,
@@ -45,6 +48,7 @@ Future<SelectiveBackupStage> stageSelectedBackupFile({
     maxStagedBytes: maxStagedBytes,
     selectPaths: selectPaths,
     onProgress: progress,
+    onStage: onStage,
   ),
 );
 
@@ -65,10 +69,13 @@ Future<SelectiveBackupStage> stageSelectedBackupForward({
   int? maxStagedBytes,
   bool Function()? cancelled,
   void Function(SelectiveBackupProgress)? onProgress,
+  Future<void> Function(Directory)? onStage,
+  Future<void> Function()? onMetadataRetired,
 }) => _stageSelected(
   categories: categories,
   cancelled: cancelled,
   onProgress: onProgress,
+  onMetadataRetired: onMetadataRetired,
   readPass: (selectPaths, progress) async {
     SelectiveBackupStage? staged;
     try {
@@ -80,6 +87,7 @@ Future<SelectiveBackupStage> stageSelectedBackupForward({
           maxStagedBytes: maxStagedBytes,
           selectPaths: selectPaths,
           onProgress: progress,
+          onStage: onStage,
         ),
       );
     } catch (_) {
@@ -93,6 +101,7 @@ Future<SelectiveBackupStage> _stageSelected({
   required Set<BackupCategory> categories,
   bool Function()? cancelled,
   void Function(SelectiveBackupProgress)? onProgress,
+  Future<void> Function()? onMetadataRetired,
   required Future<SelectiveBackupStage> Function(
     Set<String> Function(NativeBackupInventory) selectPaths,
     void Function(NativeBackupReadProgress)? progress,
@@ -170,6 +179,7 @@ Future<SelectiveBackupStage> _stageSelected({
     chosen = paths(source, sessionMedia: sessions, voiceMedia: voice);
   } finally {
     await metadata.stage.delete(recursive: true);
+    await onMetadataRetired?.call();
   }
   checkCancel();
   return readPass((inventory) {

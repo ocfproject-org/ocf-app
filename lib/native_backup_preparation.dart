@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'native_backup_archive.dart';
 import 'native_backup_import.dart';
 import 'native_backup_ready_receipt.dart';
+import 'native_backup_selection.dart';
+import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
 
 /// Owns one restore preparation and its review independently of any route.
@@ -21,12 +23,14 @@ final class NativeBackupPreparation extends ChangeNotifier {
   bool _closed = false;
   PreparedNativeRestore? _review;
   NativeBackupReadProgress? _progress;
+  SelectiveBackupPhase? _phase;
   String? _reviewName;
   String? _failure;
 
   bool get running => _running;
   bool get cancelling => _running && _cancelled;
   NativeBackupReadProgress? get progress => _progress;
+  SelectiveBackupPhase? get phase => _phase;
   PreparedNativeRestore? get review => _review;
   String? get reviewName => _reviewName;
   String? get failure => _failure;
@@ -45,7 +49,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     name,
     (cancelled, progress) => _prepareNew(
       workParent,
-      (work, onStage) => prepareNativeRestore(
+      (work, onStage, _) => prepareNativeRestore(
         archive: archive,
         target: target,
         workParent: work,
@@ -67,7 +71,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     name,
     (cancelled, progress) => _prepareNew(
       workParent,
-      (work, onStage) => prepareNativeRestoreForward(
+      (work, onStage, _) => prepareNativeRestoreForward(
         readNext: readNext,
         target: target,
         workParent: work,
@@ -80,11 +84,64 @@ final class NativeBackupPreparation extends ChangeNotifier {
     notifyWhenReady: notifyWhenReady,
   );
 
+  Future<void> prepareSelection({
+    required Set<BackupCategory> categories,
+    required Future<Directory> Function() workParent,
+    File? archive,
+    SelectiveBackupReadSession? withReader,
+    int? maxStagedBytes,
+    String? name,
+    Future<void> Function()? notifyWhenReady,
+  }) {
+    if ((archive == null) == (withReader == null)) {
+      throw ArgumentError('Select one backup source.');
+    }
+    final choices = Set<BackupCategory>.unmodifiable(categories);
+    return _run(
+      name,
+      (cancelled, progress) =>
+          _prepareNew(workParent, (work, onStage, onMetadataRetired) {
+            void report(SelectiveBackupProgress event) {
+              _phase = event.phase;
+              progress(event.scan);
+            }
+
+            return archive != null
+                ? prepareSelectedNativeRestore(
+                    archive: archive,
+                    target: target,
+                    workParent: work,
+                    categories: choices,
+                    maxStagedBytes: maxStagedBytes,
+                    cancelled: cancelled,
+                    onArchiveProgress: report,
+                    onStage: onStage,
+                    onMetadataRetired: onMetadataRetired,
+                  )
+                : prepareSelectedNativeRestoreForward(
+                    withReader: withReader!,
+                    target: target,
+                    workParent: work,
+                    categories: choices,
+                    maxStagedBytes: maxStagedBytes,
+                    cancelled: cancelled,
+                    onArchiveProgress: report,
+                    onStage: onStage,
+                    onMetadataRetired: onMetadataRetired,
+                  );
+          }),
+      fallbackName: 'Selected backup',
+      notifyWhenReady: notifyWhenReady,
+      initialPhase: SelectiveBackupPhase.checkingBackup,
+    );
+  }
+
   Future<PreparedNativeRestore> _prepareNew(
     Future<Directory> Function() workParent,
     Future<PreparedNativeRestore> Function(
       Directory,
       Future<void> Function(Directory)? onStage,
+      Future<void> Function()? onMetadataRetired,
     )
     prepare,
   ) async {
@@ -105,6 +162,12 @@ final class NativeBackupPreparation extends ChangeNotifier {
             ? (stage) async {
                 await receipt.beginIntake(stage);
                 intakeStarted = true;
+              }
+            : null,
+        retainReady
+            ? () async {
+                await receipt.finishIntake();
+                intakeStarted = false;
               }
             : null,
       );
@@ -173,6 +236,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     bool keepOnCancel = false,
     Future<void> Function()? notifyWhenReady,
     required String fallbackName,
+    SelectiveBackupPhase? initialPhase,
   }) async {
     if (_closed || _running || _review != null) {
       throw const PortableStoreBusy();
@@ -180,6 +244,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _running = true;
     _cancelled = false;
     _progress = null;
+    _phase = initialPhase;
     _failure = null;
     _publish();
     try {
@@ -212,6 +277,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
     } finally {
       _running = false;
       _progress = null;
+      _phase = null;
       _publish();
     }
     // Only a new retained review can opt in, never a recheck/cancel.

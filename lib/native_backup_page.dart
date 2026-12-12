@@ -17,6 +17,8 @@ import 'native_backup_export.dart';
 import 'native_backup_import.dart';
 import 'native_backup_plan.dart';
 import 'native_backup_preparation.dart';
+import 'native_backup_selection.dart';
+import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
 import 'reminder_platform.dart';
 import 'listening_help.dart';
@@ -182,58 +184,95 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         _status = 'Saved and verified $name.';
       });
 
-  Future<void> _open() => _run('Opening backup', () async {
-    await _clearReviews();
-    if (widget.pick == null && Platform.isAndroid) {
-      Future<void> Function()? notifyWhenReady;
-      if (_notifyWhenReady) {
-        try {
-          if (await const NativeReminderPlatform().requestNotifications()) {
-            notifyWhenReady = NativeReminderPlatform.postRestoreReviewReady;
+  Future<void> _openSelection() async {
+    final choice = await showDialog<Set<BackupCategory>>(
+      context: context,
+      builder: (_) => const _BackupCategoryDialog(),
+    );
+    if (!mounted || choice == null) return;
+    await _open(categories: choice);
+  }
+
+  Future<void> _open({Set<BackupCategory>? categories}) => _run(
+    'Opening backup',
+    () async {
+      await _clearReviews();
+      if (widget.pick == null && Platform.isAndroid) {
+        Future<void> Function()? notifyWhenReady;
+        if (_notifyWhenReady) {
+          try {
+            if (await const NativeReminderPlatform().requestNotifications()) {
+              notifyWhenReady = NativeReminderPlatform.postRestoreReviewReady;
+            }
+          } catch (_) {
+            // A notification is optional; opening the backup still works.
           }
-        } catch (_) {
-          // A notification is optional; opening the backup still works.
         }
+        if (!mounted) return;
+        _notifyWhenReady = false;
+        final stream = await _android.pickStream(selective: categories != null);
+        if (stream == null) {
+          _status = 'Open cancelled.';
+          return;
+        }
+        try {
+          if (!mounted) return;
+          if (categories == null) {
+            await _job.prepareForward(
+              readNext: stream.read,
+              name: stream.name,
+              notifyWhenReady: notifyWhenReady,
+              workParent: _workParent,
+            );
+          } else {
+            var firstRead = true;
+            await _job.prepareSelection(
+              withReader: (consume) async {
+                if (!firstRead) await stream.reopen();
+                firstRead = false;
+                return consume(stream.read);
+              },
+              categories: categories,
+              maxStagedBytes: stream.maxStagedBytes,
+              name: stream.name,
+              notifyWhenReady: notifyWhenReady,
+              workParent: _workParent,
+            );
+          }
+        } finally {
+          await stream.close();
+        }
+        return;
       }
-      if (!mounted) return;
-      _notifyWhenReady = false;
-      final stream = await _android.pickStream();
-      if (stream == null) {
+      final result = await (widget.pick ?? _pick)();
+      if (result == null) {
         _status = 'Open cancelled.';
         return;
       }
       try {
         if (!mounted) return;
-        await _job.prepareForward(
-          readNext: stream.read,
-          name: stream.name,
-          notifyWhenReady: notifyWhenReady,
-          workParent: _workParent,
-        );
+        if (!result.name.toLowerCase().endsWith('.ocfbackup')) {
+          throw const FormatException('Choose an OCF app backup (.ocfbackup).');
+        }
+        if (categories == null) {
+          await _job.prepare(
+            archive: result.file,
+            name: result.name,
+            workParent: _workParent,
+          );
+        } else {
+          await _job.prepareSelection(
+            archive: result.file,
+            categories: categories,
+            name: result.name,
+            workParent: _workParent,
+          );
+        }
       } finally {
-        await stream.close();
+        if (result.disposable) await result.file.delete();
       }
-      return;
-    }
-    final result = await (widget.pick ?? _pick)();
-    if (result == null) {
-      _status = 'Open cancelled.';
-      return;
-    }
-    try {
-      if (!mounted) return;
-      if (!result.name.toLowerCase().endsWith('.ocfbackup')) {
-        throw const FormatException('Choose an OCF app backup (.ocfbackup).');
-      }
-      await _job.prepare(
-        archive: result.file,
-        name: result.name,
-        workParent: _workParent,
-      );
-    } finally {
-      if (result.disposable) await result.file.delete();
-    }
-  });
+    },
+  );
 
   Future<void> _restoreReviewed(
     PreparedNativeRestore review,
@@ -295,9 +334,17 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   Widget build(BuildContext context) {
     final progress = _job.progress;
     final busy = _job.running
-        ? (progress?.verified == true
-              ? 'Reviewing local changes'
-              : 'Checking backup and reviewing changes')
+        ? switch (_job.phase) {
+            SelectiveBackupPhase.checkingBackup => 'Checking backup',
+            SelectiveBackupPhase.preparingSelectedItems =>
+              progress?.verified == true
+                  ? 'Reviewing local changes'
+                  : 'Preparing selected items',
+            null =>
+              progress?.verified == true
+                  ? 'Reviewing local changes'
+                  : 'Checking backup and reviewing changes',
+          }
         : _busy;
     final restore = _job.review;
     // Verified archive bytes are not the same as a completed restore review.
@@ -326,9 +373,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               ),
               OutlinedButton(
                 onPressed: busy == null && restore == null && !_job.pending
-                    ? _open
+                    ? () => _open()
                     : null,
                 child: const Text('Open an app backup'),
+              ),
+              OutlinedButton(
+                onPressed: busy == null && restore == null && !_job.pending
+                    ? _openSelection
+                    : null,
+                child: const Text('Choose what to restore'),
               ),
               if (Platform.isAndroid &&
                   _job.retainReady &&
@@ -439,6 +492,65 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       ),
     );
   }
+}
+
+/// Batch-select before opening a file, so Android can size selected staging
+/// without trying to reserve space for an entire unselected archive.
+class _BackupCategoryDialog extends StatefulWidget {
+  const _BackupCategoryDialog();
+
+  @override
+  State<_BackupCategoryDialog> createState() => _BackupCategoryDialogState();
+}
+
+class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
+  final _selected = <BackupCategory>{};
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Choose what to restore'),
+    scrollable: true,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.',
+        ),
+        for (final category in BackupCategory.values)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _selected.contains(category),
+            title: Text(switch (category) {
+              BackupCategory.voice => 'Reusable voice takes',
+              BackupCategory.affirmations => 'Affirmations and favorites',
+              BackupCategory.learned => 'Learned progress',
+              BackupCategory.sessions => 'Saved sessions and their audio',
+              BackupCategory.settings => 'Appearance and Smart Play settings',
+            }),
+            onChanged: (checked) => setState(() {
+              if (checked == true) {
+                _selected.add(category);
+              } else {
+                _selected.remove(category);
+              }
+            }),
+          ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _selected.isEmpty
+            ? null
+            : () =>
+                  Navigator.of(context).pop(Set<BackupCategory>.of(_selected)),
+        child: const Text('Choose backup file'),
+      ),
+    ],
+  );
 }
 
 /// Read-only recovery guidance. Do not offer reset or restore into a folder

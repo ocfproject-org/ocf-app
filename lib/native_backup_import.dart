@@ -133,6 +133,8 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestore({
   bool Function()? cancelled,
   BackupAudioProbe inspectAudio = probeBackupAudio,
   void Function(SelectiveBackupProgress)? onArchiveProgress,
+  Future<void> Function(Directory)? onStage,
+  Future<void> Function()? onMetadataRetired,
 }) async {
   final selected = Set<BackupCategory>.unmodifiable(categories);
   final extracted = await stageSelectedBackupFile(
@@ -142,6 +144,8 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestore({
     maxStagedBytes: maxStagedBytes,
     cancelled: cancelled,
     onProgress: onArchiveProgress,
+    onStage: onStage,
+    onMetadataRetired: onMetadataRetired,
   );
   return _reviewSelected(
     extracted,
@@ -164,6 +168,8 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestoreForward({
   bool Function()? cancelled,
   BackupAudioProbe inspectAudio = probeBackupAudio,
   void Function(SelectiveBackupProgress)? onArchiveProgress,
+  Future<void> Function(Directory)? onStage,
+  Future<void> Function()? onMetadataRetired,
 }) async {
   final selected = Set<BackupCategory>.unmodifiable(categories);
   final extracted = await stageSelectedBackupForward(
@@ -173,6 +179,8 @@ Future<PreparedNativeRestore> prepareSelectedNativeRestoreForward({
     maxStagedBytes: maxStagedBytes,
     cancelled: cancelled,
     onProgress: onArchiveProgress,
+    onStage: onStage,
+    onMetadataRetired: onMetadataRetired,
   );
   return _reviewSelected(
     extracted,
