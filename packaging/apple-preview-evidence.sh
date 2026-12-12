@@ -4,6 +4,7 @@ set -euo pipefail
 : "${APPLE_EVIDENCE:?}" "${GITHUB_SHA:?}" "${GITHUB_STEP_SUMMARY:?}"
 case "${1:-}" in
   package)
+    : "${OCF_APP_VERSION:?}" "${OCF_APPLE_NATIVE_VERSION:?}" "${OCF_APP_BUILD:?}"
     mkdir -p "$APPLE_EVIDENCE"
     packages=("$PWD/build/ios/iphoneos/Runner.app" "$PWD/build/ios/iphonesimulator/Runner.app")
     shopt -s nullglob
@@ -12,7 +13,7 @@ case "${1:-}" in
     packages+=("${macos[0]}")
     labels=(iphoneos-unsigned ios-simulator-debug macos-debug)
     {
-      printf 'Shared app/native source: 6031d8e96dee711977a028f554431d86c786c560\nAlpha.116 preview (Apple marketing version 0.1.0, build 116)\n'
+      printf 'App version: %s\nApple marketing version: %s\nApple build: %s\n' "$OCF_APP_VERSION" "$OCF_APPLE_NATIVE_VERSION" "$OCF_APP_BUILD"
       printf 'Commit: %s\nRunner image: %s %s\nHost architecture: %s\n' "$GITHUB_SHA" "${ImageOS:-unknown}" "${ImageVersion:-unknown}" "$(uname -m)"
       xcodebuild -version
       printf 'Device SDK: %s\nSimulator SDK: %s\nmacOS SDK: %s\n' \
@@ -28,7 +29,11 @@ case "${1:-}" in
         id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
         version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
         build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
-        [[ "$version" == 0.1.0 && "$build" == 116 ]]
+        if [[ "$version" != "$OCF_APPLE_NATIVE_VERSION" || "$build" != "$OCF_APP_BUILD" ]]; then
+          printf '%s embedded version %s (%s), expected %s (%s)\n' \
+            "$label" "$version" "$build" "$OCF_APPLE_NATIVE_VERSION" "$OCF_APP_BUILD" >&2
+          exit 1
+        fi
         if [[ "$label" == iphoneos-unsigned ]]; then
           [[ ! -e "$app/embedded.mobileprovision" ]]
         fi
