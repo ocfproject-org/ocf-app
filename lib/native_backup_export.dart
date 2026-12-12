@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import 'native_backup_archive.dart';
 import 'native_backup_review.dart';
+import 'native_backup_selection.dart';
 import 'native_backup_snapshot.dart';
 import 'personal_takes.dart';
 
@@ -44,6 +45,8 @@ Future<PreparedNativeBackup> prepareNativeBackup({
   bool Function()? cancelled,
   void Function(BackupExportPhase)? onPhase,
   BackupAudioProbe inspectAudio = probeBackupAudio,
+  Set<BackupCategory>? categories,
+  int? maxStagedBytes,
 }) async {
   void check() {
     if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -57,6 +60,8 @@ Future<PreparedNativeBackup> prepareNativeBackup({
       source: source,
       workParent: work,
       cancelled: cancelled,
+      categories: categories,
+      maxStagedBytes: maxStagedBytes,
     );
     onPhase?.call(BackupExportPhase.writing);
     final archive = await NativeBackupArchive.write(

@@ -4,9 +4,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_page.dart';
 import 'package:ocf_preview/native_backup_preparation.dart';
+import 'package:ocf_preview/web_backup.dart';
+import 'package:ocf_preview/web_backup_store.dart';
 
 Future<void> _finish(WidgetTester tester) async {
   for (var i = 0; i < 300; i++) {
@@ -48,6 +51,178 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 }
 
 void main() {
+  testWidgets(
+    'choose backup categories and review before saving at 200% text',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-selective-export-ui-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final themeFile = File('${root.path}/appearance-v1.txt')
+        ..writeAsStringSync('light\n');
+      final store = WebBackupStore(root);
+      await tester.runAsync(
+        () => store.saveCustomAffirmation(
+          text: 'Shared words',
+          category: 'letting-go',
+        ),
+      );
+      var saved = 0;
+      var entries = <String>[];
+      await _show(
+        tester,
+        NativeBackupPage(
+          root: root,
+          save: (backup) async {
+            saved++;
+            final read = await NativeBackupArchive.read(
+              archive: backup.file,
+              workParent: root,
+            );
+            entries = read.inventory.entries.keys.toList();
+            await read.stage.delete(recursive: true);
+            return 'small.ocfbackup';
+          },
+          onRestored: () async => fail('Export must not change the library'),
+        ),
+      );
+      await _press(tester, 'Choose what to back up');
+      await tester.pumpAndSettle();
+      final choose = find.widgetWithText(
+        FilledButton,
+        'Prepare selected backup',
+      );
+      expect(tester.widget<FilledButton>(choose).onPressed, isNull);
+      final label = find.text('Affirmations and favorites');
+      final scroll = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(label, 75, scrollable: scroll.first);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      await tester.tap(choose);
+      await _finish(tester);
+      await tester.pumpAndSettle();
+      expect(saved, 0);
+      final summary = find.text(
+        'Included categories: Affirmations and favorites.',
+      );
+      await tester.scrollUntilVisible(
+        summary,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(summary, findsOneWidget);
+      await _press(tester, 'Save backup as…');
+      expect(saved, 1);
+      expect(entries, ['website-library.json']);
+      expect(themeFile.readAsStringSync(), 'light\n');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'choose affirmations, review without changes, then apply only them at 200% text',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync('ocf-selective-ui-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final source = Directory('${root.path}/source')..createSync();
+      final target = Directory('${root.path}/target')..createSync();
+      final sourceStore = WebBackupStore(source);
+      final targetStore = WebBackupStore(target);
+      final targetTheme = File('${target.path}/appearance-v1.txt')
+        ..writeAsStringSync('light\n');
+      File('${source.path}/appearance-v1.txt').writeAsStringSync('dark\n');
+      late String transferred;
+      late String existing;
+      final backup = (await tester.runAsync(() async {
+        transferred = await sourceStore.saveCustomAffirmation(
+          text: 'Shared words',
+          category: 'letting-go',
+        );
+        existing = await targetStore.saveCustomAffirmation(
+          text: 'Keep my words',
+          category: 'letting-go',
+        );
+        await sourceStore.setMorningPin('a' * 64, true);
+        await targetStore.setMorningPin('b' * 64, true);
+        await sourceStore.completePersonalFunction('OCF-BOD-001');
+        await targetStore.completePersonalFunction('OCF-BOD-002');
+        return prepareNativeBackup(source: source, workParent: root);
+      }))!;
+      final before = await tester.runAsync(targetStore.load);
+      var picks = 0;
+      var applies = 0;
+      await _show(
+        tester,
+        NativeBackupPage(
+          root: target,
+          pick: () async {
+            picks++;
+            return (
+              file: backup.file,
+              name: 'chosen.ocfbackup',
+              disposable: false,
+            );
+          },
+          onRestored: () async {
+            applies++;
+          },
+        ),
+      );
+      await _press(tester, 'Choose what to restore');
+      await tester.pumpAndSettle();
+      final choose = find.widgetWithText(FilledButton, 'Choose backup file');
+      expect(tester.widget<FilledButton>(choose).onPressed, isNull);
+      expect(picks, 0);
+      final affirmations = find.text('Affirmations and favorites');
+      final modalScroll = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        affirmations,
+        75,
+        scrollable: modalScroll.first,
+      );
+      await tester.tap(affirmations);
+      await tester.pumpAndSettle();
+      await tester.tap(choose);
+      await _finish(tester);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(picks, 1);
+      expect(applies, 0);
+      expect(await tester.runAsync(targetStore.load), before);
+      final review = find.text('Review: chosen.ocfbackup');
+      await tester.scrollUntilVisible(
+        review,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(review, findsOneWidget);
+      await _press(tester, 'Restore reviewed data');
+      expect(applies, 1);
+      final summary = find.text('Restore finished. Added 1 library record.');
+      await tester.scrollUntilVisible(
+        summary,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(summary, findsOneWidget);
+      final after = (await tester.runAsync(targetStore.load))!;
+      expect(
+        (after['custom'] as List).map((row) => row['id']),
+        unorderedEquals([existing, transferred]),
+      );
+      expect(nativeMorningPins(after), ['b' * 64]);
+      expect(nativePersonalLearnedIds(after), {'OCF-BOD-002'});
+      expect(targetTheme.readAsStringSync(), 'light\n');
+      expect(backup.file.existsSync(), isTrue);
+    },
+  );
+
   testWidgets('leaving and reopening backup retains the same pending review', (
     tester,
   ) async {

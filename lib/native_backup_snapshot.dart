@@ -6,7 +6,10 @@ import 'package:crypto/crypto.dart';
 
 import 'native_backup_archive.dart';
 import 'native_backup_inventory.dart';
+import 'native_backup_selection.dart';
+import 'personal_takes.dart';
 import 'portable_store_access.dart';
+import 'session_pack.dart';
 
 /// Capture portable data while the managed root is exclusively leased.
 /// File checks also reject concurrent changes made outside the app lease.
@@ -20,38 +23,125 @@ final class NativeBackupSnapshot {
     required Directory source,
     required Directory workParent,
     bool Function()? cancelled,
-  }) => PortableStoreAccess.exclusive(
-    source,
-    () => _capture(source, workParent, cancelled),
-  );
+    Set<BackupCategory>? categories,
+    int? maxStagedBytes,
+  }) {
+    final selected = categories == null
+        ? null
+        : Set<BackupCategory>.unmodifiable(categories);
+    if (selected?.isEmpty ?? false) {
+      throw ArgumentError('Select at least one backup category.');
+    }
+    return PortableStoreAccess.exclusive(
+      source,
+      () => _capture(source, workParent, cancelled, selected, maxStagedBytes),
+    );
+  }
 
   static Future<({Directory stage, NativeBackupInventory inventory})> _capture(
     Directory source,
     Directory workParent,
     bool Function()? cancelled,
+    Set<BackupCategory>? selected,
+    int? maxStagedBytes,
   ) async {
     void checkCancel() {
       if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
     }
 
     checkCancel();
-    final files = await _inventory(source, checkCancel);
+    final available = await _inventory(source, checkCancel);
+    final before = <String, FileStat>{};
+    final sessionMedia = <String>{};
+    final voiceMedia = <String>{};
+    const takeIndex = 'personal-accepted-takes.json';
+    const websiteLibrary = 'website-library.json';
+
+    Future<String> boundedMetadata(String path) async {
+      checkCancel();
+      final file = File('${source.path}/$path');
+      final stat = await _regularFile(file);
+      final limit = NativeBackupInventory.maxFileSize(path)!;
+      if (stat.size > limit) _tooLarge();
+      before[path] = stat;
+      final input = await file.open();
+      try {
+        final bytes = await input.read(stat.size + 1);
+        if (bytes.length != stat.size ||
+            !_same(stat, await _regularFile(file))) {
+          _changed();
+        }
+        return utf8.decode(bytes);
+      } finally {
+        await input.close();
+      }
+    }
+
+    if (selected?.contains(BackupCategory.voice) == true &&
+        available.contains(takeIndex)) {
+      // PersonalTakeIndex supplies the same strict dependency interpretation
+      // as restore. Its own parser limits the file and rejects invalid rows.
+      final file = File('${source.path}/$takeIndex');
+      final stat = await _regularFile(file);
+      if (stat.size > NativeBackupInventory.maxFileSize(takeIndex)!)
+        _tooLarge();
+      before[takeIndex] = stat;
+      voiceMedia.addAll((await PersonalTakeIndex(source).read()).values);
+    }
+    if (selected?.contains(BackupCategory.sessions) == true) {
+      for (final path in available) {
+        if (!path.startsWith('session-packs/') ||
+            !path.endsWith('/session.json'))
+          continue;
+        final data = jsonDecode(await boundedMetadata(path));
+        if (data is! Map<String, Object?>) _changed();
+        final recipe = PackRecipe.decode(data);
+        sessionMedia.addAll(
+          recipe.media
+              .map((item) => item.key)
+              .where((key) => !recipe.included.contains(key)),
+        );
+      }
+    }
+    final files =
+        selected == null
+              ? available
+              : selectNativeBackupPaths(
+                  available.toSet(),
+                  selected,
+                  sessionMedia: sessionMedia,
+                  voiceMedia: voiceMedia,
+                ).toList()
+          ..sort();
+    List<int>? projectedLibrary;
+    if (selected != null && files.contains(websiteLibrary)) {
+      final library = jsonDecode(await boundedMetadata(websiteLibrary));
+      if (library is! Map<String, Object?>) _changed();
+      projectedLibrary = utf8.encode(
+        jsonEncode(selectBackupLibrary(library, selected)),
+      );
+    }
     final stage = await workParent.createTemp('ocf-backup-snapshot-');
     try {
       final rows = <Map<String, Object>>[];
-      final before = <String, FileStat>{};
       var total = 0;
       for (final path in files) {
         checkCancel();
         final from = File('${source.path}/$path');
         final stat = await _regularFile(from);
+        final planned = before[path];
+        if (planned != null && !_same(planned, stat)) _changed();
         before[path] = stat;
+        final projected = path == websiteLibrary ? projectedLibrary : null;
+        final copySize = projected?.length ?? stat.size;
         final limit = NativeBackupInventory.maxFileSize(path)!;
-        total += stat.size;
-        if (stat.size > limit ||
-            total > NativeBackupInventory.maxPayloadBytes) {
+        total += copySize;
+        if (copySize > limit || total > NativeBackupInventory.maxPayloadBytes) {
+          _tooLarge();
+        }
+        if (maxStagedBytes != null && total > maxStagedBytes) {
           throw const FormatException(
-            'Saved data exceeds the backup size limit.',
+            'The selected backup files exceed the staging limit.',
           );
         }
         final target = File('${stage.path}/$path');
@@ -61,10 +151,13 @@ final class NativeBackupSnapshot {
         final digest = sha256.startChunkedConversion(checksum);
         var copied = 0;
         try {
-          await for (final chunk in from.openRead()) {
+          final chunks = projected == null
+              ? from.openRead()
+              : Stream.value(projected);
+          await for (final chunk in chunks) {
             checkCancel();
             copied += chunk.length;
-            if (copied > stat.size) _changed();
+            if (copied > copySize) _changed();
             digest.add(chunk);
             await output.writeFrom(chunk);
           }
@@ -73,7 +166,7 @@ final class NativeBackupSnapshot {
         } finally {
           await output.close();
         }
-        if (copied != stat.size || !_same(stat, await _regularFile(from))) {
+        if (copied != copySize || !_same(stat, await _regularFile(from))) {
           _changed();
         }
         rows.add({
@@ -83,15 +176,17 @@ final class NativeBackupSnapshot {
         });
       }
       final after = await _inventory(source, checkCancel);
-      if (after.length != files.length) _changed();
+      if (after.length != available.length) _changed();
+      for (var i = 0; i < available.length; i++) {
+        if (available[i] != after[i]) _changed();
+      }
       for (var i = 0; i < files.length; i++) {
         checkCancel();
         final path = files[i];
-        if (after[i] != path ||
-            !_same(
-              before[path]!,
-              await _regularFile(File('${source.path}/$path')),
-            )) {
+        if (!_same(
+          before[path]!,
+          await _regularFile(File('${source.path}/$path')),
+        )) {
           _changed();
         }
       }
@@ -110,6 +205,9 @@ final class NativeBackupSnapshot {
       rethrow;
     }
   }
+
+  static Never _tooLarge() =>
+      throw const FormatException('Saved data exceeds the backup size limit.');
 
   static bool _same(FileStat a, FileStat b) =>
       a.size == b.size && a.modified == b.modified && a.changed == b.changed;
