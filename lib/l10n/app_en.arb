@@ -266,6 +266,17 @@
   "detailSavedFormats": "Saved on this device: {formats}.",
   "detailFavorite": "Favorite",
   "detailImportedLearned": "This edition was marked learned in an imported library.",
+  "detailClearPersonalLearned": "Clear Personal Function learned mark",
+  "detailClearPersonalLearnedTitle": "Clear this Personal Function learned mark?",
+  "detailClearPersonalLearnedConfirm": "Remove the Personal Function learned mark for “{title}”? Other learned marks, listening history, recordings, and sessions will stay.",
+  "@detailClearPersonalLearnedConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "detailClearPersonalLearnedCancel": "Cancel",
   "detailUnmarkLearned": "Unmark this edition as learned",
   "detailMarkLearned": "Mark this edition learned",
   "detailPlaybackActive": "Stop the current session to start another.",
