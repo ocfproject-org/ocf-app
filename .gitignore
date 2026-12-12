@@ -12,3 +12,4 @@ key.properties
 /android/.kotlin/
 
 /packaging/conventional-notes/node_modules/
+/packaging/**/__pycache__/

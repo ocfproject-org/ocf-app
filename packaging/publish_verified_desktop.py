@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 from zipfile import BadZipFile, ZipFile
@@ -72,7 +73,7 @@ def gh(*args):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    for arg in ("source", "version", "body-sha256", "artifact-id", "artifact-digest"):
+    for arg in ("source", "version", "body-sha256", "artifact-id", "artifact-digest", "release-id"):
         cli.add_argument("--" + arg, required=True)
     args = cli.parse_args()
     try:
@@ -83,6 +84,8 @@ def main():
             raise ValueError("Invalid expected digest")
         if not re.fullmatch(r"[1-9][0-9]*", args.artifact_id):
             raise ValueError("Invalid verified artifact ID")
+        if not re.fullmatch(r"[1-9][0-9]*", args.release_id):
+            raise ValueError("Invalid reserved release ID")
         api = f"repos/{REPO}"
 
         def ensure_tag():
@@ -103,11 +106,19 @@ def main():
 
         def find(_tag):
             ensure_tag()
-            rows = gh("--paginate", f"{api}/releases?per_page=100", "--jq", ".[]")
-            matches = [r for r in map(json.loads, rows.splitlines()) if r["tag_name"] == tag]
-            if len(matches) != 1:
-                raise ValueError("Expected one owned release reservation")
-            return matches[0]
+            # Direct lookup is tied to the freeze job's validated result.
+            # Bound retries for the short-lived delay after creation/upload.
+            for delay in (1, 2, 4, 0):
+                try:
+                    result = json.loads(gh(f"{api}/releases/{args.release_id}"))
+                    break
+                except subprocess.CalledProcessError:
+                    if not delay:
+                        raise
+                    time.sleep(delay)
+            if result.get("id") != int(args.release_id) or result.get("tag_name") != tag:
+                raise ValueError("Reserved release identity changed")
+            return result
 
         with tempfile.TemporaryDirectory(prefix="ocf-publish-") as tmp:
             work = Path(tmp)
