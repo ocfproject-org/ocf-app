@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_page.dart';
 import 'package:ocf_preview/native_backup_preparation.dart';
@@ -50,6 +51,77 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 }
 
 void main() {
+  testWidgets(
+    'choose backup categories and review before saving at 200% text',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-selective-export-ui-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final themeFile = File('${root.path}/appearance-v1.txt')
+        ..writeAsStringSync('light\n');
+      final store = WebBackupStore(root);
+      await tester.runAsync(
+        () => store.saveCustomAffirmation(
+          text: 'Shared words',
+          category: 'letting-go',
+        ),
+      );
+      var saved = 0;
+      var entries = <String>[];
+      await _show(
+        tester,
+        NativeBackupPage(
+          root: root,
+          save: (backup) async {
+            saved++;
+            final read = await NativeBackupArchive.read(
+              archive: backup.file,
+              workParent: root,
+            );
+            entries = read.inventory.entries.keys.toList();
+            await read.stage.delete(recursive: true);
+            return 'small.ocfbackup';
+          },
+          onRestored: () async => fail('Export must not change the library'),
+        ),
+      );
+      await _press(tester, 'Choose what to back up');
+      await tester.pumpAndSettle();
+      final choose = find.widgetWithText(
+        FilledButton,
+        'Prepare selected backup',
+      );
+      expect(tester.widget<FilledButton>(choose).onPressed, isNull);
+      final label = find.text('Affirmations and favorites');
+      final scroll = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(label, 75, scrollable: scroll.first);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      await tester.tap(choose);
+      await _finish(tester);
+      await tester.pumpAndSettle();
+      expect(saved, 0);
+      final summary = find.text(
+        'Included categories: Affirmations and favorites.',
+      );
+      await tester.scrollUntilVisible(
+        summary,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(summary, findsOneWidget);
+      await _press(tester, 'Save backup as…');
+      expect(saved, 1);
+      expect(entries, ['website-library.json']);
+      expect(themeFile.readAsStringSync(), 'light\n');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'choose affirmations, review without changes, then apply only them at 200% text',
     (tester) async {

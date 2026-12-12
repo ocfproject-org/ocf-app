@@ -54,6 +54,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   );
 
   PreparedNativeBackup? _export;
+  Set<BackupCategory>? _exportCategories;
   late final _job =
       widget.preparation ?? NativeBackupPreparation(target: widget.root);
   String? _status;
@@ -127,7 +128,9 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
 
   Future<String?> _save(PreparedNativeBackup backup) async {
     final date = DateTime.now().toIso8601String().substring(0, 10);
-    final name = 'OCF-backup-$date.ocfbackup';
+    final name = _exportCategories == null
+        ? 'OCF-backup-$date.ocfbackup'
+        : 'OCF-selected-backup-$date.ocfbackup';
     if (Platform.isAndroid) return _android.save(backup, name: name);
     final initial = await ExportLocation(widget.root)
         .desktopInitial(createDefault: true);
@@ -149,6 +152,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   Future<void> _clearReviews() async {
     final export = _export;
     _export = null;
+    _exportCategories = null;
     await export?.dispose();
     final hadReview = _job.review != null;
     await _job.discardReview();
@@ -157,13 +161,14 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     }
   }
 
-  Future<void> _prepare() =>
+  Future<void> _prepare({Set<BackupCategory>? categories}) =>
       _run('Preparing and verifying your backup', () async {
         await _clearReviews();
         final work = await _workParent(export: true);
         final prepared = await prepareNativeBackup(
           source: widget.root,
           workParent: work,
+          categories: categories,
           cancelled: () => _cancelled || !mounted,
         );
         if (!mounted || _cancelled) {
@@ -171,6 +176,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           _checkCancel();
         }
         _export = prepared;
+        _exportCategories = categories;
       }, canCancel: true);
 
   Future<void> _savePrepared(PreparedNativeBackup backup) =>
@@ -183,6 +189,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         await _clearReviews();
         _status = 'Saved and verified $name.';
       });
+
+  Future<void> _prepareSelection() async {
+    final choice = await showDialog<Set<BackupCategory>>(
+      context: context,
+      builder: (_) => const _BackupCategoryDialog(export: true),
+    );
+    if (!mounted || choice == null) return;
+    await _prepare(categories: choice);
+  }
 
   Future<void> _openSelection() async {
     final choice = await showDialog<Set<BackupCategory>>(
@@ -372,6 +387,12 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                 child: const Text('Prepare an app backup'),
               ),
               OutlinedButton(
+                onPressed: busy == null && restore == null
+                    ? _prepareSelection
+                    : null,
+                child: const Text('Choose what to back up'),
+              ),
+              OutlinedButton(
                 onPressed: busy == null && restore == null && !_job.pending
                     ? () => _open()
                     : null,
@@ -438,6 +459,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                 Text(
                   'Ready to save: ${backup.sessions} sessions and ${backup.reusableTakes} reusable voice takes.',
                 ),
+                if (_exportCategories case final categories?)
+                  Text(
+                    'Included categories: ${categories.map(_backupCategoryLabel).join(', ')}.',
+                  ),
+                if (_exportCategories?.contains(BackupCategory.sessions) ==
+                    true)
+                  const Text(
+                    'The backup may include recordings used by these sessions.',
+                  ),
                 if (backup.unresolvedMedia != 0)
                   Text(
                     '${backup.unresolvedMedia} media references could not be included.',
@@ -494,10 +524,19 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   }
 }
 
+String _backupCategoryLabel(BackupCategory category) => switch (category) {
+  BackupCategory.voice => 'Reusable voice takes',
+  BackupCategory.affirmations => 'Affirmations and favorites',
+  BackupCategory.learned => 'Learned progress',
+  BackupCategory.sessions => 'Saved sessions and their audio',
+  BackupCategory.settings => 'Appearance and Smart Play settings',
+};
+
 /// Batch-select before opening a file, so Android can size selected staging
 /// without trying to reserve space for an entire unselected archive.
 class _BackupCategoryDialog extends StatefulWidget {
-  const _BackupCategoryDialog();
+  const _BackupCategoryDialog({this.export = false});
+  final bool export;
 
   @override
   State<_BackupCategoryDialog> createState() => _BackupCategoryDialogState();
@@ -508,25 +547,24 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Choose what to restore'),
+    title: Text(
+      widget.export ? 'Choose what to back up' : 'Choose what to restore',
+    ),
     scrollable: true,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.',
+        Text(
+          widget.export
+              ? 'Only selected items go in this backup. Saved sessions include the recordings they use when available, even if reusable voice takes are unchecked.'
+              : 'We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.',
         ),
+
         for (final category in BackupCategory.values)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _selected.contains(category),
-            title: Text(switch (category) {
-              BackupCategory.voice => 'Reusable voice takes',
-              BackupCategory.affirmations => 'Affirmations and favorites',
-              BackupCategory.learned => 'Learned progress',
-              BackupCategory.sessions => 'Saved sessions and their audio',
-              BackupCategory.settings => 'Appearance and Smart Play settings',
-            }),
+            title: Text(_backupCategoryLabel(category)),
             onChanged: (checked) => setState(() {
               if (checked == true) {
                 _selected.add(category);
@@ -547,7 +585,9 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
             ? null
             : () =>
                   Navigator.of(context).pop(Set<BackupCategory>.of(_selected)),
-        child: const Text('Choose backup file'),
+        child: Text(
+          widget.export ? 'Prepare selected backup' : 'Choose backup file',
+        ),
       ),
     ],
   );
