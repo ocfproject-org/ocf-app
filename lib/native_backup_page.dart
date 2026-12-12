@@ -307,8 +307,18 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = 'Backup restored. Reopen OCF to refresh the restored data.';
       return;
     }
-    _status =
-        'Restore finished. Added ${changes.files} files and ${changes.takes} reusable voice takes.';
+    final records = changes.website?.added ?? 0;
+    final added = [
+      if (changes.files > 0)
+        '${changes.files} ${changes.files == 1 ? 'file' : 'files'}',
+      if (changes.takes > 0)
+        '${changes.takes} reusable voice ${changes.takes == 1 ? 'take' : 'takes'}',
+      if (records > 0)
+        '$records library ${records == 1 ? 'record' : 'records'}',
+    ];
+    _status = added.isEmpty
+        ? 'Restore finished. No new items were added.'
+        : 'Restore finished. Added ${added.join(', ')}.';
   });
 
   @override

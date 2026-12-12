@@ -204,6 +204,13 @@ void main() {
       expect(review, findsOneWidget);
       await _press(tester, 'Restore reviewed data');
       expect(applies, 1);
+      final summary = find.text('Restore finished. Added 1 library record.');
+      await tester.scrollUntilVisible(
+        summary,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(summary, findsOneWidget);
       final after = (await tester.runAsync(targetStore.load))!;
       expect(
         (after['custom'] as List).map((row) => row['id']),
