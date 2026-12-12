@@ -54,6 +54,8 @@ class MainActivity : FlutterActivity() {
     private var selectedRequest: Int? = null
     private var backupSource: BackupSource? = null
     private data class BackupSource(val file: File, val expected: BackupDocumentTransfer.Receipt)
+    private val bedtimeSoundRequest = 1015
+    private val bedtimeCueDraft by lazy { BedtimeCueDraft(this) }
     private var bedtimePreview: MediaPlayer? = null
     private var bedtimePreviewResult: MethodChannel.Result? = null
 
@@ -69,7 +71,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun previewGentleTone(tone: String?, result: MethodChannel.Result) {
-        val resource = OcfReminders.previewResource(tone)
+        val customDraft = tone == "custom-draft"
+        val resource = if (customDraft) null else OcfReminders.previewResource(tone)
             ?: throw IllegalArgumentException("Unknown gentle tone.")
         stopBedtimePreview()
         val audio = getSystemService(AudioManager::class.java)
@@ -80,10 +83,26 @@ class MainActivity : FlutterActivity() {
         }
         // Use normal media routing (including headphones and system media
         // policy). Do not modify volume, ringer, DND, or notification permissions.
-        val player = MediaPlayer.create(this, resource, AudioAttributes.Builder()
+        val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build(), 0) ?: throw IllegalStateException("Could not preview the tone.")
+            .build()
+        val player = if (resource != null) {
+            MediaPlayer.create(this, resource, attributes, 0)
+                ?: throw IllegalStateException("Could not preview the tone.")
+        } else {
+            // The only source here is the normalized, bounded app-private file.
+            val custom = MediaPlayer()
+            try {
+                custom.setAudioAttributes(attributes)
+                bedtimeCueDraft.open().use { custom.setDataSource(it.fd) }
+                custom.prepare()
+                custom
+            } catch (e: Exception) {
+                custom.release()
+                throw e
+            }
+        }
         bedtimePreview = player
         bedtimePreviewResult = result
         player.setOnCompletionListener {
@@ -146,6 +165,18 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "previewGentleTone" -> previewGentleTone(call.arguments as? String, result)
+                    "pickBedtimeSoundDraft" -> {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        choose(intent, bedtimeSoundRequest, result)
+                    }
+                    "discardBedtimeSoundDraft" -> executor.execute {
+                        bedtimeCueDraft.discard()
+                        runOnUiThread { result.success(null) }
+                    }
                     "replaceSchedule" -> {
                         val wire = call.arguments as? Map<*, *>
                         val events = wire?.get("events") ?: call.arguments
@@ -515,6 +546,30 @@ class MainActivity : FlutterActivity() {
             backupSource = null
             officialExportItems = null
             result.success(null)
+            return
+        }
+        if (requestCode == bedtimeSoundRequest) {
+            executor.execute {
+                try {
+                    checkBackupActive()
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IOException("Could not open the selected sound.")
+                    input.use { bedtimeCueDraft.stage(it, ::checkBackupActive) }
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.success(true)
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.error("bedtime_sound", "Choose a non-silent 16-bit PCM WAV, up to 8 seconds, with mono or stereo audio.", null)
+                        }
+                    }
+                }
+            }
             return
         }
         if (requestCode == diagnosticsScreenshotRequest) {
