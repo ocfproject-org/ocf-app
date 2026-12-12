@@ -9,13 +9,14 @@ import os
 from pathlib import Path
 import subprocess
 
+from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX, freeze_bundled_changelog, replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
-from release_plan_receipt import frozen_plan
+from release_plan_receipt import LINE, PREFIX, frozen_plan
 
 notes = import_module("render-github-prerelease-notes")
 
 
-def reserved_body(source, previous, marker, render):
+def reserved_body(source, previous, marker, render, snapshot=None):
     content = render(previous)[0].decode("utf-8").rstrip()
     content += """
 
@@ -24,17 +25,25 @@ Only packages listed under Assets are available for this version. Check the corr
 - **Linux:** unsigned Debian package for Ubuntu/Pop!_OS 24.04 x86-64. Install or upgrade with `sudo apt install ./<downloaded-file>.deb`; do not uninstall first.
 - **Windows:** unsigned Windows 11 x64 portable ZIP. Extract the entire archive to a new folder and launch `ocf_preview.exe`. Keep your existing app data.
 - Back up from OCF Settings before switching channels. These are preview builds, not store updates."""
-    return f"{content}\n\n{ownership_marker(source)}\n{marker}\n"
+    body = f"{content}\n\n{ownership_marker(source)}\n{marker}\n"
+    return body + f"{snapshot}\n" if snapshot else body
 
 
-def reserve(source, tag, choose_previous, render, find, create):
+def reserve(source, tag, choose_previous, render, find, create, *,
+            add_history=None, receive_bundled=None):
     """Read back the authoritative receipt after create; never overwrite it."""
     matches = find(tag)
     if not matches:
-        previous, marker = frozen_plan(tag, source, None, choose_previous, render)
+        previous = choose_previous()
+        public, bundled = render(previous)
+        if add_history is not None:
+            bundled = add_history(bundled)
+        creation_render = lambda _: (public, bundled)
+        previous, marker = frozen_plan(tag, source, None, lambda: previous, creation_render)
+        snapshot = freeze_bundled_changelog(bundled, marker) if add_history is not None else None
         # The aggregate release list can lag the creation response. Consume
         # the actual release returned by GitHub, not a fresh list snapshot.
-        matches = [create(tag, reserved_body(source, previous, marker, render))]
+        matches = [create(tag, reserved_body(source, previous, marker, creation_render, snapshot))]
     if len(matches) != 1:
         raise ValueError("Expected exactly one release for the reserved tag")
     release = matches[0]
@@ -42,11 +51,26 @@ def reserve(source, tag, choose_previous, render, find, create):
     if (release.get("tag_name") != tag or release.get("prerelease") is not True
             or ownership_marker(source) not in body.splitlines()):
         raise ValueError("Refusing to adopt a foreign or non-preview release")
-    previous, marker = frozen_plan(tag, source, body, choose_previous, render)
-    if body != reserved_body(source, previous, marker, render):
+    snapshot_lines = [line for line in body.splitlines() if line.startswith(SNAPSHOT_PREFIX)]
+    snapshot = None
+    if snapshot_lines:
+        markers = [line for line in body.splitlines() if line.startswith(PREFIX)]
+        plan = LINE.fullmatch(markers[0]) if len(markers) == 1 else None
+        if not plan or plan.group(1, 2) != (tag, source):
+            raise ValueError("Existing release lacks one matching frozen plan")
+        bundled = replay_bundled_changelog(body, markers[0])
+        public, _ = render(plan[3])
+        replay = lambda _: (public, bundled)
+        snapshot = snapshot_lines[0]
+    else:
+        replay = render
+    previous, marker = frozen_plan(tag, source, body, choose_previous, replay)
+    if body != reserved_body(source, previous, marker, replay, snapshot):
         raise ValueError("Existing release body differs from the frozen release notes")
     if type(release.get("id")) is not int or release["id"] <= 0:
         raise ValueError("Invalid reserved release ID")
+    if receive_bundled is not None:
+        receive_bundled(replay(previous)[1])
     return previous, marker, release["id"]
 
 
