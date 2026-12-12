@@ -107,13 +107,16 @@ final class AndroidNativeBackupDocuments {
       !RegExp(r'[/\\\x00-\x1f\x7f-\x9f]').hasMatch(name);
 }
 
-/// One forward-only document handle; never exposes a URI or retained grant.
+/// One selected document, read forward-only and reopenable once at EOF.
+/// Never exposes a URI or retains a permission grant.
 final class AndroidBackupStream {
   AndroidBackupStream._(this._channel, this._id, this.name);
   final MethodChannel _channel;
   final String _id;
   final String name;
   bool _closed = false;
+  bool _atEnd = false;
+  bool _reopened = false;
 
   Future<Uint8List> read(int maximum) async {
     if (_closed || maximum < 1 || maximum > 65536) {
@@ -126,7 +129,19 @@ final class AndroidBackupStream {
     if (chunk == null || chunk.length > maximum) {
       throw const FormatException('Invalid data from the backup stream.');
     }
+    if (chunk.isEmpty) _atEnd = true;
     return chunk;
+  }
+
+  Future<void> reopen() async {
+    if (_closed || !_atEnd || _reopened) {
+      throw const FormatException(
+        'This backup cannot be reopened. Select it again.',
+      );
+    }
+    await _channel.invokeMethod<void>('reopenNativeBackupStream', {'id': _id});
+    _reopened = true;
+    _atEnd = false;
   }
 
   Future<void> close() async {

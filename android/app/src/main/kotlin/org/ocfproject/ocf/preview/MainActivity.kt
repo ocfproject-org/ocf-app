@@ -44,7 +44,10 @@ class MainActivity : FlutterActivity() {
     private val nativeBackupImportRequest = 1008
     private val nativeBackupExportRequest = 1009
     private val nativeBackupStreamRequest = 1011
-    private data class BackupStream(val id: String, val input: InputStream)
+    private data class BackupStream(
+        val id: String, val uri: Uri, val input: InputStream, val reopened: Boolean = false,
+        var reachedEnd: Boolean = false,
+    )
     private val backupStream = AtomicReference<BackupStream?>()
     private val reminderPermissionRequest = 1010
     private val reminderScheduler by lazy { OcfReminders(this) }
@@ -277,6 +280,10 @@ class MainActivity : FlutterActivity() {
                         } else {
                             executor.execute { readBackupStream(id, maximum, result) }
                         }
+                    }
+                    "reopenNativeBackupStream" -> {
+                        val id = call.argument<String>("id")
+                        executor.execute { reopenBackupStream(id, result) }
                     }
                     "closeNativeBackupStream" -> {
                         val id = call.argument<String>("id")
@@ -810,7 +817,7 @@ class MainActivity : FlutterActivity() {
                 backupDocumentSize(uri), StatFs(backupDirectory("work").path).availableBytes, beforeCopy = false,
             )
             val input = contentResolver.openInputStream(uri) ?: throw IOException("The backup could not be opened.")
-            val stream = BackupStream(UUID.randomUUID().toString(), input)
+            val stream = BackupStream(UUID.randomUUID().toString(), uri, input)
             opened = stream
             if (!backupStream.compareAndSet(null, stream)) throw IOException("A backup is already open.")
             checkBackupActive()
@@ -838,6 +845,29 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Only the original picker grant and opaque handle are used. Reopen once,
+    // at EOF, on the same executor as reads and closes. Never materialize a copy.
+    private fun reopenBackupStream(id: String?, result: MethodChannel.Result) {
+        val prior = backupStream.get()
+        if (prior == null || prior.id != id || !prior.reachedEnd || prior.reopened) {
+            runOnUiThread { result.error("backup_read", "This backup cannot be reopened. Select it again.", null) }
+            return
+        }
+        try {
+            checkBackupActive()
+            val input = contentResolver.openInputStream(prior.uri)
+                ?: throw IOException("The backup could not be reopened.")
+            if (destroyed.get() || !backupStream.compareAndSet(prior, BackupStream(prior.id, prior.uri, input, reopened = true))) {
+                runCatching { input.close() }
+                throw IOException("The backup stream was closed.")
+            }
+            runCatching { prior.input.close() }
+            runOnUiThread { result.success(null) }
+        } catch (_: Exception) {
+            runOnUiThread { result.error("backup_read", "Could not reopen this OCF backup. Select it again.", null) }
+        }
+    }
+
     private fun readBackupStream(id: String?, maximum: Int, result: MethodChannel.Result) {
         val stream = backupStream.get()
         if (stream == null || stream.id != id) {
@@ -849,6 +879,7 @@ class MainActivity : FlutterActivity() {
             val buffer = ByteArray(maximum)
             val count = stream.input.read(buffer)
             if (count == 0) throw IOException("The document stream did not advance.")
+            if (count == -1) stream.reachedEnd = true
             val chunk = if (count == -1) ByteArray(0) else if (count == maximum) buffer else buffer.copyOf(count)
             runOnUiThread { result.success(chunk) }
         } catch (_: Exception) {

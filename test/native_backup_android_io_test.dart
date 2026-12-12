@@ -59,6 +59,47 @@ void main() {
   });
 
   test(
+    'reopen starts at byte zero on the same opaque handle only once',
+    () async {
+      var offset = 0;
+      var restarts = 0;
+      var closes = 0;
+      reply((call) async {
+        switch (call.method) {
+          case 'pickNativeBackupStream':
+            return {'id': streamId, 'name': 'chosen.ocfbackup'};
+          case 'readNativeBackupStream':
+            expect(call.arguments, {'id': streamId, 'maximum': 1});
+            return Uint8List.fromList(offset++ == 0 ? [42] : []);
+          case 'reopenNativeBackupStream':
+            expect(call.arguments, {'id': streamId});
+            restarts++;
+            offset = 0;
+            return null;
+          case 'closeNativeBackupStream':
+            expect(call.arguments, {'id': streamId});
+            closes++;
+            return null;
+          default:
+            fail('Unexpected backup method: ${call.method}');
+        }
+      });
+      final stream = (await documents.pickStream())!;
+      await expectLater(stream.reopen(), throwsFormatException);
+      expect(await stream.read(1), [42]);
+      expect(await stream.read(1), isEmpty);
+      await stream.reopen();
+      expect(await stream.read(1), [42]);
+      expect(await stream.read(1), isEmpty);
+      await expectLater(stream.reopen(), throwsFormatException);
+      await stream.close();
+      await expectLater(stream.reopen(), throwsFormatException);
+      expect((restarts, closes), (1, 1));
+      expect(await root.list().toList(), isEmpty);
+    },
+  );
+
+  test(
     'bad metadata releases the selected handle and invalid replies fail',
     () async {
       var closes = 0;
