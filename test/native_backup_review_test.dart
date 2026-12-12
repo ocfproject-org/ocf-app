@@ -10,8 +10,10 @@ import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
+import 'package:ocf_preview/native_backup_import.dart';
 import 'package:ocf_preview/native_backup_restore.dart';
 import 'package:ocf_preview/native_backup_review.dart';
+import 'package:ocf_preview/native_backup_selection.dart';
 import 'package:ocf_preview/native_backup_snapshot.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/personal_takes.dart';
@@ -81,6 +83,83 @@ void main() {
     await File('${file.path}.json').writeAsString(jsonEncode(item.toJson()));
     return item;
   }
+
+  test('session-only round trip carries its WAV but no unrelated reusable take or index', () async {
+    final used = await voice(sample: 1000);
+    final unrelated = await voice(sample: 2000);
+    final keepIndex = PersonalTakeIndex(source);
+    for (final (n, audio) in [(1, used), (2, unrelated)]) {
+      await keepIndex.accept(
+        personalPrompt(
+          resource: 'hplus.shared.voice-${n}',
+          locale: 'en-US',
+          sourceRevision: 'a' * 64,
+          wording: 'Synthetic recording ${n}',
+        ),
+        audio,
+      );
+    }
+    final mix = MixDraft()..files[0] = used.key;
+    final recipe = PackRecipe('Shares needed audio', mix, [used], {});
+    final relative = 'session-packs/${'b' * 64}/session.json';
+    final session = File('${source.path}/$relative');
+    await session.parent.create(recursive: true);
+    await session.writeAsString(jsonEncode(recipe.encode()));
+    final probe = <String>[];
+    final backup = await prepareNativeBackup(
+      source: source,
+      workParent: work,
+      categories: {BackupCategory.sessions},
+      maxStagedBytes: 24 * 1024,
+      inspectAudio: (path) async {
+        probe.add(File(path).uri.pathSegments.last);
+        return 1;
+      },
+    );
+    expect(probe, [used.key]);
+    expect(backup.sessions, 1);
+    expect(backup.reusableTakes, 0);
+    expect(backup.unresolvedMedia, 0);
+    final read = await NativeBackupArchive.read(
+      archive: backup.file,
+      workParent: work,
+    );
+    expect(
+      read.inventory.entries.keys,
+      unorderedEquals([
+        relative,
+        'media/${used.key}',
+        'media/${used.key}.json',
+      ]),
+    );
+    await read.stage.delete(recursive: true);
+    final ready = await prepareSelectedNativeRestore(
+      archive: backup.file,
+      target: target,
+      workParent: work,
+      categories: {BackupCategory.sessions},
+      inspectAudio: (_) async => 1,
+    );
+    expect(ready.sessions, 1);
+    expect(ready.unresolvedMedia, 0);
+    expect(await target.list().length, 0);
+    await ready.apply();
+    final bytes = await File('${target.path}/media/${used.key}').readAsBytes();
+    expect(bytes, wav(sample: 1000));
+    final moved = PackRecipe.decode(
+      jsonDecode(await File('${target.path}/$relative').readAsString())
+          as Map<String, Object?>,
+    );
+    expect(moved.media.single.key, used.key);
+    expect(await targetTakes.read(), isEmpty);
+    expect(
+      await File('${target.path}/media/${unrelated.key}').exists(),
+      isFalse,
+    );
+    expect(await keepIndex.read(), hasLength(2));
+    await ready.dispose();
+    await backup.dispose();
+  });
 
   test(
     'reviews known settings/take and surfaces a reference-only session source',

@@ -138,6 +138,72 @@ void main() {
     },
   );
 
+  test('selected staging stays under a cap below the archive size', () async {
+    final file = await write();
+    final updates = <NativeBackupReadProgress>[];
+    expect(await file.length(), greaterThan(140000));
+    final result = await NativeBackupArchive.read(
+      archive: file,
+      workParent: work,
+      selectPaths: (_) => {setting},
+      maxStagedBytes: 8,
+      onProgress: updates.add,
+    );
+    expect(result.inventory.entries.keys, [setting]);
+    expect(
+      await result.stage.list().map((e) => e.uri.pathSegments.last).toList(),
+      [setting],
+    );
+    expect(
+      await File('${result.stage.path}/$setting').readAsString(),
+      'dark\n',
+    );
+    expect(updates.last, (
+      copiedBytes: 145007,
+      totalBytes: 145007,
+      verified: true,
+    ));
+  });
+
+  test(
+    'selection still validates unselected bytes and rejects incomplete sets',
+    () async {
+      final file = await write();
+      await expectLater(
+        NativeBackupArchive.read(
+          archive: file,
+          workParent: work,
+          selectPaths: (_) => {asset},
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        NativeBackupArchive.read(
+          archive: file,
+          workParent: work,
+          selectPaths: (_) => {setting},
+          maxStagedBytes: 4,
+        ),
+        throwsFormatException,
+      );
+      final changed = await file.readAsBytes();
+      changed.last ^= 1;
+      await file.writeAsBytes(changed);
+      final updates = <NativeBackupReadProgress>[];
+      await expectLater(
+        NativeBackupArchive.read(
+          archive: file,
+          workParent: work,
+          selectPaths: (_) => {setting},
+          onProgress: updates.add,
+        ),
+        throwsFormatException,
+      );
+      expect(updates.any((e) => e.verified), isFalse);
+      expect(await work.list().length, 1);
+    },
+  );
+
   test('round trips exact bytes into a new stage', () async {
     final file = await write();
     final result = await NativeBackupArchive.read(

@@ -104,6 +104,29 @@ final class NativeBackupInventory {
     return NativeBackupInventory._(Map.unmodifiable(entries));
   }
 
+  /// Validate a subset against the same inventory limits and companion-file
+  /// rules as a full archive. Unknown paths never become extraction targets.
+  NativeBackupInventory selectPaths(Set<String> paths) {
+    if (!entries.keys.toSet().containsAll(paths)) _invalid();
+    return decode(
+      utf8.encode(
+        jsonEncode({
+          'format': 'ocf-native-backup',
+          'version': 1,
+          'files': [
+            for (final row in entries.entries)
+              if (paths.contains(row.key))
+                {
+                  'path': row.key,
+                  'bytes': row.value.size,
+                  'sha256': row.value.hash,
+                },
+          ],
+        }),
+      ),
+    );
+  }
+
   /// Check the exact list from the archive reader before extracting files.
   /// [paths] is iteration-order independent but may not contain duplicates.
   void requireExactPayload(Iterable<String> paths) {

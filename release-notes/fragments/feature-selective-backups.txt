@@ -1,0 +1,1 @@
+Choose what to export or restore from an app backup. Review additions before applying them; conflicting items stay unchanged. On Android, optionally get a notification when a backup prepared in the background is ready to review.

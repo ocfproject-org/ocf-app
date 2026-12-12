@@ -78,6 +78,14 @@ public final class BackupDocumentTransferCheck {
         rejects(() -> transfer.checkIntakeSpace(large, 2 * large - 1, true));
         transfer.checkIntakeSpace(large, large, false);
         rejects(() -> transfer.checkIntakeSpace(large, large - 1, false));
+        long gb = 1024L * 1024 * 1024;
+        long reserve = 8L * 1024 * 1024;
+        rejects(() -> transfer.streamStagingBudget(5 * gb, gb, false));
+        require(transfer.streamStagingBudget(5 * gb, 5 * gb, false) == null);
+        long selectedBudget = transfer.streamStagingBudget(5 * gb, gb, true);
+        require(selectedBudget == (gb - reserve) / 2);
+        require(transfer.streamStagingBudget(null, gb, true) == selectedBudget);
+        rejects(() -> transfer.streamStagingBudget(5 * gb, reserve, true));
         System.out.println("Android Kotlin backup transfer: copy, readback, tampering, truncation, limits, stalled/failing input, cancellation, and storage bounds passed");
     }
 }
