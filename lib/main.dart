@@ -896,6 +896,7 @@ class _ListeningPageState extends State<ListeningPage>
           references: references,
           editableIds: editable,
           editSession: (id) => _editReferencedSession(shelf, id),
+          editBlock: (reference) => _timeline(audioReference: reference),
         ),
       );
     } else if (message != null) {
@@ -1029,6 +1030,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _timeline({
     SessionSelection? imported,
     SessionTimeline? starter,
+    TimelineAudioReference? audioReference,
   }) async {
     final library = _library;
     if (_engine == null || library == null || _preparing) return;
@@ -1041,6 +1043,7 @@ class _ListeningPageState extends State<ListeningPage>
           imported: imported,
           starter: starter,
           openSavedSessions: _openSavedSessions,
+          audioReference: audioReference,
           saveNamedSession: (selection) async {
             await shelf.saveTimeline(
               selection.timeline,
@@ -1130,6 +1133,10 @@ class _ListeningPageState extends State<ListeningPage>
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
           play: (id) => _playMorningSession(shelf, id),
+          canEdit: shelf.canEditNamedTimeline,
+          canDelete: shelf.canDeleteLocalSession,
+          edit: (id) => _editReferencedSession(shelf, id),
+          delete: shelf.deleteLocalSession,
         ),
       ),
     );

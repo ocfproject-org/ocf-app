@@ -2580,6 +2580,42 @@ abstract class AppLocalizations {
   /// **'Recommended first: {title}'**
   String detailRecommendedFirst(String title);
 
+  /// No description provided for @savedSessionsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage saved session'**
+  String get savedSessionsManage;
+
+  /// No description provided for @savedSessionsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get savedSessionsEdit;
+
+  /// No description provided for @savedSessionsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete saved session'**
+  String get savedSessionsDelete;
+
+  /// No description provided for @savedSessionsConfirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.'**
+  String savedSessionsConfirmDelete(String title);
+
+  /// No description provided for @savedSessionsProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has no editable local recipe.'**
+  String get savedSessionsProtected;
+
+  /// No description provided for @savedSessionsManageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change this saved session. Reopen Saved Sessions and try again.'**
+  String get savedSessionsManageError;
+
   /// No description provided for @reminderCustomSound.
   ///
   /// In en, this message translates to:

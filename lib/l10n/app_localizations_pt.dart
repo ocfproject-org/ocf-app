@@ -1548,6 +1548,28 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get savedSessionsManage => 'Manage saved session';
+
+  @override
+  String get savedSessionsEdit => 'Edit session';
+
+  @override
+  String get savedSessionsDelete => 'Delete saved session';
+
+  @override
+  String savedSessionsConfirmDelete(String title) {
+    return 'Delete “$title”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.';
+  }
+
+  @override
+  String get savedSessionsProtected =>
+      'This session has no editable local recipe.';
+
+  @override
+  String get savedSessionsManageError =>
+      'Could not change this saved session. Reopen Saved Sessions and try again.';
+
+  @override
   String get reminderCustomSound => 'Custom sound';
 
   @override

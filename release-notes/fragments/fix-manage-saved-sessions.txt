@@ -1,0 +1,1 @@
+Edit a named timeline or delete a local saved session from Saved Sessions without deleting its Library audio.
