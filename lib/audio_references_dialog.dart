@@ -11,9 +11,13 @@ class AudioReferencesDialog extends StatelessWidget {
     this.editSession,
     this.editBlock,
     this.editableIds,
+    this.heading,
+    this.explanation,
   });
 
   final String title;
+  final String? heading;
+  final String? explanation;
   final AudioInUse references;
   final Future<void> Function(String id)? editSession;
   final Set<String>? editableIds;
@@ -23,12 +27,15 @@ class AudioReferencesDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      title: const Text('Audio is still in use'),
+      title: Text(heading ?? 'Audio is still in use'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('“$title” was not deleted. Remove or replace it in the items below where editing is available.'),
+          Text(
+            explanation ??
+                '“$title” was not deleted. Remove or replace it in the items below where editing is available.',
+          ),
           const SizedBox(height: 8),
           for (final session in references.sessions)
             Padding(

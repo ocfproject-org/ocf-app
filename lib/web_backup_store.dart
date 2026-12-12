@@ -537,11 +537,21 @@ class WebBackupStore {
     return moved;
   }
 
-  Future<void> setMorningPin(String id, bool pinned) async {
+  Future<void> setMorningPin(String id, bool pinned) =>
+      _setMorningPin(id, pinned, exclusive: false);
+
+  Future<void> removeMorningPinWithExclusiveLease(String id) =>
+      _setMorningPin(id, false, exclusive: true);
+
+  Future<void> _setMorningPin(
+    String id,
+    bool pinned, {
+    required bool exclusive,
+  }) async {
     nativeMorningPins({
       'nativeMorningPins': [id],
     });
-    await _apply(null, (current) {
+    ({JsonObject state, ImportCounts counts}) update(JsonObject current) {
       final ids = nativeMorningPins(current).toSet();
       if (pinned) {
         ids.add(id);
@@ -556,7 +566,15 @@ class WebBackupStore {
       final next = {...current}..remove('nativeMorningPins');
       if (ids.isNotEmpty) next['nativeMorningPins'] = ids.toList();
       return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
-    });
+    }
+    if (exclusive) {
+      await PortableStoreAccess.writeWithExclusiveLease(
+        root,
+        () => _write(null, update),
+      );
+    } else {
+      await _apply(null, update);
+    }
   }
 
   Future<ImportCounts> _apply(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'imported_session_removal.dart';
 import 'l10n/strings.dart';
 import 'morning_sessions.dart';
 
@@ -14,6 +15,9 @@ class SavedSessionsPage extends StatefulWidget {
     required this.canDelete,
     required this.edit,
     required this.delete,
+    this.canRemoveImported,
+    this.removeImported,
+    this.showImportedBlockers,
   });
 
   final Future<List<MorningSession>> Function() load;
@@ -22,14 +26,24 @@ class SavedSessionsPage extends StatefulWidget {
   final Future<bool> Function(String id) canDelete;
   final Future<void> Function(String id) edit;
   final Future<void> Function(String id) delete;
+  final Future<bool> Function(String id)? canRemoveImported;
+  final Future<void> Function(String id)? removeImported;
+  final Future<void> Function(String title, ImportedCopyInUse error)?
+  showImportedBlockers;
 
   @override
   State<SavedSessionsPage> createState() => _SavedSessionsPageState();
 }
 
+typedef _SavedRow = ({
+  MorningSession session,
+  bool editable,
+  bool deletable,
+  bool removableImport,
+});
+
 class _SavedSessionsPageState extends State<SavedSessionsPage> {
-  late Future<List<({MorningSession session, bool editable, bool deletable})>>
-  _sessions;
+  late Future<List<_SavedRow>> _sessions;
   bool _playing = false;
   String? _error;
 
@@ -39,13 +53,15 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
     _sessions = _load();
   }
 
-  Future<List<({MorningSession session, bool editable, bool deletable})>>
-  _load() async => [
+  Future<List<_SavedRow>> _load() async => [
     for (final session in await widget.load())
       (
         session: session,
         editable: await widget.canEdit(session.id),
         deletable: await widget.canDelete(session.id),
+        removableImport:
+            widget.removeImported != null &&
+            (await widget.canRemoveImported?.call(session.id) ?? false),
       ),
   ];
 
@@ -56,6 +72,10 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
       _playing = true;
       _error = null;
     });
+    final imported = action == 'remove-import';
+    final deleteLabel = imported
+        ? l10n.savedSessionsRemoveImport
+        : l10n.savedSessionsDelete;
     try {
       if (action == 'edit') {
         await widget.edit(session.id);
@@ -63,8 +83,12 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(l10n.savedSessionsDelete),
-            content: Text(l10n.savedSessionsConfirmDelete(session.title)),
+            title: Text(deleteLabel),
+            content: Text(
+              imported
+                  ? l10n.savedSessionsConfirmRemoveImport(session.title)
+                  : l10n.savedSessionsConfirmDelete(session.title),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -74,15 +98,29 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.savedSessionsDelete),
+                child: Text(deleteLabel),
               ),
             ],
           ),
         );
         if (!mounted || confirmed != true) return;
-        await widget.delete(session.id);
+        if (imported) {
+          await widget.removeImported!(session.id);
+        } else {
+          await widget.delete(session.id);
+        }
       }
-      if (mounted) setState(() => _sessions = _load());
+      if (mounted)
+        setState(() {
+          _sessions = _load();
+        });
+    } on ImportedCopyInUse catch (error) {
+      if (mounted)
+        await widget.showImportedBlockers?.call(session.title, error);
+      if (mounted)
+        setState(() {
+          _sessions = _load();
+        });
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -115,87 +153,93 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
     final l10n = ocfStrings(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.savedSessionsTitle)),
-      body:
-          FutureBuilder<
-            List<({MorningSession session, bool editable, bool deletable})>
-          >(
-            future: _sessions,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: TextButton(
-                    onPressed: () => setState(() => _sessions = _load()),
-                    child: Text(l10n.savedSessionsRetry),
-                  ),
-                );
-              }
-              final sessions = snapshot.requireData;
-              if (sessions.isEmpty) {
-                return Center(child: Text(l10n.savedSessionsEmpty));
-              }
-              return Column(
-                children: [
-                  if (_error case final message?)
-                    Semantics(liveRegion: true, child: Text(message)),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: sessions.length,
-                      itemBuilder: (context, index) {
-                        final (:session, :editable, :deletable) =
-                            sessions[index];
-                        return ListTile(
-                          key: ValueKey(session.id),
-                          leading: Icon(
-                            session.playable
-                                ? Icons.play_arrow
-                                : Icons.info_outline,
-                          ),
-                          title: Text(session.title),
-                          subtitle: Text(
-                            session.unavailableReason ??
-                                (session.recipe?.timeline != null
-                                    ? l10n.savedSessionsTimeline
-                                    : editable
-                                    ? l10n.savedSessionsMix
-                                    : l10n.savedSessionsProtectedMix),
-                          ),
-                          trailing: PopupMenuButton<String>(
-                            enabled: !_playing,
-                            tooltip: l10n.savedSessionsManage,
-                            onSelected: (action) => _manage(action, session),
-                            itemBuilder: (_) => [
-                              if (editable)
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: Text(l10n.savedSessionsEdit),
-                                ),
-                              if (deletable)
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text(l10n.savedSessionsDelete),
-                                ),
-                              if (!editable && !deletable)
-                                PopupMenuItem(
-                                  enabled: false,
-                                  child: Text(l10n.savedSessionsProtected),
-                                ),
-                            ],
-                          ),
-                          enabled: !_playing,
-                          onTap: !_playing && session.playable
-                              ? () => _play(session.id)
-                              : null,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+      body: FutureBuilder<List<_SavedRow>>(
+        future: _sessions,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _sessions = _load();
+                }),
+                child: Text(l10n.savedSessionsRetry),
+              ),
+            );
+          }
+          final sessions = snapshot.requireData;
+          if (sessions.isEmpty) {
+            return Center(child: Text(l10n.savedSessionsEmpty));
+          }
+          return Column(
+            children: [
+              if (_error case final message?)
+                Semantics(liveRegion: true, child: Text(message)),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: sessions.length,
+                  itemBuilder: (context, index) {
+                    final (:session, :editable, :deletable, :removableImport) =
+                        sessions[index];
+                    return ListTile(
+                      key: ValueKey(session.id),
+                      leading: Icon(
+                        session.playable
+                            ? Icons.play_arrow
+                            : Icons.info_outline,
+                      ),
+                      title: Text(session.title),
+                      subtitle: Text(
+                        session.unavailableReason ??
+                            (removableImport
+                                ? l10n.savedSessionsImportedCopy
+                                : session.recipe?.timeline != null
+                                ? l10n.savedSessionsTimeline
+                                : editable
+                                ? l10n.savedSessionsMix
+                                : l10n.savedSessionsProtectedMix),
+                      ),
+                      trailing: PopupMenuButton<String>(
+                        enabled: !_playing,
+                        tooltip: l10n.savedSessionsManage,
+                        onSelected: (action) => _manage(action, session),
+                        itemBuilder: (_) => [
+                          if (editable)
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text(l10n.savedSessionsEdit),
+                            ),
+                          if (deletable)
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(l10n.savedSessionsDelete),
+                            ),
+                          if (removableImport)
+                            PopupMenuItem(
+                              value: 'remove-import',
+                              child: Text(l10n.savedSessionsRemoveImport),
+                            ),
+                          if (!editable && !deletable && !removableImport)
+                            PopupMenuItem(
+                              enabled: false,
+                              child: Text(l10n.savedSessionsProtected),
+                            ),
+                        ],
+                      ),
+                      enabled: !_playing,
+                      onTap: !_playing && session.playable
+                          ? () => _play(session.id)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

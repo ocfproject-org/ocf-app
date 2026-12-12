@@ -55,6 +55,19 @@ final class PortableStoreAccess {
     }
   }
 
+  /// Run an explicitly coordinated write inside this root's exclusive lease.
+  /// Ordinary writes remain forbidden during every exclusive operation.
+  static Future<T> writeWithExclusiveLease<T>(
+    Directory root,
+    Future<T> Function() action,
+  ) async {
+    final owner = _roots[_key(root)]?.exclusive;
+    if (owner == null || !identical(Zone.current[_owner], owner)) {
+      throw const PortableStoreBusy();
+    }
+    return action();
+  }
+
   static Future<T> exclusive<T>(
     Directory root,
     Future<T> Function() action,

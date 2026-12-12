@@ -1,0 +1,1 @@
+Remove an imported copy from Saved Sessions without touching the original file. If other sessions, templates, or the mixer still need its audio, OCF lists what to fix first.

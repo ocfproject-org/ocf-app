@@ -23,7 +23,8 @@ String timelineAudioReferenceLabel(TimelineAudioReference reference) {
   final block = 'Block ${reference.index + 1}: “${reference.blockTitle}”';
   return switch (reference.timelineTitle) {
     final title? => 'Working timeline “$title” · $block',
-    null => 'Saved building block ${reference.index + 1}: “${reference.blockTitle}”',
+    null =>
+      'Saved building block ${reference.index + 1}: “${reference.blockTitle}”',
   };
 }
 
@@ -84,74 +85,8 @@ class RecordingRemoval {
       );
     }
 
-    final blockers = <String>{};
-    final savedSessions = <SavedAudioReference>[];
-    final referencedBlocks = <TimelineAudioReference>[];
-    try {
-      final takeIndex = await PersonalTakeIndex(root).read();
-      if (takeIndex.containsValue(key))
-        blockers.add('an accepted template take');
-      final timeline = await TimelineStore(root).read();
-      bool uses(SessionSegment block) =>
-          block.sources.contains(key) || block.bedOriginalKey == key;
-      for (final (items, title) in [
-        (timeline.timeline.blocks, timeline.timeline.title),
-        (timeline.presets, null),
-      ]) {
-        for (final (index, block) in items.indexed) {
-          if (uses(block)) {
-            referencedBlocks.add((
-              timelineTitle: title,
-              index: index,
-              blockTitle: block.title,
-              recipe: jsonEncode(block.toJson()),
-            ));
-          }
-        }
-      }
-      final savedMix = await MixDraft.load(root);
-      if (savedMix?.files.contains(key) == true) blockers.add('the saved mix');
-      if (openMix.contains(key)) blockers.add('the open mix');
-
-      final packs = Directory('${root.path}/session-packs');
-      final packsType = await FileSystemEntity.type(
-        packs.path,
-        followLinks: false,
-      );
-      if (packsType == FileSystemEntityType.directory) {
-        await for (final folder in packs.list(followLinks: false)) {
-          final id = folder.uri.pathSegments.where((p) => p.isNotEmpty).last;
-          if (!savedSessionIdPattern.hasMatch(id)) continue;
-          if (folder is! Directory) {
-            throw const FileSystemException('Unexpected session pack storage.');
-          }
-          final imported = await FileSystemEntity.type(
-                '${folder.path}/media/$key',
-                followLinks: false,
-              ) !=
-              FileSystemEntityType.notFound;
-          final recipe = await readSavedSessionRecipe(folder);
-          if (imported ||
-              recipe.media.any((audio) => audio.key == key) ||
-              recipe.timeline?.blocks.any(uses) == true) {
-            savedSessions.add((id: id, title: recipe.title, imported: imported));
-          }
-        }
-      } else if (packsType != FileSystemEntityType.notFound) {
-        throw const FileSystemException('Unexpected session pack storage.');
-      }
-    } on Object {
-      throw const FormatException(
-        'Could not verify saved sessions or templates. The audio was not deleted.',
-      );
-    }
-    if (blockers.isNotEmpty || savedSessions.isNotEmpty || referencedBlocks.isNotEmpty) {
-      savedSessions.sort((a, b) {
-        final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-        return title != 0 ? title : a.id.compareTo(b.id);
-      });
-      throw AudioInUse(blockers, savedSessions, blocks: referencedBlocks);
-    }
+    final references = await findAudioReferences(root, {key}, openMix: openMix);
+    if (references != null) throw references;
 
     // These two short operations are synchronous so a UI inventory read cannot
     // interleave with the rename/unlink. The sidecar marker allows recovery if
@@ -183,4 +118,97 @@ class RecordingRemoval {
       // can clean up the small marker.
     }
   }
+}
+
+/// Finds durable app references, plus the caller's current mixer selection.
+/// The caller must hold the appropriate removal lease across scan and commit.
+Future<AudioInUse?> findAudioReferences(
+  Directory root,
+  Set<String> keys, {
+  required Set<String> openMix,
+  String? excludePack,
+}) async {
+  if (keys.isEmpty) return null;
+  final blockers = <String>{};
+  final savedSessions = <SavedAudioReference>[];
+  final referencedBlocks = <TimelineAudioReference>[];
+  try {
+    final takeIndex = await PersonalTakeIndex(root).read();
+    if (takeIndex.values.any(keys.contains))
+      blockers.add('an accepted template take');
+    final timeline = await TimelineStore(root).read();
+    bool uses(SessionSegment block) =>
+        block.sources.any(keys.contains) || keys.contains(block.bedOriginalKey);
+    for (final (items, title) in [
+      (timeline.timeline.blocks, timeline.timeline.title),
+      (timeline.presets, null),
+    ]) {
+      for (final (index, block) in items.indexed) {
+        if (uses(block)) {
+          referencedBlocks.add((
+            timelineTitle: title,
+            index: index,
+            blockTitle: block.title,
+            recipe: jsonEncode(block.toJson()),
+          ));
+        }
+      }
+    }
+    final savedMix = await MixDraft.load(root);
+    if (savedMix?.files.any(keys.contains) == true)
+      blockers.add('the saved mix');
+    if (openMix.any(keys.contains)) blockers.add('the open mix');
+
+    final packs = Directory('${root.path}/session-packs');
+    final packsType = await FileSystemEntity.type(
+      packs.path,
+      followLinks: false,
+    );
+    if (packsType == FileSystemEntityType.directory) {
+      await for (final folder in packs.list(followLinks: false)) {
+        final id = folder.uri.pathSegments.where((p) => p.isNotEmpty).last;
+        if (!savedSessionIdPattern.hasMatch(id) || id == excludePack) {
+          continue;
+        }
+        if (folder is! Directory) {
+          throw const FileSystemException('Unexpected session pack storage.');
+        }
+        final recipe = await readSavedSessionRecipe(folder);
+        var imported = recipe.included.any(keys.contains);
+        if (!imported && excludePack == null) {
+          for (final key in keys) {
+            if (await FileSystemEntity.type(
+                  '${folder.path}/media/$key',
+                  followLinks: false,
+                ) !=
+                FileSystemEntityType.notFound) {
+              imported = true;
+              break;
+            }
+          }
+        }
+        if (imported ||
+            recipe.media.any((audio) => keys.contains(audio.key)) ||
+            recipe.timeline?.blocks.any(uses) == true) {
+          savedSessions.add((id: id, title: recipe.title, imported: imported));
+        }
+      }
+    } else if (packsType != FileSystemEntityType.notFound) {
+      throw const FileSystemException('Unexpected session pack storage.');
+    }
+  } on Object {
+    throw const FormatException(
+      'Could not verify saved sessions or templates. The audio was not deleted.',
+    );
+  }
+  if (blockers.isNotEmpty ||
+      savedSessions.isNotEmpty ||
+      referencedBlocks.isNotEmpty) {
+    savedSessions.sort((a, b) {
+      final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      return title != 0 ? title : a.id.compareTo(b.id);
+    });
+    return AudioInUse(blockers, savedSessions, blocks: referencedBlocks);
+  }
+  return null;
 }
