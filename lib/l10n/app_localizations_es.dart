@@ -1665,4 +1665,23 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderCustomRemovePending =>
       'Save to remove the custom sound. Until then, your saved cues are unchanged.';
+
+  @override
+  String morningPinMoveEarlier(String title) {
+    return 'Move $title earlier';
+  }
+
+  @override
+  String morningPinMoveLater(String title) {
+    return 'Move $title later';
+  }
+
+  @override
+  String morningPinMoved(String title, int position) {
+    return '$title moved to position $position.';
+  }
+
+  @override
+  String get morningPinOrderChanged =>
+      'My Morning shortcuts changed. Check the current order and try again.';
 }

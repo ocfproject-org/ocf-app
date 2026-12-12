@@ -87,6 +87,50 @@ void main() {
     expect(await tester.runAsync(reopened.pinned), isEmpty);
   });
 
+  test('pin moves serialize and change only the pin order', () async {
+    final store = WebBackupStore(source);
+    final website = WebBackup.parse(
+      await File('test/fixtures/web-migration/site-backup-browser-v1.json')
+          .readAsString(),
+    );
+    await store.apply(await store.preview(website));
+    final imported = await store.load();
+    final routine = (imported['routine'] as List).cast<JsonObject>();
+    await store.saveRoutine(
+      routine,
+      routine,
+      affirmationDraft: [
+        'public:practice-line',
+        (imported['favorites'] as List).single as String,
+      ],
+    );
+    final first = await shelf.saveTimeline(timeline('First'));
+    final second = await shelf.saveTimeline(timeline('Second'));
+    final third = await shelf.saveTimeline(timeline('Third'));
+    final ids = [first.id, second.id, third.id];
+    for (final id in ids) {
+      await shelf.pin(id);
+    }
+    final before = await store.load();
+    final audio = await clip.readAsBytes();
+    final reopened = MorningSessionStore(ManagedLibrary(source));
+    final moves = await Future.wait([
+      shelf.movePin(ids, second.id, earlier: true),
+      reopened.movePin(ids, third.id, earlier: true),
+    ]);
+    expect(moves.where((success) => success), hasLength(1));
+    final expected = moves.first
+        ? [second.id, first.id, third.id]
+        : [first.id, third.id, second.id];
+    expect(await store.load(), {...before, 'nativeMorningPins': expected});
+    expect((await reopened.pinned()).map((s) => s.id), expected);
+    await reopened.unpin(third.id);
+    expect(await shelf.movePin(expected, first.id, earlier: false), isFalse);
+    expect(await store.morningPins(), expected.where((id) => id != third.id));
+    expect((await reopened.list()).map((s) => s.id), ids);
+    expect(await clip.readAsBytes(), audio);
+  });
+
   test(
     'recipes are stable, ordered pins are opt-in, and unpin does not delete',
     () async {
@@ -296,6 +340,10 @@ void main() {
       final third = await shelf.saveTimeline(timeline('Unpinned'));
       await shelf.pin(second.id);
       await shelf.pin(first.id);
+      expect(
+        await shelf.movePin([second.id, first.id], first.id, earlier: true),
+        isTrue,
+      );
       Future<double> inspect(String path) async => 8;
       final backup = await prepareNativeBackup(
         source: source,
@@ -313,7 +361,7 @@ void main() {
       await restore.apply();
       final restoredShelf = MorningSessionStore(ManagedLibrary(installed));
       final pinned = await restoredShelf.pinned();
-      expect(pinned.map((s) => s.id), [second.id, first.id]);
+      expect(pinned.map((s) => s.id), [first.id, second.id]);
       expect(pinned.every((s) => s.playable), isTrue);
       expect((await restoredShelf.list()).map((s) => s.id), contains(third.id));
       expect(await Directory('${installed.path}/media').list().length, 2);

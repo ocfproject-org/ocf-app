@@ -2763,6 +2763,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save to remove the custom sound. Until then, your saved cues are unchanged.'**
   String get reminderCustomRemovePending;
+
+  /// No description provided for @morningPinMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} earlier'**
+  String morningPinMoveEarlier(String title);
+
+  /// No description provided for @morningPinMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} later'**
+  String morningPinMoveLater(String title);
+
+  /// No description provided for @morningPinMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} moved to position {position}.'**
+  String morningPinMoved(String title, int position);
+
+  /// No description provided for @morningPinOrderChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'My Morning shortcuts changed. Check the current order and try again.'**
+  String get morningPinOrderChanged;
 }
 
 class _AppLocalizationsDelegate

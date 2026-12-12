@@ -504,6 +504,39 @@ class WebBackupStore {
     });
   }
 
+  /// Only reorder the exact pin list that was shown to the user. Pinning,
+  /// removal, and restore use the same serialized settings writer.
+  Future<bool> moveMorningPin(
+    List<String> displayed,
+    String id, {
+    required bool earlier,
+  }) async {
+    final expected = nativeMorningPins({'nativeMorningPins': displayed});
+    final from = expected.indexOf(id);
+    final to = from + (earlier ? -1 : 1);
+    if (from < 0 || to < 0 || to >= expected.length) return false;
+    var moved = false;
+    await _apply(null, (current) {
+      final ids = nativeMorningPins(current);
+      final unchanged = (
+        state: current,
+        counts: (added: 0, duplicates: 0, conflicts: 0),
+      );
+      if (ids.length != expected.length) return unchanged;
+      for (var i = 0; i < ids.length; i++) {
+        if (ids[i] != expected[i]) return unchanged;
+      }
+      ids[from] = ids[to];
+      ids[to] = id;
+      moved = true;
+      return (
+        state: {...current, 'nativeMorningPins': ids},
+        counts: unchanged.counts,
+      );
+    });
+    return moved;
+  }
+
   Future<void> setMorningPin(String id, bool pinned) async {
     nativeMorningPins({
       'nativeMorningPins': [id],

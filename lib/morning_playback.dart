@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 typedef MorningTrackCard = ({
   String id,
   String title,
@@ -16,6 +18,7 @@ class MorningPlayback extends StatefulWidget {
     required this.loadAvailable,
     required this.pin,
     required this.unpin,
+    required this.movePin,
     required this.play,
     required this.createAffirmation,
   });
@@ -24,6 +27,12 @@ class MorningPlayback extends StatefulWidget {
   final Future<List<MorningTrackCard>> Function() loadAvailable;
   final Future<void> Function(String id) pin;
   final Future<void> Function(String id) unpin;
+  final Future<bool> Function(
+    List<String> displayed,
+    String id, {
+    required bool earlier,
+  })
+  movePin;
   final Future<void> Function(String id) play;
   final Future<void> Function() createAffirmation;
 
@@ -90,42 +99,91 @@ class _MorningPlaybackState extends State<MorningPlayback> {
     if (mounted) setState(() => _status = 'Session added to My Morning.');
   }
 
-  Widget _trackCard(MorningTrackCard track) {
+  Future<void> _movePin(MorningTrackCard track, {required bool earlier}) async {
+    final l10n = ocfStrings(context);
+    final moved = await widget.movePin(
+      [for (final item in _tracks) item.id],
+      track.id,
+      earlier: earlier,
+    );
+    await _reload();
+    if (!mounted) return;
+    final index = _tracks.indexWhere((item) => item.id == track.id);
+    setState(
+      () => _status = moved && index >= 0
+          ? l10n.morningPinMoved(track.title, index + 1)
+          : l10n.morningPinOrderChanged,
+    );
+  }
+
+  Widget _trackCard(int index) {
+    final track = _tracks[index];
+    final l10n = ocfStrings(context);
     final removeLabel = 'Remove ${track.title} from My Morning';
     final playable = track.unavailable == null;
     return Card(
       key: ValueKey(track.id),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: ListTile(
-              leading: Icon(
-                playable ? Icons.play_arrow : Icons.info_outline,
-                semanticLabel: playable ? 'Play session' : null,
+          Row(
+            children: [
+              Expanded(
+                child: ListTile(
+                  leading: Icon(
+                    playable ? Icons.play_arrow : Icons.info_outline,
+                    semanticLabel: playable ? 'Play session' : null,
+                  ),
+                  title: Text(track.title),
+                  subtitle: Text(track.unavailable ?? track.kind),
+                  enabled: !_busy && playable,
+                  onTap: _busy || !playable
+                      ? null
+                      : () => _run(() => widget.play(track.id)),
+                ),
               ),
-              title: Text(track.title),
-              subtitle: Text(track.unavailable ?? track.kind),
-              enabled: !_busy && playable,
-              onTap: _busy || !playable
-                  ? null
-                  : () => _run(() => widget.play(track.id)),
+              IconButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        await widget.unpin(track.id);
+                        await _reload();
+                        if (mounted)
+                          setState(
+                            () => _status = 'Shortcut removed. The saved session is still in your library.',
+                          );
+                      }),
+                tooltip: removeLabel,
+                icon: Icon(
+                  Icons.remove_circle_outline,
+                  semanticLabel: removeLabel,
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          if (_tracks.length > 1)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, bottom: 4),
+              child: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: l10n.morningPinMoveEarlier(track.title),
+                    icon: const Icon(Icons.arrow_upward),
+                    onPressed: _busy || index == 0
+                        ? null
+                        : () => _run(() => _movePin(track, earlier: true)),
+                  ),
+                  IconButton(
+                    tooltip: l10n.morningPinMoveLater(track.title),
+                    icon: const Icon(Icons.arrow_downward),
+                    onPressed: _busy || index == _tracks.length - 1
+                        ? null
+                        : () => _run(() => _movePin(track, earlier: false)),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: _busy
-                ? null
-                : () => _run(() async {
-                    await widget.unpin(track.id);
-                    await _reload();
-                    if (mounted)
-                      setState(
-                        () => _status = 'Shortcut removed. The saved session is still in your library.',
-                      );
-                  }),
-            tooltip: removeLabel,
-            icon: Icon(Icons.remove_circle_outline, semanticLabel: removeLabel),
-          ),
-          const SizedBox(width: 8),
         ],
       ),
     );
@@ -140,7 +198,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
         'Start any saved session you added here. Nothing plays automatically.',
       ),
       if (!_busy && _tracks.isEmpty) const Text('No sessions pinned yet.'),
-      for (final track in _tracks) _trackCard(track),
+      for (var i = 0; i < _tracks.length; i++) _trackCard(i),
       Wrap(
         spacing: 8,
         runSpacing: 4,
