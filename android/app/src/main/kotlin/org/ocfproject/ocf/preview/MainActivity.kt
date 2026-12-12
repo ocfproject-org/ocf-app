@@ -170,6 +170,11 @@ class MainActivity : FlutterActivity() {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = "audio/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave",
+                                    "audio/mpeg", "audio/mp3", "audio/x-mp3", "audio/flac", "audio/x-flac"),
+                            )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         if (selection == null) previousBedtimeSound =

@@ -48,7 +48,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   String _bedtimeTone = 'soft-chime';
   String? _customSound;
   String? _savedSound;
-  String? _pendingRemove;
+  final _pendingRemovals = <String>{};
   bool _choosingSound = false;
   BedtimeSoundPlatform? get _soundPlatform {
     final bridge = widget.platform;
@@ -484,19 +484,22 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   }
 
   Future<void> _cleanupSavedClip(String? saved) async {
-    final removing =
-        _pendingRemove ??
-        (isCustomBedtimeSound(saved) && _savedSound != saved
-            ? _savedSound
-            : null);
-    if (removing != null && removing != saved) {
+    final candidates = {
+      ..._pendingRemovals,
+      if (isCustomBedtimeSound(saved) && _savedSound != saved)
+        if (_savedSound case final previous?) previous,
+    };
+    for (final id in candidates) {
+      if (id == saved || id == _customSound) continue;
       try {
-        await _soundPlatform?.discardBedtimeSound(removing);
+        await _soundPlatform?.discardBedtimeSound(id);
+        _pendingRemovals.remove(id);
       } catch (_) {
-        // Settings have saved. A later import can prune unused clip bytes.
+        // The settings are committed. Retry cleanup on a later Save.
+        _pendingRemovals.add(id);
       }
     }
-    _pendingRemove = null;
+    if (saved != null) _pendingRemovals.remove(saved);
     _savedSound = isCustomBedtimeSound(saved) ? saved : null;
   }
 
@@ -508,8 +511,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       final chosen = await bridge.pickBedtimeSound(_savedSound);
       if (!mounted || chosen == null) return;
       setState(() {
+        if (_customSound case final previous?) {
+          if (previous != chosen) _pendingRemovals.add(previous);
+        }
         _customSound = chosen;
-        _pendingRemove = null;
+        _pendingRemovals.remove(chosen);
       });
       await _previewBedtimeTone(chosen);
     } catch (_) {
@@ -524,7 +530,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
 
   void _removeBedtimeSound() {
     setState(() {
-      _pendingRemove = _customSound;
+      if (_customSound case final id?) _pendingRemovals.add(id);
       _customSound = null;
       if (isCustomBedtimeSound(_bedtimeTone)) _bedtimeTone = 'soft-chime';
       _tonePreviewStatus = (l10n) => l10n.reminderCustomRemovePending;
