@@ -106,6 +106,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildPersonalFunction => 'Build a Personal Function';
 
   @override
+  String get acceptedTakesTitle => 'Manage accepted takes';
+
+  @override
+  String get acceptedTakesHelp =>
+      'Unassign a take to stop reusing it for that prompt. The recording stays in your Library, and sessions that already use it are unchanged.';
+
+  @override
+  String get acceptedTakesEmpty => 'No accepted takes to manage.';
+
+  @override
+  String get acceptedTakeUnavailable => 'Recording unavailable';
+
+  @override
+  String acceptedTakePrompt(String prompt, String locale) {
+    return 'Prompt: $prompt · $locale';
+  }
+
+  @override
+  String get acceptedTakeWording => 'Show recorded wording';
+
+  @override
+  String get acceptedTakeUnassign => 'Unassign take';
+
+  @override
+  String get acceptedTakeUnassignTitle => 'Unassign this take?';
+
+  @override
+  String acceptedTakeUnassignConfirm(
+    String title,
+    String prompt,
+    String locale,
+  ) {
+    return 'Stop using “$title” for the $prompt prompt ($locale)? The recording and existing sessions will stay.';
+  }
+
+  @override
+  String get acceptedTakeUnassigned =>
+      'Take unassigned. Your recording and sessions are unchanged.';
+
+  @override
+  String get acceptedTakeUnassignFailed =>
+      'Could not unassign this take. Review the current assignment and try again.';
+
+  @override
+  String get acceptedTakeCancel => 'Cancel';
+
+  @override
+  String get acceptedTakeRetry => 'Retry loading accepted takes';
+
+  @override
   String get sharedVoice => 'Set up shared voice';
 
   @override
@@ -1571,4 +1621,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get savedSessionsManageError =>
       'Could not change this saved session. Reopen Saved Sessions and try again.';
+
+  @override
+  String get reminderCustomSound => 'Custom sound';
+
+  @override
+  String get reminderCustomChoose => 'Choose a sound file';
+
+  @override
+  String get reminderCustomReplace => 'Replace custom sound';
+
+  @override
+  String get reminderCustomRemove => 'Remove custom sound';
+
+  @override
+  String get reminderCustomMissing =>
+      'The saved custom sound is missing. Choose a sound, then save to use it.';
+
+  @override
+  String get reminderCustomFailed =>
+      'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.';
+
+  @override
+  String get reminderCustomRemovePending =>
+      'Save to remove the custom sound. Until then, your saved cues are unchanged.';
 }

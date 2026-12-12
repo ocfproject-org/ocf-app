@@ -84,7 +84,7 @@ internal object OcfReminderRecurrence {
                 "Unknown custom check."
             }
             val tone = if (row.containsKey("toneId")) {
-                (row["toneId"] as? String)?.takeIf(OcfReminderPlan.tones::contains)
+                (row["toneId"] as? String)?.takeIf { OcfReminderPlan.acceptsTone(action, it) }
                     ?: throw IllegalArgumentException("Invalid reminder tone.")
             } else OcfReminderPlan.DEFAULT_TONE
             fun int(key: String) = row[key] as? Int ?: throw IllegalArgumentException("Invalid reminder time.")
@@ -110,7 +110,7 @@ internal object OcfReminderRecurrence {
                     val end = int("endMinute")
                     val interval = int("intervalMinutes")
                     val cap = int("maxPerNight")
-                    require(id == "bedtime" && action == "bedtime" && tone in OcfReminderPlan.gentleTones &&
+                    require(id == "bedtime" && action == "bedtime" && OcfReminderPlan.bedtimeTone(tone) &&
                         start in 0..1439 && end in 0..1439 &&
                         interval in setOf(30, 45, 60, 90, 120, 180) && cap in 1..4 &&
                         (end - start + 1440) % 1440 > interval) { "Invalid bedtime cue." }
