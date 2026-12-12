@@ -99,6 +99,34 @@ void main() {
     },
   );
 
+  test('selective picker requires the native scratch-space budget', () async {
+    int? budget = 4096;
+    var closes = 0;
+    reply((call) async {
+      if (call.method == 'pickNativeBackupStream') {
+        expect(call.arguments, {'selective': true});
+        return {
+          'id': streamId,
+          'name': 'known-size.ocfbackup',
+          if (budget != null) 'maxStagedBytes': budget,
+        };
+      }
+      expect(call.method, 'closeNativeBackupStream');
+      expect(call.arguments, {'id': streamId});
+      closes++;
+      return null;
+    });
+    final stream = (await documents.pickStream(selective: true))!;
+    expect(stream.maxStagedBytes, 4096);
+    await stream.close();
+    budget = null;
+    await expectLater(
+      documents.pickStream(selective: true),
+      throwsFormatException,
+    );
+    expect(closes, 2);
+  });
+
   test(
     'bad metadata releases the selected handle and invalid replies fail',
     () async {

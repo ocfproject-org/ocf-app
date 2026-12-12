@@ -55,9 +55,10 @@ final class AndroidNativeBackupDocuments {
     return (file: file, name: name! as String);
   }
 
-  Future<AndroidBackupStream?> pickStream() async {
+  Future<AndroidBackupStream?> pickStream({bool selective = false}) async {
     final row = await channel.invokeMapMethod<String, Object?>(
       'pickNativeBackupStream',
+      selective ? const {'selective': true} : null,
     );
     if (row == null) return null;
     final id = row['id'];
@@ -72,7 +73,19 @@ final class AndroidNativeBackupDocuments {
       await channel.invokeMethod<void>('closeNativeBackupStream', {'id': id});
       throw const FormatException('Choose an OCF app backup (.ocfbackup).');
     }
-    return AndroidBackupStream._(channel, id, name! as String);
+    final budget = row['maxStagedBytes'];
+    if (selective && (budget is! int || budget < 1 || budget > _maxBytes)) {
+      await channel.invokeMethod<void>('closeNativeBackupStream', {'id': id});
+      throw const FormatException(
+        'Could not check space to prepare the selected backup items.',
+      );
+    }
+    return AndroidBackupStream._(
+      channel,
+      id,
+      name! as String,
+      selective ? budget as int : null,
+    );
   }
 
   Future<String?> save(
@@ -110,10 +123,16 @@ final class AndroidNativeBackupDocuments {
 /// One selected document, read forward-only and reopenable once at EOF.
 /// Never exposes a URI or retains a permission grant.
 final class AndroidBackupStream {
-  AndroidBackupStream._(this._channel, this._id, this.name);
+  AndroidBackupStream._(
+    this._channel,
+    this._id,
+    this.name,
+    this.maxStagedBytes,
+  );
   final MethodChannel _channel;
   final String _id;
   final String name;
+  final int? maxStagedBytes;
   bool _closed = false;
   bool _atEnd = false;
   bool _reopened = false;

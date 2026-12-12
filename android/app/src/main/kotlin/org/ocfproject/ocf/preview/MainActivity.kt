@@ -44,6 +44,7 @@ class MainActivity : FlutterActivity() {
     private val nativeBackupImportRequest = 1008
     private val nativeBackupExportRequest = 1009
     private val nativeBackupStreamRequest = 1011
+    private val selectiveBackupStreamRequest = 1014
     private data class BackupStream(
         val id: String, val uri: Uri, val input: InputStream, val reopened: Boolean = false,
         var reachedEnd: Boolean = false,
@@ -269,7 +270,12 @@ class MainActivity : FlutterActivity() {
                                 type = "*/*"
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            choose(intent, nativeBackupStreamRequest, result)
+                            val request = if (call.argument<Boolean>("selective") == true) {
+                                selectiveBackupStreamRequest
+                            } else {
+                                nativeBackupStreamRequest
+                            }
+                            choose(intent, request, result)
                         }
                     }
                     "readNativeBackupStream" -> {
@@ -578,8 +584,8 @@ class MainActivity : FlutterActivity() {
             }
             return
         }
-        if (requestCode == nativeBackupStreamRequest) {
-            executor.execute { openBackupStream(uri, result) }
+        if (requestCode == nativeBackupStreamRequest || requestCode == selectiveBackupStreamRequest) {
+            executor.execute { openBackupStream(uri, requestCode == selectiveBackupStreamRequest, result) }
             return
         }
         if (requestCode == nativeBackupImportRequest || requestCode == nativeBackupExportRequest) {
@@ -807,14 +813,14 @@ class MainActivity : FlutterActivity() {
         null // Some document providers cannot report a size before streaming.
     }
 
-    private fun openBackupStream(uri: Uri, result: MethodChannel.Result) {
+    private fun openBackupStream(uri: Uri, selective: Boolean, result: MethodChannel.Result) {
         var opened: BackupStream? = null
         try {
             checkBackupActive()
             val name = backupDocumentName(uri)
             if (!name.endsWith(".ocfbackup", ignoreCase = true)) throw IOException("Choose an OCF backup.")
-            BackupDocumentTransfer.checkIntakeSpace(
-                backupDocumentSize(uri), StatFs(backupDirectory("work").path).availableBytes, beforeCopy = false,
+            val budget = BackupDocumentTransfer.streamStagingBudget(
+                backupDocumentSize(uri), StatFs(backupDirectory("work").path).availableBytes, selective,
             )
             val input = contentResolver.openInputStream(uri) ?: throw IOException("The backup could not be opened.")
             val stream = BackupStream(UUID.randomUUID().toString(), uri, input)
@@ -824,7 +830,9 @@ class MainActivity : FlutterActivity() {
             runOnUiThread {
                 if (!destroyed.get()) {
                     selection = null
-                    result.success(mapOf("id" to stream.id, "name" to name))
+                    val receipt = mutableMapOf<String, Any>("id" to stream.id, "name" to name)
+                    if (budget != null) receipt["maxStagedBytes"] = budget
+                    result.success(receipt)
                 }
             }
         } catch (error: Exception) {

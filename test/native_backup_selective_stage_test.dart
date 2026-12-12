@@ -227,6 +227,46 @@ void main() {
   });
 
   test(
+    'an oversized selection leaves no staged files or changed input',
+    () async {
+      final chosen = await media('Selected take too large', 8192);
+      await take(chosen);
+      final archive = await write();
+      final digest = sha256.convert(await archive.file.readAsBytes());
+      await expectLater(
+        stageSelectedBackupForward(
+          withReader: (consume) async {
+            final stream = await archive.file.open();
+            try {
+              return await consume(stream.read);
+            } finally {
+              await stream.close();
+            }
+          },
+          workParent: work,
+          categories: {BackupCategory.voice},
+          maxStagedBytes: 4096,
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('staging limit'),
+          ),
+        ),
+      );
+      expect(sha256.convert(await archive.file.readAsBytes()), digest);
+      expect(
+        await work
+            .list()
+            .where((f) => f.path.contains('ocf-backup-read-'))
+            .length,
+        0,
+      );
+    },
+  );
+
+  test(
     'a different valid second archive cannot change the reviewed selection',
     () async {
       final first = await media('First take', 256);
