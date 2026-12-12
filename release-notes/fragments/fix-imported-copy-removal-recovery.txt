@@ -1,0 +1,1 @@
+Saved Sessions now recovers an interrupted imported-copy removal on restart. An uncommitted removal restores the copy; a committed removal finishes without touching the original file.

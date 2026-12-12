@@ -12,6 +12,7 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart';
 
 import 'engine.dart';
+import 'import_removal_journal.dart';
 import 'native_backup_files.dart';
 import 'portable_store_access.dart';
 
@@ -158,7 +159,13 @@ class ManagedLibrary {
   // A failed recovery is not retried by another reader during this process.
   static Future<ManagedLibrary>? _startup;
 
-  static Future<ManagedLibrary> open() => _startup ??= _open();
+  static Future<ManagedLibrary> open() => _startup ??= _openAndRecover();
+
+  static Future<ManagedLibrary> _openAndRecover() async {
+    final library = await _open();
+    await ImportRemovalJournal.recoverAtStartup(library.root);
+    return library;
+  }
 
   static Future<ManagedLibrary> _open() async {
     String? base;
