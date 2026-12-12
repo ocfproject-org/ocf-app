@@ -7,30 +7,58 @@ import android.content.Context
 import android.util.AtomicFile
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 
-/** An explicitly chosen preview sound, not a valid source for a scheduled cue. */
+/** A normalized local sound, addressed by content; a draft is not an armed cue. */
 internal class BedtimeCueDraft(context: Context) {
-    private val path = File(context.noBackupFilesDir, "custom-bedtime-preview.wav")
-    private val draft = AtomicFile(path)
+    private val directory = File(context.noBackupFilesDir, "custom-bedtime-cues")
 
-    @Synchronized
-    fun stage(input: InputStream, checkActive: () -> Unit) {
+    fun file(id: String): File {
+        require(isCustom(id))
+        return File(directory, "$id.wav")
+    }
+
+    fun available(id: String) = isCustom(id) && file(id).isFile
+
+    fun stage(input: InputStream, active: String?, checkActive: () -> Unit): String {
         val sound = BedtimeCueAudio.prepare(input, checkActive)
         checkActive()
-        val output = draft.startWrite()
-        try {
-            output.write(sound)
-            checkActive()
-            draft.finishWrite(output)
-        } catch (e: Exception) {
-            draft.failWrite(output)
-            throw e
+        val digest = MessageDigest.getInstance("SHA-256").digest(sound)
+        val id = "clip-" + digest.take(12).joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(directory.isDirectory || directory.mkdirs())
+        val draft = AtomicFile(file(id))
+        if (!draft.baseFile.isFile) {
+            val output = draft.startWrite()
+            try {
+                output.write(sound)
+                checkActive()
+                draft.finishWrite(output)
+            } catch (e: Exception) {
+                draft.failWrite(output)
+                throw e
+            }
+        }
+        pruneExcept(id, active)
+        return id
+    }
+
+    fun open(id: String) = AtomicFile(file(id)).openRead()
+
+    fun discard(id: String, active: String?) {
+        if (id != active) AtomicFile(file(id)).delete()
+    }
+
+    private fun pruneExcept(draft: String, active: String?) {
+        directory.listFiles()?.forEach { item ->
+            val id = item.name.removeSuffix(".wav")
+            if (item.name.endsWith(".wav") && isCustom(id) && id != draft && id != active) {
+                AtomicFile(item).delete()
+            }
         }
     }
 
-    @Synchronized
-    fun open() = draft.openRead()
-
-    @Synchronized
-    fun discard() = draft.delete()
+    companion object {
+        private val id = Regex("clip-[0-9a-f]{24}")
+        fun isCustom(value: String?) = value != null && id.matches(value)
+    }
 }

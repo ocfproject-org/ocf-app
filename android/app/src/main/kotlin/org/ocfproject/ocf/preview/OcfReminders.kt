@@ -142,11 +142,23 @@ internal class OcfReminders(private val context: Context) {
         )
     }
 
+    fun activeCustomToneId(): String? = read().rules.firstOrNull {
+        it.action == "bedtime" && it.enabled && BedtimeCueDraft.isCustom(it.tone)
+    }?.tone
+
     fun replace(input: Any?, rulesInput: Any? = null): Map<String, Any?> {
         val now = System.currentTimeMillis()
         val decoded = OcfReminderPlan.decode(input, now)
         val rules = if (rulesInput == null) emptyList() else OcfReminderRecurrence.decode(rulesInput)
             .filter { it.enabled && it.cadence != "once" }
+        val customIds = (decoded.filter { it.action == "bedtime" }.map { it.tone } +
+            rules.filter { it.action == "bedtime" }.map { it.tone }).filter(BedtimeCueDraft::isCustom).toSet()
+        if (customIds.isNotEmpty()) {
+            val selection = rules.singleOrNull { it.action == "bedtime" }?.tone
+            require(selection != null && customIds == setOf(selection) && BedtimeCueDraft(context).available(selection)) {
+                "Choose the bedtime sound again; it is no longer available."
+            }
+        }
         check(enabled() || (decoded.isEmpty() && rules.isEmpty())) {
             "Allow OCF notifications in Android settings first."
         }
@@ -304,13 +316,18 @@ internal class OcfReminders(private val context: Context) {
     )
 
     private fun post(event: OcfReminderEvent, custom: Map<String, OcfReminderPlan.CustomCheck>) {
-        val sound = tones.getValue(event.tone)
-        val toneUri = if (sound == null) Settings.System.DEFAULT_NOTIFICATION_URI
+        val customCue = event.action == "bedtime" && BedtimeCueDraft.isCustom(event.tone)
+        // Never substitute a louder system sound when the custom clip is missing.
+        if (customCue && (activeCustomToneId() != event.tone || !BedtimeCueDraft(context).available(event.tone))) return
+        val sound = if (customCue) null else tones.getValue(event.tone)
+        val toneUri = if (customCue) BedtimeCueSoundProvider.soundUri(context)
+            else if (sound == null) Settings.System.DEFAULT_NOTIFICATION_URI
             else Uri.Builder().scheme("android.resource").authority(context.packageName)
                 .appendPath(context.resources.getResourceTypeName(sound))
                 .appendPath(context.resources.getResourceEntryName(sound)).build()
         val bedtime = event.action == "bedtime"
-        val channel = if (bedtime) "ocf-bedtime-v1-${event.tone}" else OcfReminderPlan.channelId(event.tone)
+        val channel = if (customCue) "ocf-bedtime-v1-custom"
+            else if (bedtime) "ocf-bedtime-v1-${event.tone}" else OcfReminderPlan.channelId(event.tone)
         val token = routeToken()
         val open = Intent(context, MainActivity::class.java)
             .setAction(OPEN)

@@ -49,6 +49,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/ocf_diagnostic_share_paths" />
         </provider>
+        <provider
+            android:name=".BedtimeCueSoundProvider"
+            android:authorities="${applicationId}.bedtime-cue"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <service android:name=".OcfPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"

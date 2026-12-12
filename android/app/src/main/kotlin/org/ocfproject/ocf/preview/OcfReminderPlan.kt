@@ -20,6 +20,9 @@ internal object OcfReminderPlan {
     internal val gentleTones = setOf("soft-chime", "soft-bell")
     const val DEFAULT_TONE = "device"
     val actions = setOf("affirmations", "morning", "reality", "dream", "bedtime")
+    fun bedtimeTone(tone: String) = tone in gentleTones || BedtimeCueDraft.isCustom(tone)
+    fun acceptsTone(action: String, tone: String) =
+        if (action == "bedtime") bedtimeTone(tone) else tone in tones
     val tones = setOf(DEFAULT_TONE, "soft-chime", "soft-bell")
     private val idPattern = Regex("[A-Za-z0-9._:@+\\-]{1,160}")
 
@@ -148,8 +151,8 @@ internal object OcfReminderPlan {
 
     fun event(id: String?, action: String?, epoch: Long, tone: String, exact: Boolean, realityType: Any? = null, row: Map<*, *> = emptyMap<String, Any>()): OcfReminderEvent {
         require(id != null && idPattern.matches(id)) { "Invalid reminder ID." }
-        require(action != null && action in actions && epoch > 0 && tone in tones) { "Invalid reminder." }
-        require(action != "bedtime" || (id.startsWith("bedtime:") && tone in gentleTones))
+        require(action != null && action in actions && epoch > 0 && acceptsTone(action, tone)) { "Invalid reminder." }
+        require(action != "bedtime" || (id.startsWith("bedtime:") && bedtimeTone(tone)))
         require(!exact || action == "dream") { "Only a one-time dream reminder may request exact delivery." }
         val legacy = retainedRealityType(action, realityType)
         return OcfReminderEvent(id, action, epoch, tone, exact, legacy, selection(action, legacy, row))

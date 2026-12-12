@@ -71,7 +71,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun previewGentleTone(tone: String?, result: MethodChannel.Result) {
-        val customDraft = tone == "custom-draft"
+        val customDraft = BedtimeCueDraft.isCustom(tone)
         val resource = if (customDraft) null else OcfReminders.previewResource(tone)
             ?: throw IllegalArgumentException("Unknown gentle tone.")
         stopBedtimePreview()
@@ -95,7 +95,7 @@ class MainActivity : FlutterActivity() {
             val custom = MediaPlayer()
             try {
                 custom.setAudioAttributes(attributes)
-                bedtimeCueDraft.open().use { custom.setDataSource(it.fd) }
+                bedtimeCueDraft.open(requireNotNull(tone)).use { custom.setDataSource(it.fd) }
                 custom.prepare()
                 custom
             } catch (e: Exception) {
@@ -173,10 +173,17 @@ class MainActivity : FlutterActivity() {
                         }
                         choose(intent, bedtimeSoundRequest, result)
                     }
-                    "discardBedtimeSoundDraft" -> executor.execute {
-                        bedtimeCueDraft.discard()
-                        runOnUiThread { result.success(null) }
+                    "discardBedtimeSoundDraft" -> {
+                        val id = call.arguments as? String
+                        require(BedtimeCueDraft.isCustom(id))
+                        executor.execute {
+                            bedtimeCueDraft.discard(requireNotNull(id), reminderScheduler.activeCustomToneId())
+                            runOnUiThread { result.success(null) }
+                        }
                     }
+                    "bedtimeSoundAvailable" -> result.success(
+                        (call.arguments as? String)?.let(bedtimeCueDraft::available) == true,
+                    )
                     "replaceSchedule" -> {
                         val wire = call.arguments as? Map<*, *>
                         val events = wire?.get("events") ?: call.arguments
@@ -554,11 +561,13 @@ class MainActivity : FlutterActivity() {
                     checkBackupActive()
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IOException("Could not open the selected sound.")
-                    input.use { bedtimeCueDraft.stage(it, ::checkBackupActive) }
+                    val id = input.use {
+                        bedtimeCueDraft.stage(it, reminderScheduler.activeCustomToneId(), ::checkBackupActive)
+                    }
                     runOnUiThread {
                         if (!destroyed.get()) {
                             selection = null
-                            result.success(true)
+                            result.success(id)
                         }
                     }
                 } catch (_: Exception) {
