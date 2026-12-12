@@ -7,10 +7,22 @@ audio edition version. Documentation: [M1 plan](docs/milestones/M1_PLAN.md),
 and [recipe interchange](docs/SESSION_PACKS.md).
 
 ## Download
-[Download the Linux x86-64 prerelease](https://github.com/ocfproject-org/ocf-app/releases/tag/v0.1.0-alpha.121)
-for Ubuntu/Pop!_OS 24.04-class systems. The release includes an unsigned
-DEB, SHA-256 checksums, and install and upgrade instructions. No Flutter SDK or
-compiler is needed. [Browse all app releases](https://github.com/ocfproject-org/ocf-app/releases).
+Open [OCF app releases](https://github.com/ocfproject-org/ocf-app/releases)
+and choose a published build with an asset for your platform. Each release
+lists its available packages, checksums, and install instructions. Not every
+release has every package.
+
+| Platform | What to look for |
+| --- | --- |
+| Android (ARM64) | Signed Preview APK. The GitHub Preview is a separate app from the Google Play Closed Alpha. |
+| Linux (x86-64) | DEB for Ubuntu/Pop!_OS 24.04-class systems. |
+| Windows (x64) | Portable ZIP for Windows 11. Extract the full archive before launching. |
+| iPhone (arm64, iOS 15+) | Advanced personal-signing IPA. Follow the release's iPhone instructions; it is not a TestFlight or App Store build. Physical-device compatibility has not been verified. |
+| macOS | No signed and notarized installer is published yet. |
+
+Back up your local data before switching install channels or signing
+identities. Do not uninstall an existing app to switch channels until you
+have verified your backup.
 
 ## Listening
 - **Quick tour:** the first-run card is optional. Dismiss it or finish the tour
