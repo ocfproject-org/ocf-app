@@ -188,6 +188,7 @@ def main():
     try:
         if args.bundled and not args.private and (
             os.getenv("OCF_BUNDLED_PLAN") or os.getenv("OCF_BUNDLED_SNAPSHOT")
+            or os.getenv("OCF_REQUIRE_BUNDLED_SNAPSHOT") == "true"
         ):
             from bundled_history_snapshot import replay_bundled_changelog
             from release_plan_receipt import LINE

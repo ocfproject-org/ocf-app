@@ -34,6 +34,8 @@ def sha256(path):
 def assert_preserved_changelog(packaged, tracked, version):
     verify_notes(packaged, version)
     expected = os.getenv("OCF_BUNDLED_SHA256")
+    if os.getenv("OCF_REQUIRE_BUNDLED_SNAPSHOT") == "true" and not expected:
+        raise ValueError("Missing frozen changelog digest")
     if expected and hashlib.sha256(packaged).hexdigest() != expected:
         raise ValueError("Installer changelog differs from the frozen receipt")
     if tracked is not None:
