@@ -64,6 +64,20 @@ class _FakePlatform implements ReminderPlatform {
   }
 }
 
+class _SoundFake extends _FakePlatform implements BedtimeSoundPlatform {
+  static const id = 'clip-1234567890abcdef12345678';
+  final removed = <String>[];
+
+  @override
+  Future<String?> pickBedtimeSound(String? keep) async => id;
+
+  @override
+  Future<bool> bedtimeSoundAvailable(String id) async => !removed.contains(id);
+
+  @override
+  Future<void> discardBedtimeSound(String id) async => removed.add(id);
+}
+
 class _MemoryRules implements ReminderRulesStore {
   List<ReminderRule> rules = [];
   @override
@@ -75,6 +89,39 @@ class _MemoryRules implements ReminderRulesStore {
 
 void main() {
   var now = DateTime(2026, 12, 5, 6);
+  testWidgets(
+    'custom file selection previews without permission or scheduling',
+    (tester) async {
+      final store = _MemoryRules();
+      final bridge = _SoundFake()..grant = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReminderSettingsPage(store: store, platform: bridge),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choice = find.text('Choose a sound file');
+      await tester.scrollUntilVisible(choice, 140);
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(bridge.previewed, [_SoundFake.id]);
+      expect(bridge.requests, 0);
+      expect(bridge.canceled, 0);
+      expect(bridge.nativeRules, isEmpty);
+      expect(bridge.events, isEmpty);
+      expect(await store.load(), isEmpty);
+      final remove = find.text('Remove custom sound');
+      await tester.scrollUntilVisible(remove, 140);
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('Soft chime'), findsOneWidget);
+      expect(bridge.removed, isEmpty);
+      expect(bridge.events, isEmpty);
+    },
+  );
+
   testWidgets(
     'bedtime tone auditions from the Reality entry with reminders and permission off',
     (tester) async {

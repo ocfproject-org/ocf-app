@@ -852,5 +852,12 @@
   "detailMoreRecordingDetails": "More recording details",
   "detailQuickUse": "How to use the cue",
   "detailRecommendedFirst": "Recommended first: {title}",
-  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}}
+  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}},
+  "reminderCustomSound": "Custom sound",
+  "reminderCustomChoose": "Choose a sound file",
+  "reminderCustomReplace": "Replace custom sound",
+  "reminderCustomRemove": "Remove custom sound",
+  "reminderCustomMissing": "The saved custom sound is missing. Choose a sound, then save to use it.",
+  "reminderCustomFailed": "Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.",
+  "reminderCustomRemovePending": "Save to remove the custom sound. Until then, your saved cues are unchanged."
 }
