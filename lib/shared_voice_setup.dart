@@ -2,7 +2,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'accepted_voice_takes_page.dart';
 import 'engine.dart';
+import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
 import 'personal_plan.dart';
@@ -49,6 +51,7 @@ Future<void> openSharedVoiceSetup(
   NativeEngine engine,
 ) async {
   PersonalFunctionCatalog? catalog;
+  final index = PersonalTakeIndex(library.root);
   await Navigator.of(context).push<void>(
     MaterialPageRoute(
       settings: const RouteSettings(name: 'create/shared-voice'),
@@ -57,13 +60,37 @@ Future<void> openSharedVoiceSetup(
           final active = catalog ??= PersonalFunctionCatalog.decode(
             await rootBundle.loadString('assets/personal/en-US.json'),
           );
-          final takes = await PersonalTakeIndex(library.root).entries();
+          final takes = await index.entries();
           final narration = {
             for (final item in await library.list())
               if (item.role == MediaRole.narration) item.key,
           };
           return inspectSharedVoiceProgress(active, takes, narration);
         },
+        manage: (context) => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'create/shared-voice/manage'),
+            builder: (_) => AcceptedVoiceTakesPage(
+              load: () async {
+                final entries = await index.entries();
+                final titles = {
+                  for (final item in await library.list())
+                    if (item.role == MediaRole.narration) item.key: item.title,
+                };
+                return [
+                  for (final entry in entries.entries)
+                    (
+                      prompt: entry.key,
+                      take: entry.value,
+                      title: titles[entry.value.audio],
+                    ),
+                ];
+              },
+              unassign: (prompt, audio) =>
+                  index.unassign(prompt, expectedAudio: audio),
+            ),
+          ),
+        ),
         record: (context, prompt) async {
           await Navigator.of(context).push<LocalAudio>(
             MaterialPageRoute(
@@ -99,9 +126,11 @@ class SharedVoiceSetupPage extends StatefulWidget {
     super.key,
     required this.load,
     required this.record,
+    this.manage,
   });
   final Future<SharedVoiceProgress> Function() load;
   final Future<void> Function(BuildContext, PersonalPromptRow) record;
+  final Future<void> Function(BuildContext)? manage;
 
   @override
   State<SharedVoiceSetupPage> createState() => _SharedVoiceSetupPageState();
@@ -211,6 +240,21 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
               const Text(
                 'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.',
               ),
+              if (widget.manage case final manage?)
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          setState(() => _busy = true);
+                          try {
+                            await manage(context);
+                          } finally {
+                            if (mounted) await _load();
+                          }
+                        },
+                  icon: const Icon(Icons.tune),
+                  label: Text(ocfStrings(context).acceptedTakesTitle),
+                ),
               const SizedBox(height: 12),
               if (progress != null)
                 ExpansionTile(
