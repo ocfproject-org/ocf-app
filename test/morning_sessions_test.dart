@@ -73,6 +73,10 @@ void main() {
         home: SavedSessionsPage(
           load: () async => entries!,
           play: (id) async => plays.add(id),
+          canEdit: (_) async => false,
+          canDelete: (_) async => false,
+          edit: (_) async => fail('This test only plays a session.'),
+          delete: (_) async => fail('This test only plays a session.'),
         ),
       ),
     );
@@ -114,6 +118,34 @@ void main() {
       );
     },
   );
+
+  test('delete unpins only the chosen recipe and keeps shared audio and draft', () async {
+    final original = await shelf.saveTimeline(timeline('Remove me'));
+    final keep = await shelf.saveTimeline(timeline('Keep me'));
+    await shelf.pin(original.id);
+    await shelf.pin(keep.id);
+    await TimelineStore(source).write(timeline('Independent draft'), []);
+    final draft = File('${source.path}/session-timeline.json');
+    final before = await draft.readAsBytes();
+    expect(await shelf.canDeleteLocalSession(original.id), isTrue);
+    await shelf.deleteLocalSession(original.id);
+    expect((await shelf.list()).map((entry) => entry.id), [keep.id]);
+    expect((await shelf.pinned()).map((entry) => entry.id), [keep.id]);
+    expect(await draft.readAsBytes(), before);
+    expect(await clip.readAsString(), 'synthetic audio bytes');
+    expect(await File('${clip.path}.json').exists(), isTrue);
+  });
+
+  test('delete refuses to remove unrecognized files from a session', () async {
+    final session = await shelf.saveTimeline(timeline('Keep protected data'));
+    await shelf.pin(session.id);
+    final unknown = await File('${source.path}/session-packs/${session.id}/notes.txt')
+        .writeAsString('independent file');
+    expect(await shelf.canDeleteLocalSession(session.id), isFalse);
+    await expectLater(shelf.deleteLocalSession(session.id), throwsFormatException);
+    expect(await unknown.readAsString(), 'independent file');
+    expect((await shelf.pinned()).map((entry) => entry.id), [session.id]);
+  });
 
   test('replacing a named timeline keeps pins and frees its old bed', () async {
     final first = await shelf.saveTimeline(timeline('First'));

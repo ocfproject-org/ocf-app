@@ -852,5 +852,14 @@
   "detailMoreRecordingDetails": "More recording details",
   "detailQuickUse": "How to use the cue",
   "detailRecommendedFirst": "Recommended first: {title}",
-  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}}
+  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}},
+  "savedSessionsManage": "Manage saved session",
+  "savedSessionsEdit": "Edit session",
+  "savedSessionsDelete": "Delete saved session",
+  "savedSessionsConfirmDelete": "Delete “{title}”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.",
+  "@savedSessionsConfirmDelete": {
+    "placeholders": {"title": {"type": "String"}}
+  },
+  "savedSessionsProtected": "This session has no editable local recipe.",
+  "savedSessionsManageError": "Could not change this saved session. Reopen Saved Sessions and try again."
 }
