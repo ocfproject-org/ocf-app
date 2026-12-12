@@ -154,6 +154,8 @@ def main():
         print(f"body-sha256={hashlib.sha256(body).hexdigest()}")
         if args.bundled_output:
             print(f"bundled-sha256={LINE.fullmatch(marker)[5]}")
+            print(f"bundled-plan={marker}")
+            print(f"bundled-snapshot={freeze_bundled_changelog(frozen_bundled[0], marker)}")
     else:
         print(previous)
 

@@ -82,7 +82,7 @@ class ReleaseNotesTest(unittest.TestCase):
             NOTES.render(self.repo, self.previous, self.commit(), "0.1.0-alpha.121", bundled=True)
 
     def test_empty_range_is_explicit(self):
-        self.assertIn("No user-facing changes", self.render(self.previous))
+        self.assertIn("- Maintenance release. No user-facing app changes.", self.render(self.previous))
 
     def test_rejects_editing_existing_fragment(self):
         self.write("fix-old.txt", "Edited after publication.")
