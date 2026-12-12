@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 
 import 'native_backup_archive.dart';
 import 'native_backup_inventory.dart';
@@ -8,6 +11,8 @@ import 'native_backup_plan.dart';
 import 'native_backup_ready_receipt.dart';
 import 'native_backup_restore.dart';
 import 'native_backup_review.dart';
+import 'native_backup_selection.dart';
+import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
 import 'web_backup_store.dart';
 
@@ -111,6 +116,82 @@ Future<PreparedNativeRestore> prepareNativeRestore({
   return _reviewExtracted(
     extracted.stage,
     inventory: extracted.inventory,
+    target: target,
+    inspectAudio: inspectAudio,
+    cancelled: cancelled,
+  );
+}
+
+/// Prepare an additive review of a file-backed category selection. Preserve
+/// the usual conflict and transaction behavior; this never applies it.
+Future<PreparedNativeRestore> prepareSelectedNativeRestore({
+  required File archive,
+  required Directory target,
+  required Directory workParent,
+  required Set<BackupCategory> categories,
+  int? maxStagedBytes,
+  bool Function()? cancelled,
+  BackupAudioProbe inspectAudio = probeBackupAudio,
+  void Function(NativeBackupReadProgress)? onArchiveProgress,
+}) async {
+  final selected = Set<BackupCategory>.unmodifiable(categories);
+  final extracted = await stageSelectedBackupFile(
+    archive: archive,
+    workParent: workParent,
+    categories: selected,
+    maxStagedBytes: maxStagedBytes,
+    cancelled: cancelled,
+    onProgress: onArchiveProgress,
+  );
+  NativeBackupInventory inventory;
+  try {
+    inventory = extracted.inventory;
+    const record = 'website-library.json';
+    if (inventory.entries.containsKey(record)) {
+      // The full record is first hash-verified against the source archive.
+      // Only the chosen fields are then retained in our private review stage.
+      if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
+      final state = await WebBackupStore(extracted.stage).load();
+      final bytes = utf8.encode(
+        jsonEncode(selectBackupLibrary(state, selected)),
+      );
+      final length = bytes.length;
+      if (maxStagedBytes != null &&
+          inventory.entries.values.fold(0, (sum, row) => sum + row.size) -
+                  inventory.entries[record]!.size +
+                  length >
+              maxStagedBytes) {
+        throw const FormatException(
+          'The selected backup files exceed the staging limit.',
+        );
+      }
+      final digest = sha256.convert(bytes).toString();
+      inventory = NativeBackupInventory.decode(
+        utf8.encode(
+          jsonEncode({
+            'format': 'ocf-native-backup',
+            'version': 1,
+            'files': [
+              for (final row in inventory.entries.entries)
+                {
+                  'path': row.key,
+                  'bytes': row.key == record ? length : row.value.size,
+                  'sha256': row.key == record ? digest : row.value.hash,
+                },
+            ],
+          }),
+        ),
+      );
+      await File('${extracted.stage.path}/$record')
+          .writeAsBytes(bytes, flush: true);
+    }
+  } catch (_) {
+    await extracted.stage.delete(recursive: true);
+    rethrow;
+  }
+  return _reviewExtracted(
+    extracted.stage,
+    inventory: inventory,
     target: target,
     inspectAudio: inspectAudio,
     cancelled: cancelled,
