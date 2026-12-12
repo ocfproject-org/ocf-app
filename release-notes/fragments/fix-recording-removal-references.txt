@@ -1,0 +1,1 @@
+When a recording cannot be removed, the app names the sessions that use it and lets you edit supported saved timelines without losing their pins.

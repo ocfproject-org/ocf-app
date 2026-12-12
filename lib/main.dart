@@ -58,6 +58,7 @@ import 'native_backup_page.dart';
 import 'native_backup_preparation.dart';
 import 'native_backup_files.dart';
 import 'recording.dart';
+import 'audio_references_dialog.dart';
 import 'recording_removal.dart';
 import 'personal_function_page.dart';
 import 'shared_voice_setup.dart';
@@ -430,6 +431,33 @@ class _ListeningPageState extends State<ListeningPage>
     } finally {
       transfer.close();
       if (identical(_artworkTransfer, transfer)) _artworkTransfer = null;
+    }
+  }
+
+  String? _pendingPersonalFunction;
+
+  void _collectPersonalFunction(NativeEngine engine) {
+    final id = _pendingPersonalFunction;
+    if (id == null) return;
+    final complete = engine.takeWholeTimelineReceipt();
+    if (!complete && _hasPlayback(engine.state)) return;
+    // Re-read the one-shot receipt if EOF raced with the state lookup.
+    final verified = complete || engine.takeWholeTimelineReceipt();
+    _pendingPersonalFunction = null;
+    final library = _library;
+    if (verified && library != null) {
+      unawaited(_savePersonalFunction(WebBackupStore(library.root), id));
+    }
+  }
+
+  Future<void> _savePersonalFunction(WebBackupStore store, String id) async {
+    try {
+      await store.completePersonalFunction(id);
+      if (mounted) _practiceChanges.value++;
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save learned progress for this function.');
+      }
     }
   }
 
@@ -830,7 +858,8 @@ class _ListeningPageState extends State<ListeningPage>
         _state == PlaybackState.paused)
       return;
     setState(() => _importing = true);
-    String message;
+    String? message;
+    AudioInUse? blocked;
     try {
       await RecordingRemoval(library)
           .remove(item, openMix: _mix.files.whereType<String>().toSet());
@@ -841,6 +870,8 @@ class _ListeningPageState extends State<ListeningPage>
           if (_selected == item.key) _selected = null;
         });
       message = 'Recording deleted.';
+    } on AudioInUse catch (error) {
+      blocked = error;
     } on FormatException catch (error) {
       message = error.message;
     } catch (_) {
@@ -848,9 +879,70 @@ class _ListeningPageState extends State<ListeningPage>
     } finally {
       if (mounted) setState(() => _importing = false);
     }
-    if (mounted) {
+    if (!mounted) return;
+    if (blocked case final references?) {
+      final shelf = MorningSessionStore(library);
+      final editable = <String>{};
+      for (final session in references.sessions) {
+        if (await shelf.canEditNamedTimeline(session.id)) {
+          editable.add(session.id);
+        }
+      }
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => AudioReferencesDialog(
+          title: item.title,
+          references: references,
+          editableIds: editable,
+          editSession: (id) => _editReferencedSession(shelf, id),
+        ),
+      );
+    } else if (message != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _editReferencedSession(MorningSessionStore shelf, String id) async {
+    final library = _library;
+    if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
+    try {
+      final saved = await shelf.load(id);
+      final timeline = saved.recipe?.timeline;
+      if (!await shelf.canEditNamedTimeline(id) || timeline == null) {
+        throw const FormatException('This saved session is no longer editable.');
+      }
+      if (!mounted) return;
+      var currentId = id;
+      final selection = await Navigator.of(context).push<TimelinePlayback>(
+        MaterialPageRoute(
+          builder: (_) => TimelinePage(
+            library: library,
+            media: _media,
+            starter: timeline,
+            starterArtwork: saved.artwork,
+            editingNamedSession: true,
+            saveNamedSession: (selection) async {
+              final replacement = await shelf.replaceNamedTimeline(
+                currentId, selection.timeline, artwork: selection.artwork,
+              );
+              currentId = replacement.id;
+            },
+          ),
+        ),
+      );
+      if (selection != null && mounted) await _startCustomTimeline(selection);
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the saved session.')),
+        );
+      }
     }
   }
 
@@ -994,12 +1086,17 @@ class _ListeningPageState extends State<ListeningPage>
           : 'Custom · based on ${chosen.templateOrigin!.label}';
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
+      _collectPersonalFunction(engine);
       engine.playTimeline(
         plan.blocks,
         plan.stop / timelineRate,
         plan.fade / timelineRate,
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
+      );
+      _pendingPersonalFunction = personalFunctionCompletionCandidate(
+        chosen,
+        stopFrames: plan.stop,
       );
       _clearArtwork();
       _playingOfficial = false;
@@ -2281,6 +2378,7 @@ class _ListeningPageState extends State<ListeningPage>
     if (engine == null || !mounted) return;
     final state = engine.state;
     _collectPractice(engine);
+    _collectPersonalFunction(engine);
     final remaining = engine.remaining.ceil();
     final trackElapsed = engine.trackElapsed;
     final nativeElapsed = trackElapsed < 0
