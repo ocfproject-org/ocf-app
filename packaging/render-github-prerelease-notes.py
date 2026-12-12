@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import unicodedata
 
 
@@ -178,13 +179,29 @@ def main():
     cli.add_argument("--private", action="store_true", help="label a bundled LAN preview accurately")
     cli.add_argument("--prior-history", type=Path, help="CHANGELOG.md extracted from the previous verified private APK")
     cli.add_argument("--prior-version", help="version of that previous private APK")
+    cli.add_argument("--output", type=Path, help="write exact UTF-8 bytes")
     args = cli.parse_args()
     if bool(args.prior_history) != bool(args.prior_version) or (args.prior_history and not args.private):
         cli.error("prior history and version must be supplied together for a private bundle")
     if args.private and not args.bundled:
         cli.error("--private requires --bundled")
     try:
-        notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled, private=args.private)
+        if args.bundled and not args.private and (
+            os.getenv("OCF_BUNDLED_PLAN") or os.getenv("OCF_BUNDLED_SNAPSHOT")
+            or os.getenv("OCF_REQUIRE_BUNDLED_SNAPSHOT") == "true"
+        ):
+            from bundled_history_snapshot import replay_bundled_changelog
+            from release_plan_receipt import LINE
+
+            plan = os.environ.get("OCF_BUNDLED_PLAN", "")
+            receipt = LINE.fullmatch(plan)
+            if not receipt or receipt.group(1, 2, 3) != (
+                f"v{args.version}", args.source, args.previous,
+            ):
+                raise ValueError("Frozen changelog does not match requested release identity")
+            notes = replay_bundled_changelog(os.environ.get("OCF_BUNDLED_SNAPSHOT", ""), plan).decode("utf-8")
+        else:
+            notes = render(args.repo, args.previous, args.source, args.version, bundled=args.bundled, private=args.private)
         if args.prior_history:
             with args.prior_history.open("rb") as handle:
                 prior = handle.read(1024 * 1024 + 1)
@@ -193,7 +210,10 @@ def main():
             notes = carry_private_history(notes, prior.decode("utf-8"), args.version, args.prior_version)
     except (ValueError, OSError) as exc:
         cli.error(str(exc))
-    print(notes, end="")
+    if args.output:
+        args.output.write_bytes(notes.encode("utf-8"))
+    else:
+        sys.stdout.buffer.write(notes.encode("utf-8"))
 
 
 if __name__ == "__main__":
