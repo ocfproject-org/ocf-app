@@ -9,7 +9,8 @@ import 'native_backup_inventory.dart';
 
 /// A bounded stream of progress events for one archive validation pass.
 /// [verified] is true only after all payload hashes and the archive end match.
-/// Intermediate counts describe bytes copied, not an approved restore.
+/// Intermediate counts describe archive bytes consumed, not an approved
+/// restore. Selected reads also count bytes that were verified and discarded.
 typedef NativeBackupReadProgress = ({
   int copiedBytes,
   int totalBytes,
@@ -90,12 +91,17 @@ final class NativeBackupArchive {
   /// Read into a fresh private folder (never install). The caller must
   /// validate data semantics and references before offering any restore.
   /// The returned temporary stage is caller-owned after success.
+  /// If supplied, [selectPaths] restricts staging, not validation: hashes of
+  /// discarded payloads are checked as well. [maxStagedBytes] caps the payload
+  /// copied to scratch and does not change the limit on archive input.
   static Future<({Directory stage, NativeBackupInventory inventory})> read({
     required File archive,
     required Directory workParent,
     bool Function()? cancelled,
     void Function(NativeBackupReadProgress)? onProgress,
     Future<void> Function(Directory)? onStage,
+    Set<String> Function(NativeBackupInventory)? selectPaths,
+    int? maxStagedBytes,
   }) async {
     _checkCancel(cancelled);
     if (await FileSystemEntity.type(archive.path, followLinks: false) !=
@@ -110,6 +116,8 @@ final class NativeBackupArchive {
         cancelled: cancelled,
         onProgress: onProgress,
         onStage: onStage,
+        selectPaths: selectPaths,
+        maxStagedBytes: maxStagedBytes,
       );
     } finally {
       await input.close();
@@ -127,6 +135,8 @@ final class NativeBackupArchive {
     bool Function()? cancelled,
     void Function(NativeBackupReadProgress)? onProgress,
     Future<void> Function(Directory)? onStage,
+    Set<String> Function(NativeBackupInventory)? selectPaths,
+    int? maxStagedBytes,
   }) async {
     Future<Uint8List> pull(int maximum) async {
       _checkCancel(cancelled);
@@ -167,6 +177,17 @@ final class NativeBackupArchive {
       );
       if (exactLength != null && exactLength != _headerBytes + length + total)
         _bad();
+      final selected = selectPaths == null
+          ? inventory
+          : inventory.selectPaths(selectPaths(inventory));
+      if (maxStagedBytes != null &&
+          (maxStagedBytes < 0 ||
+              selected.entries.values.fold(0, (n, row) => n + row.size) >
+                  maxStagedBytes)) {
+        throw const FormatException(
+          'The selected backup files exceed the staging limit.',
+        );
+      }
       var copied = 0;
       var lastReport = 0;
       void report({required bool verified}) => onProgress?.call((
@@ -191,9 +212,12 @@ final class NativeBackupArchive {
       await onStage?.call(work);
       for (final item in inventory.entries.entries) {
         _checkCancel(cancelled);
-        final file = File('${work.path}/${item.key}');
-        await file.parent.create(recursive: true);
-        final output = await file.open(mode: FileMode.writeOnly);
+        RandomAccessFile? output;
+        if (selected.entries.containsKey(item.key)) {
+          final file = File('${work.path}/${item.key}');
+          await file.parent.create(recursive: true);
+          output = await file.open(mode: FileMode.writeOnly);
+        }
         try {
           await _transfer(
             pull,
@@ -202,15 +226,15 @@ final class NativeBackupArchive {
             cancelled,
             onBytesCopied: onProgress == null ? null : copiedChunk,
           );
-          await output.flush();
+          await output?.flush();
         } finally {
-          await output.close();
+          await output?.close();
         }
       }
       if ((await pull(1)).isNotEmpty) _bad();
       _checkCancel(cancelled);
       report(verified: true);
-      return (stage: work, inventory: inventory);
+      return (stage: work, inventory: selected);
     } catch (_) {
       if (work != null) await work.delete(recursive: true);
       rethrow;
@@ -223,7 +247,7 @@ final class NativeBackupArchive {
 
   static Future<void> _transfer(
     Future<Uint8List> Function(int maximum) read,
-    RandomAccessFile output,
+    RandomAccessFile? output,
     ({int size, String hash}) expected,
     bool Function()? cancelled, {
     void Function(int)? onBytesCopied,
@@ -236,7 +260,7 @@ final class NativeBackupArchive {
       final data = await read(left > _chunkBytes ? _chunkBytes : left);
       if (data.isEmpty) _bad();
       hash.add(data);
-      await output.writeFrom(data);
+      if (output != null) await output.writeFrom(data);
       left -= data.length;
       onBytesCopied?.call(data.length);
     }

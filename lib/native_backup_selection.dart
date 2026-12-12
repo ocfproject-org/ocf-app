@@ -27,7 +27,11 @@ JsonObject selectBackupLibrary(
     'site': settings ? source['site'] : null,
     'smart': settings ? source['smart'] : null,
     if (learned)
-      for (final key in ['nativeLearned', 'nativePracticeEvents'])
+      for (final key in [
+        'nativeLearned',
+        'nativePracticeEvents',
+        'nativePersonalLearned',
+      ])
         if (source.containsKey(key)) key: source[key],
   };
   // The local opt-in token never belongs in a selective export or restore.
