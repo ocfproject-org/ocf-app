@@ -12,6 +12,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Decode a short document locally. Cues are always stored as normalized, bounded WAV. */
 internal object BedtimeCueDecoder {
@@ -25,26 +27,32 @@ internal object BedtimeCueDecoder {
         val temporary = File.createTempFile("bedtime-cue-", ".bin", cache)
         try {
             temporary.writeBytes(bytes)
-            return decode(temporary, checkActive)
+            return decode(temporary, bytes.copyOf(4).contentEquals("fLaC".toByteArray()), checkActive)
         } finally {
             temporary.delete()
         }
     }
 
-    private fun decode(file: File, checkActive: () -> Unit): ByteArray {
+    private fun decode(file: File, nativeFlac: Boolean, checkActive: () -> Unit): ByteArray {
         val demux = MediaExtractor()
         try {
             demux.setDataSource(file.path)
             require(demux.trackCount == 1) { "Choose a single audio clip." }
             val format = demux.getTrackFormat(0)
             val mime = format.getString(MediaFormat.KEY_MIME)
-            require(mime != null && mime in compressedTypes) { "Choose a WAV, MP3, or FLAC clip." }
+            val extractedFlac = nativeFlac && mime == MediaFormat.MIMETYPE_AUDIO_RAW
+            require(mime != null && (extractedFlac || mime in compressedTypes)) {
+                "Choose a WAV, MP3, or FLAC clip."
+            }
             if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 require(format.getLong(MediaFormat.KEY_DURATION) <= 8_000_000L) {
                     "Choose a clip no longer than eight seconds."
                 }
             }
             demux.selectTrack(0)
+            // Android's native FLAC extractor decodes internally on some
+            // versions, presenting a raw PCM track rather than audio/flac.
+            if (extractedFlac) return collectFlacPcm(demux, format, checkActive)
             val codec = MediaCodec.createDecoderByType(mime)
             try {
                 codec.configure(format, null, null, 0)
@@ -56,6 +64,42 @@ internal object BedtimeCueDecoder {
         } finally {
             demux.release()
         }
+    }
+
+    private fun collectFlacPcm(
+        demux: MediaExtractor, format: MediaFormat, checkActive: () -> Unit,
+    ): ByteArray {
+        val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+            format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+        } else AudioFormat.ENCODING_PCM_16BIT
+        require(rate in 8000..48000 && channels in 1..2)
+        require(encoding == AudioFormat.ENCODING_PCM_16BIT || encoding == AudioFormat.ENCODING_PCM_FLOAT)
+        val sampleBytes = if (encoding == AudioFormat.ENCODING_PCM_FLOAT) 4 else 2
+        val output = ByteBuffer.allocate(rate * channels * 2 * 8).order(ByteOrder.LITTLE_ENDIAN)
+        val chunk = ByteBuffer.allocate(512 * 1024).order(ByteOrder.LITTLE_ENDIAN)
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            checkActive()
+            chunk.clear()
+            val size = demux.readSampleData(chunk, 0)
+            if (size < 0) {
+                return BedtimeCueAudio.preparePcm(output.array().copyOf(output.position()), rate, channels, checkActive)
+            }
+            require(size > 0 && size <= chunk.capacity() && size % (sampleBytes * channels) == 0)
+            require(size / sampleBytes <= output.remaining() / 2)
+            chunk.position(0)
+            chunk.limit(size)
+            if (sampleBytes == 2) output.put(chunk)
+            else while (chunk.hasRemaining()) {
+                val sample = chunk.float
+                require(sample.isFinite())
+                output.putShort((sample.coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
+            }
+            demux.advance()
+        }
+        throw IOException("The clip could not be decoded in time.")
     }
 
     private fun collect(demux: MediaExtractor, codec: MediaCodec, checkActive: () -> Unit): ByteArray {
