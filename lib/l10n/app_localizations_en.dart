@@ -1605,4 +1605,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get savedSessionsManageError =>
       'Could not change this saved session. Reopen Saved Sessions and try again.';
+
+  @override
+  String get reminderCustomSound => 'Custom sound';
+
+  @override
+  String get reminderCustomChoose => 'Choose a sound file';
+
+  @override
+  String get reminderCustomReplace => 'Replace custom sound';
+
+  @override
+  String get reminderCustomRemove => 'Remove custom sound';
+
+  @override
+  String get reminderCustomMissing =>
+      'The saved custom sound is missing. Choose a sound, then save to use it.';
+
+  @override
+  String get reminderCustomFailed =>
+      'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.';
+
+  @override
+  String get reminderCustomRemovePending =>
+      'Save to remove the custom sound. Until then, your saved cues are unchanged.';
 }

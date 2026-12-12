@@ -241,6 +241,9 @@ class ReminderWindow {
 
 /// One user-controlled rule. Merely creating or decoding a disabled rule does
 /// not plan any alerts. IDs are persistent, non-personal local identifiers.
+bool isCustomBedtimeSound(String? id) =>
+    id != null && RegExp(r'^clip-[0-9a-f]{24}$').hasMatch(id);
+
 class ReminderRule {
   ReminderRule._({
     required this.id,
@@ -353,7 +356,8 @@ class ReminderRule {
     bool enabled = false,
     RealityCheckType realityType = RealityCheckType.standard,
   }) {
-    if (!const {'soft-bell', 'soft-chime'}.contains(toneId)) {
+    if (!const {'soft-bell', 'soft-chime'}.contains(toneId) &&
+        !isCustomBedtimeSound(toneId)) {
       throw const FormatException('Choose a gentle bedtime tone.');
     }
     return ReminderRule._(

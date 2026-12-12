@@ -2697,6 +2697,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not change this saved session. Reopen Saved Sessions and try again.'**
   String get savedSessionsManageError;
+
+  /// No description provided for @reminderCustomSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom sound'**
+  String get reminderCustomSound;
+
+  /// No description provided for @reminderCustomChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sound file'**
+  String get reminderCustomChoose;
+
+  /// No description provided for @reminderCustomReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace custom sound'**
+  String get reminderCustomReplace;
+
+  /// No description provided for @reminderCustomRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove custom sound'**
+  String get reminderCustomRemove;
+
+  /// No description provided for @reminderCustomMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved custom sound is missing. Choose a sound, then save to use it.'**
+  String get reminderCustomMissing;
+
+  /// No description provided for @reminderCustomFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.'**
+  String get reminderCustomFailed;
+
+  /// No description provided for @reminderCustomRemovePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to remove the custom sound. Until then, your saved cues are unchanged.'**
+  String get reminderCustomRemovePending;
 }
 
 class _AppLocalizationsDelegate
