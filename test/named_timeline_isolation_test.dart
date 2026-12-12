@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/morning_sessions.dart';
+import 'package:ocf_preview/native_backup_archive.dart';
+import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/recording_removal.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -23,7 +26,7 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
 
 void main() {
   testWidgets(
-    'named preview and bed change preserve the distinct working draft',
+    'editing and explicitly deleting a bed shrinks the verified backup only as expected',
     (tester) async {
       final root = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('ocf-named-edit-'),
@@ -36,14 +39,29 @@ void main() {
       final library = ManagedLibrary(root);
       final shelf = MorningSessionStore(library);
       final draftFile = File('${root.path}/session-timeline.json');
-      Future<LocalAudio> bed(String title) async {
-        final bytes = utf8.encode(title);
+      Future<LocalAudio> bed(String title, int seconds) async {
+        final pcmBytes = seconds * timelineRate * 2;
+        final wav = ByteData(44 + pcmBytes)
+          ..setUint32(0, 0x52494646)
+          ..setUint32(4, 36 + pcmBytes, Endian.little)
+          ..setUint32(8, 0x57415645)
+          ..setUint32(12, 0x666d7420)
+          ..setUint32(16, 16, Endian.little)
+          ..setUint16(20, 1, Endian.little)
+          ..setUint16(22, 1, Endian.little)
+          ..setUint32(24, timelineRate, Endian.little)
+          ..setUint32(28, timelineRate * 2, Endian.little)
+          ..setUint16(32, 2, Endian.little)
+          ..setUint16(34, 16, Endian.little)
+          ..setUint32(36, 0x64617461)
+          ..setUint32(40, pcmBytes, Endian.little);
+        final bytes = wav.buffer.asUint8List();
         final audio = LocalAudio(
           sha256.convert(bytes).toString(),
           'wav',
           title,
           MediaRole.signalBed,
-          60,
+          seconds.toDouble(),
         );
         final path = '${root.path}/media/${audio.key}';
         await File(path).create(recursive: true);
@@ -54,9 +72,9 @@ void main() {
 
       final beds = (await tester.runAsync(
         () async => [
-          await bed('Old bed'),
-          await bed('New bed'),
-          await bed('Draft bed'),
+          await bed('Old bed', 8),
+          await bed('New bed', 2),
+          await bed('Draft bed', 3),
         ],
       ))!;
       final old = beds[0], replacement = beds[1];
@@ -83,6 +101,51 @@ void main() {
         return record;
       }))!;
       final originalId = saved.id;
+      final work = (await tester.runAsync(
+        () => Directory('${root.path}/backup-test-work').create(),
+      ))!;
+      Future<Map<String, ({int size, String hash})>> exportEntries() async =>
+          (await tester.runAsync(() async {
+            final export = await prepareNativeBackup(
+              source: root,
+              workParent: work,
+              // Keep the widget suite independent of a packaged native engine.
+              inspectAudio: (path) async =>
+                  (await File(path).length() - 44) / (timelineRate * 2),
+            );
+            try {
+              expect(export.sessions, 1);
+              expect(export.unresolvedMedia, 0);
+              final checked = await NativeBackupArchive.read(
+                archive: export.file,
+                workParent: work,
+              );
+              try {
+                return checked.inventory.entries;
+              } finally {
+                await checked.stage.delete(recursive: true);
+              }
+            } finally {
+              await export.dispose();
+            }
+          }))!;
+      final beforeEdit = await exportEntries();
+      final oldPath = 'media/${old.key}';
+      final oldSidecar = '$oldPath.json';
+      final originalRecipe = 'session-packs/$originalId/session.json';
+      expect(
+        beforeEdit.keys,
+        containsAll([oldPath, oldSidecar, originalRecipe]),
+      );
+      final blocked = await tester.runAsync(() async {
+        try {
+          await RecordingRemoval(library).remove(old);
+        } on AudioInUse catch (error) {
+          return error;
+        }
+      });
+      expect(blocked?.sessions.single.id, originalId);
+      expect(blocked?.sessions.single.title, 'Named session');
       TimelinePlayback? preview;
       await tester.pumpWidget(
         MaterialApp(
@@ -156,10 +219,32 @@ void main() {
       expect(pin.id, saved.id);
       expect(pin.id, isNot(originalId));
       expect(pin.recipe!.timeline!.blocks.single.bedKey, replacement.key);
-      final oldFile = File('${root.path}/media/${old.key}');
+      final afterEdit = await exportEntries();
+      final updatedRecipe = 'session-packs/${saved.id}/session.json';
+      expect(afterEdit.keys, contains(updatedRecipe));
+      expect(afterEdit.keys, isNot(contains(originalRecipe)));
+      expect(afterEdit.keys.where((p) => p.startsWith('session-packs/')), [
+        updatedRecipe,
+      ]);
+      expect(afterEdit[oldPath], beforeEdit[oldPath]);
+      expect(afterEdit[oldSidecar], beforeEdit[oldSidecar]);
+      final oldFile = File('${root.path}/$oldPath');
       expect(await tester.runAsync(oldFile.exists), isTrue);
       await tester.runAsync(() => RecordingRemoval(library).remove(old));
       expect(await tester.runAsync(oldFile.exists), isFalse);
+      final afterDelete = await exportEntries();
+      final expected = Map.of(afterEdit)
+        ..remove(oldPath)
+        ..remove(oldSidecar);
+      expect(afterDelete, expected);
+      int payloadBytes(Map<String, ({int size, String hash})> entries) =>
+          entries.values.fold(0, (sum, entry) => sum + entry.size);
+      expect(
+        payloadBytes(afterEdit) - payloadBytes(afterDelete),
+        afterEdit[oldPath]!.size + afterEdit[oldSidecar]!.size,
+      );
+      expect(afterDelete.keys, contains('media/${replacement.key}'));
+      expect(afterDelete.keys, contains('media/${beds[2].key}'));
       expect(
         await tester.runAsync(draftFile.readAsBytes),
         orderedEquals(draftBytes),
