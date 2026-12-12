@@ -94,6 +94,18 @@ final class MorningSessionStore {
     artwork: artwork,
   );
 
+  Future<MorningSession> replaceNamedTimeline(
+    String id,
+    SessionTimeline timeline, {
+    Uint8List? artwork,
+  }) => _save(
+    timeline.title,
+    MixDraft()..noise = null,
+    timeline: timeline,
+    artwork: artwork,
+    replaceId: id,
+  );
+
   Future<MorningSession> saveMix(
     String title,
     MixDraft draft, {
@@ -112,6 +124,7 @@ final class MorningSessionStore {
     SessionTimeline? timeline,
     List<LocalAudio>? media,
     Uint8List? artwork,
+    String? replaceId,
   }) async {
     final cover = artwork == null ? null : Uint8List.fromList(artwork);
     if (cover != null) await verifyPortableArtwork(cover);
@@ -121,6 +134,7 @@ final class MorningSessionStore {
         throw const FormatException('Add a block before saving this session.');
       }
       await _checkPacks();
+      final original = replaceId == null ? null : await _editableFolder(replaceId);
       final actual = await _inventory();
       final keys =
           (timeline?.sources ?? mix.files.whereType<String>().toSet()).toList()
@@ -187,8 +201,51 @@ final class MorningSessionStore {
           throw const FormatException('Saved session does not match its ID.');
         }
       }
+      if (original != null && replaceId != id) {
+        // New recipe is durable first. A failed/interrupted rename leaves both
+        // recipes and never leaves My Morning pointing at a missing file.
+        await _settings.replaceMorningPin(replaceId!, id);
+        await _retireNamedTimeline(original, replaceId);
+      }
       return _describe(id, recipe, actual, cover);
     });
+  }
+
+  Future<Directory> _editableFolder(String id) async {
+    if (!savedSessionIdPattern.hasMatch(id)) {
+      throw const FormatException('Invalid saved session ID.');
+    }
+    final folder = Directory('${_packs.path}/$id');
+    final recipe = await readSavedSessionRecipe(folder);
+    final bytes = await File('${folder.path}/session.json').readAsBytes();
+    if (recipe.timeline == null || recipe.included.isNotEmpty ||
+        sha256.convert(bytes).toString() != id ||
+        await FileSystemEntity.type('${folder.path}/media', followLinks: false)
+            != FileSystemEntityType.notFound) {
+      throw const FormatException('This session is not an editable named timeline.');
+    }
+    return folder;
+  }
+
+  Future<void> _retireNamedTimeline(Directory original, String id) async {
+    // A recipe can return to exactly the same content hash after a later
+    // edit. An independent history slot must not make it read-only again.
+    final history = await _packs.createTemp('.previous-$id-');
+    try {
+      await original.rename('${history.path}/$id');
+    } catch (_) {
+      await history.delete();
+      rethrow;
+    }
+  }
+
+  Future<bool> canEditNamedTimeline(String id) async {
+    try {
+      await PortableStoreAccess.read(library.root, () => _editableFolder(id));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<List<MorningSession>> list() =>

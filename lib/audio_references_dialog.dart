@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:material_ui/material_ui.dart';
+
+import 'recording_removal.dart';
+
+class AudioReferencesDialog extends StatelessWidget {
+  const AudioReferencesDialog({
+    super.key,
+    required this.title,
+    required this.references,
+    this.editSession,
+    this.editableIds,
+  });
+
+  final String title;
+  final AudioInUse references;
+  final Future<void> Function(String id)? editSession;
+  final Set<String>? editableIds;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Audio is still in use'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('“$title” was not deleted. Remove or replace it in the items below where editing is available.'),
+          const SizedBox(height: 8),
+          for (final session in references.sessions)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(session.title)),
+                  if (editSession case final open?
+                      when editableIds?.contains(session.id) ?? true)
+                    TextButton(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        await open(session.id);
+                      },
+                      child: const Text('Edit'),
+                    ),
+                  if (editSession == null ||
+                      !(editableIds?.contains(session.id) ?? true))
+                    Expanded(
+                      child: Text(session.imported
+                          ? 'Protected imported session'
+                          : 'Cannot be edited here'),
+                    ),
+                ],
+              ),
+            ),
+          for (final item in references.other)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(item),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}

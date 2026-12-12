@@ -55,6 +55,8 @@ class TimelinePage extends StatefulWidget {
     this.imported,
     this.starter,
     this.saveNamedSession,
+    this.starterArtwork,
+    this.editingNamedSession = false,
     this.openSavedSessions,
     this.loadFocusBeds = loadOfficialFocusBeds,
     this.saveFocusBed,
@@ -66,6 +68,8 @@ class TimelinePage extends StatefulWidget {
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
   final SessionTimeline? starter;
+  final Uint8List? starterArtwork;
+  final bool editingNamedSession;
   final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
   final Future<void> Function()? openSavedSessions;
 
@@ -127,7 +131,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _blocks.addAll(timeline.blocks);
         _presets.addAll(data.presets);
         _artwork = widget.starter != null
-            ? null
+            ? widget.starterArtwork
             : incoming == null
             ? data.artwork
             : incoming.artwork;
@@ -178,7 +182,9 @@ class _TimelinePageState extends State<TimelinePage> {
         final open = widget.openSavedSessions;
         final l10n = ocfStrings(context);
         setState(
-          () => _status = open == null
+          () => _status = widget.editingNamedSession
+              ? 'Saved session updated.'
+              : open == null
               ? 'Named session saved. Add it in My Morning when you want.'
               : l10n.savedSessionsConfirmation,
         );
@@ -210,7 +216,7 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _save({bool play = false}) async {
-    if (!_ready || _busy) return;
+    if (!_ready || _busy || (widget.editingNamedSession && !play)) return;
     setState(() {
       _busy = true;
       _status = null;
@@ -223,7 +229,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (play || _media.keys.toSet().containsAll(draft.sources)) {
         draft.resolveDurations(_media);
       }
-      if (!play || !_importPreview) {
+      if (!widget.editingNamedSession && (!play || !_importPreview)) {
         await _store.write(draft, _presets, artwork: _artwork);
       }
       if (!mounted) return;
@@ -269,7 +275,9 @@ class _TimelinePageState extends State<TimelinePage> {
       setState(() {
         _title.text = selected.recipe.title;
         _artwork = selected.artwork;
-        _status = 'Cover and name updated. Save timeline to keep them on this device.';
+        _status = widget.editingNamedSession
+            ? 'Cover and name updated. Use Save changes to keep them.'
+            : 'Cover and name updated. Save timeline to keep them on this device.';
       });
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
@@ -436,7 +444,9 @@ class _TimelinePageState extends State<TimelinePage> {
           voice: levels.voice,
         );
       }
-      _status = 'Play order levels updated. Save timeline to keep them.';
+      _status = widget.editingNamedSession
+            ? 'Play order levels updated. Use Save changes to keep them.'
+            : 'Play order levels updated. Save timeline to keep them.';
     });
   }
 
@@ -501,20 +511,23 @@ class _TimelinePageState extends State<TimelinePage> {
                 spacing: 12,
                 alignment: WrapAlignment.center,
                 children: [
-                  OutlinedButton(
-                    onPressed: enabled ? _save : null,
-                    child: Text(
-                      _importPreview
-                          ? 'Keep as current timeline'
-                          : 'Save timeline',
+                  if (!widget.editingNamedSession)
+                    OutlinedButton(
+                      onPressed: enabled ? _save : null,
+                      child: Text(
+                        _importPreview
+                            ? 'Keep as current timeline'
+                            : 'Save timeline',
+                      ),
                     ),
-                  ),
                   if (widget.saveNamedSession != null)
                     OutlinedButton(
                       onPressed: enabled && _blocks.isNotEmpty
                           ? _saveNamed
                           : null,
-                      child: const Text('Save as named session'),
+                      child: Text(widget.editingNamedSession
+                          ? 'Save changes'
+                          : 'Save as named session'),
                     ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty
