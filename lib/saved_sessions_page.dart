@@ -158,7 +158,9 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
                             session.unavailableReason ??
                                 (session.recipe?.timeline != null
                                     ? l10n.savedSessionsTimeline
-                                    : l10n.savedSessionsMix),
+                                    : editable
+                                    ? l10n.savedSessionsMix
+                                    : l10n.savedSessionsProtectedMix),
                           ),
                           trailing: PopupMenuButton<String>(
                             enabled: !_playing,

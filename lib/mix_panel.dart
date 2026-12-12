@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'level_slider.dart';
+import 'l10n/strings.dart';
 import 'media.dart';
 import 'mix.dart';
 
@@ -14,12 +15,14 @@ class MixPanel extends StatefulWidget {
     required this.active,
     this.onLiveGain,
     required this.onSave,
+    this.editingNamedMix = false,
   });
   final List<LocalAudio> media;
   final MixDraft draft;
   final bool active;
   final void Function(int, double)? onLiveGain;
-  final Future<void> Function() onSave;
+  final Future<void> Function()? onSave;
+  final bool editingNamedMix;
 
   @override
   State<MixPanel> createState() => _MixPanelState();
@@ -61,7 +64,8 @@ class _MixPanelState extends State<MixPanel> {
               child: LevelSlider(
                 label: '${titles[i]} level',
                 value: draft.gains[i],
-                onChanged: draft.muted[i]
+                onChanged:
+                    draft.muted[i] || (widget.editingNamedMix && widget.active)
                     ? null
                     : (value) {
                         setState(() => draft.gains[i] = value);
@@ -74,10 +78,12 @@ class _MixPanelState extends State<MixPanel> {
                   ? 'Unmute ${titles[i]}'
                   : 'Mute ${titles[i]}',
               icon: Icon(draft.muted[i] ? Icons.volume_off : Icons.volume_up),
-              onPressed: () {
-                setState(() => draft.muted[i] = !draft.muted[i]);
-                widget.onLiveGain?.call(i, draft.gain(i));
-              },
+              onPressed: widget.editingNamedMix && widget.active
+                  ? null
+                  : () {
+                      setState(() => draft.muted[i] = !draft.muted[i]);
+                      widget.onLiveGain?.call(i, draft.gain(i));
+                    },
             ),
           ],
         ),
@@ -175,6 +181,9 @@ class _MixPanelState extends State<MixPanel> {
         },
         onChanged: (text) {
           final n = double.tryParse(text);
+          if (widget.editingNamedMix &&
+              (n == null || !n.isFinite || n < 0 || n > 86400))
+            return;
           update(
             n != null && n.isFinite && n >= 0 && n <= 86400 ? n : double.nan,
           );
@@ -187,15 +196,19 @@ class _MixPanelState extends State<MixPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Add files above and choose a source for each layer. Complete recordings are not split into stems.',
-        ),
-        const SizedBox(height: 8),
-        Text(
-          widget.onLiveGain == null
-              ? 'Layer levels apply to the next custom mix you play.'
-              : 'Layer levels update the playing mix and your draft.',
-        ),
+        if (widget.editingNamedMix)
+          Text(ocfStrings(context).savedMixLayerHelp)
+        else ...[
+          const Text(
+            'Add files above and choose a source for each layer. Complete recordings are not split into stems.',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.onLiveGain == null
+                ? 'Layer levels apply to the next custom mix you play.'
+                : 'Layer levels update the playing mix and your draft.',
+          ),
+        ],
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _fileLane(i),
         DropdownButtonFormField<int>(
@@ -216,10 +229,11 @@ class _MixPanelState extends State<MixPanel> {
                 ),
         ),
         if (draft.noise != null) _levels(3),
-        OutlinedButton(
-          onPressed: widget.onSave,
-          child: const Text('Save mix on this device'),
-        ),
+        if (widget.onSave case final save?)
+          OutlinedButton(
+            onPressed: save,
+            child: const Text('Save mix on this device'),
+          ),
       ],
     );
   }

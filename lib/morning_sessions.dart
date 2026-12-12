@@ -118,6 +118,16 @@ final class MorningSessionStore {
     artwork: artwork,
   );
 
+  Future<MorningSession> replaceNamedMix(
+    String id,
+    String title,
+    MixDraft draft,
+  ) => _save(
+    title.trim(),
+    MixDraft.decode(draft.encode()),
+    replaceId: id,
+  );
+
   /// Only locally owned recipe-only sessions can be removed here. The
   /// session has no private audio of its own, and shared Library files are
   /// never modified.
@@ -156,15 +166,29 @@ final class MorningSessionStore {
     Uint8List? artwork,
     String? replaceId,
   }) async {
-    final cover = artwork == null ? null : Uint8List.fromList(artwork);
-    if (cover != null) await verifyPortableArtwork(cover);
+    final requestedCover = artwork == null ? null : Uint8List.fromList(artwork);
+    if (requestedCover != null) await verifyPortableArtwork(requestedCover);
     await library.root.create(recursive: true);
     return SavedRecipeAccess.write(library.root, () async {
       if (timeline?.blocks.isEmpty == true) {
         throw const FormatException('Add a block before saving this session.');
       }
       await _checkPacks();
-      final original = replaceId == null ? null : await _editableFolder(replaceId);
+      final original = replaceId == null
+          ? null
+          : await _editableFolder(replaceId, timeline: timeline != null);
+      var cover = requestedCover;
+      if (original != null && timeline == null) {
+        final recipe = await readSavedSessionRecipe(original);
+        if (recipe.extensions.containsKey('artwork')) {
+          cover = await _cover(original, recipe);
+          if (cover == null) {
+            throw const FormatException(
+              'Restore the saved cover artwork before editing this mix.',
+            );
+          }
+        }
+      }
       final actual = await _inventory();
       final keys =
           (timeline?.sources ?? mix.files.whereType<String>().toSet()).toList()
@@ -225,6 +249,11 @@ final class MorningSessionStore {
           if (await stage.exists()) await stage.delete(recursive: true);
         }
       } else {
+        if (original != null && timeline == null && replaceId != id) {
+          throw const FormatException(
+            'An identical saved mix already exists. Change the name or mix settings.',
+          );
+        }
         final old = await readSavedSessionRecipe(destination);
         if (jsonEncode(old.encode()) != utf8.decode(bytes) ||
             (cover != null && await _cover(destination, old) == null)) {
@@ -235,7 +264,7 @@ final class MorningSessionStore {
         // New recipe is durable first. A failed/interrupted rename leaves both
         // recipes and never leaves My Morning pointing at a missing file.
         await _settings.replaceMorningPin(replaceId!, id);
-        await _retireNamedTimeline(original, replaceId);
+        await _retireReplacedRecipe(original, replaceId);
       }
       return _describe(id, recipe, actual, cover);
     });
@@ -270,15 +299,18 @@ final class MorningSessionStore {
     return folder;
   }
 
-  Future<Directory> _editableFolder(String id) async {
+  Future<Directory> _editableFolder(String id, {required bool timeline}) async {
     final folder = await _localRecipeFolder(id);
-    if ((await readSavedSessionRecipe(folder)).timeline == null) {
-      throw const FormatException('This session is not an editable named timeline.');
+    final recipe = await readSavedSessionRecipe(folder);
+    if ((recipe.timeline != null) != timeline) {
+      throw FormatException(timeline
+          ? 'This session is not an editable named timeline.'
+          : 'This session is not an editable named mix.');
     }
     return folder;
   }
 
-  Future<void> _retireNamedTimeline(Directory original, String id) async {
+  Future<void> _retireReplacedRecipe(Directory original, String id) async {
     // A recipe can return to exactly the same content hash after a later
     // edit. An independent history slot must not make it read-only again.
     final history = await _packs.createTemp('.previous-$id-');
@@ -292,7 +324,7 @@ final class MorningSessionStore {
 
   Future<bool> canEditNamedTimeline(String id) async {
     try {
-      await PortableStoreAccess.read(library.root, () => _editableFolder(id));
+      await PortableStoreAccess.read(library.root, () => _editableFolder(id, timeline: true));
       return true;
     } catch (_) {
       return false;
@@ -340,16 +372,17 @@ final class MorningSessionStore {
         return _lookup(id, await _inventory(), includeArtwork: true);
       });
 
-  Future<void> pin(String id) async {
-    if (!savedSessionIdPattern.hasMatch(id)) {
-      throw const FormatException('Invalid saved session ID.');
-    }
-    if (!await _checkPacks() ||
-        !(await _lookup(id, await _inventory())).playable) {
-      throw const FormatException('Restore this session before adding it.');
-    }
-    await _settings.setMorningPin(id, true);
-  }
+  Future<void> pin(String id) =>
+      SavedRecipeAccess.write(library.root, () async {
+        if (!savedSessionIdPattern.hasMatch(id)) {
+          throw const FormatException('Invalid saved session ID.');
+        }
+        if (!await _checkPacks() ||
+            !(await _lookup(id, await _inventory())).playable) {
+          throw const FormatException('Restore this session before adding it.');
+        }
+        await _settings.setMorningPin(id, true);
+      });
 
   Future<void> unpin(String id) => _settings.setMorningPin(id, false);
 

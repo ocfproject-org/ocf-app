@@ -2787,6 +2787,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My Morning shortcuts changed. Check the current order and try again.'**
   String get morningPinOrderChanged;
+
+  /// No description provided for @savedSessionsProtectedMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected mix'**
+  String get savedSessionsProtectedMix;
+
+  /// No description provided for @savedMixEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit saved mix'**
+  String get savedMixEditTitle;
+
+  /// No description provided for @savedMixEditHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply only to this saved mix. The mix you were working on and the audio in your Library stay as they are.'**
+  String get savedMixEditHelp;
+
+  /// No description provided for @savedMixLayerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a source for each layer from your Library. Complete recordings are not split into stems.'**
+  String get savedMixLayerHelp;
+
+  /// No description provided for @savedMixName.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get savedMixName;
+
+  /// No description provided for @savedMixNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a session name.'**
+  String get savedMixNameRequired;
+
+  /// No description provided for @savedMixTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer (seconds)'**
+  String get savedMixTimer;
+
+  /// No description provided for @savedMixTimerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 means no timer. Enter up to 86,400 seconds.'**
+  String get savedMixTimerHelp;
+
+  /// No description provided for @savedMixTimerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from 0 to 86,400.'**
+  String get savedMixTimerInvalid;
+
+  /// No description provided for @savedMixSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get savedMixSave;
+
+  /// No description provided for @savedMixCheckFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the highlighted fields before saving.'**
+  String get savedMixCheckFields;
+
+  /// No description provided for @savedMixSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this mix. Your changes are still here so you can try again.'**
+  String get savedMixSaveError;
 }
 
 class _AppLocalizationsDelegate

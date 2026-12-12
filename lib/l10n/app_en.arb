@@ -928,5 +928,17 @@
   "@morningPinMoved": {
     "placeholders": {"title": {"type": "String"}, "position": {"type": "int"}}
   },
-  "morningPinOrderChanged": "My Morning shortcuts changed. Check the current order and try again."
+  "morningPinOrderChanged": "My Morning shortcuts changed. Check the current order and try again.",
+  "savedSessionsProtectedMix": "Protected mix",
+  "savedMixEditTitle": "Edit saved mix",
+  "savedMixEditHelp": "Changes apply only to this saved mix. The mix you were working on and the audio in your Library stay as they are.",
+  "savedMixLayerHelp": "Choose a source for each layer from your Library. Complete recordings are not split into stems.",
+  "savedMixName": "Session name",
+  "savedMixNameRequired": "Enter a session name.",
+  "savedMixTimer": "Sleep timer (seconds)",
+  "savedMixTimerHelp": "0 means no timer. Enter up to 86,400 seconds.",
+  "savedMixTimerInvalid": "Enter a whole number from 0 to 86,400.",
+  "savedMixSave": "Save changes",
+  "savedMixCheckFields": "Check the highlighted fields before saving.",
+  "savedMixSaveError": "Could not save this mix. Your changes are still here so you can try again."
 }
