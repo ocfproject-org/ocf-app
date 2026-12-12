@@ -73,6 +73,10 @@ void main() {
         home: SavedSessionsPage(
           load: () async => entries!,
           play: (id) async => plays.add(id),
+          canEdit: (_) async => false,
+          canDelete: (_) async => false,
+          edit: (_) async => fail('This test only plays a session.'),
+          delete: (_) async => fail('This test only plays a session.'),
         ),
       ),
     );
@@ -81,6 +85,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(plays, [saved!.id]);
     expect(await tester.runAsync(reopened.pinned), isEmpty);
+  });
+
+  test('pin moves serialize and change only the pin order', () async {
+    final store = WebBackupStore(source);
+    final website = WebBackup.parse(
+      await File('test/fixtures/web-migration/site-backup-browser-v1.json')
+          .readAsString(),
+    );
+    await store.apply(await store.preview(website));
+    final imported = await store.load();
+    final routine = (imported['routine'] as List).cast<JsonObject>();
+    await store.saveRoutine(
+      routine,
+      routine,
+      affirmationDraft: [
+        'public:practice-line',
+        (imported['favorites'] as List).single as String,
+      ],
+    );
+    final first = await shelf.saveTimeline(timeline('First'));
+    final second = await shelf.saveTimeline(timeline('Second'));
+    final third = await shelf.saveTimeline(timeline('Third'));
+    final ids = [first.id, second.id, third.id];
+    for (final id in ids) {
+      await shelf.pin(id);
+    }
+    final before = await store.load();
+    final audio = await clip.readAsBytes();
+    final reopened = MorningSessionStore(ManagedLibrary(source));
+    final moves = await Future.wait([
+      shelf.movePin(ids, second.id, earlier: true),
+      reopened.movePin(ids, third.id, earlier: true),
+    ]);
+    expect(moves.where((success) => success), hasLength(1));
+    final expected = moves.first
+        ? [second.id, first.id, third.id]
+        : [first.id, third.id, second.id];
+    expect(await store.load(), {...before, 'nativeMorningPins': expected});
+    expect((await reopened.pinned()).map((s) => s.id), expected);
+    await reopened.unpin(third.id);
+    expect(await shelf.movePin(expected, first.id, earlier: false), isFalse);
+    expect(await store.morningPins(), expected.where((id) => id != third.id));
+    expect((await reopened.list()).map((s) => s.id), ids);
+    expect(await clip.readAsBytes(), audio);
   });
 
   test(
@@ -114,6 +162,34 @@ void main() {
       );
     },
   );
+
+  test('delete unpins only the chosen recipe and keeps shared audio and draft', () async {
+    final original = await shelf.saveTimeline(timeline('Remove me'));
+    final keep = await shelf.saveTimeline(timeline('Keep me'));
+    await shelf.pin(original.id);
+    await shelf.pin(keep.id);
+    await TimelineStore(source).write(timeline('Independent draft'), []);
+    final draft = File('${source.path}/session-timeline.json');
+    final before = await draft.readAsBytes();
+    expect(await shelf.canDeleteLocalSession(original.id), isTrue);
+    await shelf.deleteLocalSession(original.id);
+    expect((await shelf.list()).map((entry) => entry.id), [keep.id]);
+    expect((await shelf.pinned()).map((entry) => entry.id), [keep.id]);
+    expect(await draft.readAsBytes(), before);
+    expect(await clip.readAsString(), 'synthetic audio bytes');
+    expect(await File('${clip.path}.json').exists(), isTrue);
+  });
+
+  test('delete refuses to remove unrecognized files from a session', () async {
+    final session = await shelf.saveTimeline(timeline('Keep protected data'));
+    await shelf.pin(session.id);
+    final unknown = await File('${source.path}/session-packs/${session.id}/notes.txt')
+        .writeAsString('independent file');
+    expect(await shelf.canDeleteLocalSession(session.id), isFalse);
+    await expectLater(shelf.deleteLocalSession(session.id), throwsFormatException);
+    expect(await unknown.readAsString(), 'independent file');
+    expect((await shelf.pinned()).map((entry) => entry.id), [session.id]);
+  });
 
   test('replacing a named timeline keeps pins and frees its old bed', () async {
     final first = await shelf.saveTimeline(timeline('First'));
@@ -154,6 +230,91 @@ void main() {
     await RecordingRemoval(library).remove((await library.list()).singleWhere((a) => a.key == metadata.key));
     expect(await clip.exists(), isFalse);
     expect(await replacementFile.exists(), isTrue);
+  });
+
+  test('mix replacement releases the old source but keeps pins, draft and media', () async {
+    final working = MixDraft()..master = .31;
+    await working.save(source);
+    final workingFile = File('${source.path}/saved-mix.json');
+    final beforeBytes = await workingFile.readAsBytes();
+    final draft = MixDraft()
+      ..files[2] = metadata.key
+      ..offset = 3
+      ..timer = 10
+      ..master = .73;
+    final unrelated = await shelf.saveMix('Unrelated', MixDraft());
+    final original = await shelf.saveMix('Old mix', draft);
+    final other = await shelf.saveMix('Other', MixDraft());
+    for (final session in [unrelated, original, other]) {
+      await shelf.pin(session.id);
+    }
+    final item = (await library.list()).single;
+    await expectLater(
+      RecordingRemoval(library).remove(item),
+      throwsA(isA<AudioInUse>().having(
+        (failure) => failure.sessions,
+        'sessions',
+        [(id: original.id, title: 'Old mix', imported: false)],
+      )),
+    );
+    final updated = MixDraft.decode(draft.encode())
+      ..files[2] = null
+      ..timer = 900
+      ..fade = true;
+    await expectLater(
+      shelf.replaceNamedMix(original.id, 'Other', MixDraft()),
+      throwsFormatException,
+    );
+    final changed = await shelf.replaceNamedMix(original.id, 'New mix', updated);
+    expect(await clip.exists(), isTrue);
+    expect(await workingFile.readAsBytes(), beforeBytes);
+    expect((await shelf.pinned()).map((s) => s.id), [
+      unrelated.id,
+      changed.id,
+      other.id,
+    ]);
+    expect(await shelf.canDeleteLocalSession(original.id), isFalse);
+    await expectLater(shelf.pin(original.id), throwsFormatException);
+    await expectLater(
+      shelf.replaceNamedMix(original.id, 'Stale', draft),
+      throwsA(anyOf(isA<FormatException>(), isA<FileSystemException>())),
+    );
+    final saved = await shelf.load(changed.id);
+    expect(saved.recipe!.title, 'New mix');
+    expect(saved.recipe!.timeline, isNull);
+    expect(saved.recipe!.mix.encode(), updated.encode());
+    await RecordingRemoval(library).remove(item);
+    expect(await clip.exists(), isFalse);
+    expect((await shelf.pinned()).every((s) => s.playable), isTrue);
+    expect(await workingFile.readAsBytes(), beforeBytes);
+  });
+
+  test('pinning a mix during replacement cannot leave an obsolete shortcut', () async {
+    final original = await shelf.saveMix('Original', MixDraft());
+    final result = shelf.replaceNamedMix(original.id, 'New', MixDraft()..timer = 60);
+    final attemptedPin = shelf.pin(original.id).then((_) => true).onError<FormatException>((_, _) => false);
+    final updated = await result;
+    final pinnedOriginalBeforeReplace = await attemptedPin;
+    expect(
+      (await shelf.pinned()).map((session) => session.id),
+      pinnedOriginalBeforeReplace ? [updated.id] : isEmpty,
+    );
+  });
+
+  test('mix edits refuse externally named and wrong-recipe targets', () async {
+    final local = await shelf.saveMix('Imported-looking copy', MixDraft());
+    final dir = Directory('${source.path}/session-packs/${local.id}');
+    final foreignId = 'f' * 64;
+    final imported = await dir.rename('${dir.parent.path}/$foreignId');
+    final file = File('${imported.path}/session.json');
+    final before = await file.readAsBytes();
+    await expectLater(shelf.replaceNamedMix(foreignId, 'Overwrite', MixDraft()),
+        throwsFormatException);
+    final named = await shelf.saveTimeline(timeline('Local timeline'));
+    await expectLater(shelf.replaceNamedMix(named.id, 'Convert', MixDraft()),
+        throwsFormatException);
+    expect(await file.readAsBytes(), before);
+    expect((await shelf.load(named.id)).recipe!.timeline, isNotNull);
   });
 
   test(
@@ -249,10 +410,12 @@ void main() {
       expect(loaded.artwork, cover);
       expect(loaded.recipe!.mix.encode(), draft.encode());
       expect(loaded.recipe!.included, isEmpty);
-      await File('${source.path}/session-packs/${saved.id}/artwork/cover.png')
+      final replacement = await shelf.replaceNamedMix(saved.id, 'New name', draft);
+      expect((await shelf.load(replacement.id)).artwork, cover);
+      await File('${source.path}/session-packs/${replacement.id}/artwork/cover.png')
           .writeAsBytes([1]);
-      expect((await shelf.load(saved.id)).artwork, isNull);
-      expect((await shelf.load(saved.id)).playable, isTrue);
+      expect((await shelf.load(replacement.id)).artwork, isNull);
+      expect((await shelf.load(replacement.id)).playable, isTrue);
     },
   );
 
@@ -264,6 +427,10 @@ void main() {
       final third = await shelf.saveTimeline(timeline('Unpinned'));
       await shelf.pin(second.id);
       await shelf.pin(first.id);
+      expect(
+        await shelf.movePin([second.id, first.id], first.id, earlier: true),
+        isTrue,
+      );
       Future<double> inspect(String path) async => 8;
       final backup = await prepareNativeBackup(
         source: source,
@@ -281,7 +448,7 @@ void main() {
       await restore.apply();
       final restoredShelf = MorningSessionStore(ManagedLibrary(installed));
       final pinned = await restoredShelf.pinned();
-      expect(pinned.map((s) => s.id), [second.id, first.id]);
+      expect(pinned.map((s) => s.id), [first.id, second.id]);
       expect(pinned.every((s) => s.playable), isTrue);
       expect((await restoredShelf.list()).map((s) => s.id), contains(third.id));
       expect(await Directory('${installed.path}/media').list().length, 2);

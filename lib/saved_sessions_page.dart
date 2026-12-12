@@ -1,29 +1,133 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'imported_session_removal.dart';
 import 'l10n/strings.dart';
 import 'morning_sessions.dart';
 
 /// The saved library is independent of current drafts and My Morning pins.
 class SavedSessionsPage extends StatefulWidget {
-  const SavedSessionsPage({super.key, required this.load, required this.play});
+  const SavedSessionsPage({
+    super.key,
+    required this.load,
+    required this.play,
+    required this.canEdit,
+    required this.canDelete,
+    required this.edit,
+    required this.delete,
+    this.canRemoveImported,
+    this.removeImported,
+    this.showImportedBlockers,
+  });
 
   final Future<List<MorningSession>> Function() load;
   final Future<void> Function(String id) play;
+  final Future<bool> Function(String id) canEdit;
+  final Future<bool> Function(String id) canDelete;
+  final Future<void> Function(String id) edit;
+  final Future<void> Function(String id) delete;
+  final Future<bool> Function(String id)? canRemoveImported;
+  final Future<void> Function(String id)? removeImported;
+  final Future<void> Function(String title, ImportedCopyInUse error)?
+  showImportedBlockers;
 
   @override
   State<SavedSessionsPage> createState() => _SavedSessionsPageState();
 }
 
+typedef _SavedRow = ({
+  MorningSession session,
+  bool editable,
+  bool deletable,
+  bool removableImport,
+});
+
 class _SavedSessionsPageState extends State<SavedSessionsPage> {
-  late Future<List<MorningSession>> _sessions;
+  late Future<List<_SavedRow>> _sessions;
   bool _playing = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _sessions = widget.load();
+    _sessions = _load();
+  }
+
+  Future<List<_SavedRow>> _load() async => [
+    for (final session in await widget.load())
+      (
+        session: session,
+        editable: await widget.canEdit(session.id),
+        deletable: await widget.canDelete(session.id),
+        removableImport:
+            widget.removeImported != null &&
+            (await widget.canRemoveImported?.call(session.id) ?? false),
+      ),
+  ];
+
+  Future<void> _manage(String action, MorningSession session) async {
+    if (_playing) return;
+    final l10n = ocfStrings(context);
+    setState(() {
+      _playing = true;
+      _error = null;
+    });
+    final imported = action == 'remove-import';
+    final deleteLabel = imported
+        ? l10n.savedSessionsRemoveImport
+        : l10n.savedSessionsDelete;
+    try {
+      if (action == 'edit') {
+        await widget.edit(session.id);
+      } else {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(deleteLabel),
+            content: Text(
+              imported
+                  ? l10n.savedSessionsConfirmRemoveImport(session.title)
+                  : l10n.savedSessionsConfirmDelete(session.title),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(
+                  MaterialLocalizations.of(context).cancelButtonLabel,
+                ),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(deleteLabel),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+        if (imported) {
+          await widget.removeImported!(session.id);
+        } else {
+          await widget.delete(session.id);
+        }
+      }
+      if (mounted)
+        setState(() {
+          _sessions = _load();
+        });
+    } on ImportedCopyInUse catch (error) {
+      if (mounted)
+        await widget.showImportedBlockers?.call(session.title, error);
+      if (mounted)
+        setState(() {
+          _sessions = _load();
+        });
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = l10n.savedSessionsManageError);
+    } finally {
+      if (mounted) setState(() => _playing = false);
+    }
   }
 
   Future<void> _play(String id) async {
@@ -49,7 +153,7 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
     final l10n = ocfStrings(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.savedSessionsTitle)),
-      body: FutureBuilder<List<MorningSession>>(
+      body: FutureBuilder<List<_SavedRow>>(
         future: _sessions,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
@@ -58,7 +162,9 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
           if (snapshot.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(() => _sessions = widget.load()),
+                onPressed: () => setState(() {
+                  _sessions = _load();
+                }),
                 child: Text(l10n.savedSessionsRetry),
               ),
             );
@@ -75,7 +181,8 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
                 child: ListView.builder(
                   itemCount: sessions.length,
                   itemBuilder: (context, index) {
-                    final session = sessions[index];
+                    final (:session, :editable, :deletable, :removableImport) =
+                        sessions[index];
                     return ListTile(
                       key: ValueKey(session.id),
                       leading: Icon(
@@ -86,11 +193,42 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
                       title: Text(session.title),
                       subtitle: Text(
                         session.unavailableReason ??
-                            (session.recipe?.timeline != null
+                            (removableImport
+                                ? l10n.savedSessionsImportedCopy
+                                : session.recipe?.timeline != null
                                 ? l10n.savedSessionsTimeline
-                                : l10n.savedSessionsMix),
+                                : editable
+                                ? l10n.savedSessionsMix
+                                : l10n.savedSessionsProtectedMix),
                       ),
-                      enabled: !_playing && session.playable,
+                      trailing: PopupMenuButton<String>(
+                        enabled: !_playing,
+                        tooltip: l10n.savedSessionsManage,
+                        onSelected: (action) => _manage(action, session),
+                        itemBuilder: (_) => [
+                          if (editable)
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text(l10n.savedSessionsEdit),
+                            ),
+                          if (deletable)
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(l10n.savedSessionsDelete),
+                            ),
+                          if (removableImport)
+                            PopupMenuItem(
+                              value: 'remove-import',
+                              child: Text(l10n.savedSessionsRemoveImport),
+                            ),
+                          if (!editable && !deletable && !removableImport)
+                            PopupMenuItem(
+                              enabled: false,
+                              child: Text(l10n.savedSessionsProtected),
+                            ),
+                        ],
+                      ),
+                      enabled: !_playing,
                       onTap: !_playing && session.playable
                           ? () => _play(session.id)
                           : null,

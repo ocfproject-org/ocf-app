@@ -32,6 +32,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   String _toneLabel(AppLocalizations strings, String id) => switch (id) {
     'soft-chime' => strings.reminderChime,
     'soft-bell' => strings.reminderBell,
+    _ when isCustomBedtimeSound(id) => strings.reminderCustomSound,
     _ => strings.reminderDeviceTone,
   };
   bool _busy = true;
@@ -45,6 +46,17 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   TimeOfDay _bedtimeEnd = const TimeOfDay(hour: 7, minute: 0);
   int _bedtimeInterval = 60, _bedtimeCap = 2;
   String _bedtimeTone = 'soft-chime';
+  String? _customSound;
+  String? _savedSound;
+  final _pendingRemovals = <String>{};
+  bool _choosingSound = false;
+  BedtimeSoundPlatform? get _soundPlatform {
+    final bridge = widget.platform;
+    return bridge is BedtimeSoundPlatform
+        ? bridge as BedtimeSoundPlatform
+        : null;
+  }
+
   RealityCheckType _bedtimeCheck = RealityCheckType.standard;
   bool _random = false;
   List<String> _realityChecks = [RealityCheckType.standard.name];
@@ -81,6 +93,16 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   Future<void> _load() async {
     try {
       final rules = await widget.store.load();
+      String? saved;
+      for (final rule in rules) {
+        if (rule.action == ReminderAction.bedtime &&
+            isCustomBedtimeSound(rule.toneId)) {
+          saved = rule.toneId;
+        }
+      }
+      final available =
+          saved != null &&
+          (await _soundPlatform?.bedtimeSoundAvailable(saved) ?? false);
       if (!mounted) return;
       setState(() {
         for (final rule in rules) {
@@ -111,7 +133,17 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
               _bedtimeEnd = _clock(window.end);
               _bedtimeInterval = window.interval;
               _bedtimeCap = window.maxCues;
-              _bedtimeTone = rule.toneId!;
+              _savedSound = saved;
+              _customSound = available ? saved : null;
+              _bedtimeTone = saved == null
+                  ? rule.toneId!
+                  : available
+                  ? saved
+                  : 'soft-chime';
+              if (saved != null && !available) {
+                _bedtime = false;
+                _tonePreviewStatus = (l10n) => l10n.reminderCustomMissing;
+              }
               _bedtimeCheck = rule.realityType;
             case ReminderAction.dream:
               _dreamAt = rule.onceAt;
@@ -134,7 +166,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
     }
   }
 
-  bool get _editable => !_busy && !_blocked;
+  bool get _editable => !_busy && !_blocked && !_choosingSound;
 
   ReminderRule _daily(ReminderAction action, bool enabled, TimeOfDay time) =>
       ReminderRule.daily(
@@ -208,17 +240,29 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   }
 
   ReminderRule? _buildBedtime() {
-    if (!_bedtime) return null;
-    return ReminderRule.bedtime(
-      window: BedtimeWindow(
+    if (!_bedtime && !isCustomBedtimeSound(_bedtimeTone)) return null;
+    late BedtimeWindow window;
+    try {
+      window = BedtimeWindow(
         start: _minute(_bedtimeStart),
         end: _minute(_bedtimeEnd),
         interval: _bedtimeInterval,
         maxCues: _bedtimeCap,
-      ),
+      );
+    } on ReminderValidationFailure {
+      if (_bedtime) rethrow;
+      window = BedtimeWindow(
+        start: 23 * 60,
+        end: 7 * 60,
+        interval: 60,
+        maxCues: 2,
+      );
+    }
+    return ReminderRule.bedtime(
+      window: window,
       toneId: _bedtimeTone,
       realityType: _bedtimeCheck,
-      enabled: true,
+      enabled: _bedtime,
     );
   }
 
@@ -247,9 +291,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
           widget.platform is NativeReminderPlatform) {
         // Opt-out must not ask for permission or change other saved rules.
         await (widget.platform as NativeReminderPlatform).cancelBedtime();
-        await widget.store.save(
-          old.where((rule) => rule.action != ReminderAction.bedtime).toList(),
-        );
+        await widget.store.save([
+          ...old.where((rule) => rule.action != ReminderAction.bedtime),
+          if (_buildBedtime() case final disabled?) disabled,
+        ]);
+        await _cleanupSavedClip(_buildBedtime()?.toneId);
         if (mounted) {
           setState(() => _status = (l10n) => l10n.reminderBedtimeOff);
         }
@@ -275,6 +321,12 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         await widget.store.save(old);
         rethrow;
       }
+      await _cleanupSavedClip(
+        rules
+            .where((rule) => rule.action == ReminderAction.bedtime)
+            .firstOrNull
+            ?.toneId,
+      );
       final capabilities = await widget.platform.status();
       if (mounted) {
         setState(() {
@@ -429,6 +481,61 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         _realityDelivery = RealityDelivery.together;
       }
     });
+  }
+
+  Future<void> _cleanupSavedClip(String? saved) async {
+    final candidates = {
+      ..._pendingRemovals,
+      if (isCustomBedtimeSound(saved) && _savedSound != saved)
+        if (_savedSound case final previous?) previous,
+    };
+    for (final id in candidates) {
+      if (id == saved || id == _customSound) continue;
+      try {
+        await _soundPlatform?.discardBedtimeSound(id);
+        _pendingRemovals.remove(id);
+      } catch (_) {
+        // The settings are committed. Retry cleanup on a later Save.
+        _pendingRemovals.add(id);
+      }
+    }
+    if (saved != null) _pendingRemovals.remove(saved);
+    _savedSound = isCustomBedtimeSound(saved) ? saved : null;
+  }
+
+  Future<void> _pickBedtimeSound() async {
+    final bridge = _soundPlatform;
+    if (!_editable || bridge == null) return;
+    setState(() => _choosingSound = true);
+    try {
+      final chosen = await bridge.pickBedtimeSound(_savedSound);
+      if (!mounted || chosen == null) return;
+      setState(() {
+        if (_customSound case final previous?) {
+          if (previous != chosen) _pendingRemovals.add(previous);
+        }
+        _customSound = chosen;
+        _pendingRemovals.remove(chosen);
+      });
+      await _previewBedtimeTone(chosen);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _tonePreviewStatus = (l10n) => l10n.reminderCustomFailed;
+        });
+    } finally {
+      if (mounted) setState(() => _choosingSound = false);
+    }
+  }
+
+  void _removeBedtimeSound() {
+    setState(() {
+      if (_customSound case final id?) _pendingRemovals.add(id);
+      _customSound = null;
+      if (isCustomBedtimeSound(_bedtimeTone)) _bedtimeTone = 'soft-chime';
+      _tonePreviewStatus = (l10n) => l10n.reminderCustomRemovePending;
+    });
+    _previewRequest++;
   }
 
   Future<void> _previewBedtimeTone(String tone) async {
@@ -704,26 +811,48 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                 (v) => _bedtime = v,
               ),
               Text(l10n.reminderBedtimeHelp),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
+              KeyedSubtree(
                 key: const ValueKey('bedtime-tone'),
-                initialValue: _bedtimeTone,
-                decoration: InputDecoration(
-                  labelText: l10n.reminderBedtimeTone,
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  key: ValueKey(_bedtimeTone),
+                  initialValue: _bedtimeTone,
+                  decoration: InputDecoration(
+                    labelText: l10n.reminderBedtimeTone,
+                  ),
+                  items: [
+                    for (final id in [
+                      'soft-chime',
+                      'soft-bell',
+                      if (_customSound case final id?) id,
+                    ])
+                      DropdownMenuItem(
+                        value: id,
+                        child: Text(_toneLabel(l10n, id)),
+                      ),
+                  ],
+                  onChanged: _editable && available
+                      ? (value) {
+                          if (value != null) _previewBedtimeTone(value);
+                        }
+                      : null,
                 ),
-                items: [
-                  for (final id in ['soft-chime', 'soft-bell'])
-                    DropdownMenuItem(
-                      value: id,
-                      child: Text(_toneLabel(l10n, id)),
-                    ),
-                ],
-                onChanged: _editable && available
-                    ? (value) {
-                        if (value != null) _previewBedtimeTone(value);
-                      }
-                    : null,
               ),
+              if (available && _soundPlatform != null) ...[
+                OutlinedButton(
+                  onPressed: _editable ? _pickBedtimeSound : null,
+                  child: Text(
+                    _customSound == null
+                        ? l10n.reminderCustomChoose
+                        : l10n.reminderCustomReplace,
+                  ),
+                ),
+                if (_customSound != null)
+                  TextButton(
+                    onPressed: _editable ? _removeBedtimeSound : null,
+                    child: Text(l10n.reminderCustomRemove),
+                  ),
+              ],
               if (available)
                 OutlinedButton(
                   onPressed: _editable

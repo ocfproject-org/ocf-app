@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
+import 'package:ocf_preview/timeline.dart';
 
 void main() {
   late Directory root;
@@ -21,6 +22,76 @@ void main() {
     locale: locale,
     sourceRevision: source * 64,
     wording: words,
+  );
+
+  test(
+    'unassign keeps shared bytes and a saved timeline reference intact',
+    () async {
+      final chosen = prompt('shared.body-comfort');
+      final otherLocale = prompt('shared.body-comfort', locale: 'es');
+      final altWording = prompt(
+        'shared.body-comfort',
+        words: 'Different words',
+      );
+      final store = PersonalTakeIndex(root);
+      final original = media('1');
+      final other = media('2');
+      final mediaRoot = await Directory('${root.path}/media').create();
+      final audio = await File('${mediaRoot.path}/${original.key}')
+          .writeAsString('synthetic media fixture');
+      final sidecar = await File('${audio.path}.json').writeAsString('{}');
+      final timelineStore = TimelineStore(root);
+      final timeline = SessionTimeline(
+        title: 'Saved routine',
+        blocks: [
+          SessionSegment(
+            title: 'Recorded prompt',
+            voices: [SegmentVoice(original.key, 0, 0.5)],
+          ),
+        ],
+      );
+      await timelineStore.write(timeline, []);
+      final saved = await File('${root.path}/session-timeline.json')
+          .readAsBytes();
+
+      await store.accept(chosen, original);
+      await store.accept(otherLocale, other);
+      await store.accept(altWording, original);
+      await store.unassign(chosen, expectedAudio: original.key);
+
+      expect(await store.read(), {
+        otherLocale: other.key,
+        altWording: original.key,
+      });
+      expect(await audio.readAsString(), 'synthetic media fixture');
+      expect(await sidecar.readAsString(), '{}');
+      expect(
+        await File('${root.path}/session-timeline.json').readAsBytes(),
+        saved,
+      );
+      expect((await timelineStore.read()).timeline.sources, {original.key});
+    },
+  );
+
+  test(
+    'a stale unassign cannot remove a replacement or write any changes',
+    () async {
+      final key = prompt('shared.body-comfort');
+      final other = prompt('shared.body-comfort', locale: 'pt-BR');
+      final index = PersonalTakeIndex(root);
+      await index.accept(key, media('a'));
+      await index.accept(other, media('a'));
+      await index.accept(key, media('b'));
+      final file = File('${root.path}/personal-accepted-takes.json');
+      final before = await file.readAsBytes();
+
+      await expectLater(
+        index.unassign(key, expectedAudio: media('a').key),
+        throwsFormatException,
+      );
+      expect(await file.readAsBytes(), before);
+      expect(await index.read(), {key: media('b').key, other: media('a').key});
+    },
   );
 
   test(

@@ -9,24 +9,33 @@ class AudioReferencesDialog extends StatelessWidget {
     required this.title,
     required this.references,
     this.editSession,
+    this.editBlock,
     this.editableIds,
+    this.heading,
+    this.explanation,
   });
 
   final String title;
+  final String? heading;
+  final String? explanation;
   final AudioInUse references;
   final Future<void> Function(String id)? editSession;
   final Set<String>? editableIds;
+  final Future<void> Function(TimelineAudioReference reference)? editBlock;
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      title: const Text('Audio is still in use'),
+      title: Text(heading ?? 'Audio is still in use'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('“$title” was not deleted. Remove or replace it in the items below where editing is available.'),
+          Text(
+            explanation ??
+                '“$title” was not deleted. Remove or replace it in the items below where editing is available.',
+          ),
           const SizedBox(height: 8),
           for (final session in references.sessions)
             Padding(
@@ -49,6 +58,23 @@ class AudioReferencesDialog extends StatelessWidget {
                       child: Text(session.imported
                           ? 'Protected imported session'
                           : 'Cannot be edited here'),
+                    ),
+                ],
+              ),
+            ),
+          for (final block in references.blocks)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(timelineAudioReferenceLabel(block))),
+                  if (editBlock case final open?)
+                    TextButton(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        await open(block);
+                      },
+                      child: const Text('Edit block'),
                     ),
                 ],
               ),

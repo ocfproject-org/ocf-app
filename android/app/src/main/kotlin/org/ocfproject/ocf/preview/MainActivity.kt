@@ -58,6 +58,9 @@ class MainActivity : FlutterActivity() {
     private var selectedRequest: Int? = null
     private var backupSource: BackupSource? = null
     private data class BackupSource(val file: File, val expected: BackupDocumentTransfer.Receipt)
+    private val bedtimeSoundRequest = 1015
+    private var previousBedtimeSound: String? = null
+    private val bedtimeCueDraft by lazy { BedtimeCueDraft(this) }
     private var bedtimePreview: MediaPlayer? = null
     private var bedtimePreviewResult: MethodChannel.Result? = null
 
@@ -73,7 +76,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun previewGentleTone(tone: String?, result: MethodChannel.Result) {
-        val resource = OcfReminders.previewResource(tone)
+        val customDraft = BedtimeCueDraft.isCustom(tone)
+        val resource = if (customDraft) null else OcfReminders.previewResource(tone)
             ?: throw IllegalArgumentException("Unknown gentle tone.")
         stopBedtimePreview()
         val audio = getSystemService(AudioManager::class.java)
@@ -84,10 +88,26 @@ class MainActivity : FlutterActivity() {
         }
         // Use normal media routing (including headphones and system media
         // policy). Do not modify volume, ringer, DND, or notification permissions.
-        val player = MediaPlayer.create(this, resource, AudioAttributes.Builder()
+        val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build(), 0) ?: throw IllegalStateException("Could not preview the tone.")
+            .build()
+        val player = if (resource != null) {
+            MediaPlayer.create(this, resource, attributes, 0)
+                ?: throw IllegalStateException("Could not preview the tone.")
+        } else {
+            // The only source here is the normalized, bounded app-private file.
+            val custom = MediaPlayer()
+            try {
+                custom.setAudioAttributes(attributes)
+                bedtimeCueDraft.open(requireNotNull(tone)).use { custom.setDataSource(it.fd) }
+                custom.prepare()
+                custom
+            } catch (e: Exception) {
+                custom.release()
+                throw e
+            }
+        }
         bedtimePreview = player
         bedtimePreviewResult = result
         player.setOnCompletionListener {
@@ -150,6 +170,32 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "previewGentleTone" -> previewGentleTone(call.arguments as? String, result)
+                    "pickBedtimeSoundDraft" -> {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave",
+                                    "audio/mpeg", "audio/mp3", "audio/x-mp3", "audio/flac", "audio/x-flac"),
+                            )
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        if (selection == null) previousBedtimeSound =
+                            (call.arguments as? String)?.takeIf(OcfReminderPlan::customTone)
+                        choose(intent, bedtimeSoundRequest, result)
+                    }
+                    "discardBedtimeSoundDraft" -> {
+                        val id = call.arguments as? String
+                        require(BedtimeCueDraft.isCustom(id))
+                        executor.execute {
+                            bedtimeCueDraft.discard(requireNotNull(id), reminderScheduler.activeCustomToneId())
+                            runOnUiThread { result.success(null) }
+                        }
+                    }
+                    "bedtimeSoundAvailable" -> result.success(
+                        (call.arguments as? String)?.let(bedtimeCueDraft::available) == true,
+                    )
                     "replaceSchedule" -> {
                         val wire = call.arguments as? Map<*, *>
                         val events = wire?.get("events") ?: call.arguments
@@ -528,6 +574,34 @@ class MainActivity : FlutterActivity() {
             backupSource = null
             officialExportItems = null
             result.success(null)
+            return
+        }
+        if (requestCode == bedtimeSoundRequest) {
+            val keep = previousBedtimeSound
+            previousBedtimeSound = null
+            executor.execute {
+                try {
+                    checkBackupActive()
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IOException("Could not open the selected sound.")
+                    val id = input.use {
+                        bedtimeCueDraft.stage(it, reminderScheduler.activeCustomToneId(), keep, ::checkBackupActive)
+                    }
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.success(id)
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        if (!destroyed.get()) {
+                            selection = null
+                            result.error("bedtime_sound", "Choose a non-silent WAV, MP3, or FLAC clip up to 8 seconds with mono or stereo audio and a compatible encoding.", null)
+                        }
+                    }
+                }
+            }
             return
         }
         if (requestCode == diagnosticsScreenshotRequest) {

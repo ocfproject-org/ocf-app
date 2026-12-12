@@ -106,6 +106,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String get buildPersonalFunction => 'Crear una función personal';
 
   @override
+  String get acceptedTakesTitle => 'Manage accepted takes';
+
+  @override
+  String get acceptedTakesHelp =>
+      'Unassign a take to stop reusing it for that prompt. The recording stays in your Library, and sessions that already use it are unchanged.';
+
+  @override
+  String get acceptedTakesEmpty => 'No accepted takes to manage.';
+
+  @override
+  String get acceptedTakeUnavailable => 'Recording unavailable';
+
+  @override
+  String acceptedTakePrompt(String prompt, String locale) {
+    return 'Prompt: $prompt · $locale';
+  }
+
+  @override
+  String get acceptedTakeWording => 'Show recorded wording';
+
+  @override
+  String get acceptedTakeUnassign => 'Unassign take';
+
+  @override
+  String get acceptedTakeUnassignTitle => 'Unassign this take?';
+
+  @override
+  String acceptedTakeUnassignConfirm(
+    String title,
+    String prompt,
+    String locale,
+  ) {
+    return 'Stop using “$title” for the $prompt prompt ($locale)? The recording and existing sessions will stay.';
+  }
+
+  @override
+  String get acceptedTakeUnassigned =>
+      'Take unassigned. Your recording and sessions are unchanged.';
+
+  @override
+  String get acceptedTakeUnassignFailed =>
+      'Could not unassign this take. Review the current assignment and try again.';
+
+  @override
+  String get acceptedTakeCancel => 'Cancel';
+
+  @override
+  String get acceptedTakeRetry => 'Retry loading accepted takes';
+
+  @override
   String get sharedVoice => 'Configurar la voz compartida';
 
   @override
@@ -548,6 +598,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get detailImportedLearned =>
       'Esta edición está marcada como aprendida en una biblioteca importada.';
+
+  @override
+  String get detailClearPersonalLearned =>
+      'Clear Personal Function learned mark';
+
+  @override
+  String get detailClearPersonalLearnedTitle =>
+      'Clear this Personal Function learned mark?';
+
+  @override
+  String detailClearPersonalLearnedConfirm(String title) {
+    return 'Remove the Personal Function learned mark for “$title”? Other learned marks, listening history, recordings, and sessions will stay.';
+  }
+
+  @override
+  String get detailClearPersonalLearnedCancel => 'Cancel';
 
   @override
   String get detailUnmarkLearned =>
@@ -1552,5 +1618,134 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String detailRecommendedFirst(String title) {
     return 'Primero se recomienda: $title';
+  }
+
+  @override
+  String get savedSessionsManage => 'Manage saved session';
+
+  @override
+  String get savedSessionsEdit => 'Edit session';
+
+  @override
+  String get savedSessionsDelete => 'Delete saved session';
+
+  @override
+  String savedSessionsConfirmDelete(String title) {
+    return 'Delete “$title”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.';
+  }
+
+  @override
+  String get savedSessionsProtected =>
+      'This session has no editable local recipe.';
+
+  @override
+  String get savedSessionsManageError =>
+      'Could not change this saved session. Reopen Saved Sessions and try again.';
+
+  @override
+  String get reminderCustomSound => 'Custom sound';
+
+  @override
+  String get reminderCustomChoose => 'Choose a sound file';
+
+  @override
+  String get reminderCustomReplace => 'Replace custom sound';
+
+  @override
+  String get reminderCustomRemove => 'Remove custom sound';
+
+  @override
+  String get reminderCustomMissing =>
+      'The saved custom sound is missing. Choose a sound, then save to use it.';
+
+  @override
+  String get reminderCustomFailed =>
+      'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.';
+
+  @override
+  String get reminderCustomRemovePending =>
+      'Save to remove the custom sound. Until then, your saved cues are unchanged.';
+
+  @override
+  String morningPinMoveEarlier(String title) {
+    return 'Move $title earlier';
+  }
+
+  @override
+  String morningPinMoveLater(String title) {
+    return 'Move $title later';
+  }
+
+  @override
+  String morningPinMoved(String title, int position) {
+    return '$title moved to position $position.';
+  }
+
+  @override
+  String get morningPinOrderChanged =>
+      'My Morning shortcuts changed. Check the current order and try again.';
+
+  @override
+  String get savedSessionsProtectedMix => 'Protected mix';
+
+  @override
+  String get savedMixEditTitle => 'Edit saved mix';
+
+  @override
+  String get savedMixEditHelp =>
+      'Changes apply only to this saved mix. The mix you were working on and the audio in your Library stay as they are.';
+
+  @override
+  String get savedMixLayerHelp =>
+      'Choose a source for each layer from your Library. Complete recordings are not split into stems.';
+
+  @override
+  String get savedMixName => 'Session name';
+
+  @override
+  String get savedMixNameRequired => 'Enter a session name.';
+
+  @override
+  String get savedMixTimer => 'Sleep timer (seconds)';
+
+  @override
+  String get savedMixTimerHelp =>
+      '0 means no timer. Enter up to 86,400 seconds.';
+
+  @override
+  String get savedMixTimerInvalid => 'Enter a whole number from 0 to 86,400.';
+
+  @override
+  String get savedMixSave => 'Save changes';
+
+  @override
+  String get savedMixCheckFields =>
+      'Check the highlighted fields before saving.';
+
+  @override
+  String get savedMixSaveError =>
+      'Could not save this mix. Your changes are still here so you can try again.';
+
+  @override
+  String get savedSessionsImportedCopy => 'Imported copy';
+
+  @override
+  String get savedSessionsRemoveImport => 'Remove imported copy';
+
+  @override
+  String savedSessionsConfirmRemoveImport(String title) {
+    return 'Remove the OCF copy of “$title” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.';
+  }
+
+  @override
+  String get savedSessionsStopToRemoveImport =>
+      'Stop playback and wait for any current import to finish before removing this copy.';
+
+  @override
+  String get savedSessionsImportInUse => 'Imported audio is still in use';
+
+  @override
+  String savedSessionsImportInUseDetails(String title) {
+    return '“$title” was not removed. Remove or replace its audio in the items below before trying again.';
   }
 }

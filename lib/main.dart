@@ -26,6 +26,8 @@ import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
+import 'imported_session_removal.dart';
+import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
@@ -884,7 +886,7 @@ class _ListeningPageState extends State<ListeningPage>
       final shelf = MorningSessionStore(library);
       final editable = <String>{};
       for (final session in references.sessions) {
-        if (await shelf.canEditNamedTimeline(session.id)) {
+        if (await shelf.canDeleteLocalSession(session.id)) {
           editable.add(session.id);
         }
       }
@@ -896,6 +898,7 @@ class _ListeningPageState extends State<ListeningPage>
           references: references,
           editableIds: editable,
           editSession: (id) => _editReferencedSession(shelf, id),
+          editBlock: (reference) => _timeline(audioReference: reference),
         ),
       );
     } else if (message != null) {
@@ -909,11 +912,26 @@ class _ListeningPageState extends State<ListeningPage>
     if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
     try {
       final saved = await shelf.load(id);
-      final timeline = saved.recipe?.timeline;
-      if (!await shelf.canEditNamedTimeline(id) || timeline == null) {
+      final recipe = saved.recipe;
+      if (recipe == null || !await shelf.canDeleteLocalSession(id)) {
         throw const FormatException('This saved session is no longer editable.');
       }
       if (!mounted) return;
+      final timeline = recipe.timeline;
+      if (timeline == null) {
+        final media = await library.list();
+        if (!mounted) return;
+        await openSavedMixEditor(
+          context,
+          title: recipe.title,
+          mix: recipe.mix,
+          media: media,
+          onSave: (title, mix) async {
+            await shelf.replaceNamedMix(id, title, mix);
+          },
+        );
+        return;
+      }
       var currentId = id;
       final selection = await Navigator.of(context).push<TimelinePlayback>(
         MaterialPageRoute(
@@ -1029,6 +1047,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _timeline({
     SessionSelection? imported,
     SessionTimeline? starter,
+    TimelineAudioReference? audioReference,
   }) async {
     final library = _library;
     if (_engine == null || library == null || _preparing) return;
@@ -1040,7 +1059,8 @@ class _ListeningPageState extends State<ListeningPage>
           media: _media,
           imported: imported,
           starter: starter,
-          openSavedSessions: _openSavedSessions,
+          openSavedSessions: () => _openSavedSessions(allowRemoveImported: false),
+          audioReference: audioReference,
           saveNamedSession: (selection) async {
             await shelf.saveTimeline(
               selection.timeline,
@@ -1120,23 +1140,86 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _openSavedSessions() async {
+  Future<void> _openSavedSessions({bool allowRemoveImported = true}) async {
     final library = _library;
     if (library == null || !mounted) return;
     final shelf = MorningSessionStore(library);
+    final imports = ImportedSessionRemoval(library);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'create/saved-sessions'),
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
           play: (id) => _playMorningSession(shelf, id),
+          canEdit: shelf.canDeleteLocalSession,
+          canDelete: shelf.canDeleteLocalSession,
+          edit: (id) => _editReferencedSession(shelf, id),
+          delete: shelf.deleteLocalSession,
+          canRemoveImported: allowRemoveImported ? imports.canRemove : null,
+          removeImported: allowRemoveImported
+              ? (id) => _removeImportedSession(imports, id)
+              : null,
+          showImportedBlockers: (title, failure) =>
+              _showImportedBlockers(shelf, title, failure),
         ),
       ),
     );
   }
 
+  Future<void> _removeImportedSession(
+    ImportedSessionRemoval imports,
+    String id,
+  ) async {
+    final l10n = ocfStrings(context);
+    if (_importing || _preparing || _hasPlayback(_engine?.state)) {
+      throw FormatException(l10n.savedSessionsStopToRemoveImport);
+    }
+    setState(() => _importing = true);
+    try {
+      await imports.remove(id, openMix: _mix.files.whereType<String>().toSet());
+      final media = await imports.library.list();
+      if (mounted) {
+        setState(() {
+          _media = media;
+          if (!media.any((item) => item.key == _selected)) _selected = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _showImportedBlockers(
+    MorningSessionStore shelf,
+    String title,
+    ImportedCopyInUse failure,
+  ) async {
+    final editable = <String>{};
+    for (final session in failure.references.sessions) {
+      if (await shelf.canDeleteLocalSession(session.id)) {
+        editable.add(session.id);
+      }
+    }
+    if (!mounted) return;
+    final l10n = ocfStrings(context);
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AudioReferencesDialog(
+        title: title,
+        heading: l10n.savedSessionsImportInUse,
+        explanation: l10n.savedSessionsImportInUseDetails(title),
+        references: failure.references,
+        editableIds: editable,
+        editSession: (id) => _editReferencedSession(shelf, id),
+        editBlock: (reference) => _timeline(audioReference: reference),
+      ),
+    );
+  }
+
   Future<void> _playMorningSession(MorningSessionStore shelf, String id) async {
+    if (_importing) return;
     final saved = await shelf.load(id);
+    if (_importing) return;
     final recipe = saved.recipe;
     if (recipe == null || !saved.playable) {
       throw FormatException(
@@ -1825,6 +1908,7 @@ class _ListeningPageState extends State<ListeningPage>
                     (await shelf.list()).map(card).toList(),
                 pin: shelf.pin,
                 unpin: shelf.unpin,
+                movePin: shelf.movePin,
                 play: (id) => _playMorningSession(shelf, id),
                 createAffirmation: () =>
                     _openAffirmationTrack(useMorningByDefault: true),

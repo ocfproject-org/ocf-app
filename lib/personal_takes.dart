@@ -163,6 +163,27 @@ class PersonalTakeIndex {
     });
   }
 
+  /// Unassign exactly the recording shown for this prompt. A saved timeline
+  /// already stores an audio key, so this changes neither it nor its media.
+  Future<void> unassign(TakePrompt prompt, {required String expectedAudio}) {
+    _prompt(
+      prompt.resource,
+      prompt.locale,
+      prompt.sourceRevision,
+      prompt.wordingRevision,
+    );
+    if (!_audio.hasMatch(expectedAudio)) {
+      throw const FormatException('Invalid reusable voice recording identity.');
+    }
+    return _edit((rows) async {
+      if (rows[prompt]?.audio != expectedAudio) {
+        throw const FormatException('The accepted recording changed.');
+      }
+      rows.remove(prompt);
+      return true;
+    });
+  }
+
   /// Add reviewed missing prompt slots under the same writer as the recorder.
   /// No restore path may overwrite a locally accepted take. Installed payloads
   /// must pass verification before changing even one index entry.

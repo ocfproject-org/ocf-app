@@ -34,7 +34,13 @@ abstract interface class ReminderPlatform {
   Future<void> cancelAll();
 }
 
-class NativeReminderPlatform implements ReminderPlatform {
+abstract interface class BedtimeSoundPlatform {
+  Future<String?> pickBedtimeSound(String? keep);
+  Future<bool> bedtimeSoundAvailable(String id);
+  Future<void> discardBedtimeSound(String id);
+}
+
+class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   const NativeReminderPlatform();
   static const channel = MethodChannel('org.ocfproject.ocf/reminders');
 
@@ -105,6 +111,26 @@ class NativeReminderPlatform implements ReminderPlatform {
         _ => throw const FormatException('Unable to preview ringtone.'),
       };
 
+  @override
+  Future<String?> pickBedtimeSound(String? keep) async {
+    final chosen = await channel.invokeMethod<String>(
+      'pickBedtimeSoundDraft',
+      keep,
+    );
+    if (chosen != null && !isCustomBedtimeSound(chosen)) {
+      throw const FormatException('That sound could not be prepared.');
+    }
+    return chosen;
+  }
+
+  @override
+  Future<bool> bedtimeSoundAvailable(String id) async =>
+      await channel.invokeMethod<bool>('bedtimeSoundAvailable', id) ?? false;
+
+  @override
+  Future<void> discardBedtimeSound(String id) =>
+      channel.invokeMethod<void>('discardBedtimeSoundDraft', id);
+
   static const restoreReviewAction = 'restore-review';
 
   static Future<void> postRestoreReviewReady() =>
@@ -157,7 +183,9 @@ class LocalReminderRules implements ReminderRulesStore {
       if (!(bedtime ? rule.id == 'bedtime' : allowedIds.contains(rule.id)) ||
           rule.action.name != rule.id ||
           !seen.add(rule.id) ||
-          (rule.toneId != null && !allowedTones.contains(rule.toneId))) {
+          (rule.toneId != null &&
+              !allowedTones.contains(rule.toneId) &&
+              !(bedtime && isCustomBedtimeSound(rule.toneId)))) {
         throw const FormatException('Unsupported reminder setting.');
       }
       result.add(rule);

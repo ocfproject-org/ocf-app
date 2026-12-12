@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'media.dart';
 import 'l10n/strings.dart';
 import 'mix.dart';
+import 'recording_removal.dart';
 import 'session_page.dart';
 import 'timeline.dart';
 import 'template_origin.dart';
@@ -58,6 +60,7 @@ class TimelinePage extends StatefulWidget {
     this.starterArtwork,
     this.editingNamedSession = false,
     this.openSavedSessions,
+    this.audioReference,
     this.loadFocusBeds = loadOfficialFocusBeds,
     this.saveFocusBed,
   });
@@ -72,6 +75,7 @@ class TimelinePage extends StatefulWidget {
   final bool editingNamedSession;
   final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
   final Future<void> Function()? openSavedSessions;
+  final TimelineAudioReference? audioReference;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -138,6 +142,25 @@ class _TimelinePageState extends State<TimelinePage> {
         _importPreview = incoming != null || widget.starter != null;
         _ready = true;
       });
+      if (widget.audioReference case final reference?) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final inDraft = reference.timelineTitle != null;
+          final items = inDraft ? _blocks : _presets;
+          if ((inDraft && reference.timelineTitle != _title.text) ||
+              reference.index < 0 ||
+              reference.index >= items.length ||
+              jsonEncode(items[reference.index].toJson()) != reference.recipe) {
+            setState(() => _status = 'This block changed. Go back to Library and check the recording again.');
+            return;
+          }
+          if (inDraft) {
+            _edit(inTimeline: reference.index);
+          } else {
+            _edit(inLibrary: reference.index);
+          }
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {

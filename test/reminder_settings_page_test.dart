@@ -64,6 +64,26 @@ class _FakePlatform implements ReminderPlatform {
   }
 }
 
+class _SoundFake extends _FakePlatform implements BedtimeSoundPlatform {
+  static const id = 'clip-1234567890abcdef12345678';
+  static const replacementId = 'clip-fedcba0987654321fedcba09';
+  final removed = <String>[];
+  final retainedOnPick = <String?>[];
+  String selectedId = id;
+
+  @override
+  Future<String?> pickBedtimeSound(String? keep) async {
+    retainedOnPick.add(keep);
+    return selectedId;
+  }
+
+  @override
+  Future<bool> bedtimeSoundAvailable(String id) async => !removed.contains(id);
+
+  @override
+  Future<void> discardBedtimeSound(String id) async => removed.add(id);
+}
+
 class _MemoryRules implements ReminderRulesStore {
   List<ReminderRule> rules = [];
   @override
@@ -75,6 +95,181 @@ class _MemoryRules implements ReminderRulesStore {
 
 void main() {
   var now = DateTime(2026, 12, 5, 6);
+  testWidgets(
+    'saved custom cue changes only on Save, and removal reverts to the built-in',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 860));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final store = _MemoryRules();
+      final bridge = _SoundFake()..enabled = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReminderSettingsPage(
+            store: store,
+            platform: bridge,
+            now: () => now,
+            realityOnly: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> press(String label, double scroll) async {
+        final control = find.text(label);
+        if (control.evaluate().isEmpty)
+          await tester.scrollUntilVisible(control, scroll);
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        expect(control.hitTestable(), findsOneWidget);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+      }
+
+      await press('Choose a sound file', 180);
+      await press('Save reminders', 200);
+      expect(
+        store.rules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        _SoundFake.id,
+      );
+      expect(
+        store.rules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .enabled,
+        isFalse,
+      );
+      expect(bridge.requests, 0);
+      expect(bridge.events, isEmpty);
+      await press('Enable bedtime cues', -250);
+      await press('Save reminders', 220);
+      final custom = bridge.nativeRules.singleWhere(
+        (r) => r.action == ReminderAction.bedtime,
+      );
+      expect(custom.enabled, isTrue);
+      expect(custom.toneId, _SoundFake.id);
+      await press('Remove custom sound', -250);
+      expect(
+        bridge.nativeRules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        _SoundFake.id,
+      );
+      expect(bridge.removed, isEmpty);
+      await press('Save reminders', 220);
+      expect(
+        bridge.nativeRules
+            .singleWhere((r) => r.action == ReminderAction.bedtime)
+            .toneId,
+        'soft-chime',
+      );
+      expect(bridge.removed, [_SoundFake.id]);
+    },
+  );
+
+  testWidgets(
+    'save after replacing and removing cleans both clips only after success',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 860));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final saved = ReminderRule.bedtime(
+        window: BedtimeWindow(
+          start: 23 * 60,
+          end: 7 * 60,
+          interval: 60,
+          maxCues: 2,
+        ),
+        toneId: _SoundFake.id,
+        realityType: RealityCheckType.standard,
+        enabled: true,
+      );
+      final store = _MemoryRules()..rules = [saved];
+      final bridge = _SoundFake()
+        ..enabled = true
+        ..nativeRules = [saved]
+        ..selectedId = _SoundFake.replacementId;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReminderSettingsPage(
+            store: store,
+            platform: bridge,
+            now: () => now,
+            realityOnly: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      String? bedtimeTone(List<ReminderRule> rules) => rules
+          .singleWhere((rule) => rule.action == ReminderAction.bedtime)
+          .toneId;
+      Future<void> press(String label, double scroll) async {
+        final control = find.text(label);
+        if (control.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(control, scroll);
+        }
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        expect(control.hitTestable(), findsOneWidget);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+      }
+
+      await press('Replace custom sound', 180);
+      expect(bridge.previewed, [_SoundFake.replacementId]);
+      expect(bridge.retainedOnPick, [_SoundFake.id]);
+      await press('Remove custom sound', 180);
+      expect(bedtimeTone(bridge.nativeRules), _SoundFake.id);
+      expect(bridge.removed, isEmpty);
+
+      bridge.failSchedule = true;
+      await press('Save reminders', 220);
+      expect(bedtimeTone(await store.load()), _SoundFake.id);
+      expect(bedtimeTone(bridge.nativeRules), _SoundFake.id);
+      expect(bridge.removed, isEmpty);
+
+      bridge.failSchedule = false;
+      await press('Save reminders', 220);
+      expect(bedtimeTone(await store.load()), 'soft-chime');
+      expect(bedtimeTone(bridge.nativeRules), 'soft-chime');
+      expect(
+        bridge.removed,
+        {_SoundFake.id, _SoundFake.replacementId}.toList(),
+      );
+    },
+  );
+
+  testWidgets(
+    'custom file selection previews without permission or scheduling',
+    (tester) async {
+      final store = _MemoryRules();
+      final bridge = _SoundFake()..grant = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReminderSettingsPage(store: store, platform: bridge),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choice = find.text('Choose a sound file');
+      await tester.scrollUntilVisible(choice, 140);
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(bridge.previewed, [_SoundFake.id]);
+      expect(bridge.requests, 0);
+      expect(bridge.canceled, 0);
+      expect(bridge.nativeRules, isEmpty);
+      expect(bridge.events, isEmpty);
+      expect(await store.load(), isEmpty);
+      final remove = find.text('Remove custom sound');
+      await tester.scrollUntilVisible(remove, 140);
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('Soft chime'), findsOneWidget);
+      expect(bridge.removed, isEmpty);
+      expect(bridge.events, isEmpty);
+    },
+  );
+
   testWidgets(
     'bedtime tone auditions from the Reality entry with reminders and permission off',
     (tester) async {
