@@ -348,6 +348,28 @@ class WebBackupStore {
     });
   }
 
+  /// Clear one Personal Function credit, not recording-specific marks,
+  /// imported learning history, optional practice counts, or session data.
+  Future<void> clearPersonalFunctionLearned(String id) async {
+    nativePersonalLearnedIds({
+      'nativePersonalLearned': [id],
+    });
+    await _apply(null, (current) {
+      WebBackup.fromNativeLibrary(current);
+      final learned = nativePersonalLearnedIds(current).toSet();
+      final next = <String, Object?>{...current};
+      if (learned.remove(id)) {
+        if (learned.isEmpty) {
+          next.remove('nativePersonalLearned');
+        } else {
+          next['nativePersonalLearned'] = learned.toList()..sort();
+        }
+      }
+      WebBackup.fromNativeLibrary(next);
+      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+    });
+  }
+
   Future<void> setRecordingLearned(OfficialAudio offer, bool enabled) async {
     final mark = nativeLearningMark(offer);
     nativeLearnedRows({

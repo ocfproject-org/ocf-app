@@ -313,6 +313,36 @@ class _OfficialPageState extends State<OfficialPage> {
     }
   }
 
+  Future<void> _clearPersonalLearned(OfficialAudio offer) async {
+    final l10n = ocfStrings(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.detailClearPersonalLearnedTitle),
+        content: Text(l10n.detailClearPersonalLearnedConfirm(offer.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.detailClearPersonalLearnedCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.detailClearPersonalLearned),
+          ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        confirmed != true ||
+        _offer?.functionId != offer.functionId ||
+        (widget.playbackActive?.value ?? false))
+      return;
+    await _updateLearning(
+      (store) => store.clearPersonalFunctionLearned(offer.functionId),
+    );
+  }
+
   Future<void> _setBrowseFlag(
     OfficialAudio offer,
     String kind,
@@ -1282,8 +1312,16 @@ class _OfficialPageState extends State<OfficialPage> {
                           ),
                       ],
                     ),
-                    if (_learning?.hasPersonalMark(offer.functionId) ?? false)
+                    if (_learning?.hasPersonalMark(offer.functionId) ??
+                        false) ...[
                       Text(LearnedLabel.personalFunction.text),
+                      TextButton(
+                        onPressed: busy || playbackActive
+                            ? null
+                            : () => _clearPersonalLearned(offer),
+                        child: Text(l10n.detailClearPersonalLearned),
+                      ),
+                    ],
                     if (_learning?.hasImportedMark(offer) ?? false)
                       Text(l10n.detailImportedLearned)
                     else

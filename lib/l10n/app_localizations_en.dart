@@ -542,6 +542,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'This edition was marked learned in an imported library.';
 
   @override
+  String get detailClearPersonalLearned =>
+      'Clear Personal Function learned mark';
+
+  @override
+  String get detailClearPersonalLearnedTitle =>
+      'Clear this Personal Function learned mark?';
+
+  @override
+  String detailClearPersonalLearnedConfirm(String title) {
+    return 'Remove the Personal Function learned mark for “$title”? Other learned marks, listening history, recordings, and sessions will stay.';
+  }
+
+  @override
+  String get detailClearPersonalLearnedCancel => 'Cancel';
+
+  @override
   String get detailUnmarkLearned => 'Unmark this edition as learned';
 
   @override

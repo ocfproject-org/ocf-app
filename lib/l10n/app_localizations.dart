@@ -990,6 +990,30 @@ abstract class AppLocalizations {
   /// **'This edition was marked learned in an imported library.'**
   String get detailImportedLearned;
 
+  /// No description provided for @detailClearPersonalLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Personal Function learned mark'**
+  String get detailClearPersonalLearned;
+
+  /// No description provided for @detailClearPersonalLearnedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this Personal Function learned mark?'**
+  String get detailClearPersonalLearnedTitle;
+
+  /// No description provided for @detailClearPersonalLearnedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Personal Function learned mark for “{title}”? Other learned marks, listening history, recordings, and sessions will stay.'**
+  String detailClearPersonalLearnedConfirm(String title);
+
+  /// No description provided for @detailClearPersonalLearnedCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get detailClearPersonalLearnedCancel;
+
   /// No description provided for @detailUnmarkLearned.
   ///
   /// In en, this message translates to:
