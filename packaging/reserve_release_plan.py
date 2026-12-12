@@ -2,16 +2,19 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reserve an OCF App release plan in an owned draft before any builds."""
 import argparse
+from functools import lru_cache
 import hashlib
 from importlib import import_module
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 
 from bundled_history_snapshot import PREFIX as SNAPSHOT_PREFIX, freeze_bundled_changelog, replay_bundled_changelog
 from desktop_promotion import REPO, ownership_marker, tag_for_main_push
-from release_plan_receipt import LINE, PREFIX, frozen_plan
+from public_release_history import insert_public_history, older_public_history
+from release_plan_receipt import LINE, PREFIX, TAG, frozen_plan
 
 notes = import_module("render-github-prerelease-notes")
 
@@ -30,7 +33,7 @@ Only packages listed under Assets are available for this version. Check the corr
 
 
 def reserve(source, tag, choose_previous, render, find, create, *,
-            add_history=None, receive_bundled=None):
+            add_history=None, receive_bundled=None, receive_body=None):
     """Read back the authoritative receipt after create; never overwrite it."""
     matches = find(tag)
     if not matches:
@@ -71,6 +74,8 @@ def reserve(source, tag, choose_previous, render, find, create, *,
         raise ValueError("Invalid reserved release ID")
     if receive_bundled is not None:
         receive_bundled(replay(previous)[1])
+    if receive_body is not None:
+        receive_body(body.encode("utf-8"))
     return previous, marker, release["id"]
 
 
@@ -84,6 +89,8 @@ def main():
     cli.add_argument("--version", required=True)
     cli.add_argument("--previous", required=True)
     cli.add_argument("--github-outputs", action="store_true")
+    cli.add_argument("--bundled-output", type=Path,
+                     help="reserve verified public history and write exact bundled Markdown")
     args = cli.parse_args()
 
     def render(previous):
@@ -91,10 +98,30 @@ def main():
                                   bundled=bundled).encode("utf-8")
                      for bundled in (False, True))
 
-    def find(tag):
+    @lru_cache(maxsize=1)
+    def releases():
         records = gh("api", "--paginate", f"repos/{REPO}/releases?per_page=100",
                      "--jq", ".[]")
-        return [r for r in map(json.loads, records.splitlines()) if r["tag_name"] == tag]
+        return tuple(map(json.loads, records.splitlines()))
+
+    def find(tag):
+        return [row for row in releases() if row.get("tag_name") == tag]
+
+    def add_history(bundled):
+        parents = subprocess.check_output(
+            ["git", "rev-list", "--first-parent", args.source], text=True,
+        ).splitlines()
+        refs = subprocess.check_output(
+            ["git", "for-each-ref", "--format=%(refname:strip=2) %(objecttype) %(objectname)",
+             "refs/tags/v0.1.0-alpha.*"], text=True,
+        )
+        commits = {
+            tag: sha for line in refs.splitlines()
+            for tag, kind, sha in [line.split()]
+            if kind == "commit" and re.fullmatch(TAG, tag)
+        }
+        history = older_public_history(args.version, releases(), commits, parents)
+        return insert_public_history(bundled.decode("utf-8"), args.version, history).encode("utf-8")
 
     def create(tag, text):
         return json.loads(gh("api", "--method", "POST", f"repos/{REPO}/releases",
@@ -108,14 +135,25 @@ def main():
                                 {"type": "commit", "sha": args.source})
         tag_for_main_push(os.environ, args.source, args.version,
                           json.loads(gh("api", f"repos/{REPO}/git/ref/tags/{tag}"))["object"])
-        previous, marker, release_id = reserve(args.source, tag, lambda: args.previous, render, find, create)
+        authoritative = []
+        frozen_bundled = []
+        previous, marker, release_id = reserve(
+            args.source, tag, lambda: args.previous, render, find, create,
+            add_history=add_history if args.bundled_output else None,
+            receive_bundled=frozen_bundled.append,
+            receive_body=authoritative.append,
+        )
+        if args.bundled_output:
+            args.bundled_output.write_bytes(frozen_bundled[0])
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as error:
         cli.error(str(error))
     if args.github_outputs:
-        body = reserved_body(args.source, previous, marker, render).encode("utf-8")
+        body = authoritative[0]
         print(f"previous={previous}")
         print(f"release-id={release_id}")
         print(f"body-sha256={hashlib.sha256(body).hexdigest()}")
+        if args.bundled_output:
+            print(f"bundled-sha256={LINE.fullmatch(marker)[5]}")
     else:
         print(previous)
 

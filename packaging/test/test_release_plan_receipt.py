@@ -119,6 +119,7 @@ class DraftReservationTest(unittest.TestCase):
 
         records = []
         receipts = []
+        bodies = []
         late_calls = []
 
         def create(tag, body):
@@ -132,11 +133,14 @@ class DraftReservationTest(unittest.TestCase):
 
         args = (SOURCE, TAG)
         first = reserve(*args, lambda: ORIGINAL, render, lambda _: records, create,
-                        add_history=add_history, receive_bundled=receipts.append)
+                        add_history=add_history, receive_bundled=receipts.append,
+                        receive_body=bodies.append)
         second = reserve(*args, lambda: LATE, render, lambda _: records,
                          lambda *_: self.fail("Cannot recreate the release"),
                          add_history=lambda _: self.fail("Cannot resample public history"),
-                         receive_bundled=receipts.append)
+                         receive_bundled=receipts.append, receive_body=bodies.append)
         self.assertEqual(first, second)
         self.assertEqual(late_calls, [1])
+        self.assertIn(b"ocf-bundled-changelog:v1", bodies[0])
+        self.assertEqual(bodies, [records[0]["body"].encode()] * 2)
         self.assertEqual(receipts, [b"history: N and N+1\nHistorical chapter"] * 2)
