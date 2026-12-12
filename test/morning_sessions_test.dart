@@ -232,6 +232,91 @@ void main() {
     expect(await replacementFile.exists(), isTrue);
   });
 
+  test('mix replacement releases the old source but keeps pins, draft and media', () async {
+    final working = MixDraft()..master = .31;
+    await working.save(source);
+    final workingFile = File('${source.path}/saved-mix.json');
+    final beforeBytes = await workingFile.readAsBytes();
+    final draft = MixDraft()
+      ..files[2] = metadata.key
+      ..offset = 3
+      ..timer = 10
+      ..master = .73;
+    final unrelated = await shelf.saveMix('Unrelated', MixDraft());
+    final original = await shelf.saveMix('Old mix', draft);
+    final other = await shelf.saveMix('Other', MixDraft());
+    for (final session in [unrelated, original, other]) {
+      await shelf.pin(session.id);
+    }
+    final item = (await library.list()).single;
+    await expectLater(
+      RecordingRemoval(library).remove(item),
+      throwsA(isA<AudioInUse>().having(
+        (failure) => failure.sessions,
+        'sessions',
+        [(id: original.id, title: 'Old mix', imported: false)],
+      )),
+    );
+    final updated = MixDraft.decode(draft.encode())
+      ..files[2] = null
+      ..timer = 900
+      ..fade = true;
+    await expectLater(
+      shelf.replaceNamedMix(original.id, 'Other', MixDraft()),
+      throwsFormatException,
+    );
+    final changed = await shelf.replaceNamedMix(original.id, 'New mix', updated);
+    expect(await clip.exists(), isTrue);
+    expect(await workingFile.readAsBytes(), beforeBytes);
+    expect((await shelf.pinned()).map((s) => s.id), [
+      unrelated.id,
+      changed.id,
+      other.id,
+    ]);
+    expect(await shelf.canDeleteLocalSession(original.id), isFalse);
+    await expectLater(shelf.pin(original.id), throwsFormatException);
+    await expectLater(
+      shelf.replaceNamedMix(original.id, 'Stale', draft),
+      throwsA(anyOf(isA<FormatException>(), isA<FileSystemException>())),
+    );
+    final saved = await shelf.load(changed.id);
+    expect(saved.recipe!.title, 'New mix');
+    expect(saved.recipe!.timeline, isNull);
+    expect(saved.recipe!.mix.encode(), updated.encode());
+    await RecordingRemoval(library).remove(item);
+    expect(await clip.exists(), isFalse);
+    expect((await shelf.pinned()).every((s) => s.playable), isTrue);
+    expect(await workingFile.readAsBytes(), beforeBytes);
+  });
+
+  test('pinning a mix during replacement cannot leave an obsolete shortcut', () async {
+    final original = await shelf.saveMix('Original', MixDraft());
+    final result = shelf.replaceNamedMix(original.id, 'New', MixDraft()..timer = 60);
+    final attemptedPin = shelf.pin(original.id).then((_) => true).onError<FormatException>((_, _) => false);
+    final updated = await result;
+    final pinnedOriginalBeforeReplace = await attemptedPin;
+    expect(
+      (await shelf.pinned()).map((session) => session.id),
+      pinnedOriginalBeforeReplace ? [updated.id] : isEmpty,
+    );
+  });
+
+  test('mix edits refuse externally named and wrong-recipe targets', () async {
+    final local = await shelf.saveMix('Imported-looking copy', MixDraft());
+    final dir = Directory('${source.path}/session-packs/${local.id}');
+    final foreignId = 'f' * 64;
+    final imported = await dir.rename('${dir.parent.path}/$foreignId');
+    final file = File('${imported.path}/session.json');
+    final before = await file.readAsBytes();
+    await expectLater(shelf.replaceNamedMix(foreignId, 'Overwrite', MixDraft()),
+        throwsFormatException);
+    final named = await shelf.saveTimeline(timeline('Local timeline'));
+    await expectLater(shelf.replaceNamedMix(named.id, 'Convert', MixDraft()),
+        throwsFormatException);
+    expect(await file.readAsBytes(), before);
+    expect((await shelf.load(named.id)).recipe!.timeline, isNotNull);
+  });
+
   test(
     'missing source or recipe returns an unavailable pin without losing it',
     () async {
@@ -325,10 +410,12 @@ void main() {
       expect(loaded.artwork, cover);
       expect(loaded.recipe!.mix.encode(), draft.encode());
       expect(loaded.recipe!.included, isEmpty);
-      await File('${source.path}/session-packs/${saved.id}/artwork/cover.png')
+      final replacement = await shelf.replaceNamedMix(saved.id, 'New name', draft);
+      expect((await shelf.load(replacement.id)).artwork, cover);
+      await File('${source.path}/session-packs/${replacement.id}/artwork/cover.png')
           .writeAsBytes([1]);
-      expect((await shelf.load(saved.id)).artwork, isNull);
-      expect((await shelf.load(saved.id)).playable, isTrue);
+      expect((await shelf.load(replacement.id)).artwork, isNull);
+      expect((await shelf.load(replacement.id)).playable, isTrue);
     },
   );
 

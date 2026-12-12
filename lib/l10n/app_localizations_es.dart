@@ -1684,4 +1684,45 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get morningPinOrderChanged =>
       'My Morning shortcuts changed. Check the current order and try again.';
+
+  @override
+  String get savedSessionsProtectedMix => 'Protected mix';
+
+  @override
+  String get savedMixEditTitle => 'Edit saved mix';
+
+  @override
+  String get savedMixEditHelp =>
+      'Changes apply only to this saved mix. The mix you were working on and the audio in your Library stay as they are.';
+
+  @override
+  String get savedMixLayerHelp =>
+      'Choose a source for each layer from your Library. Complete recordings are not split into stems.';
+
+  @override
+  String get savedMixName => 'Session name';
+
+  @override
+  String get savedMixNameRequired => 'Enter a session name.';
+
+  @override
+  String get savedMixTimer => 'Sleep timer (seconds)';
+
+  @override
+  String get savedMixTimerHelp =>
+      '0 means no timer. Enter up to 86,400 seconds.';
+
+  @override
+  String get savedMixTimerInvalid => 'Enter a whole number from 0 to 86,400.';
+
+  @override
+  String get savedMixSave => 'Save changes';
+
+  @override
+  String get savedMixCheckFields =>
+      'Check the highlighted fields before saving.';
+
+  @override
+  String get savedMixSaveError =>
+      'Could not save this mix. Your changes are still here so you can try again.';
 }

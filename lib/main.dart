@@ -26,6 +26,7 @@ import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
+import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
@@ -884,7 +885,7 @@ class _ListeningPageState extends State<ListeningPage>
       final shelf = MorningSessionStore(library);
       final editable = <String>{};
       for (final session in references.sessions) {
-        if (await shelf.canEditNamedTimeline(session.id)) {
+        if (await shelf.canDeleteLocalSession(session.id)) {
           editable.add(session.id);
         }
       }
@@ -910,11 +911,26 @@ class _ListeningPageState extends State<ListeningPage>
     if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
     try {
       final saved = await shelf.load(id);
-      final timeline = saved.recipe?.timeline;
-      if (!await shelf.canEditNamedTimeline(id) || timeline == null) {
+      final recipe = saved.recipe;
+      if (recipe == null || !await shelf.canDeleteLocalSession(id)) {
         throw const FormatException('This saved session is no longer editable.');
       }
       if (!mounted) return;
+      final timeline = recipe.timeline;
+      if (timeline == null) {
+        final media = await library.list();
+        if (!mounted) return;
+        await openSavedMixEditor(
+          context,
+          title: recipe.title,
+          mix: recipe.mix,
+          media: media,
+          onSave: (title, mix) async {
+            await shelf.replaceNamedMix(id, title, mix);
+          },
+        );
+        return;
+      }
       var currentId = id;
       final selection = await Navigator.of(context).push<TimelinePlayback>(
         MaterialPageRoute(
@@ -1133,7 +1149,7 @@ class _ListeningPageState extends State<ListeningPage>
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
           play: (id) => _playMorningSession(shelf, id),
-          canEdit: shelf.canEditNamedTimeline,
+          canEdit: shelf.canDeleteLocalSession,
           canDelete: shelf.canDeleteLocalSession,
           edit: (id) => _editReferencedSession(shelf, id),
           delete: shelf.deleteLocalSession,
