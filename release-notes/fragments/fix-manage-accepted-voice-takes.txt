@@ -1,0 +1,1 @@
+Manage accepted voice takes from Shared Voice Setup. Unassign a take from its prompt without deleting the Library recording or changing saved sessions.

@@ -42,6 +42,42 @@
   "buildTimeline": "Build a session timeline",
   "playLocal": "Play local audio or noise",
   "buildPersonalFunction": "Build a Personal Function",
+  "acceptedTakesTitle": "Manage accepted takes",
+  "acceptedTakesHelp": "Unassign a take to stop reusing it for that prompt. The recording stays in your Library, and sessions that already use it are unchanged.",
+  "acceptedTakesEmpty": "No accepted takes to manage.",
+  "acceptedTakeUnavailable": "Recording unavailable",
+  "acceptedTakePrompt": "Prompt: {prompt} · {locale}",
+  "@acceptedTakePrompt": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptedTakeWording": "Show recorded wording",
+  "acceptedTakeUnassign": "Unassign take",
+  "acceptedTakeUnassignTitle": "Unassign this take?",
+  "acceptedTakeUnassignConfirm": "Stop using “{title}” for the {prompt} prompt ({locale})? The recording and existing sessions will stay.",
+  "@acceptedTakeUnassignConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prompt": {
+        "type": "String"
+      },
+      "locale": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptedTakeUnassigned": "Take unassigned. Your recording and sessions are unchanged.",
+  "acceptedTakeUnassignFailed": "Could not unassign this take. Review the current assignment and try again.",
+  "acceptedTakeCancel": "Cancel",
+  "acceptedTakeRetry": "Retry loading accepted takes",
   "sharedVoice": "Set up shared voice",
   "recordClip": "Record a spoken clip",
   "importExportSession": "Import or export a session",

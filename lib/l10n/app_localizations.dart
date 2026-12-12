@@ -282,6 +282,88 @@ abstract class AppLocalizations {
   /// **'Build a Personal Function'**
   String get buildPersonalFunction;
 
+  /// No description provided for @acceptedTakesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage accepted takes'**
+  String get acceptedTakesTitle;
+
+  /// No description provided for @acceptedTakesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassign a take to stop reusing it for that prompt. The recording stays in your Library, and sessions that already use it are unchanged.'**
+  String get acceptedTakesHelp;
+
+  /// No description provided for @acceptedTakesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No accepted takes to manage.'**
+  String get acceptedTakesEmpty;
+
+  /// No description provided for @acceptedTakeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording unavailable'**
+  String get acceptedTakeUnavailable;
+
+  /// No description provided for @acceptedTakePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt: {prompt} · {locale}'**
+  String acceptedTakePrompt(String prompt, String locale);
+
+  /// No description provided for @acceptedTakeWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Show recorded wording'**
+  String get acceptedTakeWording;
+
+  /// No description provided for @acceptedTakeUnassign.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassign take'**
+  String get acceptedTakeUnassign;
+
+  /// No description provided for @acceptedTakeUnassignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassign this take?'**
+  String get acceptedTakeUnassignTitle;
+
+  /// No description provided for @acceptedTakeUnassignConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using “{title}” for the {prompt} prompt ({locale})? The recording and existing sessions will stay.'**
+  String acceptedTakeUnassignConfirm(
+    String title,
+    String prompt,
+    String locale,
+  );
+
+  /// No description provided for @acceptedTakeUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Take unassigned. Your recording and sessions are unchanged.'**
+  String get acceptedTakeUnassigned;
+
+  /// No description provided for @acceptedTakeUnassignFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unassign this take. Review the current assignment and try again.'**
+  String get acceptedTakeUnassignFailed;
+
+  /// No description provided for @acceptedTakeCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get acceptedTakeCancel;
+
+  /// No description provided for @acceptedTakeRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry loading accepted takes'**
+  String get acceptedTakeRetry;
+
   /// No description provided for @sharedVoice.
   ///
   /// In en, this message translates to:
