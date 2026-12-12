@@ -2,9 +2,13 @@ name: Apple unsigned preview artifacts
 
 on:
   push:
-    branches: [feat/apple-release-evidence-main]
+    branches: [feat/apple-release-evidence-main, fix/apple-preview-build-identity]
   workflow_dispatch:
     inputs:
+      candidate_version:
+        description: Optional rehearsal version (0.1.0-alpha.N); never publishes a release
+        type: string
+        required: false
       exercise_offline:
         description: Also exercise the published Access to Energy pin and Simulator cold offline replay
         type: boolean
@@ -25,7 +29,27 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
 
 jobs:
+  identity:
+    name: Resolve one Apple build identity
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.identity.outputs.app_version }}
+      native_version: ${{ steps.identity.outputs.native_version }}
+      build: ${{ steps.identity.outputs.build }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - id: identity
+        env:
+          CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+        run: python3 packaging/apple-build-identity.py >> "$GITHUB_OUTPUT"
   archives:
+    needs: identity
+    env:
+      OCF_APP_VERSION: ${{ needs.identity.outputs.app_version }}
+      OCF_APPLE_NATIVE_VERSION: ${{ needs.identity.outputs.native_version }}
+      OCF_APP_BUILD: ${{ needs.identity.outputs.build }}
     name: Archive and launch unsigned Apple previews
     runs-on: macos-26
     timeout-minutes: 45
@@ -57,11 +81,20 @@ jobs:
           git diff --exit-code -- pubspec.lock
 
       - name: Compile regular iPhone device app without signing
-        run: flutter build ios --release --no-codesign --no-pub
+        run: >-
+          flutter build ios --release --no-codesign --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
       - name: Compile regular iPhone Simulator app
-        run: flutter build ios --debug --simulator --no-codesign --no-pub
+        run: >-
+          flutter build ios --debug --simulator --no-codesign --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
       - name: Compile regular macOS app
-        run: flutter build macos --debug --no-pub
+        run: >-
+          flutter build macos --debug --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD"
       - name: Package and checksum all three unsigned .app archives
         id: package
         env:
@@ -91,6 +124,11 @@ jobs:
           retention-days: 7
 
   offline:
+    needs: identity
+    env:
+      OCF_APP_VERSION: ${{ needs.identity.outputs.app_version }}
+      OCF_APPLE_NATIVE_VERSION: ${{ needs.identity.outputs.native_version }}
+      OCF_APP_BUILD: ${{ needs.identity.outputs.build }}
     if: github.event_name == 'push' || inputs.exercise_offline
     name: Exercise exact official FLAC offline on iPhone Simulator
     runs-on: macos-26
@@ -141,6 +179,8 @@ jobs:
           done
           target=integration_test/apple_official_offline_test.dart
           flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
+            --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
+            --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" \
             --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
           binary="$PWD/build/ios/iphonesimulator/Runner.app"
           driver=integration_test/apple_official_offline_driver.dart
