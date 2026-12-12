@@ -1133,6 +1133,10 @@ class _ListeningPageState extends State<ListeningPage>
         builder: (_) => SavedSessionsPage(
           load: shelf.list,
           play: (id) => _playMorningSession(shelf, id),
+          canEdit: shelf.canEditNamedTimeline,
+          canDelete: shelf.canDeleteLocalSession,
+          edit: (id) => _editReferencedSession(shelf, id),
+          delete: shelf.deleteLocalSession,
         ),
       ),
     );

@@ -118,6 +118,36 @@ final class MorningSessionStore {
     artwork: artwork,
   );
 
+  /// Only locally owned recipe-only sessions can be removed here. The
+  /// session has no private audio of its own, and shared Library files are
+  /// never modified.
+  Future<void> deleteLocalSession(String id) =>
+      SavedRecipeAccess.write(library.root, () async {
+        await _checkPacks();
+        final folder = await _localRecipeFolder(id);
+        await _settings.setMorningPin(id, false);
+        // Retire the one validated entry atomically before clearing its
+        // verified recipe and optional cover. Never follow a foreign path.
+        final retired = await _packs.createTemp('.removed-session-');
+        try {
+          final moved = await folder.rename('${retired.path}/$id');
+          await moved.delete(recursive: true);
+        } finally {
+          if (await retired.exists() && await retired.list().isEmpty) {
+            await retired.delete();
+          }
+        }
+      });
+
+  Future<bool> canDeleteLocalSession(String id) async {
+    try {
+      await PortableStoreAccess.read(library.root, () => _localRecipeFolder(id));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<MorningSession> _save(
     String title,
     MixDraft mix, {
@@ -211,17 +241,38 @@ final class MorningSessionStore {
     });
   }
 
-  Future<Directory> _editableFolder(String id) async {
+  Future<Directory> _localRecipeFolder(String id) async {
     if (!savedSessionIdPattern.hasMatch(id)) {
       throw const FormatException('Invalid saved session ID.');
     }
+    await _checkPacks();
     final folder = Directory('${_packs.path}/$id');
     final recipe = await readSavedSessionRecipe(folder);
     final bytes = await File('${folder.path}/session.json').readAsBytes();
-    if (recipe.timeline == null || recipe.included.isNotEmpty ||
-        sha256.convert(bytes).toString() != id ||
-        await FileSystemEntity.type('${folder.path}/media', followLinks: false)
-            != FileSystemEntityType.notFound) {
+    if (recipe.included.isNotEmpty ||
+        sha256.convert(bytes).toString() != id) {
+      throw const FormatException('This session has protected imported files.');
+    }
+    await for (final entry in folder.list(followLinks: false)) {
+      final name = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      if (name == 'session.json' && entry is File) continue;
+      if (name == 'artwork' && entry is Directory) {
+        await for (final image in entry.list(followLinks: false)) {
+          if (image is! File ||
+              image.path.replaceAll('\\', '/').split('/').last != SessionZip.coverPath.split('/').last) {
+            throw const FormatException('This session contains files that could not be safely removed.');
+          }
+        }
+        continue;
+      }
+      throw const FormatException('This session contains files that could not be safely removed.');
+    }
+    return folder;
+  }
+
+  Future<Directory> _editableFolder(String id) async {
+    final folder = await _localRecipeFolder(id);
+    if ((await readSavedSessionRecipe(folder)).timeline == null) {
       throw const FormatException('This session is not an editable named timeline.');
     }
     return folder;
