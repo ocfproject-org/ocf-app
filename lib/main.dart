@@ -1029,11 +1029,10 @@ class _ListeningPageState extends State<ListeningPage>
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
       );
-      // A shortened session or a bed-only timeline is not function practice.
-      _pendingPersonalFunction = plan.stop == 0 &&
-              chosen.blocks.any((block) => block.voices.isNotEmpty)
-          ? chosen.templateOrigin?.functionId
-          : null;
+      _pendingPersonalFunction = personalFunctionCompletionCandidate(
+        chosen,
+        stopFrames: plan.stop,
+      );
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = chosen.title;
