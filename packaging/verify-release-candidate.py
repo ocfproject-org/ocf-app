@@ -3,6 +3,7 @@
 """Verify and stage a desktop Actions artifact; never publish."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import shutil
@@ -32,14 +33,23 @@ def sha256(path):
 
 def assert_preserved_changelog(packaged, tracked, version):
     verify_notes(packaged, version)
+    expected = os.getenv("OCF_BUNDLED_SHA256")
+    if os.getenv("OCF_REQUIRE_BUNDLED_SNAPSHOT") == "true" and not expected:
+        raise ValueError("Missing frozen changelog digest")
+    if expected and hashlib.sha256(packaged).hexdigest() != expected:
+        raise ValueError("Installer changelog differs from the frozen receipt")
     if tracked is not None:
         text = packaged.decode("utf-8")
-        # Keep exact tracked history, not just current-version headings. The
-        # renderer inserts the new section after the intro and copies the
-        # complete historical tail byte for byte.
-        separator = re.search(r"(?m)^## ", tracked)
-        if separator is None or not text.endswith(tracked[separator.start():]):
-            raise ValueError("Installer dropped or rewrote shipped changelog history")
+        # Allow verified insertions without changing or reordering tracked chapters.
+        chapters = re.split(r"(?m)(?=^## )", tracked)[1:]
+        cursor = 0
+        if not chapters:
+            raise ValueError("Missing tracked changelog chapters")
+        for chapter in chapters:
+            match = re.search(r"(?m)^" + re.escape(chapter), text[cursor:])
+            if match is None:
+                raise ValueError("Installer dropped or rewrote shipped changelog history")
+            cursor += match.end()
 
 
 def inspect_deb(pkg, version, tracked=None):

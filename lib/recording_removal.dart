@@ -7,6 +7,36 @@ import 'personal_takes.dart';
 import 'timeline.dart';
 import 'morning_sessions.dart';
 
+typedef SavedAudioReference = ({String id, String title, bool imported});
+
+class AudioInUse implements FormatException {
+  AudioInUse(Set<String> other, List<SavedAudioReference> sessions)
+    : other = Set.unmodifiable(other),
+      sessions = List.unmodifiable(sessions);
+
+  final Set<String> other;
+  final List<SavedAudioReference> sessions;
+
+  @override
+  String get message {
+    final details = [
+      ...other,
+      for (final session in sessions)
+        '${session.imported ? 'an imported session' : 'a saved session'} “${session.title}”',
+    ];
+    return 'This audio is used by ${details.join(', ')}. The audio was not deleted.';
+  }
+
+  @override
+  int? get offset => null;
+
+  @override
+  Object? get source => null;
+
+  @override
+  String toString() => message;
+}
+
 /// Delete a local media item only after every app-owned live reference check.
 class RecordingRemoval {
   const RecordingRemoval(this.library);
@@ -31,6 +61,7 @@ class RecordingRemoval {
     }
 
     final blockers = <String>{};
+    final savedSessions = <SavedAudioReference>[];
     try {
       final takeIndex = await PersonalTakeIndex(root).read();
       if (takeIndex.containsValue(key))
@@ -60,19 +91,16 @@ class RecordingRemoval {
           if (folder is! Directory) {
             throw const FileSystemException('Unexpected session pack storage.');
           }
-          if (await FileSystemEntity.type(
+          final imported = await FileSystemEntity.type(
                 '${folder.path}/media/$key',
                 followLinks: false,
               ) !=
-              FileSystemEntityType.notFound) {
-            blockers.add('an imported session');
-            break;
-          }
+              FileSystemEntityType.notFound;
           final recipe = await readSavedSessionRecipe(folder);
-          if (recipe.media.any((audio) => audio.key == key) ||
+          if (imported ||
+              recipe.media.any((audio) => audio.key == key) ||
               recipe.timeline?.blocks.any(uses) == true) {
-            blockers.add('a saved session');
-            break;
+            savedSessions.add((id: id, title: recipe.title, imported: imported));
           }
         }
       } else if (packsType != FileSystemEntityType.notFound) {
@@ -83,10 +111,12 @@ class RecordingRemoval {
         'Could not verify saved sessions or templates. The audio was not deleted.',
       );
     }
-    if (blockers.isNotEmpty) {
-      throw FormatException(
-        'This audio is used by ${blockers.join(', ')}. The audio was not deleted.',
-      );
+    if (blockers.isNotEmpty || savedSessions.isNotEmpty) {
+      savedSessions.sort((a, b) {
+        final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        return title != 0 ? title : a.id.compareTo(b.id);
+      });
+      throw AudioInUse(blockers, savedSessions);
     }
 
     // These two short operations are synchronous so a UI inventory read cannot

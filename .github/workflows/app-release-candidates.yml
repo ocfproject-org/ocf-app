@@ -102,6 +102,9 @@ jobs:
     outputs:
       previous: ${{ steps.freeze.outputs.previous }}
       body-sha256: ${{ steps.freeze.outputs.body-sha256 }}
+      bundled-sha256: ${{ steps.freeze.outputs.bundled-sha256 }}
+      bundled-plan: ${{ steps.freeze.outputs.bundled-plan }}
+      bundled-snapshot: ${{ steps.freeze.outputs.bundled-snapshot }}
       release-id: ${{ steps.freeze.outputs.release-id }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -125,12 +128,45 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
           python3 packaging/reserve_release_plan.py --source "$SOURCE" \
-            --version "$VERSION" --previous "$PROPOSED_PREVIOUS" --github-outputs >> "$GITHUB_OUTPUT"
+            --version "$VERSION" --previous "$PROPOSED_PREVIOUS" --github-outputs \
+            --bundled-output "$RUNNER_TEMP/ocf-bundled-changelog.md" >> "$GITHUB_OUTPUT"
+
+  rehearsal-notes:
+    name: Freeze a no-publish changelog fixture
+    needs: plan
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/fix/release-frozen-history-rehearsal'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      bundled-sha256: ${{ steps.fixture.outputs.bundled-sha256 }}
+      bundled-plan: ${{ steps.fixture.outputs.bundled-plan }}
+      bundled-snapshot: ${{ steps.fixture.outputs.bundled-snapshot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - id: fixture
+        shell: bash
+        env:
+          SOURCE: ${{ needs.plan.outputs.source }}
+          PREVIOUS: ${{ needs.plan.outputs.previous }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/rehearse-bundled-history.py "$SOURCE" "$PREVIOUS" "$VERSION" >> "$GITHUB_OUTPUT"
 
   linux:
     name: Linux amd64 Debian package
-    needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    needs: [plan, tag, freeze-plan, rehearsal-notes]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -141,6 +177,9 @@ jobs:
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -190,8 +229,8 @@ jobs:
 
   windows:
     name: Windows x64 portable ZIP
-    needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    needs: [plan, tag, freeze-plan, rehearsal-notes]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -202,6 +241,9 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -247,8 +289,8 @@ jobs:
 
   android:
     name: Android unsigned ${{ matrix.format }} signing input
-    needs: [plan, tag, freeze-plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) }}
+    needs: [plan, tag, freeze-plan, rehearsal-notes]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -264,6 +306,9 @@ jobs:
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
+      OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+      OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -376,7 +421,7 @@ jobs:
 
   verify-desktop:
     name: Verify hosted desktop packages for promotion
-    needs: [plan, linux, windows]
+    needs: [plan, freeze-plan, rehearsal-notes, linux, windows]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.windows.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -396,6 +441,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ needs.plan.outputs.source }}
           VERSION: ${{ needs.plan.outputs.version }}
+          OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+          OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
           LINUX_RESULT: ${{ needs.linux.result }}
           LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
           LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}

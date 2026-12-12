@@ -116,6 +116,8 @@ OCF_API void ocf_export_cancel_free(ocf_export_cancel*);
 // Publish a closed FLAC from a private staging directory on the same
 // filesystem. Atomic no-replace; caller removes the staging directory.
 OCF_API int ocf_publish_timeline_flac(const char* staged, const char* target);
+// Once per uninterrupted coverage of the full timeline. A timeout is not EOF.
+OCF_API int ocf_take_whole_timeline_receipt(ocf_engine* e);
 OCF_API double ocf_timeline_elapsed(const ocf_engine* e);
 // Seek on the assembled 48 kHz clock, clamped to the effective session end.
 // Uses the same asynchronous seek state as single-track transport.

@@ -49,6 +49,7 @@ class WebBackup {
     final root = _obj(state);
     final withoutNative = <String, Object?>{...root}
       ..remove('nativeLearned')
+      ..remove('nativePersonalLearned')
       ..remove('nativePracticeConsent')
       ..remove('nativePracticeEvents')
       ..remove('nativeMorningPins')
@@ -58,6 +59,7 @@ class WebBackup {
       'schema records flags custom favorites routine site smart',
     );
     nativeLearnedRows(root);
+    nativePersonalLearnedIds(root);
     nativePracticeConsent(root);
     nativePracticeEvents(root);
     nativeMorningPins(root);
@@ -230,6 +232,18 @@ List<String> nativeMorningPins(JsonObject state) {
     }
   }
   return ids.toList(growable: false);
+}
+
+/// Only canonical function IDs; never include the user's recording or title.
+Set<String> nativePersonalLearnedIds(JsonObject state) {
+  if (!state.containsKey('nativePersonalLearned')) return const {};
+  final seen = <String>{};
+  for (final value in _arr(state['nativePersonalLearned'], 500)) {
+    if (value is! String || !_matches(value, _function) || !seen.add(value)) {
+      _invalid();
+    }
+  }
+  return seen;
 }
 
 List<JsonObject> nativeLearnedRows(JsonObject state) {

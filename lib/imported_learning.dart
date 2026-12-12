@@ -4,11 +4,14 @@ import 'web_backup.dart';
 
 enum LearnedLabel {
   exactRecording('Learned recording'),
+  personalFunction('Learned with your Personal Function'),
   anotherEdition('Another edition in learned history'),
   guide('Guide in learned history');
 
   const LearnedLabel(this.text);
   final String text;
+
+  bool get countsAsLearned => this == exactRecording || this == personalFunction;
 }
 
 enum OfficialBrowseFilter {
@@ -54,9 +57,9 @@ enum OfficialBrowseFilter {
   ) => switch (this) {
     OfficialBrowseFilter.all => true,
     OfficialBrowseFilter.unlearned =>
-      labels[offer.assetId] != LearnedLabel.exactRecording,
+      !(labels[offer.assetId]?.countsAsLearned ?? false),
     OfficialBrowseFilter.learned =>
-      labels[offer.assetId] == LearnedLabel.exactRecording,
+      labels[offer.assetId]?.countsAsLearned ?? false,
     OfficialBrowseFilter.todo => library?.hasFlag(offer, 'todo') ?? false,
     OfficialBrowseFilter.favorite =>
       library?.hasFlag(offer, 'favorite') ?? false,
@@ -90,6 +93,7 @@ class ImportedLearning {
     final learned = nativeLearnedRows(library ?? {});
     final practices = nativePracticeEvents(library ?? {});
     _native = learned.map(canonical).toSet();
+    _personal = nativePersonalLearnedIds(library ?? {});
     _practiceCounts = _countPractices(practices);
     _nativePreparation =
         learned.any((row) => row['subject'] == _ocfPrep) ||
@@ -98,7 +102,8 @@ class ImportedLearning {
         );
   }
   final List<JsonObject> _records;
-  late final Set<String> _native;
+  late final Set<String> _native, _personal;
+  bool hasPersonalMark(String id) => _personal.contains(id);
   late final Map<String, int> _practiceCounts;
   final bool _practiceEnabled;
   late final bool _nativePreparation;
@@ -187,6 +192,8 @@ class ImportedLearning {
     for (final offer in offers) {
       if (exact.containsKey(offer.assetId)) {
         result[offer.assetId] = LearnedLabel.exactRecording;
+      } else if (hasPersonalMark(offer.functionId)) {
+        result[offer.assetId] = LearnedLabel.personalFunction;
       } else if (offer.stableVoiceId != null &&
           (prior[(offer.functionId, offer.locale, offer.stableVoiceId!)]?.any(
                 (edition) => edition != offer.edition,

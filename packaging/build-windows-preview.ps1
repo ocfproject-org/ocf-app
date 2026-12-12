@@ -66,10 +66,9 @@ try {
         if ($PreviousSource -cnotmatch '^[a-f0-9]{40}$') { throw 'Use a full previous source commit SHA.' }
         & git diff --exit-code HEAD -- CHANGELOG.md
         if ($LASTEXITCODE -ne 0) { throw 'The tracked changelog must be clean before overlaying release notes.' }
-        $notes = & python -X utf8 packaging/render-github-prerelease-notes.py --previous $PreviousSource --source $source --version $versionText --bundled
-        if ($LASTEXITCODE -ne 0 -or !$notes) { throw 'Could not render the reviewed bundled changelog.' }
         $originalChangelog = [IO.File]::ReadAllBytes($changelog)
-        [IO.File]::WriteAllText($changelog, ($notes -join [char]10) + [char]10, [Text.UTF8Encoding]::new($false))
+        & python -X utf8 packaging/render-github-prerelease-notes.py --previous $PreviousSource --source $source --version $versionText --bundled --output $changelog
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the reviewed bundled changelog.' }
     }
     & flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency verification failed.' }
