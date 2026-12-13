@@ -1,0 +1,1 @@
+Browse opens an Offline editions menu without implying another download. Saved official recordings show verified offline status instead of offering another download of the same format.

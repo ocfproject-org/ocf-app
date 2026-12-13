@@ -87,14 +87,16 @@ void main() {
     });
   });
 
-  for (final (preferred, hasSavedFlac, offersFlac) in const [
-    (OfficialRecordingFormat.flac, false, true),
-    (OfficialRecordingFormat.flac, true, true),
-    (OfficialRecordingFormat.flac, false, false),
-    (OfficialRecordingFormat.mp3, true, true),
+  for (final (preferred, hasSavedFlac, offersFlac, packed, corrupt) in const [
+    (OfficialRecordingFormat.flac, false, true, false, false),
+    (OfficialRecordingFormat.flac, true, true, false, false),
+    (OfficialRecordingFormat.flac, true, true, true, false),
+    (OfficialRecordingFormat.flac, true, true, false, true),
+    (OfficialRecordingFormat.flac, false, false, false, false),
+    (OfficialRecordingFormat.mp3, true, true, false, false),
   ]) {
     testWidgets(
-      'Browse ${preferred.label}: FLAC offered=$offersFlac, saved=$hasSavedFlac; playback and copy are explicit',
+      'Browse ${preferred.label}: FLAC offered=$offersFlac, saved=$hasSavedFlac, packed=$packed, corrupt=$corrupt; playback and copy are explicit',
       (tester) async {
         final fixtures = <OfficialRecordingFormat, List<int>>{
           for (final format in OfficialRecordingFormat.values)
@@ -136,9 +138,21 @@ void main() {
           if (hasSavedFlac) OfficialRecordingFormat.flac,
         ];
         for (final format in saved) {
-          final path = OfficialTransfer.pinnedPath(root, offer, format: format);
+          final edition = OfficialTransfer.editionPath(root, offer.tag);
+          final inPack = packed && format == OfficialRecordingFormat.flac;
+          final path = inPack
+              ? OfficialTransfer.editionAudioPath(edition, offer, format: format)
+              : OfficialTransfer.pinnedPath(root, offer, format: format);
           path.parent.createSync(recursive: true);
-          path.writeAsBytesSync(fixtures[format]!);
+          final content = [...fixtures[format]!];
+          if (corrupt && format == OfficialRecordingFormat.flac) {
+            content[0] ^= 1;
+          }
+          path.writeAsBytesSync(content);
+          if (inPack) {
+            OfficialTransfer.editionReadyPath(edition, format)
+                .writeAsStringSync('verified fixture');
+          }
         }
         if (preferred == OfficialRecordingFormat.mp3) {
           await tester.runAsync(
@@ -175,14 +189,18 @@ void main() {
         final keep = find.widgetWithText(OutlinedButton, 'Keep offline');
         final play = find.widgetWithText(FilledButton, 'Play');
         final preferredIsSaved =
-            preferred == OfficialRecordingFormat.mp3 || hasSavedFlac;
+            preferred == OfficialRecordingFormat.mp3 || (hasSavedFlac && !corrupt);
+        final offlineLabel = find.text('${preferred.label} saved for offline listening.');
         await _wait(
           tester,
-          () => keep.evaluate().isNotEmpty &&
-              (tester.widget<OutlinedButton>(keep).onPressed != null ||
-                  find.textContaining('FLAC is not available').evaluate().isNotEmpty),
+          () => preferredIsSaved
+              ? offlineLabel.evaluate().isNotEmpty
+              : keep.evaluate().isNotEmpty &&
+                  (tester.widget<OutlinedButton>(keep).onPressed != null ||
+                      find.textContaining('FLAC is not available').evaluate().isNotEmpty),
         );
-        expect(keep, findsOneWidget);
+        expect(keep, preferredIsSaved ? findsNothing : findsOneWidget);
+        expect(offlineLabel, preferredIsSaved ? findsOneWidget : findsNothing);
         expect(play, findsOneWidget);
         expect(find.textContaining('Keep FLAC offline'), findsNothing);
         expect(find.textContaining('Keep MP3 offline'), findsNothing);
@@ -195,10 +213,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('Saved on this device:'), findsNothing);
         expect(find.text('Play saved MP3 instead'), findsNothing);
-        expect(
-          tester.widget<OutlinedButton>(keep).onPressed,
-          offersFlac ? isNotNull : isNull,
-        );
+        if (!preferredIsSaved) {
+          expect(
+            tester.widget<OutlinedButton>(keep).onPressed,
+            offersFlac ? isNotNull : isNull,
+          );
+        }
         expect(
           tester.widget<FilledButton>(play).onPressed,
           offersFlac ? isNotNull : isNull,
@@ -210,6 +230,17 @@ void main() {
           await _wait(tester, () => playedPath != null);
           expect(playedPath, endsWith('.${preferred.extension}'));
           expect(playedId, offer.assetId);
+          if (packed) {
+            final packedPath = OfficialTransfer.editionAudioPath(
+              OfficialTransfer.editionPath(root, offer.tag), offer,
+              format: preferred,
+            );
+            expect(playedPath, packedPath.path);
+            expect(
+              OfficialTransfer.pinnedPath(root, offer, format: preferred).existsSync(),
+              isFalse,
+            );
+          }
           await _wait(tester, () => find.text('Cancel').evaluate().isEmpty);
         }
         final legacyMp3 = OfficialTransfer.pinnedPath(

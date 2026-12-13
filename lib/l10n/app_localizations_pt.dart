@@ -429,7 +429,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browseCatalogRefresh => 'Atualizar catálogo';
 
   @override
-  String get browseEditionDownload => 'Baixar uma edição completa';
+  String get browseEditionDownload => 'Edições offline';
 
   @override
   String get browseExternalPreparationLearned =>
