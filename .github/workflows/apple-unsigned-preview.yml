@@ -165,9 +165,13 @@ jobs:
           flutter pub get --enforce-lockfile
           test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
       - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
+        id: parity
         timeout-minutes: 29
         run: |
           set -euo pipefail
+          trace="$RUNNER_TEMP/ocf-parity-stages.txt"
+          mark() { printf 'OCF_APPLE_PARITY stage=%s\n' "$1" | tee -a "$trace"; }
+          mark simulator_boot
           udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
@@ -178,6 +182,7 @@ jobs:
             cp -- "$source" "integration_test/${name%.template}"
           done
           target=integration_test/apple_official_offline_test.dart
+          mark simulator_build
           flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
             --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
             --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" \
@@ -185,11 +190,12 @@ jobs:
           binary="$PWD/build/ios/iphonesimulator/Runner.app"
           driver=integration_test/apple_official_offline_driver.dart
           export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-pin.json"
-          flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+          python3 packaging/apple/run-parity-drive.py pin flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
             --target="$target" --use-application-binary="$binary" \
-            2>&1 | grep --line-buffered -E 'OCF_APPLE|Failure|Exception|Expected:|Actual:|All tests passed|Leaving the application'
+            2>&1 | awk '/^([^[:alnum:]]*flutter: )?OCF_APPLE_[A-Z_]+([[:space:]][a-zA-Z0-9_.= -]+)?$/ { print; fflush() }' | tee -a "$trace"
           jq -e '.phase == "pin" and .syntheticClockAndEof and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
           jq . "$OCF_PARITY_RECEIPT"
+          mark pin_verified
           container=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)
           xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
           test -f "$container/Library/Application Support/org.ocfproject.ocfPreview/.ocf-simulator-offline-parity"
@@ -197,6 +203,7 @@ jobs:
           # A second drive with --use-application-binary reinstalls the bundle.
           # Relaunch the existing install, then attach without running install.
           port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          mark cold_launch
           xcrun simctl launch "$udid" org.ocfproject.ocfPreview \
             --start-paused --enable-checked-mode --verify-entry-points \
             --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
@@ -206,24 +213,27 @@ jobs:
             sleep 1
           done
           test "$ready" = true
-          flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+          python3 packaging/apple/run-parity-drive.py cold flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
             --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
-            2>&1 | grep --line-buffered -E 'OCF_APPLE|failure|Failure|Exception|expected|Expected:|Actual:|apple_official_offline_test|All tests passed|Leaving the application'
+            2>&1 | awk '/^([^[:alnum:]]*flutter: )?OCF_APPLE_[A-Z_]+([[:space:]][a-zA-Z0-9_.= -]+)?$/ { print; fflush() }' | tee -a "$trace"
           jq . "$OCF_PARITY_RECEIPT"
           test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
           jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
           xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          mark cold_verified
           # The expected test overlay is not a lockfile mutation. Undo just
           # that patch and reject any other change to the dependency inputs.
           git apply --reverse packaging/apple/integration-test-dependencies.patch
           git diff --exit-code -- pubspec.yaml pubspec.lock
 
       - name: Retain only public-safe official offline receipts
+        if: ${{ always() && steps.parity.outcome != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ocf-apple-offline-receipts-${{ github.sha }}
           path: |
             ${{ runner.temp }}/ocf-parity-pin.json
             ${{ runner.temp }}/ocf-parity-relaunch.json
+            ${{ runner.temp }}/ocf-parity-stages.txt
           if-no-files-found: error
           retention-days: 7

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,6 +28,62 @@ class _DenyHttp extends HttpOverrides {
   }
 }
 
+// Observe the real pin without replacing its HTTP client, source, progress
+// callback, hashing, or storage. Emit only fixed stages and public byte counts.
+class _ObservedPin extends OfficialTransfer {
+  _ObservedPin(this.evidence);
+  final _PinEvidence evidence;
+
+  @override
+  Future<File> pin(
+    Directory root,
+    OfficialAudio asset, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+    void Function(int, int)? progress,
+  }) async {
+    evidence.started = true;
+    debugPrint('OCF_APPLE_PIN_STAGE started');
+    try {
+      final pinned = await super.pin(
+        root,
+        asset,
+        format: format,
+        progress: (done, total) {
+          final previous = evidence.bytes;
+          evidence.bytes = done;
+          if (previous == 0 || done == total) {
+            debugPrint('OCF_APPLE_PIN_BYTES received=$done expected=$total');
+          }
+          progress?.call(done, total);
+        },
+      );
+      evidence.finished = true;
+      debugPrint('OCF_APPLE_PIN_STAGE installed');
+      return pinned;
+    } catch (error) {
+      final kind = switch (error) {
+        SocketException() => 'socket',
+        HttpException() => 'http',
+        HandshakeException() => 'tls',
+        TimeoutException() => 'timeout',
+        FormatException() => 'proof',
+        FileSystemException() => 'filesystem',
+        TransferCancelled() => 'cancelled',
+        _ => 'unknown',
+      };
+      evidence.failure = kind;
+      debugPrint('OCF_APPLE_PIN_FAILURE kind=$kind received=${evidence.bytes}');
+      rethrow;
+    }
+  }
+}
+
+class _PinEvidence {
+  bool started = false, finished = false;
+  int bytes = 0;
+  String? failure;
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -50,6 +107,7 @@ void main() {
     final existingOverride = HttpOverrides.current;
     HttpOverrides.global = offline ? _DenyHttp() : null;
     addTearDown(() => HttpOverrides.global = existingOverride);
+    debugPrint('OCF_APPLE_TEST_PHASE cold=$offline');
     if (offline) {
       final deniedClient = HttpClient();
       try {
@@ -117,6 +175,7 @@ void main() {
         }
       });
     }
+    final pin = _PinEvidence();
     String? startedAsset;
     bool? startedTemporary;
     await tester.pumpWidget(MaterialApp(
@@ -126,6 +185,7 @@ void main() {
       home: OfficialPage(
         library: library,
         engine: engine,
+        createTransfer: offline ? OfficialTransfer.new : () => _ObservedPin(pin),
         onStarted: (offer, _, {temporary, metadataToken}) {
           startedAsset = offer.assetId;
           startedTemporary = temporary != null;
@@ -159,9 +219,24 @@ void main() {
       await until(() => keep.evaluate().isNotEmpty && tester.widget<OutlinedButton>(keep).onPressed != null, 'Keep offline enabled');
       await tester.ensureVisible(keep);
       await tester.pumpAndSettle();
+      expect(keep.hitTestable(), findsOneWidget);
+      debugPrint('OCF_APPLE_PIN_STAGE tapping_keep_offline');
       await tester.tap(keep);
       final saved = find.text('FLAC saved for offline listening.');
-      await until(() => saved.evaluate().isNotEmpty, 'FLAC pin completed', seconds: 160);
+      try {
+        await until(
+          () => saved.evaluate().isNotEmpty || pin.failure != null,
+          'FLAC pin completed',
+          seconds: 160,
+        );
+      } finally {
+        final status = pin.failure ?? (pin.finished ? 'installed' :
+            pin.started ? 'pending' : 'not_invoked');
+        debugPrint('OCF_APPLE_PIN_FINAL stage=$status received=${pin.bytes}');
+      }
+      expect(pin.failure, isNull, reason: 'The real official FLAC transfer failed.');
+      expect(pin.finished, isTrue);
+      expect(saved, findsOneWidget);
       await tester.runAsync(() async {
         expect(await file.length(), _bytes);
         expect(await OfficialTransfer.verifyEditionFile(file, recording, format: _format), isTrue);
@@ -189,16 +264,8 @@ void main() {
         }
       });
       if (startedAsset == null || engine.trackElapsed < 1) {
-        final visible = tester.widgetList<Text>(find.byType(Text))
-            .map((text) => text.data)
-            .whereType<String>()
-            .where((data) => data.length < 130 &&
-                RegExp(r'play|verif|download|prepar|flac', caseSensitive: false)
-                    .hasMatch(data))
-            .take(30)
-            .join(' | ');
         debugPrint('OCF_APPLE_COLD_UI_FAIL started=${startedAsset != null} '
-            'state=${engine.state.name} elapsed=${engine.trackElapsed} visible=$visible');
+            'state=${engine.state.name} elapsed=${engine.trackElapsed}');
         await tester.runAsync(() async {
           try {
             engine.stop();
@@ -209,8 +276,8 @@ void main() {
             }
             debugPrint('OCF_APPLE_COLD_DIRECT_RESULT '
                 'state=${engine.state.name} elapsed=${engine.trackElapsed}');
-          } on Object catch (error) {
-            debugPrint('OCF_APPLE_COLD_DIRECT_FAIL $error');
+          } on Object {
+            debugPrint('OCF_APPLE_COLD_DIRECT_FAIL');
           }
         });
         fail('The actual Play offline control did not start verified playback.');
