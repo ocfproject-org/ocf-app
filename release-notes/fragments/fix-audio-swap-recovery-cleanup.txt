@@ -1,0 +1,1 @@
+OCF can reopen after an interruption while cleaning up an audio replacement that already finished or rolled back. It still blocks recovery if a required saved-session copy is missing or a target has changed unexpectedly.
