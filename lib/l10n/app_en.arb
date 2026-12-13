@@ -1354,5 +1354,88 @@
   "libraryAndroidPickerRetry": "The Android picker could not open the selected file. Choose it again.",
   "libraryProtectedAudioGuard": "This audio belongs to an imported session. Its files were not changed.",
   "libraryReopenBeforeDelete": "Reopen Library before trying again.",
-  "libraryVerifyReferencesFailed": "Could not verify saved sessions or templates. The audio was not deleted."
+  "libraryVerifyReferencesFailed": "Could not verify saved sessions or templates. The audio was not deleted.",
+  "diagTitle": "App diagnostics",
+  "diagCleared": "Diagnostics cleared.",
+  "diagClearFailed": "Could not clear saved diagnostics.",
+  "diagReading": "Reading diagnostics",
+  "diagIntro": "OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.",
+  "diagReview": "Review issue report",
+  "diagRefresh": "Refresh",
+  "diagClear": "Clear diagnostics",
+  "diagDiskUnavailable": "Saved diagnostics are unavailable. Some recent events may only be available until the app closes.",
+  "diagRecent": "Recent app events",
+  "diagEmpty": "No diagnostic events yet.",
+  "diagScreenshotFailed": "Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.",
+  "diagActionFailed": "Could not complete that action. You can select the report text below.",
+  "diagShareUnavailable": "Android sharing is not available.",
+  "diagShareCanceled": "Sharing canceled.",
+  "diagScreenshotEncodingFailed": "Could not prepare the screenshot. Remove it and retry, or attach it yourself.",
+  "diagShareOpened": "Android share sheet opened.",
+  "diagShareFailed": "Could not open the share sheet. Copy the report or attach the image yourself.",
+  "diagCopied": "Reviewed report copied.",
+  "diagEmailOpened": "Email draft opened. OCF did not send it.",
+  "diagEmailLaunchFailed": "Could not open an email draft. Copy the report and email {address}.",
+  "@diagEmailLaunchFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubOpened": "GitHub opened. Paste the report if you choose to post it.",
+  "diagGithubFailed": "Could not open GitHub. Copy the report and visit the OCF app Issues page.",
+  "diagPreparing": "Preparing report",
+  "diagReviewInstructions": "Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.",
+  "diagNoteLabel": "What were you trying to do? (optional)",
+  "diagNoteHelp": "Leave out personal information, passwords and private links.",
+  "diagIncludeModel": "Include device make/model",
+  "diagReadingModel": "Reading make/model…",
+  "diagModelUnavailable": "Make/model is not available on this device.",
+  "diagModelOptional": "Optional. Off unless you include it.",
+  "diagReportText": "Report text",
+  "diagEmailRecipient": "Email to: {address}",
+  "@diagEmailRecipient": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagDraftSubject": "Email subject and GitHub title: {subject}",
+  "@diagDraftSubject": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubAddress": "GitHub: {address}",
+  "@diagGithubAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "diagGithubDraft": "GitHub draft text: {body}",
+  "@diagGithubDraft": {
+    "placeholders": {
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "diagScreenshotHelp": "Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.",
+  "diagChooseScreenshot": "Preview a screenshot",
+  "diagReplaceScreenshot": "Choose a different screenshot",
+  "diagRemoveScreenshot": "Remove screenshot",
+  "diagNoScreenshot": "In-app screenshot preview is not available on this platform.",
+  "diagScreenshotSemantics": "Selected screenshot, local review only",
+  "diagShareInstructions": "Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.",
+  "diagShare": "Share on this device",
+  "diagCopy": "Copy report",
+  "diagEmail": "Open email draft",
+  "diagGithub": "Open GitHub draft",
+  "diagFallback": "This screen could not finish loading. For details, open Settings → About OCF → App diagnostics."
 }

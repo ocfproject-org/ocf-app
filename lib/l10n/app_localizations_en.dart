@@ -2423,4 +2423,174 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get libraryVerifyReferencesFailed =>
       'Could not verify saved sessions or templates. The audio was not deleted.';
+
+  @override
+  String get diagTitle => 'App diagnostics';
+
+  @override
+  String get diagCleared => 'Diagnostics cleared.';
+
+  @override
+  String get diagClearFailed => 'Could not clear saved diagnostics.';
+
+  @override
+  String get diagReading => 'Reading diagnostics';
+
+  @override
+  String get diagIntro =>
+      'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.';
+
+  @override
+  String get diagReview => 'Review issue report';
+
+  @override
+  String get diagRefresh => 'Refresh';
+
+  @override
+  String get diagClear => 'Clear diagnostics';
+
+  @override
+  String get diagDiskUnavailable =>
+      'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.';
+
+  @override
+  String get diagRecent => 'Recent app events';
+
+  @override
+  String get diagEmpty => 'No diagnostic events yet.';
+
+  @override
+  String get diagScreenshotFailed =>
+      'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.';
+
+  @override
+  String get diagActionFailed =>
+      'Could not complete that action. You can select the report text below.';
+
+  @override
+  String get diagShareUnavailable => 'Android sharing is not available.';
+
+  @override
+  String get diagShareCanceled => 'Sharing canceled.';
+
+  @override
+  String get diagScreenshotEncodingFailed =>
+      'Could not prepare the screenshot. Remove it and retry, or attach it yourself.';
+
+  @override
+  String get diagShareOpened => 'Android share sheet opened.';
+
+  @override
+  String get diagShareFailed =>
+      'Could not open the share sheet. Copy the report or attach the image yourself.';
+
+  @override
+  String get diagCopied => 'Reviewed report copied.';
+
+  @override
+  String get diagEmailOpened => 'Email draft opened. OCF did not send it.';
+
+  @override
+  String diagEmailLaunchFailed(String address) {
+    return 'Could not open an email draft. Copy the report and email $address.';
+  }
+
+  @override
+  String get diagGithubOpened =>
+      'GitHub opened. Paste the report if you choose to post it.';
+
+  @override
+  String get diagGithubFailed =>
+      'Could not open GitHub. Copy the report and visit the OCF app Issues page.';
+
+  @override
+  String get diagPreparing => 'Preparing report';
+
+  @override
+  String get diagReviewInstructions =>
+      'Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.';
+
+  @override
+  String get diagNoteLabel => 'What were you trying to do? (optional)';
+
+  @override
+  String get diagNoteHelp =>
+      'Leave out personal information, passwords and private links.';
+
+  @override
+  String get diagIncludeModel => 'Include device make/model';
+
+  @override
+  String get diagReadingModel => 'Reading make/model…';
+
+  @override
+  String get diagModelUnavailable =>
+      'Make/model is not available on this device.';
+
+  @override
+  String get diagModelOptional => 'Optional. Off unless you include it.';
+
+  @override
+  String get diagReportText => 'Report text';
+
+  @override
+  String diagEmailRecipient(String address) {
+    return 'Email to: $address';
+  }
+
+  @override
+  String diagDraftSubject(String subject) {
+    return 'Email subject and GitHub title: $subject';
+  }
+
+  @override
+  String diagGithubAddress(String address) {
+    return 'GitHub: $address';
+  }
+
+  @override
+  String diagGithubDraft(String body) {
+    return 'GitHub draft text: $body';
+  }
+
+  @override
+  String get diagScreenshotHelp =>
+      'Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.';
+
+  @override
+  String get diagChooseScreenshot => 'Preview a screenshot';
+
+  @override
+  String get diagReplaceScreenshot => 'Choose a different screenshot';
+
+  @override
+  String get diagRemoveScreenshot => 'Remove screenshot';
+
+  @override
+  String get diagNoScreenshot =>
+      'In-app screenshot preview is not available on this platform.';
+
+  @override
+  String get diagScreenshotSemantics =>
+      'Selected screenshot, local review only';
+
+  @override
+  String get diagShareInstructions =>
+      'Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.';
+
+  @override
+  String get diagShare => 'Share on this device';
+
+  @override
+  String get diagCopy => 'Copy report';
+
+  @override
+  String get diagEmail => 'Open email draft';
+
+  @override
+  String get diagGithub => 'Open GitHub draft';
+
+  @override
+  String get diagFallback =>
+      'This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.';
 }

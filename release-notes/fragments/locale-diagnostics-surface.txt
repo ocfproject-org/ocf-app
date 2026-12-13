@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft text for Diagnostics and issue review. Reports are still reviewed on-device, and nothing is sent automatically. Available languages are unchanged.

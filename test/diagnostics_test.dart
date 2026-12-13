@@ -10,6 +10,7 @@ import 'package:ocf_preview/about.dart';
 import 'package:ocf_preview/diagnostics.dart';
 import 'package:ocf_preview/diagnostic_screenshot.dart';
 import 'package:ocf_preview/diagnostics_page.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 
 void main() {
   late Directory root;
@@ -85,6 +86,97 @@ void main() {
       );
     },
   );
+
+  for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+    testWidgets('localized diagnostics remain review-only at 200%: $locale', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      final launched = <Uri>[];
+      var modelReads = 0;
+      await tester.binding.setSurfaceSize(const Size(420, 760));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.runAsync(() async {
+        log.record(DiagnosticEvent.officialDetailsRequested);
+        await log.snapshot();
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [
+              Locale('en'),
+              Locale('es'),
+              Locale('pt', 'BR'),
+            ],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: DiagnosticsPage(
+              log: log,
+              version: '0.1.0-alpha.98',
+              buildNumber: '98',
+              launch: (uri) async {
+                launched.add(uri);
+                return true;
+              },
+              copy: (text) async => copied.add(text),
+              readDevice: () async {
+                modelReads++;
+                return 'Synthetic device';
+              },
+            ),
+          ),
+        );
+        for (var i = 0; i < 60; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await tester.pump();
+          if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+        }
+      });
+      await tester.pumpAndSettle();
+      final copy = await AppLocalizations.delegate.load(locale);
+      expect(find.widgetWithText(AppBar, copy.diagTitle), findsOneWidget);
+      await _show(tester, copy.diagReview);
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, copy.diagReview));
+        await tester.pump();
+        for (var i = 0; i < 60; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          await tester.pump(const Duration(milliseconds: 25));
+          if (find.byType(TextField).evaluate().isNotEmpty) break;
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, copy.diagReview), findsOneWidget);
+      expect(modelReads, 0);
+      expect(launched, isEmpty);
+      expect(copied, isEmpty);
+      await _show(tester, copy.diagReportText);
+      final reportWidget = find.byWidgetPredicate(
+        (w) =>
+            w is SelectableText && (w.data?.contains('Architecture:') ?? false),
+      );
+      await tester.scrollUntilVisible(
+        reportWidget,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final report = tester.widget<SelectableText>(reportWidget).data!;
+      expect(report, contains('OCF version: 0.1.0-alpha.98 (build 98)'));
+      expect(report, contains('official-detail / open / requested'));
+      expect(report, isNot(contains('Synthetic device')));
+      await _tapVisible(tester, copy.diagCopy);
+      expect(copied, [report]);
+      expect(launched, isEmpty);
+      expect(modelReads, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('About opens and clears the native log', (tester) async {
     await tester.runAsync(() async {
