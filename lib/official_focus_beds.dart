@@ -85,29 +85,47 @@ typedef SaveOfficialFocusBed = Future<LocalAudio> Function(
   void Function(int, int) progress,
 );
 
+LocalAudio? _findStandaloneBed(
+  ManagedLibrary library,
+  Iterable<LocalAudio> items,
+  OfficialFocusBed bed,
+) {
+  for (final item in items) {
+    if (item.key == bed.key && library.isStandalone(item)) return item;
+  }
+  return null;
+}
+
+Future<LocalAudio?> findInstalledOfficialFocusBed(
+  ManagedLibrary library,
+  OfficialFocusBed bed,
+) async {
+  final item = _findStandaloneBed(library, await library.list(), bed);
+  if (item == null) return null;
+  if (item.role != MediaRole.signalBed) {
+    throw const FormatException(
+      'The same file already has a different role in Library.',
+    );
+  }
+  final file = File(library.pathOf(item));
+  if (await file.length() != bed.bytes ||
+      (await sha256.bind(file.openRead()).first).toString() != bed.sha) {
+    throw const FormatException(
+      'The Library copy changed. Remove it from Library before downloading again.',
+    );
+  }
+  return item;
+}
+
 Future<LocalAudio> installOfficialFocusBed(
   ManagedLibrary library,
   OfficialFocusBed bed,
   OfficialTransfer transfer,
   void Function(int, int) progress,
 ) async {
-  for (final item in await library.list()) {
-    if (item.key != bed.key || !library.isStandalone(item)) continue;
-    if (item.role != MediaRole.signalBed) {
-      throw const FormatException(
-        'The same file already has a different role in Library.',
-      );
-    }
-    final file = File(library.pathOf(item));
-    if (await file.length() != bed.bytes ||
-        (await sha256.bind(file.openRead()).first).toString() != bed.sha) {
-      throw const FormatException(
-        'The Library copy changed. Remove it from Library before downloading again.',
-      );
-    }
-    if (transfer.cancelled) throw const TransferCancelled();
-    return item;
-  }
+  final installed = await findInstalledOfficialFocusBed(library, bed);
+  if (transfer.cancelled) throw const TransferCancelled();
+  if (installed != null) return installed;
   final intake = await Directory('${library.root.path}/intake')
       .create(recursive: true);
   final temp = await intake.createTemp('focus-bed-');
@@ -195,6 +213,7 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
                       MaterialPageRoute(
                         builder: (_) => _FocusBedPicker(
                           choices: choices,
+                          library: widget.library,
                           save:
                               widget.save ??
                               (bed, transfer, progress) =>
@@ -216,8 +235,13 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
 }
 
 class _FocusBedPicker extends StatefulWidget {
-  const _FocusBedPicker({required this.choices, required this.save});
+  const _FocusBedPicker({
+    required this.choices,
+    required this.library,
+    required this.save,
+  });
   final List<OfficialFocusBed> choices;
+  final ManagedLibrary library;
   final SaveOfficialFocusBed save;
 
   @override
@@ -228,9 +252,39 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   OfficialTransfer? _transfer;
   double? _progress;
   String? _error;
+  bool _checking = false;
+  late final _libraryItems = widget.library.list();
+
+  Future<void> _useSaved(OfficialFocusBed bed) async {
+    if (_checking || _transfer != null) return;
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      final item = await findInstalledOfficialFocusBed(widget.library, bed);
+      if (!mounted) return;
+      if (item == null) {
+        setState(
+          () => _error = 'This bed is no longer in Library. Reopen the picker to download it again.',
+        );
+        return;
+      }
+      Navigator.of(context).pop((bed, item));
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on FileSystemException {
+      if (mounted)
+        setState(
+          () => _error = 'Could not read the saved Focus bed from Library.',
+        );
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
 
   Future<void> _get(OfficialFocusBed bed) async {
-    if (_transfer != null) return;
+    if (_checking || _transfer != null) return;
     final transfer = OfficialTransfer();
     setState(() {
       _transfer = transfer;
@@ -275,7 +329,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: _transfer == null,
+    canPop: _transfer == null && !_checking,
     child: Scaffold(
       appBar: AppBar(title: const Text('Official Focus beds')),
       body: SafeArea(
@@ -299,19 +353,65 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                 ),
               ),
             ],
-            for (final bed in widget.choices)
-              ListTile(
-                title: Text(bed.title),
-                subtitle: Text(
-                  '${bed.seconds ~/ 60} min · ${(bed.bytes / 1000000).toStringAsFixed(1)} MB',
-                ),
-                trailing: const Icon(Icons.download_outlined),
-                enabled: _transfer == null,
-                onTap: _transfer != null ? null : () => _get(bed),
-              ),
+            FutureBuilder(
+              future: _libraryItems,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text(
+                    'Could not check Library for downloaded Focus beds.',
+                  );
+                }
+                final items = snapshot.data;
+                if (items == null) {
+                  return const LinearProgressIndicator(
+                    semanticsLabel: 'Checking Library for saved Focus beds',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final bed in widget.choices)
+                      _bedTile(
+                        bed,
+                        saved:
+                            _findStandaloneBed(
+                              widget.library,
+                              items,
+                              bed,
+                            )?.role ==
+                            MediaRole.signalBed,
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
     ),
   );
+
+  Widget _bedTile(OfficialFocusBed bed, {required bool saved}) {
+    final duration = bed.seconds ~/ 60;
+    final enabled = !_checking && _transfer == null;
+    return ListTile(
+      title: Text(bed.title),
+      subtitle: Text(
+        saved
+            ? '$duration min · Saved in Library · works offline'
+            : '$duration min · ${(bed.bytes / 1000000).toStringAsFixed(1)} MB',
+      ),
+      trailing: saved
+          ? const Icon(
+              Icons.check_circle_outline,
+              semanticLabel: 'Use saved bed',
+            )
+          : const Icon(Icons.download_outlined, semanticLabel: 'Download bed'),
+      enabled: enabled,
+      onTap: !enabled
+          ? null
+          : saved
+          ? () => _useSaved(bed)
+          : () => _get(bed),
+    );
+  }
 }
