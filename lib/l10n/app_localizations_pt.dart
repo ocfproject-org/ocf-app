@@ -2241,6 +2241,39 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get storageCancelPendingTarget =>
       'Cancele a mudança pendente antes de escolher outra pasta.';
+
+  @override
+  String get personalDraftTitle => 'Prévia do roteiro da função pessoal';
+
+  @override
+  String get personalDraftNotBundled =>
+      'Este idioma não inclui prévias de roteiros de funções pessoais.';
+
+  @override
+  String get personalDraftInvalid =>
+      'Não foi possível verificar a prévia local do roteiro.';
+
+  @override
+  String get personalDraftFunctionUnavailable =>
+      'Esta função não tem prévia do roteiro no idioma selecionado.';
+
+  @override
+  String personalDraftGated(String reference) {
+    return 'Esta prévia do roteiro não está disponível. O comando falado $reference ainda não passou pelas verificações da fonte do Core para este idioma.';
+  }
+
+  @override
+  String get personalDraftReadFailed =>
+      'Não foi possível ler os roteiros locais ou as tomadas salvas. Nenhum dado foi alterado.';
+
+  @override
+  String get personalDraftReadOnly =>
+      'Apenas texto provisório. Não é possível gravar nem reproduzir áudio nesta prévia.';
+
+  @override
+  String personalDraftSavedTake(String section) {
+    return '$section · Tomada salva';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -1237,5 +1237,27 @@
   "storagePlaybackStarted": "Playback started; cleanup stopped.",
   "storageTargetUnavailable": "The selected folder is unavailable.",
   "storageChooseOutsideCurrent": "Choose a folder outside the current app data folder.",
-  "storageCancelPendingTarget": "Cancel the pending change before choosing another folder."
+  "storageCancelPendingTarget": "Cancel the pending change before choosing another folder.",
+  "personalDraftTitle": "Personal Function script preview",
+  "personalDraftNotBundled": "No Personal Function script preview is bundled for this language.",
+  "personalDraftInvalid": "The local script preview could not be verified.",
+  "personalDraftFunctionUnavailable": "This function has no script preview in the selected language.",
+  "personalDraftGated": "This script preview is unavailable. Referenced spoken cue {reference} has not cleared the Core source checks for this language.",
+  "@personalDraftGated": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "personalDraftReadFailed": "Could not read local scripts or saved takes. No data was changed.",
+  "personalDraftReadOnly": "Provisional text only. Recording and playback are not available in this preview.",
+  "personalDraftSavedTake": "{section} · Saved take",
+  "@personalDraftSavedTake": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  }
 }

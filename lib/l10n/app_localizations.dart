@@ -3621,6 +3621,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel the pending change before choosing another folder.'**
   String get storageCancelPendingTarget;
+
+  /// No description provided for @personalDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Function script preview'**
+  String get personalDraftTitle;
+
+  /// No description provided for @personalDraftNotBundled.
+  ///
+  /// In en, this message translates to:
+  /// **'No Personal Function script preview is bundled for this language.'**
+  String get personalDraftNotBundled;
+
+  /// No description provided for @personalDraftInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The local script preview could not be verified.'**
+  String get personalDraftInvalid;
+
+  /// No description provided for @personalDraftFunctionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This function has no script preview in the selected language.'**
+  String get personalDraftFunctionUnavailable;
+
+  /// No description provided for @personalDraftGated.
+  ///
+  /// In en, this message translates to:
+  /// **'This script preview is unavailable. Referenced spoken cue {reference} has not cleared the Core source checks for this language.'**
+  String personalDraftGated(String reference);
+
+  /// No description provided for @personalDraftReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read local scripts or saved takes. No data was changed.'**
+  String get personalDraftReadFailed;
+
+  /// No description provided for @personalDraftReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional text only. Recording and playback are not available in this preview.'**
+  String get personalDraftReadOnly;
+
+  /// No description provided for @personalDraftSavedTake.
+  ///
+  /// In en, this message translates to:
+  /// **'{section} · Saved take'**
+  String personalDraftSavedTake(String section);
 }
 
 class _AppLocalizationsDelegate

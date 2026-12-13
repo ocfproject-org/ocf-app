@@ -2215,4 +2215,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageCancelPendingTarget =>
       'Cancel the pending change before choosing another folder.';
+
+  @override
+  String get personalDraftTitle => 'Personal Function script preview';
+
+  @override
+  String get personalDraftNotBundled =>
+      'No Personal Function script preview is bundled for this language.';
+
+  @override
+  String get personalDraftInvalid =>
+      'The local script preview could not be verified.';
+
+  @override
+  String get personalDraftFunctionUnavailable =>
+      'This function has no script preview in the selected language.';
+
+  @override
+  String personalDraftGated(String reference) {
+    return 'This script preview is unavailable. Referenced spoken cue $reference has not cleared the Core source checks for this language.';
+  }
+
+  @override
+  String get personalDraftReadFailed =>
+      'Could not read local scripts or saved takes. No data was changed.';
+
+  @override
+  String get personalDraftReadOnly =>
+      'Provisional text only. Recording and playback are not available in this preview.';
+
+  @override
+  String personalDraftSavedTake(String section) {
+    return '$section · Saved take';
+  }
 }

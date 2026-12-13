@@ -585,5 +585,13 @@
   "storagePlaybackStarted": "Comenzó la reproducción. Se detuvo la limpieza.",
   "storageTargetUnavailable": "La carpeta seleccionada no está disponible.",
   "storageChooseOutsideCurrent": "Elige una carpeta fuera de la carpeta actual de datos de la aplicación.",
-  "storageCancelPendingTarget": "Cancela el cambio pendiente antes de elegir otra carpeta."
+  "storageCancelPendingTarget": "Cancela el cambio pendiente antes de elegir otra carpeta.",
+  "personalDraftTitle": "Vista previa del guion de la función personal",
+  "personalDraftNotBundled": "Este idioma no incluye vistas previas de guiones de funciones personales.",
+  "personalDraftInvalid": "No se pudo verificar la vista previa local del guion.",
+  "personalDraftFunctionUnavailable": "Esta función no tiene vista previa del guion en el idioma seleccionado.",
+  "personalDraftGated": "Esta vista previa del guion no está disponible. La señal hablada {reference} aún no ha pasado las comprobaciones de la fuente de Core para este idioma.",
+  "personalDraftReadFailed": "No se pudieron leer los guiones locales o las tomas guardadas. No se modificaron los datos.",
+  "personalDraftReadOnly": "Solo texto provisional. No se puede grabar ni reproducir audio en esta vista previa.",
+  "personalDraftSavedTake": "{section} · Toma guardada"
 }
