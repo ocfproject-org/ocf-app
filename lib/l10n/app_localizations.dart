@@ -5451,6 +5451,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The download checksum did not match. Nothing was installed.'**
   String get ofbedBadDigest;
+
+  /// No description provided for @segName.
+  ///
+  /// In en, this message translates to:
+  /// **'Building block'**
+  String get segName;
+
+  /// No description provided for @segBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block name'**
+  String get segBlockName;
+
+  /// No description provided for @segBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound bed'**
+  String get segBed;
+
+  /// No description provided for @segNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get segNone;
+
+  /// No description provided for @segMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing audio'**
+  String get segMissing;
+
+  /// No description provided for @segBedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start within bed (seconds or mm:ss)'**
+  String get segBedStart;
+
+  /// No description provided for @segCompactTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is relative to the included compact audio.'**
+  String get segCompactTime;
+
+  /// No description provided for @segBedExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 5:00 skips the first five minutes.'**
+  String get segBedExample;
+
+  /// No description provided for @segLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop the bed if it ends early'**
+  String get segLoop;
+
+  /// No description provided for @segLoopHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The start offset applies only on entry. Loops restart at the beginning of the source.'**
+  String get segLoopHelp;
+
+  /// No description provided for @segBedVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed volume'**
+  String get segBedVolume;
+
+  /// No description provided for @segFocusLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus level (optional)'**
+  String get segFocusLevel;
+
+  /// No description provided for @segUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get segUnspecified;
+
+  /// No description provided for @segFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {number}'**
+  String segFocus(int number);
+
+  /// No description provided for @segSleepFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 20 (sleep)'**
+  String get segSleepFocus;
+
+  /// No description provided for @segSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo sweep into next block'**
+  String get segSweep;
+
+  /// No description provided for @segSweepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.'**
+  String get segSweepHelp;
+
+  /// No description provided for @segExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit signal'**
+  String get segExit;
+
+  /// No description provided for @segExitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the waking C1 tone near the end of this block. The next block still plays.'**
+  String get segExitHelp;
+
+  /// No description provided for @segExitDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit signal duration (seconds or mm:ss)'**
+  String get segExitDuration;
+
+  /// No description provided for @segExitExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 30 or 1:00.'**
+  String get segExitExample;
+
+  /// No description provided for @segVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clip {number}'**
+  String segVoice(int number);
+
+  /// No description provided for @segVoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice starts at (seconds or mm:ss)'**
+  String get segVoiceStart;
+
+  /// No description provided for @segVoiceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clip {number} volume'**
+  String segVoiceVolume(int number);
+
+  /// No description provided for @segRemoveVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove voice clip {number}'**
+  String segRemoveVoice(int number);
+
+  /// No description provided for @segAddVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add voice clip'**
+  String get segAddVoice;
+
+  /// No description provided for @segFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit duration to voice'**
+  String get segFit;
+
+  /// No description provided for @segFitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the last voice ending plus your chosen tail.'**
+  String get segFitHelp;
+
+  /// No description provided for @segTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Tail after last voice (seconds or mm:ss)'**
+  String get segTail;
+
+  /// No description provided for @segLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Block length (seconds or mm:ss)'**
+  String get segLength;
+
+  /// No description provided for @segKeepOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep block and add to play order'**
+  String get segKeepOrder;
+
+  /// No description provided for @segKeepOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep in building blocks only'**
+  String get segKeepOnly;
+
+  /// No description provided for @segSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save block'**
+  String get segSave;
+
+  /// No description provided for @segPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {number}%'**
+  String segPercent(String label, int number);
+
+  /// No description provided for @segNeedVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file for each voice clip.'**
+  String get segNeedVoice;
+
+  /// No description provided for @segTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use seconds or minutes:seconds, for example 5:00.'**
+  String get segTimeInvalid;
+
+  /// No description provided for @segItemsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This timeline has too many items or is invalid.'**
+  String get segItemsInvalid;
+
+  /// No description provided for @segSweepInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a supported awake Focus level for the outgoing sweep.'**
+  String get segSweepInvalid;
+
+  /// No description provided for @segSweepOrExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose either an exit signal or a stereo sweep at this block’s end.'**
+  String get segSweepOrExit;
+
+  /// No description provided for @segMissingBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing bed for “{title}”.'**
+  String segMissingBed(String title);
+
+  /// No description provided for @segBadBedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'The bed start or range is unavailable in “{title}”.'**
+  String segBadBedRange(String title);
+
+  /// No description provided for @segMissingVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing voice clip for “{title}”.'**
+  String segMissingVoice(String title);
+
+  /// No description provided for @segCompactShort.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” needs more audio than this compact copy includes. Choose the full bed or shorten the block.'**
+  String segCompactShort(String title);
+
+  /// No description provided for @segSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this block.'**
+  String get segSaveFailed;
 }
 
 class _AppLocalizationsDelegate

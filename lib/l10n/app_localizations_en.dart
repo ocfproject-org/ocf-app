@@ -3255,4 +3255,162 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ofbedBadDigest =>
       'The download checksum did not match. Nothing was installed.';
+
+  @override
+  String get segName => 'Building block';
+
+  @override
+  String get segBlockName => 'Block name';
+
+  @override
+  String get segBed => 'Sound bed';
+
+  @override
+  String get segNone => 'None';
+
+  @override
+  String get segMissing => 'Missing audio';
+
+  @override
+  String get segBedStart => 'Start within bed (seconds or mm:ss)';
+
+  @override
+  String get segCompactTime =>
+      'Time is relative to the included compact audio.';
+
+  @override
+  String get segBedExample => 'For example, 5:00 skips the first five minutes.';
+
+  @override
+  String get segLoop => 'Loop the bed if it ends early';
+
+  @override
+  String get segLoopHelp =>
+      'The start offset applies only on entry. Loops restart at the beginning of the source.';
+
+  @override
+  String get segBedVolume => 'Bed volume';
+
+  @override
+  String get segFocusLevel => 'Focus level (optional)';
+
+  @override
+  String get segUnspecified => 'Unspecified';
+
+  @override
+  String segFocus(int number) {
+    return 'Focus $number';
+  }
+
+  @override
+  String get segSleepFocus => 'Focus 20 (sleep)';
+
+  @override
+  String get segSweep => 'Stereo sweep into next block';
+
+  @override
+  String get segSweepHelp =>
+      'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.';
+
+  @override
+  String get segExit => 'Exit signal';
+
+  @override
+  String get segExitHelp =>
+      'Play the waking C1 tone near the end of this block. The next block still plays.';
+
+  @override
+  String get segExitDuration => 'Exit signal duration (seconds or mm:ss)';
+
+  @override
+  String get segExitExample => 'For example, 30 or 1:00.';
+
+  @override
+  String segVoice(int number) {
+    return 'Voice clip $number';
+  }
+
+  @override
+  String get segVoiceStart => 'Voice starts at (seconds or mm:ss)';
+
+  @override
+  String segVoiceVolume(int number) {
+    return 'Voice clip $number volume';
+  }
+
+  @override
+  String segRemoveVoice(int number) {
+    return 'Remove voice clip $number';
+  }
+
+  @override
+  String get segAddVoice => 'Add voice clip';
+
+  @override
+  String get segFit => 'Fit duration to voice';
+
+  @override
+  String get segFitHelp => 'Use the last voice ending plus your chosen tail.';
+
+  @override
+  String get segTail => 'Tail after last voice (seconds or mm:ss)';
+
+  @override
+  String get segLength => 'Block length (seconds or mm:ss)';
+
+  @override
+  String get segKeepOrder => 'Keep block and add to play order';
+
+  @override
+  String get segKeepOnly => 'Keep in building blocks only';
+
+  @override
+  String get segSave => 'Save block';
+
+  @override
+  String segPercent(String label, int number) {
+    return '$label: $number%';
+  }
+
+  @override
+  String get segNeedVoice => 'Pick an audio file for each voice clip.';
+
+  @override
+  String get segTimeInvalid =>
+      'Use seconds or minutes:seconds, for example 5:00.';
+
+  @override
+  String get segItemsInvalid =>
+      'This timeline has too many items or is invalid.';
+
+  @override
+  String get segSweepInvalid =>
+      'Choose a supported awake Focus level for the outgoing sweep.';
+
+  @override
+  String get segSweepOrExit =>
+      'Choose either an exit signal or a stereo sweep at this block’s end.';
+
+  @override
+  String segMissingBed(String title) {
+    return 'Restore the missing bed for “$title”.';
+  }
+
+  @override
+  String segBadBedRange(String title) {
+    return 'The bed start or range is unavailable in “$title”.';
+  }
+
+  @override
+  String segMissingVoice(String title) {
+    return 'Restore the missing voice clip for “$title”.';
+  }
+
+  @override
+  String segCompactShort(String title) {
+    return '“$title” needs more audio than this compact copy includes. Choose the full bed or shorten the block.';
+  }
+
+  @override
+  String get segSaveFailed => 'Could not save this block.';
 }
