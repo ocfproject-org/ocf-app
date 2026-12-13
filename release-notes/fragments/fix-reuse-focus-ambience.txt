@@ -1,0 +1,1 @@
+Official Focus pickers now reuse the exact verified file already in Library as Ambience or Signal bed, without redownloading it or changing its label. Recordings saved in voice roles are clearly marked unavailable as beds.

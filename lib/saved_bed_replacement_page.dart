@@ -17,6 +17,8 @@ class SavedBedReplacementPage extends StatefulWidget {
     required this.oldBed,
     required this.media,
     required this.save,
+    this.loadFocusBeds = loadOfficialFocusBeds,
+    this.saveFocusBed,
   });
 
   final ManagedLibrary library;
@@ -24,6 +26,8 @@ class SavedBedReplacementPage extends StatefulWidget {
   final LocalAudio oldBed;
   final List<LocalAudio> media;
   final Future<void> Function(String replacementKey) save;
+  final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
+  final SaveOfficialFocusBed? saveFocusBed;
 
   @override
   State<SavedBedReplacementPage> createState() =>
@@ -149,6 +153,8 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
               OfficialFocusBedButton(
                 library: widget.library,
                 enabled: !_saving,
+                load: widget.loadFocusBeds,
+                save: widget.saveFocusBed,
                 onSelected: (_, item) {
                   if (item.key == widget.oldBed.key) return;
                   _media[item.key] = item;
