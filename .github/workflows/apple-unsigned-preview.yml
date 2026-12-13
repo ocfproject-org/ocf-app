@@ -173,6 +173,24 @@ jobs:
           mark() { printf 'OCF_APPLE_PARITY stage=%s\n' "$1" | tee -a "$trace"; }
           mark simulator_boot
           udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          capture_pin_evidence() {
+            local status=$? data=''
+            trap - EXIT
+            data=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data 2>/dev/null) || true
+            if [[ -n "$data" ]]; then
+              local pin_trace="$data/Library/Application Support/org.ocfproject.ocfPreview/.ocf-parity-pin-stages"
+              if [[ -f "$pin_trace" && ! -L "$pin_trace" ]]; then
+                head -c 8192 "$pin_trace" | awk '
+                  /^OCF_APPLE_PIN_STAGE (started|installed|tapping_keep_offline)$/ ||
+                  /^OCF_APPLE_PIN_BYTES received=[0-9]+ expected=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FAILURE kind=[a-z]+ received=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FINAL stage=[a-z_]+ received=[0-9]+$/ { print }
+                ' > "$RUNNER_TEMP/ocf-parity-pin-stages.txt" || true
+              fi
+            fi
+            exit "$status"
+          }
+          trap capture_pin_evidence EXIT
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
@@ -235,5 +253,6 @@ jobs:
             ${{ runner.temp }}/ocf-parity-pin.json
             ${{ runner.temp }}/ocf-parity-relaunch.json
             ${{ runner.temp }}/ocf-parity-stages.txt
+            ${{ runner.temp }}/ocf-parity-pin-stages.txt
           if-no-files-found: error
           retention-days: 7

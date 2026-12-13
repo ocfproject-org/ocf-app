@@ -42,7 +42,7 @@ class _ObservedPin extends OfficialTransfer {
     void Function(int, int)? progress,
   }) async {
     evidence.started = true;
-    debugPrint('OCF_APPLE_PIN_STAGE started');
+    evidence.mark('OCF_APPLE_PIN_STAGE started');
     try {
       final pinned = await super.pin(
         root,
@@ -52,13 +52,13 @@ class _ObservedPin extends OfficialTransfer {
           final previous = evidence.bytes;
           evidence.bytes = done;
           if (previous == 0 || done == total) {
-            debugPrint('OCF_APPLE_PIN_BYTES received=$done expected=$total');
+            evidence.mark('OCF_APPLE_PIN_BYTES received=$done expected=$total');
           }
           progress?.call(done, total);
         },
       );
       evidence.finished = true;
-      debugPrint('OCF_APPLE_PIN_STAGE installed');
+      evidence.mark('OCF_APPLE_PIN_STAGE installed');
       return pinned;
     } catch (error) {
       final kind = switch (error) {
@@ -72,13 +72,27 @@ class _ObservedPin extends OfficialTransfer {
         _ => 'unknown',
       };
       evidence.failure = kind;
-      debugPrint('OCF_APPLE_PIN_FAILURE kind=$kind received=${evidence.bytes}');
+      evidence.mark('OCF_APPLE_PIN_FAILURE kind=$kind received=${evidence.bytes}');
       rethrow;
     }
   }
 }
 
 class _PinEvidence {
+  _PinEvidence(this.trace);
+  final File trace;
+
+  // Device logs may not reach flutter drive. A bounded test-only copy lives
+  // in the disposable fixture container, never in the normal packaged app.
+  void mark(String line) {
+    debugPrint(line);
+    try {
+      trace.writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+    } on FileSystemException {
+      debugPrint('OCF_APPLE_PIN_TRACE_UNAVAILABLE');
+    }
+  }
+
   bool started = false, finished = false;
   int bytes = 0;
   String? failure;
@@ -175,7 +189,7 @@ void main() {
         }
       });
     }
-    final pin = _PinEvidence();
+    final pin = _PinEvidence(File('${library.root.path}/.ocf-parity-pin-stages'));
     String? startedAsset;
     bool? startedTemporary;
     await tester.pumpWidget(MaterialApp(
@@ -220,7 +234,7 @@ void main() {
       await tester.ensureVisible(keep);
       await tester.pumpAndSettle();
       expect(keep.hitTestable(), findsOneWidget);
-      debugPrint('OCF_APPLE_PIN_STAGE tapping_keep_offline');
+      pin.mark('OCF_APPLE_PIN_STAGE tapping_keep_offline');
       await tester.tap(keep);
       final saved = find.text('FLAC saved for offline listening.');
       try {
@@ -232,7 +246,7 @@ void main() {
       } finally {
         final status = pin.failure ?? (pin.finished ? 'installed' :
             pin.started ? 'pending' : 'not_invoked');
-        debugPrint('OCF_APPLE_PIN_FINAL stage=$status received=${pin.bytes}');
+        pin.mark('OCF_APPLE_PIN_FINAL stage=$status received=${pin.bytes}');
       }
       expect(pin.failure, isNull, reason: 'The real official FLAC transfer failed.');
       expect(pin.finished, isTrue);
