@@ -2134,5 +2134,17 @@
   "workingTimelineResetHelp": "Clear the current working draft, including any unsaved changes and its cover? Named sessions, saved blocks, and Library recordings will stay.",
   "workingTimelineResetApply": "Reset draft",
   "workingTimelineResetDone": "Working timeline reset. Saved sessions and recordings were kept.",
-  "workingTimelineResetFailed": "Could not reset the working timeline. Your draft was kept."
+  "workingTimelineResetFailed": "Could not reset the working timeline. Your draft was kept.",
+  "backupCategoryReminders": "Reminders and bedtime sound",
+  "reminderBackupPending": "Your backup included reminders. Review them before they can send notifications.",
+  "reminderBackupReview": "Review imported reminders",
+  "reminderBackupReviewHelp": "Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.",
+  "reminderBackupEnabled": "On",
+  "reminderBackupDisabled": "Off",
+  "reminderBackupSoundIncluded": "Includes your custom bedtime sound.",
+  "reminderBackupApply": "Restore these reminders",
+  "reminderBackupDiscard": "Discard imported setup",
+  "reminderBackupDiscardHelp": "Discard this pending setup? Your current reminders and the original backup will stay unchanged.",
+  "reminderBackupApplied": "Reminders restored.",
+  "reminderBackupFailed": "Could not restore this reminder setup. You can review it and try again."
 }

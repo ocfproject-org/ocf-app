@@ -131,6 +131,22 @@ class NativeReminderPlatform implements ReminderPlatform, BedtimeSoundPlatform {
   Future<void> discardBedtimeSound(String id) =>
       channel.invokeMethod<void>('discardBedtimeSoundDraft', id);
 
+  Future<Uint8List> readBedtimeSoundForBackup(String id) async =>
+      await channel.invokeMethod<Uint8List>('readBedtimeSoundForBackup', {
+        'id': id,
+      }) ??
+      (throw const FormatException('The bedtime sound was not found.'));
+
+  Future<void> stageBedtimeSoundFromBackup(String id, Uint8List wav) async {
+    if (await channel.invokeMethod<String>('stageBedtimeSoundFromBackup', {
+          'id': id,
+          'wav': wav,
+        }) !=
+        id) {
+      throw const FormatException('The bedtime sound could not be restored.');
+    }
+  }
+
   static const restoreReviewAction = 'restore-review';
 
   static Future<void> postRestoreReviewReady() =>
@@ -162,7 +178,7 @@ class LocalReminderRules implements ReminderRulesStore {
   static const allowedIds = {'affirmations', 'morning', 'reality', 'dream'};
   static const allowedTones = {'device', 'soft-chime', 'soft-bell'};
 
-  List<ReminderRule> _decode(String text, {bool bedtime = false}) {
+  static List<ReminderRule> decodeRules(String text, {bool bedtime = false}) {
     if (utf8.encode(text).length > _maxBytes) {
       throw const FormatException('Saved reminder settings are too large.');
     }
@@ -207,56 +223,60 @@ class LocalReminderRules implements ReminderRulesStore {
     final old = await _read(_file);
     final bedtime = await _read(_bedtimeFile);
     return [
-      if (old != null) ..._decode(old),
-      if (bedtime != null) ..._decode(bedtime, bedtime: true),
+      if (old != null) ...decodeRules(old),
+      if (bedtime != null) ...decodeRules(bedtime, bedtime: true),
     ];
   });
 
   @override
-  Future<void> save(List<ReminderRule> rules) =>
-      PortableStoreAccess.write(root, () async {
-        String encode(bool bedtime) => jsonEncode({
-          'schema': 1,
-          'rules': [
-            for (final rule in rules)
-              if ((rule.action == ReminderAction.bedtime) == bedtime)
-                rule.toJson(),
-          ],
-        });
-        final normal = encode(false);
-        final bedtime = encode(true);
-        _decode(normal);
-        final hasBedtime = _decode(bedtime, bedtime: true).isNotEmpty;
-        final oldNormal = await _read(_file);
-        final oldBedtime = await _read(_bedtimeFile);
-        final temp = await root.createTemp('.ocf-reminders-');
-        try {
-          var writes = 0;
-          Future<void> replace(File dest, String? value) async {
-            if (value == null) {
-              if (await dest.exists()) await dest.delete();
-            } else {
-              final staged = File('${temp.path}/reminders-${writes++}');
-              await staged.writeAsString(value, flush: true);
-              await staged.rename(dest.path);
-            }
-          }
-
-          final legacyChanged = oldNormal != normal;
-          final bedtimeValue = hasBedtime ? bedtime : null;
-          if (legacyChanged) await replace(_file, normal);
-          if (oldBedtime != bedtimeValue) {
-            try {
-              await replace(_bedtimeFile, bedtimeValue);
-            } catch (_) {
-              if (legacyChanged) await replace(_file, oldNormal);
-              rethrow;
-            }
-          }
-        } finally {
-          await temp.delete(recursive: true);
-        }
+  Future<void> save(List<ReminderRule> rules, {bool underExclusive = false}) {
+    final write = underExclusive
+        ? PortableStoreAccess.writeWithExclusiveLease<void>
+        : PortableStoreAccess.write<void>;
+    return write(root, () async {
+      String encode(bool bedtime) => jsonEncode({
+        'schema': 1,
+        'rules': [
+          for (final rule in rules)
+            if ((rule.action == ReminderAction.bedtime) == bedtime)
+              rule.toJson(),
+        ],
       });
+      final normal = encode(false);
+      final bedtime = encode(true);
+      decodeRules(normal);
+      final hasBedtime = decodeRules(bedtime, bedtime: true).isNotEmpty;
+      final oldNormal = await _read(_file);
+      final oldBedtime = await _read(_bedtimeFile);
+      final temp = await root.createTemp('.ocf-reminders-');
+      try {
+        var writes = 0;
+        Future<void> replace(File dest, String? value) async {
+          if (value == null) {
+            if (await dest.exists()) await dest.delete();
+          } else {
+            final staged = File('${temp.path}/reminders-${writes++}');
+            await staged.writeAsString(value, flush: true);
+            await staged.rename(dest.path);
+          }
+        }
+
+        final legacyChanged = oldNormal != normal;
+        final bedtimeValue = hasBedtime ? bedtime : null;
+        if (legacyChanged) await replace(_file, normal);
+        if (oldBedtime != bedtimeValue) {
+          try {
+            await replace(_bedtimeFile, bedtimeValue);
+          } catch (_) {
+            if (legacyChanged) await replace(_file, oldNormal);
+            rethrow;
+          }
+        }
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    });
+  }
 }
 
 const reminderScheduledDays = 18;

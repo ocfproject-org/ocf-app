@@ -1058,5 +1058,17 @@
   "workingTimelineResetHelp": "Limpar o rascunho de trabalho atual, incluindo alterações não salvas e a capa? As sessões nomeadas, os blocos salvos e as gravações da Biblioteca serão mantidos.",
   "workingTimelineResetApply": "Redefinir rascunho",
   "workingTimelineResetDone": "Linha do tempo de trabalho redefinida. As sessões e gravações salvas foram mantidas.",
-  "workingTimelineResetFailed": "Não foi possível redefinir a linha do tempo de trabalho. Seu rascunho foi mantido."
+  "workingTimelineResetFailed": "Não foi possível redefinir a linha do tempo de trabalho. Seu rascunho foi mantido.",
+  "backupCategoryReminders": "Lembretes e som para dormir",
+  "reminderBackupPending": "O backup incluía lembretes. Confira-os antes que possam enviar notificações.",
+  "reminderBackupReview": "Revisar lembretes importados",
+  "reminderBackupReviewHelp": "Os lembretes do backup manterão suas configurações e o estado ligado ou desligado. Os outros não mudarão. Os horários seguem o fuso horário do novo dispositivo.",
+  "reminderBackupEnabled": "Ligado",
+  "reminderBackupDisabled": "Desligado",
+  "reminderBackupSoundIncluded": "Inclui seu som personalizado para dormir.",
+  "reminderBackupApply": "Restaurar estes lembretes",
+  "reminderBackupDiscard": "Descartar a configuração importada",
+  "reminderBackupDiscardHelp": "Descartar esta configuração pendente? Seus lembretes atuais e o backup original não mudarão.",
+  "reminderBackupApplied": "Lembretes restaurados.",
+  "reminderBackupFailed": "Não foi possível restaurar esta configuração de lembretes. Você pode revisá-la e tentar novamente."
 }

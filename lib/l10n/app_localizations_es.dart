@@ -3955,4 +3955,45 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get workingTimelineResetFailed =>
       'No se pudo restablecer la línea de tiempo de trabajo. Se conservó el borrador.';
+
+  @override
+  String get backupCategoryReminders => 'Recordatorios y sonido para dormir';
+
+  @override
+  String get reminderBackupPending =>
+      'La copia incluía recordatorios. Revísalos antes de que puedan enviar notificaciones.';
+
+  @override
+  String get reminderBackupReview => 'Revisar recordatorios importados';
+
+  @override
+  String get reminderBackupReviewHelp =>
+      'Los recordatorios de la copia conservarán su configuración y su estado activado o desactivado. Los demás no cambiarán. Las horas siguen la zona horaria del nuevo dispositivo.';
+
+  @override
+  String get reminderBackupEnabled => 'Activado';
+
+  @override
+  String get reminderBackupDisabled => 'Desactivado';
+
+  @override
+  String get reminderBackupSoundIncluded =>
+      'Incluye tu sonido personalizado para dormir.';
+
+  @override
+  String get reminderBackupApply => 'Restaurar estos recordatorios';
+
+  @override
+  String get reminderBackupDiscard => 'Descartar la configuración importada';
+
+  @override
+  String get reminderBackupDiscardHelp =>
+      '¿Descartar esta configuración pendiente? Tus recordatorios actuales y la copia original no cambiarán.';
+
+  @override
+  String get reminderBackupApplied => 'Recordatorios restaurados.';
+
+  @override
+  String get reminderBackupFailed =>
+      'No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo.';
 }

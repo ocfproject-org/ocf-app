@@ -24,8 +24,33 @@ internal class BedtimeCueDraft(context: Context) {
     fun stage(input: InputStream, active: String?, keep: String?, checkActive: () -> Unit): String {
         val sound = BedtimeCueDecoder.prepare(input, cache, checkActive)
         checkActive()
+        val id = writeNormalized(sound, null, checkActive)
+        pruneExcept(id, active, keep)
+        return id
+    }
+
+    fun readForBackup(id: String): ByteArray = open(id).use {
+        val sound = BedtimeCueAudio.readBounded(it, {})
+        require(sound.size <= MAX_PORTABLE_WAV && idFor(sound) == id)
+        BedtimeCueAudio.verifyPortable(sound)
+        sound
+    }
+
+    // An imported clip is a draft. Never prune any existing clip during restore.
+    fun stageFromBackup(id: String, sound: ByteArray): String {
+        require(isCustom(id) && sound.size in 45..MAX_PORTABLE_WAV)
+        BedtimeCueAudio.verifyPortable(sound)
+        return writeNormalized(sound, id, {})
+    }
+
+    private fun idFor(sound: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(sound)
-        val id = "clip-" + digest.take(12).joinToString("") { "%02x".format(it.toInt() and 255) }
+        return "clip-" + digest.take(12).joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    private fun writeNormalized(sound: ByteArray, expected: String?, checkActive: () -> Unit): String {
+        val id = idFor(sound)
+        require(expected == null || expected == id)
         check(directory.isDirectory || directory.mkdirs())
         val draft = AtomicFile(file(id))
         if (!draft.baseFile.isFile) {
@@ -38,8 +63,9 @@ internal class BedtimeCueDraft(context: Context) {
                 draft.failWrite(output)
                 throw e
             }
+        } else if (expected != null) {
+            require(readForBackup(id).contentEquals(sound))
         }
-        pruneExcept(id, active, keep)
         return id
     }
 
@@ -59,6 +85,7 @@ internal class BedtimeCueDraft(context: Context) {
     }
 
     companion object {
+        private const val MAX_PORTABLE_WAV = 44 + 48000 * 2 * 2 * 8
         fun isCustom(value: String?) = OcfReminderPlan.customTone(value)
     }
 }

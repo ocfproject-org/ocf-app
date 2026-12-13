@@ -22,7 +22,10 @@ import 'native_backup_preparation.dart';
 import 'native_backup_selection.dart';
 import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
+import 'reminder_backup_payload.dart';
 import 'reminder_platform.dart';
+import 'reminder_schedule.dart';
+import 'reminder_settings_page.dart';
 import 'listening_help.dart';
 
 typedef _BackupCopy = String Function(AppLocalizations messages);
@@ -64,6 +67,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
 
   PreparedNativeBackup? _export;
   Set<BackupCategory>? _exportCategories;
+  bool _remindersReady = false;
   late final _job =
       widget.preparation ?? NativeBackupPreparation(target: widget.root);
   _BackupCopy? _status;
@@ -185,6 +189,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           source: widget.root,
           workParent: work,
           categories: categories,
+          captureReminders: Platform.isAndroid ? _captureReminders : null,
           cancelled: () => _cancelled || !mounted,
         );
         if (!mounted || _cancelled) {
@@ -194,6 +199,21 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         _export = prepared;
         _exportCategories = categories;
       }, canCancel: true);
+
+  Future<ReminderBackupPayload?> _captureReminders() async {
+    final rules = await LocalReminderRules(widget.root).load();
+    if (rules.isEmpty) return null;
+    String? tone;
+    for (final rule in rules) {
+      if (rule.action == ReminderAction.bedtime &&
+          isCustomBedtimeSound(rule.toneId))
+        tone = rule.toneId;
+    }
+    final sound = tone == null
+        ? null
+        : await const NativeReminderPlatform().readBedtimeSoundForBackup(tone);
+    return ReminderBackupPayload.create(rules, sound: sound);
+  }
 
   Future<void> _savePrepared(PreparedNativeBackup backup) =>
       _run((messages) => messages.backupSaving, () async {
@@ -314,7 +334,13 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           _status = (messages) => messages.backupStopPlayback;
           return;
         }
+        final remindersIncluded = review.groups.any(
+          (group) =>
+              group.id == ReminderBackupPayload.archivePath &&
+              group.disposition != BackupRestoreDisposition.keepExisting,
+        );
         final changes = await review.apply();
+        _remindersReady = remindersIncluded && Platform.isAndroid;
         if (Platform.isAndroid)
           unawaited(NativeReminderPlatform.clearRestoreReviewReady());
         _job.takeReview();
@@ -508,6 +534,24 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                   child: Text(messages.backupSaveAs),
                 ),
               ],
+              if (_remindersReady && restore == null) ...[
+                Text(messages.reminderBackupPending),
+                OutlinedButton(
+                  onPressed: busy == null
+                      ? () async {
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => ReminderSettingsPage(
+                                store: LocalReminderRules(widget.root),
+                              ),
+                            ),
+                          );
+                          if (mounted) setState(() => _remindersReady = false);
+                        }
+                      : null,
+                  child: Text(messages.reminderBackupReview),
+                ),
+              ],
               if (restore != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -581,6 +625,7 @@ String _backupCategoryLabel(
   BackupCategory.learned => messages.backupCategoryLearned,
   BackupCategory.sessions => messages.backupCategorySessions,
   BackupCategory.settings => messages.backupCategorySettings,
+  BackupCategory.reminders => messages.backupCategoryReminders,
 };
 
 /// Batch-select before opening a file, so Android can size selected staging

@@ -2,7 +2,14 @@
 import 'native_backup_inventory.dart';
 import 'web_backup.dart';
 
-enum BackupCategory { voice, affirmations, learned, sessions, settings }
+enum BackupCategory {
+  voice,
+  affirmations,
+  learned,
+  sessions,
+  settings,
+  reminders,
+}
 
 /// The native website-library record aggregates several unrelated data sets.
 /// Keep the legacy wire shape, but carry only categories chosen for restore
@@ -69,6 +76,7 @@ Set<String> selectNativeBackupPaths(
       'personal-accepted-takes.json' => selected.contains(BackupCategory.voice),
       // The working draft and current mix belong to a full-device backup.
       'saved-mix.json' || 'session-timeline.json' => false,
+      'reminder-setup-v1.json' => selected.contains(BackupCategory.reminders),
       'appearance-v1.txt' ||
       'welcome-v1-dismissed' => selected.contains(BackupCategory.settings),
       'website-library.json' => selected.any(

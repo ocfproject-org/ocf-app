@@ -6459,6 +6459,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reset the working timeline. Your draft was kept.'**
   String get workingTimelineResetFailed;
+
+  /// No description provided for @backupCategoryReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders and bedtime sound'**
+  String get backupCategoryReminders;
+
+  /// No description provided for @reminderBackupPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your backup included reminders. Review them before they can send notifications.'**
+  String get reminderBackupPending;
+
+  /// No description provided for @reminderBackupReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review imported reminders'**
+  String get reminderBackupReview;
+
+  /// No description provided for @reminderBackupReviewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.'**
+  String get reminderBackupReviewHelp;
+
+  /// No description provided for @reminderBackupEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get reminderBackupEnabled;
+
+  /// No description provided for @reminderBackupDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get reminderBackupDisabled;
+
+  /// No description provided for @reminderBackupSoundIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes your custom bedtime sound.'**
+  String get reminderBackupSoundIncluded;
+
+  /// No description provided for @reminderBackupApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore these reminders'**
+  String get reminderBackupApply;
+
+  /// No description provided for @reminderBackupDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard imported setup'**
+  String get reminderBackupDiscard;
+
+  /// No description provided for @reminderBackupDiscardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this pending setup? Your current reminders and the original backup will stay unchanged.'**
+  String get reminderBackupDiscardHelp;
+
+  /// No description provided for @reminderBackupApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders restored.'**
+  String get reminderBackupApplied;
+
+  /// No description provided for @reminderBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore this reminder setup. You can review it and try again.'**
+  String get reminderBackupFailed;
 }
 
 class _AppLocalizationsDelegate

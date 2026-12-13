@@ -185,6 +185,24 @@ class MainActivity : FlutterActivity() {
                             (call.arguments as? String)?.takeIf(OcfReminderPlan::customTone)
                         choose(intent, bedtimeSoundRequest, result)
                     }
+                    "readBedtimeSoundForBackup", "stageBedtimeSoundFromBackup" -> {
+                        val id = call.argument<String>("id")
+                        require(OcfReminderPlan.customTone(id))
+                        executor.execute {
+                            try {
+                                val value = if (call.method == "readBedtimeSoundForBackup") {
+                                    bedtimeCueDraft.readForBackup(requireNotNull(id))
+                                } else {
+                                    bedtimeCueDraft.stageFromBackup(
+                                        requireNotNull(id), requireNotNull(call.argument<ByteArray>("wav")),
+                                    )
+                                }
+                                runOnUiThread { result.success(value) }
+                            } catch (_: Exception) {
+                                runOnUiThread { result.error("bedtime_backup", "The bedtime sound could not be transferred.", null) }
+                            }
+                        }
+                    }
                     "discardBedtimeSoundDraft" -> {
                         val id = call.arguments as? String
                         require(BedtimeCueDraft.isCustom(id))
