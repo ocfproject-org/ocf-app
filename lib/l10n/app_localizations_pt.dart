@@ -1832,6 +1832,260 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get savedBedSwapStopPlayback =>
       'Interrompa a reprodução antes de substituir o fundo sonoro.';
+
+  @override
+  String get backupFileType => 'Backup do aplicativo OCF';
+
+  @override
+  String get backupPrivateStorage =>
+      'O armazenamento privado para backups não está disponível.';
+
+  @override
+  String get backupOperationCancelled => 'A operação de backup foi cancelada.';
+
+  @override
+  String get backupLocalBusy =>
+      'Os dados locais estão em uso. Conclua a outra alteração e tente novamente.';
+
+  @override
+  String get backupPickerFailed =>
+      'O seletor de documentos não conseguiu concluir a operação.';
+
+  @override
+  String get backupOperationFailed =>
+      'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
+
+  @override
+  String get backupPreparing => 'Preparando e verificando o backup';
+
+  @override
+  String get backupSaving => 'Salvando e verificando o backup';
+
+  @override
+  String get backupSaveCancelled =>
+      'O salvamento foi cancelado. Você pode escolher outro local.';
+
+  @override
+  String backupSaved(String name) {
+    return '$name foi salvo e verificado.';
+  }
+
+  @override
+  String get backupOpening => 'Abrindo o backup';
+
+  @override
+  String get backupOpenCancelled => 'A abertura foi cancelada.';
+
+  @override
+  String get backupChooseFileType =>
+      'Escolha um backup do aplicativo OCF (.ocfbackup).';
+
+  @override
+  String get backupRestoring => 'Restaurando os dados revisados';
+
+  @override
+  String get backupStopPlayback =>
+      'Interrompa a reprodução antes de restaurar um backup do aplicativo.';
+
+  @override
+  String get backupReopenAfterRestore =>
+      'Backup restaurado. Abra o OCF novamente para atualizar os dados restaurados.';
+
+  @override
+  String backupRestoredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'arquivos',
+      one: 'arquivo',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String backupRestoredTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tomadas de voz reutilizáveis',
+      one: 'tomada de voz reutilizável',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String backupRestoredRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'registros da biblioteca',
+      one: 'registro da biblioteca',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String get backupRestoredNoAdditions =>
+      'Restauração concluída. Nenhum item novo foi adicionado.';
+
+  @override
+  String backupRestoredAdditions(String items) {
+    return 'Restauração concluída. Itens adicionados: $items.';
+  }
+
+  @override
+  String get backupOpeningSavedReview => 'Abrindo a revisão salva do backup';
+
+  @override
+  String get backupChecking => 'Verificando o backup';
+
+  @override
+  String get backupReviewingLocalChanges => 'Revisando as alterações locais';
+
+  @override
+  String get backupPreparingSelected => 'Preparando os itens selecionados';
+
+  @override
+  String get backupCheckingChanges =>
+      'Verificando o backup e revisando as alterações';
+
+  @override
+  String get backupCareNote =>
+      'Guarde um backup fora do aplicativo antes de desinstalá-lo ou trocar entre a versão de prévia e a da loja. O backup pode incluir gravações de voz pessoais, sessões, configurações e dados de prática. Ele não inclui o áudio oficial baixado.';
+
+  @override
+  String get backupPrepare => 'Preparar um backup do aplicativo';
+
+  @override
+  String get backupSelectExport => 'Escolher o que incluir no backup';
+
+  @override
+  String get backupOpen => 'Abrir um backup do aplicativo';
+
+  @override
+  String get backupSelectRestore => 'Escolher o que restaurar';
+
+  @override
+  String get backupNotifyReview =>
+      'Avisar quando o próximo backup estiver pronto para revisão';
+
+  @override
+  String get backupNotifyReviewHelp =>
+      'Opcional. O aviso não inclui detalhes do backup. Se o Android encerrar o aplicativo antes de terminar a preparação, abra o backup novamente para tentar de novo.';
+
+  @override
+  String get backupRecheck => 'Verificar novamente o backup salvo';
+
+  @override
+  String get backupDiscardingSavedReview =>
+      'Descartando a revisão salva do backup';
+
+  @override
+  String get backupDiscardSavedReview => 'Descartar a revisão salva do backup';
+
+  @override
+  String get backupCancelPreparation => 'Cancelar a preparação';
+
+  @override
+  String backupReadyToSave(int sessions, int takes) {
+    return 'Pronto para salvar: $sessions sessões e $takes tomadas de voz reutilizáveis.';
+  }
+
+  @override
+  String backupIncludedCategories(String categories) {
+    return 'Categorias incluídas: $categories.';
+  }
+
+  @override
+  String get backupSessionsAudio =>
+      'O backup pode incluir as gravações usadas nessas sessões.';
+
+  @override
+  String backupMediaNotIncluded(int count) {
+    return 'Não foi possível incluir $count referências a arquivos de áudio.';
+  }
+
+  @override
+  String get backupSaveAs => 'Salvar backup como…';
+
+  @override
+  String backupReviewName(String name) {
+    return 'Revisão: $name';
+  }
+
+  @override
+  String get backupConflictHelp =>
+      'Os arquivos e gravações existentes em conflito serão mantidos. Apenas as adições revisadas e os registros compatíveis serão restaurados.';
+
+  @override
+  String backupReviewCounts(int sessions, int takes) {
+    return '$sessions sessões no backup · $takes novas tomadas de voz reutilizáveis';
+  }
+
+  @override
+  String backupReviewConflicts(int groups, int takes) {
+    return '$groups grupos de arquivos e $takes tomadas em conflito serão mantidos sem alterações';
+  }
+
+  @override
+  String backupReviewMediaNeeded(int count) {
+    return '$count referências de áudio ainda precisam dos arquivos de origem.';
+  }
+
+  @override
+  String backupReviewLibraryCounts(int added, int duplicates, int conflicts) {
+    return 'Registros da biblioteca: $added novos, $duplicates já existentes e $conflicts em conflito.';
+  }
+
+  @override
+  String get backupRestoreReviewed => 'Restaurar os dados revisados';
+
+  @override
+  String get backupClosingReview => 'Fechando a revisão do backup';
+
+  @override
+  String get backupDiscardReview => 'Descartar a revisão do backup';
+
+  @override
+  String get backupCategoryVoice => 'Tomadas de voz reutilizáveis';
+
+  @override
+  String get backupCategoryAffirmations => 'Afirmações e favoritos';
+
+  @override
+  String get backupCategoryLearned => 'Progresso de aprendizado';
+
+  @override
+  String get backupCategorySessions => 'Sessões salvas e seus áudios';
+
+  @override
+  String get backupCategorySettings =>
+      'Configurações de aparência e do Smart Play';
+
+  @override
+  String get backupExportSelectionHelp =>
+      'Apenas os itens selecionados entram neste backup. As sessões salvas incluem as gravações que usam quando estão disponíveis, mesmo se você desmarcar as tomadas de voz reutilizáveis.';
+
+  @override
+  String get backupRestoreSelectionHelp =>
+      'Vamos verificar o backup primeiro. Os itens existentes são mantidos. Nada será restaurado até você confirmar.';
+
+  @override
+  String get backupPrepareSelected => 'Preparar backup dos itens selecionados';
+
+  @override
+  String get backupChooseFile => 'Escolher o arquivo de backup';
+
+  @override
+  String get backupInterruptedTitle => 'Restauração de backup interrompida';
+
+  @override
+  String get backupInterruptedHelp =>
+      'O OCF não conseguiu concluir com segurança a recuperação de uma restauração interrompida, por isso não abriu sua biblioteca.';
+
+  @override
+  String get backupInterruptedPreserve =>
+      'Não desinstale o OCF, não limpe os dados do aplicativo e não exclua o backup. Se os dados estiverem em uma unidade desconectada, reconecte-a e abra o OCF novamente. Se o problema persistir, mantenha a pasta de dados e o backup externo como estão.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

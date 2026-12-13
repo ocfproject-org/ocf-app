@@ -1840,4 +1840,267 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get savedBedSwapStopPlayback =>
       'Detén la reproducción antes de sustituir la pista de fondo.';
+
+  @override
+  String get backupFileType => 'Copia de seguridad de la aplicación OCF';
+
+  @override
+  String get backupPrivateStorage =>
+      'El almacenamiento privado para las copias de seguridad no está disponible.';
+
+  @override
+  String get backupOperationCancelled =>
+      'Se canceló la operación de copia de seguridad.';
+
+  @override
+  String get backupLocalBusy =>
+      'Los datos locales están en uso. Termina el otro cambio e inténtalo de nuevo.';
+
+  @override
+  String get backupPickerFailed =>
+      'El selector de documentos no pudo completar la operación.';
+
+  @override
+  String get backupOperationFailed =>
+      'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
+
+  @override
+  String get backupPreparing =>
+      'Preparando y verificando la copia de seguridad';
+
+  @override
+  String get backupSaving => 'Guardando y verificando la copia de seguridad';
+
+  @override
+  String get backupSaveCancelled =>
+      'Se canceló el guardado. Puedes elegir otra ubicación.';
+
+  @override
+  String backupSaved(String name) {
+    return 'Se guardó y verificó $name.';
+  }
+
+  @override
+  String get backupOpening => 'Abriendo la copia de seguridad';
+
+  @override
+  String get backupOpenCancelled => 'Se canceló la apertura.';
+
+  @override
+  String get backupChooseFileType =>
+      'Elige una copia de seguridad de la aplicación OCF (.ocfbackup).';
+
+  @override
+  String get backupRestoring => 'Restaurando los datos revisados';
+
+  @override
+  String get backupStopPlayback =>
+      'Detén la reproducción antes de restaurar una copia de seguridad de la aplicación.';
+
+  @override
+  String get backupReopenAfterRestore =>
+      'Copia de seguridad restaurada. Vuelve a abrir OCF para actualizar los datos restaurados.';
+
+  @override
+  String backupRestoredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'archivos',
+      one: 'archivo',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String backupRestoredTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tomas de voz reutilizables',
+      one: 'toma de voz reutilizable',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String backupRestoredRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'registros de la biblioteca',
+      one: 'registro de la biblioteca',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String get backupRestoredNoAdditions =>
+      'Restauración completada. No se añadió ningún elemento nuevo.';
+
+  @override
+  String backupRestoredAdditions(String items) {
+    return 'Restauración completada. Se añadió: $items.';
+  }
+
+  @override
+  String get backupOpeningSavedReview =>
+      'Abriendo la revisión guardada de la copia de seguridad';
+
+  @override
+  String get backupChecking => 'Comprobando la copia de seguridad';
+
+  @override
+  String get backupReviewingLocalChanges => 'Revisando los cambios locales';
+
+  @override
+  String get backupPreparingSelected =>
+      'Preparando los elementos seleccionados';
+
+  @override
+  String get backupCheckingChanges =>
+      'Comprobando la copia de seguridad y revisando los cambios';
+
+  @override
+  String get backupCareNote =>
+      'Guarda una copia de seguridad fuera de la aplicación antes de desinstalarla o cambiar entre la versión preliminar y la de la tienda. La copia puede contener grabaciones de voz personales, sesiones, ajustes y datos de práctica. No incluye el audio oficial descargado.';
+
+  @override
+  String get backupPrepare =>
+      'Preparar una copia de seguridad de la aplicación';
+
+  @override
+  String get backupSelectExport => 'Elegir qué incluir en la copia';
+
+  @override
+  String get backupOpen => 'Abrir una copia de seguridad de la aplicación';
+
+  @override
+  String get backupSelectRestore => 'Elegir qué restaurar';
+
+  @override
+  String get backupNotifyReview =>
+      'Avisar cuando se pueda revisar la próxima copia de seguridad';
+
+  @override
+  String get backupNotifyReviewHelp =>
+      'Opcional. El aviso no incluye detalles de la copia de seguridad. Si Android detiene la aplicación antes de que termine la preparación, vuelve a abrir la copia para intentarlo de nuevo.';
+
+  @override
+  String get backupRecheck =>
+      'Volver a comprobar la copia de seguridad guardada';
+
+  @override
+  String get backupDiscardingSavedReview =>
+      'Descartando la revisión guardada de la copia de seguridad';
+
+  @override
+  String get backupDiscardSavedReview =>
+      'Descartar la revisión guardada de la copia de seguridad';
+
+  @override
+  String get backupCancelPreparation => 'Cancelar la preparación';
+
+  @override
+  String backupReadyToSave(int sessions, int takes) {
+    return 'La copia está lista para guardar: $sessions sesiones y $takes tomas de voz reutilizables.';
+  }
+
+  @override
+  String backupIncludedCategories(String categories) {
+    return 'Categorías incluidas: $categories.';
+  }
+
+  @override
+  String get backupSessionsAudio =>
+      'La copia puede incluir las grabaciones que usan estas sesiones.';
+
+  @override
+  String backupMediaNotIncluded(int count) {
+    return 'No se pudieron incluir $count referencias a archivos de audio.';
+  }
+
+  @override
+  String get backupSaveAs => 'Guardar copia de seguridad como…';
+
+  @override
+  String backupReviewName(String name) {
+    return 'Revisar: $name';
+  }
+
+  @override
+  String get backupConflictHelp =>
+      'Se conservarán los archivos y las grabaciones que presenten conflictos. Solo se restaurarán las adiciones revisadas y los registros compatibles.';
+
+  @override
+  String backupReviewCounts(int sessions, int takes) {
+    return '$sessions sesiones en la copia · $takes tomas de voz reutilizables nuevas';
+  }
+
+  @override
+  String backupReviewConflicts(int groups, int takes) {
+    return 'Se conservan sin cambios $groups grupos de archivos y $takes tomas en conflicto';
+  }
+
+  @override
+  String backupReviewMediaNeeded(int count) {
+    return 'Todavía se necesitan los archivos de origen de $count referencias de audio.';
+  }
+
+  @override
+  String backupReviewLibraryCounts(int added, int duplicates, int conflicts) {
+    return 'Registros de la biblioteca: $added nuevos, $duplicates ya presentes y $conflicts en conflicto.';
+  }
+
+  @override
+  String get backupRestoreReviewed => 'Restaurar los datos revisados';
+
+  @override
+  String get backupClosingReview =>
+      'Cerrando la revisión de la copia de seguridad';
+
+  @override
+  String get backupDiscardReview =>
+      'Descartar la revisión de la copia de seguridad';
+
+  @override
+  String get backupCategoryVoice => 'Tomas de voz reutilizables';
+
+  @override
+  String get backupCategoryAffirmations => 'Afirmaciones y favoritos';
+
+  @override
+  String get backupCategoryLearned => 'Progreso de aprendizaje';
+
+  @override
+  String get backupCategorySessions => 'Sesiones guardadas y su audio';
+
+  @override
+  String get backupCategorySettings => 'Ajustes de apariencia y Smart Play';
+
+  @override
+  String get backupExportSelectionHelp =>
+      'La copia solo incluye los elementos seleccionados. Las sesiones guardadas incluyen las grabaciones que usan si están disponibles, aunque no selecciones las tomas de voz reutilizables.';
+
+  @override
+  String get backupRestoreSelectionHelp =>
+      'Primero comprobaremos la copia de seguridad. Se conservarán los elementos existentes. No se restaurará nada hasta que lo confirmes.';
+
+  @override
+  String get backupPrepareSelected => 'Preparar la copia con la selección';
+
+  @override
+  String get backupChooseFile => 'Elegir el archivo de copia de seguridad';
+
+  @override
+  String get backupInterruptedTitle =>
+      'Restauración de copia de seguridad interrumpida';
+
+  @override
+  String get backupInterruptedHelp =>
+      'OCF no pudo terminar de recuperar de forma segura una restauración interrumpida, así que no abrió tu biblioteca.';
+
+  @override
+  String get backupInterruptedPreserve =>
+      'No desinstales OCF, no borres los datos de la aplicación ni elimines la copia de seguridad. Si los datos están en una unidad desconectada, vuelve a conectarla y abre OCF de nuevo. Si el problema persiste, conserva la carpeta de datos y la copia de seguridad externa tal como están.';
 }

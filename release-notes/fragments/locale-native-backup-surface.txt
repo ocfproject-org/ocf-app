@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft translations for the native Backup screen, including category selection, review, progress, and recovery. English wording, backup behavior, and selectable languages stay the same.

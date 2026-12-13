@@ -53,6 +53,143 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 
 void main() {
   testWidgets(
+    'native Backup copy covers selection, picker cancellation and recovery in both draft locales',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync('ocf-backup-draft-ui-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final data = [
+        (
+          locale: const Locale('es'),
+          size: const Size(320, 620),
+          select: 'Elegir qué restaurar',
+          category: 'Afirmaciones y favoritos',
+          picker: 'Elegir el archivo de copia de seguridad',
+          cancelled: 'Se canceló la apertura.',
+          recovery: 'Restauración de copia de seguridad interrumpida',
+        ),
+        (
+          locale: const Locale('pt', 'BR'),
+          size: const Size(1150, 780),
+          select: 'Escolher o que restaurar',
+          category: 'Afirmações e favoritos',
+          picker: 'Escolher o arquivo de backup',
+          cancelled: 'A abertura foi cancelada.',
+          recovery: 'Restauração de backup interrompida',
+        ),
+      ];
+      var picks = 0;
+      for (final row in data) {
+        await tester.binding.setSurfaceSize(row.size);
+        Widget host(Widget page) => MaterialApp(
+          locale: row.locale,
+          supportedLocales: const [
+            Locale('en'),
+            Locale('es'),
+            Locale('pt', 'BR'),
+          ],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: page,
+        );
+        await tester.pumpWidget(
+          host(
+            NativeBackupPage(
+              key: ValueKey(row.locale),
+              root: root,
+              pick: () async {
+                picks++;
+                return null;
+              },
+              onRestored: () async => fail('Cancel must not restore'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text(row.select), 100);
+        await tester.ensureVisible(find.text(row.select));
+        await tester.pumpAndSettle();
+        expect(find.text(row.select).hitTestable(), findsOneWidget);
+        await tester.tap(find.text(row.select));
+        await tester.pumpAndSettle();
+        final choice = find.text(row.category);
+        await tester.scrollUntilVisible(
+          choice,
+          85,
+          scrollable: find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        expect(choice.hitTestable(), findsOneWidget);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, row.picker));
+        await _finish(tester);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text(row.cancelled), 100);
+        expect(find.text(row.cancelled), findsOneWidget);
+        expect(root.listSync(), isEmpty);
+        await tester.pumpWidget(host(const BackupRecoveryBlockedPage()));
+        await tester.pumpAndSettle();
+        expect(find.text(row.recovery), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      expect(picks, 2);
+    },
+  );
+
+  test(
+    'backup projection keeps English interpolation, plural and punctuation',
+    () async {
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        en.backupReadyToSave(1, 2),
+        'Ready to save: 1 sessions and 2 reusable voice takes.',
+      );
+      expect(
+        en.backupSaved('My 2026 backup.ocfbackup'),
+        'Saved and verified My 2026 backup.ocfbackup.',
+      );
+      expect(
+        en.backupReviewLibraryCounts(1, 2, 3),
+        'Library records: 1 new, 2 already present, 3 conflicting.',
+      );
+      for (final count in [1, 2, 12345]) {
+        expect(
+          en.backupRestoredFiles(count),
+          "$count ${count == 1 ? 'file' : 'files'}",
+        );
+        expect(
+          en.backupRestoredRecords(count),
+          "$count library ${count == 1 ? 'record' : 'records'}",
+        );
+        expect(
+          en.backupRestoredTakes(count),
+          "$count reusable voice ${count == 1 ? 'take' : 'takes'}",
+        );
+      }
+      expect(
+        en.backupRestoredAdditions(
+          '2 files, 1 reusable voice take, 3 library records',
+        ),
+        'Restore finished. Added 2 files, 1 reusable voice take, 3 library records.',
+      );
+    },
+  );
+
+  testWidgets(
     'backup reuses existing heading and cancel labels without changing the English flow',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('ocf-backup-labels-');
@@ -81,7 +218,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, title), findsOneWidget);
-        await tester.tap(find.text('Choose what to back up'));
+        final choose = locale.languageCode == 'es'
+            ? 'Elegir qué incluir en la copia'
+            : 'Choose what to back up';
+        await tester.tap(find.text(choose));
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsOneWidget);
         await tester.tap(find.widgetWithText(TextButton, cancel));
