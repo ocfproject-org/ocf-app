@@ -183,6 +183,7 @@
   "offlineEditionExtrasSize": "Reprodução inteligente e transcrições · {size}",
   "offlineEditionTotalSize": "Tamanho total do pacote · {size}",
   "offlineEditionTranscripts": "Inclui as transcrições publicadas correspondentes quando disponíveis.",
+  "offlineEditionFocusBedsSeparate": "As bases de áudio Focus sem narração são baixadas separadamente para criar sessões personalizadas. Você não precisa delas para reproduzir as gravações originais salvas.",
   "offlineEditionAddSmart": "Adicionar Smart Play",
   "offlineEditionIncludeSmart": "Incluir Smart Play",
   "offlineEditionSmartDownloadHelp": "Adiciona opções de reprodução offline só no OCF. Deixe desmarcado para baixar apenas os originais e as transcrições disponíveis.",

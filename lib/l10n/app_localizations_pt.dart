@@ -757,6 +757,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Inclui as transcrições publicadas correspondentes quando disponíveis.';
 
   @override
+  String get offlineEditionFocusBedsSeparate =>
+      'As bases de áudio Focus sem narração são baixadas separadamente para criar sessões personalizadas. Você não precisa delas para reproduzir as gravações originais salvas.';
+
+  @override
   String get offlineEditionAddSmart => 'Adicionar Smart Play';
 
   @override

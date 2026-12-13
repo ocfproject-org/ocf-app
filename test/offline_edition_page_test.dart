@@ -402,6 +402,10 @@ void main() {
       );
       await toggleSmart();
       expect(find.text('Download this edition'), findsOneWidget);
+      expect(
+        find.textContaining('Focus beds without narration are separate'),
+        findsOneWidget,
+      );
       expect(environmentReads, 0);
       Future<void> chooseFormat(String label) async {
         await tester.runAsync(() async {

@@ -468,6 +468,7 @@
     }
   },
   "offlineEditionTranscripts": "Includes matching published transcripts when listed.",
+  "offlineEditionFocusBedsSeparate": "Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.",
   "offlineEditionAddSmart": "Add Smart Play",
   "offlineEditionIncludeSmart": "Include Smart Play",
   "offlineEditionSmartDownloadHelp": "Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.",
