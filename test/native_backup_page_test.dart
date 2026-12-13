@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_page.dart';
@@ -51,6 +52,46 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 }
 
 void main() {
+  testWidgets(
+    'backup reuses existing heading and cancel labels without changing the English flow',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync('ocf-backup-labels-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      for (final (locale, title, cancel) in const [
+        (Locale('en'), 'App backup and restore', 'Cancel'),
+        (
+          Locale('es'),
+          'Copia de seguridad y restauración de la aplicación',
+          'Cancelar',
+        ),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [Locale('en'), Locale('es')],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: NativeBackupPage(
+              root: root,
+              onRestored: () async => fail('Cancel never restores'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(AppBar, title), findsOneWidget);
+        await tester.tap(find.text('Choose what to back up'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(root.listSync(), isEmpty);
+      }
+    },
+  );
+
   testWidgets(
     'choose backup categories and review before saving at 200% text',
     (tester) async {

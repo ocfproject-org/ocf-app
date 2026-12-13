@@ -1,0 +1,1 @@
+Reuses existing translations for six labels in Backup, Practice, Sessions, and Shared Voice. English wording and available languages are unchanged.

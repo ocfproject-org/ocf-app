@@ -8,6 +8,7 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'custom_presentation.dart';
 import 'engine.dart';
 import 'export_filename.dart';
@@ -550,7 +551,7 @@ class _SessionPageState extends State<SessionPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sessions and portability'),
+        title: Text(ocfStrings(context).sessionsPortability),
         actions: const [AppHelpButton(AppHelpTopic.sessionFiles)],
       ),
       body: SafeArea(

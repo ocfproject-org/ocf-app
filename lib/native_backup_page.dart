@@ -6,6 +6,7 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'about.dart';
 import 'app_identity.dart';
 import 'desktop_file_selector.dart';
@@ -381,7 +382,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       canPop: busy == null || (_job.running && widget.preparation != null),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('App backup and restore'),
+          title: Text(ocfStrings(context).backupRestore),
           actions: const [AppHelpButton(AppHelpTopic.appBackup)],
         ),
         body: SafeArea(
@@ -588,7 +589,7 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(ocfStrings(context).cancel),
       ),
       FilledButton(
         onPressed: _selected.isEmpty
