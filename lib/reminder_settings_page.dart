@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'navigation_path.dart';
 import 'custom_reality_check.dart';
 import 'custom_reality_editor.dart';
+import 'reminder_backup_restore.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'listening_help.dart';
@@ -28,6 +29,8 @@ class ReminderSettingsPage extends StatefulWidget {
 }
 
 class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
+  PendingReminderRestore? _pendingRestore;
+
   static const _toneIds = ['device', 'soft-chime', 'soft-bell'];
   String _toneLabel(AppLocalizations strings, String id) => switch (id) {
     'soft-chime' => strings.reminderChime,
@@ -91,6 +94,16 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
   int _minute(TimeOfDay t) => t.hour * 60 + t.minute;
 
   Future<void> _load() async {
+    final store = widget.store;
+    if (!widget.realityOnly &&
+        widget.platform is NativeReminderPlatform &&
+        store is LocalReminderRules) {
+      try {
+        _pendingRestore = await PendingReminderRestore.load(store.root);
+      } catch (_) {
+        _pendingRestore = null;
+      }
+    }
     try {
       final rules = await widget.store.load();
       String? saved;
@@ -357,6 +370,105 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         setState(() => _status = (l10n) => l10n.reminderInvalidDraft);
     } catch (_) {
       if (mounted) setState(() => _status = (l10n) => l10n.reminderSaveFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reviewImportedReminders({bool discard = false}) async {
+    final pending = _pendingRestore;
+    final platform = widget.platform;
+    final store = widget.store;
+    if (!_editable ||
+        pending == null ||
+        platform is! NativeReminderPlatform ||
+        store is! LocalReminderRules) {
+      return;
+    }
+    final l10n = ocfStrings(context);
+    String label(ReminderAction action) => switch (action) {
+      ReminderAction.affirmations => l10n.reminderAffirmation,
+      ReminderAction.morning => l10n.reminderMorning,
+      ReminderAction.reality => l10n.reminderReality,
+      ReminderAction.dream => l10n.reminderDream,
+      ReminderAction.bedtime => l10n.reminderBedtime,
+    };
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          discard ? l10n.reminderBackupDiscard : l10n.reminderBackupReview,
+        ),
+        content: discard
+            ? Text(l10n.reminderBackupDiscardHelp)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.reminderBackupReviewHelp),
+                  for (final rule in pending.payload.rules)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(label(rule.action)),
+                      subtitle: Text(
+                        rule.enabled
+                            ? l10n.reminderBackupEnabled
+                            : l10n.reminderBackupDisabled,
+                      ),
+                    ),
+                  if (pending.payload.customToneId != null)
+                    Text(l10n.reminderBackupSoundIncluded),
+                ],
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.reminderCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              discard ? l10n.reminderBackupDiscard : l10n.reminderBackupApply,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || !_editable) return;
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      if (discard) {
+        await pending.discard(store.root);
+      } else {
+        await pending.apply(
+          store: store,
+          platform: platform,
+          now: widget.now,
+          soundAvailable: platform.bedtimeSoundAvailable,
+          stageSound: platform.stageBedtimeSoundFromBackup,
+          discardSound: platform.discardBedtimeSound,
+        );
+      }
+      if (!mounted) return;
+      await _load();
+      if (mounted && !discard) {
+        setState(() => _status = (copy) => copy.reminderBackupApplied);
+      }
+    } on ReminderValidationFailure catch (error) {
+      if (mounted)
+        setState(() {
+          _status = error.code == ReminderValidationCode.denied
+              ? (copy) => copy.reminderDenied
+              : (copy) => copy.reminderBackupFailed;
+        });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _status = (copy) => copy.reminderBackupFailed);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -670,6 +782,24 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                   : [l10n.tabSettings, l10n.reminderTitle],
             ),
             Text(l10n.reminderPrivacy),
+            if (!widget.realityOnly && _pendingRestore != null) ...[
+              Text(l10n.reminderBackupPending),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: _editable ? _reviewImportedReminders : null,
+                    child: Text(l10n.reminderBackupReview),
+                  ),
+                  TextButton(
+                    onPressed: _editable
+                        ? () => _reviewImportedReminders(discard: true)
+                        : null,
+                    child: Text(l10n.reminderBackupDiscard),
+                  ),
+                ],
+              ),
+            ],
             if (_busy)
               LinearProgressIndicator(semanticsLabel: l10n.reminderChecking),
             if (!_busy && !available && !_blocked)

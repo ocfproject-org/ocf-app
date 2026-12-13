@@ -8,6 +8,7 @@ import 'native_backup_archive.dart';
 import 'native_backup_inventory.dart';
 import 'native_backup_selection.dart';
 import 'personal_takes.dart';
+import 'reminder_backup_payload.dart';
 import 'portable_store_access.dart';
 import 'session_pack.dart';
 
@@ -25,6 +26,7 @@ final class NativeBackupSnapshot {
     bool Function()? cancelled,
     Set<BackupCategory>? categories,
     int? maxStagedBytes,
+    Future<ReminderBackupPayload?> Function()? captureReminders,
   }) {
     final selected = categories == null
         ? null
@@ -34,7 +36,14 @@ final class NativeBackupSnapshot {
     }
     return PortableStoreAccess.exclusive(
       source,
-      () => _capture(source, workParent, cancelled, selected, maxStagedBytes),
+      () => _capture(
+        source,
+        workParent,
+        cancelled,
+        selected,
+        maxStagedBytes,
+        captureReminders,
+      ),
     );
   }
 
@@ -44,6 +53,7 @@ final class NativeBackupSnapshot {
     bool Function()? cancelled,
     Set<BackupCategory>? selected,
     int? maxStagedBytes,
+    Future<ReminderBackupPayload?> Function()? captureReminders,
   ) async {
     void checkCancel() {
       if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -51,6 +61,15 @@ final class NativeBackupSnapshot {
 
     checkCancel();
     final available = await _inventory(source, checkCancel);
+    // A previously imported setup is not active. Android exports the current
+    // rules instead of silently copying a pending import into the next backup.
+    final reminderPath = ReminderBackupPayload.archivePath;
+    final canIncludeReminders =
+        selected == null || selected.contains(BackupCategory.reminders);
+    final reminderBytes = captureReminders != null && canIncludeReminders
+        ? (await captureReminders())?.encode()
+        : null;
+    checkCancel();
     final before = <String, FileStat>{};
     final sessionMedia = <String>{};
     final voiceMedia = <String>{};
@@ -105,7 +124,7 @@ final class NativeBackupSnapshot {
     }
     final files =
         selected == null
-              ? available
+              ? available.toList()
               : selectNativeBackupPaths(
                   available.toSet(),
                   selected,
@@ -113,6 +132,7 @@ final class NativeBackupSnapshot {
                   voiceMedia: voiceMedia,
                 ).toList()
           ..sort();
+    if (captureReminders != null) files.remove(reminderPath);
     List<int>? projectedLibrary;
     if (selected != null && files.contains(websiteLibrary)) {
       final library = jsonDecode(await boundedMetadata(websiteLibrary));
@@ -173,6 +193,26 @@ final class NativeBackupSnapshot {
           'path': path,
           'bytes': copied,
           'sha256': checksum.value.toString(),
+        });
+      }
+      if (reminderBytes != null) {
+        checkCancel();
+        total += reminderBytes.length;
+        if (reminderBytes.length > ReminderBackupPayload.maxBytes ||
+            total > NativeBackupInventory.maxPayloadBytes) {
+          _tooLarge();
+        }
+        if (maxStagedBytes != null && total > maxStagedBytes) {
+          throw const FormatException(
+            'The selected backup files exceed the staging limit.',
+          );
+        }
+        await File('${stage.path}/$reminderPath')
+            .writeAsBytes(reminderBytes, flush: true);
+        rows.add({
+          'path': reminderPath,
+          'bytes': reminderBytes.length,
+          'sha256': sha256.convert(reminderBytes).toString(),
         });
       }
       final after = await _inventory(source, checkCancel);

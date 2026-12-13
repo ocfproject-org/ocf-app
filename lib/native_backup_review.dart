@@ -9,6 +9,7 @@ import 'mix.dart';
 import 'native_backup_inventory.dart';
 import 'native_backup_takes.dart';
 import 'personal_takes.dart';
+import 'reminder_backup_payload.dart';
 import 'session_artwork.dart';
 import 'session_pack.dart';
 import 'session_zip.dart';
@@ -55,6 +56,12 @@ reviewNativeBackup({
         '1',
       }.contains((await file('welcome-v1-dismissed').readAsString()).trim()))
     invalid('welcome setting');
+
+  if (files.containsKey(ReminderBackupPayload.archivePath)) {
+    ReminderBackupPayload.decode(
+      await file(ReminderBackupPayload.archivePath).readAsBytes(),
+    );
+  }
 
   // These readers use the same schema and limits as the running app.
   final mix = await MixDraft.load(stage);

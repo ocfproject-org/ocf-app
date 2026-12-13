@@ -70,6 +70,25 @@ internal object BedtimeCueAudio {
         return preparePcm(raw.copyOfRange(start, start + length), rate, channels, checkActive)
     }
 
+    /** Keep exported bytes exactly, but enforce the original gentle envelope. */
+    fun verifyPortable(sound: ByteArray) {
+        val prepared = prepare(sound.inputStream(), {})
+        require(prepared.size == sound.size && prepared.copyOf(44).contentEquals(sound.copyOf(44)))
+        val data = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN)
+        val rate = data.getInt(24)
+        val channels = data.getShort(22).toInt()
+        val stride = channels * 2
+        val frames = (sound.size - 44) / stride
+        val fade = rate / 100
+        for (frame in 0 until frames) {
+            val edge = min(fade, min(frame, frames - 1 - frame))
+            val limit = Peak * edge / fade
+            for (channel in 0 until channels) {
+                require(abs(data.getShort(44 + frame * stride + channel * 2).toInt()) <= limit)
+            }
+        }
+    }
+
     fun preparePcm(pcm: ByteArray, rate: Int, channels: Int, checkActive: () -> Unit): ByteArray {
         if (rate !in 8000..48000 || channels !in 1..2) invalid()
         val inBytes = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)

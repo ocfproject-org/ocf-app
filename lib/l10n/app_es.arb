@@ -1058,5 +1058,17 @@
   "workingTimelineResetHelp": "¿Borrar el borrador de trabajo actual, incluidos los cambios sin guardar y su portada? Las sesiones con nombre, los bloques guardados y las grabaciones de la biblioteca se conservarán.",
   "workingTimelineResetApply": "Restablecer borrador",
   "workingTimelineResetDone": "Línea de tiempo restablecida. Se conservaron las sesiones y las grabaciones guardadas.",
-  "workingTimelineResetFailed": "No se pudo restablecer la línea de tiempo de trabajo. Se conservó el borrador."
+  "workingTimelineResetFailed": "No se pudo restablecer la línea de tiempo de trabajo. Se conservó el borrador.",
+  "backupCategoryReminders": "Recordatorios y sonido para dormir",
+  "reminderBackupPending": "La copia incluía recordatorios. Revísalos antes de que puedan enviar notificaciones.",
+  "reminderBackupReview": "Revisar recordatorios importados",
+  "reminderBackupReviewHelp": "Los recordatorios de la copia conservarán su configuración y su estado activado o desactivado. Los demás no cambiarán. Las horas siguen la zona horaria del nuevo dispositivo.",
+  "reminderBackupEnabled": "Activado",
+  "reminderBackupDisabled": "Desactivado",
+  "reminderBackupSoundIncluded": "Incluye tu sonido personalizado para dormir.",
+  "reminderBackupApply": "Restaurar estos recordatorios",
+  "reminderBackupDiscard": "Descartar la configuración importada",
+  "reminderBackupDiscardHelp": "¿Descartar esta configuración pendiente? Tus recordatorios actuales y la copia original no cambiarán.",
+  "reminderBackupApplied": "Recordatorios restaurados.",
+  "reminderBackupFailed": "No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo."
 }

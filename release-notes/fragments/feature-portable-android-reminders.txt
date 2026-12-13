@@ -1,0 +1,1 @@
+Android portable backups can include reminder schedules, on/off settings and the chosen custom bedtime sound. Review and confirm the restored reminder setup before it can send alerts on the new install.

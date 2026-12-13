@@ -8,6 +8,7 @@ import 'native_backup_review.dart';
 import 'native_backup_selection.dart';
 import 'native_backup_snapshot.dart';
 import 'personal_takes.dart';
+import 'reminder_backup_payload.dart';
 
 enum BackupExportPhase { capturing, writing, verifying }
 
@@ -47,6 +48,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
   BackupAudioProbe inspectAudio = probeBackupAudio,
   Set<BackupCategory>? categories,
   int? maxStagedBytes,
+  Future<ReminderBackupPayload?> Function()? captureReminders,
 }) async {
   void check() {
     if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -62,6 +64,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
       cancelled: cancelled,
       categories: categories,
       maxStagedBytes: maxStagedBytes,
+      captureReminders: captureReminders,
     );
     onPhase?.call(BackupExportPhase.writing);
     final archive = await NativeBackupArchive.write(

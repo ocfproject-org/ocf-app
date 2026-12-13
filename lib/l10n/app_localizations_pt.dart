@@ -3930,6 +3930,47 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get workingTimelineResetFailed =>
       'Não foi possível redefinir a linha do tempo de trabalho. Seu rascunho foi mantido.';
+
+  @override
+  String get backupCategoryReminders => 'Lembretes e som para dormir';
+
+  @override
+  String get reminderBackupPending =>
+      'O backup incluía lembretes. Confira-os antes que possam enviar notificações.';
+
+  @override
+  String get reminderBackupReview => 'Revisar lembretes importados';
+
+  @override
+  String get reminderBackupReviewHelp =>
+      'Os lembretes do backup manterão suas configurações e o estado ligado ou desligado. Os outros não mudarão. Os horários seguem o fuso horário do novo dispositivo.';
+
+  @override
+  String get reminderBackupEnabled => 'Ligado';
+
+  @override
+  String get reminderBackupDisabled => 'Desligado';
+
+  @override
+  String get reminderBackupSoundIncluded =>
+      'Inclui seu som personalizado para dormir.';
+
+  @override
+  String get reminderBackupApply => 'Restaurar estes lembretes';
+
+  @override
+  String get reminderBackupDiscard => 'Descartar a configuração importada';
+
+  @override
+  String get reminderBackupDiscardHelp =>
+      'Descartar esta configuração pendente? Seus lembretes atuais e o backup original não mudarão.';
+
+  @override
+  String get reminderBackupApplied => 'Lembretes restaurados.';
+
+  @override
+  String get reminderBackupFailed =>
+      'Não foi possível restaurar esta configuração de lembretes. Você pode revisá-la e tentar novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

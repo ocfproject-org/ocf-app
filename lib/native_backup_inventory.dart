@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'reminder_backup_payload.dart';
+
 /// The integrity inventory of native backup v1. This is distinct from a
 /// Session ZIP and a website backup, and does not authorize any restore.
 final class NativeBackupInventory {
@@ -28,6 +30,7 @@ final class NativeBackupInventory {
   /// preferences, credentials and host settings by allowing known files only.
   static int? maxFileSize(String path) {
     const roots = <String, int>{
+      ReminderBackupPayload.archivePath: ReminderBackupPayload.maxBytes,
       'appearance-v1.txt': 16,
       'welcome-v1-dismissed': 16,
       'saved-mix.json': 16384,

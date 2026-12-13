@@ -3874,4 +3874,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get workingTimelineResetFailed =>
       'Could not reset the working timeline. Your draft was kept.';
+
+  @override
+  String get backupCategoryReminders => 'Reminders and bedtime sound';
+
+  @override
+  String get reminderBackupPending =>
+      'Your backup included reminders. Review them before they can send notifications.';
+
+  @override
+  String get reminderBackupReview => 'Review imported reminders';
+
+  @override
+  String get reminderBackupReviewHelp =>
+      'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.';
+
+  @override
+  String get reminderBackupEnabled => 'On';
+
+  @override
+  String get reminderBackupDisabled => 'Off';
+
+  @override
+  String get reminderBackupSoundIncluded =>
+      'Includes your custom bedtime sound.';
+
+  @override
+  String get reminderBackupApply => 'Restore these reminders';
+
+  @override
+  String get reminderBackupDiscard => 'Discard imported setup';
+
+  @override
+  String get reminderBackupDiscardHelp =>
+      'Discard this pending setup? Your current reminders and the original backup will stay unchanged.';
+
+  @override
+  String get reminderBackupApplied => 'Reminders restored.';
+
+  @override
+  String get reminderBackupFailed =>
+      'Could not restore this reminder setup. You can review it and try again.';
 }
