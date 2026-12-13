@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'library_action_issue.dart';
+
 import 'media.dart';
 import 'mix.dart';
 import 'personal_takes.dart';
@@ -28,16 +30,33 @@ String timelineAudioReferenceLabel(TimelineAudioReference reference) {
   };
 }
 
+enum AudioReferenceKind {
+  acceptedTemplateTake('an accepted template take'),
+  savedMix('the saved mix'),
+  openMix('the open mix');
+
+  const AudioReferenceKind(this.english);
+  final String english;
+}
+
 class AudioInUse implements FormatException {
   AudioInUse(
     Set<String> other,
     List<SavedAudioReference> sessions, {
     List<TimelineAudioReference> blocks = const [],
-  }) : other = Set.unmodifiable(other),
+    Set<AudioReferenceKind> kinds = const {},
+  }) : opaqueOther = Set.unmodifiable(other),
+       kinds = Set.unmodifiable(kinds),
+       other = Set.unmodifiable({
+         ...other,
+         ...kinds.map((item) => item.english),
+       }),
        sessions = List.unmodifiable(sessions),
        blocks = List.unmodifiable(blocks);
 
   final Set<String> other;
+  final Set<String> opaqueOther;
+  final Set<AudioReferenceKind> kinds;
   final List<SavedAudioReference> sessions;
   final List<TimelineAudioReference> blocks;
 
@@ -80,7 +99,8 @@ class RecordingRemoval {
         !library.isStandalone(item) ||
         FileSystemEntity.typeSync(canonicalMedia, followLinks: false) !=
             FileSystemEntityType.directory) {
-      throw const FormatException(
+      throw const LibraryActionException(
+        LibraryActionIssue.protectedAudio,
         'This audio belongs to an imported session. Its files were not changed.',
       );
     }
@@ -97,12 +117,18 @@ class RecordingRemoval {
     for (final expected in [sidecar, audio]) {
       if (FileSystemEntity.typeSync(expected.path, followLinks: false) !=
           FileSystemEntityType.file) {
-        throw const FormatException('The selected recording is unavailable.');
+        throw const LibraryActionException(
+          LibraryActionIssue.recordingUnavailable,
+          'The selected recording is unavailable.',
+        );
       }
     }
     if (FileSystemEntity.typeSync(pending.path, followLinks: false) !=
         FileSystemEntityType.notFound) {
-      throw const FormatException('Reopen Library before trying again.');
+      throw const LibraryActionException(
+        LibraryActionIssue.reopenBeforeDelete,
+        'Reopen Library before trying again.',
+      );
     }
     sidecar.renameSync(pending.path);
     try {
@@ -129,13 +155,13 @@ Future<AudioInUse?> findAudioReferences(
   String? excludePack,
 }) async {
   if (keys.isEmpty) return null;
-  final blockers = <String>{};
+  final blockers = <AudioReferenceKind>{};
   final savedSessions = <SavedAudioReference>[];
   final referencedBlocks = <TimelineAudioReference>[];
   try {
     final takeIndex = await PersonalTakeIndex(root).read();
     if (takeIndex.values.any(keys.contains))
-      blockers.add('an accepted template take');
+      blockers.add(AudioReferenceKind.acceptedTemplateTake);
     final timeline = await TimelineStore(root).read();
     bool uses(SessionSegment block) =>
         block.sources.any(keys.contains) || keys.contains(block.bedOriginalKey);
@@ -156,8 +182,8 @@ Future<AudioInUse?> findAudioReferences(
     }
     final savedMix = await MixDraft.load(root);
     if (savedMix?.files.any(keys.contains) == true)
-      blockers.add('the saved mix');
-    if (openMix.any(keys.contains)) blockers.add('the open mix');
+      blockers.add(AudioReferenceKind.savedMix);
+    if (openMix.any(keys.contains)) blockers.add(AudioReferenceKind.openMix);
 
     final packs = Directory('${root.path}/session-packs');
     final packsType = await FileSystemEntity.type(
@@ -197,7 +223,8 @@ Future<AudioInUse?> findAudioReferences(
       throw const FileSystemException('Unexpected session pack storage.');
     }
   } on Object {
-    throw const FormatException(
+    throw const LibraryActionException(
+      LibraryActionIssue.referenceVerification,
       'Could not verify saved sessions or templates. The audio was not deleted.',
     );
   }
@@ -208,7 +235,12 @@ Future<AudioInUse?> findAudioReferences(
       final title = a.title.toLowerCase().compareTo(b.title.toLowerCase());
       return title != 0 ? title : a.id.compareTo(b.id);
     });
-    return AudioInUse(blockers, savedSessions, blocks: referencedBlocks);
+    return AudioInUse(
+      {},
+      savedSessions,
+      blocks: referencedBlocks,
+      kinds: blockers,
+    );
   }
   return null;
 }

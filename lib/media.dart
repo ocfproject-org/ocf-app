@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
 import 'dart:io';
+import 'library_action_issue.dart';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
@@ -228,14 +229,10 @@ class ManagedLibrary {
     if (title.isEmpty ||
         title.length > 120 ||
         RegExp(r'[\x00-\x1f\x7f]').hasMatch(title)) {
-      throw const FormatException(
-        'Enter a recording name up to 120 characters.',
-      );
+      throw const LibraryActionException(LibraryActionIssue.nameLimit, 'Enter a recording name up to 120 characters.');
     }
     if (!isStandalone(audio)) {
-      throw const FormatException(
-        'Audio inside an imported session cannot be renamed.',
-      );
+      throw const LibraryActionException(LibraryActionIssue.protectedRename, 'Audio inside an imported session cannot be renamed.');
     }
     final path = pathOf(audio);
     final sidecar = File('$path.json');
@@ -247,15 +244,13 @@ class ManagedLibrary {
         FileSystemEntity.typeSync(sidecar.path, followLinks: false) !=
             FileSystemEntityType.file ||
         sidecar.lengthSync() > 16384) {
-      throw const FormatException('The selected recording is unavailable.');
+      throw const LibraryActionException(LibraryActionIssue.recordingUnavailable, 'The selected recording is unavailable.');
     }
     final current = LocalAudio.fromJson(
       jsonDecode(sidecar.readAsStringSync()) as Map<String, Object?>,
     );
     if (current.key != audio.key) {
-      throw const FormatException(
-        'The selected recording metadata does not match.',
-      );
+      throw const LibraryActionException(LibraryActionIssue.metadataMismatch, 'The selected recording metadata does not match.');
     }
     final renamed = LocalAudio(
       current.sha256,
@@ -391,9 +386,7 @@ class ManagedLibrary {
     Map<String, String> picked,
     Future<T?> Function(File source, String title) use,
   ) async {
-    const invalid = FormatException(
-      'The Android picker could not open the selected file. Choose it again.',
-    );
+    const invalid = LibraryActionException(LibraryActionIssue.androidPickerRetry, 'The Android picker could not open the selected file. Choose it again.');
     final path = picked['path'];
     final title = picked['name'];
     if (path == null ||
@@ -471,7 +464,7 @@ class ManagedLibrary {
   static String _extension(String name) {
     final extension = name.split('.').last.toLowerCase();
     if (!formats.contains(extension) || !name.contains('.')) {
-      throw const FormatException('Choose a WAV, FLAC, or MP3 file.');
+      throw const LibraryActionException(LibraryActionIssue.chooseFormat, 'Choose a WAV, FLAC, or MP3 file.');
     }
     return extension;
   }
@@ -537,9 +530,7 @@ class ManagedLibrary {
       () => NativeEngine.fileDuration(stagePath, inspect: true),
     );
     if (!duration.isFinite || duration <= 0) {
-      throw const FormatException(
-        'This audio is corrupt or uses an unsupported encoding.',
-      );
+      throw const LibraryActionException(LibraryActionIssue.unsupportedEncoding, 'This audio is corrupt or uses an unsupported encoding.');
     }
     final hash = (await sha256.bind(staged.openRead()).first).toString();
     final title = name.length <= 256 ? name : name.substring(0, 256);
@@ -559,9 +550,7 @@ class ManagedLibrary {
     if (await file.exists()) {
       if (await file.length() != bytes ||
           (await sha256.bind(file.openRead()).first).toString() != hash) {
-        throw const FormatException(
-          'The local copy has changed. It was not overwritten.',
-        );
+        throw const LibraryActionException(LibraryActionIssue.localCopyChanged, 'The local copy has changed. It was not overwritten.');
       }
     }
     if (await record.exists() && await file.exists()) {
