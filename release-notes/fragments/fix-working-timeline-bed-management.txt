@@ -1,0 +1,1 @@
+Replace a background bed across the working timeline from Library instead of editing each block. Reset the working timeline separately without deleting saved sessions, reusable blocks, or recordings.

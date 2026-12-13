@@ -620,28 +620,52 @@ class SessionTimeline {
 
 /// One atomic app-owned save for the in-progress assembly and reusable
 /// presets. Loading a preset and adding it keeps an immutable snapshot.
+typedef WorkingTimeline = ({
+  SessionTimeline timeline,
+  List<SessionSegment> presets,
+  Uint8List? artwork,
+});
+
+class WorkingTimelineChanged implements Exception {
+  const WorkingTimelineChanged();
+}
+
 class TimelineStore {
   TimelineStore(this.root);
   final Directory root;
   File get _file => File('${root.path}/session-timeline.json');
 
-  Future<
-    ({
-      SessionTimeline timeline,
-      List<SessionSegment> presets,
-      Uint8List? artwork,
-    })
-  >
-  read() => PortableStoreAccess.read(root, _read);
+  Future<WorkingTimeline> read() => PortableStoreAccess.read(root, _read);
 
-  Future<
-    ({
-      SessionTimeline timeline,
-      List<SessionSegment> presets,
-      Uint8List? artwork,
-    })
-  >
-  _read() async {
+  /// Commit only against the exact reviewed draft, never against a named
+  /// session. Exclusive access prevents a competing save, removal or backup
+  /// from changing the data between review validation and atomic write.
+  Future<WorkingTimeline> updateWorking(
+    WorkingTimeline reviewed,
+    Future<SessionTimeline> Function(SessionTimeline current) update, {
+    bool clearArtwork = false,
+  }) => PortableStoreAccess.exclusive(root, () async {
+    final current = await _read();
+    if (jsonEncode(current.timeline.toJson()) !=
+            jsonEncode(reviewed.timeline.toJson()) ||
+        base64Encode(current.artwork ?? const []) !=
+            base64Encode(reviewed.artwork ?? const [])) {
+      throw const WorkingTimelineChanged();
+    }
+    final replacement = await update(current.timeline);
+    final artwork = clearArtwork ? null : current.artwork;
+    await _write(replacement, current.presets, artwork);
+    return (timeline: replacement, presets: current.presets, artwork: artwork);
+  });
+
+  Future<WorkingTimeline> resetWorking(WorkingTimeline reviewed) =>
+      updateWorking(
+        reviewed,
+        (_) async => SessionTimeline(title: 'My timeline', blocks: []),
+        clearArtwork: true,
+      );
+
+  Future<WorkingTimeline> _read() async {
     if (!await _file.exists()) {
       return (
         timeline: SessionTimeline(title: 'My timeline', blocks: []),

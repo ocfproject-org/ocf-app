@@ -1049,5 +1049,14 @@
   "playerSavedMix": "Mixagem personalizada salva",
   "playerOriginal": "Gravação original",
   "playerBasedOn": "Personalizado · baseado em {origin}",
-  "playerSeekFailed": "Não foi possível mudar a posição. A reprodução continua no mesmo ponto."
+  "playerSeekFailed": "Não foi possível mudar a posição. A reprodução continua no mesmo ponto.",
+  "workingBedSwapAction": "Substituir o fundo em toda a linha do tempo de trabalho",
+  "workingTimelineSeparate": "A linha do tempo de trabalho é um rascunho separado, mesmo depois que você exclui uma sessão nomeada. Estas alterações não modificam sessões nomeadas.",
+  "workingBedSwapSaved": "Linha do tempo de trabalho atualizada. A gravação original continua na Biblioteca.",
+  "workingTimelineChanged": "A linha do tempo de trabalho mudou. Abra-a novamente e revise o rascunho atual.",
+  "workingTimelineReset": "Redefinir linha do tempo de trabalho",
+  "workingTimelineResetHelp": "Limpar o rascunho de trabalho atual, incluindo alterações não salvas e a capa? As sessões nomeadas, os blocos salvos e as gravações da Biblioteca serão mantidos.",
+  "workingTimelineResetApply": "Redefinir rascunho",
+  "workingTimelineResetDone": "Linha do tempo de trabalho redefinida. As sessões e gravações salvas foram mantidas.",
+  "workingTimelineResetFailed": "Não foi possível redefinir a linha do tempo de trabalho. Seu rascunho foi mantido."
 }
