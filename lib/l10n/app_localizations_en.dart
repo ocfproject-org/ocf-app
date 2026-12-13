@@ -3573,4 +3573,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clipCreate => 'Create audio excerpt';
+
+  @override
+  String get settingsCopyPrivacyTitle => 'Local storage and privacy';
+
+  @override
+  String get settingsCopyPrivacy =>
+      'No account, analytics, ads or automatic uploads. Recordings, imported files and mixes stay on this device. Checking or downloading a public OCF recording uses the network only when you ask.';
+
+  @override
+  String get settingsCopyPortable =>
+      'Exporting recipe JSON shares settings and audio references. Exporting a session ZIP includes its cover and only the audio you select. Review personal covers and notes before sharing.';
+
+  @override
+  String get settingsCopyToneNotice =>
+      'Generic noise and synthetic test tones are not OCF or Farfield profiles. Downloaded official tracks play as complete recordings.';
+
+  @override
+  String get settingsCopyClosingDesktop =>
+      'On desktop, closing the window stops playback and exits.';
+
+  @override
+  String get settingsCopyCopyingAudio => 'Copying audio to this device';
+
+  @override
+  String get settingsCopyThemeLoadFailed => 'Could not load the saved theme.';
+
+  @override
+  String get settingsCopyThemeSaveFailed =>
+      'Could not save the theme. Try again.';
+
+  @override
+  String get settingsCopyFormatTitle => 'Official recording format';
+
+  @override
+  String get settingsCopyPreferredFormat =>
+      'Preferred official recording format';
+
+  @override
+  String get settingsCopyFormatReading => 'Reading format preference…';
+
+  @override
+  String get settingsCopyFormatHelp =>
+      'FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Keep offline for original official recordings. Existing copies and whole-edition packs are unchanged.';
+
+  @override
+  String get settingsCopyFormatLoadFailed =>
+      'Could not read the audio format preference.';
+
+  @override
+  String get settingsCopyFormatSaveFailed =>
+      'Could not save the audio format preference. Try again.';
+
+  @override
+  String get settingsCopyFormatRetry => 'Retry format preference';
+
+  @override
+  String get settingsCopyPracticeTitle => 'Practice history';
+
+  @override
+  String get settingsCopyPracticeCount => 'Count completed listens';
+
+  @override
+  String get settingsCopyPracticeHelp =>
+      'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
+
+  @override
+  String get settingsCopyPracticeClear => 'Clear completed listen counts';
+
+  @override
+  String get settingsCopyPracticeConfirm => 'Clear completed listen counts?';
+
+  @override
+  String get settingsCopyPracticeClearAction => 'Clear counts';
+
+  @override
+  String get settingsCopyPracticeClearHelp =>
+      'This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.';
+
+  @override
+  String get settingsCopyPracticeLoadFailed =>
+      'Could not read local practice settings.';
+
+  @override
+  String get settingsCopyPracticeSaveFailed =>
+      'Could not change local practice settings.';
+
+  @override
+  String get settingsCopyAbout => 'About OCF';
+
+  @override
+  String get settingsCopyBuildReading => 'Reading build information…';
+
+  @override
+  String settingsCopyBuildVersion(String value) {
+    return 'Version: $value';
+  }
+
+  @override
+  String settingsCopyBuildNumber(String value) {
+    return 'Build number: $value';
+  }
+
+  @override
+  String settingsCopyBuildDate(String value) {
+    return 'Build date (UTC): $value';
+  }
+
+  @override
+  String get settingsCopyBuildMissing => 'Not recorded';
+
+  @override
+  String get settingsCopyChangelog => 'App changelog';
+
+  @override
+  String get settingsCopyBuildCopied => 'Build details copied.';
+
+  @override
+  String get settingsCopyBuildCopy => 'Copy build details';
+
+  @override
+  String get settingsCopyAndroidPrivacy => 'Android app privacy policy';
+
+  @override
+  String get settingsCopySource => 'Source code and contribute';
+
+  @override
+  String get settingsCopyDiscord => 'OCF Community Discord';
 }
