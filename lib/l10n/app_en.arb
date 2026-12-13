@@ -952,5 +952,28 @@
   "savedSessionsImportInUseDetails": "“{title}” was not removed. Remove or replace its audio in the items below before trying again.",
   "@savedSessionsImportInUseDetails": {
     "placeholders": {"title": {"type": "String"}}
-  }
+  },
+  "savedBedSwapAction": "Replace bed across this session",
+  "savedBedSwapFrom": "Current bed: {title}",
+  "@savedBedSwapFrom": {"placeholders": {"title": {"type": "String"}}},
+  "savedBedSwapTo": "Replacement: {title}",
+  "@savedBedSwapTo": {"placeholders": {"title": {"type": "String"}}},
+  "savedBedSwapCount": "{count, plural, =0{No blocks can be replaced together.} =1{1 block will change} other{{count} blocks will change}}",
+  "@savedBedSwapCount": {"placeholders": {"count": {"type": "int"}}},
+  "savedBedSwapBlock": "Block {number}: {title}",
+  "@savedBedSwapBlock": {"placeholders": {"number": {"type": "int"}, "title": {"type": "String"}}},
+  "savedBedSwapLinked": "{count, plural, =1{1 block uses a linked excerpt. Edit it separately to replace that bed.} other{{count} blocks use linked excerpts. Edit them separately to replace those beds.}}",
+  "@savedBedSwapLinked": {"placeholders": {"count": {"type": "int"}}},
+  "savedBedSwapEditBlock": "Edit block {number}: {title}",
+  "@savedBedSwapEditBlock": {"placeholders": {"number": {"type": "int"}, "title": {"type": "String"}}},
+  "savedBedSwapVoices": "{count, plural, =1{1 block also uses this recording as a voice. It will still need the original file.} other{{count} blocks also use this recording as a voice. They will still need the original file.}}",
+  "@savedBedSwapVoices": {"placeholders": {"count": {"type": "int"}}},
+  "savedBedSwapPicker": "Choose a replacement bed from Library",
+  "savedBedSwapNoBeds": "No other background beds are in Library. Choose an official Focus bed or import one first.",
+  "savedBedSwapDoesNotFit": "This replacement is too short for the saved bed timing in these blocks. Choose a longer bed.",
+  "savedBedSwapKeep": "Voices and other settings stay as they are. This does not delete audio from Library.",
+  "savedBedSwapApply": "Replace and save",
+  "savedBedSwapFailed": "Could not replace the bed. Reopen the saved session and try again.",
+  "savedBedSwapSaved": "Saved session updated. The original recording remains in Library.",
+  "savedBedSwapStopPlayback": "Stop playback before replacing the bed."
 }

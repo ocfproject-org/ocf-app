@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -27,6 +28,8 @@ import 'affirmation_track.dart';
 import 'morning_playback.dart';
 import 'morning_sessions.dart';
 import 'imported_session_removal.dart';
+import 'saved_bed_replacement.dart';
+import 'saved_bed_replacement_page.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
 import 'adaptive_shell.dart';
@@ -885,9 +888,17 @@ class _ListeningPageState extends State<ListeningPage>
     if (blocked case final references?) {
       final shelf = MorningSessionStore(library);
       final editable = <String>{};
+      final bedReplacementIds = <String>{};
       for (final session in references.sessions) {
         if (await shelf.canDeleteLocalSession(session.id)) {
           editable.add(session.id);
+          final timeline = (await shelf.load(session.id)).recipe?.timeline;
+          if (timeline != null) {
+            final targets = savedBedUses(timeline, item.key);
+            if (targets.direct.isNotEmpty || targets.linked.isNotEmpty) {
+              bedReplacementIds.add(session.id);
+            }
+          }
         }
       }
       if (!mounted) return;
@@ -897,6 +908,8 @@ class _ListeningPageState extends State<ListeningPage>
           title: item.title,
           references: references,
           editableIds: editable,
+          bedReplacementIds: bedReplacementIds,
+          replaceBed: (id) => _replaceReferencedBed(shelf, id, item),
           editSession: (id) => _editReferencedSession(shelf, id),
           editBlock: (reference) => _timeline(audioReference: reference),
         ),
@@ -907,7 +920,81 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  Future<void> _editReferencedSession(MorningSessionStore shelf, String id) async {
+  Future<void> _replaceReferencedBed(
+    MorningSessionStore shelf,
+    String id,
+    LocalAudio oldBed,
+  ) async {
+    final library = _library;
+    if (!mounted || library == null || _preparing || _hasPlayback(_state)) return;
+    final l10n = ocfStrings(context);
+    try {
+      final saved = await shelf.load(id);
+      final timeline = saved.recipe?.timeline;
+      if (timeline == null || !await shelf.canEditNamedTimeline(id)) {
+        throw const FormatException('This saved session is no longer editable.');
+      }
+      final media = await library.list();
+      if (!mounted) return;
+      final result = await Navigator.of(context).push<SavedBedSwapResult>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'library/replace-saved-bed'),
+          builder: (_) => SavedBedReplacementPage(
+            library: library,
+            timeline: timeline,
+            oldBed: oldBed,
+            media: media,
+            save: (key) async {
+              if (_preparing || _hasPlayback(_engine?.state)) {
+                throw FormatException(l10n.savedBedSwapStopPlayback);
+              }
+              await shelf.replaceNamedTimelineBed(
+                saved, oldKey: oldBed.key, newKey: key,
+              );
+            },
+          ),
+        ),
+      );
+      if (!mounted) return;
+      final updatedMedia = await library.list();
+      if (!mounted) return;
+      setState(() => _media = updatedMedia);
+      if (result?.editIndex case final index?) {
+        final block = timeline.blocks[index];
+        await _editReferencedSession(
+          shelf,
+          id,
+          audioReference: (
+            timelineTitle: timeline.title,
+            index: index,
+            blockTitle: block.title,
+            recipe: jsonEncode(block.toJson()),
+          ),
+        );
+      }
+      if (result?.applied == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.savedBedSwapSaved)),
+        );
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.savedBedSwapFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _editReferencedSession(
+    MorningSessionStore shelf,
+    String id, {
+    TimelineAudioReference? audioReference,
+  }) async {
     final library = _library;
     if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
     try {
@@ -941,6 +1028,7 @@ class _ListeningPageState extends State<ListeningPage>
             starter: timeline,
             starterArtwork: saved.artwork,
             editingNamedSession: true,
+            audioReference: audioReference,
             saveNamedSession: (selection) async {
               final replacement = await shelf.replaceNamedTimeline(
                 currentId, selection.timeline, artwork: selection.artwork,

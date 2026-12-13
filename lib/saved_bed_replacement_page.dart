@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:material_ui/material_ui.dart';
+
+import 'l10n/strings.dart';
+import 'media.dart';
+import 'official_focus_beds.dart';
+import 'saved_bed_replacement.dart';
+import 'timeline.dart';
+
+typedef SavedBedSwapResult = ({bool applied, int? editIndex});
+
+class SavedBedReplacementPage extends StatefulWidget {
+  const SavedBedReplacementPage({
+    super.key,
+    required this.library,
+    required this.timeline,
+    required this.oldBed,
+    required this.media,
+    required this.save,
+  });
+
+  final ManagedLibrary library;
+  final SessionTimeline timeline;
+  final LocalAudio oldBed;
+  final List<LocalAudio> media;
+  final Future<void> Function(String replacementKey) save;
+
+  @override
+  State<SavedBedReplacementPage> createState() =>
+      _SavedBedReplacementPageState();
+}
+
+class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
+  late final _uses = savedBedUses(widget.timeline, widget.oldBed.key);
+  late final _media = {for (final audio in widget.media) audio.key: audio};
+  String? _newKey;
+  String? _error;
+  List<SavedBedBlock> _doesNotFit = const [];
+  bool _saving = false;
+
+  void _select(String? key) {
+    setState(() {
+      _newKey = key;
+      _error = null;
+      _doesNotFit = const [];
+      if (key == null) return;
+      try {
+        replaceSavedBeds(widget.timeline, widget.oldBed.key, key, _media);
+      } on SavedBedDoesNotFit catch (error) {
+        _doesNotFit = error.blocks;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+    });
+  }
+
+  Future<void> _apply() async {
+    final key = _newKey;
+    if (key == null || _saving || _error != null || _doesNotFit.isNotEmpty)
+      return;
+    setState(() => _saving = true);
+    try {
+      await widget.save(key);
+      if (mounted)
+        Navigator.of(context)
+            .pop<SavedBedSwapResult>((applied: true, editIndex: null));
+    } on SavedBedDoesNotFit catch (error) {
+      if (mounted) setState(() => _doesNotFit = error.blocks);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on Exception {
+      if (mounted)
+        setState(() => _error = ocfStrings(context).savedBedSwapFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = ocfStrings(context);
+    final proposed = _newKey == null ? null : _media[_newKey];
+    final voiceBlocks = [
+      for (final (index, block) in widget.timeline.blocks.indexed)
+        if (block.voices.any((voice) => voice.audioKey == widget.oldBed.key))
+          (index: index, title: block.title),
+    ];
+    final choices = _media.values.where(
+      (item) => item.key != widget.oldBed.key && isReplacementBed(item),
+    );
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.savedBedSwapAction)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              widget.timeline.title,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Text(l10n.savedBedSwapFrom(widget.oldBed.title)),
+            const SizedBox(height: 12),
+            Text(l10n.savedBedSwapCount(_uses.direct.length)),
+            for (final block in _uses.direct)
+              Text(l10n.savedBedSwapBlock(block.index + 1, block.title)),
+            if (_uses.linked.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(l10n.savedBedSwapLinked(_uses.linked.length)),
+              for (final block in _uses.linked)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop<SavedBedSwapResult>((
+                            applied: false,
+                            editIndex: block.index,
+                          )),
+                    child: Text(
+                      l10n.savedBedSwapEditBlock(block.index + 1, block.title),
+                    ),
+                  ),
+                ),
+            ],
+            if (voiceBlocks.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(l10n.savedBedSwapVoices(voiceBlocks.length)),
+              for (final block in voiceBlocks)
+                Text(l10n.savedBedSwapBlock(block.index + 1, block.title)),
+            ],
+            if (_uses.direct.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                key: ValueKey(_newKey),
+                isExpanded: true,
+                initialValue: _newKey,
+                decoration: InputDecoration(labelText: l10n.savedBedSwapPicker),
+                onChanged: _saving || choices.isEmpty ? null : _select,
+                items: [
+                  for (final item in choices)
+                    DropdownMenuItem(
+                      value: item.key,
+                      child: Text(item.title, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+              ),
+              if (choices.isEmpty) Text(l10n.savedBedSwapNoBeds),
+              OfficialFocusBedButton(
+                library: widget.library,
+                enabled: !_saving,
+                onSelected: (_, item) {
+                  if (item.key == widget.oldBed.key) return;
+                  _media[item.key] = item;
+                  _select(item.key);
+                },
+              ),
+              if (proposed != null) Text(l10n.savedBedSwapTo(proposed.title)),
+            ],
+            if (_doesNotFit.isNotEmpty) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(l10n.savedBedSwapDoesNotFit),
+              ),
+              for (final block in _doesNotFit)
+                Text(l10n.savedBedSwapBlock(block.index + 1, block.title)),
+            ],
+            if (_error case final error?)
+              Semantics(liveRegion: true, child: Text(error)),
+            const SizedBox(height: 12),
+            Text(l10n.savedBedSwapKeep),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                  child: Text(
+                    MaterialLocalizations.of(context).cancelButtonLabel,
+                  ),
+                ),
+                FilledButton(
+                  onPressed:
+                      proposed == null ||
+                          _saving ||
+                          _doesNotFit.isNotEmpty ||
+                          _error != null
+                      ? null
+                      : _apply,
+                  child: Text(l10n.savedBedSwapApply),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
