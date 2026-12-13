@@ -2125,5 +2125,14 @@
       }
     }
   },
-  "playerSeekFailed": "Could not seek. Playback position was not changed."
+  "playerSeekFailed": "Could not seek. Playback position was not changed.",
+  "workingBedSwapAction": "Replace bed across working timeline",
+  "workingTimelineSeparate": "The working timeline is a separate draft, even after you delete a named session. These changes won’t edit any named sessions.",
+  "workingBedSwapSaved": "Working timeline updated. The original recording remains in Library.",
+  "workingTimelineChanged": "The working timeline changed. Reopen it and review the current draft.",
+  "workingTimelineReset": "Reset working timeline",
+  "workingTimelineResetHelp": "Clear the current working draft, including any unsaved changes and its cover? Named sessions, saved blocks, and Library recordings will stay.",
+  "workingTimelineResetApply": "Reset draft",
+  "workingTimelineResetDone": "Working timeline reset. Saved sessions and recordings were kept.",
+  "workingTimelineResetFailed": "Could not reset the working timeline. Your draft was kept."
 }

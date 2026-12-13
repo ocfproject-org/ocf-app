@@ -6405,6 +6405,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not seek. Playback position was not changed.'**
   String get playerSeekFailed;
+
+  /// No description provided for @workingBedSwapAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace bed across working timeline'**
+  String get workingBedSwapAction;
+
+  /// No description provided for @workingTimelineSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'The working timeline is a separate draft, even after you delete a named session. These changes won’t edit any named sessions.'**
+  String get workingTimelineSeparate;
+
+  /// No description provided for @workingBedSwapSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Working timeline updated. The original recording remains in Library.'**
+  String get workingBedSwapSaved;
+
+  /// No description provided for @workingTimelineChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The working timeline changed. Reopen it and review the current draft.'**
+  String get workingTimelineChanged;
+
+  /// No description provided for @workingTimelineReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset working timeline'**
+  String get workingTimelineReset;
+
+  /// No description provided for @workingTimelineResetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the current working draft, including any unsaved changes and its cover? Named sessions, saved blocks, and Library recordings will stay.'**
+  String get workingTimelineResetHelp;
+
+  /// No description provided for @workingTimelineResetApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset draft'**
+  String get workingTimelineResetApply;
+
+  /// No description provided for @workingTimelineResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Working timeline reset. Saved sessions and recordings were kept.'**
+  String get workingTimelineResetDone;
+
+  /// No description provided for @workingTimelineResetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reset the working timeline. Your draft was kept.'**
+  String get workingTimelineResetFailed;
 }
 
 class _AppLocalizationsDelegate

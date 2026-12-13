@@ -3921,4 +3921,38 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get playerSeekFailed =>
       'No se pudo cambiar la posición. La reproducción sigue en el mismo punto.';
+
+  @override
+  String get workingBedSwapAction =>
+      'Reemplazar el fondo en toda la línea de tiempo de trabajo';
+
+  @override
+  String get workingTimelineSeparate =>
+      'La línea de tiempo de trabajo es un borrador independiente, incluso después de eliminar una sesión con nombre. Estos cambios no editarán ninguna sesión con nombre.';
+
+  @override
+  String get workingBedSwapSaved =>
+      'Línea de tiempo de trabajo actualizada. La grabación original sigue en la biblioteca.';
+
+  @override
+  String get workingTimelineChanged =>
+      'La línea de tiempo de trabajo cambió. Vuelve a abrirla y revisa el borrador actual.';
+
+  @override
+  String get workingTimelineReset => 'Restablecer línea de tiempo de trabajo';
+
+  @override
+  String get workingTimelineResetHelp =>
+      '¿Borrar el borrador de trabajo actual, incluidos los cambios sin guardar y su portada? Las sesiones con nombre, los bloques guardados y las grabaciones de la biblioteca se conservarán.';
+
+  @override
+  String get workingTimelineResetApply => 'Restablecer borrador';
+
+  @override
+  String get workingTimelineResetDone =>
+      'Línea de tiempo restablecida. Se conservaron las sesiones y las grabaciones guardadas.';
+
+  @override
+  String get workingTimelineResetFailed =>
+      'No se pudo restablecer la línea de tiempo de trabajo. Se conservó el borrador.';
 }

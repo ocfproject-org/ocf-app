@@ -98,6 +98,7 @@ class _TimelinePageState extends State<TimelinePage> {
   TimelineEnding _ending = TimelineEnding.unchanged;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
+  WorkingTimeline? _reviewedDraft;
   bool _ready = false;
   bool _busy = false;
   bool _importPreview = false;
@@ -116,6 +117,7 @@ class _TimelinePageState extends State<TimelinePage> {
     try {
       final data = await _store.read();
       if (!mounted) return;
+      _reviewedDraft = data;
       final incoming = widget.imported;
       final timeline =
           widget.starter ?? incoming?.recipe.timeline ?? data.timeline;
@@ -255,6 +257,7 @@ class _TimelinePageState extends State<TimelinePage> {
       }
       if (!widget.editingNamedSession && (!play || !_importPreview)) {
         await _store.write(draft, _presets, artwork: _artwork);
+        _reviewedDraft = await _store.read();
       }
       if (!mounted) return;
       if (play) {
@@ -474,6 +477,61 @@ class _TimelinePageState extends State<TimelinePage> {
     });
   }
 
+  Future<void> _resetWorking() async {
+    final reviewed = _reviewedDraft;
+    if (!_ready || _busy || widget.editingNamedSession || reviewed == null) return;
+    final copy = ocfStrings(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(copy.workingTimelineReset),
+        content: Text(copy.workingTimelineResetHelp),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(copy.workingTimelineResetApply),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _store.resetWorking(reviewed);
+      final fresh = await _store.read();
+      if (!mounted) return;
+      setState(() {
+        _reviewedDraft = fresh;
+        _title.text = fresh.timeline.title;
+        _limit.clear();
+        _returned.clear();
+        _closer.clear();
+        _lastWord.clear();
+        _c1Tail.text = '30';
+        _legacyC1 = false;
+        _blocks.clear();
+        _presets
+          ..clear()
+          ..addAll(fresh.presets);
+        _artwork = null;
+        _templateOrigin = null;
+        _ending = TimelineEnding.unchanged;
+        _importPreview = false;
+        _status = copy.workingTimelineResetDone;
+      });
+    } on WorkingTimelineChanged {
+      if (mounted) setState(() => _status = copy.workingTimelineChanged);
+    } on Exception {
+      if (mounted) setState(() => _status = copy.workingTimelineResetFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _move(int from, int to) {
     if (to < 0 || to >= _blocks.length) return;
     setState(() {
@@ -516,7 +574,20 @@ class _TimelinePageState extends State<TimelinePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Session timeline'),
-        actions: const [AppHelpButton(AppHelpTopic.create)],
+        actions: [
+          if (!widget.editingNamedSession)
+            PopupMenuButton<String>(
+              enabled: enabled,
+              onSelected: (_) => _resetWorking(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'reset-working-timeline',
+                  child: Text(ocfStrings(context).workingTimelineReset),
+                ),
+              ],
+            ),
+          const AppHelpButton(AppHelpTopic.create),
+        ],
       ),
       bottomNavigationBar: SafeArea(
         top: false,

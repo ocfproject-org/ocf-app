@@ -19,11 +19,13 @@ class SavedBedReplacementPage extends StatefulWidget {
     required this.save,
     this.loadFocusBeds = loadOfficialFocusBeds,
     this.saveFocusBed,
+    this.working = false,
   });
 
   final ManagedLibrary library;
   final SessionTimeline timeline;
   final LocalAudio oldBed;
+  final bool working;
   final List<LocalAudio> media;
   final Future<void> Function(String replacementKey) save;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
@@ -95,7 +97,13 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.savedBedSwapAction)),
+        appBar: AppBar(
+          title: Text(
+            widget.working
+                ? l10n.workingBedSwapAction
+                : l10n.savedBedSwapAction,
+          ),
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -103,6 +111,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
               widget.timeline.title,
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            if (widget.working) Text(l10n.workingTimelineSeparate),
             Text(l10n.savedBedSwapFrom(widget.oldBed.title)),
             const SizedBox(height: 12),
             Text(l10n.savedBedSwapCount(_uses.direct.length)),

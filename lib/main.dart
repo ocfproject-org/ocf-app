@@ -898,7 +898,19 @@ class _ListeningPageState extends State<ListeningPage>
           }
         }
       }
+      WorkingTimeline? working;
+      if (references.blocks.any((b) => b.timelineTitle != null)) {
+        try {
+          final current = await TimelineStore(library.root).read();
+          if (savedBedUses(current.timeline, item.key).direct.isNotEmpty) {
+            working = current;
+          }
+        } on Exception {
+          // Keep the exact blocker list available even when the draft is busy.
+        }
+      }
       if (!mounted) return;
+      final reviewed = working;
       await showDialog<void>(
         context: context,
         builder: (_) => AudioReferencesDialog(
@@ -907,6 +919,9 @@ class _ListeningPageState extends State<ListeningPage>
           editableIds: editable,
           bedReplacementIds: bedReplacementIds,
           replaceBed: (id) => _replaceReferencedBed(shelf, id, item),
+          replaceWorkingBed: reviewed == null
+              ? null
+              : () => _replaceWorkingTimelineBed(reviewed, item),
           editSession: (id) => _editReferencedSession(shelf, id),
           editBlock: (reference) => _timeline(audioReference: reference),
         ),
@@ -914,6 +929,69 @@ class _ListeningPageState extends State<ListeningPage>
     } else if (message != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _replaceWorkingTimelineBed(
+    WorkingTimeline reviewed,
+    LocalAudio oldBed,
+  ) async {
+    final library = _library;
+    if (!mounted || library == null || _preparing || _hasPlayback(_state)) return;
+    final copy = ocfStrings(context);
+    try {
+      final media = await library.list();
+      if (!mounted) return;
+      final result = await Navigator.of(context).push<SavedBedSwapResult>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'library/replace-working-bed'),
+          builder: (_) => SavedBedReplacementPage(
+            library: library,
+            timeline: reviewed.timeline,
+            oldBed: oldBed,
+            media: media,
+            working: true,
+            save: (key) async {
+              try {
+                await TimelineStore(library.root).updateWorking(reviewed, (current) async {
+                  if (_preparing || _hasPlayback(_engine?.state)) {
+                    throw FormatException(copy.savedBedSwapStopPlayback);
+                  }
+                  final inventory = {for (final item in await library.inspect()) item.key: item};
+                  if (!inventory.containsKey(oldBed.key) || !inventory.containsKey(key)) {
+                    throw FormatException(copy.workingTimelineChanged);
+                  }
+                  return replaceSavedBeds(current, oldBed.key, key, inventory);
+                });
+              } on WorkingTimelineChanged {
+                throw FormatException(copy.workingTimelineChanged);
+              }
+            },
+          ),
+        ),
+      );
+      if (!mounted) return;
+      final updatedMedia = await library.list();
+      if (!mounted) return;
+      setState(() => _media = updatedMedia);
+      if (result?.editIndex case final index?) {
+        final block = reviewed.timeline.blocks[index];
+        await _timeline(audioReference: (
+          timelineTitle: reviewed.timeline.title,
+          index: index,
+          blockTitle: block.title,
+          recipe: jsonEncode(block.toJson()),
+        ));
+      }
+      if (result?.applied == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(copy.workingBedSwapSaved)),
+        );
+      }
+    } on Exception {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(copy.savedBedSwapFailed)),
+      );
     }
   }
 
