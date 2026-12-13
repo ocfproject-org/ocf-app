@@ -3487,4 +3487,164 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSaveFailed => 'No se pudo guardar este bloque.';
+
+  @override
+  String get clipCouldNotPlay => 'No se pudo reproducir desde este punto.';
+
+  @override
+  String get clipInvalidRange =>
+      'Elige un inicio y un final dentro del audio original. El final debe ir después del inicio.';
+
+  @override
+  String get clipNameLimit => 'Escribe un nombre de hasta 120 caracteres.';
+
+  @override
+  String get clipSaving => 'Guardando fragmento…';
+
+  @override
+  String get clipExporting => 'Exportando fragmento…';
+
+  @override
+  String get clipWav => 'Audio WAV';
+
+  @override
+  String get clipCanceled => 'Exportación cancelada.';
+
+  @override
+  String get clipFileExists => 'Ya hay un archivo con ese nombre. Elige otro.';
+
+  @override
+  String get clipSaved => 'Fragmento WAV guardado.';
+
+  @override
+  String get clipSaveFailed => 'No se pudo guardar el fragmento.';
+
+  @override
+  String get clipPrepareFailed =>
+      'No se pudo preparar el fragmento. Comprueba el espacio disponible.';
+
+  @override
+  String clipPosition(String time) {
+    return 'Posición de reproducción: $time s';
+  }
+
+  @override
+  String get clipPlot => 'Gráfico de audio';
+
+  @override
+  String get clipPlotHelp =>
+      'Usa el selector de intervalo o Tiempos exactos para ajustar el corte.';
+
+  @override
+  String clipViewRange(String start, String end, String view) {
+    return '$start–$end s · $view';
+  }
+
+  @override
+  String get clipUnavailable => 'Vista de audio no disponible';
+
+  @override
+  String get clipReading => 'Cargando la vista de audio…';
+
+  @override
+  String get clipSpectrumDetail => 'Espectrograma (0–12 kHz)';
+
+  @override
+  String get clipStereoWave => 'Forma de onda estéreo';
+
+  @override
+  String clipSeconds(String time) {
+    return '$time segundos';
+  }
+
+  @override
+  String clipMarks(String start, String end) {
+    return 'Inicio $start s · Final $end s';
+  }
+
+  @override
+  String get clipInvalidPreview =>
+      'Elige un inicio y un final válidos para la vista previa.';
+
+  @override
+  String get clipPause => 'Pausar';
+
+  @override
+  String get clipFromPlayhead => 'Reproducir desde el cursor';
+
+  @override
+  String get clipPreview => 'Escuchar la selección';
+
+  @override
+  String get clipZoomIn => 'Acercar alrededor del cursor';
+
+  @override
+  String get clipZoomOut => 'Alejar alrededor del cursor';
+
+  @override
+  String get clipTools => 'Más herramientas de línea de tiempo';
+
+  @override
+  String get clipEarlier => 'Ver la parte anterior';
+
+  @override
+  String get clipLater => 'Ver la parte siguiente';
+
+  @override
+  String get clipFit => 'Mostrar la pista completa';
+
+  @override
+  String get clipWaveform => 'Forma de onda';
+
+  @override
+  String get clipSpectrogram => 'Espectrograma';
+
+  @override
+  String get clipSetStart => 'Marcar el inicio en el cursor';
+
+  @override
+  String get clipSetEnd => 'Marcar el final en el cursor';
+
+  @override
+  String get clipPrecise => 'Tiempos exactos';
+
+  @override
+  String get clipHead => 'Posición del cursor';
+
+  @override
+  String get clipStart => 'Tiempo de inicio';
+
+  @override
+  String get clipEnd => 'Tiempo final';
+
+  @override
+  String get clipTimeExample =>
+      'Usa segundos o minutos:segundos; por ejemplo, 1:30.5.';
+
+  @override
+  String get clipDetails => 'Detalles del fragmento';
+
+  @override
+  String get clipExcerptName => 'Nombre del fragmento';
+
+  @override
+  String get clipRole => 'Usar el fragmento como';
+
+  @override
+  String get clipBed => 'Fondo binaural o sonoro';
+
+  @override
+  String get clipSaveTrim => 'Guardar una copia recortada';
+
+  @override
+  String get clipSaveLibrary => 'Guardar el fragmento en la biblioteca';
+
+  @override
+  String get clipExport => 'Exportar el fragmento WAV';
+
+  @override
+  String get clipTrim => 'Recortar una copia';
+
+  @override
+  String get clipCreate => 'Crear un fragmento de audio';
 }

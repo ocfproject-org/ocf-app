@@ -1844,5 +1844,91 @@
       }
     }
   },
-  "segSaveFailed": "Could not save this block."
+  "segSaveFailed": "Could not save this block.",
+  "clipCouldNotPlay": "Could not play from this point.",
+  "clipInvalidRange": "Choose a start and end within the original audio. End must be after start.",
+  "clipNameLimit": "Enter a name up to 120 characters.",
+  "clipSaving": "Saving excerpt…",
+  "clipExporting": "Exporting excerpt…",
+  "clipWav": "WAV audio",
+  "clipCanceled": "Export cancelled.",
+  "clipFileExists": "A file already has that name. Choose a new name.",
+  "clipSaved": "WAV excerpt saved.",
+  "clipSaveFailed": "Could not save the excerpt.",
+  "clipPrepareFailed": "Could not prepare this excerpt. Check available storage.",
+  "clipPosition": "Playback position: {time} s",
+  "@clipPosition": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clipPlot": "Audio plot",
+  "clipPlotHelp": "Use the range slider or Precise times to adjust the cut.",
+  "clipViewRange": "{start}–{end} s · {view}",
+  "@clipViewRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "clipUnavailable": "Audio view unavailable",
+  "clipReading": "Reading audio view…",
+  "clipSpectrumDetail": "Spectrogram (0–12 kHz)",
+  "clipStereoWave": "Stereo waveform",
+  "clipSeconds": "{time} seconds",
+  "@clipSeconds": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clipMarks": "Start {start} s · End {end} s",
+  "@clipMarks": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "clipInvalidPreview": "Choose a valid start and end to preview.",
+  "clipPause": "Pause",
+  "clipFromPlayhead": "Play from playhead",
+  "clipPreview": "Preview selection",
+  "clipZoomIn": "Zoom in around playhead",
+  "clipZoomOut": "Zoom out around playhead",
+  "clipTools": "More timeline tools",
+  "clipEarlier": "View earlier",
+  "clipLater": "View later",
+  "clipFit": "Fit track",
+  "clipWaveform": "Waveform",
+  "clipSpectrogram": "Spectrogram",
+  "clipSetStart": "Set start at playhead",
+  "clipSetEnd": "Set end at playhead",
+  "clipPrecise": "Precise times",
+  "clipHead": "Playhead position",
+  "clipStart": "Start time",
+  "clipEnd": "End time",
+  "clipTimeExample": "Use seconds or minutes:seconds, such as 1:30.5.",
+  "clipDetails": "Excerpt details",
+  "clipExcerptName": "Excerpt name",
+  "clipRole": "Use excerpt as",
+  "clipBed": "Binaural or sound bed",
+  "clipSaveTrim": "Save a trimmed copy",
+  "clipSaveLibrary": "Save excerpt to library",
+  "clipExport": "Export WAV excerpt",
+  "clipTrim": "Trim a copy",
+  "clipCreate": "Create audio excerpt"
 }

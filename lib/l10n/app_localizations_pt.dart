@@ -3458,6 +3458,168 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSaveFailed => 'Não foi possível salvar este bloco.';
+
+  @override
+  String get clipCouldNotPlay =>
+      'Não foi possível reproduzir a partir deste ponto.';
+
+  @override
+  String get clipInvalidRange =>
+      'Escolha o início e o fim dentro do áudio original. O fim deve vir depois do início.';
+
+  @override
+  String get clipNameLimit => 'Digite um nome de até 120 caracteres.';
+
+  @override
+  String get clipSaving => 'Salvando trecho…';
+
+  @override
+  String get clipExporting => 'Exportando trecho…';
+
+  @override
+  String get clipWav => 'Áudio WAV';
+
+  @override
+  String get clipCanceled => 'Exportação cancelada.';
+
+  @override
+  String get clipFileExists =>
+      'Já existe um arquivo com esse nome. Escolha outro.';
+
+  @override
+  String get clipSaved => 'Trecho WAV salvo.';
+
+  @override
+  String get clipSaveFailed => 'Não foi possível salvar o trecho.';
+
+  @override
+  String get clipPrepareFailed =>
+      'Não foi possível preparar o trecho. Verifique o espaço disponível.';
+
+  @override
+  String clipPosition(String time) {
+    return 'Posição de reprodução: $time s';
+  }
+
+  @override
+  String get clipPlot => 'Gráfico de áudio';
+
+  @override
+  String get clipPlotHelp =>
+      'Use o seletor de intervalo ou Tempos exatos para ajustar o corte.';
+
+  @override
+  String clipViewRange(String start, String end, String view) {
+    return '$start–$end s · $view';
+  }
+
+  @override
+  String get clipUnavailable => 'Visualização do áudio indisponível';
+
+  @override
+  String get clipReading => 'Carregando a visualização do áudio…';
+
+  @override
+  String get clipSpectrumDetail => 'Espectrograma (0–12 kHz)';
+
+  @override
+  String get clipStereoWave => 'Forma de onda estéreo';
+
+  @override
+  String clipSeconds(String time) {
+    return '$time segundos';
+  }
+
+  @override
+  String clipMarks(String start, String end) {
+    return 'Início $start s · Fim $end s';
+  }
+
+  @override
+  String get clipInvalidPreview =>
+      'Escolha um início e um fim válidos para pré-escutar.';
+
+  @override
+  String get clipPause => 'Pausar';
+
+  @override
+  String get clipFromPlayhead => 'Reproduzir a partir do cursor';
+
+  @override
+  String get clipPreview => 'Pré-escutar a seleção';
+
+  @override
+  String get clipZoomIn => 'Ampliar em torno do cursor';
+
+  @override
+  String get clipZoomOut => 'Reduzir em torno do cursor';
+
+  @override
+  String get clipTools => 'Mais ferramentas da linha do tempo';
+
+  @override
+  String get clipEarlier => 'Ver trecho anterior';
+
+  @override
+  String get clipLater => 'Ver trecho seguinte';
+
+  @override
+  String get clipFit => 'Mostrar a faixa inteira';
+
+  @override
+  String get clipWaveform => 'Forma de onda';
+
+  @override
+  String get clipSpectrogram => 'Espectrograma';
+
+  @override
+  String get clipSetStart => 'Marcar o início no cursor';
+
+  @override
+  String get clipSetEnd => 'Marcar o fim no cursor';
+
+  @override
+  String get clipPrecise => 'Tempos exatos';
+
+  @override
+  String get clipHead => 'Posição do cursor';
+
+  @override
+  String get clipStart => 'Tempo de início';
+
+  @override
+  String get clipEnd => 'Tempo de fim';
+
+  @override
+  String get clipTimeExample =>
+      'Use segundos ou minutos:segundos, por exemplo, 1:30.5.';
+
+  @override
+  String get clipDetails => 'Detalhes do trecho';
+
+  @override
+  String get clipExcerptName => 'Nome do trecho';
+
+  @override
+  String get clipRole => 'Usar o trecho como';
+
+  @override
+  String get clipBed => 'Base binaural ou sonora';
+
+  @override
+  String get clipSaveTrim => 'Salvar uma cópia recortada';
+
+  @override
+  String get clipSaveLibrary => 'Salvar trecho na biblioteca';
+
+  @override
+  String get clipExport => 'Exportar trecho WAV';
+
+  @override
+  String get clipTrim => 'Recortar uma cópia';
+
+  @override
+  String get clipCreate => 'Criar um trecho de áudio';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
