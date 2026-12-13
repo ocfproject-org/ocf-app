@@ -1495,5 +1495,191 @@
   "recDiscard": "Discard this draft",
   "recReadAloud": "Read this aloud",
   "recSmaller": "Smaller script text",
-  "recLarger": "Larger script text"
+  "recLarger": "Larger script text",
+  "pfBackCreate": "Back to Create",
+  "pfBack": "Back",
+  "pfBackSetup": "Back to function setup",
+  "pfTitle": "Personal Function",
+  "pfCustom": "Custom function",
+  "pfLoadFailed": "Could not load local prompts or recordings. Your saved materials were not changed.",
+  "pfRoleConflict": "That file is already in the library with a different role.",
+  "pfImportFailed": "This local audio could not be imported.",
+  "pfChooseOptions": "Finish selecting the sound beds and confirm your ending and preparation choices.",
+  "pfChooseBeds": "Choose usable local sound beds for Focus 10 and 11.",
+  "pfChoosePremix": "Choose a premixed preparation recording.",
+  "pfTimingOverlap": "A spoken line crosses an editable block boundary.",
+  "pfUnknownSection": "Unknown OCF session section.",
+  "pfRequiresOwnPrep": "Record the preparation for this function to keep its guided exercises in order.",
+  "pfNeedsSleep": "Leave asleep requires the sleep stage.",
+  "pfPremixDoesNotFit": "The selected premixed preparation cannot fit.",
+  "pfTimingLinks": "The Personal Function plan has broken timing links.",
+  "pfMissingTake": "A required spoken take is missing.",
+  "pfTakesOverlap": "The recorded takes overlap or exceed the timeline limit.",
+  "pfInvalidName": "Use a name between 1 and 120 characters.",
+  "pfInvalidAudio": "Select an audio file from the library.",
+  "pfInvalidTime": "Set a time between zero and 24 hours.",
+  "pfInvalidLevels": "Set audio levels between zero and 100%.",
+  "pfInvalidBlock": "Choose a bed and duration, or add voice to fit.",
+  "pfVoicePastEnd": "A voice clip runs past the end of “{title}”.",
+  "@pfVoicePastEnd": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfAssembleFailed": "Could not assemble this session.",
+  "pfRetry": "Retry",
+  "pfAcceptedTake": "Accepted take ready",
+  "pfNeedsTake": "Needs a take",
+  "pfSetupHelp": "Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.",
+  "pfSeedHelp": "Custom based on {title}. Use your own recordings and sound beds. This does not change the official recording.",
+  "@pfSeedHelp": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfTemplate": "Function template",
+  "pfSessionName": "Session name",
+  "pfFocusBed": "Focus {level} bed",
+  "@pfFocusBed": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "pfImportFocus": "Import Focus {level} bed",
+  "@pfImportFocus": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "pfEnding": "Ending",
+  "pfSleepWake": "Sleep reinforcement, then waking return",
+  "pfWakeOnly": "Waking return without sleep",
+  "pfLeaveAsleep": "Leave asleep",
+  "pfSleepConfirm": "I checked that the function closer is suitable for sleep",
+  "pfSleepHelp": "The closer still plays, but the waking return and C1 signal do not.",
+  "pfPremix": "Use a premixed preparation instead",
+  "pfPremixHelp": "Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.",
+  "pfPrepExcerpt": "Preparation excerpt",
+  "pfImportPrep": "Import Preparation excerpt",
+  "pfPremixConfirm": "The excerpt ends in Focus 10 without a waking return",
+  "pfUsePrompts": "Use recorded preparation prompts",
+  "pfReadyCount": "{ready} of {total} required takes ready",
+  "@pfReadyCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfPracticeCount": "Function-specific guided practice ({ready}/{total})",
+  "@pfPracticeCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfSharedCount": "Reusable shared speech ({ready}/{total})",
+  "@pfSharedCount": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pfReview": "Review in timeline",
+  "pfChoose": "Choose a function",
+  "pfSearch": "Search functions",
+  "pfNoMatch": "No matching functions",
+  "pfWordingHelp": "Edit the wording before recording. Changes match only recordings accepted for these exact words.",
+  "pfWords": "Words to read",
+  "pfRestore": "Restore OCF wording",
+  "pfAcceptedWords": "Load previously accepted wording: {title}",
+  "@pfAcceptedWords": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pfUseWords": "Use this wording",
+  "pfOpenRecorder": "Open recorder",
+  "pfOpener": "Function opener",
+  "pfBody": "Function body",
+  "pfCloser": "Function closer",
+  "pfLabelBodyComfort": "Body comfort",
+  "pfLabelFocus10Approach": "Focus10 approach",
+  "pfLabelFocus10Ready": "Focus10 ready",
+  "pfLabelFocus10ReturnReady": "Focus10 return ready",
+  "pfLabelFocus11Close": "Focus11 close",
+  "pfLabelFocus11ClosePrepare": "Focus11 close prepare",
+  "pfLabelFocus11Closed": "Focus11 closed",
+  "pfLabelFocus11Open": "Focus11 open",
+  "pfLabelFocus11OpenPrepare": "Focus11 open prepare",
+  "pfLabelFocus11Ready": "Focus11 ready",
+  "pfLabelFocus20CloseReady": "Focus20 close ready",
+  "pfLabelFocus20Enter": "Focus20 enter",
+  "pfLabelRelaxationShortOne": "Relaxation short one",
+  "pfLabelRelaxationShortTwo": "Relaxation short two",
+  "pfLabelRelaxationShortThree": "Relaxation short three",
+  "pfLabelRelaxationShortFour": "Relaxation short four",
+  "pfLabelRelaxationShortFive": "Relaxation short five",
+  "pfLabelRelaxationShortSix": "Relaxation short six",
+  "pfLabelRelaxationShortSeven": "Relaxation short seven",
+  "pfLabelRelaxationShortEight": "Relaxation short eight",
+  "pfLabelRelaxationShortNine": "Relaxation short nine",
+  "pfLabelRelaxationShortTen": "Relaxation short ten",
+  "pfLabelResonantTuningV3Begin": "Resonant tuning v3 begin",
+  "pfLabelResonantTuningV3Complete": "Resonant tuning v3 complete",
+  "pfLabelSettlingAbdomenLowerBack": "Settling abdomen lower back",
+  "pfLabelSettlingBegin": "Settling begin",
+  "pfLabelSettlingChestBreathing": "Settling chest breathing",
+  "pfLabelSettlingFace": "Settling face",
+  "pfLabelSettlingHands": "Settling hands",
+  "pfLabelSettlingHipsThighs": "Settling hips thighs",
+  "pfLabelSettlingJawNeck": "Settling jaw neck",
+  "pfLabelSettlingLowerLegsFeet": "Settling lower legs feet",
+  "pfLabelSettlingShoulders": "Settling shoulders",
+  "pfLabelSettlingSupport": "Settling support",
+  "pfLabelSettlingWholeBodyAwareness": "Settling whole body awareness",
+  "pfLabelTransmutationBoxBegin": "Transmutation box begin",
+  "pfLabelTransmutationBoxComplete": "Transmutation box complete",
+  "pfLabelTransmutationBoxPlace": "Transmutation box place",
+  "pfLabelWakingBegin": "Waking begin",
+  "pfLabelAccessClosePrepare": "Access close prepare",
+  "pfLabelGuidedContinuation": "Guided continuation",
+  "pfLabelGuidedFirst": "Guided first",
+  "pfLabelGuidedHealingStart": "Guided healing start",
+  "pfLabelGuidedHealing2": "Guided healing 2",
+  "pfLabelGuidedHealing3": "Guided healing 3",
+  "pfLabelGuidedHealing4": "Guided healing 4",
+  "pfLabelGuidedHealing5": "Guided healing 5",
+  "pfLabelGuidedHealing6": "Guided healing 6",
+  "pfLabelGuidedProtectionStart": "Guided protection start",
+  "pfLabelGuidedProtection2": "Guided protection 2",
+  "pfLabelGuidedProtection3": "Guided protection 3",
+  "pfLabelGuidedProtection4": "Guided protection 4",
+  "pfLabelGuidedSecond": "Guided second",
+  "pfLabelGuidedWithdrawal": "Guided withdrawal",
+  "pfLabelWakingAlert": "Waking alert",
+  "pfLabelWakingCountToOne": "Waking count to one",
+  "pfLabelWakingDescent": "Waking descent",
+  "pfLabelWakingTen": "Waking ten"
 }

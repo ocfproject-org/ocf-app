@@ -4551,6 +4551,732 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Larger script text'**
   String get recLarger;
+
+  /// No description provided for @pfBackCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Create'**
+  String get pfBackCreate;
+
+  /// No description provided for @pfBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get pfBack;
+
+  /// No description provided for @pfBackSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to function setup'**
+  String get pfBackSetup;
+
+  /// No description provided for @pfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Function'**
+  String get pfTitle;
+
+  /// No description provided for @pfCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom function'**
+  String get pfCustom;
+
+  /// No description provided for @pfLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load local prompts or recordings. Your saved materials were not changed.'**
+  String get pfLoadFailed;
+
+  /// No description provided for @pfRoleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is already in the library with a different role.'**
+  String get pfRoleConflict;
+
+  /// No description provided for @pfImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This local audio could not be imported.'**
+  String get pfImportFailed;
+
+  /// No description provided for @pfChooseOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish selecting the sound beds and confirm your ending and preparation choices.'**
+  String get pfChooseOptions;
+
+  /// No description provided for @pfChooseBeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose usable local sound beds for Focus 10 and 11.'**
+  String get pfChooseBeds;
+
+  /// No description provided for @pfChoosePremix.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a premixed preparation recording.'**
+  String get pfChoosePremix;
+
+  /// No description provided for @pfTimingOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'A spoken line crosses an editable block boundary.'**
+  String get pfTimingOverlap;
+
+  /// No description provided for @pfUnknownSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown OCF session section.'**
+  String get pfUnknownSection;
+
+  /// No description provided for @pfRequiresOwnPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the preparation for this function to keep its guided exercises in order.'**
+  String get pfRequiresOwnPrep;
+
+  /// No description provided for @pfNeedsSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave asleep requires the sleep stage.'**
+  String get pfNeedsSleep;
+
+  /// No description provided for @pfPremixDoesNotFit.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected premixed preparation cannot fit.'**
+  String get pfPremixDoesNotFit;
+
+  /// No description provided for @pfTimingLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'The Personal Function plan has broken timing links.'**
+  String get pfTimingLinks;
+
+  /// No description provided for @pfMissingTake.
+  ///
+  /// In en, this message translates to:
+  /// **'A required spoken take is missing.'**
+  String get pfMissingTake;
+
+  /// No description provided for @pfTakesOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded takes overlap or exceed the timeline limit.'**
+  String get pfTakesOverlap;
+
+  /// No description provided for @pfInvalidName.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a name between 1 and 120 characters.'**
+  String get pfInvalidName;
+
+  /// No description provided for @pfInvalidAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an audio file from the library.'**
+  String get pfInvalidAudio;
+
+  /// No description provided for @pfInvalidTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a time between zero and 24 hours.'**
+  String get pfInvalidTime;
+
+  /// No description provided for @pfInvalidLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Set audio levels between zero and 100%.'**
+  String get pfInvalidLevels;
+
+  /// No description provided for @pfInvalidBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bed and duration, or add voice to fit.'**
+  String get pfInvalidBlock;
+
+  /// No description provided for @pfVoicePastEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'A voice clip runs past the end of “{title}”.'**
+  String pfVoicePastEnd(String title);
+
+  /// No description provided for @pfAssembleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not assemble this session.'**
+  String get pfAssembleFailed;
+
+  /// No description provided for @pfRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get pfRetry;
+
+  /// No description provided for @pfAcceptedTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted take ready'**
+  String get pfAcceptedTake;
+
+  /// No description provided for @pfNeedsTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a take'**
+  String get pfNeedsTake;
+
+  /// No description provided for @pfSetupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.'**
+  String get pfSetupHelp;
+
+  /// No description provided for @pfSeedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom based on {title}. Use your own recordings and sound beds. This does not change the official recording.'**
+  String pfSeedHelp(String title);
+
+  /// No description provided for @pfTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Function template'**
+  String get pfTemplate;
+
+  /// No description provided for @pfSessionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get pfSessionName;
+
+  /// No description provided for @pfFocusBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {level} bed'**
+  String pfFocusBed(int level);
+
+  /// No description provided for @pfImportFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Focus {level} bed'**
+  String pfImportFocus(int level);
+
+  /// No description provided for @pfEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get pfEnding;
+
+  /// No description provided for @pfSleepWake.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep reinforcement, then waking return'**
+  String get pfSleepWake;
+
+  /// No description provided for @pfWakeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking return without sleep'**
+  String get pfWakeOnly;
+
+  /// No description provided for @pfLeaveAsleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave asleep'**
+  String get pfLeaveAsleep;
+
+  /// No description provided for @pfSleepConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked that the function closer is suitable for sleep'**
+  String get pfSleepConfirm;
+
+  /// No description provided for @pfSleepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The closer still plays, but the waking return and C1 signal do not.'**
+  String get pfSleepHelp;
+
+  /// No description provided for @pfPremix.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a premixed preparation instead'**
+  String get pfPremix;
+
+  /// No description provided for @pfPremixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.'**
+  String get pfPremixHelp;
+
+  /// No description provided for @pfPrepExcerpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation excerpt'**
+  String get pfPrepExcerpt;
+
+  /// No description provided for @pfImportPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Preparation excerpt'**
+  String get pfImportPrep;
+
+  /// No description provided for @pfPremixConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The excerpt ends in Focus 10 without a waking return'**
+  String get pfPremixConfirm;
+
+  /// No description provided for @pfUsePrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Use recorded preparation prompts'**
+  String get pfUsePrompts;
+
+  /// No description provided for @pfReadyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {total} required takes ready'**
+  String pfReadyCount(int ready, int total);
+
+  /// No description provided for @pfPracticeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Function-specific guided practice ({ready}/{total})'**
+  String pfPracticeCount(int ready, int total);
+
+  /// No description provided for @pfSharedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable shared speech ({ready}/{total})'**
+  String pfSharedCount(int ready, int total);
+
+  /// No description provided for @pfReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review in timeline'**
+  String get pfReview;
+
+  /// No description provided for @pfChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a function'**
+  String get pfChoose;
+
+  /// No description provided for @pfSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search functions'**
+  String get pfSearch;
+
+  /// No description provided for @pfNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching functions'**
+  String get pfNoMatch;
+
+  /// No description provided for @pfWordingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the wording before recording. Changes match only recordings accepted for these exact words.'**
+  String get pfWordingHelp;
+
+  /// No description provided for @pfWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to read'**
+  String get pfWords;
+
+  /// No description provided for @pfRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore OCF wording'**
+  String get pfRestore;
+
+  /// No description provided for @pfAcceptedWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Load previously accepted wording: {title}'**
+  String pfAcceptedWords(String title);
+
+  /// No description provided for @pfUseWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this wording'**
+  String get pfUseWords;
+
+  /// No description provided for @pfOpenRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recorder'**
+  String get pfOpenRecorder;
+
+  /// No description provided for @pfOpener.
+  ///
+  /// In en, this message translates to:
+  /// **'Function opener'**
+  String get pfOpener;
+
+  /// No description provided for @pfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Function body'**
+  String get pfBody;
+
+  /// No description provided for @pfCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Function closer'**
+  String get pfCloser;
+
+  /// No description provided for @pfLabelBodyComfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Body comfort'**
+  String get pfLabelBodyComfort;
+
+  /// No description provided for @pfLabelFocus10Approach.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus10 approach'**
+  String get pfLabelFocus10Approach;
+
+  /// No description provided for @pfLabelFocus10Ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus10 ready'**
+  String get pfLabelFocus10Ready;
+
+  /// No description provided for @pfLabelFocus10ReturnReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus10 return ready'**
+  String get pfLabelFocus10ReturnReady;
+
+  /// No description provided for @pfLabelFocus11Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 close'**
+  String get pfLabelFocus11Close;
+
+  /// No description provided for @pfLabelFocus11ClosePrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 close prepare'**
+  String get pfLabelFocus11ClosePrepare;
+
+  /// No description provided for @pfLabelFocus11Closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 closed'**
+  String get pfLabelFocus11Closed;
+
+  /// No description provided for @pfLabelFocus11Open.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 open'**
+  String get pfLabelFocus11Open;
+
+  /// No description provided for @pfLabelFocus11OpenPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 open prepare'**
+  String get pfLabelFocus11OpenPrepare;
+
+  /// No description provided for @pfLabelFocus11Ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus11 ready'**
+  String get pfLabelFocus11Ready;
+
+  /// No description provided for @pfLabelFocus20CloseReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus20 close ready'**
+  String get pfLabelFocus20CloseReady;
+
+  /// No description provided for @pfLabelFocus20Enter.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus20 enter'**
+  String get pfLabelFocus20Enter;
+
+  /// No description provided for @pfLabelRelaxationShortOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short one'**
+  String get pfLabelRelaxationShortOne;
+
+  /// No description provided for @pfLabelRelaxationShortTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short two'**
+  String get pfLabelRelaxationShortTwo;
+
+  /// No description provided for @pfLabelRelaxationShortThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short three'**
+  String get pfLabelRelaxationShortThree;
+
+  /// No description provided for @pfLabelRelaxationShortFour.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short four'**
+  String get pfLabelRelaxationShortFour;
+
+  /// No description provided for @pfLabelRelaxationShortFive.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short five'**
+  String get pfLabelRelaxationShortFive;
+
+  /// No description provided for @pfLabelRelaxationShortSix.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short six'**
+  String get pfLabelRelaxationShortSix;
+
+  /// No description provided for @pfLabelRelaxationShortSeven.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short seven'**
+  String get pfLabelRelaxationShortSeven;
+
+  /// No description provided for @pfLabelRelaxationShortEight.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short eight'**
+  String get pfLabelRelaxationShortEight;
+
+  /// No description provided for @pfLabelRelaxationShortNine.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short nine'**
+  String get pfLabelRelaxationShortNine;
+
+  /// No description provided for @pfLabelRelaxationShortTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation short ten'**
+  String get pfLabelRelaxationShortTen;
+
+  /// No description provided for @pfLabelResonantTuningV3Begin.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonant tuning v3 begin'**
+  String get pfLabelResonantTuningV3Begin;
+
+  /// No description provided for @pfLabelResonantTuningV3Complete.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonant tuning v3 complete'**
+  String get pfLabelResonantTuningV3Complete;
+
+  /// No description provided for @pfLabelSettlingAbdomenLowerBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling abdomen lower back'**
+  String get pfLabelSettlingAbdomenLowerBack;
+
+  /// No description provided for @pfLabelSettlingBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling begin'**
+  String get pfLabelSettlingBegin;
+
+  /// No description provided for @pfLabelSettlingChestBreathing.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling chest breathing'**
+  String get pfLabelSettlingChestBreathing;
+
+  /// No description provided for @pfLabelSettlingFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling face'**
+  String get pfLabelSettlingFace;
+
+  /// No description provided for @pfLabelSettlingHands.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling hands'**
+  String get pfLabelSettlingHands;
+
+  /// No description provided for @pfLabelSettlingHipsThighs.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling hips thighs'**
+  String get pfLabelSettlingHipsThighs;
+
+  /// No description provided for @pfLabelSettlingJawNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling jaw neck'**
+  String get pfLabelSettlingJawNeck;
+
+  /// No description provided for @pfLabelSettlingLowerLegsFeet.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling lower legs feet'**
+  String get pfLabelSettlingLowerLegsFeet;
+
+  /// No description provided for @pfLabelSettlingShoulders.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling shoulders'**
+  String get pfLabelSettlingShoulders;
+
+  /// No description provided for @pfLabelSettlingSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling support'**
+  String get pfLabelSettlingSupport;
+
+  /// No description provided for @pfLabelSettlingWholeBodyAwareness.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling whole body awareness'**
+  String get pfLabelSettlingWholeBodyAwareness;
+
+  /// No description provided for @pfLabelTransmutationBoxBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmutation box begin'**
+  String get pfLabelTransmutationBoxBegin;
+
+  /// No description provided for @pfLabelTransmutationBoxComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmutation box complete'**
+  String get pfLabelTransmutationBoxComplete;
+
+  /// No description provided for @pfLabelTransmutationBoxPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmutation box place'**
+  String get pfLabelTransmutationBoxPlace;
+
+  /// No description provided for @pfLabelWakingBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking begin'**
+  String get pfLabelWakingBegin;
+
+  /// No description provided for @pfLabelAccessClosePrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Access close prepare'**
+  String get pfLabelAccessClosePrepare;
+
+  /// No description provided for @pfLabelGuidedContinuation.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided continuation'**
+  String get pfLabelGuidedContinuation;
+
+  /// No description provided for @pfLabelGuidedFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided first'**
+  String get pfLabelGuidedFirst;
+
+  /// No description provided for @pfLabelGuidedHealingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing start'**
+  String get pfLabelGuidedHealingStart;
+
+  /// No description provided for @pfLabelGuidedHealing2.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing 2'**
+  String get pfLabelGuidedHealing2;
+
+  /// No description provided for @pfLabelGuidedHealing3.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing 3'**
+  String get pfLabelGuidedHealing3;
+
+  /// No description provided for @pfLabelGuidedHealing4.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing 4'**
+  String get pfLabelGuidedHealing4;
+
+  /// No description provided for @pfLabelGuidedHealing5.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing 5'**
+  String get pfLabelGuidedHealing5;
+
+  /// No description provided for @pfLabelGuidedHealing6.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided healing 6'**
+  String get pfLabelGuidedHealing6;
+
+  /// No description provided for @pfLabelGuidedProtectionStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided protection start'**
+  String get pfLabelGuidedProtectionStart;
+
+  /// No description provided for @pfLabelGuidedProtection2.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided protection 2'**
+  String get pfLabelGuidedProtection2;
+
+  /// No description provided for @pfLabelGuidedProtection3.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided protection 3'**
+  String get pfLabelGuidedProtection3;
+
+  /// No description provided for @pfLabelGuidedProtection4.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided protection 4'**
+  String get pfLabelGuidedProtection4;
+
+  /// No description provided for @pfLabelGuidedSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided second'**
+  String get pfLabelGuidedSecond;
+
+  /// No description provided for @pfLabelGuidedWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided withdrawal'**
+  String get pfLabelGuidedWithdrawal;
+
+  /// No description provided for @pfLabelWakingAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking alert'**
+  String get pfLabelWakingAlert;
+
+  /// No description provided for @pfLabelWakingCountToOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking count to one'**
+  String get pfLabelWakingCountToOne;
+
+  /// No description provided for @pfLabelWakingDescent.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking descent'**
+  String get pfLabelWakingDescent;
+
+  /// No description provided for @pfLabelWakingTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking ten'**
+  String get pfLabelWakingTen;
 }
 
 class _AppLocalizationsDelegate

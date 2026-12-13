@@ -2753,4 +2753,400 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recLarger => 'Larger script text';
+
+  @override
+  String get pfBackCreate => 'Back to Create';
+
+  @override
+  String get pfBack => 'Back';
+
+  @override
+  String get pfBackSetup => 'Back to function setup';
+
+  @override
+  String get pfTitle => 'Personal Function';
+
+  @override
+  String get pfCustom => 'Custom function';
+
+  @override
+  String get pfLoadFailed =>
+      'Could not load local prompts or recordings. Your saved materials were not changed.';
+
+  @override
+  String get pfRoleConflict =>
+      'That file is already in the library with a different role.';
+
+  @override
+  String get pfImportFailed => 'This local audio could not be imported.';
+
+  @override
+  String get pfChooseOptions =>
+      'Finish selecting the sound beds and confirm your ending and preparation choices.';
+
+  @override
+  String get pfChooseBeds =>
+      'Choose usable local sound beds for Focus 10 and 11.';
+
+  @override
+  String get pfChoosePremix => 'Choose a premixed preparation recording.';
+
+  @override
+  String get pfTimingOverlap =>
+      'A spoken line crosses an editable block boundary.';
+
+  @override
+  String get pfUnknownSection => 'Unknown OCF session section.';
+
+  @override
+  String get pfRequiresOwnPrep =>
+      'Record the preparation for this function to keep its guided exercises in order.';
+
+  @override
+  String get pfNeedsSleep => 'Leave asleep requires the sleep stage.';
+
+  @override
+  String get pfPremixDoesNotFit =>
+      'The selected premixed preparation cannot fit.';
+
+  @override
+  String get pfTimingLinks =>
+      'The Personal Function plan has broken timing links.';
+
+  @override
+  String get pfMissingTake => 'A required spoken take is missing.';
+
+  @override
+  String get pfTakesOverlap =>
+      'The recorded takes overlap or exceed the timeline limit.';
+
+  @override
+  String get pfInvalidName => 'Use a name between 1 and 120 characters.';
+
+  @override
+  String get pfInvalidAudio => 'Select an audio file from the library.';
+
+  @override
+  String get pfInvalidTime => 'Set a time between zero and 24 hours.';
+
+  @override
+  String get pfInvalidLevels => 'Set audio levels between zero and 100%.';
+
+  @override
+  String get pfInvalidBlock =>
+      'Choose a bed and duration, or add voice to fit.';
+
+  @override
+  String pfVoicePastEnd(String title) {
+    return 'A voice clip runs past the end of “$title”.';
+  }
+
+  @override
+  String get pfAssembleFailed => 'Could not assemble this session.';
+
+  @override
+  String get pfRetry => 'Retry';
+
+  @override
+  String get pfAcceptedTake => 'Accepted take ready';
+
+  @override
+  String get pfNeedsTake => 'Needs a take';
+
+  @override
+  String get pfSetupHelp =>
+      'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.';
+
+  @override
+  String pfSeedHelp(String title) {
+    return 'Custom based on $title. Use your own recordings and sound beds. This does not change the official recording.';
+  }
+
+  @override
+  String get pfTemplate => 'Function template';
+
+  @override
+  String get pfSessionName => 'Session name';
+
+  @override
+  String pfFocusBed(int level) {
+    return 'Focus $level bed';
+  }
+
+  @override
+  String pfImportFocus(int level) {
+    return 'Import Focus $level bed';
+  }
+
+  @override
+  String get pfEnding => 'Ending';
+
+  @override
+  String get pfSleepWake => 'Sleep reinforcement, then waking return';
+
+  @override
+  String get pfWakeOnly => 'Waking return without sleep';
+
+  @override
+  String get pfLeaveAsleep => 'Leave asleep';
+
+  @override
+  String get pfSleepConfirm =>
+      'I checked that the function closer is suitable for sleep';
+
+  @override
+  String get pfSleepHelp =>
+      'The closer still plays, but the waking return and C1 signal do not.';
+
+  @override
+  String get pfPremix => 'Use a premixed preparation instead';
+
+  @override
+  String get pfPremixHelp =>
+      'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.';
+
+  @override
+  String get pfPrepExcerpt => 'Preparation excerpt';
+
+  @override
+  String get pfImportPrep => 'Import Preparation excerpt';
+
+  @override
+  String get pfPremixConfirm =>
+      'The excerpt ends in Focus 10 without a waking return';
+
+  @override
+  String get pfUsePrompts => 'Use recorded preparation prompts';
+
+  @override
+  String pfReadyCount(int ready, int total) {
+    return '$ready of $total required takes ready';
+  }
+
+  @override
+  String pfPracticeCount(int ready, int total) {
+    return 'Function-specific guided practice ($ready/$total)';
+  }
+
+  @override
+  String pfSharedCount(int ready, int total) {
+    return 'Reusable shared speech ($ready/$total)';
+  }
+
+  @override
+  String get pfReview => 'Review in timeline';
+
+  @override
+  String get pfChoose => 'Choose a function';
+
+  @override
+  String get pfSearch => 'Search functions';
+
+  @override
+  String get pfNoMatch => 'No matching functions';
+
+  @override
+  String get pfWordingHelp =>
+      'Edit the wording before recording. Changes match only recordings accepted for these exact words.';
+
+  @override
+  String get pfWords => 'Words to read';
+
+  @override
+  String get pfRestore => 'Restore OCF wording';
+
+  @override
+  String pfAcceptedWords(String title) {
+    return 'Load previously accepted wording: $title';
+  }
+
+  @override
+  String get pfUseWords => 'Use this wording';
+
+  @override
+  String get pfOpenRecorder => 'Open recorder';
+
+  @override
+  String get pfOpener => 'Function opener';
+
+  @override
+  String get pfBody => 'Function body';
+
+  @override
+  String get pfCloser => 'Function closer';
+
+  @override
+  String get pfLabelBodyComfort => 'Body comfort';
+
+  @override
+  String get pfLabelFocus10Approach => 'Focus10 approach';
+
+  @override
+  String get pfLabelFocus10Ready => 'Focus10 ready';
+
+  @override
+  String get pfLabelFocus10ReturnReady => 'Focus10 return ready';
+
+  @override
+  String get pfLabelFocus11Close => 'Focus11 close';
+
+  @override
+  String get pfLabelFocus11ClosePrepare => 'Focus11 close prepare';
+
+  @override
+  String get pfLabelFocus11Closed => 'Focus11 closed';
+
+  @override
+  String get pfLabelFocus11Open => 'Focus11 open';
+
+  @override
+  String get pfLabelFocus11OpenPrepare => 'Focus11 open prepare';
+
+  @override
+  String get pfLabelFocus11Ready => 'Focus11 ready';
+
+  @override
+  String get pfLabelFocus20CloseReady => 'Focus20 close ready';
+
+  @override
+  String get pfLabelFocus20Enter => 'Focus20 enter';
+
+  @override
+  String get pfLabelRelaxationShortOne => 'Relaxation short one';
+
+  @override
+  String get pfLabelRelaxationShortTwo => 'Relaxation short two';
+
+  @override
+  String get pfLabelRelaxationShortThree => 'Relaxation short three';
+
+  @override
+  String get pfLabelRelaxationShortFour => 'Relaxation short four';
+
+  @override
+  String get pfLabelRelaxationShortFive => 'Relaxation short five';
+
+  @override
+  String get pfLabelRelaxationShortSix => 'Relaxation short six';
+
+  @override
+  String get pfLabelRelaxationShortSeven => 'Relaxation short seven';
+
+  @override
+  String get pfLabelRelaxationShortEight => 'Relaxation short eight';
+
+  @override
+  String get pfLabelRelaxationShortNine => 'Relaxation short nine';
+
+  @override
+  String get pfLabelRelaxationShortTen => 'Relaxation short ten';
+
+  @override
+  String get pfLabelResonantTuningV3Begin => 'Resonant tuning v3 begin';
+
+  @override
+  String get pfLabelResonantTuningV3Complete => 'Resonant tuning v3 complete';
+
+  @override
+  String get pfLabelSettlingAbdomenLowerBack => 'Settling abdomen lower back';
+
+  @override
+  String get pfLabelSettlingBegin => 'Settling begin';
+
+  @override
+  String get pfLabelSettlingChestBreathing => 'Settling chest breathing';
+
+  @override
+  String get pfLabelSettlingFace => 'Settling face';
+
+  @override
+  String get pfLabelSettlingHands => 'Settling hands';
+
+  @override
+  String get pfLabelSettlingHipsThighs => 'Settling hips thighs';
+
+  @override
+  String get pfLabelSettlingJawNeck => 'Settling jaw neck';
+
+  @override
+  String get pfLabelSettlingLowerLegsFeet => 'Settling lower legs feet';
+
+  @override
+  String get pfLabelSettlingShoulders => 'Settling shoulders';
+
+  @override
+  String get pfLabelSettlingSupport => 'Settling support';
+
+  @override
+  String get pfLabelSettlingWholeBodyAwareness =>
+      'Settling whole body awareness';
+
+  @override
+  String get pfLabelTransmutationBoxBegin => 'Transmutation box begin';
+
+  @override
+  String get pfLabelTransmutationBoxComplete => 'Transmutation box complete';
+
+  @override
+  String get pfLabelTransmutationBoxPlace => 'Transmutation box place';
+
+  @override
+  String get pfLabelWakingBegin => 'Waking begin';
+
+  @override
+  String get pfLabelAccessClosePrepare => 'Access close prepare';
+
+  @override
+  String get pfLabelGuidedContinuation => 'Guided continuation';
+
+  @override
+  String get pfLabelGuidedFirst => 'Guided first';
+
+  @override
+  String get pfLabelGuidedHealingStart => 'Guided healing start';
+
+  @override
+  String get pfLabelGuidedHealing2 => 'Guided healing 2';
+
+  @override
+  String get pfLabelGuidedHealing3 => 'Guided healing 3';
+
+  @override
+  String get pfLabelGuidedHealing4 => 'Guided healing 4';
+
+  @override
+  String get pfLabelGuidedHealing5 => 'Guided healing 5';
+
+  @override
+  String get pfLabelGuidedHealing6 => 'Guided healing 6';
+
+  @override
+  String get pfLabelGuidedProtectionStart => 'Guided protection start';
+
+  @override
+  String get pfLabelGuidedProtection2 => 'Guided protection 2';
+
+  @override
+  String get pfLabelGuidedProtection3 => 'Guided protection 3';
+
+  @override
+  String get pfLabelGuidedProtection4 => 'Guided protection 4';
+
+  @override
+  String get pfLabelGuidedSecond => 'Guided second';
+
+  @override
+  String get pfLabelGuidedWithdrawal => 'Guided withdrawal';
+
+  @override
+  String get pfLabelWakingAlert => 'Waking alert';
+
+  @override
+  String get pfLabelWakingCountToOne => 'Waking count to one';
+
+  @override
+  String get pfLabelWakingDescent => 'Waking descent';
+
+  @override
+  String get pfLabelWakingTen => 'Waking ten';
 }
