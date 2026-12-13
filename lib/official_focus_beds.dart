@@ -96,23 +96,31 @@ LocalAudio? _findStandaloneBed(
   return null;
 }
 
+bool _canUseAsFocusBed(MediaRole role) =>
+    role == MediaRole.signalBed || role == MediaRole.ambience;
+
+String _focusBedRoleConflict(MediaRole role) => switch (role) {
+  MediaRole.narration => 'This Library recording is marked Narration and can’t be used as a Focus bed.',
+  MediaRole.affirmation => 'This Library recording is marked Affirmation and can’t be used as a Focus bed.',
+  MediaRole.completeRecording => 'This Library recording is marked Complete recording and can’t be used as a Focus bed.',
+  _ => 'This Library recording can’t be used as a Focus bed.',
+};
+
 Future<LocalAudio?> findInstalledOfficialFocusBed(
   ManagedLibrary library,
   OfficialFocusBed bed,
 ) async {
   final item = _findStandaloneBed(library, await library.list(), bed);
   if (item == null) return null;
-  if (item.role != MediaRole.signalBed) {
-    throw const FormatException(
-      'The same file already has a different role in Library.',
-    );
-  }
   final file = File(library.pathOf(item));
   if (await file.length() != bed.bytes ||
       (await sha256.bind(file.openRead()).first).toString() != bed.sha) {
     throw const FormatException(
       'The Library copy changed. Remove it from Library before downloading again.',
     );
+  }
+  if (!_canUseAsFocusBed(item.role)) {
+    throw FormatException(_focusBedRoleConflict(item.role));
   }
   return item;
 }
@@ -150,7 +158,7 @@ Future<LocalAudio> installOfficialFocusBed(
       '${bed.title}.flac',
       MediaRole.signalBed,
     );
-    if (item.role != MediaRole.signalBed || item.key != bed.key) {
+    if (!_canUseAsFocusBed(item.role) || item.key != bed.key) {
       throw const FormatException(
         'The installed bed does not match the official entry.',
       );
@@ -372,13 +380,11 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                     for (final bed in widget.choices)
                       _bedTile(
                         bed,
-                        saved:
-                            _findStandaloneBed(
-                              widget.library,
-                              items,
-                              bed,
-                            )?.role ==
-                            MediaRole.signalBed,
+                        existing: _findStandaloneBed(
+                          widget.library,
+                          items,
+                          bed,
+                        ),
                       ),
                   ],
                 );
@@ -390,17 +396,26 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     ),
   );
 
-  Widget _bedTile(OfficialFocusBed bed, {required bool saved}) {
+  Widget _bedTile(OfficialFocusBed bed, {required LocalAudio? existing}) {
     final duration = bed.seconds ~/ 60;
-    final enabled = !_checking && _transfer == null;
+    final saved = existing != null && _canUseAsFocusBed(existing.role);
+    final conflict = existing != null && !saved;
+    final enabled = !_checking && _transfer == null && !conflict;
     return ListTile(
       title: Text(bed.title),
       subtitle: Text(
-        saved
+        conflict
+            ? _focusBedRoleConflict(existing.role)
+            : saved
             ? '$duration min · Saved in Library · works offline'
             : '$duration min · ${(bed.bytes / 1000000).toStringAsFixed(1)} MB',
       ),
-      trailing: saved
+      trailing: conflict
+          ? const Icon(
+              Icons.info_outline,
+              semanticLabel: 'Unavailable as a bed',
+            )
+          : saved
           ? const Icon(
               Icons.check_circle_outline,
               semanticLabel: 'Use saved bed',
