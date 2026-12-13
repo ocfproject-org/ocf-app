@@ -88,6 +88,31 @@ Matcher _reason(PersonalDraftFailure reason) => throwsA(
 
 void main() {
   test(
+    'shared prompt revision cannot differ even with a new asset receipt',
+    () async {
+      Map<String, Object?> fixture(String revision) {
+        final draft = _catalog();
+        final rows = draft['functions'] as List<Map<String, Object?>>;
+        rows[1]['events'] = [
+          _event('body', _key, _first)..['revision'] = revision,
+        ];
+        return draft;
+      }
+
+      final digest = sha256.convert(utf8.encode(_first)).toString();
+      final accepted = await _OfflineBundle(fixture(digest)).loader.load('es');
+      expect(
+        accepted.require('OCF-BOD-010').events.first.prompt,
+        same(accepted.require('OCF-FND-004').events.single.prompt),
+      );
+      await expectLater(
+        _OfflineBundle(fixture('b' * 64)).loader.load('es'),
+        _reason(PersonalDraftFailure.invalid),
+      );
+    },
+  );
+
+  test(
     'exact offline draft opens two stable IDs in source event order',
     () async {
       final bundle = _OfflineBundle(_catalog());

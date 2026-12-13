@@ -1,0 +1,1 @@
+Checks that script previews in the same language agree on shared prompts before they’re packaged. No languages or recordings are enabled by this change.

@@ -70,3 +70,38 @@ class PersonalDraftProjectionTest(unittest.TestCase):
         self.manifest["functions"][0] = self.fixture(self.ids[0], locale="en-US")
         with self.assertRaisesRegex(ValueError, "private text preview"):
             module.project(self.manifest, self.root)
+
+    def test_shared_prompt_conflict_is_rejected_after_individual_receipts_pass(self):
+        first, second = self.ids
+        alternate = "Otro texto que no debe aparecer en el error."
+        second_data = json.loads((self.root / f"{second}.json").read_bytes())
+        second_data["events"][0]["text"] = alternate
+        rows = [self.manifest["functions"][0],
+                self.fixture(second, events=second_data["events"])]
+        for row in rows:
+            self.assertEqual(
+                len(json.loads(module.project(self.manifest | {"functions": [row]}, self.root))["functions"]),
+                1,
+            )
+        # Both exact receipts are valid separately; the shared locale rule fails.
+        with self.assertRaisesRegex(
+            ValueError, r"^Conflicting shared prompt hplus\.preview\.open: OCF-BOD-010, OCF-FND-004$"
+        ) as caught:
+            module.project(self.manifest | {"functions": rows}, self.root)
+        self.assertNotIn(alternate, str(caught.exception))
+        self.assertNotIn("Primera línea.", str(caught.exception))
+
+    def test_shared_prompt_reuses_only_equal_text_and_revision(self):
+        catalog = json.loads(module.project(self.manifest, self.root))
+        a, b = (r["events"][0] for r in catalog["functions"])
+        self.assertEqual(a["text"], b["text"])
+        self.assertEqual(a["revision"], b["revision"])
+        self.assertEqual(a["revision"], hashlib.sha256(a["text"].encode()).hexdigest())
+
+        # Public Core event input does not carry a trusted revision override.
+        # Exercise independent comparer failure without adding an override.
+        seen = {}
+        module._remember_prompt(seen, a["key"], self.ids[0], a["text"], a["revision"])
+        module._remember_prompt(seen, a["key"], self.ids[1], a["text"], a["revision"])
+        with self.assertRaisesRegex(ValueError, "Conflicting shared prompt"):
+            module._remember_prompt(seen, a["key"], self.ids[1], a["text"], "0" * 64)

@@ -12,6 +12,17 @@ HELD = {
 }
 
 
+def _remember_prompt(prompts, key, identity, text, revision):
+    """Match the reader's one exact text and source revision per prompt key."""
+    first_id, first_text, first_revision = prompts.setdefault(
+        key, (identity, text, revision)
+    )
+    if (first_text, first_revision) != (text, revision):
+        # The key and IDs have already passed the catalogue identity checks.
+        # Do not include unpublished narration in diagnostics.
+        raise ValueError(f"Conflicting shared prompt {key}: {first_id}, {identity}")
+
+
 def project(manifest, inputs):
     locale = manifest["locale"]
     revision = manifest["core_revision"]
@@ -21,6 +32,7 @@ def project(manifest, inputs):
         raise ValueError("Pinned non-English source required")
     functions = []
     seen = set()
+    prompts = {}
     for row in sorted(manifest["functions"], key=lambda row: row["id"]):
         identity = row["id"]
         if identity in seen or not re.fullmatch(r"OCF-[A-Z]{3}-[0-9]{3}", identity):
@@ -52,12 +64,17 @@ def project(manifest, inputs):
         ids = set()
         for event in core["events"]:
             key, text = event["key"], event["text"]
+            if (not isinstance(key, str) or len(key) > 160
+                    or not re.fullmatch(r"hplus\.[a-z0-9]+(?:[.-][a-z0-9]+)+", key)):
+                raise ValueError(f"{identity}: invalid prompt key")
             if key in HELD or event["id"] in ids or not text.strip() or "{{" in text or "}}" in text:
                 raise ValueError(f"{identity}: held, ambiguous, or unresolved narration")
+            digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            _remember_prompt(prompts, key, identity, text, digest)
             ids.add(event["id"])
             events.append({"event": event["id"], "section": event["section"], "key": key,
                            "locale": locale, "text": text,
-                           "revision": hashlib.sha256(text.encode("utf-8")).hexdigest()})
+                           "revision": digest})
         if not events or len(events) > 128 or not row["title"].strip():
             raise ValueError(f"{identity}: bounded text and title required")
         functions.append({"id": identity, "title": row["title"],
