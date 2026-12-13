@@ -82,7 +82,7 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         val notifications = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             notifications.createNotificationChannel(
-                NotificationChannel(CHANNEL, "OCF playback", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL, getString(R.string.ocf_playback_channel), NotificationManager.IMPORTANCE_LOW)
             )
         }
         title = appLabel
@@ -314,11 +314,11 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
             val isPlaying = state == PLAYING
             builder.addAction(Notification.Action.Builder(
                 if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (isPlaying) "Pause" else "Resume",
+                getString(if (isPlaying) R.string.ocf_playback_pause else R.string.ocf_playback_resume),
                 launchAction(if (isPlaying) PAUSE else PLAY, 1)
             ).build())
             builder.addAction(Notification.Action.Builder(android.R.drawable.ic_delete,
-                "Stop", launchAction(STOP, 2)).build())
+                getString(R.string.ocf_playback_stop), launchAction(STOP, 2)).build())
             builder.setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken)
                 .setShowActionsInCompactView(0, 1))
         }

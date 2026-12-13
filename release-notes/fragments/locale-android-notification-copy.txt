@@ -1,0 +1,1 @@
+Moves Android playback notification labels to translatable resources. The English labels, playback controls, notification settings, and available languages are unchanged.
