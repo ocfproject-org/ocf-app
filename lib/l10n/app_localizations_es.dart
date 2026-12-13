@@ -4052,4 +4052,59 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get audioReplaceKept =>
       'Se reemplazó el audio donde fue posible. La grabación original sigue en la biblioteca.';
+
+  @override
+  String get smartDefaultTitle => 'Preferencia de Smart Play';
+
+  @override
+  String get smartDefaultHelp =>
+      'Abre los ajustes de Smart Play de una grabación y elige Usar como preferencia de la app. Las demás sesiones compatibles mostrarán las mismas opciones donde estén disponibles. Las opciones guardadas para una sesión tienen prioridad. Esto no modifica el botón Reproducir original ni descarga audio.';
+
+  @override
+  String get smartDefaultNone => 'No hay opciones guardadas para toda la app.';
+
+  @override
+  String get smartDefaultClear => 'Borrar la preferencia de la app';
+
+  @override
+  String get smartDefaultCleared =>
+      'Se borró la preferencia de la app. Las opciones de cada sesión no cambiaron.';
+
+  @override
+  String get smartDefaultUse => 'Usar como preferencia de la app';
+
+  @override
+  String get smartDefaultSaved =>
+      'Se guardó la preferencia de la app. No se descargó nada.';
+
+  @override
+  String get smartDefaultApplied =>
+      'Se usan las opciones de la app cuando están disponibles.';
+
+  @override
+  String get smartDefaultLoadFailed =>
+      'No se pudo leer la preferencia de Smart Play.';
+
+  @override
+  String get smartDefaultSaveFailed =>
+      'No se pudo guardar la opción de Smart Play. Inténtalo de nuevo.';
+
+  @override
+  String get smartSessionOverrideHelp =>
+      'Esta sesión tiene sus propias opciones guardadas.';
+
+  @override
+  String get smartSessionUseDefault => 'Borrar las opciones de esta sesión';
+
+  @override
+  String get smartSessionReset =>
+      'Se borraron las opciones de esta sesión. Se usará la preferencia de la app cuando esté disponible.';
+
+  @override
+  String get smartSessionRememberOriginal =>
+      'Recordar Original para esta sesión';
+
+  @override
+  String get smartSessionOriginalSaved =>
+      'Se guardó Original para esta sesión. La preferencia de la app no cambió.';
 }

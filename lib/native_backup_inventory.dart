@@ -21,7 +21,7 @@ final class NativeBackupInventory {
   );
   static final _pack = RegExp(r'^session-packs/[a-f0-9]{64}/(.*)$');
   static final _smart = RegExp(
-    r'^smart-play-settings/asset-[a-f0-9]{64}\.json$',
+    r'^smart-play-settings/(?:asset-[a-f0-9]{64}|default-v1)\.json$',
   );
 
   final Map<String, ({int size, String hash})> entries;
