@@ -2169,5 +2169,20 @@
   "audioReplaceAndDelete": "Replace and delete original",
   "audioReplaceEditable": "Replace editable uses",
   "audioReplaceDeleted": "Audio replaced. The original recording was deleted.",
-  "audioReplaceKept": "Audio replaced where possible. The original recording is still in Library."
+  "audioReplaceKept": "Audio replaced where possible. The original recording is still in Library.",
+  "smartDefaultTitle": "Smart Play default",
+  "smartDefaultHelp": "Open a recording’s Smart Play settings and choose Use as app default. Other supported sessions will start with the same options where available. Choices saved for an individual session take priority. This does not change the original Play button or download audio.",
+  "smartDefaultNone": "No app-wide choices are saved.",
+  "smartDefaultClear": "Clear app default",
+  "smartDefaultCleared": "App default cleared. Individual session choices were not changed.",
+  "smartDefaultUse": "Use as app default",
+  "smartDefaultSaved": "App default saved. Nothing downloaded.",
+  "smartDefaultApplied": "Using the app default where available.",
+  "smartDefaultLoadFailed": "Could not read the Smart Play default.",
+  "smartDefaultSaveFailed": "Could not save the Smart Play choice. Try again.",
+  "smartSessionOverrideHelp": "This session has its own saved choices.",
+  "smartSessionUseDefault": "Remove saved session choices",
+  "smartSessionReset": "Saved choices removed for this session. The app default applies where available.",
+  "smartSessionRememberOriginal": "Remember Original for this session",
+  "smartSessionOriginalSaved": "Original saved for this session. Your app default is unchanged."
 }

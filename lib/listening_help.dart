@@ -125,6 +125,7 @@ final _appGuides = [
     _nativeSection('choose-guidance', 'Change the guidance for a session', [
       'Open Play → Browse official recordings, choose a session, then open Smart Play settings in its recording details. If you don’t see it, check Recording edition. Only eligible recordings offer Smart Play; Preparation Learning and older editions use the original.',
       'Change one or more available sections and tap Play with these choices. Leave any section on Original to keep it unchanged. Turn on Remember these choices for this session before playing if you want the app to keep them.',
+      'Use as app default starts future Smart Play sessions with the same choices whenever they are available. Choices saved for an individual recording take priority. Review or clear the default under Settings → Smart Play default. It does not change the original Play button or download anything on its own.',
       'The app prepares the edit on your device and downloads the required audio on the first play. To hear the unedited recording, go back to the details and tap Play. Keep offline saves the original recording, not a complete Smart Play edit.',
     ]),
     _nativeSection('website-choices', 'Use choices you saved on the website', [

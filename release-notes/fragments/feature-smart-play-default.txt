@@ -1,0 +1,1 @@
+Save your Smart Play choices as the app default for future supported sessions. Individual recording choices still take priority, and you can review or clear the default in Settings.
