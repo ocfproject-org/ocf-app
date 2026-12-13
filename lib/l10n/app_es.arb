@@ -1072,5 +1072,20 @@
   "reminderBackupDiscard": "Descartar la configuración importada",
   "reminderBackupDiscardHelp": "¿Descartar esta configuración pendiente? Tus recordatorios actuales y la copia original no cambiarán.",
   "reminderBackupApplied": "Recordatorios restaurados.",
-  "reminderBackupFailed": "No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo."
+  "reminderBackupFailed": "No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo.",
+  "smartDefaultTitle": "Preferencia de Smart Play",
+  "smartDefaultHelp": "Abre los ajustes de Smart Play de una grabación y elige Usar como preferencia de la app. Las demás sesiones compatibles mostrarán las mismas opciones donde estén disponibles. Las opciones guardadas para una sesión tienen prioridad. Esto no modifica el botón Reproducir original ni descarga audio.",
+  "smartDefaultNone": "No hay opciones guardadas para toda la app.",
+  "smartDefaultClear": "Borrar la preferencia de la app",
+  "smartDefaultCleared": "Se borró la preferencia de la app. Las opciones de cada sesión no cambiaron.",
+  "smartDefaultUse": "Usar como preferencia de la app",
+  "smartDefaultSaved": "Se guardó la preferencia de la app. No se descargó nada.",
+  "smartDefaultApplied": "Se usan las opciones de la app cuando están disponibles.",
+  "smartDefaultLoadFailed": "No se pudo leer la preferencia de Smart Play.",
+  "smartDefaultSaveFailed": "No se pudo guardar la opción de Smart Play. Inténtalo de nuevo.",
+  "smartSessionOverrideHelp": "Esta sesión tiene sus propias opciones guardadas.",
+  "smartSessionUseDefault": "Borrar las opciones de esta sesión",
+  "smartSessionReset": "Se borraron las opciones de esta sesión. Se usará la preferencia de la app cuando esté disponible.",
+  "smartSessionRememberOriginal": "Recordar Original para esta sesión",
+  "smartSessionOriginalSaved": "Se guardó Original para esta sesión. La preferencia de la app no cambió."
 }

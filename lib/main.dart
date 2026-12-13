@@ -50,6 +50,7 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_audio_preference.dart';
+import 'smart_default_settings.dart';
 import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
@@ -2455,6 +2456,15 @@ class _ListeningPageState extends State<ListeningPage>
             OfficialAudioPreferenceSetting(
               key: ValueKey(library.root.path),
               root: library.root,
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => SmartDefaultSettings(root: library.root),
+                ),
+              ),
+              icon: const Icon(Icons.tune),
+              label: Text(l10n.smartDefaultTitle),
             ),
           ],
           OutlinedButton.icon(

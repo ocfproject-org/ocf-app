@@ -1072,5 +1072,20 @@
   "reminderBackupDiscard": "Descartar a configuração importada",
   "reminderBackupDiscardHelp": "Descartar esta configuração pendente? Seus lembretes atuais e o backup original não mudarão.",
   "reminderBackupApplied": "Lembretes restaurados.",
-  "reminderBackupFailed": "Não foi possível restaurar esta configuração de lembretes. Você pode revisá-la e tentar novamente."
+  "reminderBackupFailed": "Não foi possível restaurar esta configuração de lembretes. Você pode revisá-la e tentar novamente.",
+  "smartDefaultTitle": "Padrão do Smart Play",
+  "smartDefaultHelp": "Abra as configurações de Smart Play de uma gravação e selecione Usar como padrão do app. Outras sessões compatíveis começarão com as mesmas opções quando disponíveis. As escolhas salvas para cada sessão têm prioridade. Isso não altera o botão Reproduzir original nem baixa áudio.",
+  "smartDefaultNone": "Nenhuma opção foi salva para todo o app.",
+  "smartDefaultClear": "Limpar o padrão do app",
+  "smartDefaultCleared": "Padrão do app removido. As escolhas de cada sessão não foram alteradas.",
+  "smartDefaultUse": "Usar como padrão do app",
+  "smartDefaultSaved": "Padrão do app salvo. Nada foi baixado.",
+  "smartDefaultApplied": "Usando o padrão do app quando disponível.",
+  "smartDefaultLoadFailed": "Não foi possível ler o padrão do Smart Play.",
+  "smartDefaultSaveFailed": "Não foi possível salvar a opção de Smart Play. Tente novamente.",
+  "smartSessionOverrideHelp": "Esta sessão tem suas próprias opções salvas.",
+  "smartSessionUseDefault": "Remover as escolhas desta sessão",
+  "smartSessionReset": "As escolhas desta sessão foram removidas. O padrão do app se aplica quando disponível.",
+  "smartSessionRememberOriginal": "Lembrar Original para esta sessão",
+  "smartSessionOriginalSaved": "Original salvo para esta sessão. O padrão do app não foi alterado."
 }

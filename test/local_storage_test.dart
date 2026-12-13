@@ -45,6 +45,8 @@ void main() {
       await put('pack-exports/session-live/staged.zip', 44),
       await put('official-temporary/play-old/other.zip', 11),
       await put('smart-play-sources/personal.flac', 7),
+      await put('smart-play-settings/default-v1.json', 18),
+      await put('smart-play-settings/asset-${'5' * 64}.json', 18),
     ];
     final outside = await File('${temp.path}/chosen-export.zip')
         .writeAsString('outside');
