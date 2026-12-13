@@ -282,7 +282,12 @@ class ManagedLibrary {
   // Listing repairs interrupted deletes, so it is not an exclusive-owner read.
   Future<List<LocalAudio>> list() => PortableStoreAccess.write(root, _list);
 
-  Future<List<LocalAudio>> _list() async {
+  Future<List<LocalAudio>> inspect() => PortableStoreAccess.read(
+    root,
+    () => _list(recoverInterruptedDeletes: false),
+  );
+
+  Future<List<LocalAudio>> _list({bool recoverInterruptedDeletes = true}) async {
     final found = <String, LocalAudio>{};
     Future<void> scan(Directory folder) async {
       if (!await folder.exists()) return;
@@ -310,8 +315,9 @@ class ManagedLibrary {
     final media = Directory('${root.path}/media');
     // Recover an interrupted Library deletion. If the audio still exists,
     // restore its metadata; otherwise remove just the completed marker.
-    if (FileSystemEntity.typeSync(media.path, followLinks: false) ==
-        FileSystemEntityType.directory) {
+    if (recoverInterruptedDeletes &&
+        FileSystemEntity.typeSync(media.path, followLinks: false) ==
+            FileSystemEntityType.directory) {
       final markerBase = RegExp(
         r'^([a-f0-9]{64}\.(wav|flac|mp3))\.json\.pending-delete$',
       );
