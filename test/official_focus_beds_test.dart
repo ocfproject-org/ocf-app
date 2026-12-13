@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
@@ -28,6 +29,23 @@ class _EmptyLibrary extends ManagedLibrary {
   @override
   Future<List<LocalAudio>> list() async => items;
 }
+
+const _locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+
+Widget _localized(Locale locale, Widget screen) => MaterialApp(
+  locale: locale,
+  supportedLocales: _locales,
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: const TextScaler.linear(2)),
+    child: child!,
+  ),
+  home: Scaffold(body: screen),
+);
 
 void main() {
   test(
@@ -118,41 +136,63 @@ void main() {
     },
   );
 
-  testWidgets(
-    'reuse the same file after reopening the picker with no transfer',
-    (tester) async {
-      final root = (await tester.runAsync(
-        () => Directory.systemTemp.createTemp('ocf-focus-picker-offline-'),
-      ))!;
-      addTearDown(() => root.delete(recursive: true));
-      final library = ManagedLibrary(root);
-      final bytes = [102, 76, 97, 67, 1, 2, 3, 4];
-      final hash = sha256.convert(bytes).toString();
-      final bed = OfficialFocusBed.decode(
-        _catalog([
-          {..._row(10), 'bytes': bytes.length, 'sha256': hash},
-        ]),
-      ).single;
-      final metadata = LocalAudio(
-        hash,
-        'flac',
-        bed.title,
-        MediaRole.signalBed,
-        1200,
-      );
-      final file = File(library.pathOf(metadata));
-      await tester.runAsync(() async {
-        await file.parent.create();
-        await file.writeAsBytes(bytes);
-        await File('${file.path}.json')
-            .writeAsString(jsonEncode(metadata.toJson()));
-      });
-      final selected = <String>[];
-      var transfers = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OfficialFocusBedButton(
+  for (final (locale, choose, saved, corrupt) in const [
+    (
+      Locale('en'),
+      'Choose an official Focus bed',
+      '20 min · Saved in Library · works offline',
+      'The Library copy changed. Remove it from Library before downloading again.',
+    ),
+    (
+      Locale('es'),
+      'Elegir un fondo oficial de Foco',
+      '20 min · Guardado en la biblioteca · sin conexión',
+      'La copia de la biblioteca cambió. Elimínala de la biblioteca antes de descargarla de nuevo.',
+    ),
+    (
+      Locale('pt', 'BR'),
+      'Escolher uma base oficial de Foco',
+      '20 min · Salva na biblioteca · funciona sem internet',
+      'A cópia da biblioteca foi alterada. Remova-a da biblioteca antes de baixar novamente.',
+    ),
+  ]) {
+    testWidgets(
+      'reuse the same cached file after reopening, then reject altered bytes: $locale',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 720));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final root = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('ocf-focus-picker-offline-'),
+        ))!;
+        addTearDown(() => root.delete(recursive: true));
+        final library = ManagedLibrary(root);
+        final bytes = [102, 76, 97, 67, 1, 2, 3, 4];
+        final hash = sha256.convert(bytes).toString();
+        final bed = OfficialFocusBed.decode(
+          _catalog([
+            {..._row(10), 'bytes': bytes.length, 'sha256': hash},
+          ]),
+        ).single;
+        final metadata = LocalAudio(
+          hash,
+          'flac',
+          bed.title,
+          MediaRole.signalBed,
+          1200,
+        );
+        final file = File(library.pathOf(metadata));
+        await tester.runAsync(() async {
+          await file.parent.create();
+          await file.writeAsBytes(bytes);
+          await File('${file.path}.json')
+              .writeAsString(jsonEncode(metadata.toJson()));
+        });
+        final selected = <String>[];
+        var transfers = 0;
+        await tester.pumpWidget(
+          _localized(
+            locale,
+            OfficialFocusBedButton(
               library: library,
               load: () async => [bed],
               save: (_, _, _) async {
@@ -162,36 +202,62 @@ void main() {
               onSelected: (_, item) => selected.add(library.pathOf(item)),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      // Advance real disk I/O separately from Flutter's fake test clock.
-      Future<void> driveUntil(bool Function() ready) async {
-        final watch = Stopwatch()..start();
-        while (!ready() && watch.elapsed < const Duration(seconds: 5)) {
-          await tester.pump(const Duration(milliseconds: 30));
-          await Future<void>.delayed(const Duration(milliseconds: 10));
+        );
+        await tester.pumpAndSettle();
+        // Advance real disk I/O separately from Flutter's fake test clock.
+        Future<void> driveUntil(bool Function() ready) async {
+          final watch = Stopwatch()..start();
+          while (!ready() && watch.elapsed < const Duration(seconds: 5)) {
+            await tester.pump(const Duration(milliseconds: 30));
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
         }
-      }
 
-      final savedLabel = find.text('20 min · Saved in Library · works offline');
-      for (var i = 0; i < 2; i++) {
+        final savedLabel = find.text(saved);
+        final tile = find.text('Focus 10 · Farfield');
+        Future<void> revealSaved() async {
+          var attempts = 0;
+          await driveUntil(
+            () => tile.hitTestable().evaluate().isNotEmpty || ++attempts > 15,
+          );
+          await _scrollTo(tester, tile);
+          expect(savedLabel, findsOneWidget);
+        }
+
+        for (var i = 0; i < 2; i++) {
+          await tester.runAsync(() async {
+            await tester.tap(find.text(choose));
+            await revealSaved();
+          });
+          expect(savedLabel, findsOneWidget);
+          await tester.pumpAndSettle();
+          await tester.runAsync(() async {
+            await tester.tap(tile);
+            await driveUntil(() => selected.length > i);
+          });
+          await tester.pumpAndSettle();
+          expect(selected, List.filled(i + 1, file.path));
+        }
+        final revised = [...bytes.take(bytes.length - 1), 0];
+        await tester.runAsync(() => file.writeAsBytes(revised));
         await tester.runAsync(() async {
-          await tester.tap(find.text('Choose an official Focus bed'));
-          await driveUntil(() => savedLabel.evaluate().isNotEmpty);
+          await tester.tap(find.text(choose));
+          await revealSaved();
         });
-        expect(savedLabel, findsOneWidget);
         await tester.pumpAndSettle();
         await tester.runAsync(() async {
-          await tester.tap(find.text('Focus 10 · Farfield'));
-          await driveUntil(() => selected.length > i);
+          await tester.tap(tile);
+          await driveUntil(() => find.text(corrupt).evaluate().isNotEmpty);
         });
         await tester.pumpAndSettle();
-        expect(selected, List.filled(i + 1, file.path));
-      }
-      expect(transfers, 0);
-    },
-  );
+        expect(find.text(corrupt), findsOneWidget);
+        expect(selected, List.filled(2, file.path));
+        expect(transfers, 0);
+        expect(await tester.runAsync(file.readAsBytes), revised);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('picker distinguishes saved Focus beds from fresh downloads', (
     tester,
@@ -314,4 +380,95 @@ void main() {
       expect(selections, 0);
     },
   );
+
+  for (final locale in const [Locale('es'), Locale('pt', 'BR')]) {
+    testWidgets(
+      'localized download cancellation and checksum failure: $locale',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 720));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final copy = await AppLocalizations.delegate.load(locale);
+        final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
+        late Completer<LocalAudio> pending;
+        OfficialTransfer? transfer;
+        void Function(int, int)? report;
+        var selected = 0;
+        await tester.pumpWidget(
+          _localized(
+            locale,
+            OfficialFocusBedButton(
+              library: _EmptyLibrary(),
+              load: () async => [bed],
+              onSelected: (_, _) => selected++,
+              save: (_, active, progress) {
+                transfer = active;
+                report = progress;
+                pending = Completer<LocalAudio>();
+                return pending.future;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(copy.ofbedChoose));
+        await tester.pumpAndSettle();
+        expect(find.text(copy.ofbedTitle), findsOneWidget);
+        await _scrollTo(tester, find.text(bed.title));
+        await tester.tap(find.text(bed.title));
+        report!(50, 100);
+        await tester.pump();
+        final progress = tester.widget<LinearProgressIndicator>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is LinearProgressIndicator &&
+                widget.semanticsLabel == copy.ofbedDownloading,
+          ),
+        );
+        expect(progress.value, .5);
+        expect(progress.semanticsLabel, copy.ofbedDownloading);
+        await _scrollTo(tester, find.text(copy.ofbedCancel), backwards: true);
+        await tester.tap(find.text(copy.ofbedCancel));
+        expect(transfer!.cancelled, isTrue);
+        pending.completeError(const TransferCancelled());
+        await tester.pumpAndSettle();
+        expect(find.text(copy.ofbedCanceled), findsOneWidget);
+        await _scrollTo(tester, find.text(bed.title));
+        await tester.tap(find.text(bed.title));
+        report!(100, 100);
+        await tester.pump();
+        expect(
+          tester
+              .widget<TextButton>(
+                find.widgetWithText(TextButton, copy.ofbedVerifying),
+              )
+              .onPressed,
+          isNull,
+        );
+        pending.completeError(
+          const FormatException(
+            'The download checksum did not match. Nothing was installed.',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(copy.ofbedBadDigest), findsOneWidget);
+        expect(selected, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}
+
+Future<void> _scrollTo(
+  WidgetTester tester,
+  Finder target, {
+  bool backwards = false,
+}) async {
+  for (var n = 0; n < 20 && target.hitTestable().evaluate().isEmpty; n++) {
+    await tester.drag(
+      find.byType(ListView).first,
+      Offset(0, backwards ? 120 : -120),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+  expect(target.hitTestable(), findsOneWidget);
 }

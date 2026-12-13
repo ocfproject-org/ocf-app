@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'media.dart';
 import 'official.dart';
 
@@ -198,6 +200,7 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
   Widget build(BuildContext context) => FutureBuilder(
     future: _available,
     builder: (context, snapshot) {
+      final copy = ocfStrings(context);
       final choices =
           snapshot.data
               ?.where(
@@ -210,8 +213,8 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
         icon: const Icon(Icons.download_outlined),
         label: Text(
           widget.level == null
-              ? 'Choose an official Focus bed'
-              : 'Choose the official Focus ${widget.level} bed',
+              ? copy.ofbedChoose
+              : copy.ofbedChooseLevel(widget.level!),
         ),
         onPressed: !widget.enabled
             ? null
@@ -259,7 +262,7 @@ class _FocusBedPicker extends StatefulWidget {
 class _FocusBedPickerState extends State<_FocusBedPicker> {
   OfficialTransfer? _transfer;
   double? _progress;
-  String? _error;
+  String Function(AppLocalizations)? _error;
   bool _checking = false;
   late final _libraryItems = widget.library.list();
 
@@ -273,19 +276,19 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
       final item = await findInstalledOfficialFocusBed(widget.library, bed);
       if (!mounted) return;
       if (item == null) {
-        setState(
-          () => _error = 'This bed is no longer in Library. Reopen the picker to download it again.',
-        );
+        setState(() => _error = (copy) => copy.ofbedGone);
         return;
       }
       Navigator.of(context).pop((bed, item));
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    } on FileSystemException {
       if (mounted)
         setState(
-          () => _error = 'Could not read the saved Focus bed from Library.',
+          () =>
+              _error = (copy) =>
+                  _verifiedError(copy, error.message, copy.ofbedSavedRead),
         );
+    } on FileSystemException {
+      if (mounted) setState(() => _error = (copy) => copy.ofbedSavedRead);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -312,15 +315,20 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
         Navigator.of(context).pop((bed, item));
       }
     } on TransferCancelled {
-      if (mounted) setState(() => _error = 'Download canceled. You can retry.');
+      if (mounted) setState(() => _error = (copy) => copy.ofbedCanceled);
     } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted)
+        setState(
+          () =>
+              _error = (copy) =>
+                  _verifiedError(copy, e.message, copy.ofbedDownloadFailed),
+        );
     } catch (_) {
       if (mounted)
         setState(
-          () => _error = transfer.cancelled
-              ? 'Download canceled. You can retry.'
-              : 'Could not download the Focus bed. Check your connection and free space, then retry.',
+          () => _error = (copy) => transfer.cancelled
+              ? copy.ofbedCanceled
+              : copy.ofbedDownloadFailed,
         );
     } finally {
       transfer.close();
@@ -336,67 +344,71 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: _transfer == null && !_checking,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Official Focus beds')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text(
-              'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.',
-            ),
-            if (_error case final error?)
-              Semantics(liveRegion: true, child: Text(error)),
-            if (_transfer != null) ...[
-              LinearProgressIndicator(
-                value: _progress,
-                semanticsLabel: 'Downloading Focus bed',
-              ),
-              TextButton(
-                onPressed: _progress == 1 ? null : () => _transfer?.cancel(),
-                child: Text(
-                  _progress == 1 ? 'Verifying and saving…' : 'Cancel download',
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return PopScope(
+      canPop: _transfer == null && !_checking,
+      child: Scaffold(
+        appBar: AppBar(title: Text(copy.ofbedTitle)),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(copy.ofbedHelp),
+              if (_error case final error?)
+                Semantics(liveRegion: true, child: Text(error(copy))),
+              if (_transfer != null) ...[
+                LinearProgressIndicator(
+                  value: _progress,
+                  semanticsLabel: copy.ofbedDownloading,
                 ),
+                TextButton(
+                  onPressed: _progress == 1 ? null : () => _transfer?.cancel(),
+                  child: Text(
+                    _progress == 1 ? copy.ofbedVerifying : copy.ofbedCancel,
+                  ),
+                ),
+              ],
+              FutureBuilder(
+                future: _libraryItems,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Text(copy.ofbedListError);
+                  }
+                  final items = snapshot.data;
+                  if (items == null) {
+                    return LinearProgressIndicator(
+                      semanticsLabel: copy.ofbedChecking,
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final bed in widget.choices)
+                        _bedTile(
+                          copy,
+                          bed,
+                          existing: _findStandaloneBed(
+                            widget.library,
+                            items,
+                            bed,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ],
-            FutureBuilder(
-              future: _libraryItems,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Text(
-                    'Could not check Library for downloaded Focus beds.',
-                  );
-                }
-                final items = snapshot.data;
-                if (items == null) {
-                  return const LinearProgressIndicator(
-                    semanticsLabel: 'Checking Library for saved Focus beds',
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final bed in widget.choices)
-                      _bedTile(
-                        bed,
-                        existing: _findStandaloneBed(
-                          widget.library,
-                          items,
-                          bed,
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _bedTile(OfficialFocusBed bed, {required LocalAudio? existing}) {
+  Widget _bedTile(
+    AppLocalizations copy,
+    OfficialFocusBed bed, {
+    required LocalAudio? existing,
+  }) {
     final duration = bed.seconds ~/ 60;
     final saved = existing != null && _canUseAsFocusBed(existing.role);
     final conflict = existing != null && !saved;
@@ -405,22 +417,19 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
       title: Text(bed.title),
       subtitle: Text(
         conflict
-            ? _focusBedRoleConflict(existing.role)
+            ? _displayRoleConflict(copy, existing.role)
             : saved
-            ? '$duration min · Saved in Library · works offline'
-            : '$duration min · ${(bed.bytes / 1000000).toStringAsFixed(1)} MB',
+            ? copy.ofbedSaved(duration)
+            : copy.ofbedSize(
+                duration,
+                (bed.bytes / 1000000).toStringAsFixed(1),
+              ),
       ),
       trailing: conflict
-          ? const Icon(
-              Icons.info_outline,
-              semanticLabel: 'Unavailable as a bed',
-            )
+          ? Icon(Icons.info_outline, semanticLabel: copy.ofbedUnavailable)
           : saved
-          ? const Icon(
-              Icons.check_circle_outline,
-              semanticLabel: 'Use saved bed',
-            )
-          : const Icon(Icons.download_outlined, semanticLabel: 'Download bed'),
+          ? Icon(Icons.check_circle_outline, semanticLabel: copy.ofbedUseSaved)
+          : Icon(Icons.download_outlined, semanticLabel: copy.ofbedDownload),
       enabled: enabled,
       onTap: !enabled
           ? null
@@ -430,3 +439,39 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     );
   }
 }
+
+// Translate the bounded verifier outcomes at the UI boundary, leaving the
+// transfer and library error contract (including unknown English errors) intact.
+String _verifiedError(AppLocalizations copy, String message, String fallback) =>
+    copy.localeName == 'en'
+    ? message
+    : switch (message) {
+        'This Library recording is marked Narration and can’t be used as a Focus bed.' =>
+          copy.ofbedConflictNarration,
+        'This Library recording is marked Affirmation and can’t be used as a Focus bed.' =>
+          copy.ofbedConflictAffirmation,
+        'This Library recording is marked Complete recording and can’t be used as a Focus bed.' =>
+          copy.ofbedConflictComplete,
+        'This Library recording can’t be used as a Focus bed.' =>
+          copy.ofbedConflictOther,
+        'The Library copy changed. Remove it from Library before downloading again.' =>
+          copy.ofbedChanged,
+        'This device could not verify the Focus bed duration.' =>
+          copy.ofbedBadDuration,
+        'The installed bed does not match the official entry.' =>
+          copy.ofbedWrongInstall,
+        'Invalid pinned OCF asset.' => copy.ofbedBadPin,
+        'The audio size did not match the release.' => copy.ofbedBadSize,
+        'The audio exceeded the release size.' => copy.ofbedExceededSize,
+        'The download checksum did not match. Nothing was installed.' =>
+          copy.ofbedBadDigest,
+        _ => fallback,
+      };
+
+String _displayRoleConflict(AppLocalizations copy, MediaRole role) =>
+    switch (role) {
+      MediaRole.narration => copy.ofbedConflictNarration,
+      MediaRole.affirmation => copy.ofbedConflictAffirmation,
+      MediaRole.completeRecording => copy.ofbedConflictComplete,
+      _ => copy.ofbedConflictOther,
+    };
