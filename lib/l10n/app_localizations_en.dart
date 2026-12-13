@@ -3413,4 +3413,164 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSaveFailed => 'Could not save this block.';
+
+  @override
+  String get clipCouldNotPlay => 'Could not play from this point.';
+
+  @override
+  String get clipInvalidRange =>
+      'Choose a start and end within the original audio. End must be after start.';
+
+  @override
+  String get clipNameLimit => 'Enter a name up to 120 characters.';
+
+  @override
+  String get clipSaving => 'Saving excerpt…';
+
+  @override
+  String get clipExporting => 'Exporting excerpt…';
+
+  @override
+  String get clipWav => 'WAV audio';
+
+  @override
+  String get clipCanceled => 'Export cancelled.';
+
+  @override
+  String get clipFileExists =>
+      'A file already has that name. Choose a new name.';
+
+  @override
+  String get clipSaved => 'WAV excerpt saved.';
+
+  @override
+  String get clipSaveFailed => 'Could not save the excerpt.';
+
+  @override
+  String get clipPrepareFailed =>
+      'Could not prepare this excerpt. Check available storage.';
+
+  @override
+  String clipPosition(String time) {
+    return 'Playback position: $time s';
+  }
+
+  @override
+  String get clipPlot => 'Audio plot';
+
+  @override
+  String get clipPlotHelp =>
+      'Use the range slider or Precise times to adjust the cut.';
+
+  @override
+  String clipViewRange(String start, String end, String view) {
+    return '$start–$end s · $view';
+  }
+
+  @override
+  String get clipUnavailable => 'Audio view unavailable';
+
+  @override
+  String get clipReading => 'Reading audio view…';
+
+  @override
+  String get clipSpectrumDetail => 'Spectrogram (0–12 kHz)';
+
+  @override
+  String get clipStereoWave => 'Stereo waveform';
+
+  @override
+  String clipSeconds(String time) {
+    return '$time seconds';
+  }
+
+  @override
+  String clipMarks(String start, String end) {
+    return 'Start $start s · End $end s';
+  }
+
+  @override
+  String get clipInvalidPreview => 'Choose a valid start and end to preview.';
+
+  @override
+  String get clipPause => 'Pause';
+
+  @override
+  String get clipFromPlayhead => 'Play from playhead';
+
+  @override
+  String get clipPreview => 'Preview selection';
+
+  @override
+  String get clipZoomIn => 'Zoom in around playhead';
+
+  @override
+  String get clipZoomOut => 'Zoom out around playhead';
+
+  @override
+  String get clipTools => 'More timeline tools';
+
+  @override
+  String get clipEarlier => 'View earlier';
+
+  @override
+  String get clipLater => 'View later';
+
+  @override
+  String get clipFit => 'Fit track';
+
+  @override
+  String get clipWaveform => 'Waveform';
+
+  @override
+  String get clipSpectrogram => 'Spectrogram';
+
+  @override
+  String get clipSetStart => 'Set start at playhead';
+
+  @override
+  String get clipSetEnd => 'Set end at playhead';
+
+  @override
+  String get clipPrecise => 'Precise times';
+
+  @override
+  String get clipHead => 'Playhead position';
+
+  @override
+  String get clipStart => 'Start time';
+
+  @override
+  String get clipEnd => 'End time';
+
+  @override
+  String get clipTimeExample =>
+      'Use seconds or minutes:seconds, such as 1:30.5.';
+
+  @override
+  String get clipDetails => 'Excerpt details';
+
+  @override
+  String get clipExcerptName => 'Excerpt name';
+
+  @override
+  String get clipRole => 'Use excerpt as';
+
+  @override
+  String get clipBed => 'Binaural or sound bed';
+
+  @override
+  String get clipSaveTrim => 'Save a trimmed copy';
+
+  @override
+  String get clipSaveLibrary => 'Save excerpt to library';
+
+  @override
+  String get clipExport => 'Export WAV excerpt';
+
+  @override
+  String get clipTrim => 'Trim a copy';
+
+  @override
+  String get clipCreate => 'Create audio excerpt';
 }

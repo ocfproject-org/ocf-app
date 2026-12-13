@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for trimming and creating audio excerpts, including preview, timing, and save or export feedback. Original audio, saved data, and available languages are unchanged.

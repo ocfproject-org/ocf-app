@@ -5715,6 +5715,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save this block.'**
   String get segSaveFailed;
+
+  /// No description provided for @clipCouldNotPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play from this point.'**
+  String get clipCouldNotPlay;
+
+  /// No description provided for @clipInvalidRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a start and end within the original audio. End must be after start.'**
+  String get clipInvalidRange;
+
+  /// No description provided for @clipNameLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name up to 120 characters.'**
+  String get clipNameLimit;
+
+  /// No description provided for @clipSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving excerpt…'**
+  String get clipSaving;
+
+  /// No description provided for @clipExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting excerpt…'**
+  String get clipExporting;
+
+  /// No description provided for @clipWav.
+  ///
+  /// In en, this message translates to:
+  /// **'WAV audio'**
+  String get clipWav;
+
+  /// No description provided for @clipCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled.'**
+  String get clipCanceled;
+
+  /// No description provided for @clipFileExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A file already has that name. Choose a new name.'**
+  String get clipFileExists;
+
+  /// No description provided for @clipSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'WAV excerpt saved.'**
+  String get clipSaved;
+
+  /// No description provided for @clipSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the excerpt.'**
+  String get clipSaveFailed;
+
+  /// No description provided for @clipPrepareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare this excerpt. Check available storage.'**
+  String get clipPrepareFailed;
+
+  /// No description provided for @clipPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position: {time} s'**
+  String clipPosition(String time);
+
+  /// No description provided for @clipPlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio plot'**
+  String get clipPlot;
+
+  /// No description provided for @clipPlotHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the range slider or Precise times to adjust the cut.'**
+  String get clipPlotHelp;
+
+  /// No description provided for @clipViewRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end} s · {view}'**
+  String clipViewRange(String start, String end, String view);
+
+  /// No description provided for @clipUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio view unavailable'**
+  String get clipUnavailable;
+
+  /// No description provided for @clipReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading audio view…'**
+  String get clipReading;
+
+  /// No description provided for @clipSpectrumDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrogram (0–12 kHz)'**
+  String get clipSpectrumDetail;
+
+  /// No description provided for @clipStereoWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo waveform'**
+  String get clipStereoWave;
+
+  /// No description provided for @clipSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} seconds'**
+  String clipSeconds(String time);
+
+  /// No description provided for @clipMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {start} s · End {end} s'**
+  String clipMarks(String start, String end);
+
+  /// No description provided for @clipInvalidPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid start and end to preview.'**
+  String get clipInvalidPreview;
+
+  /// No description provided for @clipPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get clipPause;
+
+  /// No description provided for @clipFromPlayhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from playhead'**
+  String get clipFromPlayhead;
+
+  /// No description provided for @clipPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview selection'**
+  String get clipPreview;
+
+  /// No description provided for @clipZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in around playhead'**
+  String get clipZoomIn;
+
+  /// No description provided for @clipZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out around playhead'**
+  String get clipZoomOut;
+
+  /// No description provided for @clipTools.
+  ///
+  /// In en, this message translates to:
+  /// **'More timeline tools'**
+  String get clipTools;
+
+  /// No description provided for @clipEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'View earlier'**
+  String get clipEarlier;
+
+  /// No description provided for @clipLater.
+  ///
+  /// In en, this message translates to:
+  /// **'View later'**
+  String get clipLater;
+
+  /// No description provided for @clipFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit track'**
+  String get clipFit;
+
+  /// No description provided for @clipWaveform.
+  ///
+  /// In en, this message translates to:
+  /// **'Waveform'**
+  String get clipWaveform;
+
+  /// No description provided for @clipSpectrogram.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrogram'**
+  String get clipSpectrogram;
+
+  /// No description provided for @clipSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start at playhead'**
+  String get clipSetStart;
+
+  /// No description provided for @clipSetEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set end at playhead'**
+  String get clipSetEnd;
+
+  /// No description provided for @clipPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise times'**
+  String get clipPrecise;
+
+  /// No description provided for @clipHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Playhead position'**
+  String get clipHead;
+
+  /// No description provided for @clipStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get clipStart;
+
+  /// No description provided for @clipEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End time'**
+  String get clipEnd;
+
+  /// No description provided for @clipTimeExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Use seconds or minutes:seconds, such as 1:30.5.'**
+  String get clipTimeExample;
+
+  /// No description provided for @clipDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt details'**
+  String get clipDetails;
+
+  /// No description provided for @clipExcerptName.
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt name'**
+  String get clipExcerptName;
+
+  /// No description provided for @clipRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Use excerpt as'**
+  String get clipRole;
+
+  /// No description provided for @clipBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Binaural or sound bed'**
+  String get clipBed;
+
+  /// No description provided for @clipSaveTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a trimmed copy'**
+  String get clipSaveTrim;
+
+  /// No description provided for @clipSaveLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save excerpt to library'**
+  String get clipSaveLibrary;
+
+  /// No description provided for @clipExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export WAV excerpt'**
+  String get clipExport;
+
+  /// No description provided for @clipTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim a copy'**
+  String get clipTrim;
+
+  /// No description provided for @clipCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create audio excerpt'**
+  String get clipCreate;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,10 @@ import 'engine.dart';
 import 'export_filename.dart';
 import 'export_location.dart';
 import 'media.dart';
+import 'library_action_issue.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/library_copy.dart';
+import 'l10n/strings.dart';
 import 'transport_platform.dart';
 import 'timeline.dart' show timelineFramesForSeconds;
 import 'listening_help.dart';
@@ -99,7 +103,7 @@ class _ClipPageState extends State<ClipPage> {
   Timer? _chartDelay;
   int _chartRequest = 0;
   Timer? _ticker;
-  String? _status;
+  String Function(AppLocalizations)? _status;
 
   bool get _locked => _busy || _starting;
 
@@ -234,7 +238,7 @@ class _ClipPageState extends State<ClipPage> {
         (_) => _samplePlayhead(),
       );
     } catch (_) {
-      if (mounted) _status = 'Could not play from this point.';
+      if (mounted) _status = (copy) => copy.clipCouldNotPlay;
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -292,20 +296,18 @@ class _ClipPageState extends State<ClipPage> {
     final title = _name.text.trim();
     final shortBy = end == null ? 1.0 : end - widget.source.seconds;
     if (start == null || end == null || end <= start || shortBy > .000001) {
-      setState(
-        () => _status = 'Choose a start and end within the original audio. End must be after start.',
-      );
+      setState(() => _status = (copy) => copy.clipInvalidRange);
       return;
     }
     if (title.isEmpty || title.length > 120) {
-      setState(() => _status = 'Enter a name up to 120 characters.');
+      setState(() => _status = (copy) => copy.clipNameLimit);
       return;
     }
     setState(() {
       _busy = true;
-      _status = switch (action) {
-        _ClipAction.library => 'Saving excerpt…',
-        _ClipAction.export => 'Exporting excerpt…',
+      _status = (copy) => switch (action) {
+        _ClipAction.library => copy.clipSaving,
+        _ClipAction.export => copy.clipExporting,
       };
     });
     Directory? folder;
@@ -319,8 +321,11 @@ class _ClipPageState extends State<ClipPage> {
             .desktopInitial(createDefault: true);
         if (!mounted) return;
         final selection = await desktopFileSelector().getSaveLocation(
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'WAV audio', extensions: ['wav']),
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: ocfStrings(context).clipWav,
+              extensions: const ['wav'],
+            ),
           ],
           options: SaveDialogOptions(
             suggestedName: filename,
@@ -329,7 +334,7 @@ class _ClipPageState extends State<ClipPage> {
         );
         if (!mounted) return;
         if (selection == null) {
-          setState(() => _status = 'Export cancelled.');
+          setState(() => _status = (copy) => copy.clipCanceled);
           return;
         }
         destination = selection.path;
@@ -368,7 +373,8 @@ class _ClipPageState extends State<ClipPage> {
         }
         if (mounted) {
           setState(
-            () => _status = saved ? 'WAV excerpt saved.' : 'Export cancelled.',
+            () =>
+                _status = (copy) => saved ? copy.clipSaved : copy.clipCanceled,
           );
         }
       } else {
@@ -381,22 +387,38 @@ class _ClipPageState extends State<ClipPage> {
         if (mounted) Navigator.pop(context, saved);
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () => _status = (copy) {
+            if (copy.localeName == 'en') return e.message;
+            if (e is LibraryActionException)
+              return libraryActionMessage(copy, e);
+            return e.message ==
+                    'A file already has that name. Choose a new name.'
+                ? copy.clipFileExists
+                : copy.clipSaveFailed;
+          },
+        );
     } on PlatformException catch (e) {
       if (mounted)
-        setState(() => _status = e.message ?? 'Could not save the excerpt.');
+        setState(
+          () => _status = (copy) => copy.localeName == 'en'
+              ? e.message ?? copy.clipSaveFailed
+              : copy.clipSaveFailed,
+        );
     } on StateError catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () =>
+              _status = (copy) =>
+                  copy.localeName == 'en' ? e.message : copy.clipSaveFailed,
+        );
     } catch (error) {
       assert(() {
         debugPrint('Excerpt worker failed: ${error.runtimeType}');
         return true;
       }());
-      if (mounted)
-        setState(
-          () => _status =
-              'Could not prepare this excerpt. Check available storage.',
-        );
+      if (mounted) setState(() => _status = (copy) => copy.clipPrepareFailed);
     } finally {
       try {
         await folder?.delete(recursive: true);
@@ -433,67 +455,80 @@ class _ClipPageState extends State<ClipPage> {
       .replaceFirst(RegExp(r'0+$'), '')
       .replaceFirst(RegExp(r'\.$'), '');
 
-  Widget _workspace(BuildContext context, double height) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        widget.source.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 4),
-      Text('Playback position: ${_playhead.toStringAsFixed(2)} s'),
-      const SizedBox(height: 8),
-      Semantics(
-        container: true,
-        label: 'Audio plot',
-        hint: 'Use the range slider or Precise times to adjust the cut.',
-        child: ClipGraph(
-          key: const Key('trim-graph'),
-          height: height,
-          low: _low,
-          high: _high,
-          start: _selection.start,
-          end: _selection.end,
-          playhead: _playhead,
-          columns: _columns,
-          bands: _spectrogram ? _bands : 0,
-          values: _chart,
-          valueLow: _chartViewport?.low,
-          valueHigh: _chartViewport?.high,
-          duration: widget.source.seconds,
-          onViewportChanged: _locked
-              ? null
-              : (view) => _setViewport(view, fromGesture: true),
-          onViewportEnd: _refreshViewport,
-          onPlay: _locked ? null : _movePlayhead,
-          onStart: _locked ? null : (at) => _mark(at, start: true),
-          onEnd: _locked ? null : (at) => _mark(at, start: false),
+  Widget _workspace(BuildContext context, double height) {
+    final copy = ocfStrings(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          widget.source.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-      ),
-      Text(
-        '${_rangeTime(_low)}–${_rangeTime(_high)} s · '
-        '${_chart == null ? (_chartFailed ? 'Audio view unavailable' : 'Reading audio view…') : (_spectrogram ? 'Spectrogram (0–12 kHz)' : 'Stereo waveform')}',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      RangeSlider(
-        min: _low,
-        max: _high,
-        values: _visibleSelection,
-        labels: RangeLabels(
-          _rangeTime(_selection.start),
-          _rangeTime(_selection.end),
+        const SizedBox(height: 4),
+        Text(copy.clipPosition(_playhead.toStringAsFixed(2))),
+        const SizedBox(height: 8),
+        Semantics(
+          container: true,
+          label: copy.clipPlot,
+          hint: copy.clipPlotHelp,
+          child: ClipGraph(
+            key: const Key('trim-graph'),
+            height: height,
+            low: _low,
+            high: _high,
+            start: _selection.start,
+            end: _selection.end,
+            playhead: _playhead,
+            columns: _columns,
+            bands: _spectrogram ? _bands : 0,
+            values: _chart,
+            valueLow: _chartViewport?.low,
+            valueHigh: _chartViewport?.high,
+            duration: widget.source.seconds,
+            onViewportChanged: _locked
+                ? null
+                : (view) => _setViewport(view, fromGesture: true),
+            onViewportEnd: _refreshViewport,
+            onPlay: _locked ? null : _movePlayhead,
+            onStart: _locked ? null : (at) => _mark(at, start: true),
+            onEnd: _locked ? null : (at) => _mark(at, start: false),
+          ),
         ),
-        semanticFormatterCallback: (seconds) =>
-            '${_rangeTime(seconds)} seconds',
-        onChanged: _locked ? null : _dragSelection,
-      ),
-      Text(
-        'Start ${_rangeTime(_selection.start)} s · End ${_rangeTime(_selection.end)} s',
-      ),
-    ],
-  );
+        Text(
+          copy.clipViewRange(
+            _rangeTime(_low),
+            _rangeTime(_high),
+            _chart == null
+                ? (_chartFailed ? copy.clipUnavailable : copy.clipReading)
+                : (_spectrogram
+                      ? copy.clipSpectrumDetail
+                      : copy.clipStereoWave),
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        RangeSlider(
+          min: _low,
+          max: _high,
+          values: _visibleSelection,
+          labels: RangeLabels(
+            _rangeTime(_selection.start),
+            _rangeTime(_selection.end),
+          ),
+          semanticFormatterCallback: (seconds) =>
+              copy.clipSeconds(_rangeTime(seconds)),
+          onChanged: _locked ? null : _dragSelection,
+        ),
+        Text(
+          copy.clipMarks(
+            _rangeTime(_selection.start),
+            _rangeTime(_selection.end),
+          ),
+        ),
+      ],
+    );
+  }
 
   void _previewSelection() {
     final start = clipTime(_from.text), end = clipTime(_to.text);
@@ -501,233 +536,232 @@ class _ClipPageState extends State<ClipPage> {
         end == null ||
         end <= start ||
         end > widget.source.seconds + .000001) {
-      setState(() => _status = 'Choose a valid start and end to preview.');
+      setState(() => _status = (copy) => copy.clipInvalidPreview);
       return;
     }
     unawaited(_audition(start, end.clamp(start, widget.source.seconds)));
   }
 
-  List<Widget> _controls() => [
-    Wrap(
-      spacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        IconButton.filled(
-          tooltip: _playing ? 'Pause' : 'Play from playhead',
-          onPressed: _locked ? null : _togglePlayback,
-          icon: Icon(
-            _playing ? Icons.pause : Icons.play_arrow,
-            semanticLabel: _playing ? 'Pause' : 'Play from playhead',
-          ),
-        ),
-        OutlinedButton(
-          onPressed: _locked ? null : _previewSelection,
-          child: const Text('Preview selection'),
-        ),
-        IconButton(
-          tooltip: 'Zoom in around playhead',
-          onPressed: () => _view((_high - _low) / 2, _playhead),
-          icon: const Icon(
-            Icons.zoom_in,
-            semanticLabel: 'Zoom in around playhead',
-          ),
-        ),
-        IconButton(
-          tooltip: 'Zoom out around playhead',
-          onPressed: () => _view((_high - _low) * 2, _playhead),
-          icon: const Icon(
-            Icons.zoom_out,
-            semanticLabel: 'Zoom out around playhead',
-          ),
-        ),
-        PopupMenuButton<String>(
-          tooltip: 'More timeline tools',
-          icon: Icon(Icons.adaptive.more, semanticLabel: 'More timeline tools'),
-          onSelected: (action) => switch (action) {
-            'earlier' => _view(_high - _low, _low),
-            'later' => _view(_high - _low, _high),
-            'fit' => _view(widget.source.seconds, widget.source.seconds / 2),
-            'view' => _view(
-              _high - _low,
-              (_high + _low) / 2,
-              spectrum: !_spectrogram,
-            ),
-            'start' => _mark(_playhead, start: true),
-            'end' => _mark(_playhead, start: false),
-            _ => null,
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'earlier', child: Text('View earlier')),
-            const PopupMenuItem(value: 'later', child: Text('View later')),
-            const PopupMenuItem(value: 'fit', child: Text('Fit track')),
-            PopupMenuItem(
-              value: 'view',
-              child: Text(_spectrogram ? 'Waveform' : 'Spectrogram'),
-            ),
-            const PopupMenuItem(
-              value: 'start',
-              child: Text('Set start at playhead'),
-            ),
-            const PopupMenuItem(
-              value: 'end',
-              child: Text('Set end at playhead'),
-            ),
-          ],
-        ),
-      ],
-    ),
-    ExpansionTile(
-      key: const PageStorageKey('trim-precise'),
-      tilePadding: EdgeInsets.zero,
-      title: const Text('Precise times'),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MergeSemantics(
-          child: Semantics(
-            label: 'Playhead position',
-            child: Slider(
-              value: _playhead.clamp(0.0, widget.source.seconds),
-              max: widget.source.seconds,
-              label: '${_rangeTime(_playhead)} seconds',
-              semanticFormatterCallback: (seconds) =>
-                  '${_rangeTime(seconds)} seconds',
-              onChanged: _locked || _playing ? null : _movePlayhead,
+  List<Widget> _controls() {
+    final copy = ocfStrings(context);
+    return [
+      Wrap(
+        spacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          IconButton.filled(
+            tooltip: _playing ? copy.clipPause : copy.clipFromPlayhead,
+            onPressed: _locked ? null : _togglePlayback,
+            icon: Icon(
+              _playing ? Icons.pause : Icons.play_arrow,
+              semanticLabel: _playing ? copy.clipPause : copy.clipFromPlayhead,
             ),
           ),
-        ),
-        for (final (label, controller, scroll) in [
-          ('Start time', _from, _startScroll),
-          ('End time', _to, _endScroll),
-        ])
+          OutlinedButton(
+            onPressed: _locked ? null : _previewSelection,
+            child: Text(copy.clipPreview),
+          ),
+          IconButton(
+            tooltip: copy.clipZoomIn,
+            onPressed: () => _view((_high - _low) / 2, _playhead),
+            icon: Icon(Icons.zoom_in, semanticLabel: copy.clipZoomIn),
+          ),
+          IconButton(
+            tooltip: copy.clipZoomOut,
+            onPressed: () => _view((_high - _low) * 2, _playhead),
+            icon: Icon(Icons.zoom_out, semanticLabel: copy.clipZoomOut),
+          ),
+          PopupMenuButton<String>(
+            tooltip: copy.clipTools,
+            icon: Icon(Icons.adaptive.more, semanticLabel: copy.clipTools),
+            onSelected: (action) => switch (action) {
+              'earlier' => _view(_high - _low, _low),
+              'later' => _view(_high - _low, _high),
+              'fit' => _view(widget.source.seconds, widget.source.seconds / 2),
+              'view' => _view(
+                _high - _low,
+                (_high + _low) / 2,
+                spectrum: !_spectrogram,
+              ),
+              'start' => _mark(_playhead, start: true),
+              'end' => _mark(_playhead, start: false),
+              _ => null,
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'earlier', child: Text(copy.clipEarlier)),
+              PopupMenuItem(value: 'later', child: Text(copy.clipLater)),
+              PopupMenuItem(value: 'fit', child: Text(copy.clipFit)),
+              PopupMenuItem(
+                value: 'view',
+                child: Text(
+                  _spectrogram ? copy.clipWaveform : copy.clipSpectrogram,
+                ),
+              ),
+              PopupMenuItem(value: 'start', child: Text(copy.clipSetStart)),
+              PopupMenuItem(value: 'end', child: Text(copy.clipSetEnd)),
+            ],
+          ),
+        ],
+      ),
+      ExpansionTile(
+        key: const PageStorageKey('trim-precise'),
+        tilePadding: EdgeInsets.zero,
+        title: Text(copy.clipPrecise),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Semantics(
+              label: copy.clipHead,
+              child: Slider(
+                value: _playhead.clamp(0.0, widget.source.seconds),
+                max: widget.source.seconds,
+                label: copy.clipSeconds(_rangeTime(_playhead)),
+                semanticFormatterCallback: (seconds) =>
+                    copy.clipSeconds(_rangeTime(seconds)),
+                onChanged: _locked || _playing ? null : _movePlayhead,
+              ),
+            ),
+          ),
+          for (final (label, controller, scroll) in [
+            (copy.clipStart, _from, _startScroll),
+            (copy.clipEnd, _to, _endScroll),
+          ])
+            TextField(
+              controller: controller,
+              scrollController: scroll,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (_) => setState(() {}),
+              enabled: !_locked,
+              decoration: InputDecoration(labelText: label),
+            ),
+          Text(copy.clipTimeExample),
+        ],
+      ),
+      ExpansionTile(
+        key: const PageStorageKey('trim-output'),
+        tilePadding: EdgeInsets.zero,
+        title: Text(copy.clipDetails),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           TextField(
-            controller: controller,
-            scrollController: scroll,
-            autocorrect: false,
-            enableSuggestions: false,
-            onChanged: (_) => setState(() {}),
+            controller: _name,
+            scrollController: _nameScroll,
+            maxLength: 120,
             enabled: !_locked,
-            decoration: InputDecoration(labelText: label),
+            decoration: InputDecoration(labelText: copy.clipExcerptName),
           ),
-        const Text('Use seconds or minutes:seconds, such as 1:30.5.'),
-      ],
-    ),
-    ExpansionTile(
-      key: const PageStorageKey('trim-output'),
-      tilePadding: EdgeInsets.zero,
-      title: const Text('Excerpt details'),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _name,
-          scrollController: _nameScroll,
-          maxLength: 120,
-          enabled: !_locked,
-          decoration: const InputDecoration(labelText: 'Excerpt name'),
-        ),
-        DropdownButtonFormField<MediaRole>(
-          isExpanded: true,
-          initialValue: _role,
-          decoration: const InputDecoration(labelText: 'Use excerpt as'),
-          items: const [
-            DropdownMenuItem(
-              value: MediaRole.signalBed,
-              child: Text('Binaural or sound bed'),
-            ),
-            DropdownMenuItem(
-              value: MediaRole.narration,
-              child: Text('Spoken clip'),
-            ),
-          ],
-          onChanged: _locked
-              ? null
-              : (v) {
-                  if (v != null) setState(() => _role = v);
-                },
-        ),
-      ],
-    ),
-    const SizedBox(height: 8),
-    Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        FilledButton(
-          onPressed: _locked ? null : () => _process(_ClipAction.library),
-          child: Text(
-            widget.trimCopy ? 'Save a trimmed copy' : 'Save excerpt to library',
+          DropdownButtonFormField<MediaRole>(
+            isExpanded: true,
+            initialValue: _role,
+            decoration: InputDecoration(labelText: copy.clipRole),
+            items: [
+              DropdownMenuItem(
+                value: MediaRole.signalBed,
+                child: Text(copy.clipBed),
+              ),
+              DropdownMenuItem(
+                value: MediaRole.narration,
+                child: Text(copy.recSpokenClip),
+              ),
+            ],
+            onChanged: _locked
+                ? null
+                : (v) {
+                    if (v != null) setState(() => _role = v);
+                  },
           ),
-        ),
-        OutlinedButton.icon(
-          onPressed: _locked ? null : () => _process(_ClipAction.export),
-          icon: const Icon(Icons.download),
-          label: const Text('Export WAV excerpt'),
-        ),
-      ],
-    ),
-    if (_busy) const LinearProgressIndicator(),
-    if (_status case final status?)
-      Semantics(liveRegion: true, child: Text(status)),
-  ];
+        ],
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          FilledButton(
+            onPressed: _locked ? null : () => _process(_ClipAction.library),
+            child: Text(
+              widget.trimCopy ? copy.clipSaveTrim : copy.clipSaveLibrary,
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: _locked ? null : () => _process(_ClipAction.export),
+            icon: const Icon(Icons.download),
+            label: Text(copy.clipExport),
+          ),
+        ],
+      ),
+      if (_busy) const LinearProgressIndicator(),
+      if (_status case final status?)
+        Semantics(liveRegion: true, child: Text(status(copy))),
+    ];
+  }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_locked,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(widget.trimCopy ? 'Trim a copy' : 'Create audio excerpt'),
-        actions: [AppHelpButton(AppHelpTopic.trim, enabled: !_locked)],
-      ),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, size) {
-            final wide =
-                size.maxWidth >= 620 &&
-                size.maxWidth > size.maxHeight &&
-                size.maxHeight >= 250;
-            const padding = EdgeInsets.all(16);
-            if (wide) {
-              return Row(
-                key: const Key('trim-landscape'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return PopScope(
+      canPop: !_locked,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.trimCopy ? copy.clipTrim : copy.clipCreate),
+          actions: [AppHelpButton(AppHelpTopic.trim, enabled: !_locked)],
+        ),
+        body: SafeArea(
+          top: false,
+          child: LayoutBuilder(
+            builder: (context, size) {
+              final wide =
+                  size.maxWidth >= 620 &&
+                  size.maxWidth > size.maxHeight &&
+                  size.maxHeight >= 250;
+              const padding = EdgeInsets.all(16);
+              if (wide) {
+                return Row(
+                  key: const Key('trim-landscape'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: ListView(
+                        key: const PageStorageKey('trim-waveform-pane'),
+                        padding: padding,
+                        children: [
+                          _workspace(
+                            context,
+                            (size.maxHeight - 140).clamp(128.0, 460.0),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      flex: 2,
+                      child: ListView(
+                        key: const PageStorageKey('trim-controls-pane'),
+                        padding: padding,
+                        children: _controls(),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return ListView(
+                key: const PageStorageKey('trim-portrait'),
+                padding: padding,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: ListView(
-                      key: const PageStorageKey('trim-waveform-pane'),
-                      padding: padding,
-                      children: [
-                        _workspace(
-                          context,
-                          (size.maxHeight - 140).clamp(128.0, 460.0),
-                        ),
-                      ],
-                    ),
+                  _workspace(
+                    context,
+                    (size.maxHeight * .40).clamp(164.0, 360.0),
                   ),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    flex: 2,
-                    child: ListView(
-                      key: const PageStorageKey('trim-controls-pane'),
-                      padding: padding,
-                      children: _controls(),
-                    ),
-                  ),
+                  const SizedBox(height: 12),
+                  ..._controls(),
                 ],
               );
-            }
-            return ListView(
-              key: const PageStorageKey('trim-portrait'),
-              padding: padding,
-              children: [
-                _workspace(context, (size.maxHeight * .40).clamp(164.0, 360.0)),
-                const SizedBox(height: 12),
-                ..._controls(),
-              ],
-            );
-          },
+            },
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
