@@ -2476,6 +2476,180 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron verificar las sesiones guardadas o las plantillas. No se eliminó el audio.';
 
   @override
+  String get diagTitle => 'Diagnósticos de la aplicación';
+
+  @override
+  String get diagCleared => 'Se borraron los diagnósticos.';
+
+  @override
+  String get diagClearFailed =>
+      'No se pudieron borrar los diagnósticos guardados.';
+
+  @override
+  String get diagReading => 'Leyendo los diagnósticos';
+
+  @override
+  String get diagIntro =>
+      'OCF guarda en este dispositivo un pequeño registro de acciones de la aplicación y códigos de error. No incluye tus títulos, grabaciones, ajustes, rutas de archivos ni errores sin procesar. No se envía nada automáticamente.';
+
+  @override
+  String get diagReview => 'Revisar el informe del problema';
+
+  @override
+  String get diagRefresh => 'Actualizar';
+
+  @override
+  String get diagClear => 'Borrar diagnósticos';
+
+  @override
+  String get diagDiskUnavailable =>
+      'Los diagnósticos guardados no están disponibles. Es posible que algunos eventos recientes solo estén disponibles hasta que cierres la aplicación.';
+
+  @override
+  String get diagRecent => 'Eventos recientes de la aplicación';
+
+  @override
+  String get diagEmpty => 'Todavía no hay eventos de diagnóstico.';
+
+  @override
+  String get diagScreenshotFailed =>
+      'No se pudo previsualizar la captura. Elige una imagen PNG o JPEG sin animación de menos de 8 MB.';
+
+  @override
+  String get diagActionFailed =>
+      'No se pudo completar la acción. Puedes seleccionar el texto del informe más abajo.';
+
+  @override
+  String get diagShareUnavailable =>
+      'La función de compartir de Android no está disponible.';
+
+  @override
+  String get diagShareCanceled => 'Se canceló el uso compartido.';
+
+  @override
+  String get diagScreenshotEncodingFailed =>
+      'No se pudo preparar la captura. Quítala y vuelve a intentarlo, o adjúntala manualmente.';
+
+  @override
+  String get diagShareOpened => 'Se abrió el menú para compartir de Android.';
+
+  @override
+  String get diagShareFailed =>
+      'No se pudo abrir el menú para compartir. Copia el informe o adjunta la imagen manualmente.';
+
+  @override
+  String get diagCopied => 'Se copió el informe revisado.';
+
+  @override
+  String get diagEmailOpened =>
+      'Se abrió un borrador de correo. OCF no lo envió.';
+
+  @override
+  String diagEmailLaunchFailed(String address) {
+    return 'No se pudo abrir un borrador de correo. Copia el informe y envíalo a $address.';
+  }
+
+  @override
+  String get diagGithubOpened =>
+      'Se abrió GitHub. Pega el informe si decides publicarlo.';
+
+  @override
+  String get diagGithubFailed =>
+      'No se pudo abrir GitHub. Copia el informe y visita la página de problemas de la aplicación OCF.';
+
+  @override
+  String get diagPreparing => 'Preparando el informe';
+
+  @override
+  String get diagReviewInstructions =>
+      'Revisa el informe tal como aparece abajo. Añade lo que ocurrió a tu borrador y omite los datos privados. La opción de correo abre un borrador. Los informes en GitHub son públicos: copia este informe, abre GitHub y pégalo solo si quieres compartirlo. OCF no envía ni publica nada.';
+
+  @override
+  String get diagNoteLabel => '¿Qué estabas intentando hacer? (opcional)';
+
+  @override
+  String get diagNoteHelp =>
+      'Omite los datos personales, las contraseñas y los enlaces privados.';
+
+  @override
+  String get diagIncludeModel => 'Incluir la marca y el modelo del dispositivo';
+
+  @override
+  String get diagReadingModel => 'Leyendo la marca y el modelo…';
+
+  @override
+  String get diagModelUnavailable =>
+      'La marca y el modelo no están disponibles en este dispositivo.';
+
+  @override
+  String get diagModelOptional =>
+      'Opcional. Está desactivado a menos que marques esta opción.';
+
+  @override
+  String get diagReportText => 'Texto del informe';
+
+  @override
+  String diagEmailRecipient(String address) {
+    return 'Enviar por correo a: $address';
+  }
+
+  @override
+  String diagDraftSubject(String subject) {
+    return 'Asunto del correo y título en GitHub: $subject';
+  }
+
+  @override
+  String diagGithubAddress(String address) {
+    return 'GitHub: $address';
+  }
+
+  @override
+  String diagGithubDraft(String body) {
+    return 'Texto del borrador de GitHub: $body';
+  }
+
+  @override
+  String get diagScreenshotHelp =>
+      'Captura opcional: comprueba que no incluya datos personales. Los botones para abrir borradores de correo y GitHub no adjuntan imágenes. Si quieres añadir una, adjúntala desde tu dispositivo después de abrir el borrador.';
+
+  @override
+  String get diagChooseScreenshot => 'Previsualizar una captura';
+
+  @override
+  String get diagReplaceScreenshot => 'Elegir otra captura';
+
+  @override
+  String get diagRemoveScreenshot => 'Quitar captura';
+
+  @override
+  String get diagNoScreenshot =>
+      'La vista previa de capturas no está disponible dentro de la aplicación en esta plataforma.';
+
+  @override
+  String get diagScreenshotSemantics =>
+      'Captura seleccionada, solo para revisión local';
+
+  @override
+  String get diagShareInstructions =>
+      'Compartir en este dispositivo abre el menú de Android con el texto revisado y, si seleccionaste una, la imagen previsualizada. Tú eliges la aplicación receptora. Esa aplicación puede guardar una copia.';
+
+  @override
+  String get diagShare => 'Compartir en este dispositivo';
+
+  @override
+  String get diagCopy => 'Copiar informe';
+
+  @override
+  String get diagEmail => 'Abrir borrador de correo';
+
+  @override
+  String get diagGithub => 'Abrir borrador en GitHub';
+
+  @override
+  String get diagFallback =>
+      'No se pudo terminar de cargar esta pantalla. Para obtener detalles, abre Ajustes → Acerca de OCF → Diagnósticos de la aplicación.';
+
+  @override
   String get recMicDenied =>
       'No se concedió permiso para usar el micrófono. Aún puedes reproducir audio.';
 
