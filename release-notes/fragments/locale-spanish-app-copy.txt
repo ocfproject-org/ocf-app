@@ -1,0 +1,1 @@
+Completes Spanish translations for the app text currently registered in its language files. This prepares a future Spanish interface; Spanish is not yet selectable.

@@ -1,8 +1,8 @@
 # App interface localization
 
-English is the only approved production interface locale. Spanish
+English is the only enabled production interface locale. Spanish
 (`app_es.arb`) and Brazilian Portuguese (`app_pt.arb`, inherited by the
-`pt_BR` regional bundle) are **drafts for native-speaker review**. The
+`pt_BR` regional bundle) are **drafts not yet enabled in production**. The
 generated delegates contain drafts so they can be reviewed and exercised
 offline, but the production app does not select them even on Spanish- or
 Portuguese-language devices. Settings → App language always offers device default and English.
@@ -33,14 +33,21 @@ Cupertino variants. Reference: [Flutter internationalization](https://docs.flutt
 
 1. Inventory the shipped interface and close coverage gaps, including
    accessibility labels, error paths, dialogs, and OS-specific entry points.
-2. Obtain native-speaker review of the actual strings and their UI context;
-   confirm terminology and shorter labels at phone widths and large text.
-   Verify that recordings and cues retain their actual language and wording.
+2. Verify terminology, placeholder and plural behavior, phone widths and
+   large text in the actual UI. Invite feedback from speakers for improvements;
+   optional wording feedback is not a release hold. Verify that recordings and
+   cues retain their actual language and wording.
 3. Regenerate after corrections and test locale resolution, device changes,
    explicit preference persistence, and fallback. Update platform supported
    language declarations before claiming native platform language support.
 4. Add the reviewed choice to `OcfLanguage.approvedChoices`. Only this
    reviewed allowlist controls device resolution and the visible selector.
+
+Spanish has complete copy for the currently declared app interface messages;
+this does not prove all screens are localized. Some app-owned text is still
+outside the resource bundles, and guide, session and affirmation content use
+separate source projections. See the [Spanish integration snapshot](../../docs/milestones/SPANISH_SOURCE_INTEGRATION.md)
+before enabling Spanish for device matching or Settings.
 
 The packaged Android English baseline has no generated or manual
 `android:localeConfig`; the shared APK verifier rejects one. If we later
