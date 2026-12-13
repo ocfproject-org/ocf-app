@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'app_changelog_page.dart';
 import 'app_identity.dart';
 import 'diagnostics.dart';
@@ -126,7 +127,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.bug_report_outlined),
-                label: const Text('App diagnostics'),
+                label: Text(ocfStrings(context).diagTitle),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(

@@ -3975,6 +3975,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not verify saved sessions or templates. The audio was not deleted.'**
   String get libraryVerifyReferencesFailed;
+
+  /// No description provided for @diagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App diagnostics'**
+  String get diagTitle;
+
+  /// No description provided for @diagCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics cleared.'**
+  String get diagCleared;
+
+  /// No description provided for @diagClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear saved diagnostics.'**
+  String get diagClearFailed;
+
+  /// No description provided for @diagReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading diagnostics'**
+  String get diagReading;
+
+  /// No description provided for @diagIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.'**
+  String get diagIntro;
+
+  /// No description provided for @diagReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review issue report'**
+  String get diagReview;
+
+  /// No description provided for @diagRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get diagRefresh;
+
+  /// No description provided for @diagClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear diagnostics'**
+  String get diagClear;
+
+  /// No description provided for @diagDiskUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved diagnostics are unavailable. Some recent events may only be available until the app closes.'**
+  String get diagDiskUnavailable;
+
+  /// No description provided for @diagRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent app events'**
+  String get diagRecent;
+
+  /// No description provided for @diagEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No diagnostic events yet.'**
+  String get diagEmpty;
+
+  /// No description provided for @diagScreenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not preview that screenshot. Choose a still PNG or JPEG under 8 MB.'**
+  String get diagScreenshotFailed;
+
+  /// No description provided for @diagActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that action. You can select the report text below.'**
+  String get diagActionFailed;
+
+  /// No description provided for @diagShareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Android sharing is not available.'**
+  String get diagShareUnavailable;
+
+  /// No description provided for @diagShareCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing canceled.'**
+  String get diagShareCanceled;
+
+  /// No description provided for @diagScreenshotEncodingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the screenshot. Remove it and retry, or attach it yourself.'**
+  String get diagScreenshotEncodingFailed;
+
+  /// No description provided for @diagShareOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Android share sheet opened.'**
+  String get diagShareOpened;
+
+  /// No description provided for @diagShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share sheet. Copy the report or attach the image yourself.'**
+  String get diagShareFailed;
+
+  /// No description provided for @diagCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed report copied.'**
+  String get diagCopied;
+
+  /// No description provided for @diagEmailOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Email draft opened. OCF did not send it.'**
+  String get diagEmailOpened;
+
+  /// No description provided for @diagEmailLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open an email draft. Copy the report and email {address}.'**
+  String diagEmailLaunchFailed(String address);
+
+  /// No description provided for @diagGithubOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub opened. Paste the report if you choose to post it.'**
+  String get diagGithubOpened;
+
+  /// No description provided for @diagGithubFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open GitHub. Copy the report and visit the OCF app Issues page.'**
+  String get diagGithubFailed;
+
+  /// No description provided for @diagPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing report'**
+  String get diagPreparing;
+
+  /// No description provided for @diagReviewInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the exact report below. Add what happened in your draft and leave out private details. Email opens a draft. GitHub issues are public: copy this report, then open GitHub and paste it only if you want to share it. OCF does not send or post anything.'**
+  String get diagReviewInstructions;
+
+  /// No description provided for @diagNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What were you trying to do? (optional)'**
+  String get diagNoteLabel;
+
+  /// No description provided for @diagNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out personal information, passwords and private links.'**
+  String get diagNoteHelp;
+
+  /// No description provided for @diagIncludeModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Include device make/model'**
+  String get diagIncludeModel;
+
+  /// No description provided for @diagReadingModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading make/model…'**
+  String get diagReadingModel;
+
+  /// No description provided for @diagModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Make/model is not available on this device.'**
+  String get diagModelUnavailable;
+
+  /// No description provided for @diagModelOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Off unless you include it.'**
+  String get diagModelOptional;
+
+  /// No description provided for @diagReportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Report text'**
+  String get diagReportText;
+
+  /// No description provided for @diagEmailRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Email to: {address}'**
+  String diagEmailRecipient(String address);
+
+  /// No description provided for @diagDraftSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Email subject and GitHub title: {subject}'**
+  String diagDraftSubject(String subject);
+
+  /// No description provided for @diagGithubAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub: {address}'**
+  String diagGithubAddress(String address);
+
+  /// No description provided for @diagGithubDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub draft text: {body}'**
+  String diagGithubDraft(String body);
+
+  /// No description provided for @diagScreenshotHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional screenshot: check for personal details. Email and GitHub draft buttons do not attach images. If you want to add one there, attach it from your device after opening the draft.'**
+  String get diagScreenshotHelp;
+
+  /// No description provided for @diagChooseScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview a screenshot'**
+  String get diagChooseScreenshot;
+
+  /// No description provided for @diagReplaceScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different screenshot'**
+  String get diagReplaceScreenshot;
+
+  /// No description provided for @diagRemoveScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove screenshot'**
+  String get diagRemoveScreenshot;
+
+  /// No description provided for @diagNoScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app screenshot preview is not available on this platform.'**
+  String get diagNoScreenshot;
+
+  /// No description provided for @diagScreenshotSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected screenshot, local review only'**
+  String get diagScreenshotSemantics;
+
+  /// No description provided for @diagShareInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on this device opens Android’s share sheet with the reviewed text and, if selected, the previewed image. You choose the receiving app. The receiving app may keep a copy.'**
+  String get diagShareInstructions;
+
+  /// No description provided for @diagShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on this device'**
+  String get diagShare;
+
+  /// No description provided for @diagCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy report'**
+  String get diagCopy;
+
+  /// No description provided for @diagEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email draft'**
+  String get diagEmail;
+
+  /// No description provided for @diagGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub draft'**
+  String get diagGithub;
+
+  /// No description provided for @diagFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.'**
+  String get diagFallback;
 }
 
 class _AppLocalizationsDelegate
