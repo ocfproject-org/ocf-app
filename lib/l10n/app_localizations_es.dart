@@ -2103,4 +2103,162 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get backupInterruptedPreserve =>
       'No desinstales OCF, no borres los datos de la aplicación ni elimines la copia de seguridad. Si los datos están en una unidad desconectada, vuelve a conectarla y abre OCF de nuevo. Si el problema persiste, conserva la carpeta de datos y la copia de seguridad externa tal como están.';
+
+  @override
+  String get storageActionFailed =>
+      'No se pudo completar la operación de almacenamiento.';
+
+  @override
+  String get storageChecking => 'Comprobando…';
+
+  @override
+  String storageBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String storageKib(String size) {
+    return '$size KiB';
+  }
+
+  @override
+  String storageMib(String size) {
+    return '$size MiB';
+  }
+
+  @override
+  String get storageRemoveOfflineConfirm =>
+      '¿Eliminar las grabaciones sin conexión?';
+
+  @override
+  String get storageRemoveOfflineHelp =>
+      'Se eliminarán las grabaciones guardadas individualmente. Se conservarán las ediciones completas, las copias exportadas, tu audio, tus sesiones y tus ajustes.';
+
+  @override
+  String get storageRemoveDownloads => 'Eliminar descargas';
+
+  @override
+  String storageFreed(String size) {
+    return 'Se liberaron $size.';
+  }
+
+  @override
+  String storageFreedWithSkipped(String size, int skipped) {
+    return 'Se liberaron $size. No se pudieron eliminar $skipped archivos.';
+  }
+
+  @override
+  String get storageCopyDataConfirm =>
+      '¿Copiar los datos de la aplicación a otra carpeta?';
+
+  @override
+  String get storageCopyDataHelp =>
+      'OCF usará la nueva carpeta cuando cierres y vuelvas a abrir la aplicación. Tus datos actuales se conservarán en su ubicación como copia de seguridad. La copia requiere espacio para todos los datos de la aplicación, incluidas las grabaciones sin conexión.';
+
+  @override
+  String get storageChooseParent => 'Elegir carpeta contenedora';
+
+  @override
+  String get storageTitle => 'Almacenamiento local';
+
+  @override
+  String get storageTemporaryOfficial => 'Audio oficial temporal';
+
+  @override
+  String get storageTemporaryHelp =>
+      'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
+
+  @override
+  String get storageClearTemporary => 'Eliminar audio temporal';
+
+  @override
+  String get storageIndividuallyOffline =>
+      'Grabaciones guardadas individualmente sin conexión';
+
+  @override
+  String storageEditionHelp(String tab, String catalog, String download) {
+    return 'Para eliminar o copiar una edición completa, ve a $tab → $catalog → $download.';
+  }
+
+  @override
+  String get storageOfflineHelp =>
+      'Grabaciones oficiales que decidiste guardar en este dispositivo.';
+
+  @override
+  String get storageRemoveOffline => 'Eliminar descargas sin conexión';
+
+  @override
+  String get storageRefreshSizes => 'Actualizar tamaños de almacenamiento';
+
+  @override
+  String get storageExportFolder => 'Carpeta de exportación de sesiones';
+
+  @override
+  String get storageExportUnavailable =>
+      'Esta carpeta no está disponible. Guardar como usará otra ubicación.';
+
+  @override
+  String get storageExportHelp =>
+      'Carpeta sugerida para exportar sesiones como ZIP y JSON. Puedes elegir otra carpeta al guardar. Los archivos existentes y los datos de la aplicación no se moverán.';
+
+  @override
+  String get storageChooseExport => 'Elegir carpeta de exportación';
+
+  @override
+  String get storageResetExport => 'Restablecer carpeta de exportación';
+
+  @override
+  String get storageDataFolder => 'Carpeta de datos de la aplicación';
+
+  @override
+  String get storagePreviousFolder =>
+      'Carpeta anterior, conservada como copia de seguridad:';
+
+  @override
+  String get storagePendingFolder =>
+      'Cierra y vuelve a abrir OCF para copiar los datos de la aplicación y cambiar a:';
+
+  @override
+  String get storageCancelFolderChange => 'Cancelar el cambio de carpeta';
+
+  @override
+  String get storageChooseDataFolder =>
+      'Elegir carpeta de datos de la aplicación';
+
+  @override
+  String get storageAndroidPrivateHelp =>
+      'Android mantiene las grabaciones, los ajustes y las sesiones en el almacenamiento privado de la aplicación. Exporta las sesiones que quieras trasladar.';
+
+  @override
+  String get storageCheckingSemantics => 'Comprobando el almacenamiento local';
+
+  @override
+  String get storageAndroidPicker => 'Selector de archivos de Android';
+
+  @override
+  String get storageSystemPicker => 'Selector de archivos del sistema';
+
+  @override
+  String get storageStopPlaybackTransfer =>
+      'Detén la reproducción y espera a que terminen las transferencias.';
+
+  @override
+  String get storageStopPlaybackBeforeClear =>
+      'Detén la reproducción antes de eliminar el audio.';
+
+  @override
+  String get storagePlaybackStarted =>
+      'Comenzó la reproducción. Se detuvo la limpieza.';
+
+  @override
+  String get storageTargetUnavailable =>
+      'La carpeta seleccionada no está disponible.';
+
+  @override
+  String get storageChooseOutsideCurrent =>
+      'Elige una carpeta fuera de la carpeta actual de datos de la aplicación.';
+
+  @override
+  String get storageCancelPendingTarget =>
+      'Cancela el cambio pendiente antes de elegir otra carpeta.';
 }

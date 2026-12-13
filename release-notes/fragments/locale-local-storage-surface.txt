@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft text for Local Storage. At large text sizes, storage confirmation dialogs can now scroll without hiding the actions. Available languages and what cleanup removes are unchanged.

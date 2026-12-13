@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
 
+import 'storage_action_issue.dart';
+
 typedef StorageUsage = ({int temporary, int offline});
 typedef StorageCleanup = ({int bytes, int skipped});
 
@@ -23,7 +25,8 @@ class CacheAccess {
 
   Future<T> clear<T>(Future<T> Function() task) async {
     if (busy)
-      throw const FormatException(
+      throw const StorageActionException(
+        StorageActionIssue.stopPlaybackTransfer,
         'Stop playback and wait for any transfers to finish.',
       );
     _clearing = true;
@@ -115,12 +118,18 @@ class LocalAudioStorage {
     CacheAccess? access,
   }) => (access ?? officialCacheAccess).clear(() async {
     if (playbackBusy()) {
-      throw const FormatException('Stop playback before clearing audio.');
+      throw const StorageActionException(
+        StorageActionIssue.stopPlaybackBeforeClear,
+        'Stop playback before clearing audio.',
+      );
     }
     var bytes = 0, skipped = 0;
     await for (final item in _files(offline)) {
       if (playbackBusy()) {
-        throw const FormatException('Playback started; cleanup stopped.');
+        throw const StorageActionException(
+          StorageActionIssue.playbackStarted,
+          'Playback started; cleanup stopped.',
+        );
       }
       try {
         if (await FileSystemEntity.type(item.path, followLinks: false) !=

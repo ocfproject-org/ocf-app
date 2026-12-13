@@ -2086,6 +2086,161 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get backupInterruptedPreserve =>
       'Não desinstale o OCF, não limpe os dados do aplicativo e não exclua o backup. Se os dados estiverem em uma unidade desconectada, reconecte-a e abra o OCF novamente. Se o problema persistir, mantenha a pasta de dados e o backup externo como estão.';
+
+  @override
+  String get storageActionFailed =>
+      'Não foi possível concluir a operação de armazenamento.';
+
+  @override
+  String get storageChecking => 'Verificando…';
+
+  @override
+  String storageBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String storageKib(String size) {
+    return '$size KiB';
+  }
+
+  @override
+  String storageMib(String size) {
+    return '$size MiB';
+  }
+
+  @override
+  String get storageRemoveOfflineConfirm => 'Remover as gravações offline?';
+
+  @override
+  String get storageRemoveOfflineHelp =>
+      'As gravações mantidas individualmente serão removidas. As edições completas, cópias exportadas, seus áudios, sessões e configurações serão mantidos.';
+
+  @override
+  String get storageRemoveDownloads => 'Remover downloads';
+
+  @override
+  String storageFreed(String size) {
+    return 'Espaço liberado: $size.';
+  }
+
+  @override
+  String storageFreedWithSkipped(String size, int skipped) {
+    return 'Espaço liberado: $size. Não foi possível remover $skipped arquivos.';
+  }
+
+  @override
+  String get storageCopyDataConfirm =>
+      'Copiar os dados do aplicativo para outra pasta?';
+
+  @override
+  String get storageCopyDataHelp =>
+      'O OCF usará a nova pasta depois que você fechar e reabrir o aplicativo. Seus dados atuais serão mantidos onde estão como backup. A cópia precisa de espaço para todos os dados do aplicativo, incluindo as gravações offline.';
+
+  @override
+  String get storageChooseParent => 'Escolher a pasta de destino';
+
+  @override
+  String get storageTitle => 'Armazenamento local';
+
+  @override
+  String get storageTemporaryOfficial => 'Áudio oficial temporário';
+
+  @override
+  String get storageTemporaryHelp =>
+      'Remove arquivos de reprodução temporários e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
+
+  @override
+  String get storageClearTemporary => 'Limpar áudio temporário';
+
+  @override
+  String get storageIndividuallyOffline =>
+      'Gravações mantidas individualmente offline';
+
+  @override
+  String storageEditionHelp(String tab, String catalog, String download) {
+    return 'Para remover ou copiar uma edição inteira, abra $tab → $catalog → $download.';
+  }
+
+  @override
+  String get storageOfflineHelp =>
+      'Gravações oficiais que você escolheu manter neste dispositivo.';
+
+  @override
+  String get storageRemoveOffline => 'Remover downloads offline';
+
+  @override
+  String get storageRefreshSizes => 'Atualizar o uso do armazenamento';
+
+  @override
+  String get storageExportFolder => 'Pasta de exportação de sessões';
+
+  @override
+  String get storageExportUnavailable =>
+      'Esta pasta não está disponível. Salvar como usará outro local.';
+
+  @override
+  String get storageExportHelp =>
+      'Pasta sugerida para exportar sessões como ZIP e JSON. Você ainda pode escolher outra pasta ao salvar. Os arquivos existentes e os dados do aplicativo não serão movidos.';
+
+  @override
+  String get storageChooseExport => 'Escolher pasta de exportação';
+
+  @override
+  String get storageResetExport => 'Restaurar pasta de exportação padrão';
+
+  @override
+  String get storageDataFolder => 'Pasta de dados do aplicativo';
+
+  @override
+  String get storagePreviousFolder => 'Pasta anterior, mantida como backup:';
+
+  @override
+  String get storagePendingFolder =>
+      'Feche e reabra o OCF para copiar os dados do aplicativo e usar:';
+
+  @override
+  String get storageCancelFolderChange => 'Cancelar a mudança de pasta';
+
+  @override
+  String get storageChooseDataFolder => 'Escolher pasta de dados do aplicativo';
+
+  @override
+  String get storageAndroidPrivateHelp =>
+      'O Android mantém as gravações, as configurações e as sessões no armazenamento privado do aplicativo. Exporte as sessões que quiser mover para outro lugar.';
+
+  @override
+  String get storageCheckingSemantics => 'Verificando o armazenamento local';
+
+  @override
+  String get storageAndroidPicker => 'Seletor de arquivos do Android';
+
+  @override
+  String get storageSystemPicker => 'Seletor de arquivos do sistema';
+
+  @override
+  String get storageStopPlaybackTransfer =>
+      'Interrompa a reprodução e aguarde o fim das transferências.';
+
+  @override
+  String get storageStopPlaybackBeforeClear =>
+      'Interrompa a reprodução antes de limpar o áudio.';
+
+  @override
+  String get storagePlaybackStarted =>
+      'A reprodução começou. A limpeza foi interrompida.';
+
+  @override
+  String get storageTargetUnavailable =>
+      'A pasta selecionada não está disponível.';
+
+  @override
+  String get storageChooseOutsideCurrent =>
+      'Escolha uma pasta fora da pasta de dados atual do aplicativo.';
+
+  @override
+  String get storageCancelPendingTarget =>
+      'Cancele a mudança pendente antes de escolher outra pasta.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

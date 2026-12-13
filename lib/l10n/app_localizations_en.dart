@@ -2065,4 +2065,154 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupInterruptedPreserve =>
       'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.';
+
+  @override
+  String get storageActionFailed => 'Could not finish the storage action.';
+
+  @override
+  String get storageChecking => 'Checking…';
+
+  @override
+  String storageBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String storageKib(String size) {
+    return '$size KiB';
+  }
+
+  @override
+  String storageMib(String size) {
+    return '$size MiB';
+  }
+
+  @override
+  String get storageRemoveOfflineConfirm => 'Remove offline recordings?';
+
+  @override
+  String get storageRemoveOfflineHelp =>
+      'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.';
+
+  @override
+  String get storageRemoveDownloads => 'Remove downloads';
+
+  @override
+  String storageFreed(String size) {
+    return 'Freed $size.';
+  }
+
+  @override
+  String storageFreedWithSkipped(String size, int skipped) {
+    return 'Freed $size. $skipped files could not be removed.';
+  }
+
+  @override
+  String get storageCopyDataConfirm => 'Copy app data to another folder?';
+
+  @override
+  String get storageCopyDataHelp =>
+      'OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.';
+
+  @override
+  String get storageChooseParent => 'Choose parent folder';
+
+  @override
+  String get storageTitle => 'Local storage';
+
+  @override
+  String get storageTemporaryOfficial => 'Temporary official audio';
+
+  @override
+  String get storageTemporaryHelp =>
+      'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
+
+  @override
+  String get storageClearTemporary => 'Clear temporary audio';
+
+  @override
+  String get storageIndividuallyOffline => 'Individually kept offline';
+
+  @override
+  String storageEditionHelp(String tab, String catalog, String download) {
+    return 'To remove or copy a whole edition, go to $tab → $catalog → $download.';
+  }
+
+  @override
+  String get storageOfflineHelp =>
+      'Official recordings you explicitly kept on this device.';
+
+  @override
+  String get storageRemoveOffline => 'Remove offline downloads';
+
+  @override
+  String get storageRefreshSizes => 'Refresh storage sizes';
+
+  @override
+  String get storageExportFolder => 'Session export folder';
+
+  @override
+  String get storageExportUnavailable =>
+      'This folder is unavailable. Save As will use another location.';
+
+  @override
+  String get storageExportHelp =>
+      'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.';
+
+  @override
+  String get storageChooseExport => 'Choose export folder';
+
+  @override
+  String get storageResetExport => 'Reset export folder';
+
+  @override
+  String get storageDataFolder => 'App data folder';
+
+  @override
+  String get storagePreviousFolder => 'Previous folder, kept as a backup:';
+
+  @override
+  String get storagePendingFolder =>
+      'Quit and reopen OCF to copy app data and switch to:';
+
+  @override
+  String get storageCancelFolderChange => 'Cancel folder change';
+
+  @override
+  String get storageChooseDataFolder => 'Choose app data folder';
+
+  @override
+  String get storageAndroidPrivateHelp =>
+      'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.';
+
+  @override
+  String get storageCheckingSemantics => 'Checking local storage';
+
+  @override
+  String get storageAndroidPicker => 'Android file picker';
+
+  @override
+  String get storageSystemPicker => 'System file picker';
+
+  @override
+  String get storageStopPlaybackTransfer =>
+      'Stop playback and wait for any transfers to finish.';
+
+  @override
+  String get storageStopPlaybackBeforeClear =>
+      'Stop playback before clearing audio.';
+
+  @override
+  String get storagePlaybackStarted => 'Playback started; cleanup stopped.';
+
+  @override
+  String get storageTargetUnavailable => 'The selected folder is unavailable.';
+
+  @override
+  String get storageChooseOutsideCurrent =>
+      'Choose a folder outside the current app data folder.';
+
+  @override
+  String get storageCancelPendingTarget =>
+      'Cancel the pending change before choosing another folder.';
 }

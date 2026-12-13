@@ -3,9 +3,175 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/export_location.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/storage_page.dart';
 
+Future<void> _idle(WidgetTester tester) async {
+  for (var i = 0; i < 80; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    if (i >= 12 && find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+      await tester.pumpAndSettle();
+      return;
+    }
+  }
+  fail('Storage did not finish');
+}
+
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      finder,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  expect(finder.hitTestable(), findsOneWidget);
+}
+
 void main() {
+  testWidgets(
+    'Local Storage uses exact English and both draft locales at 200% without exposing or deleting the wrong data',
+    (tester) async {
+      final workspace = Directory.systemTemp.createTempSync(
+        'ocf-storage-locales-',
+      );
+      addTearDown(() => workspace.deleteSync(recursive: true));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(320, 620));
+
+      final fixtures = [
+        (
+          locale: const Locale('en'),
+          title: 'Local storage',
+          remove: 'Remove offline downloads',
+          dialog: 'Remove offline recordings?',
+          confirm: 'Remove downloads',
+          cancel: 'Cancel',
+          busy: 'Stop playback before clearing audio.',
+          freed: 'Freed 1.5 KiB.',
+          help: 'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.',
+        ),
+        (
+          locale: const Locale('es'),
+          title: 'Almacenamiento local',
+          remove: 'Eliminar descargas sin conexión',
+          dialog: '¿Eliminar las grabaciones sin conexión?',
+          confirm: 'Eliminar descargas',
+          cancel: 'Cancelar',
+          busy: 'Detén la reproducción antes de eliminar el audio.',
+          freed: 'Se liberaron 1.5 KiB.',
+          help: 'Para eliminar o copiar una edición completa, ve a Escuchar → Explorar grabaciones oficiales → Descargar una edición completa.',
+        ),
+        (
+          locale: const Locale('pt', 'BR'),
+          title: 'Armazenamento local',
+          remove: 'Remover downloads offline',
+          dialog: 'Remover as gravações offline?',
+          confirm: 'Remover downloads',
+          cancel: 'Cancelar',
+          busy: 'Interrompa a reprodução antes de limpar o áudio.',
+          freed: 'Espaço liberado: 1.5 KiB.',
+          help: 'Para remover ou copiar uma edição inteira, abra Ouvir → Explorar gravações oficiais → Baixar uma edição completa.',
+        ),
+      ];
+      for (final fixture in fixtures) {
+        await tester.runAsync(() async {
+          final root = Directory(
+            '${workspace.path}/${fixture.locale.toLanguageTag()}',
+          )..createSync();
+          final pinned = File(
+            '${root.path}/official-offline/asset-${'a' * 64}.mp3',
+          );
+          final edition = File(
+            '${root.path}/official-editions/Edition/official.mp3',
+          );
+          final private = File('${root.path}/media/fake-user-åudio.wav');
+          final session = File('${root.path}/sessions/constructed.json');
+          for (final marker in [edition, private, session]) {
+            marker.parent.createSync(recursive: true);
+            marker.writeAsStringSync('synthetic protected content');
+          }
+          pinned.parent.createSync(recursive: true);
+          pinned.writeAsBytesSync(List<int>.filled(1536, 0));
+          final exports = Directory(
+            '${workspace.path}/Export-${fixture.locale.toLanguageTag()}',
+          )..createSync();
+          await ExportLocation(root).setDesktop(exports.path);
+          final initial = await LocalAudioStorage(root).usage();
+          expect(initial.offline, 1536);
+          var playing = true;
+          await tester.pumpWidget(
+            MaterialApp(
+              key: ValueKey(fixture.locale),
+              locale: fixture.locale,
+              supportedLocales: const [
+                Locale('en'),
+                Locale('es'),
+                Locale('pt', 'BR'),
+              ],
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: StoragePage(root: root, playbackBusy: () => playing),
+            ),
+          );
+          await _idle(tester);
+          expect(find.widgetWithText(AppBar, fixture.title), findsOneWidget);
+          await _reveal(tester, find.text('1.5 KiB'));
+          final remove = find.widgetWithText(OutlinedButton, fixture.remove);
+          await _reveal(tester, find.text(fixture.help));
+          await _reveal(tester, remove);
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+          expect(find.text(fixture.dialog), findsOneWidget);
+          await tester.tap(find.widgetWithText(TextButton, fixture.cancel));
+          await _idle(tester);
+          expect(pinned.lengthSync(), 1536);
+
+          await _reveal(tester, remove);
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
+          await _idle(tester);
+          await _reveal(tester, find.text(fixture.busy));
+          expect(pinned.lengthSync(), 1536);
+
+          playing = false;
+          await _reveal(tester, remove);
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
+          await _idle(tester);
+          await _reveal(tester, find.text(fixture.freed));
+          expect(pinned.existsSync(), isFalse);
+          await _reveal(tester, find.text(exports.path));
+          await _reveal(tester, find.text(root.path));
+          for (final marker in [edition, private, session]) {
+            expect(marker.readAsStringSync(), 'synthetic protected content');
+            expect(find.text(marker.path), findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    },
+  );
+
   testWidgets('local storage names its return to Settings', (tester) async {
     final root = Directory.systemTemp.createTempSync('ocf-storage-test-');
     addTearDown(() => root.deleteSync(recursive: true));
