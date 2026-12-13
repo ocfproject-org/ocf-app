@@ -59,7 +59,7 @@ void main() {
           cancel: 'Cancel',
           busy: 'Stop playback before clearing audio.',
           freed: 'Freed 1.5 KiB.',
-          help: 'To remove or copy a whole edition, go to Play → Browse official recordings → Download a whole edition.',
+          help: 'To remove or copy a whole edition, go to Play → Browse official recordings → Offline editions.',
         ),
         (
           locale: const Locale('es'),
@@ -70,7 +70,7 @@ void main() {
           cancel: 'Cancelar',
           busy: 'Detén la reproducción antes de eliminar el audio.',
           freed: 'Se liberaron 1.5 KiB.',
-          help: 'Para eliminar o copiar una edición completa, ve a Escuchar → Explorar grabaciones oficiales → Descargar una edición completa.',
+          help: 'Para eliminar o copiar una edición completa, ve a Escuchar → Explorar grabaciones oficiales → Ediciones sin conexión.',
         ),
         (
           locale: const Locale('pt', 'BR'),
@@ -81,7 +81,7 @@ void main() {
           cancel: 'Cancelar',
           busy: 'Interrompa a reprodução antes de limpar o áudio.',
           freed: 'Espaço liberado: 1.5 KiB.',
-          help: 'Para remover ou copiar uma edição inteira, abra Ouvir → Explorar gravações oficiais → Baixar uma edição completa.',
+          help: 'Para remover ou copiar uma edição inteira, abra Ouvir → Explorar gravações oficiais → Edições offline.',
         ),
       ];
       for (final fixture in fixtures) {

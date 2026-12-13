@@ -423,7 +423,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browseCatalogRefresh => 'Refresh catalog';
 
   @override
-  String get browseEditionDownload => 'Download a whole edition';
+  String get browseEditionDownload => 'Offline editions';
 
   @override
   String get browseExternalPreparationLearned =>

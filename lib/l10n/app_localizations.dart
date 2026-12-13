@@ -835,7 +835,7 @@ abstract class AppLocalizations {
   /// No description provided for @browseEditionDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download a whole edition'**
+  /// **'Offline editions'**
   String get browseEditionDownload;
 
   /// No description provided for @browseExternalPreparationLearned.
