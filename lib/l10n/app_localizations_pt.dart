@@ -429,7 +429,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browseCatalogRefresh => 'Atualizar catálogo';
 
   @override
-  String get browseEditionDownload => 'Baixar uma edição completa';
+  String get browseEditionDownload => 'Edições offline';
 
   @override
   String get browseExternalPreparationLearned =>
@@ -4043,6 +4043,59 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get audioReplaceKept =>
       'O áudio foi substituído onde foi possível. A gravação original continua na Biblioteca.';
+
+  @override
+  String get smartDefaultTitle => 'Padrão do Smart Play';
+
+  @override
+  String get smartDefaultHelp =>
+      'Abra as configurações de Smart Play de uma gravação e selecione Usar como padrão do app. Outras sessões compatíveis começarão com as mesmas opções quando disponíveis. As escolhas salvas para cada sessão têm prioridade. Isso não altera o botão Reproduzir original nem baixa áudio.';
+
+  @override
+  String get smartDefaultNone => 'Nenhuma opção foi salva para todo o app.';
+
+  @override
+  String get smartDefaultClear => 'Limpar o padrão do app';
+
+  @override
+  String get smartDefaultCleared =>
+      'Padrão do app removido. As escolhas de cada sessão não foram alteradas.';
+
+  @override
+  String get smartDefaultUse => 'Usar como padrão do app';
+
+  @override
+  String get smartDefaultSaved => 'Padrão do app salvo. Nada foi baixado.';
+
+  @override
+  String get smartDefaultApplied => 'Usando o padrão do app quando disponível.';
+
+  @override
+  String get smartDefaultLoadFailed =>
+      'Não foi possível ler o padrão do Smart Play.';
+
+  @override
+  String get smartDefaultSaveFailed =>
+      'Não foi possível salvar a opção de Smart Play. Tente novamente.';
+
+  @override
+  String get smartSessionOverrideHelp =>
+      'Esta sessão tem suas próprias opções salvas.';
+
+  @override
+  String get smartSessionUseDefault => 'Remover as escolhas desta sessão';
+
+  @override
+  String get smartSessionReset =>
+      'As escolhas desta sessão foram removidas. O padrão do app se aplica quando disponível.';
+
+  @override
+  String get smartSessionRememberOriginal =>
+      'Lembrar Original para esta sessão';
+
+  @override
+  String get smartSessionOriginalSaved =>
+      'Original salvo para esta sessão. O padrão do app não foi alterado.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

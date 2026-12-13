@@ -423,7 +423,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browseCatalogRefresh => 'Refresh catalog';
 
   @override
-  String get browseEditionDownload => 'Download a whole edition';
+  String get browseEditionDownload => 'Offline editions';
 
   @override
   String get browseExternalPreparationLearned =>
@@ -3986,4 +3986,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get audioReplaceKept =>
       'Audio replaced where possible. The original recording is still in Library.';
+
+  @override
+  String get smartDefaultTitle => 'Smart Play default';
+
+  @override
+  String get smartDefaultHelp =>
+      'Open a recording’s Smart Play settings and choose Use as app default. Other supported sessions will start with the same options where available. Choices saved for an individual session take priority. This does not change the original Play button or download audio.';
+
+  @override
+  String get smartDefaultNone => 'No app-wide choices are saved.';
+
+  @override
+  String get smartDefaultClear => 'Clear app default';
+
+  @override
+  String get smartDefaultCleared =>
+      'App default cleared. Individual session choices were not changed.';
+
+  @override
+  String get smartDefaultUse => 'Use as app default';
+
+  @override
+  String get smartDefaultSaved => 'App default saved. Nothing downloaded.';
+
+  @override
+  String get smartDefaultApplied => 'Using the app default where available.';
+
+  @override
+  String get smartDefaultLoadFailed => 'Could not read the Smart Play default.';
+
+  @override
+  String get smartDefaultSaveFailed =>
+      'Could not save the Smart Play choice. Try again.';
+
+  @override
+  String get smartSessionOverrideHelp =>
+      'This session has its own saved choices.';
+
+  @override
+  String get smartSessionUseDefault => 'Remove saved session choices';
+
+  @override
+  String get smartSessionReset =>
+      'Saved choices removed for this session. The app default applies where available.';
+
+  @override
+  String get smartSessionRememberOriginal =>
+      'Remember Original for this session';
+
+  @override
+  String get smartSessionOriginalSaved =>
+      'Original saved for this session. Your app default is unchanged.';
 }

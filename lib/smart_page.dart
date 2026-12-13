@@ -2,7 +2,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
@@ -17,26 +18,31 @@ import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'smart_choice_store.dart';
 import 'listening_help.dart';
+import 'l10n/strings.dart';
 
 class SmartPage extends StatefulWidget {
   const SmartPage({
     super.key,
     required this.root,
     required this.offer,
-    required this.engine,
+    this.engine,
     required this.onStarted,
     this.transportFooter,
     this.playbackActive,
     this.playVerifiedSmart,
-  });
+    this.loadCatalogForTest,
+  }) : assert(engine != null || playVerifiedSmart != null);
 
   final Directory root;
   final OfficialAudio offer;
-  final NativeEngine engine;
+  final NativeEngine? engine;
   final OfficialPlaybackStarted onStarted;
   final Widget? transportFooter;
   final ValueListenable<bool>? playbackActive;
   final void Function(OfficialAudio offer, String path)? playVerifiedSmart;
+
+  @visibleForTesting
+  final Future<SmartCatalog> Function()? loadCatalogForTest;
 
   @override
   State<SmartPage> createState() => _SmartPageState();
@@ -50,7 +56,48 @@ class _SmartPageState extends State<SmartPage> {
   int _formRevision = 0;
   final Map<String, String> _choices = {};
   String _status = '';
-  bool _save = true;
+  bool _save = true, _saving = false, _hasOverride = false;
+  Map<String, String> _defaultChoices = const {};
+  String? _preferenceError;
+  String? _preferenceNotice;
+
+  SmartChoiceStore get _defaultPreferences =>
+      SmartChoiceStore.appDefault(widget.root);
+
+  Map<String, String> _applicable(
+    Map<String, String>? values,
+    List<SmartControl> controls,
+  ) => {
+    for (final c in controls)
+      if (c.options.contains(values?[c.id])) c.id: values![c.id]!,
+  };
+
+  Future<void> _changePreference(
+    Future<void> Function() write,
+    void Function() apply,
+    String notice,
+  ) async {
+    if (_transfer != null || _saving) return;
+    setState(() {
+      _saving = true;
+      _preferenceError = _preferenceNotice = null;
+    });
+    try {
+      await write();
+      if (mounted)
+        setState(() {
+          apply();
+          _preferenceNotice = notice;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _preferenceError = ocfStrings(context).smartDefaultSaveFailed;
+        });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   SmartChoiceStore get _preferences =>
       SmartChoiceStore(widget.root, widget.offer.assetId);
@@ -72,6 +119,8 @@ class _SmartPageState extends State<SmartPage> {
     });
     try {
       final (catalog, offline) = await officialCacheAccess.use(() async {
+        final fixture = widget.loadCatalogForTest;
+        if (fixture != null) return (await fixture(), true);
         final resolver = await SmartOfflineResolver.forOffer(
           widget.root,
           widget.offer,
@@ -80,10 +129,11 @@ class _SmartPageState extends State<SmartPage> {
       });
       final controls = catalog.controls(widget.offer.functionId);
       final raw = await _preferences.load();
-      final saved = <String, String>{
-        for (final c in controls)
-          if (c.options.contains(raw[c.id])) c.id: raw[c.id]!,
-      };
+      final saved = _applicable(raw, controls);
+      final defaults = _applicable(await _defaultPreferences.load(), controls);
+      // Legacy maps are full recording selections, not patches. An explicit
+      // empty map records Original; wholly stale nonempty maps do not apply.
+      final hasOverride = raw?.isEmpty == true || saved.isNotEmpty;
       ImportedSmartChoice? imported;
       try {
         final library = await WebBackupStore(widget.root).load();
@@ -100,9 +150,12 @@ class _SmartPageState extends State<SmartPage> {
           _catalog = catalog;
           _loadedOffline = offline;
           _imported = imported;
+          _defaultChoices = defaults;
+          _hasOverride = hasOverride;
+          _save = hasOverride || defaults.isEmpty;
           _choices
             ..clear()
-            ..addAll(saved);
+            ..addAll(hasOverride ? saved : defaults);
           _status = controls.isEmpty
               ? 'No published Smart Play edits for this session.'
               : '';
@@ -126,6 +179,7 @@ class _SmartPageState extends State<SmartPage> {
   Future<void> _playLeased() async {
     final catalog = _catalog;
     if (_transfer != null ||
+        _saving ||
         catalog == null ||
         _choices.isEmpty ||
         widget.playbackActive?.value == true)
@@ -159,7 +213,10 @@ class _SmartPageState extends State<SmartPage> {
         },
       );
       if (!mounted || transfer.cancelled) return;
-      if (_save) await _preferences.save(choices);
+      if (_save) {
+        await _preferences.save(choices);
+        if (mounted) setState(() => _hasOverride = true);
+      }
       if (!mounted || transfer.cancelled) return;
       final metadataToken = await preparePlayback(
         title: widget.offer.title,
@@ -169,7 +226,7 @@ class _SmartPageState extends State<SmartPage> {
       if (widget.playbackActive?.value == true) return;
       final start = widget.playVerifiedSmart;
       if (start == null) {
-        widget.engine.playRecording(ready.path, false, 0, 0);
+        widget.engine!.playRecording(ready.path, false, 0, 0);
       } else {
         start(widget.offer, ready.path);
       }
@@ -237,7 +294,8 @@ class _SmartPageState extends State<SmartPage> {
   }
 
   Widget _buildSettings(bool playbackActive) {
-    final busy = _transfer != null;
+    final busy = _transfer != null || _saving;
+    final copy = ocfStrings(context);
     final controls = _controls;
     return Scaffold(
       bottomNavigationBar: widget.transportFooter == null
@@ -282,6 +340,12 @@ class _SmartPageState extends State<SmartPage> {
                 ),
               ),
             ],
+            if (_preferenceError ?? _preferenceNotice case final message?)
+              Semantics(liveRegion: true, child: Text(message)),
+            if (_hasOverride)
+              Text(copy.smartSessionOverrideHelp)
+            else if (_defaultChoices.isNotEmpty)
+              Text(copy.smartDefaultApplied),
             for (final c in controls)
               DropdownButtonFormField<String>(
                 key: ValueKey((c.id, _formRevision)),
@@ -321,12 +385,63 @@ class _SmartPageState extends State<SmartPage> {
                     : _play,
                 child: const Text('Play with these choices'),
               ),
+              if (_choices.isNotEmpty)
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          final choices = Map<String, String>.of(_choices);
+                          unawaited(
+                            _changePreference(
+                              () => _defaultPreferences.save(choices),
+                              () {
+                                _defaultChoices = choices;
+                                if (!_hasOverride) _save = false;
+                              },
+                              copy.smartDefaultSaved,
+                            ),
+                          );
+                        },
+                  child: Text(copy.smartDefaultUse),
+                ),
+              if (_hasOverride)
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => unawaited(
+                          _changePreference(_preferences.clear, () {
+                            _hasOverride = false;
+                            _save = _defaultChoices.isEmpty;
+                            _choices
+                              ..clear()
+                              ..addAll(_defaultChoices);
+                            _formRevision++;
+                          }, copy.smartSessionReset),
+                        ),
+                  child: Text(copy.smartSessionUseDefault),
+                ),
+              if (_choices.isEmpty && _defaultChoices.isNotEmpty)
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => unawaited(
+                          _changePreference(
+                            () => _preferences.save(const {}),
+                            () {
+                              _hasOverride = true;
+                              _save = true;
+                            },
+                            copy.smartSessionOriginalSaved,
+                          ),
+                        ),
+                  child: Text(copy.smartSessionRememberOriginal),
+                ),
               if (_choices.isEmpty)
                 const Text(
                   'To use Smart Play, change at least one section. For the original recording, go back.',
                 ),
             ],
-            if (busy) ...[
+            if (_transfer != null) ...[
               const LinearProgressIndicator(
                 semanticsLabel: 'Preparing Smart Play',
               ),
