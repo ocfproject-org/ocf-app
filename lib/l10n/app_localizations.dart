@@ -3369,6 +3369,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.'**
   String get backupInterruptedPreserve;
+
+  /// No description provided for @storageActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the storage action.'**
+  String get storageActionFailed;
+
+  /// No description provided for @storageChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get storageChecking;
+
+  /// No description provided for @storageBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} B'**
+  String storageBytes(String size);
+
+  /// No description provided for @storageKib.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KiB'**
+  String storageKib(String size);
+
+  /// No description provided for @storageMib.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MiB'**
+  String storageMib(String size);
+
+  /// No description provided for @storageRemoveOfflineConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove offline recordings?'**
+  String get storageRemoveOfflineConfirm;
+
+  /// No description provided for @storageRemoveOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.'**
+  String get storageRemoveOfflineHelp;
+
+  /// No description provided for @storageRemoveDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove downloads'**
+  String get storageRemoveDownloads;
+
+  /// No description provided for @storageFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}.'**
+  String storageFreed(String size);
+
+  /// No description provided for @storageFreedWithSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}. {skipped} files could not be removed.'**
+  String storageFreedWithSkipped(String size, int skipped);
+
+  /// No description provided for @storageCopyDataConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy app data to another folder?'**
+  String get storageCopyDataConfirm;
+
+  /// No description provided for @storageCopyDataHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.'**
+  String get storageCopyDataHelp;
+
+  /// No description provided for @storageChooseParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose parent folder'**
+  String get storageChooseParent;
+
+  /// No description provided for @storageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get storageTitle;
+
+  /// No description provided for @storageTemporaryOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary official audio'**
+  String get storageTemporaryOfficial;
+
+  /// No description provided for @storageTemporaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.'**
+  String get storageTemporaryHelp;
+
+  /// No description provided for @storageClearTemporary.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear temporary audio'**
+  String get storageClearTemporary;
+
+  /// No description provided for @storageIndividuallyOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Individually kept offline'**
+  String get storageIndividuallyOffline;
+
+  /// No description provided for @storageEditionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'To remove or copy a whole edition, go to {tab} → {catalog} → {download}.'**
+  String storageEditionHelp(String tab, String catalog, String download);
+
+  /// No description provided for @storageOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recordings you explicitly kept on this device.'**
+  String get storageOfflineHelp;
+
+  /// No description provided for @storageRemoveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove offline downloads'**
+  String get storageRemoveOffline;
+
+  /// No description provided for @storageRefreshSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh storage sizes'**
+  String get storageRefreshSizes;
+
+  /// No description provided for @storageExportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Session export folder'**
+  String get storageExportFolder;
+
+  /// No description provided for @storageExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is unavailable. Save As will use another location.'**
+  String get storageExportUnavailable;
+
+  /// No description provided for @storageExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.'**
+  String get storageExportHelp;
+
+  /// No description provided for @storageChooseExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose export folder'**
+  String get storageChooseExport;
+
+  /// No description provided for @storageResetExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset export folder'**
+  String get storageResetExport;
+
+  /// No description provided for @storageDataFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'App data folder'**
+  String get storageDataFolder;
+
+  /// No description provided for @storagePreviousFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous folder, kept as a backup:'**
+  String get storagePreviousFolder;
+
+  /// No description provided for @storagePendingFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit and reopen OCF to copy app data and switch to:'**
+  String get storagePendingFolder;
+
+  /// No description provided for @storageCancelFolderChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel folder change'**
+  String get storageCancelFolderChange;
+
+  /// No description provided for @storageChooseDataFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose app data folder'**
+  String get storageChooseDataFolder;
+
+  /// No description provided for @storageAndroidPrivateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.'**
+  String get storageAndroidPrivateHelp;
+
+  /// No description provided for @storageCheckingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking local storage'**
+  String get storageCheckingSemantics;
+
+  /// No description provided for @storageAndroidPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Android file picker'**
+  String get storageAndroidPicker;
+
+  /// No description provided for @storageSystemPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'System file picker'**
+  String get storageSystemPicker;
+
+  /// No description provided for @storageStopPlaybackTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback and wait for any transfers to finish.'**
+  String get storageStopPlaybackTransfer;
+
+  /// No description provided for @storageStopPlaybackBeforeClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback before clearing audio.'**
+  String get storageStopPlaybackBeforeClear;
+
+  /// No description provided for @storagePlaybackStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback started; cleanup stopped.'**
+  String get storagePlaybackStarted;
+
+  /// No description provided for @storageTargetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected folder is unavailable.'**
+  String get storageTargetUnavailable;
+
+  /// No description provided for @storageChooseOutsideCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder outside the current app data folder.'**
+  String get storageChooseOutsideCurrent;
+
+  /// No description provided for @storageCancelPendingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the pending change before choosing another folder.'**
+  String get storageCancelPendingTarget;
 }
 
 class _AppLocalizationsDelegate

@@ -6,8 +6,16 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 
 import 'desktop_file_selector.dart';
 import 'media.dart';
+import 'storage_action_issue.dart';
 
-typedef ExportFolder = ({String label, bool custom, bool unavailable});
+enum ExportPicker { android, system }
+
+typedef ExportFolder = ({
+  String? label,
+  ExportPicker? picker,
+  bool custom,
+  bool unavailable,
+});
 
 class ExportLocation {
   const ExportLocation(this.root);
@@ -40,14 +48,17 @@ class ExportLocation {
           .invokeMapMethod<String, Object?>('getExportFolder');
       final label = data?['label'] as String?;
       return (
-        label: label ?? 'Android file picker',
+        label: label,
+        picker: label == null ? ExportPicker.android : null,
         custom: label != null,
         unavailable: data?['unavailable'] == true,
       );
     }
     final path = await _customDesktop();
+    final label = path ?? defaultDesktop?.path;
     return (
-      label: path ?? defaultDesktop?.path ?? 'System file picker',
+      label: label,
+      picker: label == null ? ExportPicker.system : null,
       custom: path != null,
       unavailable: path != null && !await Directory(path).exists(),
     );
@@ -71,7 +82,10 @@ class ExportLocation {
 
   Future<void> setDesktop(String folder) async {
     if (!await Directory(folder).exists() || folder.length > 4096) {
-      throw const FormatException('The selected folder is unavailable.');
+      throw const StorageActionException(
+        StorageActionIssue.targetUnavailable,
+        'The selected folder is unavailable.',
+      );
     }
     await root.create(recursive: true);
     final stage = await root.createTemp('.export-location-');

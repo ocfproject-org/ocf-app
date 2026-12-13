@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 
 import 'native_backup_files.dart';
+import 'storage_action_issue.dart';
 
 typedef HoldRoot = Future<void> Function(Directory root);
 
@@ -172,12 +173,14 @@ class DesktopDataRoot {
     final current = await source.resolveSymbolicLinks();
     final bootstrap = await control.resolveSymbolicLinks();
     if (_within(selected, current) || _within(selected, bootstrap)) {
-      throw const FormatException(
+      throw const StorageActionException(
+        StorageActionIssue.chooseOutsideCurrent,
         'Choose a folder outside the current app data folder.',
       );
     }
     if (pendingPath != null) {
-      throw const FormatException(
+      throw const StorageActionException(
+        StorageActionIssue.cancelPendingTarget,
         'Cancel the pending change before choosing another folder.',
       );
     }

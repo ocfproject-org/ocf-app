@@ -128,6 +128,7 @@ void main() {
     final reopened = ExportLocation(root);
     expect(await reopened.describe(), (
       label: chosen.path,
+      picker: null,
       custom: true,
       unavailable: false,
     ));

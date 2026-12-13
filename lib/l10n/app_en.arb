@@ -1144,5 +1144,98 @@
   "backupChooseFile": "Choose backup file",
   "backupInterruptedTitle": "Interrupted backup restore",
   "backupInterruptedHelp": "OCF could not safely finish recovering an interrupted restore, so it did not open your library.",
-  "backupInterruptedPreserve": "Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are."
+  "backupInterruptedPreserve": "Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.",
+  "storageActionFailed": "Could not finish the storage action.",
+  "storageChecking": "Checking…",
+  "storageBytes": "{size} B",
+  "@storageBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageKib": "{size} KiB",
+  "@storageKib": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageMib": "{size} MiB",
+  "@storageMib": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRemoveOfflineConfirm": "Remove offline recordings?",
+  "storageRemoveOfflineHelp": "Individually pinned recordings will be removed. Whole editions, exported copies, your own audio, sessions and settings will stay.",
+  "storageRemoveDownloads": "Remove downloads",
+  "storageFreed": "Freed {size}.",
+  "@storageFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFreedWithSkipped": "Freed {size}. {skipped} files could not be removed.",
+  "@storageFreedWithSkipped": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "storageCopyDataConfirm": "Copy app data to another folder?",
+  "storageCopyDataHelp": "OCF will use the new folder after you quit and reopen the app. Your existing data stays where it is as a backup. The copy needs room for all your app data, including offline recordings.",
+  "storageChooseParent": "Choose parent folder",
+  "storageTitle": "Local storage",
+  "storageTemporaryOfficial": "Temporary official audio",
+  "storageTemporaryHelp": "Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.",
+  "storageClearTemporary": "Clear temporary audio",
+  "storageIndividuallyOffline": "Individually kept offline",
+  "storageEditionHelp": "To remove or copy a whole edition, go to {tab} → {catalog} → {download}.",
+  "@storageEditionHelp": {
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      },
+      "catalog": {
+        "type": "String"
+      },
+      "download": {
+        "type": "String"
+      }
+    }
+  },
+  "storageOfflineHelp": "Official recordings you explicitly kept on this device.",
+  "storageRemoveOffline": "Remove offline downloads",
+  "storageRefreshSizes": "Refresh storage sizes",
+  "storageExportFolder": "Session export folder",
+  "storageExportUnavailable": "This folder is unavailable. Save As will use another location.",
+  "storageExportHelp": "The suggested folder for session ZIP and JSON exports. You can still choose a different folder when saving. Existing files and app data do not move.",
+  "storageChooseExport": "Choose export folder",
+  "storageResetExport": "Reset export folder",
+  "storageDataFolder": "App data folder",
+  "storagePreviousFolder": "Previous folder, kept as a backup:",
+  "storagePendingFolder": "Quit and reopen OCF to copy app data and switch to:",
+  "storageCancelFolderChange": "Cancel folder change",
+  "storageChooseDataFolder": "Choose app data folder",
+  "storageAndroidPrivateHelp": "Android keeps the app’s recordings, settings and sessions in its private app storage. Export sessions you want to move elsewhere.",
+  "storageCheckingSemantics": "Checking local storage",
+  "storageAndroidPicker": "Android file picker",
+  "storageSystemPicker": "System file picker",
+  "storageStopPlaybackTransfer": "Stop playback and wait for any transfers to finish.",
+  "storageStopPlaybackBeforeClear": "Stop playback before clearing audio.",
+  "storagePlaybackStarted": "Playback started; cleanup stopped.",
+  "storageTargetUnavailable": "The selected folder is unavailable.",
+  "storageChooseOutsideCurrent": "Choose a folder outside the current app data folder.",
+  "storageCancelPendingTarget": "Cancel the pending change before choosing another folder."
 }
