@@ -2991,6 +2991,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop playback before replacing the bed.'**
   String get savedBedSwapStopPlayback;
+
+  /// No description provided for @backupFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF app backup'**
+  String get backupFileType;
+
+  /// No description provided for @backupPrivateStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Private backup storage is unavailable.'**
+  String get backupPrivateStorage;
+
+  /// No description provided for @backupOperationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup operation cancelled.'**
+  String get backupOperationCancelled;
+
+  /// No description provided for @backupLocalBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Local data is busy. Finish the other change and try again.'**
+  String get backupLocalBusy;
+
+  /// No description provided for @backupPickerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document picker could not finish.'**
+  String get backupPickerFailed;
+
+  /// No description provided for @backupOperationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the backup operation. Check available storage and try again.'**
+  String get backupOperationFailed;
+
+  /// No description provided for @backupPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing and verifying your backup'**
+  String get backupPreparing;
+
+  /// No description provided for @backupSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and verifying your backup'**
+  String get backupSaving;
+
+  /// No description provided for @backupSaveCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Save cancelled. You can choose another location.'**
+  String get backupSaveCancelled;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}.'**
+  String backupSaved(String name);
+
+  /// No description provided for @backupOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening backup'**
+  String get backupOpening;
+
+  /// No description provided for @backupOpenCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Open cancelled.'**
+  String get backupOpenCancelled;
+
+  /// No description provided for @backupChooseFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an OCF app backup (.ocfbackup).'**
+  String get backupChooseFileType;
+
+  /// No description provided for @backupRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring reviewed data'**
+  String get backupRestoring;
+
+  /// No description provided for @backupStopPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback before restoring an app backup.'**
+  String get backupStopPlayback;
+
+  /// No description provided for @backupReopenAfterRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored. Reopen OCF to refresh the restored data.'**
+  String get backupReopenAfterRestore;
+
+  /// No description provided for @backupRestoredFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {count, plural, =1{file} other{files}}'**
+  String backupRestoredFiles(int count);
+
+  /// No description provided for @backupRestoredTakes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reusable voice {count, plural, =1{take} other{takes}}'**
+  String backupRestoredTakes(int count);
+
+  /// No description provided for @backupRestoredRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} library {count, plural, =1{record} other{records}}'**
+  String backupRestoredRecords(int count);
+
+  /// No description provided for @backupRestoredNoAdditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore finished. No new items were added.'**
+  String get backupRestoredNoAdditions;
+
+  /// No description provided for @backupRestoredAdditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore finished. Added {items}.'**
+  String backupRestoredAdditions(String items);
+
+  /// No description provided for @backupOpeningSavedReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening saved backup review'**
+  String get backupOpeningSavedReview;
+
+  /// No description provided for @backupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking backup'**
+  String get backupChecking;
+
+  /// No description provided for @backupReviewingLocalChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing local changes'**
+  String get backupReviewingLocalChanges;
+
+  /// No description provided for @backupPreparingSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing selected items'**
+  String get backupPreparingSelected;
+
+  /// No description provided for @backupCheckingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking backup and reviewing changes'**
+  String get backupCheckingChanges;
+
+  /// No description provided for @backupCareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.'**
+  String get backupCareNote;
+
+  /// No description provided for @backupPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare an app backup'**
+  String get backupPrepare;
+
+  /// No description provided for @backupSelectExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to back up'**
+  String get backupSelectExport;
+
+  /// No description provided for @backupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an app backup'**
+  String get backupOpen;
+
+  /// No description provided for @backupSelectRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to restore'**
+  String get backupSelectRestore;
+
+  /// No description provided for @backupNotifyReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when the next backup can be reviewed'**
+  String get backupNotifyReview;
+
+  /// No description provided for @backupNotifyReviewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.'**
+  String get backupNotifyReviewHelp;
+
+  /// No description provided for @backupRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck saved backup'**
+  String get backupRecheck;
+
+  /// No description provided for @backupDiscardingSavedReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarding saved backup review'**
+  String get backupDiscardingSavedReview;
+
+  /// No description provided for @backupDiscardSavedReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard saved backup review'**
+  String get backupDiscardSavedReview;
+
+  /// No description provided for @backupCancelPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel preparation'**
+  String get backupCancelPreparation;
+
+  /// No description provided for @backupReadyToSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to save: {sessions} sessions and {takes} reusable voice takes.'**
+  String backupReadyToSave(int sessions, int takes);
+
+  /// No description provided for @backupIncludedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Included categories: {categories}.'**
+  String backupIncludedCategories(String categories);
+
+  /// No description provided for @backupSessionsAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup may include recordings used by these sessions.'**
+  String get backupSessionsAudio;
+
+  /// No description provided for @backupMediaNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} media references could not be included.'**
+  String backupMediaNotIncluded(int count);
+
+  /// No description provided for @backupSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save backup as…'**
+  String get backupSaveAs;
+
+  /// No description provided for @backupReviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Review: {name}'**
+  String backupReviewName(String name);
+
+  /// No description provided for @backupConflictHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.'**
+  String get backupConflictHelp;
+
+  /// No description provided for @backupReviewCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} sessions in the backup · {takes} new reusable voice takes'**
+  String backupReviewCounts(int sessions, int takes);
+
+  /// No description provided for @backupReviewConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'{groups} conflicting file groups and {takes} conflicting takes kept as-is'**
+  String backupReviewConflicts(int groups, int takes);
+
+  /// No description provided for @backupReviewMediaNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} media references still need their source files.'**
+  String backupReviewMediaNeeded(int count);
+
+  /// No description provided for @backupReviewLibraryCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Library records: {added} new, {duplicates} already present, {conflicts} conflicting.'**
+  String backupReviewLibraryCounts(int added, int duplicates, int conflicts);
+
+  /// No description provided for @backupRestoreReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore reviewed data'**
+  String get backupRestoreReviewed;
+
+  /// No description provided for @backupClosingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing backup review'**
+  String get backupClosingReview;
+
+  /// No description provided for @backupDiscardReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard backup review'**
+  String get backupDiscardReview;
+
+  /// No description provided for @backupCategoryVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable voice takes'**
+  String get backupCategoryVoice;
+
+  /// No description provided for @backupCategoryAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmations and favorites'**
+  String get backupCategoryAffirmations;
+
+  /// No description provided for @backupCategoryLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned progress'**
+  String get backupCategoryLearned;
+
+  /// No description provided for @backupCategorySessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sessions and their audio'**
+  String get backupCategorySessions;
+
+  /// No description provided for @backupCategorySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and Smart Play settings'**
+  String get backupCategorySettings;
+
+  /// No description provided for @backupExportSelectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only selected items go in this backup. Saved sessions include the recordings they use when available, even if reusable voice takes are unchecked.'**
+  String get backupExportSelectionHelp;
+
+  /// No description provided for @backupRestoreSelectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.'**
+  String get backupRestoreSelectionHelp;
+
+  /// No description provided for @backupPrepareSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare selected backup'**
+  String get backupPrepareSelected;
+
+  /// No description provided for @backupChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose backup file'**
+  String get backupChooseFile;
+
+  /// No description provided for @backupInterruptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted backup restore'**
+  String get backupInterruptedTitle;
+
+  /// No description provided for @backupInterruptedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF could not safely finish recovering an interrupted restore, so it did not open your library.'**
+  String get backupInterruptedHelp;
+
+  /// No description provided for @backupInterruptedPreserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.'**
+  String get backupInterruptedPreserve;
 }
 
 class _AppLocalizationsDelegate

@@ -1817,4 +1817,252 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get savedBedSwapStopPlayback =>
       'Stop playback before replacing the bed.';
+
+  @override
+  String get backupFileType => 'OCF app backup';
+
+  @override
+  String get backupPrivateStorage => 'Private backup storage is unavailable.';
+
+  @override
+  String get backupOperationCancelled => 'Backup operation cancelled.';
+
+  @override
+  String get backupLocalBusy =>
+      'Local data is busy. Finish the other change and try again.';
+
+  @override
+  String get backupPickerFailed => 'The document picker could not finish.';
+
+  @override
+  String get backupOperationFailed =>
+      'Could not complete the backup operation. Check available storage and try again.';
+
+  @override
+  String get backupPreparing => 'Preparing and verifying your backup';
+
+  @override
+  String get backupSaving => 'Saving and verifying your backup';
+
+  @override
+  String get backupSaveCancelled =>
+      'Save cancelled. You can choose another location.';
+
+  @override
+  String backupSaved(String name) {
+    return 'Saved and verified $name.';
+  }
+
+  @override
+  String get backupOpening => 'Opening backup';
+
+  @override
+  String get backupOpenCancelled => 'Open cancelled.';
+
+  @override
+  String get backupChooseFileType => 'Choose an OCF app backup (.ocfbackup).';
+
+  @override
+  String get backupRestoring => 'Restoring reviewed data';
+
+  @override
+  String get backupStopPlayback =>
+      'Stop playback before restoring an app backup.';
+
+  @override
+  String get backupReopenAfterRestore =>
+      'Backup restored. Reopen OCF to refresh the restored data.';
+
+  @override
+  String backupRestoredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'files',
+      one: 'file',
+    );
+    return '$count $_temp0';
+  }
+
+  @override
+  String backupRestoredTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'takes',
+      one: 'take',
+    );
+    return '$count reusable voice $_temp0';
+  }
+
+  @override
+  String backupRestoredRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'records',
+      one: 'record',
+    );
+    return '$count library $_temp0';
+  }
+
+  @override
+  String get backupRestoredNoAdditions =>
+      'Restore finished. No new items were added.';
+
+  @override
+  String backupRestoredAdditions(String items) {
+    return 'Restore finished. Added $items.';
+  }
+
+  @override
+  String get backupOpeningSavedReview => 'Opening saved backup review';
+
+  @override
+  String get backupChecking => 'Checking backup';
+
+  @override
+  String get backupReviewingLocalChanges => 'Reviewing local changes';
+
+  @override
+  String get backupPreparingSelected => 'Preparing selected items';
+
+  @override
+  String get backupCheckingChanges => 'Checking backup and reviewing changes';
+
+  @override
+  String get backupCareNote =>
+      'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+
+  @override
+  String get backupPrepare => 'Prepare an app backup';
+
+  @override
+  String get backupSelectExport => 'Choose what to back up';
+
+  @override
+  String get backupOpen => 'Open an app backup';
+
+  @override
+  String get backupSelectRestore => 'Choose what to restore';
+
+  @override
+  String get backupNotifyReview =>
+      'Notify when the next backup can be reviewed';
+
+  @override
+  String get backupNotifyReviewHelp =>
+      'Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.';
+
+  @override
+  String get backupRecheck => 'Recheck saved backup';
+
+  @override
+  String get backupDiscardingSavedReview => 'Discarding saved backup review';
+
+  @override
+  String get backupDiscardSavedReview => 'Discard saved backup review';
+
+  @override
+  String get backupCancelPreparation => 'Cancel preparation';
+
+  @override
+  String backupReadyToSave(int sessions, int takes) {
+    return 'Ready to save: $sessions sessions and $takes reusable voice takes.';
+  }
+
+  @override
+  String backupIncludedCategories(String categories) {
+    return 'Included categories: $categories.';
+  }
+
+  @override
+  String get backupSessionsAudio =>
+      'The backup may include recordings used by these sessions.';
+
+  @override
+  String backupMediaNotIncluded(int count) {
+    return '$count media references could not be included.';
+  }
+
+  @override
+  String get backupSaveAs => 'Save backup as…';
+
+  @override
+  String backupReviewName(String name) {
+    return 'Review: $name';
+  }
+
+  @override
+  String get backupConflictHelp =>
+      'Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.';
+
+  @override
+  String backupReviewCounts(int sessions, int takes) {
+    return '$sessions sessions in the backup · $takes new reusable voice takes';
+  }
+
+  @override
+  String backupReviewConflicts(int groups, int takes) {
+    return '$groups conflicting file groups and $takes conflicting takes kept as-is';
+  }
+
+  @override
+  String backupReviewMediaNeeded(int count) {
+    return '$count media references still need their source files.';
+  }
+
+  @override
+  String backupReviewLibraryCounts(int added, int duplicates, int conflicts) {
+    return 'Library records: $added new, $duplicates already present, $conflicts conflicting.';
+  }
+
+  @override
+  String get backupRestoreReviewed => 'Restore reviewed data';
+
+  @override
+  String get backupClosingReview => 'Closing backup review';
+
+  @override
+  String get backupDiscardReview => 'Discard backup review';
+
+  @override
+  String get backupCategoryVoice => 'Reusable voice takes';
+
+  @override
+  String get backupCategoryAffirmations => 'Affirmations and favorites';
+
+  @override
+  String get backupCategoryLearned => 'Learned progress';
+
+  @override
+  String get backupCategorySessions => 'Saved sessions and their audio';
+
+  @override
+  String get backupCategorySettings => 'Appearance and Smart Play settings';
+
+  @override
+  String get backupExportSelectionHelp =>
+      'Only selected items go in this backup. Saved sessions include the recordings they use when available, even if reusable voice takes are unchecked.';
+
+  @override
+  String get backupRestoreSelectionHelp =>
+      'We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.';
+
+  @override
+  String get backupPrepareSelected => 'Prepare selected backup';
+
+  @override
+  String get backupChooseFile => 'Choose backup file';
+
+  @override
+  String get backupInterruptedTitle => 'Interrupted backup restore';
+
+  @override
+  String get backupInterruptedHelp =>
+      'OCF could not safely finish recovering an interrupted restore, so it did not open your library.';
+
+  @override
+  String get backupInterruptedPreserve =>
+      'Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are.';
 }

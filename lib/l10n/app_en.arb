@@ -975,5 +975,174 @@
   "savedBedSwapApply": "Replace and save",
   "savedBedSwapFailed": "Could not replace the bed. Reopen the saved session and try again.",
   "savedBedSwapSaved": "Saved session updated. The original recording remains in Library.",
-  "savedBedSwapStopPlayback": "Stop playback before replacing the bed."
+  "savedBedSwapStopPlayback": "Stop playback before replacing the bed.",
+  "backupFileType": "OCF app backup",
+  "backupPrivateStorage": "Private backup storage is unavailable.",
+  "backupOperationCancelled": "Backup operation cancelled.",
+  "backupLocalBusy": "Local data is busy. Finish the other change and try again.",
+  "backupPickerFailed": "The document picker could not finish.",
+  "backupOperationFailed": "Could not complete the backup operation. Check available storage and try again.",
+  "backupPreparing": "Preparing and verifying your backup",
+  "backupSaving": "Saving and verifying your backup",
+  "backupSaveCancelled": "Save cancelled. You can choose another location.",
+  "backupSaved": "Saved and verified {name}.",
+  "@backupSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOpening": "Opening backup",
+  "backupOpenCancelled": "Open cancelled.",
+  "backupChooseFileType": "Choose an OCF app backup (.ocfbackup).",
+  "backupRestoring": "Restoring reviewed data",
+  "backupStopPlayback": "Stop playback before restoring an app backup.",
+  "backupReopenAfterRestore": "Backup restored. Reopen OCF to refresh the restored data.",
+  "backupRestoredFiles": "{count} {count, plural, =1{file} other{files}}",
+  "@backupRestoredFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredTakes": "{count} reusable voice {count, plural, =1{take} other{takes}}",
+  "@backupRestoredTakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredRecords": "{count} library {count, plural, =1{record} other{records}}",
+  "@backupRestoredRecords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredNoAdditions": "Restore finished. No new items were added.",
+  "backupRestoredAdditions": "Restore finished. Added {items}.",
+  "@backupRestoredAdditions": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "backupOpeningSavedReview": "Opening saved backup review",
+  "backupChecking": "Checking backup",
+  "backupReviewingLocalChanges": "Reviewing local changes",
+  "backupPreparingSelected": "Preparing selected items",
+  "backupCheckingChanges": "Checking backup and reviewing changes",
+  "backupCareNote": "Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.",
+  "backupPrepare": "Prepare an app backup",
+  "backupSelectExport": "Choose what to back up",
+  "backupOpen": "Open an app backup",
+  "backupSelectRestore": "Choose what to restore",
+  "backupNotifyReview": "Notify when the next backup can be reviewed",
+  "backupNotifyReviewHelp": "Optional. The alert contains no backup details. If Android stops the app before preparation finishes, reopen the backup to retry.",
+  "backupRecheck": "Recheck saved backup",
+  "backupDiscardingSavedReview": "Discarding saved backup review",
+  "backupDiscardSavedReview": "Discard saved backup review",
+  "backupCancelPreparation": "Cancel preparation",
+  "backupReadyToSave": "Ready to save: {sessions} sessions and {takes} reusable voice takes.",
+  "@backupReadyToSave": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupIncludedCategories": "Included categories: {categories}.",
+  "@backupIncludedCategories": {
+    "placeholders": {
+      "categories": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSessionsAudio": "The backup may include recordings used by these sessions.",
+  "backupMediaNotIncluded": "{count} media references could not be included.",
+  "@backupMediaNotIncluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupSaveAs": "Save backup as…",
+  "backupReviewName": "Review: {name}",
+  "@backupReviewName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupConflictHelp": "Existing conflicting files and recordings will be kept. Only reviewed additions and compatible records are restored.",
+  "backupReviewCounts": "{sessions} sessions in the backup · {takes} new reusable voice takes",
+  "@backupReviewCounts": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewConflicts": "{groups} conflicting file groups and {takes} conflicting takes kept as-is",
+  "@backupReviewConflicts": {
+    "placeholders": {
+      "groups": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewMediaNeeded": "{count} media references still need their source files.",
+  "@backupReviewMediaNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReviewLibraryCounts": "Library records: {added} new, {duplicates} already present, {conflicts} conflicting.",
+  "@backupReviewLibraryCounts": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "duplicates": {
+        "type": "int"
+      },
+      "conflicts": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoreReviewed": "Restore reviewed data",
+  "backupClosingReview": "Closing backup review",
+  "backupDiscardReview": "Discard backup review",
+  "backupCategoryVoice": "Reusable voice takes",
+  "backupCategoryAffirmations": "Affirmations and favorites",
+  "backupCategoryLearned": "Learned progress",
+  "backupCategorySessions": "Saved sessions and their audio",
+  "backupCategorySettings": "Appearance and Smart Play settings",
+  "backupExportSelectionHelp": "Only selected items go in this backup. Saved sessions include the recordings they use when available, even if reusable voice takes are unchecked.",
+  "backupRestoreSelectionHelp": "We’ll check the backup first. Existing items are kept. Nothing is restored until you confirm.",
+  "backupPrepareSelected": "Prepare selected backup",
+  "backupChooseFile": "Choose backup file",
+  "backupInterruptedTitle": "Interrupted backup restore",
+  "backupInterruptedHelp": "OCF could not safely finish recovering an interrupted restore, so it did not open your library.",
+  "backupInterruptedPreserve": "Do not uninstall OCF, clear app data, or delete the backup. If your app data is on a disconnected drive, reconnect it and reopen OCF. If this persists, keep the data folder and external backup as they are."
 }
