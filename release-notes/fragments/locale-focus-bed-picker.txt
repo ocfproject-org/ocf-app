@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for choosing, downloading, and reusing official Focus beds. Existing downloads, saved audio, and available languages are unchanged.

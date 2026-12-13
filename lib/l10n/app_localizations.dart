@@ -5277,6 +5277,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waking ten'**
   String get pfLabelWakingTen;
+
+  /// No description provided for @ofbedChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an official Focus bed'**
+  String get ofbedChoose;
+
+  /// No description provided for @ofbedChooseLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the official Focus {level} bed'**
+  String ofbedChooseLevel(int level);
+
+  /// No description provided for @ofbedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Focus beds'**
+  String get ofbedTitle;
+
+  /// No description provided for @ofbedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.'**
+  String get ofbedHelp;
+
+  /// No description provided for @ofbedGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This bed is no longer in Library. Reopen the picker to download it again.'**
+  String get ofbedGone;
+
+  /// No description provided for @ofbedSavedRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved Focus bed from Library.'**
+  String get ofbedSavedRead;
+
+  /// No description provided for @ofbedCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Download canceled. You can retry.'**
+  String get ofbedCanceled;
+
+  /// No description provided for @ofbedDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the Focus bed. Check your connection and free space, then retry.'**
+  String get ofbedDownloadFailed;
+
+  /// No description provided for @ofbedDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Focus bed'**
+  String get ofbedDownloading;
+
+  /// No description provided for @ofbedVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying and saving…'**
+  String get ofbedVerifying;
+
+  /// No description provided for @ofbedCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get ofbedCancel;
+
+  /// No description provided for @ofbedListError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check Library for downloaded Focus beds.'**
+  String get ofbedListError;
+
+  /// No description provided for @ofbedChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Library for saved Focus beds'**
+  String get ofbedChecking;
+
+  /// No description provided for @ofbedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} min · Saved in Library · works offline'**
+  String ofbedSaved(int duration);
+
+  /// No description provided for @ofbedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} min · {size} MB'**
+  String ofbedSize(int duration, String size);
+
+  /// No description provided for @ofbedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable as a bed'**
+  String get ofbedUnavailable;
+
+  /// No description provided for @ofbedUseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Use saved bed'**
+  String get ofbedUseSaved;
+
+  /// No description provided for @ofbedDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download bed'**
+  String get ofbedDownload;
+
+  /// No description provided for @ofbedConflictNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'This Library recording is marked Narration and can’t be used as a Focus bed.'**
+  String get ofbedConflictNarration;
+
+  /// No description provided for @ofbedConflictAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This Library recording is marked Affirmation and can’t be used as a Focus bed.'**
+  String get ofbedConflictAffirmation;
+
+  /// No description provided for @ofbedConflictComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'This Library recording is marked Complete recording and can’t be used as a Focus bed.'**
+  String get ofbedConflictComplete;
+
+  /// No description provided for @ofbedConflictOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This Library recording can’t be used as a Focus bed.'**
+  String get ofbedConflictOther;
+
+  /// No description provided for @ofbedChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The Library copy changed. Remove it from Library before downloading again.'**
+  String get ofbedChanged;
+
+  /// No description provided for @ofbedBadDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'This device could not verify the Focus bed duration.'**
+  String get ofbedBadDuration;
+
+  /// No description provided for @ofbedWrongInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'The installed bed does not match the official entry.'**
+  String get ofbedWrongInstall;
+
+  /// No description provided for @ofbedBadPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid pinned OCF asset.'**
+  String get ofbedBadPin;
+
+  /// No description provided for @ofbedBadSize.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio size did not match the release.'**
+  String get ofbedBadSize;
+
+  /// No description provided for @ofbedExceededSize.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio exceeded the release size.'**
+  String get ofbedExceededSize;
+
+  /// No description provided for @ofbedBadDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'The download checksum did not match. Nothing was installed.'**
+  String get ofbedBadDigest;
 }
 
 class _AppLocalizationsDelegate
