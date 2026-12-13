@@ -2455,6 +2455,166 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get libraryVerifyReferencesFailed =>
       'Não foi possível verificar as sessões salvas ou os modelos. O áudio não foi excluído.';
+
+  @override
+  String get recMicDenied =>
+      'O acesso ao microfone não foi concedido. Você ainda pode reproduzir áudio.';
+
+  @override
+  String get recStartFailed =>
+      'Não foi possível iniciar a gravação. Verifique o microfone e o espaço disponível.';
+
+  @override
+  String get recFinishFailed =>
+      'A gravação não terminou corretamente. O rascunho foi mantido.';
+
+  @override
+  String get recSpokenClip => 'Trecho falado';
+
+  @override
+  String get recAdjustedPreview => 'Prévia da gravação ajustada';
+
+  @override
+  String get recPreview => 'Prévia da gravação';
+
+  @override
+  String get recDraftDidNotPlay =>
+      'Não foi possível reproduzir este rascunho corretamente.';
+
+  @override
+  String get recAdjustFailed =>
+      'Não foi possível preparar a cópia ajustada. Sua gravação original não foi alterada.';
+
+  @override
+  String get recPlayFailed => 'Não foi possível reproduzir esta gravação.';
+
+  @override
+  String get recPauseFailed => 'Não foi possível pausar ou retomar a audição.';
+
+  @override
+  String get recNameFirst => 'Primeiro, dê um nome a esta gravação.';
+
+  @override
+  String get recNoSignal =>
+      'Nenhum sinal do microfone foi capturado. Verifique o acesso ao microfone e tente novamente. Sua tomada anterior não foi alterada.';
+
+  @override
+  String get recStoreBusy =>
+      'Os dados salvos estão em uso. Tente novamente quando a operação atual terminar.';
+
+  @override
+  String get recSaveFailed =>
+      'Não foi possível salvar esta gravação. Verifique o espaço disponível. O rascunho local foi mantido.';
+
+  @override
+  String get recBeforeLeaving =>
+      'Pare e depois salve ou descarte o rascunho antes de sair.';
+
+  @override
+  String get recBackToSetup => 'Voltar à configuração da função';
+
+  @override
+  String get recAffirmations => 'Gravar afirmações';
+
+  @override
+  String get recPrivacyHelp =>
+      'As gravações permanecem neste dispositivo. Use fones de ouvido para ouvi-las antes de salvar.';
+
+  @override
+  String get recStop => 'Parar gravação';
+
+  @override
+  String get recRecord => 'Gravar';
+
+  @override
+  String get recStopAudition => 'Parar audição';
+
+  @override
+  String get recAudition => 'Ouvir gravação';
+
+  @override
+  String get recSave => 'Salvar gravação';
+
+  @override
+  String get recAccept => 'Aceitar esta tomada';
+
+  @override
+  String get recRecordingLive => 'Gravando pelo microfone';
+
+  @override
+  String get recClipName => 'Nome do trecho';
+
+  @override
+  String get recIsAffirmation => 'Este trecho é uma afirmação';
+
+  @override
+  String get recAffirmationNote => 'Texto da afirmação ou nota (opcional)';
+
+  @override
+  String get recResumeAudition => 'Retomar audição';
+
+  @override
+  String get recPauseAudition => 'Pausar audição';
+
+  @override
+  String get recProgress => 'Progresso da audição';
+
+  @override
+  String get recStarting => 'Iniciando';
+
+  @override
+  String recProgressOf(String elapsed, String duration) {
+    return '$elapsed de $duration';
+  }
+
+  @override
+  String get recStartingAudition => 'Iniciando a audição…';
+
+  @override
+  String get recAuditionComplete =>
+      'Audição concluída. Você pode aceitar esta tomada.';
+
+  @override
+  String get recAuditionRequired =>
+      'Ouça o rascunho até o fim para habilitar Aceitar esta tomada.';
+
+  @override
+  String get recOptionalAdjustments => 'Ajustes de voz opcionais';
+
+  @override
+  String get recAuditionAdjusted => 'Ouvir o áudio ajustado';
+
+  @override
+  String get recOriginalAudio => 'Áudio original';
+
+  @override
+  String get recReduceRumble => 'Reduzir ruídos graves';
+
+  @override
+  String get recReduceRumbleHelp =>
+      'Reduz ruídos de baixa frequência, não vozes ao fundo.';
+
+  @override
+  String get recLevelVolume => 'Nivelar o volume da tomada';
+
+  @override
+  String get recLevelVolumeHelp => 'Ajusta toda a tomada sem cortar as pausas.';
+
+  @override
+  String get recReadjustHelp =>
+      'Ouça novamente após uma alteração. Se aceitar o áudio ajustado, o original também será mantido na biblioteca.';
+
+  @override
+  String get recDiscard => 'Descartar este rascunho';
+
+  @override
+  String get recReadAloud => 'Leia isto em voz alta';
+
+  @override
+  String get recSmaller => 'Diminuir o texto do roteiro';
+
+  @override
+  String get recLarger => 'Aumentar o texto do roteiro';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

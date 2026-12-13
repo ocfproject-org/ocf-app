@@ -3975,6 +3975,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not verify saved sessions or templates. The audio was not deleted.'**
   String get libraryVerifyReferencesFailed;
+
+  /// No description provided for @recMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was not granted. Playback is still available.'**
+  String get recMicDenied;
+
+  /// No description provided for @recStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start recording. Check the microphone and free space.'**
+  String get recStartFailed;
+
+  /// No description provided for @recFinishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording did not finish cleanly. Your draft was kept.'**
+  String get recFinishFailed;
+
+  /// No description provided for @recSpokenClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken clip'**
+  String get recSpokenClip;
+
+  /// No description provided for @recAdjustedPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted recording preview'**
+  String get recAdjustedPreview;
+
+  /// No description provided for @recPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording preview'**
+  String get recPreview;
+
+  /// No description provided for @recDraftDidNotPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft did not play successfully.'**
+  String get recDraftDidNotPlay;
+
+  /// No description provided for @recAdjustFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the adjusted copy. Your original is unchanged.'**
+  String get recAdjustFailed;
+
+  /// No description provided for @recPlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play this recording.'**
+  String get recPlayFailed;
+
+  /// No description provided for @recPauseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not pause or resume this audition.'**
+  String get recPauseFailed;
+
+  /// No description provided for @recNameFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this recording a name first.'**
+  String get recNameFirst;
+
+  /// No description provided for @recNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.'**
+  String get recNoSignal;
+
+  /// No description provided for @recStoreBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved data is in use. Try again when the current operation finishes.'**
+  String get recStoreBusy;
+
+  /// No description provided for @recSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this recording. Check the free space. The local draft was kept.'**
+  String get recSaveFailed;
+
+  /// No description provided for @recBeforeLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop, then save or discard your draft before leaving.'**
+  String get recBeforeLeaving;
+
+  /// No description provided for @recBackToSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to function setup'**
+  String get recBackToSetup;
+
+  /// No description provided for @recAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Record affirmations'**
+  String get recAffirmations;
+
+  /// No description provided for @recPrivacyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings stay on this device. Use headphones for auditioning.'**
+  String get recPrivacyHelp;
+
+  /// No description provided for @recStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get recStop;
+
+  /// No description provided for @recRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get recRecord;
+
+  /// No description provided for @recStopAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audition'**
+  String get recStopAudition;
+
+  /// No description provided for @recAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition recording'**
+  String get recAudition;
+
+  /// No description provided for @recSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save recording'**
+  String get recSave;
+
+  /// No description provided for @recAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept this take'**
+  String get recAccept;
+
+  /// No description provided for @recRecordingLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording microphone'**
+  String get recRecordingLive;
+
+  /// No description provided for @recClipName.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip name'**
+  String get recClipName;
+
+  /// No description provided for @recIsAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip is an affirmation'**
+  String get recIsAffirmation;
+
+  /// No description provided for @recAffirmationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation text or note (optional)'**
+  String get recAffirmationNote;
+
+  /// No description provided for @recResumeAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume audition'**
+  String get recResumeAudition;
+
+  /// No description provided for @recPauseAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause audition'**
+  String get recPauseAudition;
+
+  /// No description provided for @recProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording audition progress'**
+  String get recProgress;
+
+  /// No description provided for @recStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get recStarting;
+
+  /// No description provided for @recProgressOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{elapsed} of {duration}'**
+  String recProgressOf(String elapsed, String duration);
+
+  /// No description provided for @recStartingAudition.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting audition…'**
+  String get recStartingAudition;
+
+  /// No description provided for @recAuditionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition complete. You can accept this take.'**
+  String get recAuditionComplete;
+
+  /// No description provided for @recAuditionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the draft to the end to enable Accept this take.'**
+  String get recAuditionRequired;
+
+  /// No description provided for @recOptionalAdjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional voice adjustments'**
+  String get recOptionalAdjustments;
+
+  /// No description provided for @recAuditionAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition adjusted audio'**
+  String get recAuditionAdjusted;
+
+  /// No description provided for @recOriginalAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Original audio'**
+  String get recOriginalAudio;
+
+  /// No description provided for @recReduceRumble.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce low rumble'**
+  String get recReduceRumble;
+
+  /// No description provided for @recReduceRumbleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduces low-frequency noise, not background voices.'**
+  String get recReduceRumbleHelp;
+
+  /// No description provided for @recLevelVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Even out take volume'**
+  String get recLevelVolume;
+
+  /// No description provided for @recLevelVolumeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusts the whole take without cutting pauses.'**
+  String get recLevelVolumeHelp;
+
+  /// No description provided for @recReadjustHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.'**
+  String get recReadjustHelp;
+
+  /// No description provided for @recDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this draft'**
+  String get recDiscard;
+
+  /// No description provided for @recReadAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this aloud'**
+  String get recReadAloud;
+
+  /// No description provided for @recSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller script text'**
+  String get recSmaller;
+
+  /// No description provided for @recLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger script text'**
+  String get recLarger;
 }
 
 class _AppLocalizationsDelegate

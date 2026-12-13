@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft text for the recorder and guided script controls, including audition and draft recovery messages. Recording behavior, saved takes, and available languages are unchanged.

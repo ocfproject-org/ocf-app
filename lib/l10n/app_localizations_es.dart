@@ -2474,4 +2474,166 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get libraryVerifyReferencesFailed =>
       'No se pudieron verificar las sesiones guardadas o las plantillas. No se eliminó el audio.';
+
+  @override
+  String get recMicDenied =>
+      'No se concedió permiso para usar el micrófono. Aún puedes reproducir audio.';
+
+  @override
+  String get recStartFailed =>
+      'No se pudo iniciar la grabación. Comprueba el micrófono y el espacio disponible.';
+
+  @override
+  String get recFinishFailed =>
+      'La grabación no terminó correctamente. Se conservó tu borrador.';
+
+  @override
+  String get recSpokenClip => 'Fragmento hablado';
+
+  @override
+  String get recAdjustedPreview => 'Vista previa de la grabación ajustada';
+
+  @override
+  String get recPreview => 'Vista previa de la grabación';
+
+  @override
+  String get recDraftDidNotPlay =>
+      'No se pudo reproducir este borrador correctamente.';
+
+  @override
+  String get recAdjustFailed =>
+      'No se pudo preparar la copia ajustada. Tu grabación original no cambió.';
+
+  @override
+  String get recPlayFailed => 'No se pudo reproducir esta grabación.';
+
+  @override
+  String get recPauseFailed =>
+      'No se pudo pausar o reanudar la escucha de prueba.';
+
+  @override
+  String get recNameFirst => 'Primero ponle un nombre a esta grabación.';
+
+  @override
+  String get recNoSignal =>
+      'No se captó señal del micrófono. Comprueba el acceso al micrófono e inténtalo de nuevo. Tu toma anterior no cambió.';
+
+  @override
+  String get recStoreBusy =>
+      'Los datos guardados están en uso. Inténtalo de nuevo cuando termine la operación actual.';
+
+  @override
+  String get recSaveFailed =>
+      'No se pudo guardar esta grabación. Comprueba el espacio disponible. Se conservó el borrador local.';
+
+  @override
+  String get recBeforeLeaving =>
+      'Detén la grabación y guarda o descarta el borrador antes de salir.';
+
+  @override
+  String get recBackToSetup => 'Volver a la configuración de la función';
+
+  @override
+  String get recAffirmations => 'Grabar afirmaciones';
+
+  @override
+  String get recPrivacyHelp =>
+      'Las grabaciones se quedan en este dispositivo. Usa auriculares para escucharlas antes de guardarlas.';
+
+  @override
+  String get recStop => 'Detener grabación';
+
+  @override
+  String get recRecord => 'Grabar';
+
+  @override
+  String get recStopAudition => 'Detener la escucha de prueba';
+
+  @override
+  String get recAudition => 'Escuchar la grabación de prueba';
+
+  @override
+  String get recSave => 'Guardar grabación';
+
+  @override
+  String get recAccept => 'Aceptar esta toma';
+
+  @override
+  String get recRecordingLive => 'Grabando desde el micrófono';
+
+  @override
+  String get recClipName => 'Nombre del fragmento';
+
+  @override
+  String get recIsAffirmation => 'Este fragmento es una afirmación';
+
+  @override
+  String get recAffirmationNote => 'Texto de la afirmación o nota (opcional)';
+
+  @override
+  String get recResumeAudition => 'Reanudar la escucha de prueba';
+
+  @override
+  String get recPauseAudition => 'Pausar la escucha de prueba';
+
+  @override
+  String get recProgress => 'Progreso de la escucha de prueba';
+
+  @override
+  String get recStarting => 'Iniciando';
+
+  @override
+  String recProgressOf(String elapsed, String duration) {
+    return '$elapsed de $duration';
+  }
+
+  @override
+  String get recStartingAudition => 'Iniciando la escucha de prueba…';
+
+  @override
+  String get recAuditionComplete =>
+      'Terminó la escucha de prueba. Ya puedes aceptar esta toma.';
+
+  @override
+  String get recAuditionRequired =>
+      'Escucha el borrador hasta el final para habilitar la opción Aceptar esta toma.';
+
+  @override
+  String get recOptionalAdjustments => 'Ajustes de voz opcionales';
+
+  @override
+  String get recAuditionAdjusted => 'Escuchar el audio ajustado';
+
+  @override
+  String get recOriginalAudio => 'Audio original';
+
+  @override
+  String get recReduceRumble => 'Reducir el ruido grave';
+
+  @override
+  String get recReduceRumbleHelp =>
+      'Reduce el ruido de baja frecuencia, no las voces de fondo.';
+
+  @override
+  String get recLevelVolume => 'Nivelar el volumen de la toma';
+
+  @override
+  String get recLevelVolumeHelp =>
+      'Ajusta toda la toma sin recortar las pausas.';
+
+  @override
+  String get recReadjustHelp =>
+      'Vuelve a escuchar la toma después de hacer un cambio. Si aceptas el audio ajustado, el original también se conserva en la biblioteca.';
+
+  @override
+  String get recDiscard => 'Descartar este borrador';
+
+  @override
+  String get recReadAloud => 'Lee esto en voz alta';
+
+  @override
+  String get recSmaller => 'Reducir el tamaño del texto del guion';
+
+  @override
+  String get recLarger => 'Aumentar el tamaño del texto del guion';
 }
