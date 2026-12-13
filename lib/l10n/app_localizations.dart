@@ -6531,6 +6531,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not restore this reminder setup. You can review it and try again.'**
   String get reminderBackupFailed;
+
+  /// No description provided for @audioReplaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace in all uses'**
+  String get audioReplaceAll;
+
+  /// No description provided for @audioReplaceFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what should replace “{title}”. Review where it will change before you continue.'**
+  String audioReplaceFor(String title);
+
+  /// No description provided for @audioReplaceChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose replacement audio'**
+  String get audioReplaceChoose;
+
+  /// No description provided for @audioReplaceNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible recording in Library yet. Add one first.'**
+  String get audioReplaceNoCandidates;
+
+  /// No description provided for @audioReplaceReviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The replacement could not be completed. Choose the recording again to review the current uses.'**
+  String get audioReplaceReviewAgain;
+
+  /// No description provided for @audioReplaceWorkingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Working timeline blocks: {count}'**
+  String audioReplaceWorkingCount(int count);
+
+  /// No description provided for @audioReplacePresetCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable blocks: {count}'**
+  String audioReplacePresetCount(int count);
+
+  /// No description provided for @audioReplaceIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses that can’t be replaced safely: {count}. The original recording will stay in Library.'**
+  String audioReplaceIncomplete(int count);
+
+  /// No description provided for @audioReplaceAndDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace and delete original'**
+  String get audioReplaceAndDelete;
+
+  /// No description provided for @audioReplaceEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace editable uses'**
+  String get audioReplaceEditable;
+
+  /// No description provided for @audioReplaceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio replaced. The original recording was deleted.'**
+  String get audioReplaceDeleted;
+
+  /// No description provided for @audioReplaceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio replaced where possible. The original recording is still in Library.'**
+  String get audioReplaceKept;
 }
 
 class _AppLocalizationsDelegate

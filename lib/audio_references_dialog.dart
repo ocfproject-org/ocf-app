@@ -15,6 +15,7 @@ class AudioReferencesDialog extends StatelessWidget {
     this.bedReplacementIds = const {},
     this.replaceBed,
     this.replaceWorkingBed,
+    this.replaceAll,
     this.heading,
     this.explanation,
   });
@@ -28,6 +29,7 @@ class AudioReferencesDialog extends StatelessWidget {
   final Set<String> bedReplacementIds;
   final Future<void> Function(String id)? replaceBed;
   final Future<void> Function()? replaceWorkingBed;
+  final Future<void> Function()? replaceAll;
   final Future<void> Function(TimelineAudioReference reference)? editBlock;
 
   @override
@@ -42,6 +44,14 @@ class AudioReferencesDialog extends StatelessWidget {
         children: [
           Text(explanation ?? copy.libraryAudioInUseHelp(title)),
           const SizedBox(height: 8),
+          if (replaceAll case final replace?)
+            OutlinedButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await replace();
+              },
+              child: Text(copy.audioReplaceAll),
+            ),
           for (final session in references.sessions)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
