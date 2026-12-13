@@ -532,19 +532,40 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final pack = _pack;
     final export = widget.export;
     if (pack == null || export == null || !_originalsReady || _busy) return;
+    final format = _format;
+    final previous = _status;
+    final previousError = _statusIsError;
     setState(() {
       _busy = true;
+      _status = (l10n) => l10n.officialStatusVerifyingCopy(format.label);
       _statusIsError = false;
     });
     try {
       final result = await officialCacheAccess.use(
-        () => export(pack.recordings, _format),
+        () => export(pack.recordings, format),
       );
-      if (mounted && result != null)
-        setState(() => _status = (l10n) => officialCopyStatus(l10n, result));
+      if (mounted) {
+        setState(() {
+          _status = result == null
+              ? previous
+              : (l10n) => officialCopyStatus(l10n, result);
+          _statusIsError = result == null ? previousError : result.issue != null;
+        });
+      }
+    } on OfficialAudioExportSourceException {
+      if (mounted) {
+        setState(() {
+          _status = (l10n) => l10n.officialStatusCopyInvalid(format.label);
+          _statusIsError = true;
+        });
+      }
     } catch (_) {
-      if (mounted)
-        setState(() => _status = (l10n) => l10n.offlineEditionCopyFailed);
+      if (mounted) {
+        setState(() {
+          _status = (l10n) => l10n.offlineEditionCopyFailed;
+          _statusIsError = true;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
