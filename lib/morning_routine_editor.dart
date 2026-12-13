@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'function_cue_style.dart';
 import 'web_backup.dart';
 import 'morning_cue_catalog.dart';
 import 'morning_cue_picker.dart';
@@ -206,7 +207,10 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
               Card(
                 key: ValueKey(row['id']),
                 child: ListTile(
-                  title: Text(widget.cue(row).text),
+                  title: Text(
+                    widget.cue(row).text,
+                    style: functionCueStyle(context),
+                  ),
                   subtitle: Text('${index + 1}. ${widget.cue(row).label}'),
                   trailing: _orderActions(
                     wording: widget.cue(row).text,
