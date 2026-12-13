@@ -35,6 +35,24 @@ class _Language implements LanguageStore {
 }
 
 void main() {
+  test(
+    'Spanish draft delegate preserves placeholders and block plurals',
+    () async {
+      final es = await AppLocalizations.delegate.load(const Locale('es'));
+      expect(
+        es.acceptedTakePrompt('Preparación', 'es'),
+        'Indicación: Preparación · es',
+      );
+      expect(
+        es.savedBedSwapCount(0),
+        'No hay bloques que se puedan cambiar juntos.',
+      );
+      expect(es.savedBedSwapCount(1), 'Cambiará 1 bloque');
+      expect(es.savedBedSwapCount(3), 'Cambiarán 3 bloques');
+      expect(es.savedBedSwapBlock(2, 'Pausa'), 'Bloque 2: Pausa');
+    },
+  );
+
   test('regional approval does not spill into another region', () {
     const baseline = [Locale('en')];
     const futureApproved = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
