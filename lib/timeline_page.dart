@@ -501,8 +501,10 @@ class _TimelinePageState extends State<TimelinePage> {
     if (!mounted || confirmed != true || _busy) return;
     setState(() => _busy = true);
     try {
-      await _store.resetWorking(reviewed);
-      final fresh = await _store.read();
+      final hasPresetEdits =
+          jsonEncode(_presets.map((p) => p.toJson()).toList()) !=
+          jsonEncode(reviewed.presets.map((p) => p.toJson()).toList());
+      final fresh = await _store.resetWorking(reviewed);
       if (!mounted) return;
       setState(() {
         _reviewedDraft = fresh;
@@ -514,9 +516,11 @@ class _TimelinePageState extends State<TimelinePage> {
         _c1Tail.text = '30';
         _legacyC1 = false;
         _blocks.clear();
-        _presets
-          ..clear()
-          ..addAll(fresh.presets);
+        if (!hasPresetEdits) {
+          _presets
+            ..clear()
+            ..addAll(fresh.presets);
+        }
         _artwork = null;
         _templateOrigin = null;
         _ending = TimelineEnding.unchanged;

@@ -135,9 +135,10 @@ void main() {
         );
         expect(find.textContaining('separate draft'), findsOneWidget);
         await reveal(blocker);
-        await trigger(blocker, find.text('2 blocks will change'));
-        expect(find.text('Block 1: First focus block'), findsOneWidget);
-        expect(find.text('Block 2: Second focus block'), findsOneWidget);
+        await trigger(blocker, find.text('Exact Listening Session'));
+        await reveal(find.text('2 blocks will change'));
+        await reveal(find.text('Block 1: First focus block'));
+        await reveal(find.text('Block 2: Second focus block'));
       }
 
       await openSwap();
@@ -158,7 +159,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(fresh.title).last);
       await tester.pumpAndSettle();
-      expect(find.text('Replacement: Replacement Focus Bed'), findsOneWidget);
+      await reveal(find.text('Replacement: Replacement Focus Bed'));
       final save = find.widgetWithText(FilledButton, 'Replace and save');
       await reveal(save);
       await trigger(

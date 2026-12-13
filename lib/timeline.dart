@@ -640,7 +640,7 @@ class TimelineStore {
   /// Commit only against the exact reviewed draft, never against a named
   /// session. Exclusive access prevents a competing save, removal or backup
   /// from changing the data between review validation and atomic write.
-  Future<void> updateWorking(
+  Future<WorkingTimeline> updateWorking(
     WorkingTimeline reviewed,
     Future<SessionTimeline> Function(SessionTimeline current) update, {
     bool clearArtwork = false,
@@ -653,18 +653,17 @@ class TimelineStore {
       throw const WorkingTimelineChanged();
     }
     final replacement = await update(current.timeline);
-    await _write(
-      replacement,
-      current.presets,
-      clearArtwork ? null : current.artwork,
-    );
+    final artwork = clearArtwork ? null : current.artwork;
+    await _write(replacement, current.presets, artwork);
+    return (timeline: replacement, presets: current.presets, artwork: artwork);
   });
 
-  Future<void> resetWorking(WorkingTimeline reviewed) => updateWorking(
-    reviewed,
-    (_) async => SessionTimeline(title: 'My timeline', blocks: []),
-    clearArtwork: true,
-  );
+  Future<WorkingTimeline> resetWorking(WorkingTimeline reviewed) =>
+      updateWorking(
+        reviewed,
+        (_) async => SessionTimeline(title: 'My timeline', blocks: []),
+        clearArtwork: true,
+      );
 
   Future<WorkingTimeline> _read() async {
     if (!await _file.exists()) {
