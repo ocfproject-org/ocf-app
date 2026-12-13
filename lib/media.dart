@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 
 import 'engine.dart';
 import 'import_removal_journal.dart';
+import 'audio_swap_journal.dart';
 import 'native_backup_files.dart';
 import 'portable_store_access.dart';
 
@@ -165,6 +166,7 @@ class ManagedLibrary {
   static Future<ManagedLibrary> _openAndRecover() async {
     final library = await _open();
     await ImportRemovalJournal.recoverAtStartup(library.root);
+    await AudioSwapJournal.recoverStartup(library.root);
     return library;
   }
 

@@ -3887,13 +3887,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.';
+      'Reminders in the backup keep their saved settings and on/off state. Other reminders stay as they are. Repeating reminders use the new device’s local clock; a one-time reminder keeps its original instant and is shown in local time.';
 
   @override
   String get reminderBackupEnabled => 'On';
 
   @override
   String get reminderBackupDisabled => 'Off';
+
+  @override
+  String get reminderBackupExpired => 'Expired. Won’t be scheduled.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'On: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>
@@ -3915,4 +3923,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderBackupFailed =>
       'Could not restore this reminder setup. You can review it and try again.';
+
+  @override
+  String get audioReplaceAll => 'Replace in all uses';
+
+  @override
+  String audioReplaceFor(String title) {
+    return 'Choose what should replace “$title”. Review where it will change before you continue.';
+  }
+
+  @override
+  String get audioReplaceChoose => 'Choose replacement audio';
+
+  @override
+  String get audioReplaceNoCandidates =>
+      'No compatible recording in Library yet. Add one first.';
+
+  @override
+  String get audioReplaceReviewAgain =>
+      'The replacement could not be completed. Choose the recording again to review the current uses.';
+
+  @override
+  String audioReplaceWorkingCount(int count) {
+    return 'Working timeline blocks: $count';
+  }
+
+  @override
+  String audioReplacePresetCount(int count) {
+    return 'Reusable blocks: $count';
+  }
+
+  @override
+  String audioReplaceIncomplete(int count) {
+    return 'Uses that can’t be replaced safely: $count. The original recording will stay in Library.';
+  }
+
+  @override
+  String get audioReplaceAndDelete => 'Replace and delete original';
+
+  @override
+  String get audioReplaceEditable => 'Replace editable uses';
+
+  @override
+  String get audioReplaceDeleted =>
+      'Audio replaced. The original recording was deleted.';
+
+  @override
+  String get audioReplaceKept =>
+      'Audio replaced where possible. The original recording is still in Library.';
 }

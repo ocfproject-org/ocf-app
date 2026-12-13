@@ -3943,13 +3943,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Os lembretes do backup manterão suas configurações e o estado ligado ou desligado. Os outros não mudarão. Os horários seguem o fuso horário do novo dispositivo.';
+      'Os lembretes do backup mantêm suas configurações e o estado ligado ou desligado. Os outros não mudam. Lembretes recorrentes seguem o relógio local do novo dispositivo; os de uma só vez mantêm o instante original e aparecem no horário local.';
 
   @override
   String get reminderBackupEnabled => 'Ligado';
 
   @override
   String get reminderBackupDisabled => 'Desligado';
+
+  @override
+  String get reminderBackupExpired => 'Expirado. Não será agendado.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'Ligado: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>
@@ -3971,6 +3979,54 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderBackupFailed =>
       'Não foi possível restaurar esta configuração de lembretes. Você pode revisá-la e tentar novamente.';
+
+  @override
+  String get audioReplaceAll => 'Substituir em todos os usos';
+
+  @override
+  String audioReplaceFor(String title) {
+    return 'Escolha o áudio para substituir “$title”. Confira onde ele será trocado antes de continuar.';
+  }
+
+  @override
+  String get audioReplaceChoose => 'Escolher áudio substituto';
+
+  @override
+  String get audioReplaceNoCandidates =>
+      'Ainda não há uma gravação compatível na Biblioteca. Adicione uma primeiro.';
+
+  @override
+  String get audioReplaceReviewAgain =>
+      'Não foi possível concluir a substituição. Escolha a gravação novamente para conferir os usos atuais.';
+
+  @override
+  String audioReplaceWorkingCount(int count) {
+    return 'Blocos da linha do tempo atual: $count';
+  }
+
+  @override
+  String audioReplacePresetCount(int count) {
+    return 'Blocos reutilizáveis: $count';
+  }
+
+  @override
+  String audioReplaceIncomplete(int count) {
+    return 'Usos que não podem ser substituídos com segurança: $count. A gravação original ficará na Biblioteca.';
+  }
+
+  @override
+  String get audioReplaceAndDelete => 'Substituir e excluir o original';
+
+  @override
+  String get audioReplaceEditable => 'Substituir os usos editáveis';
+
+  @override
+  String get audioReplaceDeleted =>
+      'Áudio substituído. A gravação original foi excluída.';
+
+  @override
+  String get audioReplaceKept =>
+      'O áudio foi substituído onde foi possível. A gravação original continua na Biblioteca.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

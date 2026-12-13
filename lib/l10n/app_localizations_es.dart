@@ -3968,13 +3968,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Los recordatorios de la copia conservarán su configuración y su estado activado o desactivado. Los demás no cambiarán. Las horas siguen la zona horaria del nuevo dispositivo.';
+      'Los recordatorios de la copia conservan su configuración y su estado activado o desactivado. Los demás no cambian. Los recordatorios que se repiten siguen el reloj local del nuevo dispositivo; los de una sola vez mantienen el instante original y se muestran en la hora local.';
 
   @override
   String get reminderBackupEnabled => 'Activado';
 
   @override
   String get reminderBackupDisabled => 'Desactivado';
+
+  @override
+  String get reminderBackupExpired => 'Vencido. No se programará.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'Activado: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>
@@ -3996,4 +4004,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderBackupFailed =>
       'No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo.';
+
+  @override
+  String get audioReplaceAll => 'Reemplazar en todos los usos';
+
+  @override
+  String audioReplaceFor(String title) {
+    return 'Elige el audio que reemplazará «$title». Revisa dónde cambiará antes de continuar.';
+  }
+
+  @override
+  String get audioReplaceChoose => 'Elegir audio de reemplazo';
+
+  @override
+  String get audioReplaceNoCandidates =>
+      'Aún no hay una grabación compatible en la biblioteca. Añade una primero.';
+
+  @override
+  String get audioReplaceReviewAgain =>
+      'No se pudo completar el reemplazo. Elige la grabación de nuevo para revisar sus usos actuales.';
+
+  @override
+  String audioReplaceWorkingCount(int count) {
+    return 'Bloques de la línea de tiempo actual: $count';
+  }
+
+  @override
+  String audioReplacePresetCount(int count) {
+    return 'Bloques reutilizables: $count';
+  }
+
+  @override
+  String audioReplaceIncomplete(int count) {
+    return 'Usos que no se pueden reemplazar de forma segura: $count. La grabación original se quedará en la biblioteca.';
+  }
+
+  @override
+  String get audioReplaceAndDelete => 'Reemplazar y borrar el original';
+
+  @override
+  String get audioReplaceEditable => 'Reemplazar los usos editables';
+
+  @override
+  String get audioReplaceDeleted =>
+      'Audio reemplazado. Se borró la grabación original.';
+
+  @override
+  String get audioReplaceKept =>
+      'Se reemplazó el audio donde fue posible. La grabación original sigue en la biblioteca.';
 }

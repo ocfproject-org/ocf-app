@@ -6481,7 +6481,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderBackupReviewHelp.
   ///
   /// In en, this message translates to:
-  /// **'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.'**
+  /// **'Reminders in the backup keep their saved settings and on/off state. Other reminders stay as they are. Repeating reminders use the new device’s local clock; a one-time reminder keeps its original instant and is shown in local time.'**
   String get reminderBackupReviewHelp;
 
   /// No description provided for @reminderBackupEnabled.
@@ -6495,6 +6495,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get reminderBackupDisabled;
+
+  /// No description provided for @reminderBackupExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired. Won’t be scheduled.'**
+  String get reminderBackupExpired;
+
+  /// No description provided for @reminderBackupScheduledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {dateTime}'**
+  String reminderBackupScheduledAt(String dateTime);
 
   /// No description provided for @reminderBackupSoundIncluded.
   ///
@@ -6531,6 +6543,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not restore this reminder setup. You can review it and try again.'**
   String get reminderBackupFailed;
+
+  /// No description provided for @audioReplaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace in all uses'**
+  String get audioReplaceAll;
+
+  /// No description provided for @audioReplaceFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what should replace “{title}”. Review where it will change before you continue.'**
+  String audioReplaceFor(String title);
+
+  /// No description provided for @audioReplaceChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose replacement audio'**
+  String get audioReplaceChoose;
+
+  /// No description provided for @audioReplaceNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible recording in Library yet. Add one first.'**
+  String get audioReplaceNoCandidates;
+
+  /// No description provided for @audioReplaceReviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The replacement could not be completed. Choose the recording again to review the current uses.'**
+  String get audioReplaceReviewAgain;
+
+  /// No description provided for @audioReplaceWorkingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Working timeline blocks: {count}'**
+  String audioReplaceWorkingCount(int count);
+
+  /// No description provided for @audioReplacePresetCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable blocks: {count}'**
+  String audioReplacePresetCount(int count);
+
+  /// No description provided for @audioReplaceIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses that can’t be replaced safely: {count}. The original recording will stay in Library.'**
+  String audioReplaceIncomplete(int count);
+
+  /// No description provided for @audioReplaceAndDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace and delete original'**
+  String get audioReplaceAndDelete;
+
+  /// No description provided for @audioReplaceEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace editable uses'**
+  String get audioReplaceEditable;
+
+  /// No description provided for @audioReplaceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio replaced. The original recording was deleted.'**
+  String get audioReplaceDeleted;
+
+  /// No description provided for @audioReplaceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio replaced where possible. The original recording is still in Library.'**
+  String get audioReplaceKept;
 }
 
 class _AppLocalizationsDelegate
