@@ -1,0 +1,1 @@
+Prepares verified localized text previews for Personal Functions. The normal English recording flow is unchanged, and Spanish is not yet selectable.

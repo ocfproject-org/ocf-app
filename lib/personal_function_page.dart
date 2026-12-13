@@ -6,6 +6,8 @@ import 'engine.dart';
 import 'media.dart';
 import 'navigation_path.dart';
 import 'personal_assembly.dart';
+import 'personal_draft_catalog.dart';
+import 'personal_draft_view.dart';
 import 'official_template_index.dart';
 import 'official_focus_beds.dart';
 import 'personal_plan.dart';
@@ -15,9 +17,39 @@ import 'listening_help.dart';
 
 enum _Ending { waking, wakingWithoutSleep, leaveAsleep }
 
-class PersonalFunctionPage extends StatefulWidget {
+class PersonalFunctionPage extends StatelessWidget {
   const PersonalFunctionPage({
     super.key,
+    required this.library,
+    required this.engine,
+    this.template,
+    this.draftLoader = const PersonalDraftLoader(),
+  });
+  final ManagedLibrary library;
+  final NativeEngine engine;
+  final OfficialTemplateSelection? template;
+  final PersonalDraftLoader draftLoader;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    return locale.languageCode == 'en'
+        ? _EnglishPersonalFunctionPage(
+            library: library,
+            engine: engine,
+            template: template,
+          )
+        : PersonalDraftView(
+            locale: locale.toLanguageTag(),
+            library: library,
+            requestedId: template?.origin.functionId,
+            loader: draftLoader,
+          );
+  }
+}
+
+class _EnglishPersonalFunctionPage extends StatefulWidget {
+  const _EnglishPersonalFunctionPage({
     required this.library,
     required this.engine,
     this.template,
@@ -27,10 +59,11 @@ class PersonalFunctionPage extends StatefulWidget {
   final OfficialTemplateSelection? template;
 
   @override
-  State<PersonalFunctionPage> createState() => _PersonalFunctionPageState();
+  State<_EnglishPersonalFunctionPage> createState() =>
+      _PersonalFunctionPageState();
 }
 
-class _PersonalFunctionPageState extends State<PersonalFunctionPage> {
+class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
   final _title = TextEditingController();
   final _edits = <String, String>{};
   PersonalFunctionCatalog? _catalog;
