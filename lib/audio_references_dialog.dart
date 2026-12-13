@@ -30,17 +30,15 @@ class AudioReferencesDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     return AlertDialog(
       scrollable: true,
-      title: Text(heading ?? 'Audio is still in use'),
+      title: Text(heading ?? copy.libraryAudioInUse),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            explanation ??
-                '“$title” was not deleted. Remove or replace it in the items below where editing is available.',
-          ),
+          Text(explanation ?? copy.libraryAudioInUseHelp(title)),
           const SizedBox(height: 8),
           for (final session in references.sessions)
             Padding(
@@ -58,15 +56,15 @@ class AudioReferencesDialog extends StatelessWidget {
                             Navigator.pop(context);
                             await open(session.id);
                           },
-                          child: const Text('Edit'),
+                          child: Text(copy.libraryEditReference),
                         ),
                       if (editSession == null ||
                           !(editableIds?.contains(session.id) ?? true))
                         Expanded(
                           child: Text(
                             session.imported
-                                ? 'Protected imported session'
-                                : 'Cannot be edited here',
+                                ? copy.libraryProtectedImport
+                                : copy.libraryNotEditableHere,
                           ),
                         ),
                     ],
@@ -91,19 +89,41 @@ class AudioReferencesDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Text(timelineAudioReferenceLabel(block))),
+                  Expanded(
+                    child: Text(switch (block.timelineTitle) {
+                      final title? => copy.libraryTimelineReference(
+                        title,
+                        block.index + 1,
+                        block.blockTitle,
+                      ),
+                      null => copy.libraryPresetReference(
+                        block.index + 1,
+                        block.blockTitle,
+                      ),
+                    }),
+                  ),
                   if (editBlock case final open?)
                     TextButton(
                       onPressed: () async {
                         Navigator.pop(context);
                         await open(block);
                       },
-                      child: const Text('Edit block'),
+                      child: Text(copy.libraryEditBlock),
                     ),
                 ],
               ),
             ),
-          for (final item in references.other)
+          for (final kind in references.kinds)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(switch (kind) {
+                AudioReferenceKind.acceptedTemplateTake =>
+                  copy.libraryUseAcceptedTake,
+                AudioReferenceKind.savedMix => copy.libraryUseSavedMix,
+                AudioReferenceKind.openMix => copy.libraryUseOpenMix,
+              }),
+            ),
+          for (final item in references.opaqueOther)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(item),
@@ -113,7 +133,7 @@ class AudioReferencesDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: Text(copy.libraryDone),
         ),
       ],
     );

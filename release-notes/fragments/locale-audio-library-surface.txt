@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft text for Audio Library controls, recording rename and delete, and the list of items using a recording. Available languages and recording protections are unchanged.

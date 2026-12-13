@@ -2295,4 +2295,183 @@ class AppLocalizationsEs extends AppLocalizations {
   String personalDraftSavedTake(String section) {
     return '$section · Toma guardada';
   }
+
+  @override
+  String get libraryAudioKind => '¿Qué tipo de audio es?';
+
+  @override
+  String get libraryRoleAmbience => 'Ambiente';
+
+  @override
+  String get libraryRoleNarration => 'Narración';
+
+  @override
+  String get libraryRoleAffirmation => 'Afirmación';
+
+  @override
+  String get libraryRoleSignalBed => 'Fondo de señal';
+
+  @override
+  String get libraryRoleComplete => 'Grabación completa';
+
+  @override
+  String get libraryImportFailed =>
+      'No se pudo importar el audio. Comprueba el archivo y el espacio disponible, e inténtalo de nuevo.';
+
+  @override
+  String get libraryRenamed => 'Se cambió el nombre de la grabación.';
+
+  @override
+  String get libraryRenameFailed =>
+      'No se pudo cambiar el nombre de esta grabación.';
+
+  @override
+  String get libraryDeleteConfirmation => '¿Eliminar esta grabación?';
+
+  @override
+  String libraryDeleteWarning(String title) {
+    return '«$title» se eliminará de la biblioteca de OCF de este dispositivo. No se modificarán los archivos originales ni las copias exportadas.';
+  }
+
+  @override
+  String get libraryRemoveTitle => 'Eliminar grabación';
+
+  @override
+  String get libraryDeleted => 'Se eliminó la grabación.';
+
+  @override
+  String get libraryRemoveFailed =>
+      'No se pudo eliminar la grabación. Vuelve a abrir la biblioteca e inténtalo de nuevo.';
+
+  @override
+  String get libraryReferencedSessionStale =>
+      'Esta sesión guardada ya no se puede editar.';
+
+  @override
+  String get libraryOpenSessionFailed => 'No se pudo abrir la sesión guardada.';
+
+  @override
+  String get libraryReadAudioFailed => 'No se pudo leer este archivo de audio.';
+
+  @override
+  String get libraryOpenAudioFailed =>
+      'No se pudo abrir este archivo de audio.';
+
+  @override
+  String get libraryOpenAudioRetry =>
+      'No se pudo abrir este archivo de audio. Comprueba el formato y el espacio disponible.';
+
+  @override
+  String get libraryStarterFailed => 'No se pudo cargar el audio de ejemplo.';
+
+  @override
+  String get libraryExcerptBadge => 'Fragmento';
+
+  @override
+  String libraryRecordingOptions(String title) {
+    return 'Opciones de $title';
+  }
+
+  @override
+  String get libraryRenameMenu => 'Cambiar nombre…';
+
+  @override
+  String get libraryTrimMenu => 'Recortar una copia…';
+
+  @override
+  String get libraryDeleteMenu => 'Eliminar grabación…';
+
+  @override
+  String get libraryRenameTitle => 'Cambiar nombre de la grabación';
+
+  @override
+  String get libraryRecordingName => 'Nombre de la grabación';
+
+  @override
+  String get libraryRenameAction => 'Cambiar nombre';
+
+  @override
+  String get libraryAudioInUse => 'El audio sigue en uso';
+
+  @override
+  String libraryAudioInUseHelp(String title) {
+    return 'No se eliminó «$title». Quítalo o sustitúyelo en los elementos que permitan la edición.';
+  }
+
+  @override
+  String get libraryEditReference => 'Editar';
+
+  @override
+  String get libraryProtectedImport => 'Sesión importada protegida';
+
+  @override
+  String get libraryNotEditableHere => 'No se puede editar aquí';
+
+  @override
+  String get libraryEditBlock => 'Editar bloque';
+
+  @override
+  String get libraryDone => 'Listo';
+
+  @override
+  String libraryTimelineReference(String title, int number, String block) {
+    return 'Línea de tiempo en edición «$title» · Bloque $number: «$block»';
+  }
+
+  @override
+  String libraryPresetReference(int number, String block) {
+    return 'Bloque guardado $number: «$block»';
+  }
+
+  @override
+  String get libraryUseAcceptedTake => 'una toma aceptada de una plantilla';
+
+  @override
+  String get libraryUseSavedMix => 'la mezcla guardada';
+
+  @override
+  String get libraryUseOpenMix => 'la mezcla abierta';
+
+  @override
+  String get libraryNameLimit =>
+      'Escribe un nombre de hasta 120 caracteres para la grabación.';
+
+  @override
+  String get libraryImportedRenameGuard =>
+      'No se puede cambiar el nombre del audio de una sesión importada.';
+
+  @override
+  String get libraryRecordingUnavailable =>
+      'La grabación seleccionada no está disponible.';
+
+  @override
+  String get libraryRecordingMetadataMismatch =>
+      'Los metadatos de la grabación seleccionada no coinciden.';
+
+  @override
+  String get libraryChooseAudioFormat => 'Elige un archivo WAV, FLAC o MP3.';
+
+  @override
+  String get libraryUnsupportedEncoding =>
+      'El audio está dañado o usa una codificación no compatible.';
+
+  @override
+  String get libraryLocalCopyChanged =>
+      'La copia local cambió y no se sobrescribió.';
+
+  @override
+  String get libraryAndroidPickerRetry =>
+      'El selector de Android no pudo abrir el archivo seleccionado. Vuelve a elegirlo.';
+
+  @override
+  String get libraryProtectedAudioGuard =>
+      'Este audio pertenece a una sesión importada. No se modificaron sus archivos.';
+
+  @override
+  String get libraryReopenBeforeDelete =>
+      'Vuelve a abrir la biblioteca antes de intentarlo de nuevo.';
+
+  @override
+  String get libraryVerifyReferencesFailed =>
+      'No se pudieron verificar las sesiones guardadas o las plantillas. No se eliminó el audio.';
 }

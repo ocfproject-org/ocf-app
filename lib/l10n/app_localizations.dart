@@ -3669,6 +3669,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{section} · Saved take'**
   String personalDraftSavedTake(String section);
+
+  /// No description provided for @libraryAudioKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of audio is this?'**
+  String get libraryAudioKind;
+
+  /// No description provided for @libraryRoleAmbience.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambience'**
+  String get libraryRoleAmbience;
+
+  /// No description provided for @libraryRoleNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration'**
+  String get libraryRoleNarration;
+
+  /// No description provided for @libraryRoleAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation'**
+  String get libraryRoleAffirmation;
+
+  /// No description provided for @libraryRoleSignalBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal bed'**
+  String get libraryRoleSignalBed;
+
+  /// No description provided for @libraryRoleComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete recording'**
+  String get libraryRoleComplete;
+
+  /// No description provided for @libraryImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import audio. Check the file and available storage, then try again.'**
+  String get libraryImportFailed;
+
+  /// No description provided for @libraryRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording renamed.'**
+  String get libraryRenamed;
+
+  /// No description provided for @libraryRenameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename this recording.'**
+  String get libraryRenameFailed;
+
+  /// No description provided for @libraryDeleteConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this recording?'**
+  String get libraryDeleteConfirmation;
+
+  /// No description provided for @libraryDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” will be removed from this device’s OCF Library. Original files and exported copies won’t be changed.'**
+  String libraryDeleteWarning(String title);
+
+  /// No description provided for @libraryRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recording'**
+  String get libraryRemoveTitle;
+
+  /// No description provided for @libraryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording deleted.'**
+  String get libraryDeleted;
+
+  /// No description provided for @libraryRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the recording. Reopen Library and try again.'**
+  String get libraryRemoveFailed;
+
+  /// No description provided for @libraryReferencedSessionStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This saved session is no longer editable.'**
+  String get libraryReferencedSessionStale;
+
+  /// No description provided for @libraryOpenSessionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the saved session.'**
+  String get libraryOpenSessionFailed;
+
+  /// No description provided for @libraryReadAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this audio file.'**
+  String get libraryReadAudioFailed;
+
+  /// No description provided for @libraryOpenAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this audio file.'**
+  String get libraryOpenAudioFailed;
+
+  /// No description provided for @libraryOpenAudioRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this audio file. Check the format and available space.'**
+  String get libraryOpenAudioRetry;
+
+  /// No description provided for @libraryStarterFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the starter sound.'**
+  String get libraryStarterFailed;
+
+  /// No description provided for @libraryExcerptBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Excerpt'**
+  String get libraryExcerptBadge;
+
+  /// No description provided for @libraryRecordingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {title}'**
+  String libraryRecordingOptions(String title);
+
+  /// No description provided for @libraryRenameMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get libraryRenameMenu;
+
+  /// No description provided for @libraryTrimMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim a copy…'**
+  String get libraryTrimMenu;
+
+  /// No description provided for @libraryDeleteMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recording…'**
+  String get libraryDeleteMenu;
+
+  /// No description provided for @libraryRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename recording'**
+  String get libraryRenameTitle;
+
+  /// No description provided for @libraryRecordingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording name'**
+  String get libraryRecordingName;
+
+  /// No description provided for @libraryRenameAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get libraryRenameAction;
+
+  /// No description provided for @libraryAudioInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio is still in use'**
+  String get libraryAudioInUse;
+
+  /// No description provided for @libraryAudioInUseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” was not deleted. Remove or replace it in the items below where editing is available.'**
+  String libraryAudioInUseHelp(String title);
+
+  /// No description provided for @libraryEditReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get libraryEditReference;
+
+  /// No description provided for @libraryProtectedImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected imported session'**
+  String get libraryProtectedImport;
+
+  /// No description provided for @libraryNotEditableHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be edited here'**
+  String get libraryNotEditableHere;
+
+  /// No description provided for @libraryEditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block'**
+  String get libraryEditBlock;
+
+  /// No description provided for @libraryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get libraryDone;
+
+  /// No description provided for @libraryTimelineReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Working timeline “{title}” · Block {number}: “{block}”'**
+  String libraryTimelineReference(String title, int number, String block);
+
+  /// No description provided for @libraryPresetReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved building block {number}: “{block}”'**
+  String libraryPresetReference(int number, String block);
+
+  /// No description provided for @libraryUseAcceptedTake.
+  ///
+  /// In en, this message translates to:
+  /// **'an accepted template take'**
+  String get libraryUseAcceptedTake;
+
+  /// No description provided for @libraryUseSavedMix.
+  ///
+  /// In en, this message translates to:
+  /// **'the saved mix'**
+  String get libraryUseSavedMix;
+
+  /// No description provided for @libraryUseOpenMix.
+  ///
+  /// In en, this message translates to:
+  /// **'the open mix'**
+  String get libraryUseOpenMix;
+
+  /// No description provided for @libraryNameLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a recording name up to 120 characters.'**
+  String get libraryNameLimit;
+
+  /// No description provided for @libraryImportedRenameGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio inside an imported session cannot be renamed.'**
+  String get libraryImportedRenameGuard;
+
+  /// No description provided for @libraryRecordingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected recording is unavailable.'**
+  String get libraryRecordingUnavailable;
+
+  /// No description provided for @libraryRecordingMetadataMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected recording metadata does not match.'**
+  String get libraryRecordingMetadataMismatch;
+
+  /// No description provided for @libraryChooseAudioFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a WAV, FLAC, or MP3 file.'**
+  String get libraryChooseAudioFormat;
+
+  /// No description provided for @libraryUnsupportedEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio is corrupt or uses an unsupported encoding.'**
+  String get libraryUnsupportedEncoding;
+
+  /// No description provided for @libraryLocalCopyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The local copy has changed. It was not overwritten.'**
+  String get libraryLocalCopyChanged;
+
+  /// No description provided for @libraryAndroidPickerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android picker could not open the selected file. Choose it again.'**
+  String get libraryAndroidPickerRetry;
+
+  /// No description provided for @libraryProtectedAudioGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio belongs to an imported session. Its files were not changed.'**
+  String get libraryProtectedAudioGuard;
+
+  /// No description provided for @libraryReopenBeforeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen Library before trying again.'**
+  String get libraryReopenBeforeDelete;
+
+  /// No description provided for @libraryVerifyReferencesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify saved sessions or templates. The audio was not deleted.'**
+  String get libraryVerifyReferencesFailed;
 }
 
 class _AppLocalizationsDelegate

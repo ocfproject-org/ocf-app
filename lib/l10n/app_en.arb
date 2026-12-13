@@ -1259,5 +1259,100 @@
         "type": "String"
       }
     }
-  }
+  },
+  "libraryAudioKind": "What kind of audio is this?",
+  "libraryRoleAmbience": "Ambience",
+  "libraryRoleNarration": "Narration",
+  "libraryRoleAffirmation": "Affirmation",
+  "libraryRoleSignalBed": "Signal bed",
+  "libraryRoleComplete": "Complete recording",
+  "libraryImportFailed": "Could not import audio. Check the file and available storage, then try again.",
+  "libraryRenamed": "Recording renamed.",
+  "libraryRenameFailed": "Could not rename this recording.",
+  "libraryDeleteConfirmation": "Delete this recording?",
+  "libraryDeleteWarning": "“{title}” will be removed from this device’s OCF Library. Original files and exported copies won’t be changed.",
+  "@libraryDeleteWarning": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryRemoveTitle": "Delete recording",
+  "libraryDeleted": "Recording deleted.",
+  "libraryRemoveFailed": "Could not remove the recording. Reopen Library and try again.",
+  "libraryReferencedSessionStale": "This saved session is no longer editable.",
+  "libraryOpenSessionFailed": "Could not open the saved session.",
+  "libraryReadAudioFailed": "Could not read this audio file.",
+  "libraryOpenAudioFailed": "Could not open this audio file.",
+  "libraryOpenAudioRetry": "Could not open this audio file. Check the format and available space.",
+  "libraryStarterFailed": "Could not load the starter sound.",
+  "libraryExcerptBadge": "Excerpt",
+  "libraryRecordingOptions": "Options for {title}",
+  "@libraryRecordingOptions": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryRenameMenu": "Rename…",
+  "libraryTrimMenu": "Trim a copy…",
+  "libraryDeleteMenu": "Delete recording…",
+  "libraryRenameTitle": "Rename recording",
+  "libraryRecordingName": "Recording name",
+  "libraryRenameAction": "Rename",
+  "libraryAudioInUse": "Audio is still in use",
+  "libraryAudioInUseHelp": "“{title}” was not deleted. Remove or replace it in the items below where editing is available.",
+  "@libraryAudioInUseHelp": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryEditReference": "Edit",
+  "libraryProtectedImport": "Protected imported session",
+  "libraryNotEditableHere": "Cannot be edited here",
+  "libraryEditBlock": "Edit block",
+  "libraryDone": "Done",
+  "libraryTimelineReference": "Working timeline “{title}” · Block {number}: “{block}”",
+  "@libraryTimelineReference": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryPresetReference": "Saved building block {number}: “{block}”",
+  "@libraryPresetReference": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryUseAcceptedTake": "an accepted template take",
+  "libraryUseSavedMix": "the saved mix",
+  "libraryUseOpenMix": "the open mix",
+  "libraryNameLimit": "Enter a recording name up to 120 characters.",
+  "libraryImportedRenameGuard": "Audio inside an imported session cannot be renamed.",
+  "libraryRecordingUnavailable": "The selected recording is unavailable.",
+  "libraryRecordingMetadataMismatch": "The selected recording metadata does not match.",
+  "libraryChooseAudioFormat": "Choose a WAV, FLAC, or MP3 file.",
+  "libraryUnsupportedEncoding": "This audio is corrupt or uses an unsupported encoding.",
+  "libraryLocalCopyChanged": "The local copy has changed. It was not overwritten.",
+  "libraryAndroidPickerRetry": "The Android picker could not open the selected file. Choose it again.",
+  "libraryProtectedAudioGuard": "This audio belongs to an imported session. Its files were not changed.",
+  "libraryReopenBeforeDelete": "Reopen Library before trying again.",
+  "libraryVerifyReferencesFailed": "Could not verify saved sessions or templates. The audio was not deleted."
 }

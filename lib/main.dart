@@ -23,6 +23,7 @@ import 'linux_stall_pulse.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_store.dart';
+import 'l10n/library_copy.dart';
 import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
@@ -732,13 +733,7 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  static String _roleName(MediaRole role) => switch (role) {
-    MediaRole.ambience => 'Ambience',
-    MediaRole.narration => 'Narration',
-    MediaRole.affirmation => 'Affirmation',
-    MediaRole.signalBed => 'Signal bed',
-    MediaRole.completeRecording => 'Complete recording',
-  };
+  String _roleName(MediaRole role) => libraryRoleName(ocfStrings(context), role);
 
   Future<void> _addAudio() async {
     final library = _library;
@@ -746,7 +741,7 @@ class _ListeningPageState extends State<ListeningPage>
     final role = await showDialog<MediaRole>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('What kind of audio is this?'),
+        title: Text(ocfStrings(context).libraryAudioKind),
         children: [
           for (final role in MediaRole.values)
             SimpleDialogOption(
@@ -772,11 +767,11 @@ class _ListeningPageState extends State<ListeningPage>
           _repeat = false;
         });
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = libraryActionMessage(ocfStrings(context), error));
     } catch (_) {
       if (mounted)
         setState(
-          () => _error = 'Could not import audio. Check the file and available storage, then try again.',
+          () => _error = ocfStrings(context).libraryImportFailed,
         );
     } finally {
       if (mounted) setState(() => _importing = false);
@@ -812,17 +807,18 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (_) => _RenameLibraryAudio(item: item),
     );
     if (name == null || !mounted) return;
+    final copy = ocfStrings(context);
     setState(() => _importing = true);
     String message;
     try {
       await library.rename(item, name);
       final media = await library.list();
       if (mounted) setState(() => _media = media);
-      message = 'Recording renamed.';
+      message = copy.libraryRenamed;
     } on FormatException catch (error) {
-      message = error.message;
+      message = libraryActionMessage(copy, error);
     } catch (_) {
-      message = 'Could not rename this recording.';
+      message = copy.libraryRenameFailed;
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -838,19 +834,19 @@ class _ListeningPageState extends State<ListeningPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this recording?'),
+        scrollable: true,
+        title: Text(ocfStrings(context).libraryDeleteConfirmation),
         content: Text(
-          '“${item.title}” will be removed from this device’s OCF Library. '
-          'Original files and exported copies won’t be changed.',
+          ocfStrings(context).libraryDeleteWarning(item.title),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(ocfStrings(context).cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete recording'),
+            child: Text(ocfStrings(context).libraryRemoveTitle),
           ),
         ],
       ),
@@ -862,6 +858,7 @@ class _ListeningPageState extends State<ListeningPage>
         _state == PlaybackState.playing ||
         _state == PlaybackState.paused)
       return;
+    final copy = ocfStrings(context);
     setState(() => _importing = true);
     String? message;
     AudioInUse? blocked;
@@ -874,13 +871,13 @@ class _ListeningPageState extends State<ListeningPage>
           _media = media;
           if (_selected == item.key) _selected = null;
         });
-      message = 'Recording deleted.';
+      message = copy.libraryDeleted;
     } on AudioInUse catch (error) {
       blocked = error;
     } on FormatException catch (error) {
-      message = error.message;
+      message = libraryActionMessage(copy, error);
     } catch (_) {
-      message = 'Could not remove the recording. Reopen Library and try again.';
+      message = copy.libraryRemoveFailed;
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -932,7 +929,7 @@ class _ListeningPageState extends State<ListeningPage>
       final saved = await shelf.load(id);
       final timeline = saved.recipe?.timeline;
       if (timeline == null || !await shelf.canEditNamedTimeline(id)) {
-        throw const FormatException('This saved session is no longer editable.');
+        throw FormatException(l10n.libraryReferencedSessionStale);
       }
       final media = await library.list();
       if (!mounted) return;
@@ -997,11 +994,12 @@ class _ListeningPageState extends State<ListeningPage>
   }) async {
     final library = _library;
     if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
+    final l10n = ocfStrings(context);
     try {
       final saved = await shelf.load(id);
       final recipe = saved.recipe;
       if (recipe == null || !await shelf.canDeleteLocalSession(id)) {
-        throw const FormatException('This saved session is no longer editable.');
+        throw FormatException(l10n.libraryReferencedSessionStale);
       }
       if (!mounted) return;
       final timeline = recipe.timeline;
@@ -1046,7 +1044,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open the saved session.')),
+          SnackBar(content: Text(l10n.libraryOpenSessionFailed)),
         );
       }
     }
@@ -1094,6 +1092,7 @@ class _ListeningPageState extends State<ListeningPage>
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null || _importing || _preparing) return;
+    final l10n = ocfStrings(context);
     setState(() {
       _importing = true;
       _error = null;
@@ -1106,7 +1105,7 @@ class _ListeningPageState extends State<ListeningPage>
         final path = file.path;
         final seconds = await NativeEngine.probeExcerptInBackground(path);
         if (!seconds.isFinite || seconds <= 0 || seconds > 86400) {
-          throw const FormatException('Could not read this audio file.');
+          throw FormatException(l10n.libraryReadAudioFailed);
         }
         if (!mounted) return null;
         return _showExcerpt(library, engine, (
@@ -1120,12 +1119,12 @@ class _ListeningPageState extends State<ListeningPage>
       final media = await library.list();
       if (mounted) setState(() => _media = media);
     } on FormatException catch (error) {
-      _showTrimOpenError(error.message);
+      _showTrimOpenError(libraryActionMessage(l10n, error));
     } on PlatformException catch (error) {
-      _showTrimOpenError(error.message ?? 'Could not open this audio file.');
+      _showTrimOpenError(error.message ?? l10n.libraryOpenAudioFailed);
     } catch (_) {
       _showTrimOpenError(
-        'Could not open this audio file. Check the format and available space.',
+        l10n.libraryOpenAudioRetry,
       );
     } finally {
       if (mounted) setState(() => _importing = false);
@@ -1723,7 +1722,7 @@ class _ListeningPageState extends State<ListeningPage>
           _showCreateSetup = true;
         });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not load the starter sound.');
+      if (mounted) setState(() => _error = ocfStrings(context).libraryStarterFailed);
     } finally {
       if (temp != null && await temp.exists())
         await temp.delete(recursive: true);
@@ -1732,6 +1731,7 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   Widget _libraryRecording(LocalAudio item, bool ready) {
+    final copy = ocfStrings(context);
     final theme = Theme.of(context);
     final excerpt = item.origin == MediaOrigin.excerpt;
     return ListTile(
@@ -1757,15 +1757,15 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           Text(item.extension.toUpperCase()),
-          if (excerpt) const Text('Excerpt'),
+          if (excerpt) Text(copy.libraryExcerptBadge),
         ],
       ),
       trailing: PopupMenuButton<String>(
         enabled: ready,
-        tooltip: 'Options for ${item.title}',
+        tooltip: copy.libraryRecordingOptions(item.title),
         icon: Icon(
           Icons.adaptive.more,
-          semanticLabel: 'Options for ${item.title}',
+          semanticLabel: copy.libraryRecordingOptions(item.title),
         ),
         onSelected: (action) {
           if (action == 'excerpt') unawaited(_excerpt(item));
@@ -1774,12 +1774,12 @@ class _ListeningPageState extends State<ListeningPage>
         },
         itemBuilder: (_) => [
           if (_library?.isStandalone(item) == true)
-            const PopupMenuItem(value: 'rename', child: Text('Rename…')),
-          const PopupMenuItem(value: 'excerpt', child: Text('Trim a copy…')),
+            PopupMenuItem(value: 'rename', child: Text(copy.libraryRenameMenu)),
+          PopupMenuItem(value: 'excerpt', child: Text(copy.libraryTrimMenu)),
           if (_library?.isStandalone(item) == true)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'delete',
-              child: Text('Delete recording…'),
+              child: Text(copy.libraryDeleteMenu),
             ),
         ],
       ),
@@ -3011,6 +3011,7 @@ class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final valid =
         _name.text.trim().isNotEmpty && _name.text.trim().length <= 120;
     void save() {
@@ -3018,16 +3019,16 @@ class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
     }
 
     return AlertDialog(
-      title: const Text('Rename recording'),
+      title: Text(copy.libraryRenameTitle),
       scrollable: true,
       content: TextField(
         controller: _name,
         scrollController: _scroll,
         autofocus: true,
         maxLength: 120,
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          labelText: 'Recording name',
+        decoration: InputDecoration(
+          border: const OutlineInputBorder(),
+          labelText: copy.libraryRecordingName,
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => save(),
@@ -3035,11 +3036,11 @@ class _RenameLibraryAudioState extends State<_RenameLibraryAudio> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(copy.cancel),
         ),
         FilledButton(
           onPressed: valid ? save : null,
-          child: const Text('Rename'),
+          child: Text(copy.libraryRenameAction),
         ),
       ],
     );
