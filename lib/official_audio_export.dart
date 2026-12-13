@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/services.dart';
 
 import 'desktop_file_selector.dart';
 import 'export_filename.dart';
@@ -21,6 +22,16 @@ class OfficialAudioExportResult {
   final String? issue;
 }
 
+class OfficialAudioExportSourceException extends FormatException {
+  const OfficialAudioExportSourceException(super.message);
+}
+
+typedef OfficialAudioExportResolver = Future<File?> Function(
+  Directory root,
+  OfficialAudio recording, {
+  required OfficialRecordingFormat format,
+});
+
 final _assetId = RegExp(r'^asset-[a-f0-9]{64}$');
 final _digest = RegExp(r'^[a-f0-9]{64}$');
 final _editionTag = RegExp(r'^audio-[0-9]+\.[0-9]+\.[0-9]+$');
@@ -33,24 +44,28 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
   OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
   void Function(int completed, int total)? onProgress,
   Future<String?> Function()? chooseDesktopFolder,
-  Future<File?> Function(Directory, OfficialAudio)? resolveSource,
+  OfficialAudioExportResolver? resolveSource,
 }) async {
   final items = recordings.toList(growable: false);
   if (items.isEmpty || items.length > 512) {
-    throw const FormatException('Choose distinct offline official recordings.');
+    throw const OfficialAudioExportSourceException(
+      'Choose distinct offline official recordings.',
+    );
   }
   final availableEncodings = items
       .map((item) => item.encoding(format))
       .toList();
   if (availableEncodings.any((encoding) => encoding == null)) {
-    throw FormatException(
+    throw OfficialAudioExportSourceException(
       'A selected recording has no verified ${format.label} release file.',
     );
   }
   final encodings = availableEncodings.cast<OfficialRecordingAsset>();
   if (encodings.map((encoding) => encoding.assetId).toSet().length !=
       items.length) {
-    throw const FormatException('Choose distinct offline official recordings.');
+    throw const OfficialAudioExportSourceException(
+      'Choose distinct offline official recordings.',
+    );
   }
   final suffix = '.${format.extension}';
   final sources = <File>[];
@@ -64,7 +79,7 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
         encoding.bytes <= 0 ||
         encoding.bytes > 1024 * 1024 * 1024 ||
         !encoding.filename.endsWith(suffix)) {
-      throw const FormatException(
+      throw const OfficialAudioExportSourceException(
         'An official recording could not be verified.',
       );
     }
@@ -82,7 +97,7 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
               item,
               format: format,
             )
-          : await resolveSource(managed, item);
+          : await resolveSource(managed, item, format: format);
       final relative = file == null
           ? null
           : approved
@@ -99,14 +114,14 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
             '$rootPath/$relative',
           ) ||
           !await _matches(file, encoding)) {
-        throw FormatException(
+        throw OfficialAudioExportSourceException(
           'An offline ${format.label} recording is missing or did not pass verification.',
         );
       }
       sources.add(file);
       relativePaths.add(relative);
     } on FileSystemException {
-      throw const FormatException(
+      throw const OfficialAudioExportSourceException(
         'An offline recording is missing or could not be read.',
       );
     }
@@ -124,22 +139,32 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
       .toList(growable: false);
 
   if (Platform.isAndroid && chooseDesktopFolder == null) {
-    final raw = await ManagedLibrary.channel.invokeMapMethod<String, Object?>(
-      'exportOfflineOfficialAudio',
-      {
-        'items': [
-          for (var i = 0; i < items.length; i++)
-            {
-              'id': encodings[i].assetId,
-              'bytes': encodings[i].bytes,
-              'sha256': encodings[i].sha,
-              'format': format.extension,
-              'name': names[i],
-              'relative': relativePaths[i],
-            },
-        ],
-      },
-    );
+    final Map<String, Object?>? raw;
+    try {
+      raw = await ManagedLibrary.channel.invokeMapMethod<String, Object?>(
+        'exportOfflineOfficialAudio',
+        {
+          'items': [
+            for (var i = 0; i < items.length; i++)
+              {
+                'id': encodings[i].assetId,
+                'bytes': encodings[i].bytes,
+                'sha256': encodings[i].sha,
+                'format': format.extension,
+                'name': names[i],
+                'relative': relativePaths[i],
+              },
+          ],
+        },
+      );
+    } on PlatformException catch (error) {
+      if (error.code == 'official_export_source') {
+        throw const OfficialAudioExportSourceException(
+          'An offline recording is missing or could not be verified.',
+        );
+      }
+      rethrow;
+    }
     if (raw == null) return null;
     final receipt = OfficialAudioExportResult(
       destination: raw['destination'] as String? ?? 'Selected folder',

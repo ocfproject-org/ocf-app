@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'function_cue_style.dart';
 import 'morning_cue_catalog.dart';
 
 class MorningCuePicker extends StatefulWidget {
@@ -111,7 +112,10 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                       morningChoiceKey(choice.row),
                     );
                     return ListTile(
-                      title: Text(choice.text),
+                      title: Text(
+                        choice.text,
+                        style: added ? null : functionCueStyle(context),
+                      ),
                       subtitle: Text(
                         '${choice.title} · ${choice.group}${added ? ' · Already added' : ''}',
                       ),

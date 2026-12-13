@@ -67,8 +67,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Plus Focus');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Plus Focus').last);
+      final focus = find.widgetWithText(ListTile, 'Plus Focus');
+      final focusCue = find.descendant(
+        of: focus,
+        matching: find.text('Plus Focus'),
+      );
+      final cueStyle = tester.widget<Text>(focusCue).style!;
+      expect(
+        cueStyle.color,
+        Theme.of(tester.element(focusCue)).colorScheme.primary,
+      );
+      expect(cueStyle.fontWeight, FontWeight.w600);
+      await tester.tap(focusCue);
       await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.text('Plus Focus')).style, cueStyle);
       await tester.tap(find.text('Choose a guide cue'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Original Human Plus'));
@@ -78,6 +90,10 @@ void main() {
       final historicalFocus = find.widgetWithText(ListTile, 'Plus Focus');
       expect(historicalFocus, findsOneWidget);
       expect(tester.widget<ListTile>(historicalFocus).enabled, isFalse);
+      expect(
+        (tester.widget<ListTile>(historicalFocus).title as Text).style,
+        isNull,
+      );
       await tester.enterText(find.byType(TextField), 'Plus Recharge');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Plus Recharge').last);
@@ -87,6 +103,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved.map((row) => row['kind']).toList(), ['function', 'hplus']);
       expect(find.text('Plus Focus'), findsOneWidget);
+      final selectableCue = find.byWidgetPredicate(
+        (widget) => widget is SelectableText && widget.data == 'Plus Focus',
+      );
+      expect(tester.widget<SelectableText>(selectableCue).style, cueStyle);
       expect(find.text('Plus Recharge'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -10,6 +11,7 @@ import 'package:ocf_preview/offline_edition_content.dart';
 import 'package:ocf_preview/offline_editions.dart';
 import 'package:ocf_preview/offline_editions_page.dart';
 import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_audio_export.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/smart.dart';
 
@@ -83,7 +85,7 @@ void main() {
         final reason = find.textContaining('Use an unmetered network');
         Future<void> waitFor(bool Function() done) async {
           await tester.runAsync(() async {
-            for (var i = 0; i < 100 && !done(); i++) {
+            for (var i = 0; i < 300 && !done(); i++) {
               await Future<void>.delayed(const Duration(milliseconds: 10));
               await tester.pump(const Duration(milliseconds: 16));
             }
@@ -116,15 +118,16 @@ void main() {
             ),
           );
         });
-        await waitFor(
-          () =>
-              tester
-                  .widget<FilledButton>(
-                    find.widgetWithText(FilledButton, 'Download this edition'),
-                  )
-                  .onPressed !=
-              null,
-        );
+        bool downloadReady() {
+          final buttons = find.widgetWithText(
+            FilledButton,
+            'Download this edition',
+          );
+          return buttons.evaluate().length == 1 &&
+              tester.widget<FilledButton>(buttons).onPressed != null;
+        }
+
+        await waitFor(downloadReady);
         await tester.runAsync(() => tester.tap(button));
         await waitFor(() => reason.evaluate().isNotEmpty);
         expect(transfers.single.downloads, 0);
@@ -136,6 +139,9 @@ void main() {
         expect(find.byIcon(Icons.error_outline), findsOneWidget);
 
         unmetered = true;
+        // The message can render before the original transfer has finished
+        // cleanup and reloaded its state. Wait for a real user action.
+        await waitFor(downloadReady);
         await tester.runAsync(() => tester.tap(button));
         await waitFor(
           () =>
@@ -470,7 +476,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(440, 900);
+    tester.view.physicalSize = const Size(600, 1200);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final offer = OfficialAudio.browse(
@@ -481,6 +487,7 @@ void main() {
       'flacEncoding': {
         ...(offer.toJson()['flacEncoding']! as Map<String, Object?>),
         'bytes': 4,
+        'sha256': sha256.convert(utf8.encode('fLaC')).toString(),
       },
     });
     final pack = OfflineEdition([tinyOriginal]);
@@ -515,6 +522,10 @@ void main() {
       verify: (_) async {},
       cancel: () {},
     );
+    final destination = Directory.systemTemp.createTempSync(
+      'ocf-edition-copy-destination',
+    );
+    addTearDown(() => destination.deleteSync(recursive: true));
     var copies = 0;
     Future<void> settleIO() async {
       for (var i = 0; i < 20; i++) {
@@ -537,7 +548,12 @@ void main() {
               expect(recordings.single.assetId, tinyOriginal.assetId);
               expect(selectedFormat, format);
               copies++;
-              return null;
+              return exportOfflineOfficialRecordings(
+                root,
+                recordings,
+                format: selectedFormat,
+                chooseDesktopFolder: () async => destination.path,
+              );
             },
           ),
         ),
@@ -557,11 +573,37 @@ void main() {
     );
     await tester.runAsync(() async {
       await tester.ensureVisible(copy);
+      await tester.pump();
+      expect(copy.hitTestable(), findsOneWidget);
       await tester.tap(copy);
       await settleIO();
     });
     expect(copies, 1);
+    final exported = destination.listSync().whereType<File>().single;
+    expect(exported.path, endsWith('.flac'));
+    expect(exported.readAsStringSync(), 'fLaC');
+    expect(audio.readAsStringSync(), 'fLaC');
     expect(find.widgetWithText(FilledButton, 'Add Smart Play'), findsOneWidget);
+
+    // Readiness uses stored length. Export still verifies the digest and
+    // reports a source problem rather than suggesting the folder is full.
+    audio.writeAsStringSync('bad!');
+    await tester.runAsync(() async {
+      await tester.ensureVisible(copy);
+      await tester.pump();
+      expect(copy.hitTestable(), findsOneWidget);
+      await tester.tap(copy);
+      await settleIO();
+    });
+    expect(copies, 2);
+    expect(
+      find.text(
+        'Could not verify the saved FLAC. Download it again before copying.',
+      ),
+      findsOneWidget,
+    );
+    expect(destination.listSync().whereType<File>().length, 1);
+    expect(exported.readAsStringSync(), 'fLaC');
   });
 
   testWidgets(

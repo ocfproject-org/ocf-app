@@ -19,6 +19,7 @@ class AudioSwapJournal {
   Directory get _work => Directory('${root.path}/.audio-swap-v1');
 
   static final _pack = RegExp(r'^session-packs/[a-f0-9]{64}$');
+  static final _sha256 = RegExp(r'^[a-f0-9]{64}$');
   static const _files = {
     'saved-mix.json': 16384,
     'session-timeline.json': 4 * 1024 * 1024,
@@ -241,47 +242,53 @@ class AudioSwapJournal {
       await _work.delete(recursive: true);
       return;
     }
+    final receipt = hasCommitted ? committed : prepared;
     final raw = jsonDecode(
-      utf8.decode(
-        await _readFile(hasCommitted ? committed : prepared, 128 * 1024),
-      ),
+      utf8.decode(await _readFile(receipt, 128 * 1024)),
     );
-    if (raw is! List || raw.length > 260) _unsafe();
-    final pending =
-        <
-          ({
-            int i,
-            String path,
-            SwapImage? before,
-            SwapImage? after,
-            String? live,
-          })
-        >[];
+    if (raw is! List || raw.isEmpty || raw.length > 260) _unsafe();
+    final pending = <({int i, String path, SwapImage? wanted})>[];
     final paths = <String>{};
     for (final (i, row) in raw.indexed) {
       if (row is! Map<String, Object?> ||
           row['path'] is! String ||
           !_allowed(row['path'] as String) ||
-          !paths.add(row['path'] as String)) {
+          !paths.add(row['path'] as String) ||
+          !_validDigest(row, 'before') ||
+          !_validDigest(row, 'after') ||
+          row['before'] == row['after']) {
         _unsafe();
       }
       final path = row['path'] as String;
-      final before = await _readAt('${_work.path}/$i-before', path);
-      final after = await _readAt('${_work.path}/$i-after', path);
       final live = digest(await read(path));
-      if (digest(before) != row['before'] ||
-          digest(after) != row['after'] ||
-          (live != row['before'] && live != row['after'])) {
-        _unsafe();
-      }
-      pending.add((i: i, path: path, before: before, after: after, live: live));
+      if (live != row['before'] && live != row['after']) _unsafe();
+
+      final desired = row[hasCommitted ? 'after' : 'before'];
+      // An older build may have been killed while removing staged images.
+      // An already-settled target needs no staged bytes to attest its state.
+      if (live == desired) continue;
+      final wanted = desired == null
+          ? null
+          : await _readAt(
+              '${_work.path}/$i-${hasCommitted ? 'after' : 'before'}',
+              path,
+            );
+      if (digest(wanted) != desired) _unsafe();
+      pending.add((i: i, path: path, wanted: wanted));
     }
     for (final row in pending.reversed) {
-      final wanted = hasCommitted ? row.after : row.before;
-      if (row.live != digest(wanted)) {
-        await _install(row.i, row.path, wanted);
-      }
+      await _install(row.i, row.path, row.wanted);
     }
+    // Once all targets have settled, make every subsequent startup treat
+    // the journal as scratch before removing any staged images.
+    await File(receipt).delete();
     await _work.delete(recursive: true);
+  }
+
+  static bool _validDigest(Map<String, Object?> row, String key) {
+    final value = row[key];
+    return row.containsKey(key) &&
+        (value == null ||
+            value is String && value.length == 64 && _sha256.hasMatch(value));
   }
 }
