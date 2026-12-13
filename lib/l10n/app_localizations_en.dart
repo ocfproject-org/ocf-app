@@ -3887,13 +3887,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.';
+      'Reminders in the backup keep their saved settings and on/off state. Other reminders stay as they are. Repeating reminders use the new device’s local clock; a one-time reminder keeps its original instant and is shown in local time.';
 
   @override
   String get reminderBackupEnabled => 'On';
 
   @override
   String get reminderBackupDisabled => 'Off';
+
+  @override
+  String get reminderBackupExpired => 'Expired. Won’t be scheduled.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'On: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>

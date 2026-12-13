@@ -6481,7 +6481,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderBackupReviewHelp.
   ///
   /// In en, this message translates to:
-  /// **'Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.'**
+  /// **'Reminders in the backup keep their saved settings and on/off state. Other reminders stay as they are. Repeating reminders use the new device’s local clock; a one-time reminder keeps its original instant and is shown in local time.'**
   String get reminderBackupReviewHelp;
 
   /// No description provided for @reminderBackupEnabled.
@@ -6495,6 +6495,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get reminderBackupDisabled;
+
+  /// No description provided for @reminderBackupExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired. Won’t be scheduled.'**
+  String get reminderBackupExpired;
+
+  /// No description provided for @reminderBackupScheduledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {dateTime}'**
+  String reminderBackupScheduledAt(String dateTime);
 
   /// No description provided for @reminderBackupSoundIncluded.
   ///
