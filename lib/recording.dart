@@ -6,6 +6,9 @@ import 'dart:isolate';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/library_copy.dart';
+import 'l10n/strings.dart';
 import 'media.dart';
 import 'navigation_path.dart';
 import 'personal_takes.dart';
@@ -35,6 +38,8 @@ class RecordingPage extends StatefulWidget {
 }
 
 class _RecordingPageState extends State<RecordingPage> {
+  AppLocalizations get _copy => ocfStrings(context);
+
   late final NativeRecorder _recorder = NativeRecorder();
   late final _title = TextEditingController(
     text:
@@ -89,6 +94,7 @@ class _RecordingPageState extends State<RecordingPage> {
   }
 
   Future<void> _begin() async {
+    final copy = _copy;
     setState(() {
       _busy = true;
       _error = null;
@@ -100,10 +106,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 'requestMicrophone',
               ) !=
               true) {
-        if (mounted)
-          setState(
-            () => _error = 'Microphone permission was not granted. Playback is still available.',
-          );
+        if (mounted) setState(() => _error = copy.recMicDenied);
         return;
       }
       if (!mounted) return;
@@ -130,11 +133,7 @@ class _RecordingPageState extends State<RecordingPage> {
     } catch (_) {
       if (folder != null && await folder.exists())
         await folder.delete(recursive: true);
-      if (mounted)
-        setState(
-          () => _error =
-              'Could not start recording. Check the microphone and free space.',
-        );
+      if (mounted) setState(() => _error = copy.recStartFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -145,7 +144,7 @@ class _RecordingPageState extends State<RecordingPage> {
     try {
       _recorder.finish();
     } catch (_) {
-      error = 'Recording did not finish cleanly. Your draft was kept.';
+      error = _copy.recFinishFailed;
     }
     setState(() {
       _recording = false;
@@ -155,6 +154,7 @@ class _RecordingPageState extends State<RecordingPage> {
   }
 
   Future<void> _play() async {
+    final copy = _copy;
     final take = _take;
     if (take == null || !_finalized) return;
     if (_audition) {
@@ -171,10 +171,10 @@ class _RecordingPageState extends State<RecordingPage> {
       final source = await _auditionSource(take);
       if (!mounted) return;
       await preparePlayback(
-        title: _title.text.trim().isEmpty ? 'Spoken clip' : _title.text.trim(),
-        subtitle: _usesAdjustment
-            ? 'Adjusted recording preview'
-            : 'Recording preview',
+        title: _title.text.trim().isEmpty
+            ? copy.recSpokenClip
+            : _title.text.trim(),
+        subtitle: _usesAdjustment ? copy.recAdjustedPreview : copy.recPreview,
       );
       if (!mounted) return;
       widget.engine.playFile(source.path, false, 0, 0);
@@ -199,7 +199,7 @@ class _RecordingPageState extends State<RecordingPage> {
               _audition = false;
               _auditionPaused = false;
               _auditioned = played;
-              if (!played) _error = 'This draft did not play successfully.';
+              if (!played) _error = copy.recDraftDidNotPlay;
             });
           }
         } else if (mounted && widget.guided != null) {
@@ -217,8 +217,8 @@ class _RecordingPageState extends State<RecordingPage> {
       if (mounted)
         setState(
           () => _error = _usesAdjustment
-              ? 'Could not prepare the adjusted copy. Your original is unchanged.'
-              : 'Could not play this recording.',
+              ? copy.recAdjustFailed
+              : copy.recPlayFailed,
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -234,11 +234,12 @@ class _RecordingPageState extends State<RecordingPage> {
       }
       setState(() => _auditionPaused = !_auditionPaused);
     } catch (_) {
-      setState(() => _error = 'Could not pause or resume this audition.');
+      setState(() => _error = _copy.recPauseFailed);
     }
   }
 
   Future<void> _save() async {
+    final copy = _copy;
     final take = _take;
     if (take == null || !_finalized || _audition) return;
     final guided = widget.guided;
@@ -249,7 +250,7 @@ class _RecordingPageState extends State<RecordingPage> {
     if (_usesAdjustment && adjusted == null) return;
     final name = _title.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Give this recording a name first.');
+      setState(() => _error = copy.recNameFirst);
       return;
     }
     setState(() => _busy = true);
@@ -258,9 +259,7 @@ class _RecordingPageState extends State<RecordingPage> {
       widget.engine.stop();
       if ((guided != null || widget.affirmationTrack) &&
           !await recordingHasSignal(take)) {
-        throw const FormatException(
-          'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.',
-        );
+        throw FormatException(copy.recNoSignal);
       }
       final item = await PortableStoreAccess.write(
         widget.library.root,
@@ -312,14 +311,11 @@ class _RecordingPageState extends State<RecordingPage> {
       _take = null;
       if (mounted) Navigator.of(context).pop(item);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    } on PortableStoreBusy catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = libraryActionMessage(copy, error));
+    } on PortableStoreBusy {
+      if (mounted) setState(() => _error = copy.recStoreBusy);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _error = 'Could not save this recording. Check the free space. The local draft was kept.',
-        );
+      if (mounted) setState(() => _error = copy.recSaveFailed);
     } finally {
       if (mounted)
         setState(() {
@@ -371,10 +367,7 @@ class _RecordingPageState extends State<RecordingPage> {
       canPop: !_busy && !_recording && _take == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy && mounted) {
-          setState(
-            () => _error =
-                'Stop, then save or discard your draft before leaving.',
-          );
+          setState(() => _error = _copy.recBeforeLeaving);
         }
       },
       child: Scaffold(
@@ -383,13 +376,13 @@ class _RecordingPageState extends State<RecordingPage> {
             AppHelpButton(AppHelpTopic.voices, enabled: !_recording && !_busy),
           ],
           leading: guided != null && Navigator.canPop(context)
-              ? const NamedPageBack('Back to function setup')
+              ? NamedPageBack(_copy.recBackToSetup)
               : null,
           title: Text(
             widget.guided?.name ??
                 (widget.affirmationTrack
-                    ? 'Record affirmations'
-                    : 'Record a spoken clip'),
+                    ? _copy.recAffirmations
+                    : _copy.recordClip),
           ),
         ),
         body: guided != null || widget.readingPrompt != null
@@ -403,9 +396,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
-                    const Text(
-                      'Recordings stay on this device. Use headphones for auditioning.',
-                    ),
+                    Text(_copy.recPrivacyHelp),
                     const SizedBox(height: 16),
                     ..._controls(),
                   ],
@@ -422,12 +413,12 @@ class _RecordingPageState extends State<RecordingPage> {
         ? _stop
         : _begin,
     icon: Icon(_recording ? Icons.stop_circle_outlined : Icons.mic_none),
-    label: Text(_recording ? 'Stop recording' : 'Record'),
+    label: Text(_recording ? _copy.recStop : _copy.recRecord),
   );
 
   Widget _auditionButton({bool primary = false}) {
     final action = _busy || !_finalized ? null : _play;
-    final title = Text(_audition ? 'Stop audition' : 'Audition recording');
+    final title = Text(_audition ? _copy.recStopAudition : _copy.recAudition);
     final icon = Icon(_audition ? Icons.stop : Icons.play_arrow);
     return primary
         ? FilledButton.icon(onPressed: action, icon: icon, label: title)
@@ -442,7 +433,7 @@ class _RecordingPageState extends State<RecordingPage> {
             (widget.guided != null && !_auditioned)
         ? null
         : _save,
-    child: Text(widget.guided == null ? 'Save recording' : 'Accept this take'),
+    child: Text(widget.guided == null ? _copy.recSave : _copy.recAccept),
   );
 
   bool get _auditionIsPrimary =>
@@ -457,18 +448,18 @@ class _RecordingPageState extends State<RecordingPage> {
   List<Widget> _controls({bool pinPrimary = false}) => [
     if (!pinPrimary && (_take == null || _recording)) _recordButton(),
     if (_recording)
-      Semantics(liveRegion: true, child: Text('Recording microphone')),
+      Semantics(liveRegion: true, child: Text(_copy.recRecordingLive)),
     if (_take != null && !_recording) ...[
       if (!pinPrimary || !_auditionIsPrimary) _auditionButton(),
       if (widget.guided == null)
         TextField(
           controller: _title,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Clip name'),
+          decoration: InputDecoration(labelText: _copy.recClipName),
         ),
       if (widget.guided == null && !widget.affirmationTrack)
         SwitchListTile(
-          title: const Text('This clip is an affirmation'),
+          title: Text(_copy.recIsAffirmation),
           value: _affirmation,
           onChanged: _busy ? null : (v) => setState(() => _affirmation = v),
         ),
@@ -477,30 +468,35 @@ class _RecordingPageState extends State<RecordingPage> {
           controller: _note,
           maxLength: 4096,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Affirmation text or note (optional)',
-          ),
+          decoration: InputDecoration(labelText: _copy.recAffirmationNote),
         ),
       if (widget.guided != null && _finalized)
         if (_audition) ...[
           OutlinedButton(
             onPressed: _busy ? null : _toggleAuditionPause,
-            child: Text(_auditionPaused ? 'Resume audition' : 'Pause audition'),
+            child: Text(
+              _auditionPaused
+                  ? _copy.recResumeAudition
+                  : _copy.recPauseAudition,
+            ),
           ),
           LinearProgressIndicator(
             value: _auditionDuration <= 0
                 ? null
                 : (_auditionElapsed / _auditionDuration).clamp(0.0, 1.0),
-            semanticsLabel: 'Recording audition progress',
+            semanticsLabel: _copy.recProgress,
             semanticsValue: _auditionDuration <= 0
-                ? 'Starting'
-                : '${_clock(_auditionElapsed)} of ${_clock(_auditionDuration)}',
+                ? _copy.recStarting
+                : _copy.recProgressOf(
+                    _clock(_auditionElapsed),
+                    _clock(_auditionDuration),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 8),
             child: Text(
               _auditionDuration <= 0
-                  ? 'Starting audition…'
+                  ? _copy.recStartingAudition
                   : '${_clock(_auditionElapsed)} / ${_clock(_auditionDuration)}',
             ),
           ),
@@ -509,23 +505,23 @@ class _RecordingPageState extends State<RecordingPage> {
             liveRegion: true,
             child: Text(
               _auditioned
-                  ? 'Audition complete. You can accept this take.'
-                  : 'Play the draft to the end to enable Accept this take.',
+                  ? _copy.recAuditionComplete
+                  : _copy.recAuditionRequired,
             ),
           ),
       if (!pinPrimary || _auditionIsPrimary) _saveButton(),
       if (widget.guided != null && _finalized)
         ExpansionTile(
-          title: const Text('Optional voice adjustments'),
+          title: Text(_copy.recOptionalAdjustments),
           subtitle: Text(
-            _usesAdjustment ? 'Audition adjusted audio' : 'Original audio',
+            _usesAdjustment
+                ? _copy.recAuditionAdjusted
+                : _copy.recOriginalAudio,
           ),
           children: [
             SwitchListTile(
-              title: const Text('Reduce low rumble'),
-              subtitle: const Text(
-                'Reduces low-frequency noise, not background voices.',
-              ),
+              title: Text(_copy.recReduceRumble),
+              subtitle: Text(_copy.recReduceRumbleHelp),
               value: _adjustment.reduceRumble,
               onChanged: _busy || _audition
                   ? null
@@ -535,10 +531,8 @@ class _RecordingPageState extends State<RecordingPage> {
                     )),
             ),
             SwitchListTile(
-              title: const Text('Even out take volume'),
-              subtitle: const Text(
-                'Adjusts the whole take without cutting pauses.',
-              ),
+              title: Text(_copy.recLevelVolume),
+              subtitle: Text(_copy.recLevelVolumeHelp),
               value: _adjustment.level,
               onChanged: _busy || _audition
                   ? null
@@ -547,14 +541,12 @@ class _RecordingPageState extends State<RecordingPage> {
                       level: v,
                     )),
             ),
-            const Text(
-              'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.',
-            ),
+            Text(_copy.recReadjustHelp),
           ],
         ),
       OutlinedButton(
         onPressed: _busy ? null : _discard,
-        child: const Text('Discard this draft'),
+        child: Text(_copy.recDiscard),
       ),
     ],
     if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
@@ -585,6 +577,7 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
 
   Widget _script(BuildContext context) {
     final theme = Theme.of(context);
+    final copy = ocfStrings(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -596,28 +589,22 @@ class _GuidedRecordingLayoutState extends State<GuidedRecordingLayout> {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    'Read this aloud',
+                    copy.recReadAloud,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
               ),
               IconButton(
-                tooltip: 'Smaller script text',
+                tooltip: copy.recSmaller,
                 onPressed: _size == 0 ? null : () => setState(() => _size--),
-                icon: const Icon(
-                  Icons.text_decrease,
-                  semanticLabel: 'Smaller script text',
-                ),
+                icon: Icon(Icons.text_decrease, semanticLabel: copy.recSmaller),
               ),
               IconButton(
-                tooltip: 'Larger script text',
+                tooltip: copy.recLarger,
                 onPressed: _size == _textSizes.length - 1
                     ? null
                     : () => setState(() => _size++),
-                icon: const Icon(
-                  Icons.text_increase,
-                  semanticLabel: 'Larger script text',
-                ),
+                icon: Icon(Icons.text_increase, semanticLabel: copy.recLarger),
               ),
             ],
           ),

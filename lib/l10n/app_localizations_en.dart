@@ -2593,4 +2593,164 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagFallback =>
       'This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.';
+
+  @override
+  String get recMicDenied =>
+      'Microphone permission was not granted. Playback is still available.';
+
+  @override
+  String get recStartFailed =>
+      'Could not start recording. Check the microphone and free space.';
+
+  @override
+  String get recFinishFailed =>
+      'Recording did not finish cleanly. Your draft was kept.';
+
+  @override
+  String get recSpokenClip => 'Spoken clip';
+
+  @override
+  String get recAdjustedPreview => 'Adjusted recording preview';
+
+  @override
+  String get recPreview => 'Recording preview';
+
+  @override
+  String get recDraftDidNotPlay => 'This draft did not play successfully.';
+
+  @override
+  String get recAdjustFailed =>
+      'Could not prepare the adjusted copy. Your original is unchanged.';
+
+  @override
+  String get recPlayFailed => 'Could not play this recording.';
+
+  @override
+  String get recPauseFailed => 'Could not pause or resume this audition.';
+
+  @override
+  String get recNameFirst => 'Give this recording a name first.';
+
+  @override
+  String get recNoSignal =>
+      'No microphone signal was captured. Check microphone access and try again. Your previous take is unchanged.';
+
+  @override
+  String get recStoreBusy =>
+      'Saved data is in use. Try again when the current operation finishes.';
+
+  @override
+  String get recSaveFailed =>
+      'Could not save this recording. Check the free space. The local draft was kept.';
+
+  @override
+  String get recBeforeLeaving =>
+      'Stop, then save or discard your draft before leaving.';
+
+  @override
+  String get recBackToSetup => 'Back to function setup';
+
+  @override
+  String get recAffirmations => 'Record affirmations';
+
+  @override
+  String get recPrivacyHelp =>
+      'Recordings stay on this device. Use headphones for auditioning.';
+
+  @override
+  String get recStop => 'Stop recording';
+
+  @override
+  String get recRecord => 'Record';
+
+  @override
+  String get recStopAudition => 'Stop audition';
+
+  @override
+  String get recAudition => 'Audition recording';
+
+  @override
+  String get recSave => 'Save recording';
+
+  @override
+  String get recAccept => 'Accept this take';
+
+  @override
+  String get recRecordingLive => 'Recording microphone';
+
+  @override
+  String get recClipName => 'Clip name';
+
+  @override
+  String get recIsAffirmation => 'This clip is an affirmation';
+
+  @override
+  String get recAffirmationNote => 'Affirmation text or note (optional)';
+
+  @override
+  String get recResumeAudition => 'Resume audition';
+
+  @override
+  String get recPauseAudition => 'Pause audition';
+
+  @override
+  String get recProgress => 'Recording audition progress';
+
+  @override
+  String get recStarting => 'Starting';
+
+  @override
+  String recProgressOf(String elapsed, String duration) {
+    return '$elapsed of $duration';
+  }
+
+  @override
+  String get recStartingAudition => 'Starting audition…';
+
+  @override
+  String get recAuditionComplete =>
+      'Audition complete. You can accept this take.';
+
+  @override
+  String get recAuditionRequired =>
+      'Play the draft to the end to enable Accept this take.';
+
+  @override
+  String get recOptionalAdjustments => 'Optional voice adjustments';
+
+  @override
+  String get recAuditionAdjusted => 'Audition adjusted audio';
+
+  @override
+  String get recOriginalAudio => 'Original audio';
+
+  @override
+  String get recReduceRumble => 'Reduce low rumble';
+
+  @override
+  String get recReduceRumbleHelp =>
+      'Reduces low-frequency noise, not background voices.';
+
+  @override
+  String get recLevelVolume => 'Even out take volume';
+
+  @override
+  String get recLevelVolumeHelp =>
+      'Adjusts the whole take without cutting pauses.';
+
+  @override
+  String get recReadjustHelp =>
+      'Audition again after a change. If you accept adjusted audio, the original is also kept in Library.';
+
+  @override
+  String get recDiscard => 'Discard this draft';
+
+  @override
+  String get recReadAloud => 'Read this aloud';
+
+  @override
+  String get recSmaller => 'Smaller script text';
+
+  @override
+  String get recLarger => 'Larger script text';
 }
