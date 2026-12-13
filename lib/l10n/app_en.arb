@@ -2153,5 +2153,21 @@
   "reminderBackupDiscard": "Discard imported setup",
   "reminderBackupDiscardHelp": "Discard this pending setup? Your current reminders and the original backup will stay unchanged.",
   "reminderBackupApplied": "Reminders restored.",
-  "reminderBackupFailed": "Could not restore this reminder setup. You can review it and try again."
+  "reminderBackupFailed": "Could not restore this reminder setup. You can review it and try again.",
+  "audioReplaceAll": "Replace in all uses",
+  "audioReplaceFor": "Choose what should replace “{title}”. Review where it will change before you continue.",
+  "@audioReplaceFor": {"placeholders": {"title": {"type": "String"}}},
+  "audioReplaceChoose": "Choose replacement audio",
+  "audioReplaceNoCandidates": "No compatible recording in Library yet. Add one first.",
+  "audioReplaceReviewAgain": "The replacement could not be completed. Choose the recording again to review the current uses.",
+  "audioReplaceWorkingCount": "Working timeline blocks: {count}",
+  "@audioReplaceWorkingCount": {"placeholders": {"count": {"type": "int"}}},
+  "audioReplacePresetCount": "Reusable blocks: {count}",
+  "@audioReplacePresetCount": {"placeholders": {"count": {"type": "int"}}},
+  "audioReplaceIncomplete": "Uses that can’t be replaced safely: {count}. The original recording will stay in Library.",
+  "@audioReplaceIncomplete": {"placeholders": {"count": {"type": "int"}}},
+  "audioReplaceAndDelete": "Replace and delete original",
+  "audioReplaceEditable": "Replace editable uses",
+  "audioReplaceDeleted": "Audio replaced. The original recording was deleted.",
+  "audioReplaceKept": "Audio replaced where possible. The original recording is still in Library."
 }

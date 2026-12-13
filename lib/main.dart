@@ -65,6 +65,8 @@ import 'native_backup_preparation.dart';
 import 'native_backup_files.dart';
 import 'recording.dart';
 import 'audio_references_dialog.dart';
+import 'audio_replacement.dart';
+import 'audio_replacement_page.dart';
 import 'recording_removal.dart';
 import 'personal_function_page.dart';
 import 'shared_voice_setup.dart';
@@ -917,6 +919,7 @@ class _ListeningPageState extends State<ListeningPage>
           title: item.title,
           references: references,
           editableIds: editable,
+          replaceAll: () => _replaceAudioEverywhere(item),
           bedReplacementIds: bedReplacementIds,
           replaceBed: (id) => _replaceReferencedBed(shelf, id, item),
           replaceWorkingBed: reviewed == null
@@ -929,6 +932,90 @@ class _ListeningPageState extends State<ListeningPage>
     } else if (message != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _replaceAudioEverywhere(LocalAudio old) async {
+    final library = _library;
+    if (library == null || !mounted || _importing ||
+        _preparing || _hasPlayback(_state)) return;
+    final copy = ocfStrings(context);
+    try {
+      final media = await library.inspect();
+      if (!mounted) return;
+      final choices = media.where((item) =>
+        library.isStandalone(item) && ReplaceAudioReferences.compatible(old, item)
+      ).toList();
+      final replacement = ReplaceAudioReferences(library);
+      final result = await Navigator.of(context).push<ReplaceAudioResult>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'library/replace-audio-everywhere'),
+          builder: (_) => AudioReplacementPage(
+            original: old,
+            choices: choices,
+            review: (item) => replacement.prepare(old, item, _mix),
+            apply: (plan) async {
+              if (!mounted || _importing || _preparing || _hasPlayback(_state)) {
+                throw const AudioSwapStale();
+              }
+              setState(() => _importing = true);
+              try {
+                await replacement.apply(
+                  plan,
+                  openMix: () => _mix,
+                  isIdle: () => mounted && !_preparing && !_hasPlayback(_state),
+                  updateOpenMix: (oldKey, newKey) {
+                    if (!mounted) return;
+                    setState(() {
+                      for (final (index, key) in _mix.files.indexed) {
+                        if (key == oldKey) _mix.files[index] = newKey;
+                      }
+                    });
+                  },
+                );
+                var deleted = false;
+                if (plan.canDelete && mounted &&
+                    !_preparing && !_hasPlayback(_state)) {
+                  try {
+                    await RecordingRemoval(library).remove(
+                      old, openMix: _mix.files.whereType<String>().toSet(),
+                    );
+                    deleted = true;
+                  } catch (_) {
+                    // A changed reference or unavailable file must never
+                    // turn a completed swap into an unverified deletion.
+                  }
+                }
+                if (mounted) {
+                  try {
+                    final updated = await library.list();
+                    if (mounted) setState(() {
+                      _media = updated;
+                      if (_selected == old.key && deleted) _selected = null;
+                    });
+                  } catch (_) {
+                    // A refresh failure does not undo the confirmed swap.
+                  }
+                }
+                return deleted
+                    ? ReplaceAudioResult.deletedOriginal
+                    : ReplaceAudioResult.keptOriginal;
+              } finally {
+                if (mounted) setState(() => _importing = false);
+              }
+            },
+          ),
+        ),
+      );
+      if (!mounted || result == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result == ReplaceAudioResult.deletedOriginal
+          ? copy.audioReplaceDeleted : copy.audioReplaceKept)),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(copy.audioReplaceReviewAgain)),
+      );
     }
   }
 
