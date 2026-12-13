@@ -53,3 +53,31 @@ PYTHONPATH="$OCF_SOURCE/scripts" "$OCF_PYTHON" tool/export-personal-prompts.py \
 The exporter checks each compact plan against the canonical expansion before
 writing. Tests check the exact event clock and assemble each plan with
 synthetic takes; no audio, generated voice, or user takes go into the catalog.
+
+## Provisional localized script fixtures
+
+The normal Personal Function entry resolves the effective app locale. English
+continues to use the existing timed catalog. A non-English provisional
+projection is read-only and cannot start audio or assemble a session. A missing
+locale, a missing function or a rejected receipt never selects English instead.
+
+For internal testing, use the pinned Core native-order text preview for
+LOCKED-008 / shared-session revision 003. Provide a private manifest with
+`locale`, a full `core_revision`, and ordered-independent `functions` rows.
+Supply each allowed function's stable `id`, localized `title`, and SHA-256
+`sha256` of its exact Core preview named `<id>.json` in the input directory.
+Keep a gated external cue as an `id` with `status: gated-external-cue` and no
+script, and include the stable Core `command_id` responsible for the block. The two rights-held Core resources are rejected even when present in
+an input. Never use a manually stitched or English-fallback preview.
+
+```sh
+python3 tool/project-personal-draft.py manifest.json private-core-exports private-draft.json
+```
+
+The generator prints the exact locale, upstream revision and payload SHA-256
+for an independently checked fixture receipt. Tests inject a fixture bundle;
+the production receipt list is intentionally empty and Spanish is not offered
+in Settings. An empty receipt list is not a way to expose shipping content.
+A future packaged bundle requires explicit asset registration, review of exact
+provenance and verified complete supported scope. Do not mark a draft reviewed
+or edit the English catalog to accommodate it.
