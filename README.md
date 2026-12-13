@@ -41,6 +41,8 @@ Back up and verify your local data before switching install channels or signing 
 
 In **Settings → App backup and restore**, use **Choose what to back up** to export only selected categories. Saved sessions include the recordings they use when available. On the receiving device, use **Choose what to restore**, select the categories, and open the backup. OCF keeps conflicting existing items and does not apply additions until you tap **Restore reviewed data**. On Android, you can opt in to a notification when the review is ready.
 
+**Switching Android installs?** OCF’s portable backup does not include Android reminder schedules or the sound you picked for bedtime cues. Keep a copy of the original sound outside OCF. After restoring your backup in the new install, set up the reminders you want and pick the sound again before removing the old install. You don’t need to do this for a normal in-place update.
+
 ## Privacy and licenses
 
 The app does not require an account or send diagnostic reports automatically. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. Personal media and settings are kept on the device unless you export or share them.
