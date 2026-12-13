@@ -1,0 +1,1 @@
+Completes Brazilian Portuguese translations for currently registered app text. This prepares a future Brazilian Portuguese interface; it is not yet selectable.

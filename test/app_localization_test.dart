@@ -53,6 +53,24 @@ void main() {
     },
   );
 
+  test(
+    'Brazilian Portuguese draft delegate preserves placeholders and plurals',
+    () async {
+      final pt = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
+      expect(
+        pt.acceptedTakePrompt('Preparação', 'pt-BR'),
+        'Trecho: Preparação · pt-BR',
+      );
+      expect(
+        pt.savedBedSwapCount(0),
+        'Nenhum bloco pode ser alterado em conjunto.',
+      );
+      expect(pt.savedBedSwapCount(1), '1 bloco será alterado');
+      expect(pt.savedBedSwapCount(3), '3 blocos serão alterados');
+      expect(pt.savedBedSwapBlock(2, 'Pausa'), 'Bloco 2: Pausa');
+    },
+  );
+
   test('regional approval does not spill into another region', () {
     const baseline = [Locale('en')];
     const futureApproved = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
