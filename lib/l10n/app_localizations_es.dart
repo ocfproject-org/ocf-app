@@ -3218,6 +3218,116 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pfLabelWakingTen => 'Diez: regreso a la vigilia';
 
   @override
+  String get ofbedChoose => 'Elegir un fondo oficial de Foco';
+
+  @override
+  String ofbedChooseLevel(int level) {
+    return 'Elegir el fondo oficial de Foco $level';
+  }
+
+  @override
+  String get ofbedTitle => 'Fondos oficiales de Foco';
+
+  @override
+  String get ofbedHelp =>
+      'Fondos estéreo sin narración. Puedes repetirlos en sesiones más largas. La descarga se guarda en la biblioteca y funciona sin conexión. También puedes importar tu propio audio.';
+
+  @override
+  String get ofbedGone =>
+      'Este fondo ya no está en la biblioteca. Vuelve a abrir el selector para descargarlo de nuevo.';
+
+  @override
+  String get ofbedSavedRead =>
+      'No se pudo leer el fondo de Foco guardado en la biblioteca.';
+
+  @override
+  String get ofbedCanceled => 'Descarga cancelada. Puedes volver a intentarlo.';
+
+  @override
+  String get ofbedDownloadFailed =>
+      'No se pudo descargar el fondo de Foco. Comprueba la conexión y el espacio libre, y vuelve a intentarlo.';
+
+  @override
+  String get ofbedDownloading => 'Descargando el fondo de Foco';
+
+  @override
+  String get ofbedVerifying => 'Verificando y guardando…';
+
+  @override
+  String get ofbedCancel => 'Cancelar descarga';
+
+  @override
+  String get ofbedListError =>
+      'No se pudo comprobar si hay fondos de Foco descargados en la biblioteca.';
+
+  @override
+  String get ofbedChecking =>
+      'Buscando fondos de Foco guardados en la biblioteca';
+
+  @override
+  String ofbedSaved(int duration) {
+    return '$duration min · Guardado en la biblioteca · sin conexión';
+  }
+
+  @override
+  String ofbedSize(int duration, String size) {
+    return '$duration min · $size MB';
+  }
+
+  @override
+  String get ofbedUnavailable => 'No disponible como fondo';
+
+  @override
+  String get ofbedUseSaved => 'Usar el fondo guardado';
+
+  @override
+  String get ofbedDownload => 'Descargar el fondo';
+
+  @override
+  String get ofbedConflictNarration =>
+      'Esta grabación de la biblioteca está marcada como narración y no se puede usar como fondo de Foco.';
+
+  @override
+  String get ofbedConflictAffirmation =>
+      'Esta grabación de la biblioteca está marcada como afirmación y no se puede usar como fondo de Foco.';
+
+  @override
+  String get ofbedConflictComplete =>
+      'Este audio de la biblioteca está marcado como grabación completa y no se puede usar como fondo de Foco.';
+
+  @override
+  String get ofbedConflictOther =>
+      'Esta grabación de la biblioteca no se puede usar como fondo de Foco.';
+
+  @override
+  String get ofbedChanged =>
+      'La copia de la biblioteca cambió. Elimínala de la biblioteca antes de descargarla de nuevo.';
+
+  @override
+  String get ofbedBadDuration =>
+      'Este dispositivo no pudo verificar la duración del fondo de Foco.';
+
+  @override
+  String get ofbedWrongInstall =>
+      'El fondo instalado no coincide con la versión oficial.';
+
+  @override
+  String get ofbedBadPin =>
+      'La referencia al archivo oficial de OCF no es válida.';
+
+  @override
+  String get ofbedBadSize =>
+      'El tamaño del audio no coincidió con el de la versión publicada.';
+
+  @override
+  String get ofbedExceededSize =>
+      'El audio superó el tamaño de la versión publicada.';
+
+  @override
+  String get ofbedBadDigest =>
+      'La suma de comprobación de la descarga no coincidió. No se instaló nada.';
+
+  @override
   String get segName => 'Bloque de construcción';
 
   @override

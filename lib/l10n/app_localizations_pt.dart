@@ -3190,6 +3190,115 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pfLabelWakingTen => 'Dez: retorno à vigília';
 
   @override
+  String get ofbedChoose => 'Escolher uma base oficial de Foco';
+
+  @override
+  String ofbedChooseLevel(int level) {
+    return 'Escolher a base oficial de Foco $level';
+  }
+
+  @override
+  String get ofbedTitle => 'Bases oficiais de Foco';
+
+  @override
+  String get ofbedHelp =>
+      'Bases estéreo sem narração. Você pode repeti-las em sessões mais longas. O download fica na biblioteca e funciona sem internet. Você também pode importar seu próprio áudio.';
+
+  @override
+  String get ofbedGone =>
+      'Esta base não está mais na biblioteca. Abra o seletor novamente para baixá-la.';
+
+  @override
+  String get ofbedSavedRead =>
+      'Não foi possível ler a base de Foco salva na biblioteca.';
+
+  @override
+  String get ofbedCanceled => 'Download cancelado. Você pode tentar novamente.';
+
+  @override
+  String get ofbedDownloadFailed =>
+      'Não foi possível baixar a base de Foco. Verifique a conexão e o espaço livre e tente novamente.';
+
+  @override
+  String get ofbedDownloading => 'Baixando a base de Foco';
+
+  @override
+  String get ofbedVerifying => 'Verificando e salvando…';
+
+  @override
+  String get ofbedCancel => 'Cancelar download';
+
+  @override
+  String get ofbedListError =>
+      'Não foi possível verificar se há bases de Foco baixadas na biblioteca.';
+
+  @override
+  String get ofbedChecking => 'Procurando bases de Foco salvas na biblioteca';
+
+  @override
+  String ofbedSaved(int duration) {
+    return '$duration min · Salva na biblioteca · funciona sem internet';
+  }
+
+  @override
+  String ofbedSize(int duration, String size) {
+    return '$duration min · $size MB';
+  }
+
+  @override
+  String get ofbedUnavailable => 'Indisponível como base';
+
+  @override
+  String get ofbedUseSaved => 'Usar a base salva';
+
+  @override
+  String get ofbedDownload => 'Baixar a base';
+
+  @override
+  String get ofbedConflictNarration =>
+      'Esta gravação da biblioteca está marcada como narração e não pode ser usada como base de Foco.';
+
+  @override
+  String get ofbedConflictAffirmation =>
+      'Esta gravação da biblioteca está marcada como afirmação e não pode ser usada como base de Foco.';
+
+  @override
+  String get ofbedConflictComplete =>
+      'Este áudio da biblioteca está marcado como gravação completa e não pode ser usado como base de Foco.';
+
+  @override
+  String get ofbedConflictOther =>
+      'Esta gravação da biblioteca não pode ser usada como base de Foco.';
+
+  @override
+  String get ofbedChanged =>
+      'A cópia da biblioteca foi alterada. Remova-a da biblioteca antes de baixar novamente.';
+
+  @override
+  String get ofbedBadDuration =>
+      'Este dispositivo não conseguiu verificar a duração da base de Foco.';
+
+  @override
+  String get ofbedWrongInstall =>
+      'A base instalada não corresponde à versão oficial.';
+
+  @override
+  String get ofbedBadPin =>
+      'A referência ao arquivo oficial do OCF não é válida.';
+
+  @override
+  String get ofbedBadSize =>
+      'O tamanho do áudio não correspondeu ao da versão publicada.';
+
+  @override
+  String get ofbedExceededSize =>
+      'O áudio ultrapassou o tamanho da versão publicada.';
+
+  @override
+  String get ofbedBadDigest =>
+      'A soma de verificação do download não correspondeu. Nada foi instalado.';
+
+  @override
   String get segName => 'Bloco de montagem';
 
   @override

@@ -1682,6 +1682,59 @@
   "pfLabelWakingCountToOne": "Waking count to one",
   "pfLabelWakingDescent": "Waking descent",
   "pfLabelWakingTen": "Waking ten",
+  "ofbedChoose": "Choose an official Focus bed",
+  "ofbedChooseLevel": "Choose the official Focus {level} bed",
+  "@ofbedChooseLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "ofbedTitle": "Official Focus beds",
+  "ofbedHelp": "Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.",
+  "ofbedGone": "This bed is no longer in Library. Reopen the picker to download it again.",
+  "ofbedSavedRead": "Could not read the saved Focus bed from Library.",
+  "ofbedCanceled": "Download canceled. You can retry.",
+  "ofbedDownloadFailed": "Could not download the Focus bed. Check your connection and free space, then retry.",
+  "ofbedDownloading": "Downloading Focus bed",
+  "ofbedVerifying": "Verifying and saving…",
+  "ofbedCancel": "Cancel download",
+  "ofbedListError": "Could not check Library for downloaded Focus beds.",
+  "ofbedChecking": "Checking Library for saved Focus beds",
+  "ofbedSaved": "{duration} min · Saved in Library · works offline",
+  "@ofbedSaved": {
+    "placeholders": {
+      "duration": {
+        "type": "int"
+      }
+    }
+  },
+  "ofbedSize": "{duration} min · {size} MB",
+  "@ofbedSize": {
+    "placeholders": {
+      "duration": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "ofbedUnavailable": "Unavailable as a bed",
+  "ofbedUseSaved": "Use saved bed",
+  "ofbedDownload": "Download bed",
+  "ofbedConflictNarration": "This Library recording is marked Narration and can’t be used as a Focus bed.",
+  "ofbedConflictAffirmation": "This Library recording is marked Affirmation and can’t be used as a Focus bed.",
+  "ofbedConflictComplete": "This Library recording is marked Complete recording and can’t be used as a Focus bed.",
+  "ofbedConflictOther": "This Library recording can’t be used as a Focus bed.",
+  "ofbedChanged": "The Library copy changed. Remove it from Library before downloading again.",
+  "ofbedBadDuration": "This device could not verify the Focus bed duration.",
+  "ofbedWrongInstall": "The installed bed does not match the official entry.",
+  "ofbedBadPin": "Invalid pinned OCF asset.",
+  "ofbedBadSize": "The audio size did not match the release.",
+  "ofbedExceededSize": "The audio exceeded the release size.",
+  "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
   "segBlockName": "Block name",
   "segBed": "Sound bed",

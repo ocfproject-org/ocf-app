@@ -3151,6 +3151,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pfLabelWakingTen => 'Waking ten';
 
   @override
+  String get ofbedChoose => 'Choose an official Focus bed';
+
+  @override
+  String ofbedChooseLevel(int level) {
+    return 'Choose the official Focus $level bed';
+  }
+
+  @override
+  String get ofbedTitle => 'Official Focus beds';
+
+  @override
+  String get ofbedHelp =>
+      'Narration-free stereo backgrounds. A bed can loop for longer sessions. Your download is saved in Library and works offline. You can also import your own audio.';
+
+  @override
+  String get ofbedGone =>
+      'This bed is no longer in Library. Reopen the picker to download it again.';
+
+  @override
+  String get ofbedSavedRead =>
+      'Could not read the saved Focus bed from Library.';
+
+  @override
+  String get ofbedCanceled => 'Download canceled. You can retry.';
+
+  @override
+  String get ofbedDownloadFailed =>
+      'Could not download the Focus bed. Check your connection and free space, then retry.';
+
+  @override
+  String get ofbedDownloading => 'Downloading Focus bed';
+
+  @override
+  String get ofbedVerifying => 'Verifying and saving…';
+
+  @override
+  String get ofbedCancel => 'Cancel download';
+
+  @override
+  String get ofbedListError =>
+      'Could not check Library for downloaded Focus beds.';
+
+  @override
+  String get ofbedChecking => 'Checking Library for saved Focus beds';
+
+  @override
+  String ofbedSaved(int duration) {
+    return '$duration min · Saved in Library · works offline';
+  }
+
+  @override
+  String ofbedSize(int duration, String size) {
+    return '$duration min · $size MB';
+  }
+
+  @override
+  String get ofbedUnavailable => 'Unavailable as a bed';
+
+  @override
+  String get ofbedUseSaved => 'Use saved bed';
+
+  @override
+  String get ofbedDownload => 'Download bed';
+
+  @override
+  String get ofbedConflictNarration =>
+      'This Library recording is marked Narration and can’t be used as a Focus bed.';
+
+  @override
+  String get ofbedConflictAffirmation =>
+      'This Library recording is marked Affirmation and can’t be used as a Focus bed.';
+
+  @override
+  String get ofbedConflictComplete =>
+      'This Library recording is marked Complete recording and can’t be used as a Focus bed.';
+
+  @override
+  String get ofbedConflictOther =>
+      'This Library recording can’t be used as a Focus bed.';
+
+  @override
+  String get ofbedChanged =>
+      'The Library copy changed. Remove it from Library before downloading again.';
+
+  @override
+  String get ofbedBadDuration =>
+      'This device could not verify the Focus bed duration.';
+
+  @override
+  String get ofbedWrongInstall =>
+      'The installed bed does not match the official entry.';
+
+  @override
+  String get ofbedBadPin => 'Invalid pinned OCF asset.';
+
+  @override
+  String get ofbedBadSize => 'The audio size did not match the release.';
+
+  @override
+  String get ofbedExceededSize => 'The audio exceeded the release size.';
+
+  @override
+  String get ofbedBadDigest =>
+      'The download checksum did not match. Nothing was installed.';
+
+  @override
   String get segName => 'Building block';
 
   @override
