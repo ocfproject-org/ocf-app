@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for Settings privacy, practice history, audio-format preferences, and build information. Saved choices and available languages are unchanged.

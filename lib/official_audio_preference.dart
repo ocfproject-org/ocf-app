@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'official.dart';
 import 'portable_store_access.dart';
 
@@ -55,7 +57,7 @@ class _OfficialAudioPreferenceSettingState
     extends State<OfficialAudioPreferenceSetting> {
   OfficialRecordingFormat? _format;
   bool _busy = false;
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   OfficialAudioPreferenceStore get _store =>
       OfficialAudioPreferenceStore(widget.root);
@@ -76,7 +78,7 @@ class _OfficialAudioPreferenceSettingState
         });
     } catch (_) {
       if (mounted)
-        setState(() => _error = 'Could not read the audio format preference.');
+        setState(() => _error = (copy) => copy.settingsCopyFormatLoadFailed);
     }
   }
 
@@ -91,47 +93,45 @@ class _OfficialAudioPreferenceSettingState
       if (mounted) setState(() => _format = format);
     } catch (_) {
       if (mounted)
-        setState(
-          () =>
-              _error = 'Could not save the audio format preference. Try again.',
-        );
+        setState(() => _error = (copy) => copy.settingsCopyFormatSaveFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text(
-        'Official recording format',
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      Semantics(
-        label: 'Preferred official recording format',
-        child: DropdownButton<OfficialRecordingFormat>(
-          isExpanded: true,
-          value: _format,
-          hint: const Text('Reading format preference…'),
-          onChanged: _busy || _format == null ? null : _save,
-          items: [
-            for (final format in OfficialRecordingFormat.values)
-              DropdownMenuItem(value: format, child: Text(format.label)),
-          ],
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          copy.settingsCopyFormatTitle,
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-      ),
-      const Text(
-        'FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Keep offline for original official recordings. Existing copies and whole-edition packs are unchanged.',
-      ),
-      if (_error case final message?) ...[
-        Text(message),
-        if (_format == null)
-          TextButton(
-            onPressed: _restore,
-            child: const Text('Retry format preference'),
+        Semantics(
+          label: copy.settingsCopyPreferredFormat,
+          child: DropdownButton<OfficialRecordingFormat>(
+            isExpanded: true,
+            value: _format,
+            hint: Text(copy.settingsCopyFormatReading),
+            onChanged: _busy || _format == null ? null : _save,
+            items: [
+              for (final format in OfficialRecordingFormat.values)
+                DropdownMenuItem(value: format, child: Text(format.label)),
+            ],
           ),
+        ),
+        Text(copy.settingsCopyFormatHelp),
+        if (_error case final message?) ...[
+          Text(message(copy)),
+          if (_format == null)
+            TextButton(
+              onPressed: _restore,
+              child: Text(copy.settingsCopyFormatRetry),
+            ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }

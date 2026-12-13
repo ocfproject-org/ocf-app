@@ -6009,6 +6009,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create audio excerpt'**
   String get clipCreate;
+
+  /// No description provided for @settingsCopyPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage and privacy'**
+  String get settingsCopyPrivacyTitle;
+
+  /// No description provided for @settingsCopyPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'No account, analytics, ads or automatic uploads. Recordings, imported files and mixes stay on this device. Checking or downloading a public OCF recording uses the network only when you ask.'**
+  String get settingsCopyPrivacy;
+
+  /// No description provided for @settingsCopyPortable.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting recipe JSON shares settings and audio references. Exporting a session ZIP includes its cover and only the audio you select. Review personal covers and notes before sharing.'**
+  String get settingsCopyPortable;
+
+  /// No description provided for @settingsCopyToneNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic noise and synthetic test tones are not OCF or Farfield profiles. Downloaded official tracks play as complete recordings.'**
+  String get settingsCopyToneNotice;
+
+  /// No description provided for @settingsCopyClosingDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'On desktop, closing the window stops playback and exits.'**
+  String get settingsCopyClosingDesktop;
+
+  /// No description provided for @settingsCopyCopyingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying audio to this device'**
+  String get settingsCopyCopyingAudio;
+
+  /// No description provided for @settingsCopyThemeLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the saved theme.'**
+  String get settingsCopyThemeLoadFailed;
+
+  /// No description provided for @settingsCopyThemeSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the theme. Try again.'**
+  String get settingsCopyThemeSaveFailed;
+
+  /// No description provided for @settingsCopyFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recording format'**
+  String get settingsCopyFormatTitle;
+
+  /// No description provided for @settingsCopyPreferredFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred official recording format'**
+  String get settingsCopyPreferredFormat;
+
+  /// No description provided for @settingsCopyFormatReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading format preference…'**
+  String get settingsCopyFormatReading;
+
+  /// No description provided for @settingsCopyFormatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Keep offline for original official recordings. Existing copies and whole-edition packs are unchanged.'**
+  String get settingsCopyFormatHelp;
+
+  /// No description provided for @settingsCopyFormatLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the audio format preference.'**
+  String get settingsCopyFormatLoadFailed;
+
+  /// No description provided for @settingsCopyFormatSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the audio format preference. Try again.'**
+  String get settingsCopyFormatSaveFailed;
+
+  /// No description provided for @settingsCopyFormatRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry format preference'**
+  String get settingsCopyFormatRetry;
+
+  /// No description provided for @settingsCopyPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice history'**
+  String get settingsCopyPracticeTitle;
+
+  /// No description provided for @settingsCopyPracticeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count completed listens'**
+  String get settingsCopyPracticeCount;
+
+  /// No description provided for @settingsCopyPracticeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
+  String get settingsCopyPracticeHelp;
+
+  /// No description provided for @settingsCopyPracticeClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed listen counts'**
+  String get settingsCopyPracticeClear;
+
+  /// No description provided for @settingsCopyPracticeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed listen counts?'**
+  String get settingsCopyPracticeConfirm;
+
+  /// No description provided for @settingsCopyPracticeClearAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear counts'**
+  String get settingsCopyPracticeClearAction;
+
+  /// No description provided for @settingsCopyPracticeClearHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.'**
+  String get settingsCopyPracticeClearHelp;
+
+  /// No description provided for @settingsCopyPracticeLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read local practice settings.'**
+  String get settingsCopyPracticeLoadFailed;
+
+  /// No description provided for @settingsCopyPracticeSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change local practice settings.'**
+  String get settingsCopyPracticeSaveFailed;
+
+  /// No description provided for @settingsCopyAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About OCF'**
+  String get settingsCopyAbout;
+
+  /// No description provided for @settingsCopyBuildReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading build information…'**
+  String get settingsCopyBuildReading;
+
+  /// No description provided for @settingsCopyBuildVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version: {value}'**
+  String settingsCopyBuildVersion(String value);
+
+  /// No description provided for @settingsCopyBuildNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Build number: {value}'**
+  String settingsCopyBuildNumber(String value);
+
+  /// No description provided for @settingsCopyBuildDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Build date (UTC): {value}'**
+  String settingsCopyBuildDate(String value);
+
+  /// No description provided for @settingsCopyBuildMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get settingsCopyBuildMissing;
+
+  /// No description provided for @settingsCopyChangelog.
+  ///
+  /// In en, this message translates to:
+  /// **'App changelog'**
+  String get settingsCopyChangelog;
+
+  /// No description provided for @settingsCopyBuildCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Build details copied.'**
+  String get settingsCopyBuildCopied;
+
+  /// No description provided for @settingsCopyBuildCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy build details'**
+  String get settingsCopyBuildCopy;
+
+  /// No description provided for @settingsCopyAndroidPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Android app privacy policy'**
+  String get settingsCopyAndroidPrivacy;
+
+  /// No description provided for @settingsCopySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code and contribute'**
+  String get settingsCopySource;
+
+  /// No description provided for @settingsCopyDiscord.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF Community Discord'**
+  String get settingsCopyDiscord;
 }
 
 class _AppLocalizationsDelegate

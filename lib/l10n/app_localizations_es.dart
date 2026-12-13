@@ -3647,4 +3647,137 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get clipCreate => 'Crear un fragmento de audio';
+
+  @override
+  String get settingsCopyPrivacyTitle => 'Almacenamiento local y privacidad';
+
+  @override
+  String get settingsCopyPrivacy =>
+      'Sin cuenta, análisis de uso, anuncios ni subidas automáticas. Las grabaciones, los archivos importados y las mezclas se quedan en este dispositivo. Consultar o descargar una grabación pública de OCF solo usa la red cuando lo pides.';
+
+  @override
+  String get settingsCopyPortable =>
+      'Exportar una receta JSON comparte los ajustes y las referencias de audio. Exportar una sesión ZIP incluye su portada y solo el audio que elijas. Revisa las portadas y notas personales antes de compartir.';
+
+  @override
+  String get settingsCopyToneNotice =>
+      'El ruido genérico y los tonos de prueba sintéticos no son perfiles OCF ni Farfield. Las pistas oficiales descargadas se reproducen como grabaciones completas.';
+
+  @override
+  String get settingsCopyClosingDesktop =>
+      'En el escritorio, cerrar la ventana detiene la reproducción y cierra la aplicación.';
+
+  @override
+  String get settingsCopyCopyingAudio => 'Copiando audio a este dispositivo';
+
+  @override
+  String get settingsCopyThemeLoadFailed =>
+      'No se pudo cargar el tema guardado.';
+
+  @override
+  String get settingsCopyThemeSaveFailed =>
+      'No se pudo guardar el tema. Vuelve a intentarlo.';
+
+  @override
+  String get settingsCopyFormatTitle => 'Formato de las grabaciones oficiales';
+
+  @override
+  String get settingsCopyPreferredFormat =>
+      'Formato preferido para las grabaciones oficiales';
+
+  @override
+  String get settingsCopyFormatReading => 'Cargando la preferencia de formato…';
+
+  @override
+  String get settingsCopyFormatHelp =>
+      'FLAC no pierde calidad y ocupa más espacio. MP3 ocupa menos. Esto se aplica a Reproducir y Guardar sin conexión en las grabaciones oficiales originales. Las copias existentes y los paquetes de ediciones completas no cambian.';
+
+  @override
+  String get settingsCopyFormatLoadFailed =>
+      'No se pudo leer la preferencia de formato de audio.';
+
+  @override
+  String get settingsCopyFormatSaveFailed =>
+      'No se pudo guardar la preferencia de formato de audio. Vuelve a intentarlo.';
+
+  @override
+  String get settingsCopyFormatRetry =>
+      'Volver a cargar la preferencia de formato';
+
+  @override
+  String get settingsCopyPracticeTitle => 'Historial de práctica';
+
+  @override
+  String get settingsCopyPracticeCount => 'Contar reproducciones completas';
+
+  @override
+  String get settingsCopyPracticeHelp =>
+      'Los recuentos son opcionales y se quedan en este dispositivo, a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.';
+
+  @override
+  String get settingsCopyPracticeClear =>
+      'Borrar los recuentos de reproducciones completas';
+
+  @override
+  String get settingsCopyPracticeConfirm =>
+      '¿Borrar los recuentos de reproducciones completas?';
+
+  @override
+  String get settingsCopyPracticeClearAction => 'Borrar recuentos';
+
+  @override
+  String get settingsCopyPracticeClearHelp =>
+      'Esto elimina los recuentos de reproducciones de este dispositivo. Se mantienen las funciones marcadas como aprendidas, los favoritos, el audio y las copias de seguridad exportadas.';
+
+  @override
+  String get settingsCopyPracticeLoadFailed =>
+      'No se pudieron leer los ajustes de práctica locales.';
+
+  @override
+  String get settingsCopyPracticeSaveFailed =>
+      'No se pudieron cambiar los ajustes de práctica locales.';
+
+  @override
+  String get settingsCopyAbout => 'Acerca de OCF';
+
+  @override
+  String get settingsCopyBuildReading =>
+      'Cargando la información de compilación…';
+
+  @override
+  String settingsCopyBuildVersion(String value) {
+    return 'Versión: $value';
+  }
+
+  @override
+  String settingsCopyBuildNumber(String value) {
+    return 'Número de compilación: $value';
+  }
+
+  @override
+  String settingsCopyBuildDate(String value) {
+    return 'Fecha de compilación (UTC): $value';
+  }
+
+  @override
+  String get settingsCopyBuildMissing => 'No consta';
+
+  @override
+  String get settingsCopyChangelog => 'Historial de cambios de la aplicación';
+
+  @override
+  String get settingsCopyBuildCopied => 'Detalles de compilación copiados.';
+
+  @override
+  String get settingsCopyBuildCopy => 'Copiar detalles de compilación';
+
+  @override
+  String get settingsCopyAndroidPrivacy =>
+      'Política de privacidad de la aplicación para Android';
+
+  @override
+  String get settingsCopySource => 'Código fuente y cómo contribuir';
+
+  @override
+  String get settingsCopyDiscord => 'Discord de la comunidad OCF';
 }

@@ -1930,5 +1930,62 @@
   "clipSaveLibrary": "Save excerpt to library",
   "clipExport": "Export WAV excerpt",
   "clipTrim": "Trim a copy",
-  "clipCreate": "Create audio excerpt"
+  "clipCreate": "Create audio excerpt",
+  "settingsCopyPrivacyTitle": "Local storage and privacy",
+  "settingsCopyPrivacy": "No account, analytics, ads or automatic uploads. Recordings, imported files and mixes stay on this device. Checking or downloading a public OCF recording uses the network only when you ask.",
+  "settingsCopyPortable": "Exporting recipe JSON shares settings and audio references. Exporting a session ZIP includes its cover and only the audio you select. Review personal covers and notes before sharing.",
+  "settingsCopyToneNotice": "Generic noise and synthetic test tones are not OCF or Farfield profiles. Downloaded official tracks play as complete recordings.",
+  "settingsCopyClosingDesktop": "On desktop, closing the window stops playback and exits.",
+  "settingsCopyCopyingAudio": "Copying audio to this device",
+  "settingsCopyThemeLoadFailed": "Could not load the saved theme.",
+  "settingsCopyThemeSaveFailed": "Could not save the theme. Try again.",
+  "settingsCopyFormatTitle": "Official recording format",
+  "settingsCopyPreferredFormat": "Preferred official recording format",
+  "settingsCopyFormatReading": "Reading format preference…",
+  "settingsCopyFormatHelp": "FLAC is lossless and uses more space. MP3 uses less space. This applies to Play and Keep offline for original official recordings. Existing copies and whole-edition packs are unchanged.",
+  "settingsCopyFormatLoadFailed": "Could not read the audio format preference.",
+  "settingsCopyFormatSaveFailed": "Could not save the audio format preference. Try again.",
+  "settingsCopyFormatRetry": "Retry format preference",
+  "settingsCopyPracticeTitle": "Practice history",
+  "settingsCopyPracticeCount": "Count completed listens",
+  "settingsCopyPracticeHelp": "Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.",
+  "settingsCopyPracticeClear": "Clear completed listen counts",
+  "settingsCopyPracticeConfirm": "Clear completed listen counts?",
+  "settingsCopyPracticeClearAction": "Clear counts",
+  "settingsCopyPracticeClearHelp": "This removes listen counts from this device. Learned marks, favorites, audio and exported backups stay as they are.",
+  "settingsCopyPracticeLoadFailed": "Could not read local practice settings.",
+  "settingsCopyPracticeSaveFailed": "Could not change local practice settings.",
+  "settingsCopyAbout": "About OCF",
+  "settingsCopyBuildReading": "Reading build information…",
+  "settingsCopyBuildVersion": "Version: {value}",
+  "@settingsCopyBuildVersion": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildNumber": "Build number: {value}",
+  "@settingsCopyBuildNumber": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildDate": "Build date (UTC): {value}",
+  "@settingsCopyBuildDate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCopyBuildMissing": "Not recorded",
+  "settingsCopyChangelog": "App changelog",
+  "settingsCopyBuildCopied": "Build details copied.",
+  "settingsCopyBuildCopy": "Copy build details",
+  "settingsCopyAndroidPrivacy": "Android app privacy policy",
+  "settingsCopySource": "Source code and contribute",
+  "settingsCopyDiscord": "OCF Community Discord"
 }

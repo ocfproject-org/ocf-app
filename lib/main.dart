@@ -2411,14 +2411,21 @@ class _ListeningPageState extends State<ListeningPage>
               label: Text(l10n.backupRestore),
             ),
           if (widget.appearanceError case final error?)
-            Semantics(liveRegion: true, child: Text(error)),
+            Semantics(
+              liveRegion: true,
+              child: Text(switch (error) {
+                'Could not load the saved theme.' => l10n.settingsCopyThemeLoadFailed,
+                'Could not save the theme. Try again.' => l10n.settingsCopyThemeSaveFailed,
+                _ => error,
+              }),
+            ),
           const SizedBox(height: 16),
-          const Text(
-            'Local storage and privacy',
+          Text(
+            l10n.settingsCopyPrivacyTitle,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          const Text(
-            'No account, analytics, ads or automatic uploads. Recordings, imported files and mixes stay on this device. Checking or downloading a public OCF recording uses the network only when you ask.',
+          Text(
+            l10n.settingsCopyPrivacy,
           ),
           const SizedBox(height: 8),
           OutlinedButton(
@@ -2440,16 +2447,16 @@ class _ListeningPageState extends State<ListeningPage>
                 : null,
             child: Text(l10n.manageStorage),
           ),
-          const Text(
-            'Exporting recipe JSON shares settings and audio references. Exporting a session ZIP includes its cover and only the audio you select. Review personal covers and notes before sharing.',
+          Text(
+            l10n.settingsCopyPortable,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Generic noise and synthetic test tones are not OCF or Farfield profiles. Downloaded official tracks play as complete recordings.',
+          Text(
+            l10n.settingsCopyToneNotice,
           ),
           if (Platform.isLinux || Platform.isWindows)
-            const Text(
-              'On desktop, closing the window stops playback and exits.',
+            Text(
+              l10n.settingsCopyClosingDesktop,
             ),
           const SizedBox(height: 8),
           OutlinedButton(
@@ -2463,8 +2470,8 @@ class _ListeningPageState extends State<ListeningPage>
           ),
         ],
         if (_importing)
-          const LinearProgressIndicator(
-            semanticsLabel: 'Copying audio to this device',
+          LinearProgressIndicator(
+            semanticsLabel: l10n.settingsCopyCopyingAudio,
           ),
         if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
       ],

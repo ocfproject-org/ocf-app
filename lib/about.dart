@@ -75,6 +75,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
       child: FutureBuilder<AppBuildInfo>(
         future: _info,
         builder: (context, snapshot) {
+          final copy = ocfStrings(context);
           final info = snapshot.data ?? const AppBuildInfo();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,15 +83,19 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
               Semantics(
                 header: true,
                 child: Text(
-                  'About OCF',
+                  copy.settingsCopyAbout,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               const SizedBox(height: 6),
               if (snapshot.connectionState != ConnectionState.done)
-                const Text('Reading build information…')
+                Text(copy.settingsCopyBuildReading)
               else ...[
-                Text('Version: ${info.version ?? 'Not recorded'}'),
+                Text(
+                  copy.settingsCopyBuildVersion(
+                    info.version ?? copy.settingsCopyBuildMissing,
+                  ),
+                ),
                 TextButton.icon(
                   onPressed: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -99,21 +104,29 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                     ),
                   ),
                   icon: const Icon(Icons.history),
-                  label: const Text('App changelog'),
+                  label: Text(copy.settingsCopyChangelog),
                 ),
-                Text('Build number: ${info.number ?? 'Not recorded'}'),
-                Text('Build date (UTC): ${info.dateUtc ?? 'Not recorded'}'),
+                Text(
+                  copy.settingsCopyBuildNumber(
+                    info.number ?? copy.settingsCopyBuildMissing,
+                  ),
+                ),
+                Text(
+                  copy.settingsCopyBuildDate(
+                    info.dateUtc ?? copy.settingsCopyBuildMissing,
+                  ),
+                ),
                 TextButton.icon(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: info.copyText));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Build details copied.')),
+                        SnackBar(content: Text(copy.settingsCopyBuildCopied)),
                       );
                     }
                   },
                   icon: const Icon(Icons.copy_outlined),
-                  label: const Text('Copy build details'),
+                  label: Text(copy.settingsCopyBuildCopy),
                 ),
               ],
               TextButton.icon(
@@ -127,7 +140,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.bug_report_outlined),
-                label: Text(ocfStrings(context).diagTitle),
+                label: Text(copy.diagTitle),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -136,7 +149,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.privacy_tip_outlined),
-                label: const Text('Android app privacy policy'),
+                label: Text(copy.settingsCopyAndroidPrivacy),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -145,7 +158,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.code),
-                label: const Text('Source code and contribute'),
+                label: Text(copy.settingsCopySource),
               ),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
@@ -154,7 +167,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   ),
                 ),
                 icon: const Icon(Icons.forum_outlined),
-                label: const Text('OCF Community Discord'),
+                label: Text(copy.settingsCopyDiscord),
               ),
             ],
           );

@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'web_backup.dart';
 import 'web_backup_store.dart';
 
@@ -24,7 +26,7 @@ class _PracticeSettingsState extends State<PracticeSettings> {
   bool? _enabled;
   int _events = 0, _read = 0;
   bool _busy = false;
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   @override
   void initState() {
@@ -51,7 +53,7 @@ class _PracticeSettingsState extends State<PracticeSettings> {
       if (!mounted || revision != _read) return;
       setState(() {
         _enabled = null;
-        _error = 'Could not read local practice settings.';
+        _error = (copy) => copy.settingsCopyPracticeLoadFailed;
       });
     }
   }
@@ -67,7 +69,7 @@ class _PracticeSettingsState extends State<PracticeSettings> {
       if (mounted) widget.changes.value++;
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not change local practice settings.');
+        setState(() => _error = (copy) => copy.settingsCopyPracticeSaveFailed);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -77,24 +79,24 @@ class _PracticeSettingsState extends State<PracticeSettings> {
   Future<void> _confirmClear() async {
     final clear = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Clear completed listen counts?'),
-        content: const Text(
-          'This removes listen counts from this device. Learned marks, '
-          'favorites, audio and exported backups stay as they are.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear counts'),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final copy = ocfStrings(context);
+        return AlertDialog(
+          scrollable: true,
+          title: Text(copy.settingsCopyPracticeConfirm),
+          content: Text(copy.settingsCopyPracticeClearHelp),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(copy.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(copy.settingsCopyPracticeClearAction),
+            ),
+          ],
+        );
+      },
     );
     if (mounted && clear == true)
       await _change(widget.store.clearPracticeCounts);
@@ -107,39 +109,37 @@ class _PracticeSettingsState extends State<PracticeSettings> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SizedBox(height: 16),
-      const Text(
-        'Practice history',
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Count completed listens'),
-        value: _enabled ?? false,
-        onChanged: _busy || _enabled == null
-            ? null
-            : (enabled) =>
-                  _change(() => widget.store.setPracticeCounting(enabled)),
-      ),
-      const Text(
-        'Counts are optional and stay on this device unless you export a backup. '
-        'Finish an original official recording to count one listen for that edition. '
-        'Smart Play, stopping early and skipping unheard audio do not count. '
-        'This does not change your Learned marks.',
-      ),
-      if (_events > 0)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _busy ? null : _confirmClear,
-            child: const Text('Clear completed listen counts'),
-          ),
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          copy.settingsCopyPracticeTitle,
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-      if (_error case final error?)
-        Semantics(liveRegion: true, child: Text(error)),
-    ],
-  );
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(copy.settingsCopyPracticeCount),
+          value: _enabled ?? false,
+          onChanged: _busy || _enabled == null
+              ? null
+              : (enabled) =>
+                    _change(() => widget.store.setPracticeCounting(enabled)),
+        ),
+        Text(copy.settingsCopyPracticeHelp),
+        if (_events > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _busy ? null : _confirmClear,
+              child: Text(copy.settingsCopyPracticeClear),
+            ),
+          ),
+        if (_error case final error?)
+          Semantics(liveRegion: true, child: Text(error(copy))),
+      ],
+    );
+  }
 }
