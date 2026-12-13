@@ -43,10 +43,10 @@ Cupertino variants. Reference: [Flutter internationalization](https://docs.flutt
 4. Add the reviewed choice to `OcfLanguage.approvedChoices`. Only this
    reviewed allowlist controls device resolution and the visible selector.
 
-Spanish has complete copy for the currently declared app interface messages;
-this does not prove all screens are localized. Some app-owned text is still
-outside the resource bundles, and guide, session and affirmation content use
-separate source projections. See the [Spanish integration snapshot](../../docs/milestones/SPANISH_SOURCE_INTEGRATION.md)
+Spanish and Brazilian Portuguese have complete copy for the currently
+declared app interface messages; this does not prove all screens are localized.
+Some app-owned text is still outside the resource bundles, and guide, session
+and affirmation content use separate source projections. See the [Spanish integration snapshot](../../docs/milestones/SPANISH_SOURCE_INTEGRATION.md)
 before enabling Spanish for device matching or Settings.
 
 The packaged Android English baseline has no generated or manual
@@ -66,6 +66,11 @@ interface and guide language.
 [Android app language preferences](https://developer.android.com/guide/topics/resources/app-languages)
 and [Flutter default locale matching](https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html)
 describe the native and framework behavior these gates constrain.
+
+The canonical Brazilian Portuguese cue convention is **Ative** (a-TI-ve),
+with a complete phrase for each mode or action. Cues and narration come from
+Core’s per-locale sources, not from the app interface bundle. Completing
+interface translations does not approve cue speech or enable recording drafts.
 
 ## Personal Function recording
 

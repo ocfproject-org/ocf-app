@@ -106,31 +106,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get buildPersonalFunction => 'Criar uma função pessoal';
 
   @override
-  String get acceptedTakesTitle => 'Manage accepted takes';
+  String get acceptedTakesTitle => 'Gerenciar gravações aprovadas';
 
   @override
   String get acceptedTakesHelp =>
-      'Unassign a take to stop reusing it for that prompt. The recording stays in your Library, and sessions that already use it are unchanged.';
+      'Desvincule uma gravação para deixar de reutilizá-la nesse trecho. A gravação permanece na Biblioteca, e as sessões que já a usam não mudam.';
 
   @override
-  String get acceptedTakesEmpty => 'No accepted takes to manage.';
+  String get acceptedTakesEmpty => 'Não há gravações aprovadas para gerenciar.';
 
   @override
-  String get acceptedTakeUnavailable => 'Recording unavailable';
+  String get acceptedTakeUnavailable => 'Gravação indisponível';
 
   @override
   String acceptedTakePrompt(String prompt, String locale) {
-    return 'Prompt: $prompt · $locale';
+    return 'Trecho: $prompt · $locale';
   }
 
   @override
-  String get acceptedTakeWording => 'Show recorded wording';
+  String get acceptedTakeWording => 'Mostrar o texto gravado';
 
   @override
-  String get acceptedTakeUnassign => 'Unassign take';
+  String get acceptedTakeUnassign => 'Desvincular gravação';
 
   @override
-  String get acceptedTakeUnassignTitle => 'Unassign this take?';
+  String get acceptedTakeUnassignTitle => 'Desvincular esta gravação?';
 
   @override
   String acceptedTakeUnassignConfirm(
@@ -138,22 +138,23 @@ class AppLocalizationsPt extends AppLocalizations {
     String prompt,
     String locale,
   ) {
-    return 'Stop using “$title” for the $prompt prompt ($locale)? The recording and existing sessions will stay.';
+    return 'Deixar de usar “$title” no trecho $prompt ($locale)? A gravação e as sessões existentes serão mantidas.';
   }
 
   @override
   String get acceptedTakeUnassigned =>
-      'Take unassigned. Your recording and sessions are unchanged.';
+      'Gravação desvinculada. Sua gravação e suas sessões não mudaram.';
 
   @override
   String get acceptedTakeUnassignFailed =>
-      'Could not unassign this take. Review the current assignment and try again.';
+      'Não foi possível desvincular a gravação. Confira o vínculo atual e tente novamente.';
 
   @override
-  String get acceptedTakeCancel => 'Cancel';
+  String get acceptedTakeCancel => 'Cancelar';
 
   @override
-  String get acceptedTakeRetry => 'Retry loading accepted takes';
+  String get acceptedTakeRetry =>
+      'Tentar carregar as gravações aprovadas novamente';
 
   @override
   String get sharedVoice => 'Configurar a voz compartilhada';
@@ -599,19 +600,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get detailClearPersonalLearned =>
-      'Clear Personal Function learned mark';
+      'Desmarcar Função Pessoal como aprendida';
 
   @override
   String get detailClearPersonalLearnedTitle =>
-      'Clear this Personal Function learned mark?';
+      'Desmarcar esta Função Pessoal como aprendida?';
 
   @override
   String detailClearPersonalLearnedConfirm(String title) {
-    return 'Remove the Personal Function learned mark for “$title”? Other learned marks, listening history, recordings, and sessions will stay.';
+    return 'Remover a marca de aprendizado da Função Pessoal “$title”? As outras marcas, o histórico de reprodução, as gravações e as sessões serão mantidos.';
   }
 
   @override
-  String get detailClearPersonalLearnedCancel => 'Cancel';
+  String get detailClearPersonalLearnedCancel => 'Cancelar';
 
   @override
   String get detailUnmarkLearned => 'Desmarcar esta edição como aprendida';
@@ -1513,50 +1514,50 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pense no que aconteceu há alguns minutos. O que você estava fazendo e como chegou aqui?';
 
   @override
-  String get stereoCheckTitle => 'Stereo check';
+  String get stereoCheckTitle => 'Teste estéreo';
 
   @override
-  String get stereoCheckBack => 'Back from stereo check';
+  String get stereoCheckBack => 'Voltar do teste estéreo';
 
   @override
   String get stereoCheckInstructions =>
-      'Put on your headphones or earbuds and set a comfortable volume. Play each tone in turn. You should hear Left only on your left, and Right only on your right.';
+      'Coloque os fones de ouvido e ajuste o volume a um nível confortável. Reproduza um tom de cada vez. Você deve ouvir o esquerdo apenas do lado esquerdo, e o direito apenas do lado direito.';
 
   @override
-  String get stereoCheckPlayLeft => 'Play left tone';
+  String get stereoCheckPlayLeft => 'Reproduzir tom esquerdo';
 
   @override
-  String get stereoCheckPlayRight => 'Play right tone';
+  String get stereoCheckPlayRight => 'Reproduzir tom direito';
 
   @override
-  String get stereoCheckStop => 'Stop test';
+  String get stereoCheckStop => 'Parar teste';
 
   @override
-  String get stereoCheckStopped => 'Stereo test stopped.';
+  String get stereoCheckStopped => 'Teste estéreo interrompido.';
 
   @override
   String get stereoCheckBusy =>
-      'Stop the current session before testing stereo.';
+      'Encerre a sessão atual antes de testar o estéreo.';
 
   @override
   String get stereoCheckLeftSent =>
-      'Left tone sent. You should hear it only on the left.';
+      'Tom esquerdo enviado. Você deve ouvi-lo apenas do lado esquerdo.';
 
   @override
   String get stereoCheckRightSent =>
-      'Right tone sent. You should hear it only on the right.';
+      'Tom direito enviado. Você deve ouvi-lo apenas do lado direito.';
 
   @override
   String get stereoCheckNotStarted =>
-      'The tone did not start. Stop any active audio and try again.';
+      'O tom não começou. Pare qualquer áudio em reprodução e tente novamente.';
 
   @override
   String get stereoCheckFailed =>
-      'Could not play the test tone. Check your audio output and try again.';
+      'Não foi possível reproduzir o tom de teste. Verifique a saída de áudio e tente novamente.';
 
   @override
   String get stereoCheckTroubleshooting =>
-      'If both tones come from both sides, check whether mono audio is enabled. If they are reversed, check how you are wearing your headphones. This is an optional offline test.';
+      'Se os dois tons saírem dos dois lados, verifique se o áudio mono está ativado. Se os lados estiverem invertidos, confira como colocou os fones. Este teste é opcional e funciona offline.';
 
   @override
   String get affirmationRecorderScript => 'Roteiro de leitura (opcional)';
@@ -1614,145 +1615,145 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get savedSessionsManage => 'Manage saved session';
+  String get savedSessionsManage => 'Gerenciar sessão salva';
 
   @override
-  String get savedSessionsEdit => 'Edit session';
+  String get savedSessionsEdit => 'Editar sessão';
 
   @override
-  String get savedSessionsDelete => 'Delete saved session';
+  String get savedSessionsDelete => 'Excluir sessão';
 
   @override
   String savedSessionsConfirmDelete(String title) {
-    return 'Delete “$title”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.';
+    return 'Excluir “$title”? Ela também será removida de Minha manhã. O áudio da Biblioteca e a linha do tempo em edição não serão excluídos.';
   }
 
   @override
   String get savedSessionsProtected =>
-      'This session has no editable local recipe.';
+      'Esta sessão não tem uma configuração local editável.';
 
   @override
   String get savedSessionsManageError =>
-      'Could not change this saved session. Reopen Saved Sessions and try again.';
+      'Não foi possível alterar a sessão salva. Abra Sessões salvas novamente e tente de novo.';
 
   @override
-  String get reminderCustomSound => 'Custom sound';
+  String get reminderCustomSound => 'Som personalizado';
 
   @override
-  String get reminderCustomChoose => 'Choose a sound file';
+  String get reminderCustomChoose => 'Escolher arquivo de áudio';
 
   @override
-  String get reminderCustomReplace => 'Replace custom sound';
+  String get reminderCustomReplace => 'Trocar som personalizado';
 
   @override
-  String get reminderCustomRemove => 'Remove custom sound';
+  String get reminderCustomRemove => 'Remover som personalizado';
 
   @override
   String get reminderCustomMissing =>
-      'The saved custom sound is missing. Choose a sound, then save to use it.';
+      'O som personalizado salvo não foi encontrado. Escolha um som e salve para usá-lo.';
 
   @override
   String get reminderCustomFailed =>
-      'Choose a compatible WAV, MP3, or FLAC clip up to 8 seconds. Your previous tone was not changed.';
+      'Escolha um trecho compatível em WAV, MP3 ou FLAC de até 8 segundos. O som anterior não foi alterado.';
 
   @override
   String get reminderCustomRemovePending =>
-      'Save to remove the custom sound. Until then, your saved cues are unchanged.';
+      'Salve para remover o som personalizado. Até lá, os sinais já salvos não mudam.';
 
   @override
   String morningPinMoveEarlier(String title) {
-    return 'Move $title earlier';
+    return 'Mover $title para cima';
   }
 
   @override
   String morningPinMoveLater(String title) {
-    return 'Move $title later';
+    return 'Mover $title para baixo';
   }
 
   @override
   String morningPinMoved(String title, int position) {
-    return '$title moved to position $position.';
+    return '$title foi movido para a posição $position.';
   }
 
   @override
   String get morningPinOrderChanged =>
-      'My Morning shortcuts changed. Check the current order and try again.';
+      'Os atalhos de Minha manhã mudaram. Confira a ordem atual e tente novamente.';
 
   @override
-  String get savedSessionsProtectedMix => 'Protected mix';
+  String get savedSessionsProtectedMix => 'Mixagem protegida';
 
   @override
-  String get savedMixEditTitle => 'Edit saved mix';
+  String get savedMixEditTitle => 'Editar mixagem salva';
 
   @override
   String get savedMixEditHelp =>
-      'Changes apply only to this saved mix. The mix you were working on and the audio in your Library stay as they are.';
+      'As alterações valem apenas para esta mixagem salva. A mixagem em edição e o áudio da Biblioteca não mudam.';
 
   @override
   String get savedMixLayerHelp =>
-      'Choose a source for each layer from your Library. Complete recordings are not split into stems.';
+      'Escolha uma fonte da Biblioteca para cada camada. As gravações completas não são separadas em faixas.';
 
   @override
-  String get savedMixName => 'Session name';
+  String get savedMixName => 'Nome da sessão';
 
   @override
-  String get savedMixNameRequired => 'Enter a session name.';
+  String get savedMixNameRequired => 'Insira um nome para a sessão.';
 
   @override
-  String get savedMixTimer => 'Sleep timer (seconds)';
+  String get savedMixTimer => 'Temporizador de sono (segundos)';
 
   @override
   String get savedMixTimerHelp =>
-      '0 means no timer. Enter up to 86,400 seconds.';
+      '0 desativa o temporizador. Digite até 86.400 segundos.';
 
   @override
-  String get savedMixTimerInvalid => 'Enter a whole number from 0 to 86,400.';
+  String get savedMixTimerInvalid => 'Digite um número inteiro de 0 a 86.400.';
 
   @override
-  String get savedMixSave => 'Save changes';
+  String get savedMixSave => 'Salvar alterações';
 
   @override
   String get savedMixCheckFields =>
-      'Check the highlighted fields before saving.';
+      'Confira os campos destacados antes de salvar.';
 
   @override
   String get savedMixSaveError =>
-      'Could not save this mix. Your changes are still here so you can try again.';
+      'Não foi possível salvar a mixagem. As alterações continuam aqui para você tentar novamente.';
 
   @override
-  String get savedSessionsImportedCopy => 'Imported copy';
+  String get savedSessionsImportedCopy => 'Cópia importada';
 
   @override
-  String get savedSessionsRemoveImport => 'Remove imported copy';
+  String get savedSessionsRemoveImport => 'Remover cópia importada';
 
   @override
   String savedSessionsConfirmRemoveImport(String title) {
-    return 'Remove the OCF copy of “$title” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.';
+    return 'Remover a cópia de “$title” do OCF deste dispositivo? O áudio incluído e o atalho em Minha manhã também serão removidos. O arquivo original e outras cópias não serão alterados.';
   }
 
   @override
   String get savedSessionsStopToRemoveImport =>
-      'Stop playback and wait for any current import to finish before removing this copy.';
+      'Interrompa a reprodução e aguarde o fim de qualquer importação em andamento antes de remover esta cópia.';
 
   @override
-  String get savedSessionsImportInUse => 'Imported audio is still in use';
+  String get savedSessionsImportInUse => 'O áudio importado ainda está em uso';
 
   @override
   String savedSessionsImportInUseDetails(String title) {
-    return '“$title” was not removed. Remove or replace its audio in the items below before trying again.';
+    return '“$title” não foi removido. Remova ou substitua o áudio nos itens abaixo antes de tentar novamente.';
   }
 
   @override
-  String get savedBedSwapAction => 'Replace bed across this session';
+  String get savedBedSwapAction => 'Substituir o fundo sonoro nesta sessão';
 
   @override
   String savedBedSwapFrom(String title) {
-    return 'Current bed: $title';
+    return 'Fundo sonoro atual: $title';
   }
 
   @override
   String savedBedSwapTo(String title) {
-    return 'Replacement: $title';
+    return 'Substituição: $title';
   }
 
   @override
@@ -1760,16 +1761,16 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count blocks will change',
-      one: '1 block will change',
-      zero: 'No blocks can be replaced together.',
+      other: '$count blocos serão alterados',
+      one: '1 bloco será alterado',
+      zero: 'Nenhum bloco pode ser alterado em conjunto.',
     );
     return '$_temp0';
   }
 
   @override
   String savedBedSwapBlock(int number, String title) {
-    return 'Block $number: $title';
+    return 'Bloco $number: $title';
   }
 
   @override
@@ -1778,15 +1779,15 @@ class AppLocalizationsPt extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count blocks use linked excerpts. Edit them separately to replace those beds.',
-      one: '1 block uses a linked excerpt. Edit it separately to replace that bed.',
+          '$count blocos usam trechos vinculados. Edite-os separadamente para substituir os fundos sonoros.',
+      one: '1 bloco usa um trecho vinculado. Edite-o separadamente para substituir o fundo sonoro.',
     );
     return '$_temp0';
   }
 
   @override
   String savedBedSwapEditBlock(int number, String title) {
-    return 'Edit block $number: $title';
+    return 'Editar bloco $number: $title';
   }
 
   @override
@@ -1795,41 +1796,42 @@ class AppLocalizationsPt extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count blocks also use this recording as a voice. They will still need the original file.',
-      one: '1 block also uses this recording as a voice. It will still need the original file.',
+          '$count blocos também usam esta gravação como voz. Eles ainda precisarão do arquivo original.',
+      one: '1 bloco também usa esta gravação como voz. Ele ainda precisará do arquivo original.',
     );
     return '$_temp0';
   }
 
   @override
-  String get savedBedSwapPicker => 'Choose a replacement bed from Library';
+  String get savedBedSwapPicker =>
+      'Escolher um fundo sonoro substituto da Biblioteca';
 
   @override
   String get savedBedSwapNoBeds =>
-      'No other background beds are in Library. Choose an official Focus bed or import one first.';
+      'Não há outros fundos sonoros na Biblioteca. Escolha um fundo oficial de Foco ou importe um primeiro.';
 
   @override
   String get savedBedSwapDoesNotFit =>
-      'This replacement is too short for the saved bed timing in these blocks. Choose a longer bed.';
+      'O áudio substituto é curto demais para a duração salva do fundo sonoro nestes blocos. Escolha um mais longo.';
 
   @override
   String get savedBedSwapKeep =>
-      'Voices and other settings stay as they are. This does not delete audio from Library.';
+      'As vozes e outras configurações não mudam. Nenhum áudio será excluído da Biblioteca.';
 
   @override
-  String get savedBedSwapApply => 'Replace and save';
+  String get savedBedSwapApply => 'Substituir e salvar';
 
   @override
   String get savedBedSwapFailed =>
-      'Could not replace the bed. Reopen the saved session and try again.';
+      'Não foi possível substituir o fundo sonoro. Abra a sessão salva novamente e tente de novo.';
 
   @override
   String get savedBedSwapSaved =>
-      'Saved session updated. The original recording remains in Library.';
+      'Sessão salva atualizada. A gravação original permanece na Biblioteca.';
 
   @override
   String get savedBedSwapStopPlayback =>
-      'Stop playback before replacing the bed.';
+      'Interrompa a reprodução antes de substituir o fundo sonoro.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
