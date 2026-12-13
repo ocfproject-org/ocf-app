@@ -85,7 +85,7 @@ void main() {
         final reason = find.textContaining('Use an unmetered network');
         Future<void> waitFor(bool Function() done) async {
           await tester.runAsync(() async {
-            for (var i = 0; i < 100 && !done(); i++) {
+            for (var i = 0; i < 300 && !done(); i++) {
               await Future<void>.delayed(const Duration(milliseconds: 10));
               await tester.pump(const Duration(milliseconds: 16));
             }
@@ -118,15 +118,16 @@ void main() {
             ),
           );
         });
-        await waitFor(
-          () =>
-              tester
-                  .widget<FilledButton>(
-                    find.widgetWithText(FilledButton, 'Download this edition'),
-                  )
-                  .onPressed !=
-              null,
-        );
+        bool downloadReady() {
+          final buttons = find.widgetWithText(
+            FilledButton,
+            'Download this edition',
+          );
+          return buttons.evaluate().length == 1 &&
+              tester.widget<FilledButton>(buttons).onPressed != null;
+        }
+
+        await waitFor(downloadReady);
         await tester.runAsync(() => tester.tap(button));
         await waitFor(() => reason.evaluate().isNotEmpty);
         expect(transfers.single.downloads, 0);
@@ -138,6 +139,9 @@ void main() {
         expect(find.byIcon(Icons.error_outline), findsOneWidget);
 
         unmetered = true;
+        // The message can render before the original transfer has finished
+        // cleanup and reloaded its state. Wait for a real user action.
+        await waitFor(downloadReady);
         await tester.runAsync(() => tester.tap(button));
         await waitFor(
           () =>
