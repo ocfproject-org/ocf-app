@@ -2789,6 +2789,405 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recLarger => 'Aumentar o texto do roteiro';
+
+  @override
+  String get pfBackCreate => 'Voltar para Criar';
+
+  @override
+  String get pfBack => 'Voltar';
+
+  @override
+  String get pfBackSetup => 'Voltar à configuração da função';
+
+  @override
+  String get pfTitle => 'Função pessoal';
+
+  @override
+  String get pfCustom => 'Função personalizada';
+
+  @override
+  String get pfLoadFailed =>
+      'Não foi possível carregar os textos ou as gravações locais. Nada do que você salvou foi alterado.';
+
+  @override
+  String get pfRoleConflict =>
+      'Esse arquivo já está na biblioteca com outra função.';
+
+  @override
+  String get pfImportFailed => 'Não foi possível importar este áudio local.';
+
+  @override
+  String get pfChooseOptions =>
+      'Termine de escolher as bases sonoras e confirme suas opções de encerramento e preparação.';
+
+  @override
+  String get pfChooseBeds =>
+      'Escolha bases sonoras locais válidas para Foco 10 e 11.';
+
+  @override
+  String get pfChoosePremix => 'Escolha uma gravação de preparação pré-mixada.';
+
+  @override
+  String get pfTimingOverlap =>
+      'Uma frase gravada ultrapassa o limite de um bloco editável.';
+
+  @override
+  String get pfUnknownSection => 'Seção desconhecida da sessão OCF.';
+
+  @override
+  String get pfRequiresOwnPrep =>
+      'Grave a preparação desta função para manter a ordem dos exercícios guiados.';
+
+  @override
+  String get pfNeedsSleep =>
+      'Para continuar dormindo, é preciso incluir a etapa de sono.';
+
+  @override
+  String get pfPremixDoesNotFit =>
+      'A preparação pré-mixada escolhida não cabe na sessão.';
+
+  @override
+  String get pfTimingLinks =>
+      'O plano da Função pessoal contém referências de tempo incorretas.';
+
+  @override
+  String get pfMissingTake => 'Falta uma tomada de voz obrigatória.';
+
+  @override
+  String get pfTakesOverlap =>
+      'As tomadas gravadas se sobrepõem ou excedem o limite da linha do tempo.';
+
+  @override
+  String get pfInvalidName => 'Use um nome de 1 a 120 caracteres.';
+
+  @override
+  String get pfInvalidAudio => 'Selecione um arquivo de áudio da biblioteca.';
+
+  @override
+  String get pfInvalidTime => 'Defina um tempo entre zero e 24 horas.';
+
+  @override
+  String get pfInvalidLevels => 'Ajuste os níveis de áudio entre zero e 100%.';
+
+  @override
+  String get pfInvalidBlock =>
+      'Escolha uma base e sua duração ou adicione voz que caiba no bloco.';
+
+  @override
+  String pfVoicePastEnd(String title) {
+    return 'Um trecho de voz ultrapassa o final de “$title”.';
+  }
+
+  @override
+  String get pfAssembleFailed => 'Não foi possível montar esta sessão.';
+
+  @override
+  String get pfRetry => 'Tentar novamente';
+
+  @override
+  String get pfAcceptedTake => 'Tomada aceita pronta';
+
+  @override
+  String get pfNeedsTake => 'Falta uma tomada';
+
+  @override
+  String get pfSetupHelp =>
+      'Grave a narração compartilhada uma única vez. Cada função tem sua própria abertura, parte principal e encerramento. Tudo fica neste dispositivo.';
+
+  @override
+  String pfSeedHelp(String title) {
+    return 'Função personalizada a partir de $title. Use suas próprias gravações e bases sonoras. Isso não altera a gravação oficial.';
+  }
+
+  @override
+  String get pfTemplate => 'Modelo da função';
+
+  @override
+  String get pfSessionName => 'Nome da sessão';
+
+  @override
+  String pfFocusBed(int level) {
+    return 'Base de Foco $level';
+  }
+
+  @override
+  String pfImportFocus(int level) {
+    return 'Importar base de Foco $level';
+  }
+
+  @override
+  String get pfEnding => 'Fim da sessão';
+
+  @override
+  String get pfSleepWake => 'Reforço durante o sono e retorno à vigília';
+
+  @override
+  String get pfWakeOnly => 'Retorno à vigília sem etapa de sono';
+
+  @override
+  String get pfLeaveAsleep => 'Continuar dormindo';
+
+  @override
+  String get pfSleepConfirm =>
+      'Verifiquei que o encerramento da função é adequado para dormir';
+
+  @override
+  String get pfSleepHelp =>
+      'O encerramento é reproduzido, mas o retorno à vigília e o sinal C1 não.';
+
+  @override
+  String get pfPremix => 'Usar uma preparação pré-mixada';
+
+  @override
+  String get pfPremixHelp =>
+      'Escolha apenas um trecho de preparação que termine em Foco 10. Não use uma sessão completa com retorno à vigília. Isso substitui a acomodação até a contagem do Foco 10, mas não o restante da narração compartilhada.';
+
+  @override
+  String get pfPrepExcerpt => 'Trecho de preparação';
+
+  @override
+  String get pfImportPrep => 'Importar trecho de preparação';
+
+  @override
+  String get pfPremixConfirm =>
+      'O trecho termina em Foco 10 sem retorno à vigília';
+
+  @override
+  String get pfUsePrompts => 'Usar as tomadas de preparação gravadas';
+
+  @override
+  String pfReadyCount(int ready, int total) {
+    return 'Tomadas obrigatórias prontas: $ready de $total';
+  }
+
+  @override
+  String pfPracticeCount(int ready, int total) {
+    return 'Prática guiada da função ($ready/$total)';
+  }
+
+  @override
+  String pfSharedCount(int ready, int total) {
+    return 'Narração compartilhada reutilizável ($ready/$total)';
+  }
+
+  @override
+  String get pfReview => 'Revisar na linha do tempo';
+
+  @override
+  String get pfChoose => 'Escolher uma função';
+
+  @override
+  String get pfSearch => 'Buscar funções';
+
+  @override
+  String get pfNoMatch => 'Nenhuma função encontrada';
+
+  @override
+  String get pfWordingHelp =>
+      'Edite o texto antes de gravar. As mudanças correspondem apenas a tomadas que você aceitou com essas mesmas palavras.';
+
+  @override
+  String get pfWords => 'Texto para ler';
+
+  @override
+  String get pfRestore => 'Restaurar o texto do OCF';
+
+  @override
+  String pfAcceptedWords(String title) {
+    return 'Carregar texto aceito anteriormente: $title';
+  }
+
+  @override
+  String get pfUseWords => 'Usar este texto';
+
+  @override
+  String get pfOpenRecorder => 'Abrir o gravador';
+
+  @override
+  String get pfOpener => 'Abertura da função';
+
+  @override
+  String get pfBody => 'Parte principal da função';
+
+  @override
+  String get pfCloser => 'Encerramento da função';
+
+  @override
+  String get pfLabelBodyComfort => 'Conforto corporal';
+
+  @override
+  String get pfLabelFocus10Approach => 'Aproximação do Foco 10';
+
+  @override
+  String get pfLabelFocus10Ready => 'Foco 10 pronto';
+
+  @override
+  String get pfLabelFocus10ReturnReady => 'Retorno ao Foco 10 pronto';
+
+  @override
+  String get pfLabelFocus11Close => 'Fechar Foco 11';
+
+  @override
+  String get pfLabelFocus11ClosePrepare => 'Preparação para fechar o Foco 11';
+
+  @override
+  String get pfLabelFocus11Closed => 'Foco 11 fechado';
+
+  @override
+  String get pfLabelFocus11Open => 'Abrir Foco 11';
+
+  @override
+  String get pfLabelFocus11OpenPrepare => 'Preparação para abrir o Foco 11';
+
+  @override
+  String get pfLabelFocus11Ready => 'Foco 11 pronto';
+
+  @override
+  String get pfLabelFocus20CloseReady => 'Encerramento do Foco 20 pronto';
+
+  @override
+  String get pfLabelFocus20Enter => 'Entrar no Foco 20';
+
+  @override
+  String get pfLabelRelaxationShortOne => 'Relaxamento breve: um';
+
+  @override
+  String get pfLabelRelaxationShortTwo => 'Relaxamento breve: dois';
+
+  @override
+  String get pfLabelRelaxationShortThree => 'Relaxamento breve: três';
+
+  @override
+  String get pfLabelRelaxationShortFour => 'Relaxamento breve: quatro';
+
+  @override
+  String get pfLabelRelaxationShortFive => 'Relaxamento breve: cinco';
+
+  @override
+  String get pfLabelRelaxationShortSix => 'Relaxamento breve: seis';
+
+  @override
+  String get pfLabelRelaxationShortSeven => 'Relaxamento breve: sete';
+
+  @override
+  String get pfLabelRelaxationShortEight => 'Relaxamento breve: oito';
+
+  @override
+  String get pfLabelRelaxationShortNine => 'Relaxamento breve: nove';
+
+  @override
+  String get pfLabelRelaxationShortTen => 'Relaxamento breve: dez';
+
+  @override
+  String get pfLabelResonantTuningV3Begin =>
+      'Início da sintonia ressonante (v3)';
+
+  @override
+  String get pfLabelResonantTuningV3Complete =>
+      'Sintonia ressonante concluída (v3)';
+
+  @override
+  String get pfLabelSettlingAbdomenLowerBack => 'Relaxar o abdômen e a lombar';
+
+  @override
+  String get pfLabelSettlingBegin => 'Começar a relaxar';
+
+  @override
+  String get pfLabelSettlingChestBreathing => 'Relaxar o peito e respirar';
+
+  @override
+  String get pfLabelSettlingFace => 'Relaxar o rosto';
+
+  @override
+  String get pfLabelSettlingHands => 'Relaxar as mãos';
+
+  @override
+  String get pfLabelSettlingHipsThighs => 'Relaxar os quadris e as coxas';
+
+  @override
+  String get pfLabelSettlingJawNeck => 'Relaxar a mandíbula e o pescoço';
+
+  @override
+  String get pfLabelSettlingLowerLegsFeet => 'Relaxar as panturrilhas e os pés';
+
+  @override
+  String get pfLabelSettlingShoulders => 'Relaxar os ombros';
+
+  @override
+  String get pfLabelSettlingSupport => 'Sentir o apoio do corpo';
+
+  @override
+  String get pfLabelSettlingWholeBodyAwareness => 'Perceber o corpo inteiro';
+
+  @override
+  String get pfLabelTransmutationBoxBegin => 'Início da Caixa de transmutação';
+
+  @override
+  String get pfLabelTransmutationBoxComplete =>
+      'Caixa de transmutação concluída';
+
+  @override
+  String get pfLabelTransmutationBoxPlace => 'Colocar na Caixa de transmutação';
+
+  @override
+  String get pfLabelWakingBegin => 'Início do retorno à vigília';
+
+  @override
+  String get pfLabelAccessClosePrepare => 'Preparação para fechar o acesso';
+
+  @override
+  String get pfLabelGuidedContinuation => 'Continuação guiada';
+
+  @override
+  String get pfLabelGuidedFirst => 'Primeira prática guiada';
+
+  @override
+  String get pfLabelGuidedHealingStart => 'Início da cura guiada';
+
+  @override
+  String get pfLabelGuidedHealing2 => 'Cura guiada: 2';
+
+  @override
+  String get pfLabelGuidedHealing3 => 'Cura guiada: 3';
+
+  @override
+  String get pfLabelGuidedHealing4 => 'Cura guiada: 4';
+
+  @override
+  String get pfLabelGuidedHealing5 => 'Cura guiada: 5';
+
+  @override
+  String get pfLabelGuidedHealing6 => 'Cura guiada: 6';
+
+  @override
+  String get pfLabelGuidedProtectionStart => 'Início da proteção guiada';
+
+  @override
+  String get pfLabelGuidedProtection2 => 'Proteção guiada: 2';
+
+  @override
+  String get pfLabelGuidedProtection3 => 'Proteção guiada: 3';
+
+  @override
+  String get pfLabelGuidedProtection4 => 'Proteção guiada: 4';
+
+  @override
+  String get pfLabelGuidedSecond => 'Segunda prática guiada';
+
+  @override
+  String get pfLabelGuidedWithdrawal => 'Retirada guiada';
+
+  @override
+  String get pfLabelWakingAlert => 'Retorno ao estado de alerta';
+
+  @override
+  String get pfLabelWakingCountToOne => 'Contagem até um';
+
+  @override
+  String get pfLabelWakingDescent => 'Descida para voltar à vigília';
+
+  @override
+  String get pfLabelWakingTen => 'Dez: retorno à vigília';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

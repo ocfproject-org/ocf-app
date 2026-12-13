@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for the Personal Function chooser, session setup and script editor. Saved recordings, session data and available languages are unchanged.

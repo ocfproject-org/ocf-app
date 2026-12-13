@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'media.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'navigation_path.dart';
 import 'personal_assembly.dart';
 import 'personal_draft_catalog.dart';
@@ -69,7 +71,8 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
   PersonalFunctionCatalog? _catalog;
   var _media = <String, LocalAudio>{};
   var _accepted = <TakePrompt, AcceptedTake>{};
-  String? _id, _focus10, _focus11, _premix, _error;
+  String? _id, _focus10, _focus11, _premix;
+  String Function(AppLocalizations)? _error;
   var _ending = _Ending.waking;
   var _confirmedPremix = false;
   var _confirmedSleepCloser = false;
@@ -116,10 +119,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         }
       });
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _error = 'Could not load local prompts or recordings. Your saved materials were not changed.',
-        );
+      if (mounted) setState(() => _error = (copy) => copy.pfLoadFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -132,7 +132,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     return item?.role == MediaRole.narration ? item : null;
   }
 
-  String _label(PersonalFunctionPlan plan, String key) {
+  String _englishLabel(PersonalFunctionPlan plan, String key) {
     if (key == plan.slots['opener']) return 'Function opener';
     if (key == plan.slots['function_body']) return 'Function body';
     if (key == plan.slots['closer']) return 'Function closer';
@@ -144,11 +144,86 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     return '${parts[0].toUpperCase()}${parts.substring(1)}';
   }
 
+  String _displayLabel(
+    AppLocalizations copy,
+    PersonalFunctionPlan plan,
+    String key,
+  ) {
+    if (key == plan.slots['opener']) return copy.pfOpener;
+    if (key == plan.slots['function_body']) return copy.pfBody;
+    if (key == plan.slots['closer']) return copy.pfCloser;
+    final source = plan.isFunctionPrompt(key)
+        ? key.split('.').last
+        : key.split('.').skip(2).join(' ');
+    return switch (source) {
+      'body-comfort' => copy.pfLabelBodyComfort,
+      'focus10 approach' => copy.pfLabelFocus10Approach,
+      'focus10 ready' => copy.pfLabelFocus10Ready,
+      'focus10 return ready' => copy.pfLabelFocus10ReturnReady,
+      'focus11 close' => copy.pfLabelFocus11Close,
+      'focus11 close prepare' => copy.pfLabelFocus11ClosePrepare,
+      'focus11 closed' => copy.pfLabelFocus11Closed,
+      'focus11 open' => copy.pfLabelFocus11Open,
+      'focus11 open prepare' => copy.pfLabelFocus11OpenPrepare,
+      'focus11 ready' => copy.pfLabelFocus11Ready,
+      'focus20 close ready' => copy.pfLabelFocus20CloseReady,
+      'focus20 enter' => copy.pfLabelFocus20Enter,
+      'relaxation short one' => copy.pfLabelRelaxationShortOne,
+      'relaxation short two' => copy.pfLabelRelaxationShortTwo,
+      'relaxation short three' => copy.pfLabelRelaxationShortThree,
+      'relaxation short four' => copy.pfLabelRelaxationShortFour,
+      'relaxation short five' => copy.pfLabelRelaxationShortFive,
+      'relaxation short six' => copy.pfLabelRelaxationShortSix,
+      'relaxation short seven' => copy.pfLabelRelaxationShortSeven,
+      'relaxation short eight' => copy.pfLabelRelaxationShortEight,
+      'relaxation short nine' => copy.pfLabelRelaxationShortNine,
+      'relaxation short ten' => copy.pfLabelRelaxationShortTen,
+      'resonant-tuning v3 begin' => copy.pfLabelResonantTuningV3Begin,
+      'resonant-tuning v3 complete' => copy.pfLabelResonantTuningV3Complete,
+      'settling abdomen-lower-back' => copy.pfLabelSettlingAbdomenLowerBack,
+      'settling begin' => copy.pfLabelSettlingBegin,
+      'settling chest-breathing' => copy.pfLabelSettlingChestBreathing,
+      'settling face' => copy.pfLabelSettlingFace,
+      'settling hands' => copy.pfLabelSettlingHands,
+      'settling hips-thighs' => copy.pfLabelSettlingHipsThighs,
+      'settling jaw-neck' => copy.pfLabelSettlingJawNeck,
+      'settling lower-legs-feet' => copy.pfLabelSettlingLowerLegsFeet,
+      'settling shoulders' => copy.pfLabelSettlingShoulders,
+      'settling support' => copy.pfLabelSettlingSupport,
+      'settling whole-body-awareness' => copy.pfLabelSettlingWholeBodyAwareness,
+      'transmutation-box begin' => copy.pfLabelTransmutationBoxBegin,
+      'transmutation-box complete' => copy.pfLabelTransmutationBoxComplete,
+      'transmutation-box place' => copy.pfLabelTransmutationBoxPlace,
+      'waking begin' => copy.pfLabelWakingBegin,
+      'access-close-prepare' => copy.pfLabelAccessClosePrepare,
+      'guided-continuation' => copy.pfLabelGuidedContinuation,
+      'guided-first' => copy.pfLabelGuidedFirst,
+      'guided-healing-start' => copy.pfLabelGuidedHealingStart,
+      'guided-healing-2' => copy.pfLabelGuidedHealing2,
+      'guided-healing-3' => copy.pfLabelGuidedHealing3,
+      'guided-healing-4' => copy.pfLabelGuidedHealing4,
+      'guided-healing-5' => copy.pfLabelGuidedHealing5,
+      'guided-healing-6' => copy.pfLabelGuidedHealing6,
+      'guided-protection-start' => copy.pfLabelGuidedProtectionStart,
+      'guided-protection-2' => copy.pfLabelGuidedProtection2,
+      'guided-protection-3' => copy.pfLabelGuidedProtection3,
+      'guided-protection-4' => copy.pfLabelGuidedProtection4,
+      'guided-second' => copy.pfLabelGuidedSecond,
+      'guided-withdrawal' => copy.pfLabelGuidedWithdrawal,
+      'waking-alert' => copy.pfLabelWakingAlert,
+      'waking-count-to-one' => copy.pfLabelWakingCountToOne,
+      'waking-descent' => copy.pfLabelWakingDescent,
+      'waking-ten' => copy.pfLabelWakingTen,
+      _ => _englishLabel(plan, key),
+    };
+  }
+
   Future<void> _prompt(
     PersonalFunctionPlan plan,
     PersonalPromptRow prompt,
   ) async {
-    final label = _label(plan, prompt.key);
+    final label = _englishLabel(plan, prompt.key);
+    final displayLabel = _displayLabel(ocfStrings(context), plan, prompt.key);
     final variants = {
       for (final e in _accepted.entries)
         if (e.key.resource == prompt.key &&
@@ -162,7 +237,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         .push<({String wording, bool record})>(
           MaterialPageRoute(
             builder: (_) => _PromptEditor(
-              label: label,
+              label: displayLabel,
               original: prompt.text,
               initial: _words(prompt),
               variants: variants,
@@ -200,17 +275,13 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
       if (item == null || !mounted) return;
       if (item.role != role &&
           !(role == MediaRole.signalBed && item.role == MediaRole.ambience)) {
-        setState(
-          () => _error =
-              'That file is already in the library with a different role.',
-        );
+        setState(() => _error = (copy) => copy.pfRoleConflict);
         return;
       }
       setState(() => select(item.key));
       await _load();
     } catch (_) {
-      if (mounted)
-        setState(() => _error = 'This local audio could not be imported.');
+      if (mounted) setState(() => _error = (copy) => copy.pfImportFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -218,6 +289,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
 
   Widget _pickAudio(
     String label,
+    String importLabel,
     List<LocalAudio> choices,
     String? selected,
     MediaRole role,
@@ -258,7 +330,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         ),
       OutlinedButton(
         onPressed: _busy ? null : () => _import(role, select),
-        child: Text('Import $label'),
+        child: Text(importLabel),
       ),
     ],
   );
@@ -291,8 +363,43 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
       );
       Navigator.of(context).pop(result);
     } on FormatException catch (e) {
-      setState(() => _error = e.message);
+      setState(() => _error = (copy) => _assemblyError(copy, e.message));
     }
+  }
+
+  String _assemblyError(AppLocalizations copy, String message) {
+    if (copy.localeName == 'en') return message;
+    final voiceBoundary = RegExp(
+      r'^A voice clip runs past the end of “(.+)”\.$',
+    ).firstMatch(message);
+    if (voiceBoundary != null)
+      return copy.pfVoicePastEnd(voiceBoundary.group(1)!);
+    return switch (message) {
+      'Finish selecting the sound beds and confirm your ending and preparation choices.' =>
+        copy.pfChooseOptions,
+      'Choose usable local sound beds for Focus 10 and 11.' =>
+        copy.pfChooseBeds,
+      'Choose a premixed preparation recording.' => copy.pfChoosePremix,
+      'A spoken line crosses an editable block boundary.' =>
+        copy.pfTimingOverlap,
+      'Unknown OCF session section.' => copy.pfUnknownSection,
+      'Record the preparation for this function to keep its guided exercises in order.' =>
+        copy.pfRequiresOwnPrep,
+      'Leave asleep requires the sleep stage.' => copy.pfNeedsSleep,
+      'The selected premixed preparation cannot fit.' =>
+        copy.pfPremixDoesNotFit,
+      'The Personal Function plan has broken timing links.' =>
+        copy.pfTimingLinks,
+      'A required spoken take is missing.' => copy.pfMissingTake,
+      'The recorded takes overlap or exceed the timeline limit.' =>
+        copy.pfTakesOverlap,
+      'Use a name between 1 and 120 characters.' => copy.pfInvalidName,
+      'Select an audio file from the library.' => copy.pfInvalidAudio,
+      'Set a time between zero and 24 hours.' => copy.pfInvalidTime,
+      'Set audio levels between zero and 100%.' => copy.pfInvalidLevels,
+      'Choose a bed and duration, or add voice to fit.' => copy.pfInvalidBlock,
+      _ => copy.pfAssembleFailed,
+    };
   }
 
   @override
@@ -303,18 +410,19 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final catalog = _catalog;
     final back = Navigator.canPop(context)
-        ? NamedPageBack(widget.template == null ? 'Back to Create' : 'Back')
+        ? NamedPageBack(
+            widget.template == null ? copy.pfBackCreate : copy.pfBack,
+          )
         : null;
     final plan = catalog?.functions.where((f) => f.id == _id).firstOrNull;
     if (catalog == null || plan == null)
       return Scaffold(
         appBar: AppBar(
           leading: back,
-          title: Text(
-            widget.template == null ? 'Personal Function' : 'Custom function',
-          ),
+          title: Text(widget.template == null ? copy.pfTitle : copy.pfCustom),
         ),
         body: Center(
           child: _error == null
@@ -322,10 +430,10 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_error!),
+                    Text(_error!(copy)),
                     TextButton(
                       onPressed: _busy ? null : () => _load(initial: true),
-                      child: const Text('Retry'),
+                      child: Text(copy.pfRetry),
                     ),
                   ],
                 ),
@@ -362,8 +470,8 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
       return ListTile(
         key: ValueKey(key),
         contentPadding: EdgeInsets.zero,
-        title: Text(_label(plan, key)),
-        subtitle: Text(recorded ? 'Accepted take ready' : 'Needs a take'),
+        title: Text(_displayLabel(copy, plan, key)),
+        subtitle: Text(recorded ? copy.pfAcceptedTake : copy.pfNeedsTake),
         leading: Icon(recorded ? Icons.check_circle_outline : Icons.mic_none),
         onTap: _busy ? null : () => _prompt(plan, p),
         trailing: const Icon(Icons.chevron_right),
@@ -373,9 +481,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     return Scaffold(
       appBar: AppBar(
         leading: back,
-        title: Text(
-          widget.template == null ? 'Personal Function' : 'Custom function',
-        ),
+        title: Text(widget.template == null ? copy.pfTitle : copy.pfCustom),
         actions: const [AppHelpButton(AppHelpTopic.voices)],
       ),
       body: SafeArea(
@@ -383,18 +489,14 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Record the shared speech once. Each function keeps its own opener, body and closer. Everything stays on this device.',
-            ),
+            Text(copy.pfSetupHelp),
             const SizedBox(height: 12),
             if (widget.template case final seed?)
-              Text(
-                'Custom based on ${seed.origin.label}. Use your own recordings and sound beds. This does not change the official recording.',
-              )
+              Text(copy.pfSeedHelp(seed.origin.label))
             else
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Function template'),
+                title: Text(copy.pfTemplate),
                 subtitle: Text(plan.title),
                 trailing: const Icon(Icons.search),
                 enabled: !_busy,
@@ -422,11 +524,12 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
               ),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Session name'),
+              decoration: InputDecoration(labelText: copy.pfSessionName),
               maxLength: 120,
             ),
             _pickAudio(
-              'Focus 10 bed',
+              copy.pfFocusBed(10),
+              copy.pfImportFocus(10),
               beds,
               _focus10,
               MediaRole.signalBed,
@@ -434,7 +537,8 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
               focus: 10,
             ),
             _pickAudio(
-              'Focus 11 bed',
+              copy.pfFocusBed(11),
+              copy.pfImportFocus(11),
               beds,
               _focus11,
               MediaRole.signalBed,
@@ -444,19 +548,19 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
             DropdownButtonFormField<_Ending>(
               initialValue: _ending,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Ending'),
-              items: const [
+              decoration: InputDecoration(labelText: copy.pfEnding),
+              items: [
                 DropdownMenuItem(
                   value: _Ending.waking,
-                  child: Text('Sleep reinforcement, then waking return'),
+                  child: Text(copy.pfSleepWake),
                 ),
                 DropdownMenuItem(
                   value: _Ending.wakingWithoutSleep,
-                  child: Text('Waking return without sleep'),
+                  child: Text(copy.pfWakeOnly),
                 ),
                 DropdownMenuItem(
                   value: _Ending.leaveAsleep,
-                  child: Text('Leave asleep'),
+                  child: Text(copy.pfLeaveAsleep),
                 ),
               ],
               onChanged: _busy
@@ -472,12 +576,8 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
             if (_leave)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'I checked that the function closer is suitable for sleep',
-                ),
-                subtitle: const Text(
-                  'The closer still plays, but the waking return and C1 signal do not.',
-                ),
+                title: Text(copy.pfSleepConfirm),
+                subtitle: Text(copy.pfSleepHelp),
                 value: _confirmedSleepCloser,
                 onChanged: _busy
                     ? null
@@ -485,13 +585,12 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
               ),
             if (plan.supportsPremixedPreparation)
               ExpansionTile(
-                title: const Text('Use a premixed preparation instead'),
+                title: Text(copy.pfPremix),
                 children: [
-                  const Text(
-                    'Choose only a preparation excerpt that ends in Focus 10. Do not use a full session with a waking return. This replaces settling through the Focus 10 count, not the other shared narration.',
-                  ),
+                  Text(copy.pfPremixHelp),
                   _pickAudio(
-                    'Preparation excerpt',
+                    copy.pfPrepExcerpt,
+                    copy.pfImportPrep,
                     premixes,
                     _premix,
                     MediaRole.completeRecording,
@@ -502,9 +601,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
                   ),
                   if (_premix != null) ...[
                     CheckboxListTile(
-                      title: const Text(
-                        'The excerpt ends in Focus 10 without a waking return',
-                      ),
+                      title: Text(copy.pfPremixConfirm),
                       value: _confirmedPremix,
                       onChanged: _busy
                           ? null
@@ -517,7 +614,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
                               _premix = null;
                               _confirmedPremix = false;
                             }),
-                      child: const Text('Use recorded preparation prompts'),
+                      child: Text(copy.pfUsePrompts),
                     ),
                   ],
                 ],
@@ -525,30 +622,26 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
             const SizedBox(height: 10),
             Semantics(
               liveRegion: true,
-              child: Text('$count of ${required.length} required takes ready'),
+              child: Text(copy.pfReadyCount(count, required.length)),
             ),
             for (final key in plan.slots.values.where(required.contains))
               row(key),
             if (extras.isNotEmpty)
               ExpansionTile(
-                title: Text(
-                  'Function-specific guided practice (${ready(extras)}/${extras.length})',
-                ),
+                title: Text(copy.pfPracticeCount(ready(extras), extras.length)),
                 children: extras.map(row).toList(),
               ),
             ExpansionTile(
-              title: Text(
-                'Reusable shared speech (${ready(shared)}/${shared.length})',
-              ),
+              title: Text(copy.pfSharedCount(ready(shared), shared.length)),
               children: shared.map(row).toList(),
             ),
             if (_error != null)
-              Semantics(liveRegion: true, child: Text(_error!)),
+              Semantics(liveRegion: true, child: Text(_error!(copy))),
             FilledButton(
               onPressed: _busy || count != required.length
                   ? null
                   : () => _assemble(plan, required),
-              child: const Text('Review in timeline'),
+              child: Text(copy.pfReview),
             ),
           ],
         ),
@@ -576,6 +669,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final functions = [
       for (final f in widget.functions)
         if (f.title.toLowerCase().contains(_query) ||
@@ -583,16 +677,16 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
           f,
     ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose a function')),
+      appBar: AppBar(title: Text(copy.pfChoose)),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Search functions',
-                  prefixIcon: Icon(Icons.search),
+                decoration: InputDecoration(
+                  labelText: copy.pfSearch,
+                  prefixIcon: const Icon(Icons.search),
                 ),
                 textInputAction: TextInputAction.search,
                 onChanged: (text) =>
@@ -601,7 +695,7 @@ class _PersonalFunctionPickerState extends State<PersonalFunctionPicker> {
             ),
             Expanded(
               child: functions.isEmpty
-                  ? const Center(child: Text('No matching functions'))
+                  ? Center(child: Text(copy.pfNoMatch))
                   : ListView.builder(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
@@ -651,46 +745,51 @@ class _PromptEditorState extends State<_PromptEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: const NamedPageBack('Back to function setup'),
-      title: Text(widget.label),
-    ),
-    body: SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text(
-            'Edit the wording before recording. Changes match only recordings accepted for these exact words.',
-          ),
-          TextField(
-            controller: _input,
-            minLines: 4,
-            maxLines: 12,
-            maxLength: 16000,
-            decoration: const InputDecoration(labelText: 'Words to read'),
-            onChanged: (_) => setState(() {}),
-          ),
-          TextButton(
-            onPressed: () => setState(() => _input.text = widget.original),
-            child: const Text('Restore OCF wording'),
-          ),
-          for (final variant in widget.variants.entries)
-            OutlinedButton(
-              onPressed: () => setState(() => _input.text = variant.key),
-              child: Text('Load previously accepted wording: ${variant.value}'),
-            ),
-          OutlinedButton(
-            onPressed: _input.text.trim().isEmpty ? null : () => _submit(false),
-            child: const Text('Use this wording'),
-          ),
-          FilledButton(
-            onPressed: _input.text.trim().isEmpty ? null : () => _submit(true),
-            child: const Text('Open recorder'),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return Scaffold(
+      appBar: AppBar(
+        leading: NamedPageBack(copy.pfBackSetup),
+        title: Text(widget.label),
       ),
-    ),
-  );
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(copy.pfWordingHelp),
+            TextField(
+              controller: _input,
+              minLines: 4,
+              maxLines: 12,
+              maxLength: 16000,
+              decoration: InputDecoration(labelText: copy.pfWords),
+              onChanged: (_) => setState(() {}),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _input.text = widget.original),
+              child: Text(copy.pfRestore),
+            ),
+            for (final variant in widget.variants.entries)
+              OutlinedButton(
+                onPressed: () => setState(() => _input.text = variant.key),
+                child: Text(copy.pfAcceptedWords(variant.value)),
+              ),
+            OutlinedButton(
+              onPressed: _input.text.trim().isEmpty
+                  ? null
+                  : () => _submit(false),
+              child: Text(copy.pfUseWords),
+            ),
+            FilledButton(
+              onPressed: _input.text.trim().isEmpty
+                  ? null
+                  : () => _submit(true),
+              child: Text(copy.pfOpenRecorder),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
