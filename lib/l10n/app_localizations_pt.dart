@@ -3188,6 +3188,167 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pfLabelWakingTen => 'Dez: retorno à vigília';
+
+  @override
+  String get segName => 'Bloco de montagem';
+
+  @override
+  String get segBlockName => 'Nome do bloco';
+
+  @override
+  String get segBed => 'Base sonora';
+
+  @override
+  String get segNone => 'Nenhuma';
+
+  @override
+  String get segMissing => 'Áudio ausente';
+
+  @override
+  String get segBedStart => 'Ponto inicial na base (segundos ou mm:ss)';
+
+  @override
+  String get segCompactTime =>
+      'O tempo é contado a partir do início do áudio compacto incluído.';
+
+  @override
+  String get segBedExample =>
+      'Por exemplo, 5:00 pula os primeiros cinco minutos.';
+
+  @override
+  String get segLoop => 'Repetir a base se terminar antes';
+
+  @override
+  String get segLoopHelp =>
+      'O ponto inicial só vale ao entrar no bloco. Cada repetição recomeça no início do áudio original.';
+
+  @override
+  String get segBedVolume => 'Volume da base';
+
+  @override
+  String get segFocusLevel => 'Nível de Foco (opcional)';
+
+  @override
+  String get segUnspecified => 'Não especificado';
+
+  @override
+  String segFocus(int number) {
+    return 'Foco $number';
+  }
+
+  @override
+  String get segSleepFocus => 'Foco 20 (sono)';
+
+  @override
+  String get segSweep => 'Varredura estéreo para o próximo bloco';
+
+  @override
+  String get segSweepHelp =>
+      'Para alternar entre níveis de Foco em vigília. Mistura as bases na transição, e a varredura desaparece nos 4 segundos seguintes.';
+
+  @override
+  String get segExit => 'Sinal de saída';
+
+  @override
+  String get segExitHelp =>
+      'Reproduz o tom C1 de despertar perto do fim deste bloco. O próximo bloco ainda será reproduzido.';
+
+  @override
+  String get segExitDuration => 'Duração do sinal de saída (segundos ou mm:ss)';
+
+  @override
+  String get segExitExample => 'Por exemplo, 30 ou 1:00.';
+
+  @override
+  String segVoice(int number) {
+    return 'Trecho de voz $number';
+  }
+
+  @override
+  String get segVoiceStart => 'Início da voz (segundos ou mm:ss)';
+
+  @override
+  String segVoiceVolume(int number) {
+    return 'Volume do trecho de voz $number';
+  }
+
+  @override
+  String segRemoveVoice(int number) {
+    return 'Remover o trecho de voz $number';
+  }
+
+  @override
+  String get segAddVoice => 'Adicionar trecho de voz';
+
+  @override
+  String get segFit => 'Ajustar a duração à voz';
+
+  @override
+  String get segFitHelp =>
+      'Usa o fim do último trecho de voz mais o tempo extra que você escolher.';
+
+  @override
+  String get segTail => 'Tempo após a última voz (segundos ou mm:ss)';
+
+  @override
+  String get segLength => 'Duração do bloco (segundos ou mm:ss)';
+
+  @override
+  String get segKeepOrder => 'Salvar bloco e adicionar à ordem de reprodução';
+
+  @override
+  String get segKeepOnly => 'Salvar apenas nos blocos de montagem';
+
+  @override
+  String get segSave => 'Salvar bloco';
+
+  @override
+  String segPercent(String label, int number) {
+    return '$label: $number%';
+  }
+
+  @override
+  String get segNeedVoice =>
+      'Escolha um arquivo de áudio para cada trecho de voz.';
+
+  @override
+  String get segTimeInvalid =>
+      'Use segundos ou minutos:segundos, por exemplo, 5:00.';
+
+  @override
+  String get segItemsInvalid =>
+      'Esta linha do tempo tem itens demais ou é inválida.';
+
+  @override
+  String get segSweepInvalid =>
+      'Escolha um nível compatível de Foco em vigília para a varredura de saída.';
+
+  @override
+  String get segSweepOrExit =>
+      'Escolha um sinal de saída ou uma varredura estéreo no fim deste bloco, não ambos.';
+
+  @override
+  String segMissingBed(String title) {
+    return 'Restaure a base que falta em “$title”.';
+  }
+
+  @override
+  String segBadBedRange(String title) {
+    return 'O início ou o intervalo da base não está disponível em “$title”.';
+  }
+
+  @override
+  String segMissingVoice(String title) {
+    return 'Restaure o trecho de voz que falta em “$title”.';
+  }
+
+  @override
+  String segCompactShort(String title) {
+    return '“$title” precisa de mais áudio do que esta cópia compacta inclui. Escolha a base completa ou encurte o bloco.';
+  }
+
+  @override
+  String get segSaveFailed => 'Não foi possível salvar este bloco.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

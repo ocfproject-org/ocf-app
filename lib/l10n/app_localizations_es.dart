@@ -3216,4 +3216,165 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pfLabelWakingTen => 'Diez: regreso a la vigilia';
+
+  @override
+  String get segName => 'Bloque de construcción';
+
+  @override
+  String get segBlockName => 'Nombre del bloque';
+
+  @override
+  String get segBed => 'Fondo sonoro';
+
+  @override
+  String get segNone => 'Ninguno';
+
+  @override
+  String get segMissing => 'Falta el audio';
+
+  @override
+  String get segBedStart => 'Punto de inicio del fondo (segundos o mm:ss)';
+
+  @override
+  String get segCompactTime =>
+      'El tiempo se cuenta desde el inicio del audio compacto incluido.';
+
+  @override
+  String get segBedExample =>
+      'Por ejemplo, 5:00 omite los primeros cinco minutos.';
+
+  @override
+  String get segLoop => 'Repetir el fondo si termina antes';
+
+  @override
+  String get segLoopHelp =>
+      'El punto de inicio solo se aplica al entrar en el bloque. Cada repetición empieza desde el inicio del audio original.';
+
+  @override
+  String get segBedVolume => 'Volumen del fondo';
+
+  @override
+  String get segFocusLevel => 'Nivel de Foco (opcional)';
+
+  @override
+  String get segUnspecified => 'Sin especificar';
+
+  @override
+  String segFocus(int number) {
+    return 'Foco $number';
+  }
+
+  @override
+  String get segSleepFocus => 'Foco 20 (sueño)';
+
+  @override
+  String get segSweep => 'Barrido estéreo hacia el siguiente bloque';
+
+  @override
+  String get segSweepHelp =>
+      'Para pasar de un nivel de Foco en vigilia a otro. Mezcla los fondos en la transición y el barrido se desvanece en los 4 segundos siguientes.';
+
+  @override
+  String get segExit => 'Señal de salida';
+
+  @override
+  String get segExitHelp =>
+      'Reproduce el tono C1 de despertar cerca del final de este bloque. El siguiente bloque se reproduce igualmente.';
+
+  @override
+  String get segExitDuration =>
+      'Duración de la señal de salida (segundos o mm:ss)';
+
+  @override
+  String get segExitExample => 'Por ejemplo, 30 o 1:00.';
+
+  @override
+  String segVoice(int number) {
+    return 'Clip de voz $number';
+  }
+
+  @override
+  String get segVoiceStart => 'Inicio de la voz (segundos o mm:ss)';
+
+  @override
+  String segVoiceVolume(int number) {
+    return 'Volumen del clip de voz $number';
+  }
+
+  @override
+  String segRemoveVoice(int number) {
+    return 'Quitar el clip de voz $number';
+  }
+
+  @override
+  String get segAddVoice => 'Añadir un clip de voz';
+
+  @override
+  String get segFit => 'Ajustar la duración a la voz';
+
+  @override
+  String get segFitHelp =>
+      'Usa el final de la última voz más el tiempo adicional que elijas.';
+
+  @override
+  String get segTail => 'Tiempo después de la última voz (segundos o mm:ss)';
+
+  @override
+  String get segLength => 'Duración del bloque (segundos o mm:ss)';
+
+  @override
+  String get segKeepOrder => 'Guardar bloque y añadir al orden de reproducción';
+
+  @override
+  String get segKeepOnly => 'Guardar solo en los bloques de construcción';
+
+  @override
+  String get segSave => 'Guardar bloque';
+
+  @override
+  String segPercent(String label, int number) {
+    return '$label: $number %';
+  }
+
+  @override
+  String get segNeedVoice => 'Elige un archivo de audio para cada clip de voz.';
+
+  @override
+  String get segTimeInvalid =>
+      'Usa segundos o minutos:segundos; por ejemplo, 5:00.';
+
+  @override
+  String get segItemsInvalid =>
+      'Esta línea de tiempo tiene demasiados elementos o no es válida.';
+
+  @override
+  String get segSweepInvalid =>
+      'Elige un nivel compatible de Foco en vigilia para el barrido de salida.';
+
+  @override
+  String get segSweepOrExit =>
+      'Elige una señal de salida o un barrido estéreo al final de este bloque, no ambos.';
+
+  @override
+  String segMissingBed(String title) {
+    return 'Restaura el fondo que falta en «$title».';
+  }
+
+  @override
+  String segBadBedRange(String title) {
+    return 'El inicio o tramo del fondo no está disponible en «$title».';
+  }
+
+  @override
+  String segMissingVoice(String title) {
+    return 'Restaura el clip de voz que falta en «$title».';
+  }
+
+  @override
+  String segCompactShort(String title) {
+    return '«$title» necesita más audio del que incluye esta copia compacta. Elige el fondo completo o acorta el bloque.';
+  }
+
+  @override
+  String get segSaveFailed => 'No se pudo guardar este bloque.';
 }

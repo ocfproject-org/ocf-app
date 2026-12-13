@@ -1681,5 +1681,115 @@
   "pfLabelWakingAlert": "Waking alert",
   "pfLabelWakingCountToOne": "Waking count to one",
   "pfLabelWakingDescent": "Waking descent",
-  "pfLabelWakingTen": "Waking ten"
+  "pfLabelWakingTen": "Waking ten",
+  "segName": "Building block",
+  "segBlockName": "Block name",
+  "segBed": "Sound bed",
+  "segNone": "None",
+  "segMissing": "Missing audio",
+  "segBedStart": "Start within bed (seconds or mm:ss)",
+  "segCompactTime": "Time is relative to the included compact audio.",
+  "segBedExample": "For example, 5:00 skips the first five minutes.",
+  "segLoop": "Loop the bed if it ends early",
+  "segLoopHelp": "The start offset applies only on entry. Loops restart at the beginning of the source.",
+  "segBedVolume": "Bed volume",
+  "segFocusLevel": "Focus level (optional)",
+  "segUnspecified": "Unspecified",
+  "segFocus": "Focus {number}",
+  "@segFocus": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segSleepFocus": "Focus 20 (sleep)",
+  "segSweep": "Stereo sweep into next block",
+  "segSweepHelp": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+  "segExit": "Exit signal",
+  "segExitHelp": "Play the waking C1 tone near the end of this block. The next block still plays.",
+  "segExitDuration": "Exit signal duration (seconds or mm:ss)",
+  "segExitExample": "For example, 30 or 1:00.",
+  "segVoice": "Voice clip {number}",
+  "@segVoice": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segVoiceStart": "Voice starts at (seconds or mm:ss)",
+  "segVoiceVolume": "Voice clip {number} volume",
+  "@segVoiceVolume": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segRemoveVoice": "Remove voice clip {number}",
+  "@segRemoveVoice": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segAddVoice": "Add voice clip",
+  "segFit": "Fit duration to voice",
+  "segFitHelp": "Use the last voice ending plus your chosen tail.",
+  "segTail": "Tail after last voice (seconds or mm:ss)",
+  "segLength": "Block length (seconds or mm:ss)",
+  "segKeepOrder": "Keep block and add to play order",
+  "segKeepOnly": "Keep in building blocks only",
+  "segSave": "Save block",
+  "segPercent": "{label}: {number}%",
+  "@segPercent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "segNeedVoice": "Pick an audio file for each voice clip.",
+  "segTimeInvalid": "Use seconds or minutes:seconds, for example 5:00.",
+  "segItemsInvalid": "This timeline has too many items or is invalid.",
+  "segSweepInvalid": "Choose a supported awake Focus level for the outgoing sweep.",
+  "segSweepOrExit": "Choose either an exit signal or a stereo sweep at this block’s end.",
+  "segMissingBed": "Restore the missing bed for “{title}”.",
+  "@segMissingBed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segBadBedRange": "The bed start or range is unavailable in “{title}”.",
+  "@segBadBedRange": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segMissingVoice": "Restore the missing voice clip for “{title}”.",
+  "@segMissingVoice": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segCompactShort": "“{title}” needs more audio than this compact copy includes. Choose the full bed or shorten the block.",
+  "@segCompactShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "segSaveFailed": "Could not save this block."
 }

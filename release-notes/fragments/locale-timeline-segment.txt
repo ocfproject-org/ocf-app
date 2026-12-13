@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for editing a timeline building block, including audio, timing, voice clips, and validation. Existing timeline behavior, saved audio, and available languages are unchanged.

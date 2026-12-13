@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
+import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'mix.dart';
 import 'recording_removal.dart';
@@ -881,22 +882,24 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   late double _bedGain = widget.initial?.bedGain ?? .65;
   late bool _fit =
       widget.initial != null && widget.initial!.fixedFrames == null;
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   Widget _picker(
     String label,
     String? current,
-    ValueChanged<String?> onChanged,
-  ) {
+    ValueChanged<String?> onChanged, {
+    bool bed = false,
+  }) {
+    final copy = ocfStrings(context);
     return DropdownButtonFormField<String>(
-      key: label == 'Sound bed' ? ValueKey(current) : null,
+      key: bed ? ValueKey(current) : null,
       isExpanded: true,
       initialValue: current ?? '',
       decoration: InputDecoration(labelText: label),
       items: [
-        const DropdownMenuItem(value: '', child: Text('None')),
+        DropdownMenuItem(value: '', child: Text(copy.segNone)),
         if (current != null && !widget.media.containsKey(current))
-          DropdownMenuItem(value: current, child: const Text('Missing audio')),
+          DropdownMenuItem(value: current, child: Text(copy.segMissing)),
         for (final item in widget.media.values)
           DropdownMenuItem(
             value: item.key,
@@ -944,7 +947,8 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       block.resolveFrames(widget.media);
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
-      setState(() => _error = e.message);
+      final title = _name.text.trim();
+      setState(() => _error = (copy) => _editorError(copy, e.message, title));
     }
   }
 
@@ -962,207 +966,199 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Building block'),
-      actions: const [AppHelpButton(AppHelpTopic.create)],
-    ),
-    body: SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          TextField(
-            controller: _name,
-            maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Block name'),
-          ),
-          _picker(
-            'Sound bed',
-            _bed,
-            (s) => setState(() {
-              _bed = s;
-              _bedOffset.text = s == widget.initial?.bedKey
-                  ? _seconds(widget.initial?.bedOffsetFrames ?? 0)
-                  : s != null && s == widget.initial?.bedOriginalKey
-                  ? _seconds(
-                      widget.initial!.bedWindowStart +
-                          widget.initial!.bedOffsetFrames,
-                    )
-                  : '0';
-            }),
-          ),
-          OfficialFocusBedButton(
-            library: widget.library,
-            load: widget.loadFocusBeds,
-            save: widget.saveFocusBed,
-            onSelected: (bed, item) => setState(() {
-              widget.media[item.key] = item;
-              _bed = item.key;
-              _bedOffset.text = '0';
-              _repeat = true;
-              _focus = selectableFocusLevels.contains(bed.level)
-                  ? bed.level
-                  : 0;
-              if (_focus == 0 || _focus == 20) _sweep = false;
-            }),
-          ),
-          if (_bed != null) ...[
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(copy.segName),
+        actions: const [AppHelpButton(AppHelpTopic.create)],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
             TextField(
-              controller: _bedOffset,
-              decoration: InputDecoration(
-                labelText: 'Start within bed (seconds or mm:ss)',
-                helperText:
-                    _bed == widget.initial?.bedKey &&
-                        (widget.initial?.bedOriginalFrames ?? 0) > 0
-                    ? 'Time is relative to the included compact audio.'
-                    : 'For example, 5:00 skips the first five minutes.',
-              ),
+              controller: _name,
+              maxLength: 120,
+              decoration: InputDecoration(labelText: copy.segBlockName),
             ),
+            _picker(
+              copy.segBed,
+              _bed,
+              (s) => setState(() {
+                _bed = s;
+                _bedOffset.text = s == widget.initial?.bedKey
+                    ? _seconds(widget.initial?.bedOffsetFrames ?? 0)
+                    : s != null && s == widget.initial?.bedOriginalKey
+                    ? _seconds(
+                        widget.initial!.bedWindowStart +
+                            widget.initial!.bedOffsetFrames,
+                      )
+                    : '0';
+              }),
+              bed: true,
+            ),
+            OfficialFocusBedButton(
+              library: widget.library,
+              load: widget.loadFocusBeds,
+              save: widget.saveFocusBed,
+              onSelected: (bed, item) => setState(() {
+                widget.media[item.key] = item;
+                _bed = item.key;
+                _bedOffset.text = '0';
+                _repeat = true;
+                _focus = selectableFocusLevels.contains(bed.level)
+                    ? bed.level
+                    : 0;
+                if (_focus == 0 || _focus == 20) _sweep = false;
+              }),
+            ),
+            if (_bed != null) ...[
+              TextField(
+                controller: _bedOffset,
+                decoration: InputDecoration(
+                  labelText: copy.segBedStart,
+                  helperText:
+                      _bed == widget.initial?.bedKey &&
+                          (widget.initial?.bedOriginalFrames ?? 0) > 0
+                      ? copy.segCompactTime
+                      : copy.segBedExample,
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.segLoop),
+                subtitle: Text(copy.segLoopHelp),
+                value: _repeat,
+                onChanged: (value) => setState(() => _repeat = value),
+              ),
+              _level(
+                copy.segBedVolume,
+                _bedGain,
+                (g) => setState(() => _bedGain = g),
+              ),
+            ],
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              key: ValueKey(('focus-level', _focus)),
+              isExpanded: true,
+              initialValue: _focus,
+              decoration: InputDecoration(labelText: copy.segFocusLevel),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(copy.segUnspecified)),
+                for (final level in selectableFocusLevels)
+                  DropdownMenuItem(
+                    value: level,
+                    child: Text(
+                      level == 20 ? copy.segSleepFocus : copy.segFocus(level),
+                    ),
+                  ),
+              ],
+              onChanged: (level) => setState(() {
+                _focus = level ?? 0;
+                if (_focus == 0 || _focus == 20) _sweep = false;
+              }),
+            ),
+            if (_focus != 0 && _focus != 20)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.segSweep),
+                subtitle: Text(copy.segSweepHelp),
+                value: _sweep,
+                onChanged: (value) => setState(() => _sweep = value),
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Loop the bed if it ends early'),
-              subtitle: const Text(
-                'The start offset applies only on entry. Loops restart at the beginning of the source.',
+              title: Text(copy.segExit),
+              subtitle: Text(copy.segExitHelp),
+              value: _exit,
+              onChanged: (value) => setState(() => _exit = value),
+            ),
+            if (_exit)
+              TextField(
+                controller: _exitDuration,
+                decoration: InputDecoration(
+                  labelText: copy.segExitDuration,
+                  helperText: copy.segExitExample,
+                ),
               ),
-              value: _repeat,
-              onChanged: (value) => setState(() => _repeat = value),
-            ),
-            _level('Bed volume', _bedGain, (g) => setState(() => _bedGain = g)),
-          ],
-          const SizedBox(height: 8),
-          DropdownButtonFormField<int>(
-            key: ValueKey(('focus-level', _focus)),
-            isExpanded: true,
-            initialValue: _focus,
-            decoration: const InputDecoration(
-              labelText: 'Focus level (optional)',
-            ),
-            items: [
-              const DropdownMenuItem(value: 0, child: Text('Unspecified')),
-              for (final level in selectableFocusLevels)
-                DropdownMenuItem(
-                  value: level,
-                  child: Text(
-                    level == 20 ? 'Focus 20 (sleep)' : 'Focus $level',
+            const SizedBox(height: 8),
+            for (final (i, voice) in _voices.indexed)
+              Card(
+                key: ObjectKey(voice),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      _picker(
+                        copy.segVoice(i + 1),
+                        voice.key,
+                        (key) => setState(() => voice.key = key),
+                      ),
+                      TextField(
+                        controller: voice.start,
+                        decoration: InputDecoration(
+                          labelText: copy.segVoiceStart,
+                        ),
+                      ),
+                      _level(
+                        copy.segVoiceVolume(i + 1),
+                        voice.gain,
+                        (g) => setState(() => voice.gain = g),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _voices.remove(voice));
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => voice.start.dispose(),
+                          );
+                        },
+                        child: Text(copy.segRemoveVoice(i + 1)),
+                      ),
+                    ],
                   ),
                 ),
-            ],
-            onChanged: (level) => setState(() {
-              _focus = level ?? 0;
-              if (_focus == 0 || _focus == 20) _sweep = false;
-            }),
-          ),
-          if (_focus != 0 && _focus != 20)
+              ),
+            OutlinedButton(
+              onPressed: _voices.length >= timelineMaxVoices
+                  ? null
+                  : () => setState(() => _voices.add(_VoiceDraft())),
+              child: Text(copy.segAddVoice),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Stereo sweep into next block'),
-              subtitle: const Text(
-                'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.',
+              title: Text(copy.segFit),
+              subtitle: Text(copy.segFitHelp),
+              value: _fit,
+              onChanged: (value) => setState(() => _fit = value),
+            ),
+            if (_fit)
+              TextField(
+                controller: _tail,
+                decoration: InputDecoration(labelText: copy.segTail),
+              )
+            else
+              TextField(
+                controller: _duration,
+                decoration: InputDecoration(labelText: copy.segLength),
               ),
-              value: _sweep,
-              onChanged: (value) => setState(() => _sweep = value),
-            ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Exit signal'),
-            subtitle: const Text(
-              'Play the waking C1 tone near the end of this block. The next block still plays.',
-            ),
-            value: _exit,
-            onChanged: (value) => setState(() => _exit = value),
-          ),
-          if (_exit)
-            TextField(
-              controller: _exitDuration,
-              decoration: const InputDecoration(
-                labelText: 'Exit signal duration (seconds or mm:ss)',
-                helperText: 'For example, 30 or 1:00.',
+            const SizedBox(height: 16),
+            if (_error != null)
+              Semantics(liveRegion: true, child: Text(_error!(copy))),
+            if (widget.canAddToOrder) ...[
+              FilledButton(
+                onPressed: () => _finish(addToOrder: true),
+                child: Text(copy.segKeepOrder),
               ),
-            ),
-          const SizedBox(height: 8),
-          for (final (i, voice) in _voices.indexed)
-            Card(
-              key: ObjectKey(voice),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    _picker(
-                      'Voice clip ${i + 1}',
-                      voice.key,
-                      (key) => setState(() => voice.key = key),
-                    ),
-                    TextField(
-                      controller: voice.start,
-                      decoration: const InputDecoration(
-                        labelText: 'Voice starts at (seconds or mm:ss)',
-                      ),
-                    ),
-                    _level(
-                      'Voice clip ${i + 1} volume',
-                      voice.gain,
-                      (g) => setState(() => voice.gain = g),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        setState(() => _voices.remove(voice));
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => voice.start.dispose(),
-                        );
-                      },
-                      child: Text('Remove voice clip ${i + 1}'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          OutlinedButton(
-            onPressed: _voices.length >= timelineMaxVoices
-                ? null
-                : () => setState(() => _voices.add(_VoiceDraft())),
-            child: const Text('Add voice clip'),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Fit duration to voice'),
-            subtitle: const Text(
-              'Use the last voice ending plus your chosen tail.',
-            ),
-            value: _fit,
-            onChanged: (value) => setState(() => _fit = value),
-          ),
-          if (_fit)
-            TextField(
-              controller: _tail,
-              decoration: const InputDecoration(
-                labelText: 'Tail after last voice (seconds or mm:ss)',
-              ),
-            )
-          else
-            TextField(
-              controller: _duration,
-              decoration: const InputDecoration(
-                labelText: 'Block length (seconds or mm:ss)',
-              ),
-            ),
-          const SizedBox(height: 16),
-          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          if (widget.canAddToOrder) ...[
-            FilledButton(
-              onPressed: () => _finish(addToOrder: true),
-              child: const Text('Keep block and add to play order'),
-            ),
-            OutlinedButton(
-              onPressed: _finish,
-              child: const Text('Keep in building blocks only'),
-            ),
-          ] else
-            FilledButton(onPressed: _finish, child: const Text('Save block')),
-        ],
+              OutlinedButton(onPressed: _finish, child: Text(copy.segKeepOnly)),
+            ] else
+              FilledButton(onPressed: _finish, child: Text(copy.segSave)),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _level(String label, double value, ValueChanged<double> change) =>
       Semantics(
@@ -1170,9 +1166,41 @@ class _SegmentEditorState extends State<_SegmentEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$label: ${(value * 100).round()}%'),
+            Text(ocfStrings(context).segPercent(label, (value * 100).round())),
             Slider(value: value, onChanged: change),
           ],
         ),
       );
+}
+
+// Keep the shared parser and serialized recipe's error contract unchanged.
+String _editorError(AppLocalizations copy, String message, String title) {
+  if (copy.localeName == 'en') return message;
+  return switch (message) {
+    'Use a name between 1 and 120 characters.' => copy.pfInvalidName,
+    'Select an audio file from the library.' => copy.pfInvalidAudio,
+    'Set a time between zero and 24 hours.' => copy.pfInvalidTime,
+    'Set audio levels between zero and 100%.' => copy.pfInvalidLevels,
+    'Choose a bed and duration, or add voice to fit.' => copy.pfInvalidBlock,
+    'Pick an audio file for each voice clip.' => copy.segNeedVoice,
+    'Use seconds or minutes:seconds, for example 5:00.' => copy.segTimeInvalid,
+    'This timeline has too many items or is invalid.' => copy.segItemsInvalid,
+    'Choose a supported awake Focus level for the outgoing sweep.' =>
+      copy.segSweepInvalid,
+    'Choose either an exit signal or a stereo sweep at this block’s end.' =>
+      copy.segSweepOrExit,
+    _ when message == 'Restore the missing bed for “$title”.' =>
+      copy.segMissingBed(title),
+    _ when message == 'The bed start or range is unavailable in “$title”.' =>
+      copy.segBadBedRange(title),
+    _ when message == 'Restore the missing voice clip for “$title”.' =>
+      copy.segMissingVoice(title),
+    _
+        when message ==
+            '“$title” needs more audio than this compact copy includes. Choose the full bed or shorten the block.' =>
+      copy.segCompactShort(title),
+    _ when message == 'A voice clip runs past the end of “$title”.' =>
+      copy.pfVoicePastEnd(title),
+    _ => copy.segSaveFailed,
+  };
 }
