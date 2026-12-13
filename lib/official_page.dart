@@ -519,7 +519,6 @@ class _OfficialPageState extends State<OfficialPage> {
     widget.library.root,
     assets,
     format: format,
-    resolveSource: OfficialTransfer.resolveVerifiedOfflineFile,
   );
 
   Future<void> _openOfflineEditions() async {

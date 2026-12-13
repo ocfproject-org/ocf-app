@@ -67,7 +67,8 @@ void main() {
       root,
       [first, second],
       chooseDesktopFolder: () async => destination.path,
-      resolveSource: (_, item) async => item == first ? pinned : managed,
+      resolveSource: (_, item, {required format}) async =>
+          item == first ? pinned : managed,
       onProgress: (completed, total) => progress.add((completed, total)),
     ))!;
     expect(receipt.issue, isNull);
@@ -121,7 +122,7 @@ void main() {
           root,
           [first],
           chooseDesktopFolder: choose,
-          resolveSource: (_, _) async => unmanaged,
+          resolveSource: (_, _, {required format}) async => unmanaged,
         ),
         throwsFormatException,
       );
@@ -248,7 +249,9 @@ void main() {
       [source],
       format: OfficialRecordingFormat.flac,
       chooseDesktopFolder: choose,
-      resolveSource: forced == null ? null : (_, _) async => forced,
+      resolveSource: forced == null
+          ? null
+          : (_, _, {required format}) async => forced,
     );
     await expectLater(flacExport(mp3), throwsFormatException);
     await expectLater(flacExport(withFlac), throwsFormatException);
