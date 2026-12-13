@@ -205,7 +205,7 @@ void main() {
       final newPath = 'session-packs/${recipe.id}';
       final after = (await journal.read(newPath))!;
       final dir = await Directory('${root.path}/.audio-swap-v1').create();
-      final images = [('0-after', after), ('1-before', before)];
+      final images = [('1-before', before)];
       for (final (name, image) in images) {
         final folder = await Directory('${dir.path}/$name').create();
         for (final row in image.entries) {
