@@ -2138,9 +2138,16 @@
   "backupCategoryReminders": "Reminders and bedtime sound",
   "reminderBackupPending": "Your backup included reminders. Review them before they can send notifications.",
   "reminderBackupReview": "Review imported reminders",
-  "reminderBackupReviewHelp": "Reminders in the backup will use their saved settings and on/off state. Other reminders stay as they are. Times follow the new device’s time zone.",
+  "reminderBackupReviewHelp": "Reminders in the backup keep their saved settings and on/off state. Other reminders stay as they are. Repeating reminders use the new device’s local clock; a one-time reminder keeps its original instant and is shown in local time.",
   "reminderBackupEnabled": "On",
   "reminderBackupDisabled": "Off",
+  "reminderBackupExpired": "Expired. Won’t be scheduled.",
+  "reminderBackupScheduledAt": "On: {dateTime}",
+  "@reminderBackupScheduledAt": {
+    "placeholders": {
+      "dateTime": {"type": "String"}
+    }
+  },
   "reminderBackupSoundIncluded": "Includes your custom bedtime sound.",
   "reminderBackupApply": "Restore these reminders",
   "reminderBackupDiscard": "Discard imported setup",

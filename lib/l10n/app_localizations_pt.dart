@@ -3943,13 +3943,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Os lembretes do backup manterão suas configurações e o estado ligado ou desligado. Os outros não mudarão. Os horários seguem o fuso horário do novo dispositivo.';
+      'Os lembretes do backup mantêm suas configurações e o estado ligado ou desligado. Os outros não mudam. Lembretes recorrentes seguem o relógio local do novo dispositivo; os de uma só vez mantêm o instante original e aparecem no horário local.';
 
   @override
   String get reminderBackupEnabled => 'Ligado';
 
   @override
   String get reminderBackupDisabled => 'Desligado';
+
+  @override
+  String get reminderBackupExpired => 'Expirado. Não será agendado.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'Ligado: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>

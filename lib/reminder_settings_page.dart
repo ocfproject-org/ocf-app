@@ -5,6 +5,7 @@ import 'navigation_path.dart';
 import 'custom_reality_check.dart';
 import 'custom_reality_editor.dart';
 import 'reminder_backup_restore.dart';
+import 'reminder_backup_review_copy.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'listening_help.dart';
@@ -412,9 +413,20 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(label(rule.action)),
                       subtitle: Text(
-                        rule.enabled
-                            ? l10n.reminderBackupEnabled
-                            : l10n.reminderBackupDisabled,
+                        reminderRestoreReviewStatus(
+                          l10n,
+                          rule,
+                          now: widget.now(),
+                          formatDateTime: (local) {
+                            final material = MaterialLocalizations.of(context);
+                            final time = material.formatTimeOfDay(
+                              TimeOfDay.fromDateTime(local),
+                              alwaysUse24HourFormat:
+                                  MediaQuery.alwaysUse24HourFormatOf(context),
+                            );
+                            return '${material.formatFullDate(local)}, $time';
+                          },
+                        ),
                       ),
                     ),
                   if (pending.payload.customToneId != null)

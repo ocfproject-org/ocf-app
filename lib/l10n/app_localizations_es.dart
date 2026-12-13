@@ -3968,13 +3968,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get reminderBackupReviewHelp =>
-      'Los recordatorios de la copia conservarán su configuración y su estado activado o desactivado. Los demás no cambiarán. Las horas siguen la zona horaria del nuevo dispositivo.';
+      'Los recordatorios de la copia conservan su configuración y su estado activado o desactivado. Los demás no cambian. Los recordatorios que se repiten siguen el reloj local del nuevo dispositivo; los de una sola vez mantienen el instante original y se muestran en la hora local.';
 
   @override
   String get reminderBackupEnabled => 'Activado';
 
   @override
   String get reminderBackupDisabled => 'Desactivado';
+
+  @override
+  String get reminderBackupExpired => 'Vencido. No se programará.';
+
+  @override
+  String reminderBackupScheduledAt(String dateTime) {
+    return 'Activado: $dateTime';
+  }
 
   @override
   String get reminderBackupSoundIncluded =>
