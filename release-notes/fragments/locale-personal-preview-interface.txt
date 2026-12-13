@@ -1,0 +1,1 @@
+Adds Spanish and Brazilian Portuguese draft messages to the read-only Personal Function script preview, including why a script is unavailable. Recording, playback and available languages are unchanged.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'media.dart';
 import 'personal_draft_catalog.dart';
 import 'personal_takes.dart';
@@ -60,20 +62,22 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
     }
   }
 
-  String _reason(PersonalDraftUnavailable failure) => switch (failure.reason) {
-    PersonalDraftFailure.notBundled =>
-      'No Personal Function script preview is bundled for this language.',
-    PersonalDraftFailure.invalid =>
-      'The local script preview could not be verified.',
-    PersonalDraftFailure.functionUnavailable =>
-      'This function has no script preview in the selected language.',
-    PersonalDraftFailure.gatedReference =>
-      'This script preview is unavailable. Referenced spoken cue ${failure.reference} has not cleared the Core source checks for this language.',
-  };
+  String _reason(AppLocalizations copy, PersonalDraftUnavailable failure) =>
+      switch (failure.reason) {
+        PersonalDraftFailure.notBundled => copy.personalDraftNotBundled,
+        PersonalDraftFailure.invalid => copy.personalDraftInvalid,
+        PersonalDraftFailure.functionUnavailable =>
+          copy.personalDraftFunctionUnavailable,
+        PersonalDraftFailure.gatedReference => copy.personalDraftGated(
+          '${failure.reference}',
+        ),
+      };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Personal Function script preview')),
+  Widget build(BuildContext context) => _build(ocfStrings(context));
+
+  Widget _build(AppLocalizations copy) => Scaffold(
+    appBar: AppBar(title: Text(copy.personalDraftTitle)),
     body: FutureBuilder<_Loaded>(
       future: _draft,
       builder: (context, snapshot) {
@@ -87,7 +91,9 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                error is PersonalDraftUnavailable ? _reason(error) : 'Could not read local scripts or saved takes. No data was changed.',
+                error is PersonalDraftUnavailable
+                    ? _reason(copy, error)
+                    : copy.personalDraftReadFailed,
               ),
             ],
           );
@@ -100,9 +106,7 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Provisional text only. Recording and playback are not available in this preview.',
-            ),
+            Text(copy.personalDraftReadOnly),
             if (widget.requestedId == null)
               DropdownButton<String>(
                 value: id,
@@ -121,6 +125,7 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
             if (function == null)
               Text(
                 _reason(
+                  copy,
                   catalog.unavailable[id] ??
                       const PersonalDraftUnavailable(
                         PersonalDraftFailure.functionUnavailable,
@@ -140,7 +145,7 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
                     data.recordings.contains(
                           data.accepted[event.prompt.identity()]?.audio,
                         )
-                        ? '${event.section} · Saved take'
+                        ? copy.personalDraftSavedTake(event.section)
                         : event.section,
                   ),
                 ),

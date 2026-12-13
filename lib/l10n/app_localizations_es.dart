@@ -2261,4 +2261,38 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageCancelPendingTarget =>
       'Cancela el cambio pendiente antes de elegir otra carpeta.';
+
+  @override
+  String get personalDraftTitle =>
+      'Vista previa del guion de la función personal';
+
+  @override
+  String get personalDraftNotBundled =>
+      'Este idioma no incluye vistas previas de guiones de funciones personales.';
+
+  @override
+  String get personalDraftInvalid =>
+      'No se pudo verificar la vista previa local del guion.';
+
+  @override
+  String get personalDraftFunctionUnavailable =>
+      'Esta función no tiene vista previa del guion en el idioma seleccionado.';
+
+  @override
+  String personalDraftGated(String reference) {
+    return 'Esta vista previa del guion no está disponible. La señal hablada $reference aún no ha pasado las comprobaciones de la fuente de Core para este idioma.';
+  }
+
+  @override
+  String get personalDraftReadFailed =>
+      'No se pudieron leer los guiones locales o las tomas guardadas. No se modificaron los datos.';
+
+  @override
+  String get personalDraftReadOnly =>
+      'Solo texto provisional. No se puede grabar ni reproducir audio en esta vista previa.';
+
+  @override
+  String personalDraftSavedTake(String section) {
+    return '$section · Toma guardada';
+  }
 }

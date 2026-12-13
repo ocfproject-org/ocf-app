@@ -585,5 +585,13 @@
   "storagePlaybackStarted": "A reprodução começou. A limpeza foi interrompida.",
   "storageTargetUnavailable": "A pasta selecionada não está disponível.",
   "storageChooseOutsideCurrent": "Escolha uma pasta fora da pasta de dados atual do aplicativo.",
-  "storageCancelPendingTarget": "Cancele a mudança pendente antes de escolher outra pasta."
+  "storageCancelPendingTarget": "Cancele a mudança pendente antes de escolher outra pasta.",
+  "personalDraftTitle": "Prévia do roteiro da função pessoal",
+  "personalDraftNotBundled": "Este idioma não inclui prévias de roteiros de funções pessoais.",
+  "personalDraftInvalid": "Não foi possível verificar a prévia local do roteiro.",
+  "personalDraftFunctionUnavailable": "Esta função não tem prévia do roteiro no idioma selecionado.",
+  "personalDraftGated": "Esta prévia do roteiro não está disponível. O comando falado {reference} ainda não passou pelas verificações da fonte do Core para este idioma.",
+  "personalDraftReadFailed": "Não foi possível ler os roteiros locais ou as tomadas salvas. Nenhum dado foi alterado.",
+  "personalDraftReadOnly": "Apenas texto provisório. Não é possível gravar nem reproduzir áudio nesta prévia.",
+  "personalDraftSavedTake": "{section} · Tomada salva"
 }
