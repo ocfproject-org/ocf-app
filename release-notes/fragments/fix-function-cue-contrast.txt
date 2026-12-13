@@ -1,0 +1,1 @@
+Function cues use the same high-contrast highlight in Browse, recording details, function guides, stacks, and My Morning in both light and dark mode.

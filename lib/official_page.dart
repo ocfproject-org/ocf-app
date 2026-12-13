@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'diagnostics.dart';
 import 'engine.dart';
+import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
@@ -982,10 +983,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         if (cues.isNotEmpty)
                           Text(
                             cues.join(' · '),
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: functionCueStyle(context),
                           ),
                         if (intro.isNotEmpty)
                           Text(
@@ -1164,7 +1162,10 @@ class _OfficialPageState extends State<OfficialPage> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(l10n.detailCues),
-                        subtitle: Text(offerCues.join(' · ')),
+                        subtitle: Text(
+                          offerCues.join(' · '),
+                          style: functionCueStyle(context),
+                        ),
                       ),
                     if (offerDescription.isNotEmpty)
                       Padding(
