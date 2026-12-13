@@ -118,6 +118,81 @@ void main() {
     },
   );
 
+  testWidgets(
+    'reuse the same file after reopening the picker with no transfer',
+    (tester) async {
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('ocf-focus-picker-offline-'),
+      ))!;
+      addTearDown(() => root.delete(recursive: true));
+      final library = ManagedLibrary(root);
+      final bytes = [102, 76, 97, 67, 1, 2, 3, 4];
+      final hash = sha256.convert(bytes).toString();
+      final bed = OfficialFocusBed.decode(
+        _catalog([
+          {..._row(10), 'bytes': bytes.length, 'sha256': hash},
+        ]),
+      ).single;
+      final metadata = LocalAudio(
+        hash,
+        'flac',
+        bed.title,
+        MediaRole.signalBed,
+        1200,
+      );
+      final file = File(library.pathOf(metadata));
+      await tester.runAsync(() async {
+        await file.parent.create();
+        await file.writeAsBytes(bytes);
+        await File('${file.path}.json')
+            .writeAsString(jsonEncode(metadata.toJson()));
+      });
+      final selected = <String>[];
+      var transfers = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: OfficialFocusBedButton(
+              library: library,
+              load: () async => [bed],
+              save: (_, _, _) async {
+                transfers++;
+                throw StateError('Transfer path called offline');
+              },
+              onSelected: (_, item) => selected.add(library.pathOf(item)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Advance real disk I/O separately from Flutter's fake test clock.
+      Future<void> driveUntil(bool Function() ready) async {
+        final watch = Stopwatch()..start();
+        while (!ready() && watch.elapsed < const Duration(seconds: 5)) {
+          await tester.pump(const Duration(milliseconds: 30));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
+      final savedLabel = find.text('20 min · Saved in Library · works offline');
+      for (var i = 0; i < 2; i++) {
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Choose an official Focus bed'));
+          await driveUntil(() => savedLabel.evaluate().isNotEmpty);
+        });
+        expect(savedLabel, findsOneWidget);
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Focus 10 · Farfield'));
+          await driveUntil(() => selected.length > i);
+        });
+        await tester.pumpAndSettle();
+        expect(selected, List.filled(i + 1, file.path));
+      }
+      expect(transfers, 0);
+    },
+  );
+
   testWidgets('picker distinguishes saved Focus beds from fresh downloads', (
     tester,
   ) async {
