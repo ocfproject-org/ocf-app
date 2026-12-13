@@ -1,0 +1,1 @@
+From the recording delete warning, replace editable audio uses in one review, including both mixes, timeline blocks, reusable blocks and saved sessions. When a protected or incompatible reference remains, the original recording is kept.

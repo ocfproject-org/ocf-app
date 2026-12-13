@@ -1072,5 +1072,17 @@
   "reminderBackupDiscard": "Descartar la configuración importada",
   "reminderBackupDiscardHelp": "¿Descartar esta configuración pendiente? Tus recordatorios actuales y la copia original no cambiarán.",
   "reminderBackupApplied": "Recordatorios restaurados.",
-  "reminderBackupFailed": "No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo."
+  "reminderBackupFailed": "No se pudo restaurar esta configuración de recordatorios. Puedes revisarla e intentarlo de nuevo.",
+  "audioReplaceAll": "Reemplazar en todos los usos",
+  "audioReplaceFor": "Elige el audio que reemplazará «{title}». Revisa dónde cambiará antes de continuar.",
+  "audioReplaceChoose": "Elegir audio de reemplazo",
+  "audioReplaceNoCandidates": "Aún no hay una grabación compatible en la biblioteca. Añade una primero.",
+  "audioReplaceReviewAgain": "No se pudo completar el reemplazo. Elige la grabación de nuevo para revisar sus usos actuales.",
+  "audioReplaceWorkingCount": "Bloques de la línea de tiempo actual: {count}",
+  "audioReplacePresetCount": "Bloques reutilizables: {count}",
+  "audioReplaceIncomplete": "Usos que no se pueden reemplazar de forma segura: {count}. La grabación original se quedará en la biblioteca.",
+  "audioReplaceAndDelete": "Reemplazar y borrar el original",
+  "audioReplaceEditable": "Reemplazar los usos editables",
+  "audioReplaceDeleted": "Audio reemplazado. Se borró la grabación original.",
+  "audioReplaceKept": "Se reemplazó el audio donde fue posible. La grabación original sigue en la biblioteca."
 }
