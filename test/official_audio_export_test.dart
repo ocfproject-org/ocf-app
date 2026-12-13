@@ -25,10 +25,11 @@ void main() {
     String idDigit,
     List<int> bytes, {
     String title = 'Ease / calm',
+    String functionId = 'OCF-BOD-003',
   }) => OfficialAudio(
     assetId: 'asset-${idDigit * 64}',
     title: title,
-    functionId: 'OCF-BOD-003',
+    functionId: functionId,
     tag: 'audio-0.3.0',
     edition: '0.3.0',
     locale: 'en-US',
@@ -59,9 +60,13 @@ void main() {
     final pinned = await write(first, firstBytes);
     final managed = await write(second, secondBytes, edition: true);
     final existing = File(
-      '${destination.path}/Ease _ calm - 0.3.0 - en-US - Voice.mp3',
+      '${destination.path}/OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0.mp3',
     );
     await existing.writeAsString('existing');
+    final legacy = File(
+      '${destination.path}/Ease _ calm - 0.3.0 - en-US - Voice.mp3',
+    );
+    await legacy.writeAsString('old copy');
     final progress = <(int, int)>[];
     final receipt = (await exportOfflineOfficialRecordings(
       root,
@@ -73,8 +78,8 @@ void main() {
     ))!;
     expect(receipt.issue, isNull);
     expect(receipt.filenames, [
-      'Ease _ calm - 0.3.0 - en-US - Voice (2).mp3',
-      'Ease _ calm - 0.3.0 - en-US - Voice (3).mp3',
+      'OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0 (2).mp3',
+      'OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0 (3).mp3',
     ]);
     expect(
       await File('${destination.path}/${receipt.filenames[0]}').readAsBytes(),
@@ -85,10 +90,56 @@ void main() {
       secondBytes,
     );
     expect(await existing.readAsString(), 'existing');
+    expect(await legacy.readAsString(), 'old copy');
     expect(await pinned.readAsBytes(), firstBytes);
     expect(await managed.readAsBytes(), secondBytes);
     expect(progress, [(1, 2), (2, 2)]);
   });
+
+  test(
+    'same titles keep distinct canonical IDs and companions gain no fake ID',
+    () async {
+      final one = asset('a', firstBytes, title: 'ocf-bod-003: Easy');
+      final two = asset(
+        'b',
+        secondBytes,
+        title: 'Easy',
+        functionId: 'OCF-FND-007',
+      );
+      final preparation = asset(
+        'c',
+        firstBytes,
+        title: 'Preparation Learning',
+        functionId: preparationLearningId,
+      );
+      final legacyWithoutId = asset(
+        'd',
+        secondBytes,
+        title: 'Unknown catalog ID',
+        functionId: 'asset-not-a-function',
+      );
+      for (final (item, bytes) in [
+        (one, firstBytes),
+        (two, secondBytes),
+        (preparation, firstBytes),
+        (legacyWithoutId, secondBytes),
+      ]) {
+        await write(item, bytes);
+      }
+      final receipt = (await exportOfflineOfficialRecordings(root, [
+        one,
+        two,
+        preparation,
+        legacyWithoutId,
+      ], chooseDesktopFolder: () async => destination.path))!;
+      expect(receipt.filenames, [
+        'OCF-BOD-003 - Easy - en-US - Voice - 0.3.0.mp3',
+        'OCF-FND-007 - Easy - en-US - Voice - 0.3.0.mp3',
+        'Preparation Learning - en-US - Voice - 0.3.0.mp3',
+        'Unknown catalog ID - en-US - Voice - 0.3.0.mp3',
+      ]);
+    },
+  );
 
   test(
     'cancellation, corrupt same-length files and unmanaged files do not write',
@@ -201,9 +252,18 @@ void main() {
         format: OfficialRecordingFormat.flac,
         chooseDesktopFolder: choose,
       ))!;
-      expect(flacReceipt.filenames.single, endsWith('Voice.flac'));
-      expect(again.filenames.single, endsWith('Voice (2).flac'));
-      expect(mp3Receipt.filenames.single, endsWith('Voice.mp3'));
+      expect(
+        flacReceipt.filenames.single,
+        'OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0.flac',
+      );
+      expect(
+        again.filenames.single,
+        'OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0 (2).flac',
+      );
+      expect(
+        mp3Receipt.filenames.single,
+        'OCF-BOD-003 - Ease _ calm - en-US - Voice - 0.3.0.mp3',
+      );
       expect(flacReceipt.issue, isNull);
       expect(mp3Receipt.issue, isNull);
       expect(
@@ -274,5 +334,16 @@ void main() {
     expect(officialMp3ExportFilename('CON'), 'OCF CON.mp3');
     expect(officialMp3ExportFilename('a/b\\c?<'), 'a_b_c__.mp3');
     expect(officialMp3ExportFilename('🜄' * 600).runes.length, lessThan(55));
+    final long = officialFlacExportFilename(
+      officialRecordingExportStem(
+        functionId: 'OCF-BOD-003',
+        title: '🜄' * 600,
+        locale: 'pt-BR',
+        voice: 'Voz original',
+        edition: '12.343.567',
+      ),
+    );
+    expect(long, startsWith('OCF-BOD-003 - 🜄'));
+    expect(long, endsWith(' - pt-BR - Voz original - 12.343.567.flac'));
   });
 }

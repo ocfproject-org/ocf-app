@@ -18,6 +18,34 @@ String officialMp3ExportFilename(String title) => _exportFilename(title, 'mp3');
 String officialFlacExportFilename(String title) =>
     _exportFilename(title, 'flac');
 
+/// Readable export names use the release's canonical function identity when
+/// available, not the asset ID or text guessed from a title.
+String officialRecordingExportStem({
+  required String? functionId,
+  required String title,
+  required String locale,
+  required String voice,
+  required String edition,
+}) {
+  var readable = title.trim();
+  if (functionId != null) {
+    final prefix = RegExp(
+      '^${RegExp.escape(functionId)}'
+      r'(?:[\s:–—-]+|$)',
+      caseSensitive: false,
+    );
+    readable = readable.replaceFirst(prefix, '').trim();
+  }
+  // Keep disambiguating fields even if a catalog title is unusually long.
+  return [
+    if (functionId != null) functionId,
+    _boundedUtf8(readable.isEmpty ? 'Session' : readable, 82),
+    _boundedUtf8(locale, 17),
+    _boundedUtf8(voice, 42),
+    _boundedUtf8(edition, 16),
+  ].join(' - ');
+}
+
 String _exportFilename(String title, String extension) {
   var stem = title
       .replaceAll(
@@ -34,14 +62,18 @@ String _exportFilename(String title, String extension) {
   ).hasMatch(stem)) {
     stem = 'OCF $stem';
   }
+  final name = _boundedUtf8(stem, 180).replaceAll(RegExp(r'[. ]+$'), '');
+  return '$name.$extension';
+}
+
+String _boundedUtf8(String value, int maxBytes) {
   final bounded = StringBuffer();
   var bytes = 0;
-  for (final rune in stem.runes) {
+  for (final rune in value.runes) {
     final char = String.fromCharCode(rune);
     bytes += utf8.encode(char).length;
-    if (bytes > 180) break;
+    if (bytes > maxBytes) break;
     bounded.write(char);
   }
-  final name = bounded.toString().replaceAll(RegExp(r'[. ]+$'), '');
-  return '$name.$extension';
+  return bounded.toString();
 }
