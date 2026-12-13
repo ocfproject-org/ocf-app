@@ -3754,6 +3754,148 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsCopyDiscord => 'Discord da comunidade OCF';
+
+  @override
+  String get playerOpen => 'Abrir Em reprodução';
+
+  @override
+  String playerOpenNamed(String title) {
+    return 'Abrir Em reprodução: $title';
+  }
+
+  @override
+  String get playerResume => 'Retomar';
+
+  @override
+  String playerRemaining(String time) {
+    return 'Restam $time';
+  }
+
+  @override
+  String playerCover(String title) {
+    return 'Capa de $title';
+  }
+
+  @override
+  String playerElapsed(String time) {
+    return 'Decorrido: $time';
+  }
+
+  @override
+  String playerTimer(String time) {
+    return 'Temporizador de sono: $time';
+  }
+
+  @override
+  String playerLimit(String time) {
+    return 'Limite total de tempo: $time';
+  }
+
+  @override
+  String get playerVolume => 'Volume do OCF';
+
+  @override
+  String get playerMuted => 'Volume do OCF: mudo (0%)';
+
+  @override
+  String playerLevel(String percent) {
+    return 'Volume do OCF: $percent';
+  }
+
+  @override
+  String get playerVolumeHelp =>
+      'Altera apenas o áudio do OCF. Use os controles do dispositivo para o volume do sistema.';
+
+  @override
+  String get playerTimerHelp =>
+      'A contagem só avança enquanto o áudio está tocando. Ao pausar a reprodução, o temporizador também pausa.';
+
+  @override
+  String get playerRestart => 'Parar e preparar uma nova sessão';
+
+  @override
+  String get playerDetails => 'Detalhes da sessão';
+
+  @override
+  String get playerPosition => 'Posição de reprodução';
+
+  @override
+  String playerPositionValue(String current, String total) {
+    return '$current de $total';
+  }
+
+  @override
+  String playerElapsedTime(String time) {
+    return 'Tempo decorrido: $time';
+  }
+
+  @override
+  String playerTotalTime(String time) {
+    return 'Duração total: $time';
+  }
+
+  @override
+  String get playerSeeking => 'Mudando a posição…';
+
+  @override
+  String playerHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '$count hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '$count minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count segundos',
+      one: '$count segundo',
+      zero: '$count segundos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerPercentSpoken(int count) {
+    return '$count por cento';
+  }
+
+  @override
+  String get playerLocal => 'Áudio local';
+
+  @override
+  String get playerTimeline => 'Linha do tempo personalizada';
+
+  @override
+  String get playerSavedMix => 'Mixagem personalizada salva';
+
+  @override
+  String get playerOriginal => 'Gravação original';
+
+  @override
+  String playerBasedOn(String origin) {
+    return 'Personalizado · baseado em $origin';
+  }
+
+  @override
+  String get playerSeekFailed =>
+      'Não foi possível mudar a posição. A reprodução continua no mesmo ponto.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

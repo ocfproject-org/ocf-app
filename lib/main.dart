@@ -2634,6 +2634,22 @@ class _ListeningPageState extends State<ListeningPage>
 
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
+    const basedOn = 'Custom · based on ';
+    final mode = switch (_playingMode) {
+      'Custom mix' => l10n.customMix,
+      'Local audio' => l10n.playerLocal,
+      'Saved custom mix' => l10n.playerSavedMix,
+      'Custom timeline' => l10n.playerTimeline,
+      'Original recording' => l10n.playerOriginal,
+      final value when value.startsWith(basedOn) =>
+        l10n.playerBasedOn(value.substring(basedOn.length)),
+      _ => _playingMode,
+    };
+    final custom = _playingCustom;
+    final timerSeconds = custom?.timerSeconds ?? 0;
+    final timer = timerSeconds <= 0
+        ? null
+        : '${timerSeconds ~/ 60}:${(timerSeconds % 60).toString().padLeft(2, '0')}';
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.nowPlaying),
@@ -2649,11 +2665,15 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       body: NowPlayingPanel(
         title: _playingTitle,
-        mode: _playingMode,
+        mode: mode,
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
-        timerLabel: _playingCustom?.timerLabel,
+        timerLabel: timer == null
+            ? null
+            : custom!.isTimeline
+            ? l10n.playerLimit(timer)
+            : l10n.playerTimer(timer),
         paused: _state == PlaybackState.paused,
         preparing: _preparing,
         remaining: _remaining,
@@ -2673,7 +2693,9 @@ class _ListeningPageState extends State<ListeningPage>
         onToggle: _preparing ? null : _toggleActive,
         onStop: _preparing ? null : () => _control((engine) => engine.stop()),
         onNewSession: _preparing ? null : _newSession,
-        error: _error,
+        error: _error == 'Could not seek. Playback position was not changed.'
+            ? l10n.playerSeekFailed
+            : _error,
       ),
     );
   }

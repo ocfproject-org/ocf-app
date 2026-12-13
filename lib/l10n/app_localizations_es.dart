@@ -3780,4 +3780,145 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsCopyDiscord => 'Discord de la comunidad OCF';
+
+  @override
+  String get playerOpen => 'Abrir En reproducción';
+
+  @override
+  String playerOpenNamed(String title) {
+    return 'Abrir En reproducción: $title';
+  }
+
+  @override
+  String get playerResume => 'Reanudar';
+
+  @override
+  String playerRemaining(String time) {
+    return 'Quedan $time';
+  }
+
+  @override
+  String playerCover(String title) {
+    return 'Portada de $title';
+  }
+
+  @override
+  String playerElapsed(String time) {
+    return 'Transcurrido: $time';
+  }
+
+  @override
+  String playerTimer(String time) {
+    return 'Temporizador de sueño: $time';
+  }
+
+  @override
+  String playerLimit(String time) {
+    return 'Límite total de tiempo: $time';
+  }
+
+  @override
+  String get playerVolume => 'Volumen de OCF';
+
+  @override
+  String get playerMuted => 'Volumen de OCF: silenciado (0 %)';
+
+  @override
+  String playerLevel(String percent) {
+    return 'Volumen de OCF: $percent';
+  }
+
+  @override
+  String get playerVolumeHelp =>
+      'Solo cambia el audio de OCF. Usa los controles del dispositivo para el volumen del sistema.';
+
+  @override
+  String get playerTimerHelp =>
+      'La cuenta atrás solo avanza mientras se reproduce el audio. Al pausar la reproducción, también se pausa el temporizador.';
+
+  @override
+  String get playerRestart => 'Detener y preparar una nueva sesión';
+
+  @override
+  String get playerDetails => 'Detalles de la sesión';
+
+  @override
+  String get playerPosition => 'Posición de reproducción';
+
+  @override
+  String playerPositionValue(String current, String total) {
+    return '$current de $total';
+  }
+
+  @override
+  String playerElapsedTime(String time) {
+    return 'Tiempo transcurrido: $time';
+  }
+
+  @override
+  String playerTotalTime(String time) {
+    return 'Duración total: $time';
+  }
+
+  @override
+  String get playerSeeking => 'Moviendo la posición…';
+
+  @override
+  String playerHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '$count hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '$count minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count segundos',
+      one: '$count segundo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerPercentSpoken(int count) {
+    return '$count por ciento';
+  }
+
+  @override
+  String get playerLocal => 'Audio local';
+
+  @override
+  String get playerTimeline => 'Línea de tiempo personalizada';
+
+  @override
+  String get playerSavedMix => 'Mezcla personalizada guardada';
+
+  @override
+  String get playerOriginal => 'Grabación original';
+
+  @override
+  String playerBasedOn(String origin) {
+    return 'Personalizado · basado en $origin';
+  }
+
+  @override
+  String get playerSeekFailed =>
+      'No se pudo cambiar la posición. La reproducción sigue en el mismo punto.';
 }

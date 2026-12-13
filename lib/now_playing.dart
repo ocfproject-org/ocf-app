@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 import 'level_slider.dart';
 
 /// The focused player is separate from edit/setup forms; it does not own the
@@ -50,18 +52,21 @@ class NowPlayingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final reducedMotion =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.reduceMotionOf(context);
     final expansionStyle = reducedMotion ? AnimationStyle.noAnimation : null;
     final state = preparing
-        ? 'Preparing playback'
+        ? copy.preparingPlayback
         : paused
-        ? 'Paused'
-        : 'Playing';
+        ? copy.paused
+        : copy.playing;
     final time = remaining < 0
         ? null
-        : '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')} remaining';
+        : copy.playerRemaining(
+            '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}',
+          );
     final placeholder = Icon(
       paused ? Icons.pause_circle_outline : Icons.music_note,
       size: 56,
@@ -79,7 +84,7 @@ class NowPlayingPanel extends StatelessWidget {
               cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
                   .round()
                   .clamp(1, 1400),
-              semanticLabel: 'Cover artwork for $title',
+              semanticLabel: copy.playerCover(title),
               errorBuilder: (_, _, _) => placeholder,
             ),
           );
@@ -157,13 +162,15 @@ class NowPlayingPanel extends StatelessWidget {
                               )
                             else if (elapsed >= 0)
                               Text(
-                                'Elapsed: ${elapsed ~/ 60}:${(elapsed % 60).toString().padLeft(2, '0')}',
+                                copy.playerElapsed(
+                                  '${elapsed ~/ 60}:${(elapsed % 60).toString().padLeft(2, '0')}',
+                                ),
                                 textAlign: TextAlign.center,
                               ),
                             if (time != null)
                               Text(
                                 time,
-                                semanticsLabel: 'Sleep timer: $time',
+                                semanticsLabel: copy.playerTimer(time),
                                 textAlign: TextAlign.center,
                               ),
                             const SizedBox(height: 24),
@@ -176,14 +183,16 @@ class NowPlayingPanel extends StatelessWidget {
                                   child: IconButton.filled(
                                     autofocus: true,
                                     onPressed: onToggle,
-                                    tooltip: paused ? 'Resume' : 'Pause',
+                                    tooltip: paused
+                                        ? copy.playerResume
+                                        : copy.clipPause,
                                     icon: Icon(
                                       paused
                                           ? Icons.play_arrow_rounded
                                           : Icons.pause_rounded,
                                       semanticLabel: paused
-                                          ? 'Resume'
-                                          : 'Pause',
+                                          ? copy.playerResume
+                                          : copy.clipPause,
                                     ),
                                     iconSize: 36,
                                   ),
@@ -191,10 +200,10 @@ class NowPlayingPanel extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 IconButton(
                                   onPressed: onStop,
-                                  tooltip: 'Stop',
-                                  icon: const Icon(
+                                  tooltip: copy.stop,
+                                  icon: Icon(
                                     Icons.stop_rounded,
-                                    semanticLabel: 'Stop',
+                                    semanticLabel: copy.stop,
                                   ),
                                 ),
                               ],
@@ -209,27 +218,31 @@ class NowPlayingPanel extends StatelessWidget {
                               ),
                               title: Text(
                                 volume == 0
-                                    ? '$ocfVolumeLabel: Muted (0%)'
-                                    : '$ocfVolumeLabel: ${levelDisplay(volume)}',
+                                    ? copy.playerMuted
+                                    : copy.playerLevel(levelDisplay(volume)),
                               ),
                               children: [
                                 LevelSlider(
-                                  label: ocfVolumeLabel,
+                                  label: copy.playerVolume,
+                                  semanticPercent: copy.playerPercentSpoken,
                                   value: volume,
                                   onChanged: onVolume,
                                 ),
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                  child: Text(ocfVolumeHelp),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    12,
+                                  ),
+                                  child: Text(copy.playerVolumeHelp),
                                 ),
                               ],
                             ),
                             Center(
                               child: TextButton(
                                 onPressed: onNewSession,
-                                child: const Text(
-                                  'Stop and set up a new session',
-                                ),
+                                child: Text(copy.playerRestart),
                               ),
                             ),
                             if (details.isNotEmpty ||
@@ -238,7 +251,7 @@ class NowPlayingPanel extends StatelessWidget {
                               const Divider(),
                               ExpansionTile(
                                 expansionAnimationStyle: expansionStyle,
-                                title: const Text('Session details'),
+                                title: Text(copy.playerDetails),
                                 childrenPadding: const EdgeInsets.fromLTRB(
                                   16,
                                   0,
@@ -250,7 +263,7 @@ class NowPlayingPanel extends StatelessWidget {
                                 children: [
                                   for (final detail in details) Text(detail),
                                   if (timerLabel != null) Text(timerLabel!),
-                                  if (time != null) const Text(sleepTimerHelp),
+                                  if (time != null) Text(copy.playerTimerHelp),
                                 ],
                               ),
                             ],
@@ -279,16 +292,15 @@ String _clock(double value) {
   return '${seconds ~/ 3600}:${minutes.toString().padLeft(2, '0')}:$tail';
 }
 
-String _spokenTime(double value) {
+String _spokenTime(AppLocalizations copy, double value) {
   final total = value.floor();
   final hours = total ~/ 3600;
   final minutes = (total ~/ 60) % 60;
   final seconds = total % 60;
-  String part(int count, String unit) => '$count $unit${count == 1 ? '' : 's'}';
   return [
-    if (hours != 0) part(hours, 'hour'),
-    if (minutes != 0) part(minutes, 'minute'),
-    if (seconds != 0 || total == 0) part(seconds, 'second'),
+    if (hours != 0) copy.playerHours(hours),
+    if (minutes != 0) copy.playerMinutes(minutes),
+    if (seconds != 0 || total == 0) copy.playerSeconds(seconds),
   ].join(' ');
 }
 
@@ -330,13 +342,14 @@ class _SeekBarState extends State<_SeekBar> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final value = (_preview ?? widget.position).clamp(0.0, widget.duration);
     final seek = widget.onSeek;
     return Column(
       children: [
         MergeSemantics(
           child: Semantics(
-            label: 'Playback position',
+            label: copy.playerPosition,
             // A transient native seek must not remove this control from
             // keyboard focus. Block additional requests until it settles.
             child: IgnorePointer(
@@ -362,8 +375,10 @@ class _SeekBarState extends State<_SeekBar> {
                         setState(() => _preview = null);
                         seek(next);
                       },
-                semanticFormatterCallback: (v) =>
-                    '${_clock(v)} of ${_clock(widget.duration)}',
+                semanticFormatterCallback: (v) => copy.playerPositionValue(
+                  _clock(v),
+                  _clock(widget.duration),
+                ),
               ),
             ),
           ),
@@ -373,22 +388,25 @@ class _SeekBarState extends State<_SeekBar> {
             Expanded(
               child: Text(
                 _clock(value),
-                semanticsLabel: 'Elapsed time: ${_spokenTime(value)}',
+                semanticsLabel: copy.playerElapsedTime(
+                  _spokenTime(copy, value),
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 _clock(widget.duration),
-                semanticsLabel:
-                    'Total duration: ${_spokenTime(widget.duration)}',
+                semanticsLabel: copy.playerTotalTime(
+                  _spokenTime(copy, widget.duration),
+                ),
                 textAlign: TextAlign.end,
               ),
             ),
           ],
         ),
         if (widget.seeking)
-          Semantics(liveRegion: true, child: const Text('Seeking…')),
+          Semantics(liveRegion: true, child: Text(copy.playerSeeking)),
       ],
     );
   }

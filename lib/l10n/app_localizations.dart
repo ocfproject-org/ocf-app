@@ -6225,6 +6225,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OCF Community Discord'**
   String get settingsCopyDiscord;
+
+  /// No description provided for @playerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Now Playing'**
+  String get playerOpen;
+
+  /// No description provided for @playerOpenNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Now Playing: {title}'**
+  String playerOpenNamed(String title);
+
+  /// No description provided for @playerResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get playerResume;
+
+  /// No description provided for @playerRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} remaining'**
+  String playerRemaining(String time);
+
+  /// No description provided for @playerCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover artwork for {title}'**
+  String playerCover(String title);
+
+  /// No description provided for @playerElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed: {time}'**
+  String playerElapsed(String time);
+
+  /// No description provided for @playerTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer: {time}'**
+  String playerTimer(String time);
+
+  /// No description provided for @playerLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall time limit: {time}'**
+  String playerLimit(String time);
+
+  /// No description provided for @playerVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF volume'**
+  String get playerVolume;
+
+  /// No description provided for @playerMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF volume: Muted (0%)'**
+  String get playerMuted;
+
+  /// No description provided for @playerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF volume: {percent}'**
+  String playerLevel(String percent);
+
+  /// No description provided for @playerVolumeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes OCF audio only. Use your device controls for system volume.'**
+  String get playerVolumeHelp;
+
+  /// No description provided for @playerTimerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts down only while playback runs. Pausing also pauses the timer.'**
+  String get playerTimerHelp;
+
+  /// No description provided for @playerRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and set up a new session'**
+  String get playerRestart;
+
+  /// No description provided for @playerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Session details'**
+  String get playerDetails;
+
+  /// No description provided for @playerPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position'**
+  String get playerPosition;
+
+  /// No description provided for @playerPositionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String playerPositionValue(String current, String total);
+
+  /// No description provided for @playerElapsedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed time: {time}'**
+  String playerElapsedTime(String time);
+
+  /// No description provided for @playerTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total duration: {time}'**
+  String playerTotalTime(String time);
+
+  /// No description provided for @playerSeeking.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeking…'**
+  String get playerSeeking;
+
+  /// No description provided for @playerHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} hour} other{{count} hours}}'**
+  String playerHours(int count);
+
+  /// No description provided for @playerMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} minute} other{{count} minutes}}'**
+  String playerMinutes(int count);
+
+  /// No description provided for @playerSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} second} other{{count} seconds}}'**
+  String playerSeconds(int count);
+
+  /// No description provided for @playerPercentSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} percent'**
+  String playerPercentSpoken(int count);
+
+  /// No description provided for @playerLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local audio'**
+  String get playerLocal;
+
+  /// No description provided for @playerTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom timeline'**
+  String get playerTimeline;
+
+  /// No description provided for @playerSavedMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved custom mix'**
+  String get playerSavedMix;
+
+  /// No description provided for @playerOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recording'**
+  String get playerOriginal;
+
+  /// No description provided for @playerBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom · based on {origin}'**
+  String playerBasedOn(String origin);
+
+  /// No description provided for @playerSeekFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not seek. Playback position was not changed.'**
+  String get playerSeekFailed;
 }
 
 class _AppLocalizationsDelegate

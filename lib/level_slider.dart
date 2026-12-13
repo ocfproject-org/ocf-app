@@ -16,11 +16,13 @@ class LevelSlider extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.semanticPercent,
   });
 
   final String label;
   final double value;
   final ValueChanged<double>? onChanged;
+  final String Function(int)? semanticPercent;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +33,7 @@ class LevelSlider extends StatelessWidget {
         child: Slider(
           value: value,
           semanticFormatterCallback: (level) =>
+              semanticPercent?.call((level * 100).round()) ??
               '${(level * 100).round()} percent',
           // Repeated keyboard or assistive-technology steps can leave a tiny
           // positive remainder at 0%. Treat only numeric noise as exact mute.
