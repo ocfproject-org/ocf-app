@@ -3841,4 +3841,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get playerSeekFailed =>
       'Could not seek. Playback position was not changed.';
+
+  @override
+  String get workingBedSwapAction => 'Replace bed across working timeline';
+
+  @override
+  String get workingTimelineSeparate =>
+      'The working timeline is a separate draft, even after you delete a named session. These changes won’t edit any named sessions.';
+
+  @override
+  String get workingBedSwapSaved =>
+      'Working timeline updated. The original recording remains in Library.';
+
+  @override
+  String get workingTimelineChanged =>
+      'The working timeline changed. Reopen it and review the current draft.';
+
+  @override
+  String get workingTimelineReset => 'Reset working timeline';
+
+  @override
+  String get workingTimelineResetHelp =>
+      'Clear the current working draft, including any unsaved changes and its cover? Named sessions, saved blocks, and Library recordings will stay.';
+
+  @override
+  String get workingTimelineResetApply => 'Reset draft';
+
+  @override
+  String get workingTimelineResetDone =>
+      'Working timeline reset. Saved sessions and recordings were kept.';
+
+  @override
+  String get workingTimelineResetFailed =>
+      'Could not reset the working timeline. Your draft was kept.';
 }

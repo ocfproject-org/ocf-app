@@ -1049,5 +1049,14 @@
   "playerSavedMix": "Mezcla personalizada guardada",
   "playerOriginal": "Grabación original",
   "playerBasedOn": "Personalizado · basado en {origin}",
-  "playerSeekFailed": "No se pudo cambiar la posición. La reproducción sigue en el mismo punto."
+  "playerSeekFailed": "No se pudo cambiar la posición. La reproducción sigue en el mismo punto.",
+  "workingBedSwapAction": "Reemplazar el fondo en toda la línea de tiempo de trabajo",
+  "workingTimelineSeparate": "La línea de tiempo de trabajo es un borrador independiente, incluso después de eliminar una sesión con nombre. Estos cambios no editarán ninguna sesión con nombre.",
+  "workingBedSwapSaved": "Línea de tiempo de trabajo actualizada. La grabación original sigue en la biblioteca.",
+  "workingTimelineChanged": "La línea de tiempo de trabajo cambió. Vuelve a abrirla y revisa el borrador actual.",
+  "workingTimelineReset": "Restablecer línea de tiempo de trabajo",
+  "workingTimelineResetHelp": "¿Borrar el borrador de trabajo actual, incluidos los cambios sin guardar y su portada? Las sesiones con nombre, los bloques guardados y las grabaciones de la biblioteca se conservarán.",
+  "workingTimelineResetApply": "Restablecer borrador",
+  "workingTimelineResetDone": "Línea de tiempo restablecida. Se conservaron las sesiones y las grabaciones guardadas.",
+  "workingTimelineResetFailed": "No se pudo restablecer la línea de tiempo de trabajo. Se conservó el borrador."
 }

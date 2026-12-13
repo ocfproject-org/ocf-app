@@ -3896,6 +3896,40 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get playerSeekFailed =>
       'Não foi possível mudar a posição. A reprodução continua no mesmo ponto.';
+
+  @override
+  String get workingBedSwapAction =>
+      'Substituir o fundo em toda a linha do tempo de trabalho';
+
+  @override
+  String get workingTimelineSeparate =>
+      'A linha do tempo de trabalho é um rascunho separado, mesmo depois que você exclui uma sessão nomeada. Estas alterações não modificam sessões nomeadas.';
+
+  @override
+  String get workingBedSwapSaved =>
+      'Linha do tempo de trabalho atualizada. A gravação original continua na Biblioteca.';
+
+  @override
+  String get workingTimelineChanged =>
+      'A linha do tempo de trabalho mudou. Abra-a novamente e revise o rascunho atual.';
+
+  @override
+  String get workingTimelineReset => 'Redefinir linha do tempo de trabalho';
+
+  @override
+  String get workingTimelineResetHelp =>
+      'Limpar o rascunho de trabalho atual, incluindo alterações não salvas e a capa? As sessões nomeadas, os blocos salvos e as gravações da Biblioteca serão mantidos.';
+
+  @override
+  String get workingTimelineResetApply => 'Redefinir rascunho';
+
+  @override
+  String get workingTimelineResetDone =>
+      'Linha do tempo de trabalho redefinida. As sessões e gravações salvas foram mantidas.';
+
+  @override
+  String get workingTimelineResetFailed =>
+      'Não foi possível redefinir a linha do tempo de trabalho. Seu rascunho foi mantido.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -2,14 +2,14 @@
 
 Open Consciousness Functions is a free, open-source app for guided audio, focus practice, and making sessions with your own recordings. Download recordings to listen offline, or build a session and keep it on your device. No account, ads, or telemetry.
 
-[Download OCF](https://github.com/ocfproject-org/ocf-app/releases) · [Project website](https://ocfproject.org/) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ocfproject-org/ocf-app/issues)
+[Install OCF on your device](https://ocfproject.org/native-apps/) · [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) · [Project website](https://ocfproject.org/) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ocfproject-org/ocf-app/issues)
 
 ## What you can do
 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
-- **Keep a personal practice.** Use focus timers, check your headphone channels, set reminders, and keep a local journal. Available recording and notification features vary by platform.
+- **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** Backup and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
 ## Screenshots
@@ -27,15 +27,15 @@ These are the Linux app’s screens, captured from Alpha.147 in a clean profile.
 
 ## Download
 
-Open [OCF app releases](https://github.com/ocfproject-org/ocf-app/releases) and choose a release that has your package. Check its install notes and SHA-256 checksum. You don’t need Flutter or a compiler to run a downloaded build.
+Start with the [official installation guide](https://ocfproject.org/native-apps/) for your device. For direct downloads, open [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) and choose a preview that lists your package under **Assets**. Not every preview includes every platform. Check its install notes and SHA-256 checksum. You don’t need Flutter or a compiler to run a downloaded build.
 
-| Platform | Package |
+| Platform | How to install |
 | --- | --- |
-| Android (ARM64, Android 7+) | Signed GitHub Preview APK. It installs separately from the Google Play Closed Alpha app. |
-| Linux (x86-64) | DEB for Ubuntu or Pop!_OS 24.04-class systems. |
-| Windows (x64) | Portable ZIP for Windows 11. Extract the whole archive before opening the app. |
-| iPhone (arm64, iOS 15+) | Some releases include a device IPA for advanced users. It requires your own development signing and install tooling. Physical-device installation hasn’t been verified. |
-| macOS | No signed and notarized installer is published yet. |
+| [Android](https://ocfproject.org/native-apps/#android) | The signed **OCF Preview** APK requires Android 7 or later and an ARM64 device. It installs separately from the [Google Play Closed Alpha](https://ocfproject.org/native-apps/#closed-alpha-on-google-play), which requires opting in with a tester account and is not a public production listing. An F-Droid listing is not yet available. |
+| [Linux](https://ocfproject.org/native-apps/#linux) | DEB for Ubuntu or Pop!_OS 24.04, x86-64. Open it in your software installer, or run `sudo apt install ./<downloaded-file>.deb` from the download folder. |
+| [Windows](https://ocfproject.org/native-apps/#windows) | Portable ZIP for Windows 11 x64. Extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
+| [iPhone and iPad](https://ocfproject.org/native-apps/#iphone-and-ipad) | Some releases include an ARM64 device IPA for iOS or iPadOS 15 or later. This is an advanced preview: it requires your own Apple development signing identity and separate install tooling. No one-tap Safari installation, TestFlight, or App Store download. Physical-device installation hasn’t been verified. |
+| [macOS](https://ocfproject.org/native-apps/#macos) | No public macOS installer or Mac App Store listing yet. |
 
 Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
 
