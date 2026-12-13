@@ -1,0 +1,1 @@
+Adds draft Spanish and Brazilian Portuguese text for mini-player and Now Playing controls, timing and accessibility. Playback, session metadata and available languages are unchanged.

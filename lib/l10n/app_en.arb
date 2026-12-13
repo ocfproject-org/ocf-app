@@ -1987,5 +1987,143 @@
   "settingsCopyBuildCopy": "Copy build details",
   "settingsCopyAndroidPrivacy": "Android app privacy policy",
   "settingsCopySource": "Source code and contribute",
-  "settingsCopyDiscord": "OCF Community Discord"
+  "settingsCopyDiscord": "OCF Community Discord",
+  "playerOpen": "Open Now Playing",
+  "playerOpenNamed": "Open Now Playing: {title}",
+  "@playerOpenNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerResume": "Resume",
+  "playerRemaining": "{time} remaining",
+  "@playerRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerCover": "Cover artwork for {title}",
+  "@playerCover": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsed": "Elapsed: {time}",
+  "@playerElapsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTimer": "Sleep timer: {time}",
+  "@playerTimer": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLimit": "Overall time limit: {time}",
+  "@playerLimit": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolume": "OCF volume",
+  "playerMuted": "OCF volume: Muted (0%)",
+  "playerLevel": "OCF volume: {percent}",
+  "@playerLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "playerVolumeHelp": "Changes OCF audio only. Use your device controls for system volume.",
+  "playerTimerHelp": "Counts down only while playback runs. Pausing also pauses the timer.",
+  "playerRestart": "Stop and set up a new session",
+  "playerDetails": "Session details",
+  "playerPosition": "Playback position",
+  "playerPositionValue": "{current} of {total}",
+  "@playerPositionValue": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "playerElapsedTime": "Elapsed time: {time}",
+  "@playerElapsedTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTotalTime": "Total duration: {time}",
+  "@playerTotalTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeeking": "Seeking…",
+  "playerHours": "{count, plural, one{{count} hour} other{{count} hours}}",
+  "@playerHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerMinutes": "{count, plural, one{{count} minute} other{{count} minutes}}",
+  "@playerMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSeconds": "{count, plural, one{{count} second} other{{count} seconds}}",
+  "@playerSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerPercentSpoken": "{count} percent",
+  "@playerPercentSpoken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerLocal": "Local audio",
+  "playerTimeline": "Custom timeline",
+  "playerSavedMix": "Saved custom mix",
+  "playerOriginal": "Original recording",
+  "playerBasedOn": "Custom · based on {origin}",
+  "@playerBasedOn": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeekFailed": "Could not seek. Playback position was not changed."
 }
