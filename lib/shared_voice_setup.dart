@@ -190,7 +190,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
         .firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Set up shared voice'),
+        title: Text(ocfStrings(context).sharedVoice),
         actions: const [AppHelpButton(AppHelpTopic.voices)],
       ),
       bottomNavigationBar: SafeArea(

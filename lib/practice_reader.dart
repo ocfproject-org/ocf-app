@@ -331,7 +331,7 @@ class _PracticeReaderState extends State<PracticeReader> {
   Widget _importButton() => OutlinedButton.icon(
     onPressed: _loading ? null : _import,
     icon: const Icon(Icons.file_open_outlined),
-    label: const Text('Import website backup'),
+    label: Text(ocfStrings(context).importWebsiteBackup),
   );
 
   Widget _header(BuildContext context) => Column(
@@ -344,7 +344,7 @@ class _PracticeReaderState extends State<PracticeReader> {
           child: TextButton.icon(
             onPressed: action,
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Practice reminders'),
+            label: Text(ocfStrings(context).practiceReminders),
           ),
         ),
       if (_readFailed)
