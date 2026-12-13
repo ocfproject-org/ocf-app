@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
 import 'recording_removal.dart';
 
 class AudioReferencesDialog extends StatelessWidget {
@@ -11,6 +12,8 @@ class AudioReferencesDialog extends StatelessWidget {
     this.editSession,
     this.editBlock,
     this.editableIds,
+    this.bedReplacementIds = const {},
+    this.replaceBed,
     this.heading,
     this.explanation,
   });
@@ -21,6 +24,8 @@ class AudioReferencesDialog extends StatelessWidget {
   final AudioInUse references;
   final Future<void> Function(String id)? editSession;
   final Set<String>? editableIds;
+  final Set<String> bedReplacementIds;
+  final Future<void> Function(String id)? replaceBed;
   final Future<void> Function(TimelineAudioReference reference)? editBlock;
 
   @override
@@ -40,24 +45,43 @@ class AudioReferencesDialog extends StatelessWidget {
           for (final session in references.sessions)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: Text(session.title)),
-                  if (editSession case final open?
-                      when editableIds?.contains(session.id) ?? true)
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        await open(session.id);
-                      },
-                      child: const Text('Edit'),
-                    ),
-                  if (editSession == null ||
-                      !(editableIds?.contains(session.id) ?? true))
-                    Expanded(
-                      child: Text(session.imported
-                          ? 'Protected imported session'
-                          : 'Cannot be edited here'),
+                  Row(
+                    children: [
+                      Expanded(child: Text(session.title)),
+                      if (editSession case final open?
+                          when editableIds?.contains(session.id) ?? true)
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(context);
+                            await open(session.id);
+                          },
+                          child: const Text('Edit'),
+                        ),
+                      if (editSession == null ||
+                          !(editableIds?.contains(session.id) ?? true))
+                        Expanded(
+                          child: Text(
+                            session.imported
+                                ? 'Protected imported session'
+                                : 'Cannot be edited here',
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (replaceBed case final replace?
+                      when bedReplacementIds.contains(session.id))
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: () async {
+                          Navigator.pop(context);
+                          await replace(session.id);
+                        },
+                        child: Text(ocfStrings(context).savedBedSwapAction),
+                      ),
                     ),
                 ],
               ),

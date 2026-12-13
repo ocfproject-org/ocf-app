@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'portable_store_access.dart';
+import 'saved_bed_replacement.dart';
 import 'session_artwork.dart';
 import 'session_pack.dart';
 import 'session_zip.dart';
@@ -106,6 +107,24 @@ final class MorningSessionStore {
     replaceId: id,
   );
 
+  Future<MorningSession> replaceNamedTimelineBed(
+    MorningSession reviewed, {
+    required String oldKey,
+    required String newKey,
+  }) {
+    final timeline = reviewed.recipe?.timeline;
+    if (timeline == null) {
+      throw const FormatException('This saved session is not an editable timeline.');
+    }
+    return _save(
+      timeline.title,
+      MixDraft()..noise = null,
+      timeline: timeline,
+      replaceId: reviewed.id,
+      replaceBed: (oldKey: oldKey, newKey: newKey),
+    );
+  }
+
   Future<MorningSession> saveMix(
     String title,
     MixDraft draft, {
@@ -165,6 +184,7 @@ final class MorningSessionStore {
     List<LocalAudio>? media,
     Uint8List? artwork,
     String? replaceId,
+    ({String oldKey, String newKey})? replaceBed,
   }) async {
     final requestedCover = artwork == null ? null : Uint8List.fromList(artwork);
     if (requestedCover != null) await verifyPortableArtwork(requestedCover);
@@ -178,18 +198,29 @@ final class MorningSessionStore {
           ? null
           : await _editableFolder(replaceId, timeline: timeline != null);
       var cover = requestedCover;
-      if (original != null && timeline == null) {
+      if (original != null && (timeline == null || replaceBed != null)) {
         final recipe = await readSavedSessionRecipe(original);
         if (recipe.extensions.containsKey('artwork')) {
           cover = await _cover(original, recipe);
           if (cover == null) {
-            throw const FormatException(
-              'Restore the saved cover artwork before editing this mix.',
+            throw FormatException(
+              timeline == null
+                  ? 'Restore the saved cover artwork before editing this mix.'
+                  : 'Restore the saved cover artwork before editing this session.',
             );
           }
         }
       }
       final actual = await _inventory();
+      if (replaceBed != null) {
+        final reviewedCurrent = (await readSavedSessionRecipe(original!)).timeline!;
+        timeline = replaceSavedBeds(
+          reviewedCurrent,
+          replaceBed.oldKey,
+          replaceBed.newKey,
+          actual,
+        );
+      }
       final keys =
           (timeline?.sources ?? mix.files.whereType<String>().toSet()).toList()
             ..sort();
@@ -252,6 +283,11 @@ final class MorningSessionStore {
         if (original != null && timeline == null && replaceId != id) {
           throw const FormatException(
             'An identical saved mix already exists. Change the name or mix settings.',
+          );
+        }
+        if (replaceBed != null && replaceId != id) {
+          throw const FormatException(
+            'An identical saved session already exists. No sessions or shortcuts were changed.',
           );
         }
         final old = await readSavedSessionRecipe(destination);

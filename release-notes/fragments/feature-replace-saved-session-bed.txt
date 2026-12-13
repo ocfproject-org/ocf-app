@@ -1,0 +1,1 @@
+From a recording-in-use warning, replace a background bed across matching blocks in one saved session. Review what will change before saving; voices, other sessions, and Library audio stay unchanged.

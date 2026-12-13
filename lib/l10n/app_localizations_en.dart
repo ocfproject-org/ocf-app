@@ -1728,4 +1728,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String savedSessionsImportInUseDetails(String title) {
     return '“$title” was not removed. Remove or replace its audio in the items below before trying again.';
   }
+
+  @override
+  String get savedBedSwapAction => 'Replace bed across this session';
+
+  @override
+  String savedBedSwapFrom(String title) {
+    return 'Current bed: $title';
+  }
+
+  @override
+  String savedBedSwapTo(String title) {
+    return 'Replacement: $title';
+  }
+
+  @override
+  String savedBedSwapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count blocks will change',
+      one: '1 block will change',
+      zero: 'No blocks can be replaced together.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedBedSwapBlock(int number, String title) {
+    return 'Block $number: $title';
+  }
+
+  @override
+  String savedBedSwapLinked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count blocks use linked excerpts. Edit them separately to replace those beds.',
+      one: '1 block uses a linked excerpt. Edit it separately to replace that bed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedBedSwapEditBlock(int number, String title) {
+    return 'Edit block $number: $title';
+  }
+
+  @override
+  String savedBedSwapVoices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count blocks also use this recording as a voice. They will still need the original file.',
+      one: '1 block also uses this recording as a voice. It will still need the original file.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedBedSwapPicker => 'Choose a replacement bed from Library';
+
+  @override
+  String get savedBedSwapNoBeds =>
+      'No other background beds are in Library. Choose an official Focus bed or import one first.';
+
+  @override
+  String get savedBedSwapDoesNotFit =>
+      'This replacement is too short for the saved bed timing in these blocks. Choose a longer bed.';
+
+  @override
+  String get savedBedSwapKeep =>
+      'Voices and other settings stay as they are. This does not delete audio from Library.';
+
+  @override
+  String get savedBedSwapApply => 'Replace and save';
+
+  @override
+  String get savedBedSwapFailed =>
+      'Could not replace the bed. Reopen the saved session and try again.';
+
+  @override
+  String get savedBedSwapSaved =>
+      'Saved session updated. The original recording remains in Library.';
+
+  @override
+  String get savedBedSwapStopPlayback =>
+      'Stop playback before replacing the bed.';
 }

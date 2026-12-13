@@ -2895,6 +2895,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{title}” was not removed. Remove or replace its audio in the items below before trying again.'**
   String savedSessionsImportInUseDetails(String title);
+
+  /// No description provided for @savedBedSwapAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace bed across this session'**
+  String get savedBedSwapAction;
+
+  /// No description provided for @savedBedSwapFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Current bed: {title}'**
+  String savedBedSwapFrom(String title);
+
+  /// No description provided for @savedBedSwapTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacement: {title}'**
+  String savedBedSwapTo(String title);
+
+  /// No description provided for @savedBedSwapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No blocks can be replaced together.} =1{1 block will change} other{{count} blocks will change}}'**
+  String savedBedSwapCount(int count);
+
+  /// No description provided for @savedBedSwapBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {number}: {title}'**
+  String savedBedSwapBlock(int number, String title);
+
+  /// No description provided for @savedBedSwapLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 block uses a linked excerpt. Edit it separately to replace that bed.} other{{count} blocks use linked excerpts. Edit them separately to replace those beds.}}'**
+  String savedBedSwapLinked(int count);
+
+  /// No description provided for @savedBedSwapEditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block {number}: {title}'**
+  String savedBedSwapEditBlock(int number, String title);
+
+  /// No description provided for @savedBedSwapVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 block also uses this recording as a voice. It will still need the original file.} other{{count} blocks also use this recording as a voice. They will still need the original file.}}'**
+  String savedBedSwapVoices(int count);
+
+  /// No description provided for @savedBedSwapPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a replacement bed from Library'**
+  String get savedBedSwapPicker;
+
+  /// No description provided for @savedBedSwapNoBeds.
+  ///
+  /// In en, this message translates to:
+  /// **'No other background beds are in Library. Choose an official Focus bed or import one first.'**
+  String get savedBedSwapNoBeds;
+
+  /// No description provided for @savedBedSwapDoesNotFit.
+  ///
+  /// In en, this message translates to:
+  /// **'This replacement is too short for the saved bed timing in these blocks. Choose a longer bed.'**
+  String get savedBedSwapDoesNotFit;
+
+  /// No description provided for @savedBedSwapKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Voices and other settings stay as they are. This does not delete audio from Library.'**
+  String get savedBedSwapKeep;
+
+  /// No description provided for @savedBedSwapApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace and save'**
+  String get savedBedSwapApply;
+
+  /// No description provided for @savedBedSwapFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not replace the bed. Reopen the saved session and try again.'**
+  String get savedBedSwapFailed;
+
+  /// No description provided for @savedBedSwapSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session updated. The original recording remains in Library.'**
+  String get savedBedSwapSaved;
+
+  /// No description provided for @savedBedSwapStopPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playback before replacing the bed.'**
+  String get savedBedSwapStopPlayback;
 }
 
 class _AppLocalizationsDelegate
