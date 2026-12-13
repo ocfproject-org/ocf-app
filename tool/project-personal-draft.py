@@ -64,11 +64,11 @@ def project(manifest, inputs):
         ids = set()
         for event in core["events"]:
             key, text = event["key"], event["text"]
-            if key in HELD or event["id"] in ids or not text.strip() or "{{" in text or "}}" in text:
-                raise ValueError(f"{identity}: held, ambiguous, or unresolved narration")
             if (not isinstance(key, str) or len(key) > 160
                     or not re.fullmatch(r"hplus\.[a-z0-9]+(?:[.-][a-z0-9]+)+", key)):
                 raise ValueError(f"{identity}: invalid prompt key")
+            if key in HELD or event["id"] in ids or not text.strip() or "{{" in text or "}}" in text:
+                raise ValueError(f"{identity}: held, ambiguous, or unresolved narration")
             digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
             _remember_prompt(prompts, key, identity, text, digest)
             ids.add(event["id"])
