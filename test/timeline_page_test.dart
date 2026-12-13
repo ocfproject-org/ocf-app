@@ -22,6 +22,13 @@ Future<void> _waitForWidget(WidgetTester tester, Finder finder) async {
   expect(finder, findsOneWidget);
 }
 
+class _EmptyTimelineLibrary extends ManagedLibrary {
+  _EmptyTimelineLibrary(super.root);
+
+  @override
+  Future<List<LocalAudio>> list() async => [];
+}
+
 void main() {
   testWidgets(
     'an empty Library can add and save a looping official Focus 21 block',
@@ -49,7 +56,7 @@ void main() {
         () => tester.pumpWidget(
           MaterialApp(
             home: TimelinePage(
-              library: ManagedLibrary(root),
+              library: _EmptyTimelineLibrary(root),
               media: [],
               loadFocusBeds: () async => beds,
               saveFocusBed: (bed, _, _) async {
