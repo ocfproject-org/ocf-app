@@ -760,6 +760,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Incluye las transcripciones publicadas correspondientes cuando están disponibles.';
 
   @override
+  String get offlineEditionAddTranscripts =>
+      'Añadir transcripciones disponibles';
+
+  @override
+  String get offlineEditionTranscriptsProgress =>
+      'Guardando transcripciones para usarlas sin conexión';
+
+  @override
+  String get offlineEditionTranscriptsReady =>
+      'Las transcripciones están disponibles sin conexión.';
+
+  @override
+  String get offlineEditionOriginalsReady =>
+      'Las grabaciones originales ya están descargadas.';
+
+  @override
   String get offlineEditionAddSmart => 'Añadir Smart Play';
 
   @override
