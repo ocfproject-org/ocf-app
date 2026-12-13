@@ -9,7 +9,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
-- **Keep a personal practice.** Use focus timers, check your headphone channels, set reminders, and keep a local journal. Available recording and notification features vary by platform.
+- **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** Backup and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
 ## Screenshots
