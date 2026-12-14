@@ -1,0 +1,1 @@
+Official recording filenames now include the catalog function ID where available, plus the title, language, voice, and edition, so recordings with the same title are easier to tell apart.

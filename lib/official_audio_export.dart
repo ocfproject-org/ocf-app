@@ -129,8 +129,13 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
 
   final names = items
       .map((item) {
-        final title =
-            '${item.title} - ${item.edition} - ${item.locale} - ${item.voice}';
+        final title = officialRecordingExportStem(
+          functionId: item.catalogFunctionId,
+          title: item.title,
+          locale: item.locale,
+          voice: item.voice,
+          edition: item.edition,
+        );
         return switch (format) {
           OfficialRecordingFormat.mp3 => officialMp3ExportFilename(title),
           OfficialRecordingFormat.flac => officialFlacExportFilename(title),
