@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/affirmation_track.dart';
 import 'package:ocf_preview/practice_reader.dart';
 
 final class _PreviewBundle extends CachingAssetBundle {
@@ -106,4 +107,86 @@ void main() {
     },
     skip: directory == null ? 'Supply both verified draft assets.' : false,
   );
+  for (final (locale, file, asset, id, expected) in [
+    (
+      const Locale('es'),
+      'packed-es.json',
+      esAsset,
+      'public:p-a2a3910c16a75dee57f4',
+      'Soy la pareja perfecta para mi pareja perfecta.',
+    ),
+    (
+      const Locale('pt', 'BR'),
+      'packed-pt-BR.json',
+      brAsset,
+      'public:p-da4203cc3963c907b426',
+      'Minha carreira perfeita está chegando até mim agora.',
+    ),
+  ]) {
+    testWidgets(
+      'corrected $locale wording is displayed and handed to My Morning Record',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(820, 980));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final canonical = await tester.runAsync(
+          () => rootBundle.loadString(englishAsset),
+        );
+        final bundle = _PreviewBundle({
+          englishAsset: canonical!,
+          asset: File('$directory/$file').readAsStringSync(),
+        });
+        final library = <String, Object?>{
+          'favorites': [id, 'local:custom'],
+          'custom': [
+            {'id': 'local:custom', 'category': 'calm', 'text': 'My own words'},
+          ],
+        };
+        final loaded = await tester.runAsync(
+          () => loadPracticeCatalog(locale: locale, bundle: bundle),
+        );
+        Future<PracticeCatalog> catalog() async => loaded!;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PracticeReader(
+              destination: PracticeReaderDestination.affirmations,
+              loadLibrary: () async => library,
+              loadCatalog: catalog,
+              importBackup: () async {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField).first,
+          expected.split(" ").take(5).join(" "),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(expected), findsOneWidget);
+
+        String? prompt;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AffirmationTrackPage(
+              loadMedia: () async => [],
+              loadMorningScript: () async =>
+                  morningAffirmationScript(library, await catalog()),
+              useMorningByDefault: true,
+              importBed: () async => null,
+              recordVoice: (script) async {
+                prompt = script;
+                return null;
+              },
+              preview: (_) async {},
+              save: (_, _) async {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Record your voice'));
+        await tester.pumpAndSettle();
+        expect(prompt, '$expected\n\nMy own words');
+      },
+      skip: directory == null,
+    );
+  }
 }
