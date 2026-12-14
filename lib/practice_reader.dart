@@ -43,16 +43,32 @@ typedef PracticeCatalog = ({
   List<JsonObject> lines,
 });
 
-Future<PracticeCatalog> loadPracticeCatalog() async {
-  final asset = await rootBundle.loadString(
-    'assets/practice/affirmations.json',
-  );
+Future<PracticeCatalog> loadPracticeCatalog({
+  Locale? locale,
+  AssetBundle? bundle,
+}) async {
+  final assets = bundle ?? rootBundle;
+  final asset = await assets.loadString('assets/practice/affirmations.json');
   final root = jsonDecode(asset) as JsonObject;
   if (root['schema'] != 1) throw const FormatException('Unexpected catalog.');
-  return (
+  final canonical = (
     categories: (root['categories'] as JsonObject).cast<String, String>(),
     lines: (root['lines'] as List).cast<JsonObject>(),
   );
+  final tag = switch (locale) {
+    Locale(languageCode: 'es') => 'es',
+    Locale(languageCode: 'pt', countryCode: 'BR') => 'pt-BR',
+    _ => null,
+  };
+  if (tag == null) return canonical;
+  final localized = jsonDecode(
+    await assets.loadString('assets/practice/affirmations-$tag.json'),
+  ) as JsonObject;
+  if (root['sourceSha256'] is! String ||
+      localized['sourceSha256'] != root['sourceSha256']) {
+    throw const FormatException('Affirmation translation source has changed.');
+  }
+  return projectPracticeAffirmationLocale(canonical, localized, localeTag: tag);
 }
 
 /// Apply an offline locale projection without changing canonical IDs or order.

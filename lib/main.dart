@@ -1594,12 +1594,14 @@ class _ListeningPageState extends State<ListeningPage>
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'practice/affirmation-track'),
-        builder: (_) => AffirmationTrackPage(
+        builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
-            await loadPracticeCatalog(),
+            await loadPracticeCatalog(
+              locale: Localizations.localeOf(routeContext),
+            ),
           ),
           initialScript: wording,
           useMorningByDefault: useMorningByDefault,
@@ -2102,9 +2104,12 @@ class _ListeningPageState extends State<ListeningPage>
     );
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(name: destination.route),
-      builder: (_) => PracticeReader(
+      builder: (routeContext) => PracticeReader(
         destination: destination,
         loadLibrary: store.load,
+        loadCatalog: () => loadPracticeCatalog(
+          locale: Localizations.localeOf(routeContext),
+        ),
         importBackup: _openWebsiteBackup,
         openReminders:
             Platform.isAndroid &&
