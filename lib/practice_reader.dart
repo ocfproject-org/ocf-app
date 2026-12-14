@@ -55,6 +55,35 @@ Future<PracticeCatalog> loadPracticeCatalog() async {
   );
 }
 
+/// Apply an offline locale projection without changing canonical IDs or order.
+///
+/// Separate canonical rows can translate to the same wording. State and
+/// ordering are keyed by stable ID, never by translated display text.
+PracticeCatalog projectPracticeAffirmationLocale(
+  PracticeCatalog catalog,
+  JsonObject draft, {
+  required String localeTag,
+}) {
+  final entries = draft['entries'];
+  if (draft['schema'] != 1 ||
+      draft['locale'] != localeTag ||
+      entries is! JsonObject ||
+      entries.length != catalog.lines.length) {
+    throw const FormatException('Invalid affirmation locale catalog.');
+  }
+  final ids = <String>{};
+  final translated = <JsonObject>[];
+  for (final line in catalog.lines) {
+    final id = line['id'];
+    final text = entries[id];
+    if (id is! String || !ids.add(id) || text is! String || text.trim().isEmpty) {
+      throw const FormatException('Invalid affirmation locale entry.');
+    }
+    translated.add({...line, 'text': text});
+  }
+  return (categories: catalog.categories, lines: translated);
+}
+
 /// One source of truth for displayed and recorded My Morning affirmations.
 List<String> morningAffirmationSelection(
   JsonObject library,
