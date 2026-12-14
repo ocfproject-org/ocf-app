@@ -757,8 +757,34 @@ class AppLocalizationsPt extends AppLocalizations {
       'Inclui as transcrições publicadas correspondentes quando disponíveis.';
 
   @override
-  String get offlineEditionFocusBedsSeparate =>
-      'As bases de áudio Focus sem narração são baixadas separadamente para criar sessões personalizadas. Você não precisa delas para reproduzir as gravações originais salvas.';
+  String get offlineEditionIncludeFocusBeds =>
+      'Incluir bases Focus para personalizar offline';
+
+  @override
+  String get offlineEditionFocusBedsHelp =>
+      'Baixe uma única vez as bases Focus sem narração. Você pode reutilizá-las em sessões personalizadas de diferentes edições. Desative esta opção para um download menor, apenas para reprodução.';
+
+  @override
+  String offlineEditionFocusBedsSize(String size) {
+    return 'Bases Focus · $size (compartilhadas entre edições)';
+  }
+
+  @override
+  String offlineEditionFocusBedsRemaining(String size) {
+    return 'Ainda faltam $size de bases Focus.';
+  }
+
+  @override
+  String get offlineEditionFocusBedsReady =>
+      'As bases Focus estão prontas para personalizar offline.';
+
+  @override
+  String get offlineEditionAddFocusBeds => 'Adicionar bases Focus';
+
+  @override
+  String offlineEditionFocusBedProgress(String level) {
+    return 'Salvando a base Focus $level para uso offline';
+  }
 
   @override
   String get offlineEditionAddTranscripts =>
@@ -784,7 +810,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get offlineEditionSmartDownloadHelp =>
-      'Adiciona opções de reprodução offline só no OCF. Deixe desmarcado para baixar apenas os originais e as transcrições disponíveis.';
+      'Adiciona opções de reprodução offline apenas no OCF.';
 
   @override
   String get offlineEditionNoMp3Smart =>
@@ -878,7 +904,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get offlineEditionRemoveHelp =>
-      'Isso remove os downloads desta edição no app, incluindo ambos os formatos, os arquivos de reprodução inteligente e as transcrições. As gravações salvas separadamente e as pastas exportadas serão mantidas. Suas sessões personalizadas, modelos, gravações e outras edições serão mantidos.';
+      'Isso remove os downloads desta edição no app, incluindo ambos os formatos, os arquivos de reprodução inteligente e as transcrições. As gravações salvas separadamente e as pastas exportadas serão mantidas. Suas sessões personalizadas, modelos, gravações e outras edições serão mantidos. As bases Focus compartilhadas são mantidas.';
 
   @override
   String get offlineEditionKeep => 'Manter';

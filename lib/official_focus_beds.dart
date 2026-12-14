@@ -81,6 +81,39 @@ Future<List<OfficialFocusBed>> loadOfficialFocusBeds() async =>
       await rootBundle.loadString('assets/focus/official-beds.json'),
     );
 
+class OfflineEditionFocusBeds {
+  const OfflineEditionFocusBeds(this.library, this.beds);
+
+  final ManagedLibrary library;
+  final List<OfficialFocusBed> beds;
+
+  Future<List<OfficialFocusBed>> missing() async {
+    final items = await library.list();
+    final missing = <OfficialFocusBed>[];
+    for (final bed in beds) {
+      final item = _findStandaloneBed(library, items, bed);
+      if (item == null || !_canUseAsFocusBed(item.role)) {
+        missing.add(bed);
+        continue;
+      }
+      try {
+        if (await File(library.pathOf(item)).length() != bed.bytes) {
+          missing.add(bed);
+        }
+      } on FileSystemException {
+        missing.add(bed);
+      }
+    }
+    return missing;
+  }
+
+  Future<LocalAudio> install(
+    OfficialFocusBed bed,
+    OfficialTransfer transfer,
+    void Function(int, int) progress,
+  ) => installOfficialFocusBed(library, bed, transfer, progress);
+}
+
 typedef SaveOfficialFocusBed = Future<LocalAudio> Function(
   OfficialFocusBed bed,
   OfficialTransfer transfer,

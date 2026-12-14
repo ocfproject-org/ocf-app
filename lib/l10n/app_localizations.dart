@@ -1306,11 +1306,47 @@ abstract class AppLocalizations {
   /// **'Includes matching published transcripts when listed.'**
   String get offlineEditionTranscripts;
 
-  /// No description provided for @offlineEditionFocusBedsSeparate.
+  /// No description provided for @offlineEditionIncludeFocusBeds.
   ///
   /// In en, this message translates to:
-  /// **'Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.'**
-  String get offlineEditionFocusBedsSeparate;
+  /// **'Include Focus beds for offline customization'**
+  String get offlineEditionIncludeFocusBeds;
+
+  /// No description provided for @offlineEditionFocusBedsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the shared narration-free Focus beds once. You can reuse them in custom sessions across editions. Turn this off for a smaller, playback-only download.'**
+  String get offlineEditionFocusBedsHelp;
+
+  /// No description provided for @offlineEditionFocusBedsSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus beds · {size} (shared across editions)'**
+  String offlineEditionFocusBedsSize(String size);
+
+  /// No description provided for @offlineEditionFocusBedsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} of Focus beds still needed.'**
+  String offlineEditionFocusBedsRemaining(String size);
+
+  /// No description provided for @offlineEditionFocusBedsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus beds are ready for offline customization.'**
+  String get offlineEditionFocusBedsReady;
+
+  /// No description provided for @offlineEditionAddFocusBeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Focus beds'**
+  String get offlineEditionAddFocusBeds;
+
+  /// No description provided for @offlineEditionFocusBedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the Focus {level} bed for offline use'**
+  String offlineEditionFocusBedProgress(String level);
 
   /// No description provided for @offlineEditionAddTranscripts.
   ///
@@ -1351,7 +1387,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineEditionSmartDownloadHelp.
   ///
   /// In en, this message translates to:
-  /// **'Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.'**
+  /// **'Adds offline playback choices in OCF only.'**
   String get offlineEditionSmartDownloadHelp;
 
   /// No description provided for @offlineEditionNoMp3Smart.
@@ -1495,7 +1531,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineEditionRemoveHelp.
   ///
   /// In en, this message translates to:
-  /// **'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.'**
+  /// **'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, other editions, and shared Focus beds stay on this device.'**
   String get offlineEditionRemoveHelp;
 
   /// No description provided for @offlineEditionKeep.

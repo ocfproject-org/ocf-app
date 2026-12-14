@@ -16,6 +16,7 @@ import 'local_storage.dart';
 import 'official.dart';
 import 'official_audio_export.dart';
 import 'official_audio_preference.dart';
+import 'official_focus_beds.dart';
 import 'offline_edition_content.dart';
 import 'offline_editions.dart';
 import 'offline_editions_page.dart';
@@ -549,12 +550,15 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     try {
       final editions = OfflineEdition.fromCatalog(_catalog);
+      final beds = await loadOfficialFocusBeds();
+      if (!mounted) return;
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
           builder: (_) => OfflineEditionsPage(
             root: widget.library.root,
             packs: editions,
+            focusBeds: OfflineEditionFocusBeds(widget.library, beds),
             preferredFormat: preferred,
             supplementFor: (pack, format, includeSmartPlay) =>
                 offlineEditionContent(
