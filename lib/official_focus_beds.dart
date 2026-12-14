@@ -141,6 +141,17 @@ String _focusBedRoleConflict(MediaRole role) => switch (role) {
   _ => 'This Library recording can’t be used as a Focus bed.',
 };
 
+class OfficialFocusBedRoleConflict extends FormatException {
+  OfficialFocusBedRoleConflict(this.bed, this.role)
+    : super(_focusBedRoleConflict(role));
+
+  final OfficialFocusBed bed;
+  final MediaRole role;
+
+  String display(AppLocalizations copy) =>
+      '${bed.title}: ${_displayRoleConflict(copy, role)}';
+}
+
 Future<LocalAudio?> findInstalledOfficialFocusBed(
   ManagedLibrary library,
   OfficialFocusBed bed,
@@ -155,7 +166,7 @@ Future<LocalAudio?> findInstalledOfficialFocusBed(
     );
   }
   if (!_canUseAsFocusBed(item.role)) {
-    throw FormatException(_focusBedRoleConflict(item.role));
+    throw OfficialFocusBedRoleConflict(bed, item.role);
   }
   return item;
 }
