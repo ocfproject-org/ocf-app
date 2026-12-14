@@ -105,6 +105,8 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
                   (path) => _samePath(file.absolute.path, '$rootPath/$path'),
                 )
                 .firstOrNull;
+      // The built-in resolver already verified the full file; an injected
+      // resolver only selects a candidate and must still prove its contents.
       if (file == null ||
           relative == null ||
           await FileSystemEntity.type(file.path, followLinks: false) !=
@@ -113,7 +115,9 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
             await file.resolveSymbolicLinks(),
             '$rootPath/$relative',
           ) ||
-          !await _matches(file, encoding)) {
+          (resolveSource == null
+              ? await file.length() != encoding.bytes
+              : !await _matches(file, encoding))) {
         throw OfficialAudioExportSourceException(
           'An offline ${format.label} recording is missing or did not pass verification.',
         );
