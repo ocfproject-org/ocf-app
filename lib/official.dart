@@ -312,6 +312,10 @@ class OfficialAudio {
 
   bool get isPreparation => functionId == preparationLearningId;
 
+  /// Preparation Learning is a release companion, not a catalog function.
+  String? get catalogFunctionId =>
+      _functionId.hasMatch(functionId) ? functionId : null;
+
   /// Catalog validation can process several megabytes. Never run it on
   /// the UI isolate while opening or refreshing the browser.
   static Future<List<OfficialAudio>> browseInBackground(List<int> body) =>

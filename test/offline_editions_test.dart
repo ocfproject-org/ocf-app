@@ -101,7 +101,6 @@ void main() {
         originals: transfer,
         format: format,
         supplement: supplement,
-        existingSmartRevision: '1234567890abcdef',
         checkEnvironment: (bytes) async => needed.add(bytes),
         checkCancelled: () {},
         progress: (_, _, _) {},

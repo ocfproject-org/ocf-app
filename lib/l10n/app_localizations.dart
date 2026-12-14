@@ -1312,6 +1312,30 @@ abstract class AppLocalizations {
   /// **'Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.'**
   String get offlineEditionFocusBedsSeparate;
 
+  /// No description provided for @offlineEditionAddTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add available transcripts'**
+  String get offlineEditionAddTranscripts;
+
+  /// No description provided for @offlineEditionTranscriptsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving transcripts for offline use'**
+  String get offlineEditionTranscriptsProgress;
+
+  /// No description provided for @offlineEditionTranscriptsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts are available offline.'**
+  String get offlineEditionTranscriptsReady;
+
+  /// No description provided for @offlineEditionOriginalsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recordings already downloaded.'**
+  String get offlineEditionOriginalsReady;
+
   /// No description provided for @offlineEditionAddSmart.
   ///
   /// In en, this message translates to:

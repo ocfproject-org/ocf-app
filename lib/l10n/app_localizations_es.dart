@@ -764,6 +764,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los fondos de audio Focus sin narración se descargan por separado para crear sesiones personalizadas. No los necesitas para reproducir las grabaciones originales guardadas.';
 
   @override
+  String get offlineEditionAddTranscripts =>
+      'Añadir transcripciones disponibles';
+
+  @override
+  String get offlineEditionTranscriptsProgress =>
+      'Guardando transcripciones para usarlas sin conexión';
+
+  @override
+  String get offlineEditionTranscriptsReady =>
+      'Las transcripciones están disponibles sin conexión.';
+
+  @override
+  String get offlineEditionOriginalsReady =>
+      'Las grabaciones originales ya están descargadas.';
+
+  @override
   String get offlineEditionAddSmart => 'Añadir Smart Play';
 
   @override
