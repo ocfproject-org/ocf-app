@@ -119,12 +119,15 @@ class OcfPreview extends StatefulWidget {
     this.createEngine,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
+    this.languageChoices = OcfLanguage.approvedChoices,
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
+  // Release entry point always uses the approved choices. Tests inject drafts.
+  final List<OcfLanguage> languageChoices;
   final WelcomeStore welcome;
 
   @override
@@ -187,7 +190,8 @@ class _OcfPreviewState extends State<OcfPreview> {
   Future<void> _loadLanguage() async {
     try {
       final choice = await widget.language.load();
-      if (mounted) setState(() => _language = choice.approvedOrDevice);
+      if (mounted) setState(() => _language = widget.languageChoices.contains(choice)
+          ? choice : OcfLanguage.device);
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
@@ -203,7 +207,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   Future<void> _chooseLanguage(OcfLanguage? value) async {
     if (value == null ||
-        !OcfLanguage.approvedChoices.contains(value) ||
+        !widget.languageChoices.contains(value) ||
         _languageBusy ||
         value == _language)
       return;
@@ -229,7 +233,10 @@ class _OcfPreviewState extends State<OcfPreview> {
   Widget build(BuildContext context) => MaterialApp(
     title: ocfAppName,
     locale: _language.locale,
-    supportedLocales: OcfLanguage.supportedLocales,
+    supportedLocales: widget.languageChoices
+        .map((choice) => choice.locale)
+        .whereType<Locale>()
+        .toList(),
     localeListResolutionCallback: OcfLanguage.resolveLocale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -246,6 +253,7 @@ class _OcfPreviewState extends State<OcfPreview> {
       reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
       language: _language,
+      languageChoices: widget.languageChoices,
       onLanguageChanged: _languageBusy ? null : _chooseLanguage,
       languageError: _languageError,
       languageReadFailed: _languageReadFailed,
@@ -264,6 +272,7 @@ class ListeningPage extends StatefulWidget {
     this.welcome = const LocalWelcomeStore(),
     this.stereoPrompt = const LocalStereoPromptStore(),
     this.language = OcfLanguage.device,
+    this.languageChoices = OcfLanguage.approvedChoices,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
@@ -276,6 +285,7 @@ class ListeningPage extends StatefulWidget {
   final WelcomeStore welcome;
   final StereoPromptStore stereoPrompt;
   final OcfLanguage language;
+  final List<OcfLanguage> languageChoices;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -2495,7 +2505,7 @@ class _ListeningPageState extends State<ListeningPage>
               isExpanded: true,
               onChanged: widget.onLanguageChanged,
               items: [
-                for (final language in OcfLanguage.approvedChoices)
+                for (final language in widget.languageChoices)
                   DropdownMenuItem(
                     value: language,
                     child: Text(switch (language) {
