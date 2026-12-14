@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/app_changelog_page.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/privacy_policy_page.dart';
+
+void main() {
+  for (final locale in [
+    const Locale('en'),
+    const Locale('es'),
+    const Locale('pt', 'BR'),
+  ]) {
+    testWidgets(
+      'document viewer chrome follows ${locale.toLanguageTag()} without translating the assets',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(412, 915);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final copy = await AppLocalizations.delegate.load(locale);
+        Future<void> open(Widget child) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: const [
+                Locale('en'),
+                Locale('es'),
+                Locale('pt', 'BR'),
+              ],
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              builder: (context, page) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(2)),
+                child: page!,
+              ),
+              home: child,
+            ),
+          );
+          await tester.runAsync(() async {
+            for (var i = 0; i < 20; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 15));
+              await tester.pump(const Duration(milliseconds: 20));
+            }
+          });
+          await tester.pumpAndSettle();
+        }
+
+        final marker = locale.languageCode == 'en'
+            ? findsNothing
+            : findsOneWidget;
+        await open(const AppChangelogPage(installedVersion: '0.0.0-fixture'));
+        expect(find.text(copy.settingsCopyChangelog), findsOneWidget);
+        expect(
+          find.text(copy.clInstalledVersion('0.0.0-fixture')),
+          findsOneWidget,
+        );
+        expect(find.text(copy.clNoInstalledNotes), findsOneWidget);
+        expect(find.text(copy.clEnglishNotes), marker);
+        expect(find.text(copy.clLatest), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        rootBundle.evict('assets/legal/android-privacy.md');
+        await open(const PrivacyPolicyPage());
+        expect(find.text(copy.settingsCopyAndroidPrivacy), findsOneWidget);
+        expect(find.text(copy.privacyEnglishPolicy), marker);
+        expect(
+          find.text('Open Consciousness Functions Android app privacy policy'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

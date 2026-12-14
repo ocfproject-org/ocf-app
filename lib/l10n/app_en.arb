@@ -2189,5 +2189,20 @@
   "smartSessionUseDefault": "Remove saved session choices",
   "smartSessionReset": "Saved choices removed for this session. The app default applies where available.",
   "smartSessionRememberOriginal": "Remember Original for this session",
-  "smartSessionOriginalSaved": "Original saved for this session. Your app default is unchanged."
+  "smartSessionOriginalSaved": "Original saved for this session. Your app default is unchanged.",
+  "clOpenError": "Could not open the changelog. Try again",
+  "clOpening": "Opening app changelog",
+  "clInstalled": "Installed version",
+  "clInstalledVersion": "Installed version: {version}",
+  "@clInstalledVersion": {"placeholders": {"version": {"type": "String"}}},
+  "clNoInstalledNotes": "No notes for this installed version are bundled.",
+  "clNoNotes": "No release notes are bundled.",
+  "clLatest": "Latest bundled release",
+  "clOlder": "Older releases",
+  "clEnglishNotes": "Release notes are in English.",
+  "privacyOpenError": "Could not open the policy. Try again",
+  "privacyOpening": "Opening privacy policy",
+  "privacyWebsite": "Website: {url}",
+  "@privacyWebsite": {"placeholders": {"url": {"type": "String"}}},
+  "privacyEnglishPolicy": "The bundled policy is in English."
 }

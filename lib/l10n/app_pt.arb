@@ -1104,5 +1104,18 @@
   "smartSessionUseDefault": "Remover as escolhas desta sessão",
   "smartSessionReset": "As escolhas desta sessão foram removidas. O padrão do app se aplica quando disponível.",
   "smartSessionRememberOriginal": "Lembrar Original para esta sessão",
-  "smartSessionOriginalSaved": "Original salvo para esta sessão. O padrão do app não foi alterado."
+  "smartSessionOriginalSaved": "Original salvo para esta sessão. O padrão do app não foi alterado.",
+  "clOpenError": "Não foi possível abrir o histórico de alterações. Tente de novo",
+  "clOpening": "Abrindo o histórico de alterações",
+  "clInstalled": "Versão instalada",
+  "clInstalledVersion": "Versão instalada: {version}",
+  "clNoInstalledNotes": "Não há notas incluídas para esta versão instalada.",
+  "clNoNotes": "Não há notas de versão incluídas.",
+  "clLatest": "Versão incluída mais recente",
+  "clOlder": "Versões anteriores",
+  "clEnglishNotes": "As notas de versão estão em inglês.",
+  "privacyOpenError": "Não foi possível abrir a política. Tente de novo",
+  "privacyOpening": "Abrindo a política de privacidade",
+  "privacyWebsite": "Site: {url}",
+  "privacyEnglishPolicy": "A política incluída está em inglês."
 }

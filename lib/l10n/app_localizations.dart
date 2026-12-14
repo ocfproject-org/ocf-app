@@ -6735,6 +6735,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Original saved for this session. Your app default is unchanged.'**
   String get smartSessionOriginalSaved;
+
+  /// No description provided for @clOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the changelog. Try again'**
+  String get clOpenError;
+
+  /// No description provided for @clOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening app changelog'**
+  String get clOpening;
+
+  /// No description provided for @clInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version'**
+  String get clInstalled;
+
+  /// No description provided for @clInstalledVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version: {version}'**
+  String clInstalledVersion(String version);
+
+  /// No description provided for @clNoInstalledNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes for this installed version are bundled.'**
+  String get clNoInstalledNotes;
+
+  /// No description provided for @clNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No release notes are bundled.'**
+  String get clNoNotes;
+
+  /// No description provided for @clLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest bundled release'**
+  String get clLatest;
+
+  /// No description provided for @clOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older releases'**
+  String get clOlder;
+
+  /// No description provided for @clEnglishNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes are in English.'**
+  String get clEnglishNotes;
+
+  /// No description provided for @privacyOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the policy. Try again'**
+  String get privacyOpenError;
+
+  /// No description provided for @privacyOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening privacy policy'**
+  String get privacyOpening;
+
+  /// No description provided for @privacyWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website: {url}'**
+  String privacyWebsite(String url);
+
+  /// No description provided for @privacyEnglishPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'The bundled policy is in English.'**
+  String get privacyEnglishPolicy;
 }
 
 class _AppLocalizationsDelegate

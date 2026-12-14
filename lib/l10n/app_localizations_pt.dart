@@ -4100,6 +4100,52 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get smartSessionOriginalSaved =>
       'Original salvo para esta sessão. O padrão do app não foi alterado.';
+
+  @override
+  String get clOpenError =>
+      'Não foi possível abrir o histórico de alterações. Tente de novo';
+
+  @override
+  String get clOpening => 'Abrindo o histórico de alterações';
+
+  @override
+  String get clInstalled => 'Versão instalada';
+
+  @override
+  String clInstalledVersion(String version) {
+    return 'Versão instalada: $version';
+  }
+
+  @override
+  String get clNoInstalledNotes =>
+      'Não há notas incluídas para esta versão instalada.';
+
+  @override
+  String get clNoNotes => 'Não há notas de versão incluídas.';
+
+  @override
+  String get clLatest => 'Versão incluída mais recente';
+
+  @override
+  String get clOlder => 'Versões anteriores';
+
+  @override
+  String get clEnglishNotes => 'As notas de versão estão em inglês.';
+
+  @override
+  String get privacyOpenError =>
+      'Não foi possível abrir a política. Tente de novo';
+
+  @override
+  String get privacyOpening => 'Abrindo a política de privacidade';
+
+  @override
+  String privacyWebsite(String url) {
+    return 'Site: $url';
+  }
+
+  @override
+  String get privacyEnglishPolicy => 'A política incluída está em inglês.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
