@@ -751,8 +751,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Includes matching published transcripts when listed.';
 
   @override
-  String get offlineEditionFocusBedsSeparate =>
-      'Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.';
+  String get offlineEditionIncludeFocusBeds =>
+      'Include Focus beds for offline customization';
+
+  @override
+  String get offlineEditionFocusBedsHelp =>
+      'Download the shared narration-free Focus beds once. You can reuse them in custom sessions across editions. Turn this off for a smaller, playback-only download.';
+
+  @override
+  String offlineEditionFocusBedsSize(String size) {
+    return 'Focus beds · $size (shared across editions)';
+  }
+
+  @override
+  String offlineEditionFocusBedsRemaining(String size) {
+    return '$size of Focus beds still needed.';
+  }
+
+  @override
+  String get offlineEditionFocusBedsReady =>
+      'Focus beds are ready for offline customization.';
+
+  @override
+  String get offlineEditionAddFocusBeds => 'Add Focus beds';
+
+  @override
+  String offlineEditionFocusBedProgress(String level) {
+    return 'Saving the Focus $level bed for offline use';
+  }
 
   @override
   String get offlineEditionAddTranscripts => 'Add available transcripts';
@@ -777,7 +803,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionSmartDownloadHelp =>
-      'Adds offline playback choices in OCF only. Leave it unchecked to download just the originals and available transcripts.';
+      'Adds offline playback choices in OCF only.';
 
   @override
   String get offlineEditionNoMp3Smart =>
@@ -869,7 +895,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionRemoveHelp =>
-      'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, and other editions stay on this device.';
+      'This removes all in-app downloads for this edition, including both recording formats and any Smart Play files and transcripts. Individual Keep offline recordings and exported folders are unchanged. Your custom sessions, templates, voice recordings, other editions, and shared Focus beds stay on this device.';
 
   @override
   String get offlineEditionKeep => 'Keep it';

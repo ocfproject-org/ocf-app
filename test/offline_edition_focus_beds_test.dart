@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/offline_editions.dart';
+import 'package:ocf_preview/offline_editions_page.dart';
+import 'package:ocf_preview/official.dart';
+import 'package:ocf_preview/official_focus_beds.dart';
+
+import 'offline_edition_reopen_test.dart'
+    show install, flac, syntheticPack, tickUntil;
+
+class FakeSharedBeds extends OfflineEditionFocusBeds {
+  FakeSharedBeds(Directory root)
+    : super(
+        ManagedLibrary(root),
+        OfficialFocusBed.decode(
+          jsonEncode({
+            'schema': 1,
+            'beds': [
+              for (final level in [10, 11])
+                {
+                  'level': level,
+                  'tag': 'focus-beds-0.3.0',
+                  'bytes': 1048576,
+                  'sha256': (level == 10 ? 'a' : 'b') * 64,
+                  'seconds': 1200,
+                },
+            ],
+          }),
+        ),
+      );
+  final calls = <int>[];
+  final saved = <int>{10};
+
+  @override
+  Future<List<OfficialFocusBed>> missing() async =>
+      beds.where((bed) => !saved.contains(bed.level)).toList();
+
+  @override
+  Future<LocalAudio> install(
+    OfficialFocusBed bed,
+    OfficialTransfer transfer,
+    void Function(int, int) progress,
+  ) async {
+    calls.add(bed.level);
+    saved.add(bed.level);
+    progress(bed.bytes, bed.bytes);
+    return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+  }
+}
+
+class NoOriginalNetwork extends OfficialTransfer {
+  @override
+  Future<void> verifyEditionManifest(
+    List<OfficialAudio> pack, {
+    OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
+  }) async =>
+      fail('Supplying shared beds must not re-fetch original manifests');
+}
+
+void main() {
+  testWidgets(
+    'real chooser defaults to customization, adds only missing shared beds, and can opt out',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(600, 900);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-edition-focus-regression',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final pack = syntheticPack();
+      final (audio, receipt) = install(root, pack, flac);
+      final original = audio.readAsBytesSync();
+      final receiptBytes = receipt.readAsBytesSync();
+      final shared = FakeSharedBeds(root);
+      var environmentCalls = 0;
+      final checkbox = find.widgetWithText(
+        CheckboxListTile,
+        'Include Focus beds for offline customization',
+      );
+      Future<void> open(Key key) => tester.pumpWidget(
+        MaterialApp(
+          home: OfflineEditionsPage(
+            key: key,
+            root: root,
+            packs: [pack],
+            preferredFormat: flac,
+            hasSmartPlay: (_) => false,
+            supplementFor: (_, _, _) => null,
+            createTransfer: NoOriginalNetwork.new,
+            focusBeds: shared,
+            environment: () async {
+              environmentCalls++;
+              return (available: 1000000000, validated: true, unmetered: true);
+            },
+          ),
+        ),
+      );
+      await open(const ValueKey(1));
+      await tickUntil(tester, find.text('Add Focus beds'));
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+      expect(
+        find.text('Original recordings already downloaded.'),
+        findsOneWidget,
+      );
+      expect(find.text('Downloaded and verified.'), findsNothing);
+      expect(find.text('1.0 MiB of Focus beds still needed.'), findsOneWidget);
+      expect(environmentCalls, 0);
+
+      await tester.ensureVisible(checkbox);
+      await tester.tap(checkbox);
+      await tickUntil(tester, find.text('Downloaded and verified.'));
+      expect(find.text('Add Focus beds'), findsNothing);
+      expect(environmentCalls, 0);
+      await tester.tap(checkbox);
+      await tickUntil(tester, find.text('Add Focus beds'));
+      await tester.tap(find.text('Add Focus beds'));
+      await tickUntil(
+        tester,
+        find.text('Focus beds are ready for offline customization.'),
+      );
+      expect(shared.calls, [11]);
+      expect(environmentCalls, greaterThan(0));
+      expect(audio.readAsBytesSync(), original);
+      expect(receipt.readAsBytesSync(), receiptBytes);
+
+      await open(const ValueKey(2));
+      await tickUntil(
+        tester,
+        find.text('Focus beds are ready for offline customization.'),
+      );
+      expect(find.text('Add Focus beds'), findsNothing);
+      expect(find.text('Download this edition'), findsNothing);
+      expect(shared.calls, [11]);
+    },
+  );
+
+  test(
+    'selection receipt preserves playback only or full customization',
+    () async {
+      final root = Directory.systemTemp.createTempSync('ocf-focus-receipt');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final store = OfflineEditionStore(root);
+      for (final include in [true, false]) {
+        final selection = (
+          tag: 'audio-0.3.0',
+          manifest: 'fixture',
+          format: flac,
+          smartRevision: null as String?,
+          focusBeds: include,
+        );
+        await store.rememberDownload(selection);
+        expect(await store.pendingDownload(), selection);
+      }
+      final pending = File('${root.path}/official-editions/pending.json');
+      final previous = jsonDecode(pending.readAsStringSync()) as Map;
+      previous.remove('focusBeds');
+      pending.writeAsStringSync(jsonEncode(previous));
+      expect((await store.pendingDownload())?.focusBeds, isFalse);
+    },
+  );
+}

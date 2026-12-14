@@ -18,6 +18,11 @@ final class EditionSmartPlay extends EditionStage {
   const EditionSmartPlay();
 }
 
+final class EditionFocusBed extends EditionStage {
+  const EditionFocusBed(this.level);
+  final int level;
+}
+
 final class EditionVerified extends EditionStage {
   const EditionVerified();
 }
@@ -115,6 +120,7 @@ typedef PendingEditionDownload = ({
   String manifest,
   OfficialRecordingFormat format,
   String? smartRevision,
+  bool focusBeds,
 });
 
 class OfflineEditionStore {
@@ -133,7 +139,8 @@ class OfflineEditionStore {
           row['schema'] != 1 ||
           row['tag'] is! String ||
           row['manifest'] is! String ||
-          (row['smartRevision'] != null && row['smartRevision'] is! String))
+          (row['smartRevision'] != null && row['smartRevision'] is! String) ||
+          (row['focusBeds'] != null && row['focusBeds'] is! bool))
         return null;
       final format = OfficialRecordingFormat.values
           .where((format) => format.name == row['format'])
@@ -144,6 +151,7 @@ class OfflineEditionStore {
         manifest: row['manifest']! as String,
         format: format,
         smartRevision: row['smartRevision'] as String?,
+        focusBeds: row['focusBeds'] == true,
       );
     } on FileSystemException {
       return null;
@@ -163,6 +171,7 @@ class OfflineEditionStore {
           'manifest': selection.manifest,
           'format': selection.format.name,
           'smartRevision': selection.smartRevision,
+          'focusBeds': selection.focusBeds,
         }),
         flush: true,
       );

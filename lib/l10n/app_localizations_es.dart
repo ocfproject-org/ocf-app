@@ -760,8 +760,34 @@ class AppLocalizationsEs extends AppLocalizations {
       'Incluye las transcripciones publicadas correspondientes cuando están disponibles.';
 
   @override
-  String get offlineEditionFocusBedsSeparate =>
-      'Los fondos de audio Focus sin narración se descargan por separado para crear sesiones personalizadas. No los necesitas para reproducir las grabaciones originales guardadas.';
+  String get offlineEditionIncludeFocusBeds =>
+      'Incluir fondos Focus para personalizar sin conexión';
+
+  @override
+  String get offlineEditionFocusBedsHelp =>
+      'Descarga una sola vez los fondos Focus sin narración. Podrás reutilizarlos en sesiones personalizadas de distintas ediciones. Desactiva esta opción para descargar menos y solo reproducir.';
+
+  @override
+  String offlineEditionFocusBedsSize(String size) {
+    return 'Fondos Focus · $size (compartidos entre ediciones)';
+  }
+
+  @override
+  String offlineEditionFocusBedsRemaining(String size) {
+    return 'Faltan $size de fondos Focus.';
+  }
+
+  @override
+  String get offlineEditionFocusBedsReady =>
+      'Los fondos Focus están listos para personalizar sin conexión.';
+
+  @override
+  String get offlineEditionAddFocusBeds => 'Añadir fondos Focus';
+
+  @override
+  String offlineEditionFocusBedProgress(String level) {
+    return 'Guardando el fondo Focus $level para usarlo sin conexión';
+  }
 
   @override
   String get offlineEditionAddTranscripts =>
@@ -787,7 +813,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineEditionSmartDownloadHelp =>
-      'Añade opciones de reproducción sin conexión solo en OCF. Deja la casilla sin marcar para descargar solo los originales y las transcripciones disponibles.';
+      'Añade opciones de reproducción sin conexión solo en OCF.';
 
   @override
   String get offlineEditionNoMp3Smart =>
@@ -883,7 +909,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineEditionRemoveHelp =>
-      'Se eliminan las descargas de esta edición en la aplicación, incluidos ambos formatos, la reproducción inteligente y las transcripciones. Se conservan las grabaciones que guardaste por separado y las carpetas exportadas. Se conservan tus sesiones personalizadas, plantillas, grabaciones y otras ediciones.';
+      'Se eliminan las descargas de esta edición en la aplicación, incluidos ambos formatos, la reproducción inteligente y las transcripciones. Se conservan las grabaciones que guardaste por separado y las carpetas exportadas. Se conservan tus sesiones personalizadas, plantillas, grabaciones y otras ediciones. Los fondos Focus compartidos se conservan.';
 
   @override
   String get offlineEditionKeep => 'Conservar';

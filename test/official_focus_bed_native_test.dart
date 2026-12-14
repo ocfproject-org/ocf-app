@@ -33,12 +33,13 @@ void main() {
         containsAll([10, 11, 12, 15, 21]),
       );
       final bed = catalog.singleWhere((entry) => entry.level == 15);
+      final group = OfflineEditionFocusBeds(library, [bed]);
+      expect(await group.missing(), [bed]);
       final received = await HttpOverrides.runWithHttpOverrides(() async {
         final download = OfficialTransfer();
         try {
           var bytes = 0;
-          final result = await installOfficialFocusBed(
-            library,
+          final result = await group.install(
             bed,
             download,
             (count, _) => bytes = count,
@@ -52,13 +53,15 @@ void main() {
       expect(received.key, bed.key);
       expect(received.seconds, bed.seconds);
       expect(received.role, MediaRole.signalBed);
+      expect(await group.missing(), isEmpty);
 
       // The explicit reuse path can succeed without any network access.
       final offline = OfficialTransfer();
       addTearDown(offline.close);
       final reopened = ManagedLibrary(library.root);
-      final source = await installOfficialFocusBed(
-        reopened,
+      final reopenedGroup = OfflineEditionFocusBeds(reopened, [bed]);
+      expect(await reopenedGroup.missing(), isEmpty);
+      final source = await reopenedGroup.install(
         bed,
         offline,
         (_, _) => fail('unexpected network transfer'),

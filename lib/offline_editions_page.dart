@@ -13,6 +13,7 @@ import 'local_storage.dart';
 import 'media.dart';
 import 'offline_editions.dart';
 import 'official.dart';
+import 'official_focus_beds.dart';
 import 'official_audio_export.dart';
 
 typedef EditionEnvironment = ({int? available, bool validated, bool unmetered});
@@ -86,6 +87,7 @@ class OfflineEditionsPage extends StatefulWidget {
     this.export,
     this.environment,
     this.createTransfer,
+    this.focusBeds,
   });
   final Directory root;
   final List<OfflineEdition> packs;
@@ -101,6 +103,7 @@ class OfflineEditionsPage extends StatefulWidget {
   final EditionExport? export;
   final Future<EditionEnvironment> Function()? environment;
   final OfficialTransfer Function()? createTransfer;
+  final OfflineEditionFocusBeds? focusBeds;
 
   @override
   State<OfflineEditionsPage> createState() => _OfflineEditionsPageState();
@@ -112,7 +115,13 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   late OfficialRecordingFormat _format = widget.preferredFormat;
   bool _includeSmartPlay = false, _partial = false;
   bool _busy = false, _loading = true, _ready = false, _originalsReady = false;
-  bool _transcriptsReady = true;
+  bool _transcriptsReady = true, _smartReady = false;
+  bool _includeFocusBeds = true;
+  List<OfficialFocusBed> _missingFocusBeds = const [];
+  bool get _wantsFocusBeds =>
+      _includeFocusBeds && widget.focusBeds?.beds.isNotEmpty == true;
+  int _bedBytes(Iterable<OfficialFocusBed> beds) =>
+      beds.fold(0, (sum, bed) => sum + bed.bytes);
   List<String> _downloads = const [];
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
@@ -153,6 +162,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           _pack = pack;
           _format = pending.format;
           _includeSmartPlay = wantsSmart;
+          _includeFocusBeds = pending.focusBeds;
           _pending = pending;
         });
       }
@@ -182,6 +192,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     smartRevision: _needsSmart(pack, _format)
         ? widget.smartRevisionFor?.call(pack)
         : null,
+    focusBeds: _wantsFocusBeds,
   );
 
   Future<bool> _optionalReady(
@@ -218,12 +229,18 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       final transcriptsReady =
           !originalsReady || await _optionalReady(base?.quickVerify, folder);
       final verifySmart = s?.quickVerifySmart ?? s?.quickVerify;
+      final smartReady =
+          !wantsSmart ||
+          (receipt != null &&
+              s?.revision != null &&
+              receipt.smartRevision == s!.revision &&
+              await _optionalReady(verifySmart, folder));
+      final missingBeds =
+          await widget.focusBeds?.missing() ?? const <OfficialFocusBed>[];
       final ready =
           originalsReady &&
-          (!wantsSmart ||
-              (s?.revision != null &&
-                  receipt.smartRevision == s!.revision &&
-                  await _optionalReady(verifySmart, folder)));
+          smartReady &&
+          (!_wantsFocusBeds || missingBeds.isEmpty);
       final partial =
           !originalsReady &&
           pack != null &&
@@ -233,6 +250,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       if (mounted && query == _statusRevision) {
         setState(() {
           _ready = ready;
+          _smartReady = smartReady;
+          _missingFocusBeds = missingBeds;
           _originalsReady = originalsReady;
           _transcriptsReady = transcriptsReady;
           _downloads = downloads;
@@ -348,6 +367,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
     final format = _format;
     final selection = _selection(pack);
+    final focusBeds = widget.focusBeds;
+    final includeBeds = !transcriptsOnly && _wantsFocusBeds;
+    final bedsOnly = includeBeds && _originalsReady && _smartReady;
     final supplement = transcriptsOnly
         ? widget.supplementFor(pack, format, false)
         : _supplement(pack, format);
@@ -430,6 +452,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           }
         });
       }
+      var bedBytes = 0;
+      var packProgress = 0;
       void progress(int done, int total, EditionStage phase) {
         if (!mounted || _cancelled) return;
         if (_phase != phase ||
@@ -446,6 +470,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 transcriptsOnly
                     ? l10n.offlineEditionTranscriptsProgress
                     : l10n.offlineEditionSmartProgress,
+              EditionFocusBed(:final level) =>
+                l10n.offlineEditionFocusBedProgress('$level'),
               EditionVerified() => l10n.offlineEditionVerifiedProgress,
             };
           });
@@ -481,22 +507,64 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           await sidecars.verify(folder);
           return;
         }
-        await _store.download(
-          pack,
-          originals: transfer,
-          format: format,
-          supplement: supplement,
-          checkEnvironment: (bytes) async {
-            await _checkEnvironment(bytes);
-            if (!recorded) {
-              await _store.rememberDownload(selection);
-              _pending = selection;
-              recorded = true;
-            }
-          },
-          checkCancelled: _checkCancelled,
-          progress: progress,
+        final missing = includeBeds
+            ? await focusBeds!.missing()
+            : const <OfficialFocusBed>[];
+        bedBytes = _bedBytes(missing);
+        final working = missing.fold<int>(
+          0,
+          (max, bed) => bed.bytes > max ? bed.bytes : max,
         );
+        Future<void> checkAndRemember(int bytes) async {
+          await _checkEnvironment(bytes);
+          if (!recorded) {
+            await _store.rememberDownload(selection);
+            _pending = selection;
+            recorded = true;
+          }
+        }
+
+        if (bedsOnly) {
+          if (await _store.verifiedOriginals(pack, format: format) == null) {
+            throw const FormatException('The offline edition changed.');
+          }
+          if (missing.isNotEmpty) await checkAndRemember(bedBytes + working);
+        } else {
+          await _store.download(
+            pack,
+            originals: transfer,
+            format: format,
+            supplement: supplement,
+            checkEnvironment: (bytes) =>
+                checkAndRemember(bytes + bedBytes + working),
+            checkCancelled: _checkCancelled,
+            progress: (done, total, phase) {
+              packProgress = done;
+              progress(done, total + bedBytes, phase);
+            },
+          );
+        }
+        var saved = 0;
+        for (final bed in missing) {
+          await _checkEnvironment(bedBytes - saved + bed.bytes);
+          await focusBeds!.install(bed, transfer, (done, _) {
+            progress(
+              packProgress + saved + done,
+              packProgress + bedBytes,
+              EditionFocusBed(bed.level),
+            );
+          });
+          _checkCancelled();
+          saved += bed.bytes;
+          progress(
+            packProgress + saved,
+            packProgress + bedBytes,
+            EditionFocusBed(bed.level),
+          );
+        }
+        if (includeBeds && (await focusBeds!.missing()).isNotEmpty) {
+          throw const FormatException('The Focus beds are not available.');
+        }
         await _store.forgetDownload(selection);
         _pending = null;
       });
@@ -650,7 +718,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final resumeSelection = pack != null && _pending == _selection(pack);
     final originals = supported ? pack!.recordingBytes(_format) : 0;
     final additional = supplement?.bytes ?? 0;
-    final total = originals + additional;
+    final focusBytes = _wantsFocusBeds ? _bedBytes(widget.focusBeds!.beds) : 0;
+    final total = originals + additional + focusBytes;
     final transferring = _busy && _transfer != null;
     final colors = Theme.of(context).colorScheme;
     final fraction = _total > 0
@@ -740,8 +809,18 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                               ? null
                               : () => _start(),
                           child: Text(
-                            _originalsReady && _needsSmart(pack, _format)
+                            _originalsReady &&
+                                    _needsSmart(pack, _format) &&
+                                    !_smartReady &&
+                                    _wantsFocusBeds &&
+                                    _missingFocusBeds.isNotEmpty
+                                ? l10n.offlineEditionResume
+                                : _originalsReady &&
+                                      _needsSmart(pack, _format) &&
+                                      !_smartReady
                                 ? l10n.offlineEditionAddSmart
+                                : _originalsReady && _wantsFocusBeds
+                                ? l10n.offlineEditionAddFocusBeds
                                 : resumeSelection
                                 ? l10n.offlineEditionResume
                                 : _partial
@@ -854,12 +933,40 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                               _size(l10n, additional),
                             ),
                     ),
+                  if (focusBytes > 0)
+                    Text(
+                      l10n.offlineEditionFocusBedsSize(_size(l10n, focusBytes)),
+                    ),
                   if (!blocked)
                     Text(l10n.offlineEditionTotalSize(_size(l10n, total))),
                 ] else
                   Text(l10n.offlineEditionFormatUnavailable(_format.label)),
                 Text(l10n.offlineEditionTranscripts),
-                Text(l10n.offlineEditionFocusBedsSeparate),
+                if (widget.focusBeds?.beds.isNotEmpty == true) ...[
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.offlineEditionIncludeFocusBeds),
+                    subtitle: Text(l10n.offlineEditionFocusBedsHelp),
+                    value: _includeFocusBeds,
+                    onChanged: _busy || _loading
+                        ? null
+                        : (value) {
+                            setState(() {
+                              _includeFocusBeds = value ?? true;
+                              _status = null;
+                            });
+                            unawaited(_reload());
+                          },
+                  ),
+                  if (!_loading && _missingFocusBeds.isEmpty)
+                    Text(l10n.offlineEditionFocusBedsReady)
+                  else if (!_loading && _wantsFocusBeds)
+                    Text(
+                      l10n.offlineEditionFocusBedsRemaining(
+                        _size(l10n, _bedBytes(_missingFocusBeds)),
+                      ),
+                    ),
+                ],
                 if (_canIncludeSmart(pack, _format))
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
