@@ -322,9 +322,21 @@ class _PracticeReaderState extends State<PracticeReader> {
     if (widget.destination == PracticeReaderDestination.reality) {
       _loading = false;
       _loadRealityCheck();
-    } else {
-      _load();
     }
+  }
+
+  Locale? _catalogLocale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.destination == PracticeReaderDestination.reality) return;
+    final locale = Localizations.localeOf(context);
+    if (_catalogLocale == locale) return;
+    _catalogLocale = locale;
+    // Do not offer old-language lines while a new catalog is loading.
+    _catalog = null;
+    _load();
   }
 
   Future<void> _load() async {
