@@ -4172,6 +4172,28 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get privacyEnglishPolicy => 'A política incluída está em inglês.';
+
+  @override
+  String get morningCuePickerTitle => 'Escolha um comando do guia';
+
+  @override
+  String get morningCuePickerHistorical => 'Human Plus original';
+
+  @override
+  String get morningCuePickerSearch => 'Buscar comandos';
+
+  @override
+  String get morningCuePickerLoadError =>
+      'Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados.';
+
+  @override
+  String get morningCuePickerLoading => 'Carregando comandos do guia';
+
+  @override
+  String get morningCuePickerEmpty => 'Nenhum comando encontrado.';
+
+  @override
+  String get morningCuePickerAlreadyAdded => 'Já adicionado';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

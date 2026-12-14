@@ -2213,5 +2213,12 @@
   "privacyOpening": "Opening privacy policy",
   "privacyWebsite": "Website: {url}",
   "@privacyWebsite": {"placeholders": {"url": {"type": "String"}}},
-  "privacyEnglishPolicy": "The bundled policy is in English."
+  "privacyEnglishPolicy": "The bundled policy is in English.",
+  "morningCuePickerTitle": "Choose a guide cue",
+  "morningCuePickerHistorical": "Original Human Plus",
+  "morningCuePickerSearch": "Search cues",
+  "morningCuePickerLoadError": "Could not open the cue catalog. Existing cues were not changed.",
+  "morningCuePickerLoading": "Loading guide cues",
+  "morningCuePickerEmpty": "No matching cues.",
+  "morningCuePickerAlreadyAdded": "Already added"
 }

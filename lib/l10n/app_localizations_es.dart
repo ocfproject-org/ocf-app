@@ -4199,4 +4199,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get privacyEnglishPolicy => 'La política incluida está en inglés.';
+
+  @override
+  String get morningCuePickerTitle => 'Elige una señal de la guía';
+
+  @override
+  String get morningCuePickerHistorical => 'Human Plus original';
+
+  @override
+  String get morningCuePickerSearch => 'Buscar señales';
+
+  @override
+  String get morningCuePickerLoadError =>
+      'No se pudo abrir el catálogo de señales. Las señales existentes no se modificaron.';
+
+  @override
+  String get morningCuePickerLoading => 'Cargando señales de la guía';
+
+  @override
+  String get morningCuePickerEmpty => 'No hay señales que coincidan.';
+
+  @override
+  String get morningCuePickerAlreadyAdded => 'Ya añadida';
 }

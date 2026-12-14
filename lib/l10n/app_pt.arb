@@ -1123,5 +1123,12 @@
   "privacyOpenError": "Não foi possível abrir a política. Tente de novo",
   "privacyOpening": "Abrindo a política de privacidade",
   "privacyWebsite": "Site: {url}",
-  "privacyEnglishPolicy": "A política incluída está em inglês."
+  "privacyEnglishPolicy": "A política incluída está em inglês.",
+  "morningCuePickerTitle": "Escolha um comando do guia",
+  "morningCuePickerHistorical": "Human Plus original",
+  "morningCuePickerSearch": "Buscar comandos",
+  "morningCuePickerLoadError": "Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados.",
+  "morningCuePickerLoading": "Carregando comandos do guia",
+  "morningCuePickerEmpty": "Nenhum comando encontrado.",
+  "morningCuePickerAlreadyAdded": "Já adicionado"
 }
