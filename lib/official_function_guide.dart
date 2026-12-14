@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'bundled_function_guide_locales.dart';
 import 'cue_prose_locales.dart';
+import 'function_cue_style.dart';
 import 'function_guide_locales.dart';
 import 'guide_supplement_locales.dart';
 import 'l10n/strings.dart';
@@ -297,10 +298,6 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                   .firstOrNull
                   ?.cue
         : null;
-    final subtitle = [
-      ?cue,
-      if (link.reason.isNotEmpty) link.reason,
-    ].join(' · ');
     final mixedLanguage =
         cue != null &&
         Localizations.localeOf(context).languageCode !=
@@ -311,19 +308,21 @@ class OfficialFunctionGuidePage extends StatelessWidget {
           ? _learnedIndicator(context, learnedFunctions.contains(link.id))
           : null,
       title: Text(title ?? _title(context, link.id)),
-      subtitle: subtitle.isEmpty
-          ? null
-          : mixedLanguage
-          ? Text.rich(
+      subtitle: cue == null
+          ? (link.reason.isEmpty ? null : Text(link.reason))
+          : Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: cue, locale: _spokenCueLocale),
+                  TextSpan(
+                    text: cue,
+                    style: functionCueStyle(context),
+                    locale: mixedLanguage ? _spokenCueLocale : null,
+                  ),
                   if (link.reason.isNotEmpty)
                     TextSpan(text: ' · ${link.reason}'),
                 ],
               ),
-            )
-          : Text(subtitle),
+            ),
       trailing: const Icon(Icons.chevron_right),
       onTap: !content.contains(link.id)
           ? null
@@ -423,7 +422,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                   ),
                   Text(
                     command.cue,
-                    style: styles.titleSmall,
+                    style: functionCueStyle(context, styles.titleSmall),
                     locale: uiLanguage == _spokenCueLocale.languageCode
                         ? null
                         : _spokenCueLocale,

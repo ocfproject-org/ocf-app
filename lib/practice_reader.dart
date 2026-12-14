@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'function_cue_style.dart';
 import 'navigation_path.dart';
 import 'reminder_schedule.dart';
 import 'morning_routine_editor.dart';
@@ -734,7 +735,10 @@ class _PracticeReaderState extends State<PracticeReader> {
       for (final (index, row) in rows.indexed)
         Card(
           child: ListTile(
-            title: SelectableText(_cue(row).text),
+            title: SelectableText(
+              _cue(row).text,
+              style: functionCueStyle(context),
+            ),
             subtitle: Text('${index + 1}. ${_cue(row).label}'),
           ),
         ),

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'diagnostics.dart';
 import 'engine.dart';
+import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
@@ -123,6 +124,7 @@ class _OfficialPageState extends State<OfficialPage> {
     setState(() {
       _offer = offer;
       _savedFormats = const {};
+      _checkingOffline = offer != null;
       _status = null;
     });
     if (offer == null) return;
@@ -133,7 +135,10 @@ class _OfficialPageState extends State<OfficialPage> {
     try {
       final saved = await _findSavedFormats(offer);
       if (mounted && selection == _selection) {
-        setState(() => _savedFormats = saved);
+        setState(() {
+          _savedFormats = saved;
+          _checkingOffline = false;
+        });
         diagnosticsLog.record(DiagnosticEvent.officialDetailsRendered);
       }
     } catch (_, stack) {
@@ -142,7 +147,10 @@ class _OfficialPageState extends State<OfficialPage> {
         stack: stack,
       );
       if (mounted && selection == _selection) {
-        setState(() => _status = (l10n) => l10n.officialStatusCheckOffline);
+        setState(() {
+          _checkingOffline = false;
+          _status = (l10n) => l10n.officialStatusCheckOffline;
+        });
       }
     }
   }
@@ -151,17 +159,19 @@ class _OfficialPageState extends State<OfficialPage> {
   OfficialRecordingFormat? _preferredFormat;
   bool _formatLoadFailed = false;
   Set<OfficialRecordingFormat> _savedFormats = const {};
+  bool _checkingOffline = false;
   bool _working = false, _loadingCatalog = true;
 
   Future<Set<OfficialRecordingFormat>> _findSavedFormats(
     OfficialAudio offer,
   ) async => {
     for (final format in OfficialRecordingFormat.values)
-      if (await OfficialTransfer.isPinned(
-        widget.library.root,
-        offer,
-        format: format,
-      ))
+      if (await OfficialTransfer.resolveVerifiedOfflineFile(
+            widget.library.root,
+            offer,
+            format: format,
+          ) !=
+          null)
         format,
   };
 
@@ -430,7 +440,13 @@ class _OfficialPageState extends State<OfficialPage> {
     if (_transfer != null) return;
     final root = widget.library.root;
     final offer = _offer;
-    if (download && (offer == null || !_canUse(offer, format))) return;
+    if (download &&
+        (offer == null ||
+            !_canUse(offer, format) ||
+            _checkingOffline ||
+            _savedFormats.contains(format))) {
+      return;
+    }
     final transfer = widget.createTransfer();
     setState(() {
       _transfer = transfer;
@@ -459,7 +475,7 @@ class _OfficialPageState extends State<OfficialPage> {
         if (mounted)
           setState(() {
             _savedFormats = {..._savedFormats, format};
-            _status = (l10n) => l10n.officialStatusSaved(format.label);
+            _status = null;
           });
       } else {
         final result = await _mergeSavedEditions(
@@ -666,7 +682,12 @@ class _OfficialPageState extends State<OfficialPage> {
             format: format,
           );
         } on FormatException {
-          // Preserve the existing offline file; try a fresh temporary copy.
+          // Preserve the old file, but make the offline action available again.
+          if (mounted && _savedFormats.contains(format)) {
+            setState(
+              () => _savedFormats = {..._savedFormats}..remove(format),
+            );
+          }
         }
       }
       if (file == null) {
@@ -865,12 +886,22 @@ class _OfficialPageState extends State<OfficialPage> {
       icon: const Icon(Icons.play_arrow),
       label: Text(l10n.tabPlay),
     );
-    Widget keepAction() => OutlinedButton(
-      onPressed: busy || selectedFormat == null
-          ? null
-          : () => _run(download: true, format: preferred),
-      child: Text(l10n.detailKeepOffline),
-    );
+    final preferredIsSaved =
+        preferred != null && _savedFormats.contains(preferred);
+    Widget keepAction() => preferredIsSaved
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(l10n.officialStatusSaved(preferred.label)),
+            ),
+          )
+        : OutlinedButton(
+            onPressed: busy || selectedFormat == null
+                ? null
+                : () => _run(download: true, format: preferred),
+            child: Text(l10n.detailKeepOffline),
+          );
     return PopScope(
       canPop: offer == null,
       onPopInvokedWithResult: (popped, _) {
@@ -914,7 +945,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 4,
-                      children: [playAction(), keepAction()],
+                      children: [playAction(), if (!_checkingOffline) keepAction()],
                     ),
                   ),
                 )
@@ -982,10 +1013,7 @@ class _OfficialPageState extends State<OfficialPage> {
                         if (cues.isNotEmpty)
                           Text(
                             cues.join(' · '),
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: functionCueStyle(context),
                           ),
                         if (intro.isNotEmpty)
                           Text(
@@ -1060,7 +1088,7 @@ class _OfficialPageState extends State<OfficialPage> {
                             busy || playbackActive || _preferredFormat == null
                             ? null
                             : _openOfflineEditions,
-                        icon: const Icon(Icons.download_for_offline_outlined),
+                        icon: const Icon(Icons.offline_pin_outlined),
                         label: Text(l10n.browseEditionDownload),
                       ),
                     if (_learning?.externalPreparation == true)
@@ -1164,7 +1192,10 @@ class _OfficialPageState extends State<OfficialPage> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(l10n.detailCues),
-                        subtitle: Text(offerCues.join(' · ')),
+                        subtitle: Text(
+                          offerCues.join(' · '),
+                          style: functionCueStyle(context),
+                        ),
                       ),
                     if (offerDescription.isNotEmpty)
                       Padding(
@@ -1174,7 +1205,7 @@ class _OfficialPageState extends State<OfficialPage> {
                     if (_summary(offer).isNotEmpty) Text(_summary(offer)),
                     if (!desktopActions) ...[
                       playAction(),
-                      keepAction(),
+                      if (!_checkingOffline) keepAction(),
                     ],
                     if (_formatLoadFailed)
                       TextButton(
@@ -1389,7 +1420,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       ),
                     if (_canCopyOffline && preferred != null)
                       OutlinedButton.icon(
-                        onPressed: busy
+                        onPressed: busy || _checkingOffline
                             ? null
                             : () => _copyCurrent(offer, preferred),
                         icon: const Icon(Icons.folder_open_outlined),

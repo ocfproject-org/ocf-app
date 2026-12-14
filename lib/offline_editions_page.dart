@@ -112,6 +112,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   late OfficialRecordingFormat _format = widget.preferredFormat;
   bool _includeSmartPlay = false, _partial = false;
   bool _busy = false, _loading = true, _ready = false, _originalsReady = false;
+  bool _transcriptsReady = true;
   List<String> _downloads = const [];
   bool _metered = false, _cancelled = false;
   int _done = 0, _total = 0, _statusRevision = 0;
@@ -156,6 +157,21 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         });
       }
     }
+    // Opening the picker is read-only. An interrupted selection still wins,
+    // otherwise show the downloaded encoding rather than offering it again.
+    final current = _pack;
+    if (_pending == null &&
+        current != null &&
+        await _store.verifiedOriginals(current, format: _format) == null) {
+      for (final format in OfficialRecordingFormat.values) {
+        if (format == _format) continue;
+        if (await _store.verifiedOriginals(current, format: format) == null)
+          continue;
+        if (mounted) setState(() => _format = format);
+        break;
+      }
+    }
+    if (!mounted) return;
     await _reload();
   }
 
@@ -167,6 +183,20 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         ? widget.smartRevisionFor?.call(pack)
         : null,
   );
+
+  Future<bool> _optionalReady(
+    Future<bool> Function(Directory)? verify,
+    Directory? folder,
+  ) async {
+    if (verify == null || folder == null) return true;
+    try {
+      return await verify(folder);
+    } on FileSystemException {
+      return false;
+    } on FormatException {
+      return false;
+    }
+  }
 
   Future<void> _reload() async {
     final pack = _pack;
@@ -180,27 +210,22 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           ? null
           : widget.supplementFor(pack, format, false);
       final s = wantsSmart ? _supplement(pack, format) : null;
-      final originalsReady =
-          pack != null &&
-          await _store.isReady(
-            pack,
-            legacySmartRevision: widget.smartRevisionFor?.call(pack),
-            format: format,
-          ) &&
-          (base?.quickVerify == null ||
-              await base!.quickVerify!(_store.directory(pack)));
+      final receipt = pack == null
+          ? null
+          : await _store.verifiedOriginals(pack, format: format);
+      final originalsReady = receipt != null;
+      final folder = pack == null ? null : _store.directory(pack);
+      final transcriptsReady =
+          !originalsReady || await _optionalReady(base?.quickVerify, folder);
+      final verifySmart = s?.quickVerifySmart ?? s?.quickVerify;
       final ready =
           originalsReady &&
           (!wantsSmart ||
               (s?.revision != null &&
-                  await _store.isReady(
-                    pack,
-                    smartRevision: s!.revision,
-                    format: format,
-                  ) &&
-                  (s.quickVerify == null ||
-                      await s.quickVerify!(_store.directory(pack)))));
+                  receipt.smartRevision == s!.revision &&
+                  await _optionalReady(verifySmart, folder)));
       final partial =
+          !originalsReady &&
           pack != null &&
           pack.supports(format) &&
           await _store.remainingOriginalBytes(pack, format: format) <
@@ -209,6 +234,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         setState(() {
           _ready = ready;
           _originalsReady = originalsReady;
+          _transcriptsReady = transcriptsReady;
           _downloads = downloads;
           _partial = partial;
         });
@@ -217,6 +243,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       if (mounted && query == _statusRevision) {
         setState(() {
           _ready = _originalsReady = _partial = false;
+          _transcriptsReady = true;
           _downloads = const [];
           _status = (l10n) => l10n.offlineEditionFailed;
         });
@@ -316,13 +343,17 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       ) ??
       false;
 
-  Future<void> _start() async {
+  Future<void> _start({bool transcriptsOnly = false}) async {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
     final format = _format;
     final selection = _selection(pack);
-    final supplement = _supplement(pack, format);
-    if (_needsSmart(pack, format) && supplement == null) return;
+    final supplement = transcriptsOnly
+        ? widget.supplementFor(pack, format, false)
+        : _supplement(pack, format);
+    if (supplement == null && (transcriptsOnly || _needsSmart(pack, format))) {
+      return;
+    }
     final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
     diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
     _transfer = transfer;
@@ -399,14 +430,62 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           }
         });
       }
+      void progress(int done, int total, EditionStage phase) {
+        if (!mounted || _cancelled) return;
+        if (_phase != phase ||
+            (done - _done).abs() >= 1024 * 1024 ||
+            done == total) {
+          setState(() {
+            _done = done;
+            _total = total;
+            _phase = phase;
+            _status = (l10n) => switch (phase) {
+              EditionTrack(:final current, :final total, :final title) =>
+                l10n.offlineEditionTrack(current, total, title),
+              EditionSmartPlay() =>
+                transcriptsOnly
+                    ? l10n.offlineEditionTranscriptsProgress
+                    : l10n.offlineEditionSmartProgress,
+              EditionVerified() => l10n.offlineEditionVerifiedProgress,
+            };
+          });
+          unawaited(
+            _backgroundStatus(
+              _status!(l10n),
+              total > 0 ? ((done / total).clamp(0, 1) * 100).floor() : null,
+            ),
+          );
+        }
+      }
+
       var recorded = false;
       await officialCacheAccess.use(() async {
+        if (transcriptsOnly) {
+          final folder = _store.directory(pack);
+          final sidecars = supplement!;
+          // This action must never download or re-admit any audio, even if
+          // another app or a storage failure removed an original meanwhile.
+          if (await _store.verifiedOriginals(pack, format: format) == null) {
+            throw const FormatException('The offline edition changed.');
+          }
+          await _checkEnvironment(
+            await (sidecars.remaining?.call(folder) ??
+                Future<int>.value(sidecars.bytes)),
+          );
+          await sidecars.fetch(
+            folder,
+            () => _checkEnvironment(0),
+            (done) => progress(done, sidecars.bytes, const EditionSmartPlay()),
+          );
+          _checkCancelled();
+          await sidecars.verify(folder);
+          return;
+        }
         await _store.download(
           pack,
           originals: transfer,
           format: format,
           supplement: supplement,
-          existingSmartRevision: widget.smartRevisionFor?.call(pack),
           checkEnvironment: (bytes) async {
             await _checkEnvironment(bytes);
             if (!recorded) {
@@ -416,30 +495,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             }
           },
           checkCancelled: _checkCancelled,
-          progress: (done, total, phase) {
-            if (!mounted || _cancelled) return;
-            if (_phase != phase ||
-                (done - _done).abs() >= 1024 * 1024 ||
-                done == total) {
-              setState(() {
-                _done = done;
-                _total = total;
-                _phase = phase;
-                _status = (l10n) => switch (phase) {
-                  EditionTrack(:final current, :final total, :final title) =>
-                    l10n.offlineEditionTrack(current, total, title),
-                  EditionSmartPlay() => l10n.offlineEditionSmartProgress,
-                  EditionVerified() => l10n.offlineEditionVerifiedProgress,
-                };
-              });
-              unawaited(
-                _backgroundStatus(
-                  _status!(l10n),
-                  total > 0 ? ((done / total).clamp(0, 1) * 100).floor() : null,
-                ),
-              );
-            }
-          },
+          progress: progress,
         );
         await _store.forgetDownload(selection);
         _pending = null;
@@ -447,7 +503,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
       if (mounted)
         setState(
-          () => _status = (l10n) => l10n.offlineEditionReady(pack.version),
+          () => _status = (l10n) => transcriptsOnly
+              ? l10n.offlineEditionTranscriptsReady
+              : l10n.offlineEditionReady(pack.version),
         );
     } on _EditionEnvironmentException catch (error) {
       if (!_cancelled)
@@ -549,7 +607,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           _status = result == null
               ? previous
               : (l10n) => officialCopyStatus(l10n, result);
-          _statusIsError = result == null ? previousError : result.issue != null;
+          _statusIsError = result == null
+              ? previousError
+              : result.issue != null;
         });
       }
     } on OfficialAudioExportSourceException {
@@ -674,16 +734,16 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           onPressed: _cancelled ? null : () => _cancel(),
                           child: Text(l10n.offlineEditionPause),
                         )
-                      else if (pack != null && !_ready)
+                      else if (!_loading && pack != null && !_ready)
                         FilledButton(
                           onPressed: _busy || _loading || blocked || !supported
                               ? null
-                              : _start,
+                              : () => _start(),
                           child: Text(
-                            resumeSelection
-                                ? l10n.offlineEditionResume
-                                : _originalsReady && _needsSmart(pack, _format)
+                            _originalsReady && _needsSmart(pack, _format)
                                 ? l10n.offlineEditionAddSmart
+                                : resumeSelection
+                                ? l10n.offlineEditionResume
                                 : _partial
                                 ? l10n.offlineEditionResume
                                 : l10n.offlineEditionDownload,
@@ -836,7 +896,19 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                             _status = null;
                           }),
                   ),
-                if (_ready) Text(l10n.offlineEditionVerified),
+                if (_originalsReady)
+                  Text(
+                    _ready && _transcriptsReady
+                        ? l10n.offlineEditionVerified
+                        : l10n.offlineEditionOriginalsReady,
+                  ),
+                if (!_loading && _originalsReady && !_transcriptsReady)
+                  OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _start(transcriptsOnly: true),
+                    child: Text(l10n.offlineEditionAddTranscripts),
+                  ),
                 if (_originalsReady && widget.export != null)
                   FilledButton(
                     onPressed: _busy ? null : _export,

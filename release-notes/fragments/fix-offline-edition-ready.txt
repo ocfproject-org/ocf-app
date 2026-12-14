@@ -1,0 +1,1 @@
+The offline edition screen now recognizes verified recordings you already downloaded, even if an optional transcript or Smart Play download is missing. You can add only those extras or select another audio format.

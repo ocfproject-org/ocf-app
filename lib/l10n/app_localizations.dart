@@ -835,7 +835,7 @@ abstract class AppLocalizations {
   /// No description provided for @browseEditionDownload.
   ///
   /// In en, this message translates to:
-  /// **'Download a whole edition'**
+  /// **'Offline editions'**
   String get browseEditionDownload;
 
   /// No description provided for @browseExternalPreparationLearned.
@@ -1305,6 +1305,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Includes matching published transcripts when listed.'**
   String get offlineEditionTranscripts;
+
+  /// No description provided for @offlineEditionAddTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add available transcripts'**
+  String get offlineEditionAddTranscripts;
+
+  /// No description provided for @offlineEditionTranscriptsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving transcripts for offline use'**
+  String get offlineEditionTranscriptsProgress;
+
+  /// No description provided for @offlineEditionTranscriptsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcripts are available offline.'**
+  String get offlineEditionTranscriptsReady;
+
+  /// No description provided for @offlineEditionOriginalsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recordings already downloaded.'**
+  String get offlineEditionOriginalsReady;
 
   /// No description provided for @offlineEditionAddSmart.
   ///
@@ -6615,6 +6639,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio replaced where possible. The original recording is still in Library.'**
   String get audioReplaceKept;
+
+  /// No description provided for @smartDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play default'**
+  String get smartDefaultTitle;
+
+  /// No description provided for @smartDefaultHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a recording’s Smart Play settings and choose Use as app default. Other supported sessions will start with the same options where available. Choices saved for an individual session take priority. This does not change the original Play button or download audio.'**
+  String get smartDefaultHelp;
+
+  /// No description provided for @smartDefaultNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No app-wide choices are saved.'**
+  String get smartDefaultNone;
+
+  /// No description provided for @smartDefaultClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear app default'**
+  String get smartDefaultClear;
+
+  /// No description provided for @smartDefaultCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'App default cleared. Individual session choices were not changed.'**
+  String get smartDefaultCleared;
+
+  /// No description provided for @smartDefaultUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as app default'**
+  String get smartDefaultUse;
+
+  /// No description provided for @smartDefaultSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'App default saved. Nothing downloaded.'**
+  String get smartDefaultSaved;
+
+  /// No description provided for @smartDefaultApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the app default where available.'**
+  String get smartDefaultApplied;
+
+  /// No description provided for @smartDefaultLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the Smart Play default.'**
+  String get smartDefaultLoadFailed;
+
+  /// No description provided for @smartDefaultSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the Smart Play choice. Try again.'**
+  String get smartDefaultSaveFailed;
+
+  /// No description provided for @smartSessionOverrideHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has its own saved choices.'**
+  String get smartSessionOverrideHelp;
+
+  /// No description provided for @smartSessionUseDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved session choices'**
+  String get smartSessionUseDefault;
+
+  /// No description provided for @smartSessionReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved choices removed for this session. The app default applies where available.'**
+  String get smartSessionReset;
+
+  /// No description provided for @smartSessionRememberOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember Original for this session'**
+  String get smartSessionRememberOriginal;
+
+  /// No description provided for @smartSessionOriginalSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Original saved for this session. Your app default is unchanged.'**
+  String get smartSessionOriginalSaved;
 }
 
 class _AppLocalizationsDelegate

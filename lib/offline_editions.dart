@@ -96,6 +96,7 @@ class OfflineEditionSupplement {
     required this.cancel,
     this.remaining,
     this.quickVerify,
+    this.quickVerifySmart,
     this.fetchBeforeSmart,
   });
   final String? revision;
@@ -105,6 +106,7 @@ class OfflineEditionSupplement {
   final Future<void> Function(Directory) verify;
   final Future<int> Function(Directory)? remaining;
   final Future<bool> Function(Directory)? quickVerify;
+  final Future<bool> Function(Directory)? quickVerifySmart;
   final void Function() cancel;
 }
 
@@ -208,25 +210,40 @@ class OfflineEditionStore {
     String? legacySmartRevision,
     OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
   }) async {
-    if (!pack.supports(format)) return false;
+    final receipt = await verifiedOriginals(pack, format: format);
+    return receipt != null &&
+        (receipt.smartRevision == smartRevision ||
+            (smartRevision == null &&
+                legacySmartRevision != null &&
+                receipt.smartRevision == legacySmartRevision));
+  }
+
+  /// Read the originals independently from an optional Smart Play revision.
+  /// The rest of the receipt must still exactly match the published pack.
+  Future<({String? smartRevision})?> verifiedOriginals(
+    OfflineEdition pack, {
+    required OfficialRecordingFormat format,
+  }) async {
+    if (!pack.supports(format)) return null;
     final folder = directory(pack);
     final receipt = OfficialTransfer.editionReadyPath(folder, format);
     try {
       if (await FileSystemEntity.type(receipt.path, followLinks: false) !=
               FileSystemEntityType.file ||
           await receipt.length() > 49152)
-        return false;
+        return null;
       final row = jsonDecode(await receipt.readAsString());
-      if (row is! Map<String, Object?>) return false;
-      final actual = jsonEncode(row);
-      final expected = jsonEncode(_receipt(pack, smartRevision, format));
-      // A complete Smart Play edition also satisfies originals-only.
-      // Legacy MP3 receipts may include Smart Play as well.
-      final legacy =
-          smartRevision == null &&
-          legacySmartRevision != null &&
-          actual == jsonEncode(_receipt(pack, legacySmartRevision, format));
-      if (actual != expected && !legacy) return false;
+      if (row is! Map<String, Object?>) return null;
+      final revision = row['smartRevision'];
+      if (revision != null &&
+          (revision is! String ||
+              !RegExp(r'^[a-f0-9]{16}$').hasMatch(revision))) {
+        return null;
+      }
+      if (jsonEncode(row) !=
+          jsonEncode(_receipt(pack, revision as String?, format))) {
+        return null;
+      }
       for (final recording in pack.recordings) {
         final file = OfficialTransfer.editionAudioPath(
           folder,
@@ -236,13 +253,13 @@ class OfflineEditionStore {
         if (await FileSystemEntity.type(file.path, followLinks: false) !=
                 FileSystemEntityType.file ||
             await file.length() != recording.encoding(format)!.bytes)
-          return false;
+          return null;
       }
-      return true;
+      return (smartRevision: revision);
     } on FileSystemException {
-      return false;
+      return null;
     } on FormatException {
-      return false;
+      return null;
     }
   }
 
@@ -362,7 +379,6 @@ class OfflineEditionStore {
     required OfficialTransfer originals,
     OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     OfflineEditionSupplement? supplement,
-    String? existingSmartRevision,
     required Future<void> Function(int neededBytes) checkEnvironment,
     required void Function() checkCancelled,
     required EditionProgress progress,
@@ -473,15 +489,10 @@ class OfflineEditionStore {
 
     // Repairing just the originals/transcripts must not revoke a prior
     // Smart Play download (its own resolver still verifies assets at use).
-    final retainedRevision =
-        (existingSmartRevision != null &&
-            await isReady(
-              pack,
-              smartRevision: existingSmartRevision,
-              format: format,
-            )
-        ? existingSmartRevision
-        : null);
+    final retainedRevision = (await verifiedOriginals(
+      pack,
+      format: format,
+    ))?.smartRevision;
 
     if (supplement?.fetchBeforeSmart case final fetchBase?) {
       await fetchBase(folder, beforeSidecar, sidecarProgress);

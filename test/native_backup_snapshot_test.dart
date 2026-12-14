@@ -42,6 +42,7 @@ void main() {
         '$pack/session.json': '{}',
         '$pack/artwork/cover.png': 'synthetic image',
         smart: '{}',
+        'smart-play-settings/default-v1.json': '{"relaxation":"short"}',
       };
       for (final item in kept.entries) {
         await put(item.key, item.value);

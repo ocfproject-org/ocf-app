@@ -100,20 +100,21 @@ OfflineEditionSupplement? offlineEditionContent(
       if (revision != null)
         await transfer!.verifyOffline(folder, inventory!, originals: originals);
     },
+    quickVerifySmart: revision == null
+        ? null
+        : (folder) async {
+            final local = SmartTransfer();
+            try {
+              return await local.hasOfflineLayout(
+                folder,
+                pack.version,
+                originals: originals,
+              );
+            } finally {
+              local.close();
+            }
+          },
     quickVerify: (folder) async {
-      if (revision != null) {
-        final local = SmartTransfer();
-        try {
-          if (!await local.hasOfflineLayout(
-            folder,
-            pack.version,
-            originals: originals,
-          ))
-            return false;
-        } finally {
-          local.close();
-        }
-      }
       for (final item in text) {
         if (!await OfficialEditionTranscripts.checkStored(folder, item))
           return false;

@@ -79,7 +79,18 @@ void main() {
     await tester.tap(find.text('Weight management'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('1. Nutricia'), 200);
-    expect(find.textContaining('Plus Food Less ·'), findsOneWidget);
+    final chainCue = find.textContaining('Plus Food Less ·');
+    expect(chainCue, findsOneWidget);
+    final children =
+        (tester.widget<Text>(chainCue).textSpan! as TextSpan).children!;
+    final cueSpan = children.first as TextSpan;
+    expect(cueSpan.text, 'Plus Food Less');
+    expect(
+      cueSpan.style?.color,
+      Theme.of(tester.element(chainCue)).colorScheme.primary,
+    );
+    expect(cueSpan.style?.fontWeight, FontWeight.w600);
+    expect((children.last as TextSpan).style, isNull);
     expect(find.textContaining('Plus Food More ·'), findsNothing);
     await tester.tap(find.text('1. Nutricia'));
     await tester.pumpAndSettle();
