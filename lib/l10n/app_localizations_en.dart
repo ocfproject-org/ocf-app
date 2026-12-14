@@ -751,6 +751,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Includes matching published transcripts when listed.';
 
   @override
+  String get offlineEditionFocusBedsSeparate =>
+      'Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.';
+
+  @override
   String get offlineEditionAddTranscripts => 'Add available transcripts';
 
   @override

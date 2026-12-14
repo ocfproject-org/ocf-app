@@ -1306,6 +1306,12 @@ abstract class AppLocalizations {
   /// **'Includes matching published transcripts when listed.'**
   String get offlineEditionTranscripts;
 
+  /// No description provided for @offlineEditionFocusBedsSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus beds without narration are separate downloads for building custom sessions. You don’t need them to play saved originals.'**
+  String get offlineEditionFocusBedsSeparate;
+
   /// No description provided for @offlineEditionAddTranscripts.
   ///
   /// In en, this message translates to:

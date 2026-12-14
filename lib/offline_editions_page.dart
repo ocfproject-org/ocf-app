@@ -859,6 +859,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ] else
                   Text(l10n.offlineEditionFormatUnavailable(_format.label)),
                 Text(l10n.offlineEditionTranscripts),
+                Text(l10n.offlineEditionFocusBedsSeparate),
                 if (_canIncludeSmart(pack, _format))
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,

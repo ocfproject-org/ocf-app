@@ -183,6 +183,7 @@
   "offlineEditionExtrasSize": "Reprodução inteligente e transcrições · {size}",
   "offlineEditionTotalSize": "Tamanho total do pacote · {size}",
   "offlineEditionTranscripts": "Inclui as transcrições publicadas correspondentes quando disponíveis.",
+  "offlineEditionFocusBedsSeparate": "As bases de áudio Focus sem narração são baixadas separadamente para criar sessões personalizadas. Você não precisa delas para reproduzir as gravações originais salvas.",
   "offlineEditionAddTranscripts": "Adicionar transcrições disponíveis",
   "offlineEditionTranscriptsProgress": "Salvando transcrições para uso offline",
   "offlineEditionTranscriptsReady": "As transcrições estão disponíveis offline.",
