@@ -1,0 +1,1 @@
+Offline Editions explains when an existing Library recording is categorized in a way that prevents it from being used as a Focus bed. It leaves the recording unchanged.

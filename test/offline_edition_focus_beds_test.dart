@@ -33,6 +33,7 @@ class FakeSharedBeds extends OfflineEditionFocusBeds {
           }),
         ),
       );
+  bool roleConflict = false;
   final calls = <int>[];
   final saved = <int>{10};
 
@@ -47,6 +48,8 @@ class FakeSharedBeds extends OfflineEditionFocusBeds {
     void Function(int, int) progress,
   ) async {
     calls.add(bed.level);
+    if (roleConflict)
+      throw OfficialFocusBedRoleConflict(bed, MediaRole.narration);
     saved.add(bed.level);
     progress(bed.bytes, bed.bytes);
     return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
@@ -120,12 +123,26 @@ void main() {
       expect(environmentCalls, 0);
       await tester.tap(checkbox);
       await tickUntil(tester, find.text('Add Focus beds'));
+      shared.roleConflict = true;
+      await tester.tap(find.text('Add Focus beds'));
+      await tickUntil(
+        tester,
+        find.textContaining(
+          'Focus 11 · Farfield: This Library recording is marked Narration',
+        ),
+      );
+      expect(shared.calls, [11]);
+      expect(shared.saved, {10});
+      expect(audio.readAsBytesSync(), original);
+      expect(receipt.readAsBytesSync(), receiptBytes);
+      shared.roleConflict = false;
+      await tickUntil(tester, find.text('Add Focus beds'));
       await tester.tap(find.text('Add Focus beds'));
       await tickUntil(
         tester,
         find.text('Focus beds are ready for offline customization.'),
       );
-      expect(shared.calls, [11]);
+      expect(shared.calls, [11, 11]);
       expect(environmentCalls, greaterThan(0));
       expect(audio.readAsBytesSync(), original);
       expect(receipt.readAsBytesSync(), receiptBytes);
@@ -137,7 +154,7 @@ void main() {
       );
       expect(find.text('Add Focus beds'), findsNothing);
       expect(find.text('Download this edition'), findsNothing);
-      expect(shared.calls, [11]);
+      expect(shared.calls, [11, 11]);
     },
   );
 

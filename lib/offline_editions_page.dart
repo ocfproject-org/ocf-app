@@ -584,6 +584,16 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           _statusIsError = true;
         });
       }
+    } on OfficialFocusBedRoleConflict catch (error) {
+      if (!_cancelled) {
+        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+        if (mounted) {
+          setState(() {
+            _status = error.display;
+            _statusIsError = true;
+          });
+        }
+      }
     } catch (_) {
       if (!_cancelled) {
         diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
