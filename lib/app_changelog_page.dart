@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 class AppChangelogPage extends StatefulWidget {
   const AppChangelogPage({super.key, this.installedVersion});
 
@@ -19,74 +21,80 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('App changelog')),
-    body: SafeArea(
-      child: FutureBuilder<List<_ReleaseNote>>(
-        future: _notes,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: TextButton(
-                onPressed: () => setState(() => _notes = _load()),
-                child: const Text('Could not open the changelog. Try again'),
-              ),
-            );
-          }
-          final notes = snapshot.data;
-          if (notes == null) {
-            return const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Opening app changelog',
-              ),
-            );
-          }
-          final installedVersion = widget.installedVersion;
-          final installed = installedVersion == null
-              ? null
-              : notes
-                    .where((note) => note.version == installedVersion)
-                    .firstOrNull;
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (installedVersion != null)
-                    Text('Installed version: $installedVersion'),
-                  if (installedVersion != null && installed == null)
-                    const Text(
-                      'No notes for this installed version are bundled.',
-                    ),
-                  if (notes.isEmpty)
-                    const Text('No release notes are bundled.'),
-                  if (notes.isNotEmpty) ...[
-                    _heading(context, 'Latest bundled release'),
-                    _release(
-                      notes.first,
-                      installed: notes.first == installed,
-                      initiallyExpanded: true,
-                    ),
-                  ],
-                  if (notes.length > 1) ...[
-                    _heading(context, 'Older releases'),
-                    for (final note in notes.skip(1))
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    final showEnglishLabel =
+        Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(title: Text(copy.settingsCopyChangelog)),
+      body: SafeArea(
+        child: FutureBuilder<List<_ReleaseNote>>(
+          future: _notes,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton(
+                  onPressed: () => setState(() => _notes = _load()),
+                  child: Text(copy.clOpenError),
+                ),
+              );
+            }
+            final notes = snapshot.data;
+            if (notes == null) {
+              return Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: copy.clOpening,
+                ),
+              );
+            }
+            final installedVersion = widget.installedVersion;
+            final installed = installedVersion == null
+                ? null
+                : notes
+                      .where((note) => note.version == installedVersion)
+                      .firstOrNull;
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (showEnglishLabel && notes.isNotEmpty)
+                      Text(copy.clEnglishNotes),
+                    if (installedVersion != null)
+                      Text(copy.clInstalledVersion(installedVersion)),
+                    if (installedVersion != null && installed == null)
+                      Text(copy.clNoInstalledNotes),
+                    if (notes.isEmpty) Text(copy.clNoNotes),
+                    if (notes.isNotEmpty) ...[
+                      _heading(context, copy.clLatest),
                       _release(
-                        note,
-                        installed: note == installed,
-                        initiallyExpanded: note == installed,
+                        context,
+                        notes.first,
+                        installed: notes.first == installed,
+                        initiallyExpanded: true,
                       ),
+                    ],
+                    if (notes.length > 1) ...[
+                      _heading(context, copy.clOlder),
+                      for (final note in notes.skip(1))
+                        _release(
+                          context,
+                          note,
+                          installed: note == installed,
+                          initiallyExpanded: note == installed,
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _heading(BuildContext context, String label) => Padding(
     padding: const EdgeInsets.only(top: 16, bottom: 4),
@@ -97,12 +105,13 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
   );
 
   Widget _release(
+    BuildContext context,
     _ReleaseNote note, {
     required bool installed,
     required bool initiallyExpanded,
   }) => ExpansionTile(
     title: Text(note.title),
-    subtitle: installed ? const Text('Installed version') : null,
+    subtitle: installed ? Text(ocfStrings(context).clInstalled) : null,
     initiallyExpanded: initiallyExpanded,
     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     expandedCrossAxisAlignment: CrossAxisAlignment.start,

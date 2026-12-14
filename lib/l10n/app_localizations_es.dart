@@ -4127,4 +4127,50 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get smartSessionOriginalSaved =>
       'Se guardó Original para esta sesión. La preferencia de la app no cambió.';
+
+  @override
+  String get clOpenError =>
+      'No se pudo abrir el registro de cambios. Inténtalo de nuevo';
+
+  @override
+  String get clOpening => 'Abriendo el registro de cambios';
+
+  @override
+  String get clInstalled => 'Versión instalada';
+
+  @override
+  String clInstalledVersion(String version) {
+    return 'Versión instalada: $version';
+  }
+
+  @override
+  String get clNoInstalledNotes =>
+      'No se incluyen notas para esta versión instalada.';
+
+  @override
+  String get clNoNotes => 'No se incluyen notas de la versión.';
+
+  @override
+  String get clLatest => 'Versión incluida más reciente';
+
+  @override
+  String get clOlder => 'Versiones anteriores';
+
+  @override
+  String get clEnglishNotes => 'Las notas de la versión están en inglés.';
+
+  @override
+  String get privacyOpenError =>
+      'No se pudo abrir la política. Inténtalo de nuevo';
+
+  @override
+  String get privacyOpening => 'Abriendo la política de privacidad';
+
+  @override
+  String privacyWebsite(String url) {
+    return 'Sitio web: $url';
+  }
+
+  @override
+  String get privacyEnglishPolicy => 'La política incluida está en inglés.';
 }

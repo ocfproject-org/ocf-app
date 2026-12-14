@@ -1104,5 +1104,18 @@
   "smartSessionUseDefault": "Borrar las opciones de esta sesión",
   "smartSessionReset": "Se borraron las opciones de esta sesión. Se usará la preferencia de la app cuando esté disponible.",
   "smartSessionRememberOriginal": "Recordar Original para esta sesión",
-  "smartSessionOriginalSaved": "Se guardó Original para esta sesión. La preferencia de la app no cambió."
+  "smartSessionOriginalSaved": "Se guardó Original para esta sesión. La preferencia de la app no cambió.",
+  "clOpenError": "No se pudo abrir el registro de cambios. Inténtalo de nuevo",
+  "clOpening": "Abriendo el registro de cambios",
+  "clInstalled": "Versión instalada",
+  "clInstalledVersion": "Versión instalada: {version}",
+  "clNoInstalledNotes": "No se incluyen notas para esta versión instalada.",
+  "clNoNotes": "No se incluyen notas de la versión.",
+  "clLatest": "Versión incluida más reciente",
+  "clOlder": "Versiones anteriores",
+  "clEnglishNotes": "Las notas de la versión están en inglés.",
+  "privacyOpenError": "No se pudo abrir la política. Inténtalo de nuevo",
+  "privacyOpening": "Abriendo la política de privacidad",
+  "privacyWebsite": "Sitio web: {url}",
+  "privacyEnglishPolicy": "La política incluida está en inglés."
 }

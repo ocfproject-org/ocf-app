@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 class PrivacyPolicyPage extends StatefulWidget {
   const PrivacyPolicyPage({super.key});
 
@@ -14,51 +16,59 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
   late Future<String> _policy = rootBundle.loadString(_asset);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Android app privacy policy')),
-    body: SafeArea(
-      child: FutureBuilder<String>(
-        future: _policy,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: TextButton(
-                onPressed: () => setState(
-                  () => _policy = rootBundle.loadString(_asset, cache: false),
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    final showEnglishLabel =
+        Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(title: Text(copy.settingsCopyAndroidPrivacy)),
+      body: SafeArea(
+        child: FutureBuilder<String>(
+          future: _policy,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton(
+                  onPressed: () => setState(
+                    () => _policy = rootBundle.loadString(_asset, cache: false),
+                  ),
+                  child: Text(copy.privacyOpenError),
                 ),
-                child: const Text('Could not open the policy. Try again'),
-              ),
-            );
-          }
-          final policy = snapshot.data;
-          if (policy == null) {
-            return const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Opening privacy policy',
-              ),
-            );
-          }
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  for (final block in policy.trim().split('\n\n'))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _block(context, block),
+              );
+            }
+            final policy = snapshot.data;
+            if (policy == null) {
+              return Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: copy.privacyOpening,
+                ),
+              );
+            }
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    if (showEnglishLabel) Text(copy.privacyEnglishPolicy),
+                    for (final block in policy.trim().split('\n\n'))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _block(context, block),
+                      ),
+                    Text(
+                      copy.privacyWebsite('https://ocfproject.org/privacy/'),
                     ),
-                  const Text('Website: https://ocfproject.org/privacy/'),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _block(BuildContext context, String block) {
     if (block.startsWith('# ')) {

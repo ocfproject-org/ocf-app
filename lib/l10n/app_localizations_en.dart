@@ -4042,4 +4042,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get smartSessionOriginalSaved =>
       'Original saved for this session. Your app default is unchanged.';
+
+  @override
+  String get clOpenError => 'Could not open the changelog. Try again';
+
+  @override
+  String get clOpening => 'Opening app changelog';
+
+  @override
+  String get clInstalled => 'Installed version';
+
+  @override
+  String clInstalledVersion(String version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String get clNoInstalledNotes =>
+      'No notes for this installed version are bundled.';
+
+  @override
+  String get clNoNotes => 'No release notes are bundled.';
+
+  @override
+  String get clLatest => 'Latest bundled release';
+
+  @override
+  String get clOlder => 'Older releases';
+
+  @override
+  String get clEnglishNotes => 'Release notes are in English.';
+
+  @override
+  String get privacyOpenError => 'Could not open the policy. Try again';
+
+  @override
+  String get privacyOpening => 'Opening privacy policy';
+
+  @override
+  String privacyWebsite(String url) {
+    return 'Website: $url';
+  }
+
+  @override
+  String get privacyEnglishPolicy => 'The bundled policy is in English.';
 }
