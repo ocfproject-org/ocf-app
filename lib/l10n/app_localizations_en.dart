@@ -4112,4 +4112,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyEnglishPolicy => 'The bundled policy is in English.';
+
+  @override
+  String get morningCuePickerTitle => 'Choose a guide cue';
+
+  @override
+  String get morningCuePickerHistorical => 'Original Human Plus';
+
+  @override
+  String get morningCuePickerSearch => 'Search cues';
+
+  @override
+  String get morningCuePickerLoadError =>
+      'Could not open the cue catalog. Existing cues were not changed.';
+
+  @override
+  String get morningCuePickerLoading => 'Loading guide cues';
+
+  @override
+  String get morningCuePickerEmpty => 'No matching cues.';
+
+  @override
+  String get morningCuePickerAlreadyAdded => 'Already added';
 }

@@ -6849,6 +6849,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The bundled policy is in English.'**
   String get privacyEnglishPolicy;
+
+  /// No description provided for @morningCuePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a guide cue'**
+  String get morningCuePickerTitle;
+
+  /// No description provided for @morningCuePickerHistorical.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Human Plus'**
+  String get morningCuePickerHistorical;
+
+  /// No description provided for @morningCuePickerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cues'**
+  String get morningCuePickerSearch;
+
+  /// No description provided for @morningCuePickerLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the cue catalog. Existing cues were not changed.'**
+  String get morningCuePickerLoadError;
+
+  /// No description provided for @morningCuePickerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading guide cues'**
+  String get morningCuePickerLoading;
+
+  /// No description provided for @morningCuePickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching cues.'**
+  String get morningCuePickerEmpty;
+
+  /// No description provided for @morningCuePickerAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already added'**
+  String get morningCuePickerAlreadyAdded;
 }
 
 class _AppLocalizationsDelegate
