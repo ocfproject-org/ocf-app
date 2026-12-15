@@ -4221,4 +4221,272 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get morningCuePickerAlreadyAdded => 'Ya añadida';
+
+  @override
+  String get prFavoriteFailed => 'No se pudo cambiar el favorito.';
+
+  @override
+  String get prDeleteConfirm => '¿Eliminar esta afirmación?';
+
+  @override
+  String get prDeleteBody =>
+      'Se eliminarán la afirmación personal y su marca de favorita en este dispositivo. Las copias de seguridad no se modifican.';
+
+  @override
+  String get prCancel => 'Cancelar';
+
+  @override
+  String get prDelete => 'Eliminar afirmación';
+
+  @override
+  String get prDeleted => 'Afirmación eliminada.';
+
+  @override
+  String get prDeleteFailed =>
+      'No se pudo eliminar la afirmación. Revisa los elementos guardados antes de volver a intentarlo.';
+
+  @override
+  String get prSavedItemsError =>
+      'No se pudieron abrir los elementos guardados. No se hizo ningún cambio.';
+
+  @override
+  String get prOfflineCatalogError =>
+      'No se pudo abrir la biblioteca pública de afirmaciones sin conexión.';
+
+  @override
+  String get prRetry => 'Volver a intentar';
+
+  @override
+  String get prLoading => 'Cargando elementos de práctica';
+
+  @override
+  String get prEditOrCopy =>
+      'Edita tus afirmaciones personales o copia una afirmación publicada.';
+
+  @override
+  String get prAdd => 'Añadir afirmación';
+
+  @override
+  String get prRecord => 'Grabar una pista de afirmaciones';
+
+  @override
+  String get prSearch => 'Buscar afirmaciones';
+
+  @override
+  String get prBrowse => 'Explorar';
+
+  @override
+  String get prFavorites => 'Favoritas';
+
+  @override
+  String get prPersonal => 'Mis afirmaciones';
+
+  @override
+  String get prCategory => 'Categoría';
+
+  @override
+  String get prAllCategories => 'Todas las categorías';
+
+  @override
+  String get prSort => 'Ordenar por';
+
+  @override
+  String get prRecommended => 'Recomendado';
+
+  @override
+  String get prAscending => 'A–Z';
+
+  @override
+  String get prDescending => 'Z–A';
+
+  @override
+  String get prNoMatch => 'No hay afirmaciones que coincidan.';
+
+  @override
+  String get prNoFavorites => 'No hay favoritas para mostrar.';
+
+  @override
+  String get prNoPersonal => 'Aún no tienes afirmaciones personales.';
+
+  @override
+  String get prNoAffirmations => 'No hay afirmaciones disponibles.';
+
+  @override
+  String get prFavoriteSuffix => ' · Favorita';
+
+  @override
+  String get prPersonalOptions => 'Opciones de la afirmación personal';
+
+  @override
+  String get prOptions => 'Opciones de la afirmación';
+
+  @override
+  String get prEdit => 'Editar afirmación';
+
+  @override
+  String get prCopy => 'Crear una copia personal';
+
+  @override
+  String get prUnfavorite => 'Quitar de favoritas';
+
+  @override
+  String get prFavorite => 'Añadir a favoritas';
+
+  @override
+  String get prRecordThis => 'Grabar esta afirmación';
+
+  @override
+  String get prCueMissing => 'Texto de la señal no disponible';
+
+  @override
+  String get prOcfFunction => 'Función de OCF';
+
+  @override
+  String get prHistorical => 'Human Plus histórico';
+
+  @override
+  String get prCustomCue => 'Señal personalizada';
+
+  @override
+  String get prRoutineIntro =>
+      'Tus señales de la mañana, en el orden en que las guardaste.';
+
+  @override
+  String get prEditMorning => 'Editar rutina de la mañana';
+
+  @override
+  String get prEmptyMorningImport =>
+      'Aún no hay una rutina. Importa una copia del sitio web que incluya tu rutina de Mi mañana.';
+
+  @override
+  String get prEmptyMorningEdit =>
+      'Aún no hay una rutina. Añade una señal personal al editarla o importa una copia del sitio web.';
+
+  @override
+  String get prMorningAffirmations => 'Afirmaciones de la mañana';
+
+  @override
+  String get prFavoriteToAdd =>
+      'Marca una frase como favorita en Afirmaciones para verla aquí.';
+
+  @override
+  String get prEditToAdd =>
+      'Usa Editar rutina de la mañana para elegir las frases que quieres ver aquí.';
+
+  @override
+  String get prOpenAffirmations => 'Abrir Afirmaciones';
+
+  @override
+  String get prBack => 'Volver a la página anterior';
+
+  @override
+  String get prAdded => 'Afirmación añadida.';
+
+  @override
+  String get prUpdated => 'Afirmación actualizada.';
+
+  @override
+  String get prEnterAffirmation => 'Escribe tu afirmación.';
+
+  @override
+  String get prLength => 'Usa un máximo de 500 caracteres.';
+
+  @override
+  String get prSaveFailed => 'No se pudo guardar. Tu borrador sigue aquí.';
+
+  @override
+  String get prNew => 'Nueva afirmación';
+
+  @override
+  String get prPrivateWording =>
+      'Tus palabras se quedan en este dispositivo, a menos que exportes una copia de seguridad.';
+
+  @override
+  String get prYourAffirmation => 'Tu afirmación';
+
+  @override
+  String get prAffirmationCategory => 'Categoría de la afirmación';
+
+  @override
+  String get prSaving => 'Guardando…';
+
+  @override
+  String get prSave => 'Guardar afirmación';
+
+  @override
+  String get mrAddCue => 'Añadir señal personal';
+
+  @override
+  String get mrEditCue => 'Editar señal personal';
+
+  @override
+  String get mrCueText => 'Texto de la señal';
+
+  @override
+  String get mrKeepCue => 'Conservar señal';
+
+  @override
+  String get mrSaveError => 'No se pudo guardar. Tus cambios siguen aquí.';
+
+  @override
+  String get mrChooseCue => 'Elegir una señal de la guía';
+
+  @override
+  String get mrSave => 'Guardar rutina';
+
+  @override
+  String get mrReorderHelp =>
+      'Puedes reordenar o quitar cualquier señal. El texto oficial no cambia; las señales personales se pueden editar. No se aplica ningún cambio hasta que guardes.';
+
+  @override
+  String get mrEditShort => 'Editar señal';
+
+  @override
+  String get mrRemove => 'Quitar de la rutina';
+
+  @override
+  String get mrAffirmationHelp =>
+      'Elige y ordena las frases que quieres leer aquí. Si quitas una frase de Mi mañana, seguirá en Afirmaciones.';
+
+  @override
+  String get mrAddAffirmations => 'Añadir afirmaciones';
+
+  @override
+  String get mrUnavailable => 'Afirmación no disponible';
+
+  @override
+  String get mrChooseAffirmations => 'Elegir afirmaciones';
+
+  @override
+  String get mrNoMore => 'No hay más afirmaciones que coincidan para añadir.';
+
+  @override
+  String prMissingFavorites(int count) {
+    return 'Hay favoritos guardados que no están en este catálogo sin conexión ($count). Sus referencias siguen guardadas.';
+  }
+
+  @override
+  String mrOptionsFor(String wording) {
+    return 'Opciones de $wording';
+  }
+
+  @override
+  String mrAffirmationOrdinal(int position) {
+    return '$position. Afirmación';
+  }
+
+  @override
+  String mrMoveUp(String wording) {
+    return 'Subir: $wording';
+  }
+
+  @override
+  String mrMoveDown(String wording) {
+    return 'Bajar: $wording';
+  }
+
+  @override
+  String mrAddSelected(int count) {
+    return 'Añadir selección ($count)';
+  }
 }

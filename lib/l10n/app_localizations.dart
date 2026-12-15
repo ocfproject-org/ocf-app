@@ -6891,6 +6891,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already added'**
   String get morningCuePickerAlreadyAdded;
+
+  /// No description provided for @prFavoriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the favorite.'**
+  String get prFavoriteFailed;
+
+  /// No description provided for @prDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this affirmation?'**
+  String get prDeleteConfirm;
+
+  /// No description provided for @prDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.'**
+  String get prDeleteBody;
+
+  /// No description provided for @prCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get prCancel;
+
+  /// No description provided for @prDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete affirmation'**
+  String get prDelete;
+
+  /// No description provided for @prDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation deleted.'**
+  String get prDeleted;
+
+  /// No description provided for @prDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the affirmation. Check your saved items before retrying.'**
+  String get prDeleteFailed;
+
+  /// No description provided for @prSavedItemsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open saved items. No changes were made.'**
+  String get prSavedItemsError;
+
+  /// No description provided for @prOfflineCatalogError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the offline public affirmation library.'**
+  String get prOfflineCatalogError;
+
+  /// No description provided for @prRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get prRetry;
+
+  /// No description provided for @prLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading practice items'**
+  String get prLoading;
+
+  /// No description provided for @prEditOrCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit personal lines or make a copy of a published line.'**
+  String get prEditOrCopy;
+
+  /// No description provided for @prAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add affirmation'**
+  String get prAdd;
+
+  /// No description provided for @prRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record an affirmation track'**
+  String get prRecord;
+
+  /// No description provided for @prSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search affirmations'**
+  String get prSearch;
+
+  /// No description provided for @prBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get prBrowse;
+
+  /// No description provided for @prFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get prFavorites;
+
+  /// No description provided for @prPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'My affirmations'**
+  String get prPersonal;
+
+  /// No description provided for @prCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get prCategory;
+
+  /// No description provided for @prAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get prAllCategories;
+
+  /// No description provided for @prSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get prSort;
+
+  /// No description provided for @prRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get prRecommended;
+
+  /// No description provided for @prAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'A–Z'**
+  String get prAscending;
+
+  /// No description provided for @prDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Z–A'**
+  String get prDescending;
+
+  /// No description provided for @prNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching affirmations.'**
+  String get prNoMatch;
+
+  /// No description provided for @prNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites to show.'**
+  String get prNoFavorites;
+
+  /// No description provided for @prNoPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'No personal affirmations yet.'**
+  String get prNoPersonal;
+
+  /// No description provided for @prNoAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'No affirmations available.'**
+  String get prNoAffirmations;
+
+  /// No description provided for @prFavoriteSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' · Favorite'**
+  String get prFavoriteSuffix;
+
+  /// No description provided for @prPersonalOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal affirmation options'**
+  String get prPersonalOptions;
+
+  /// No description provided for @prOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation options'**
+  String get prOptions;
+
+  /// No description provided for @prEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit affirmation'**
+  String get prEdit;
+
+  /// No description provided for @prCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a personal copy'**
+  String get prCopy;
+
+  /// No description provided for @prUnfavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get prUnfavorite;
+
+  /// No description provided for @prFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get prFavorite;
+
+  /// No description provided for @prRecordThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this affirmation'**
+  String get prRecordThis;
+
+  /// No description provided for @prCueMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue text unavailable'**
+  String get prCueMissing;
+
+  /// No description provided for @prOcfFunction.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF function'**
+  String get prOcfFunction;
+
+  /// No description provided for @prHistorical.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical Human Plus'**
+  String get prHistorical;
+
+  /// No description provided for @prCustomCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom cue'**
+  String get prCustomCue;
+
+  /// No description provided for @prRoutineIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your morning cues in the order you saved them.'**
+  String get prRoutineIntro;
+
+  /// No description provided for @prEditMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit morning routine'**
+  String get prEditMorning;
+
+  /// No description provided for @prEmptyMorningImport.
+  ///
+  /// In en, this message translates to:
+  /// **'No routine yet. Import a website backup with your My Morning routine.'**
+  String get prEmptyMorningImport;
+
+  /// No description provided for @prEmptyMorningEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'No routine yet. Edit to add a personal cue, or import a website backup.'**
+  String get prEmptyMorningEdit;
+
+  /// No description provided for @prMorningAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning affirmations'**
+  String get prMorningAffirmations;
+
+  /// No description provided for @prFavoriteToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite a line in Affirmations to show it here.'**
+  String get prFavoriteToAdd;
+
+  /// No description provided for @prEditToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Edit morning routine to choose the lines you want here.'**
+  String get prEditToAdd;
+
+  /// No description provided for @prOpenAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Affirmations'**
+  String get prOpenAffirmations;
+
+  /// No description provided for @prBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to previous page'**
+  String get prBack;
+
+  /// No description provided for @prAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation added.'**
+  String get prAdded;
+
+  /// No description provided for @prUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation updated.'**
+  String get prUpdated;
+
+  /// No description provided for @prEnterAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your affirmation.'**
+  String get prEnterAffirmation;
+
+  /// No description provided for @prLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 500 characters or fewer.'**
+  String get prLength;
+
+  /// No description provided for @prSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your draft is still here.'**
+  String get prSaveFailed;
+
+  /// No description provided for @prNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New affirmation'**
+  String get prNew;
+
+  /// No description provided for @prPrivateWording.
+  ///
+  /// In en, this message translates to:
+  /// **'Your words stay on this device unless you export a backup.'**
+  String get prPrivateWording;
+
+  /// No description provided for @prYourAffirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Your affirmation'**
+  String get prYourAffirmation;
+
+  /// No description provided for @prAffirmationCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation category'**
+  String get prAffirmationCategory;
+
+  /// No description provided for @prSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get prSaving;
+
+  /// No description provided for @prSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save affirmation'**
+  String get prSave;
+
+  /// No description provided for @mrAddCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add personal cue'**
+  String get mrAddCue;
+
+  /// No description provided for @mrEditCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit personal cue'**
+  String get mrEditCue;
+
+  /// No description provided for @mrCueText.
+  ///
+  /// In en, this message translates to:
+  /// **'Cue text'**
+  String get mrCueText;
+
+  /// No description provided for @mrKeepCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep cue'**
+  String get mrKeepCue;
+
+  /// No description provided for @mrSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Your changes are still here.'**
+  String get mrSaveError;
+
+  /// No description provided for @mrChooseCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a guide cue'**
+  String get mrChooseCue;
+
+  /// No description provided for @mrSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save routine'**
+  String get mrSave;
+
+  /// No description provided for @mrReorderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.'**
+  String get mrReorderHelp;
+
+  /// No description provided for @mrEditShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit cue'**
+  String get mrEditShort;
+
+  /// No description provided for @mrRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from routine'**
+  String get mrRemove;
+
+  /// No description provided for @mrAffirmationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.'**
+  String get mrAffirmationHelp;
+
+  /// No description provided for @mrAddAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Add affirmations'**
+  String get mrAddAffirmations;
+
+  /// No description provided for @mrUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable affirmation'**
+  String get mrUnavailable;
+
+  /// No description provided for @mrChooseAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose affirmations'**
+  String get mrChooseAffirmations;
+
+  /// No description provided for @mrNoMore.
+  ///
+  /// In en, this message translates to:
+  /// **'No more matching affirmations to add.'**
+  String get mrNoMore;
+
+  /// No description provided for @prMissingFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved favorite(s) aren’t in this offline catalog. Their references are still saved.'**
+  String prMissingFavorites(int count);
+
+  /// No description provided for @mrOptionsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {wording}'**
+  String mrOptionsFor(String wording);
+
+  /// No description provided for @mrAffirmationOrdinal.
+  ///
+  /// In en, this message translates to:
+  /// **'{position}. Affirmation'**
+  String mrAffirmationOrdinal(int position);
+
+  /// No description provided for @mrMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up: {wording}'**
+  String mrMoveUp(String wording);
+
+  /// No description provided for @mrMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down: {wording}'**
+  String mrMoveDown(String wording);
+
+  /// No description provided for @mrAddSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Add selected ({count})'**
+  String mrAddSelected(int count);
 }
 
 class _AppLocalizationsDelegate
