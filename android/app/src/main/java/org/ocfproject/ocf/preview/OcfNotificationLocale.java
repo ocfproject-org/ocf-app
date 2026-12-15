@@ -7,10 +7,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Locale selection only; callers select an isolated Resources context. */
 final class OcfNotificationLocale {
     static final int MAX_CHOICE_BYTES = 40;
+    // Dart String.trim accepts Unicode White_Space and the byte-order mark,
+    // not arbitrary control bytes (which Java String.trim would accept).
+    private static final String WHITESPACE =
+            "\\u0009-\\u000D\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A"
+            + "\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF";
+    private static final Pattern EDGE_WHITESPACE =
+            Pattern.compile("\\A[" + WHITESPACE + "]+|[" + WHITESPACE + "]+\\z");
 
     enum Choice {
         DEVICE("device", null),
@@ -34,8 +42,8 @@ final class OcfNotificationLocale {
         if (bytes == null || bytes.length > MAX_CHOICE_BYTES) return Choice.DEVICE;
         final String name;
         try {
-            name = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes))
-                    .toString().trim();
+            name = EDGE_WHITESPACE.matcher(StandardCharsets.UTF_8.newDecoder()
+                    .decode(ByteBuffer.wrap(bytes)).toString()).replaceAll("");
         } catch (CharacterCodingException ignored) {
             return Choice.DEVICE;
         }

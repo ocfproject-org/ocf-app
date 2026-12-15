@@ -34,6 +34,8 @@ final class OcfNotificationLocaleTest {
                 "brazilianPortuguese\n".getBytes(StandardCharsets.UTF_8)));
         eq(DEVICE, OcfNotificationLocale.decode("pt-BR".getBytes(StandardCharsets.UTF_8)));
         eq(DEVICE, OcfNotificationLocale.decode(null));
+        eq(DEVICE, OcfNotificationLocale.decode("\0spanish\0".getBytes(StandardCharsets.UTF_8)));
+        eq(SPANISH, OcfNotificationLocale.decode("\uFEFF\u00A0spanish\u2009".getBytes(StandardCharsets.UTF_8)));
         eq(DEVICE, OcfNotificationLocale.decode(new byte[] {(byte) 0xc3, 0x28}));
         eq(DEVICE, OcfNotificationLocale.decode(new byte[41]));
         scenario("en", DEVICE, PRODUCTION, TRIAL, "es-MX");
@@ -48,6 +50,6 @@ final class OcfNotificationLocaleTest {
         scenario("en", DEVICE, TRIAL, TRIAL);
         scenario("en", SPANISH, TRIAL, PRODUCTION, "pt-BR");
         scenario("en", DEVICE, TRIAL, PRODUCTION, "es-MX", "pt-BR");
-        System.out.println("19 notification locale policy checks passed");
+        System.out.println("21 notification locale policy checks passed");
     }
 }
