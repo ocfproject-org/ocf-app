@@ -4465,6 +4465,118 @@ class AppLocalizationsPt extends AppLocalizations {
   String mrAddSelected(int count) {
     return 'Adicionar seleção ($count)';
   }
+
+  @override
+  String get mpActionFailed =>
+      'Não foi possível concluir a ação. Confira suas sessões salvas.';
+
+  @override
+  String get mpNoMoreSessions =>
+      'Não há mais sessões salvas. Primeiro salve uma mixagem personalizada, uma linha do tempo ou uma faixa de afirmações gravada.';
+
+  @override
+  String get mpSessionAdded => 'Sessão adicionada a Minha manhã.';
+
+  @override
+  String get mpPlaySession => 'Reproduzir sessão';
+
+  @override
+  String get mpRemoved =>
+      'Atalho removido. A sessão salva continua na sua biblioteca.';
+
+  @override
+  String get mpPinned => 'Sessões fixadas';
+
+  @override
+  String get mpHelp =>
+      'Inicie qualquer sessão salva que você adicionou aqui. Nada é reproduzido automaticamente.';
+
+  @override
+  String get mpEmpty => 'Ainda não há sessões fixadas.';
+
+  @override
+  String get mpAddSession => 'Adicionar uma sessão salva';
+
+  @override
+  String get mpPinSession => 'Fixar uma sessão salva';
+
+  @override
+  String get mpSearchSession => 'Buscar sessões salvas';
+
+  @override
+  String get mpNoMatch => 'Nenhum resultado.';
+
+  @override
+  String get mpNarrow => 'Use a busca para restringir os resultados.';
+
+  @override
+  String get atFailed =>
+      'Não foi possível terminar. Suas gravações e sessões salvas não foram alteradas.';
+
+  @override
+  String get atChooseVoiceAndBed =>
+      'Escolha uma voz e um fundo sonoro disponível ou deixe a faixa sem fundo.';
+
+  @override
+  String get atHeading => 'Faixa de afirmações gravada';
+
+  @override
+  String get atBreadcrumb => 'Gravar uma faixa';
+
+  @override
+  String get atDescription =>
+      'Grave suas próprias palavras ou escolha um trecho de voz que você já gravou. O fundo sonoro local ou binaural é opcional.';
+
+  @override
+  String get atTrackName => 'Nome da faixa';
+
+  @override
+  String get atRecordVoice => 'Gravar sua voz';
+
+  @override
+  String get atVoiceClip => 'Gravação de afirmações';
+
+  @override
+  String get atVoiceLevel => 'Nível da voz';
+
+  @override
+  String get atBackground => 'Fundo sonoro';
+
+  @override
+  String get atNoBackground => 'Sem fundo';
+
+  @override
+  String get atImport => 'Importar um fundo sonoro';
+
+  @override
+  String get atBackgroundLevel => 'Nível do fundo';
+
+  @override
+  String get atLoop =>
+      'O fundo se repete se necessário e termina junto com a gravação.';
+
+  @override
+  String get atPin => 'Fixar esta faixa em Minha manhã ao salvar';
+
+  @override
+  String get atPreview => 'Ouvir uma prévia';
+
+  @override
+  String get atPinned => 'Faixa salva e fixada em Minha manhã.';
+
+  @override
+  String get atSaved => 'Faixa salva neste dispositivo.';
+
+  @override
+  String get atSave => 'Salvar faixa de afirmações';
+
+  @override
+  String get atWorking => 'Processando a faixa de afirmações';
+
+  @override
+  String mpRemoveNamed(String title) {
+    return 'Remover $title de Minha manhã';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

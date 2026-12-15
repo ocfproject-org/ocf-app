@@ -7377,6 +7377,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add selected ({count})'**
   String mrAddSelected(int count);
+
+  /// No description provided for @mpActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that action. Check your saved sessions.'**
+  String get mpActionFailed;
+
+  /// No description provided for @mpNoMoreSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.'**
+  String get mpNoMoreSessions;
+
+  /// No description provided for @mpSessionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Session added to My Morning.'**
+  String get mpSessionAdded;
+
+  /// No description provided for @mpPlaySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Play session'**
+  String get mpPlaySession;
+
+  /// No description provided for @mpRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut removed. The saved session is still in your library.'**
+  String get mpRemoved;
+
+  /// No description provided for @mpPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned sessions'**
+  String get mpPinned;
+
+  /// No description provided for @mpHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Start any saved session you added here. Nothing plays automatically.'**
+  String get mpHelp;
+
+  /// No description provided for @mpEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions pinned yet.'**
+  String get mpEmpty;
+
+  /// No description provided for @mpAddSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a saved session'**
+  String get mpAddSession;
+
+  /// No description provided for @mpPinSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin a saved session'**
+  String get mpPinSession;
+
+  /// No description provided for @mpSearchSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved sessions'**
+  String get mpSearchSession;
+
+  /// No description provided for @mpNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches.'**
+  String get mpNoMatch;
+
+  /// No description provided for @mpNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Search to narrow the results.'**
+  String get mpNarrow;
+
+  /// No description provided for @atFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish. Your recordings and saved sessions are unchanged.'**
+  String get atFailed;
+
+  /// No description provided for @atChooseVoiceAndBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a voice and an available sound bed, or leave the bed off.'**
+  String get atChooseVoiceAndBed;
+
+  /// No description provided for @atHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded affirmation track'**
+  String get atHeading;
+
+  /// No description provided for @atBreadcrumb.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a track'**
+  String get atBreadcrumb;
+
+  /// No description provided for @atDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.'**
+  String get atDescription;
+
+  /// No description provided for @atTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get atTrackName;
+
+  /// No description provided for @atRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your voice'**
+  String get atRecordVoice;
+
+  /// No description provided for @atVoiceClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Affirmation recording'**
+  String get atVoiceClip;
+
+  /// No description provided for @atVoiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice level'**
+  String get atVoiceLevel;
+
+  /// No description provided for @atBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background bed'**
+  String get atBackground;
+
+  /// No description provided for @atNoBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get atNoBackground;
+
+  /// No description provided for @atImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a sound bed'**
+  String get atImport;
+
+  /// No description provided for @atBackgroundLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Background level'**
+  String get atBackgroundLevel;
+
+  /// No description provided for @atLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'The bed repeats if needed and ends with the recording.'**
+  String get atLoop;
+
+  /// No description provided for @atPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin this track to My Morning when saved'**
+  String get atPin;
+
+  /// No description provided for @atPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview track'**
+  String get atPreview;
+
+  /// No description provided for @atPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved and pinned to My Morning.'**
+  String get atPinned;
+
+  /// No description provided for @atSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved on this device.'**
+  String get atSaved;
+
+  /// No description provided for @atSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save affirmation track'**
+  String get atSave;
+
+  /// No description provided for @atWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on affirmation track'**
+  String get atWorking;
+
+  /// No description provided for @mpRemoveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title} from My Morning'**
+  String mpRemoveNamed(String title);
 }
 
 class _AppLocalizationsDelegate

@@ -4401,4 +4401,115 @@ class AppLocalizationsEn extends AppLocalizations {
   String mrAddSelected(int count) {
     return 'Add selected ($count)';
   }
+
+  @override
+  String get mpActionFailed =>
+      'Could not complete that action. Check your saved sessions.';
+
+  @override
+  String get mpNoMoreSessions =>
+      'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.';
+
+  @override
+  String get mpSessionAdded => 'Session added to My Morning.';
+
+  @override
+  String get mpPlaySession => 'Play session';
+
+  @override
+  String get mpRemoved =>
+      'Shortcut removed. The saved session is still in your library.';
+
+  @override
+  String get mpPinned => 'Pinned sessions';
+
+  @override
+  String get mpHelp =>
+      'Start any saved session you added here. Nothing plays automatically.';
+
+  @override
+  String get mpEmpty => 'No sessions pinned yet.';
+
+  @override
+  String get mpAddSession => 'Add a saved session';
+
+  @override
+  String get mpPinSession => 'Pin a saved session';
+
+  @override
+  String get mpSearchSession => 'Search saved sessions';
+
+  @override
+  String get mpNoMatch => 'No matches.';
+
+  @override
+  String get mpNarrow => 'Search to narrow the results.';
+
+  @override
+  String get atFailed =>
+      'Could not finish. Your recordings and saved sessions are unchanged.';
+
+  @override
+  String get atChooseVoiceAndBed =>
+      'Choose a voice and an available sound bed, or leave the bed off.';
+
+  @override
+  String get atHeading => 'Recorded affirmation track';
+
+  @override
+  String get atBreadcrumb => 'Record a track';
+
+  @override
+  String get atDescription =>
+      'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.';
+
+  @override
+  String get atTrackName => 'Track name';
+
+  @override
+  String get atRecordVoice => 'Record your voice';
+
+  @override
+  String get atVoiceClip => 'Affirmation recording';
+
+  @override
+  String get atVoiceLevel => 'Voice level';
+
+  @override
+  String get atBackground => 'Background bed';
+
+  @override
+  String get atNoBackground => 'No background';
+
+  @override
+  String get atImport => 'Import a sound bed';
+
+  @override
+  String get atBackgroundLevel => 'Background level';
+
+  @override
+  String get atLoop => 'The bed repeats if needed and ends with the recording.';
+
+  @override
+  String get atPin => 'Pin this track to My Morning when saved';
+
+  @override
+  String get atPreview => 'Preview track';
+
+  @override
+  String get atPinned => 'Track saved and pinned to My Morning.';
+
+  @override
+  String get atSaved => 'Track saved on this device.';
+
+  @override
+  String get atSave => 'Save affirmation track';
+
+  @override
+  String get atWorking => 'Working on affirmation track';
+
+  @override
+  String mpRemoveNamed(String title) {
+    return 'Remove $title from My Morning';
+  }
 }

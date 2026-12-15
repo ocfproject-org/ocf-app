@@ -66,7 +66,8 @@ class AffirmationTrackPage extends StatefulWidget {
 }
 
 class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
-  final _title = TextEditingController(text: 'My affirmations');
+  final _title = TextEditingController();
+  bool _titleInitialized = false;
   late final _script = TextEditingController(text: widget.initialScript);
   late _ScriptSource _scriptSource = widget.initialScript != null
       ? _ScriptSource.custom
@@ -85,6 +86,15 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   void initState() {
     super.initState();
     _perform(_reload);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_titleInitialized) {
+      _titleInitialized = true;
+      _title.text = ocfStrings(context).prPersonal;
+    }
   }
 
   @override
@@ -122,10 +132,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status = 'Could not finish. Your recordings and saved sessions are unchanged.',
-        );
+      if (mounted) setState(() => _status = ocfStrings(context).atFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,9 +142,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     final voice = _media.where((row) => row.key == _voice).firstOrNull;
     final bed = _media.where((row) => row.key == _bed).firstOrNull;
     if (voice == null || (_bed != null && bed == null)) {
-      throw const FormatException(
-        'Choose a voice and an available sound bed, or leave the bed off.',
-      );
+      throw FormatException(ocfStrings(context).atChooseVoiceAndBed);
     }
     return buildAffirmationTrack(
       title: _title.text,
@@ -170,24 +175,28 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     final beds = _media.where(_isBed);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recorded affirmation track'),
-        leading: const NamedPageBack('Back to previous page'),
+        title: Text(ocfStrings(context).atHeading),
+        leading: NamedPageBack(ocfStrings(context).prBack),
       ),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const NavigationPath(['Play', 'Affirmations', 'Record a track']),
-            const Text(
-              'Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.',
-            ),
+            NavigationPath([
+              copy.tabPlay,
+              copy.affirmations,
+              ocfStrings(context).atBreadcrumb,
+            ]),
+            Text(ocfStrings(context).atDescription),
             const SizedBox(height: 12),
             TextField(
               controller: _title,
               enabled: !_busy,
               maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Track name'),
+              decoration: InputDecoration(
+                labelText: ocfStrings(context).atTrackName,
+              ),
             ),
             DropdownButtonFormField<_ScriptSource>(
               initialValue: _scriptSource,
@@ -257,14 +266,14 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                       }
                     }),
               icon: const Icon(Icons.mic_none),
-              label: const Text('Record your voice'),
+              label: Text(ocfStrings(context).atRecordVoice),
             ),
             DropdownButtonFormField<String>(
               key: ValueKey(('voice', _voice)),
               initialValue: _voice,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Affirmation recording',
+              decoration: InputDecoration(
+                labelText: ocfStrings(context).atVoiceClip,
               ),
               items: [
                 for (final voice in voices)
@@ -278,14 +287,23 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                   : (value) => setState(() => _voice = value),
             ),
             if (_voice != null)
-              _level('Voice level', _voiceGain, (v) => _voiceGain = v),
+              _level(
+                ocfStrings(context).atVoiceLevel,
+                _voiceGain,
+                (v) => _voiceGain = v,
+              ),
             DropdownButtonFormField<String>(
               key: ValueKey(('bed', _bed)),
               initialValue: _bed ?? '',
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Background bed'),
+              decoration: InputDecoration(
+                labelText: ocfStrings(context).atBackground,
+              ),
               items: [
-                const DropdownMenuItem(value: '', child: Text('No background')),
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(ocfStrings(context).atNoBackground),
+                ),
                 for (final bed in beds)
                   DropdownMenuItem(
                     value: bed.key,
@@ -309,16 +327,18 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                         setState(() => _bed = clip.key);
                     }),
               icon: const Icon(Icons.audio_file_outlined),
-              label: const Text('Import a sound bed'),
+              label: Text(ocfStrings(context).atImport),
             ),
             if (_bed != null) ...[
-              _level('Background level', _bedGain, (v) => _bedGain = v),
-              const Text(
-                'The bed repeats if needed and ends with the recording.',
+              _level(
+                ocfStrings(context).atBackgroundLevel,
+                _bedGain,
+                (v) => _bedGain = v,
               ),
+              Text(ocfStrings(context).atLoop),
             ],
             CheckboxListTile(
-              title: const Text('Pin this track to My Morning when saved'),
+              title: Text(ocfStrings(context).atPin),
               value: _pin,
               contentPadding: EdgeInsets.zero,
               onChanged: _busy
@@ -334,7 +354,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                       ? null
                       : () => _perform(() => widget.preview(_track())),
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Preview track'),
+                  label: Text(ocfStrings(context).atPreview),
                 ),
                 FilledButton(
                   onPressed: _busy || _voice == null
@@ -344,17 +364,17 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                           if (mounted)
                             setState(
                               () => _status = _pin
-                                  ? 'Track saved and pinned to My Morning.'
-                                  : 'Track saved on this device.',
+                                  ? ocfStrings(context).atPinned
+                                  : ocfStrings(context).atSaved,
                             );
                         }),
-                  child: const Text('Save affirmation track'),
+                  child: Text(ocfStrings(context).atSave),
                 ),
               ],
             ),
             if (_busy)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Working on affirmation track',
+              LinearProgressIndicator(
+                semanticsLabel: ocfStrings(context).atWorking,
               ),
             if (_status case final message?)
               Semantics(liveRegion: true, child: Text(message)),

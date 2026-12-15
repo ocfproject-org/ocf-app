@@ -2343,5 +2343,46 @@
         "type": "int"
       }
     }
+  },
+  "mpActionFailed": "Could not complete that action. Check your saved sessions.",
+  "mpNoMoreSessions": "No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.",
+  "mpSessionAdded": "Session added to My Morning.",
+  "mpPlaySession": "Play session",
+  "mpRemoved": "Shortcut removed. The saved session is still in your library.",
+  "mpPinned": "Pinned sessions",
+  "mpHelp": "Start any saved session you added here. Nothing plays automatically.",
+  "mpEmpty": "No sessions pinned yet.",
+  "mpAddSession": "Add a saved session",
+  "mpPinSession": "Pin a saved session",
+  "mpSearchSession": "Search saved sessions",
+  "mpNoMatch": "No matches.",
+  "mpNarrow": "Search to narrow the results.",
+  "atFailed": "Could not finish. Your recordings and saved sessions are unchanged.",
+  "atChooseVoiceAndBed": "Choose a voice and an available sound bed, or leave the bed off.",
+  "atHeading": "Recorded affirmation track",
+  "atBreadcrumb": "Record a track",
+  "atDescription": "Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.",
+  "atTrackName": "Track name",
+  "atRecordVoice": "Record your voice",
+  "atVoiceClip": "Affirmation recording",
+  "atVoiceLevel": "Voice level",
+  "atBackground": "Background bed",
+  "atNoBackground": "No background",
+  "atImport": "Import a sound bed",
+  "atBackgroundLevel": "Background level",
+  "atLoop": "The bed repeats if needed and ends with the recording.",
+  "atPin": "Pin this track to My Morning when saved",
+  "atPreview": "Preview track",
+  "atPinned": "Track saved and pinned to My Morning.",
+  "atSaved": "Track saved on this device.",
+  "atSave": "Save affirmation track",
+  "atWorking": "Working on affirmation track",
+  "mpRemoveNamed": "Remove {title} from My Morning",
+  "@mpRemoveNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }
