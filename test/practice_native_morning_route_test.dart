@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
@@ -117,6 +118,58 @@ void main() {
       await waitUntil(() => page.evaluate().length == 1, 'native recorder');
       expect(tester.widget<RecordingPage>(page).readingPrompt, expected);
       expect(expected.startsWith('$personalLine\n\n'), isTrue);
+      if (lang.languageCode == 'es' &&
+          env['OCF_VERIFY_NATIVE_MORNING_CAPTURE'] == '1') {
+        expect(env['PULSE_SERVER'], startsWith('unix:/tmp/ocf-real-morning.'));
+        expect(env['PULSE_SOURCE'], 'ocf_mic.monitor');
+        final recorder = tester.widget<RecordingPage>(page);
+        await tap<ButtonStyleButton>(copy.recRecord);
+        await waitUntil(
+          () => find.text(copy.recRecordingLive).evaluate().isNotEmpty,
+          'native recording indicator',
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 900)),
+        );
+        await tap<ButtonStyleButton>(copy.recStop);
+        await tap<ButtonStyleButton>(copy.recAudition);
+        await waitUntil(
+          () => recorder.engine.state == PlaybackState.playing,
+          'native audition started',
+        );
+        await waitUntil(
+          () => recorder.engine.trackElapsed > 0.1,
+          'native audition clock advanced',
+        );
+        await waitUntil(
+          () => recorder.engine.trackCompleted,
+          'native audition reached EOF',
+        );
+        await tap<ButtonStyleButton>(copy.recSave);
+        try {
+          await waitUntil(
+            () => page.evaluate().isEmpty,
+            'returned to affirmation track',
+          );
+        } catch (_) {
+          print(
+            find
+                .byType(Text)
+                .evaluate()
+                .map((element) => (element.widget as Text).data)
+                .whereType<String>()
+                .join(' | '),
+          );
+          rethrow;
+        }
+        await tester.runAsync(() async {
+          final saved = (await recorder.library.list()).singleWhere(
+            (item) => item.role == MediaRole.affirmation,
+          );
+          expect(saved.seconds, greaterThan(0.5));
+          expect(saved.sha256, hasLength(64));
+        });
+      }
       prompts.add(expected);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 450));
