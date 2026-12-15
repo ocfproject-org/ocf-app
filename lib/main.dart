@@ -56,6 +56,7 @@ import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'practice_reader.dart';
+import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'reminder_settings_page.dart';
@@ -119,12 +120,16 @@ class OcfPreview extends StatefulWidget {
     this.createEngine,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
+    this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
+  final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final WelcomeStore welcome;
 
   @override
@@ -187,7 +192,13 @@ class _OcfPreviewState extends State<OcfPreview> {
   Future<void> _loadLanguage() async {
     try {
       final choice = await widget.language.load();
-      if (mounted) setState(() => _language = choice.approvedOrDevice);
+      if (mounted) {
+        setState(
+          () => _language = widget.languageChoices.contains(choice)
+              ? choice
+              : OcfLanguage.device,
+        );
+      }
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
@@ -203,7 +214,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   Future<void> _chooseLanguage(OcfLanguage? value) async {
     if (value == null ||
-        !OcfLanguage.approvedChoices.contains(value) ||
+        !widget.languageChoices.contains(value) ||
         _languageBusy ||
         value == _language)
       return;
@@ -229,7 +240,10 @@ class _OcfPreviewState extends State<OcfPreview> {
   Widget build(BuildContext context) => MaterialApp(
     title: ocfAppName,
     locale: _language.locale,
-    supportedLocales: OcfLanguage.supportedLocales,
+    supportedLocales: widget.languageChoices
+        .map((choice) => choice.locale)
+        .whereType<Locale>()
+        .toList(growable: false),
     localeListResolutionCallback: OcfLanguage.resolveLocale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -246,6 +260,8 @@ class _OcfPreviewState extends State<OcfPreview> {
       reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
       language: _language,
+      languageChoices: widget.languageChoices,
+      personalDraftLoader: widget.personalDraftLoader,
       onLanguageChanged: _languageBusy ? null : _chooseLanguage,
       languageError: _languageError,
       languageReadFailed: _languageReadFailed,
@@ -264,6 +280,8 @@ class ListeningPage extends StatefulWidget {
     this.welcome = const LocalWelcomeStore(),
     this.stereoPrompt = const LocalStereoPromptStore(),
     this.language = OcfLanguage.device,
+    this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
@@ -276,6 +294,8 @@ class ListeningPage extends StatefulWidget {
   final WelcomeStore welcome;
   final StereoPromptStore stereoPrompt;
   final OcfLanguage language;
+  final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -465,7 +485,9 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted) _practiceChanges.value++;
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not save learned progress for this function.');
+        setState(
+          () => _error = 'Could not save learned progress for this function.',
+        );
       }
     }
   }
@@ -736,7 +758,8 @@ class _ListeningPageState extends State<ListeningPage>
     }
   }
 
-  String _roleName(MediaRole role) => libraryRoleName(ocfStrings(context), role);
+  String _roleName(MediaRole role) =>
+      libraryRoleName(ocfStrings(context), role);
 
   Future<void> _addAudio() async {
     final library = _library;
@@ -770,12 +793,13 @@ class _ListeningPageState extends State<ListeningPage>
           _repeat = false;
         });
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = libraryActionMessage(ocfStrings(context), error));
-    } catch (_) {
       if (mounted)
         setState(
-          () => _error = ocfStrings(context).libraryImportFailed,
+          () => _error = libraryActionMessage(ocfStrings(context), error),
         );
+    } catch (_) {
+      if (mounted)
+        setState(() => _error = ocfStrings(context).libraryImportFailed);
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -839,9 +863,7 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text(ocfStrings(context).libraryDeleteConfirmation),
-        content: Text(
-          ocfStrings(context).libraryDeleteWarning(item.title),
-        ),
+        content: Text(ocfStrings(context).libraryDeleteWarning(item.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -938,25 +960,38 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _replaceAudioEverywhere(LocalAudio old) async {
     final library = _library;
-    if (library == null || !mounted || _importing ||
-        _preparing || _hasPlayback(_state)) return;
+    if (library == null ||
+        !mounted ||
+        _importing ||
+        _preparing ||
+        _hasPlayback(_state))
+      return;
     final copy = ocfStrings(context);
     try {
       final media = await library.inspect();
       if (!mounted) return;
-      final choices = media.where((item) =>
-        library.isStandalone(item) && ReplaceAudioReferences.compatible(old, item)
-      ).toList();
+      final choices = media
+          .where(
+            (item) =>
+                library.isStandalone(item) &&
+                ReplaceAudioReferences.compatible(old, item),
+          )
+          .toList();
       final replacement = ReplaceAudioReferences(library);
       final result = await Navigator.of(context).push<ReplaceAudioResult>(
         MaterialPageRoute(
-          settings: const RouteSettings(name: 'library/replace-audio-everywhere'),
+          settings: const RouteSettings(
+            name: 'library/replace-audio-everywhere',
+          ),
           builder: (_) => AudioReplacementPage(
             original: old,
             choices: choices,
             review: (item) => replacement.prepare(old, item, _mix),
             apply: (plan) async {
-              if (!mounted || _importing || _preparing || _hasPlayback(_state)) {
+              if (!mounted ||
+                  _importing ||
+                  _preparing ||
+                  _hasPlayback(_state)) {
                 throw const AudioSwapStale();
               }
               setState(() => _importing = true);
@@ -975,11 +1010,14 @@ class _ListeningPageState extends State<ListeningPage>
                   },
                 );
                 var deleted = false;
-                if (plan.canDelete && mounted &&
-                    !_preparing && !_hasPlayback(_state)) {
+                if (plan.canDelete &&
+                    mounted &&
+                    !_preparing &&
+                    !_hasPlayback(_state)) {
                   try {
                     await RecordingRemoval(library).remove(
-                      old, openMix: _mix.files.whereType<String>().toSet(),
+                      old,
+                      openMix: _mix.files.whereType<String>().toSet(),
                     );
                     deleted = true;
                   } catch (_) {
@@ -990,10 +1028,11 @@ class _ListeningPageState extends State<ListeningPage>
                 if (mounted) {
                   try {
                     final updated = await library.list();
-                    if (mounted) setState(() {
-                      _media = updated;
-                      if (_selected == old.key && deleted) _selected = null;
-                    });
+                    if (mounted)
+                      setState(() {
+                        _media = updated;
+                        if (_selected == old.key && deleted) _selected = null;
+                      });
                   } catch (_) {
                     // A refresh failure does not undo the confirmed swap.
                   }
@@ -1010,13 +1049,19 @@ class _ListeningPageState extends State<ListeningPage>
       );
       if (!mounted || result == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result == ReplaceAudioResult.deletedOriginal
-          ? copy.audioReplaceDeleted : copy.audioReplaceKept)),
+        SnackBar(
+          content: Text(
+            result == ReplaceAudioResult.deletedOriginal
+                ? copy.audioReplaceDeleted
+                : copy.audioReplaceKept,
+          ),
+        ),
       );
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(copy.audioReplaceReviewAgain)),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(copy.audioReplaceReviewAgain)));
     }
   }
 
@@ -1025,7 +1070,8 @@ class _ListeningPageState extends State<ListeningPage>
     LocalAudio oldBed,
   ) async {
     final library = _library;
-    if (!mounted || library == null || _preparing || _hasPlayback(_state)) return;
+    if (!mounted || library == null || _preparing || _hasPlayback(_state))
+      return;
     final copy = ocfStrings(context);
     try {
       final media = await library.list();
@@ -1041,12 +1087,17 @@ class _ListeningPageState extends State<ListeningPage>
             working: true,
             save: (key) async {
               try {
-                await TimelineStore(library.root).updateWorking(reviewed, (current) async {
+                await TimelineStore(library.root).updateWorking(reviewed, (
+                  current,
+                ) async {
                   if (_preparing || _hasPlayback(_engine?.state)) {
                     throw FormatException(copy.savedBedSwapStopPlayback);
                   }
-                  final inventory = {for (final item in await library.inspect()) item.key: item};
-                  if (!inventory.containsKey(oldBed.key) || !inventory.containsKey(key)) {
+                  final inventory = {
+                    for (final item in await library.inspect()) item.key: item,
+                  };
+                  if (!inventory.containsKey(oldBed.key) ||
+                      !inventory.containsKey(key)) {
                     throw FormatException(copy.workingTimelineChanged);
                   }
                   return replaceSavedBeds(current, oldBed.key, key, inventory);
@@ -1064,22 +1115,23 @@ class _ListeningPageState extends State<ListeningPage>
       setState(() => _media = updatedMedia);
       if (result?.editIndex case final index?) {
         final block = reviewed.timeline.blocks[index];
-        await _timeline(audioReference: (
-          timelineTitle: reviewed.timeline.title,
-          index: index,
-          blockTitle: block.title,
-          recipe: jsonEncode(block.toJson()),
-        ));
-      }
-      if (result?.applied == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(copy.workingBedSwapSaved)),
+        await _timeline(
+          audioReference: (
+            timelineTitle: reviewed.timeline.title,
+            index: index,
+            blockTitle: block.title,
+            recipe: jsonEncode(block.toJson()),
+          ),
         );
       }
+      if (result?.applied == true) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(copy.workingBedSwapSaved)));
+      }
     } on Exception {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(copy.savedBedSwapFailed)),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(copy.savedBedSwapFailed)));
     }
   }
 
@@ -1089,7 +1141,8 @@ class _ListeningPageState extends State<ListeningPage>
     LocalAudio oldBed,
   ) async {
     final library = _library;
-    if (!mounted || library == null || _preparing || _hasPlayback(_state)) return;
+    if (!mounted || library == null || _preparing || _hasPlayback(_state))
+      return;
     final l10n = ocfStrings(context);
     try {
       final saved = await shelf.load(id);
@@ -1112,7 +1165,9 @@ class _ListeningPageState extends State<ListeningPage>
                 throw FormatException(l10n.savedBedSwapStopPlayback);
               }
               await shelf.replaceNamedTimelineBed(
-                saved, oldKey: oldBed.key, newKey: key,
+                saved,
+                oldKey: oldBed.key,
+                newKey: key,
               );
             },
           ),
@@ -1136,19 +1191,18 @@ class _ListeningPageState extends State<ListeningPage>
         );
       }
       if (result?.applied == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.savedBedSwapSaved)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.savedBedSwapSaved)));
       }
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.savedBedSwapFailed)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.savedBedSwapFailed)));
       }
     }
   }
@@ -1159,7 +1213,8 @@ class _ListeningPageState extends State<ListeningPage>
     TimelineAudioReference? audioReference,
   }) async {
     final library = _library;
-    if (library == null || !mounted || _preparing || _hasPlayback(_state)) return;
+    if (library == null || !mounted || _preparing || _hasPlayback(_state))
+      return;
     final l10n = ocfStrings(context);
     try {
       final saved = await shelf.load(id);
@@ -1195,7 +1250,9 @@ class _ListeningPageState extends State<ListeningPage>
             audioReference: audioReference,
             saveNamedSession: (selection) async {
               final replacement = await shelf.replaceNamedTimeline(
-                currentId, selection.timeline, artwork: selection.artwork,
+                currentId,
+                selection.timeline,
+                artwork: selection.artwork,
               );
               currentId = replacement.id;
             },
@@ -1205,13 +1262,14 @@ class _ListeningPageState extends State<ListeningPage>
       if (selection != null && mounted) await _startCustomTimeline(selection);
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.libraryOpenSessionFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.libraryOpenSessionFailed)));
       }
     }
   }
@@ -1289,9 +1347,7 @@ class _ListeningPageState extends State<ListeningPage>
     } on PlatformException catch (error) {
       _showTrimOpenError(error.message ?? l10n.libraryOpenAudioFailed);
     } catch (_) {
-      _showTrimOpenError(
-        l10n.libraryOpenAudioRetry,
-      );
+      _showTrimOpenError(l10n.libraryOpenAudioRetry);
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -1312,7 +1368,8 @@ class _ListeningPageState extends State<ListeningPage>
           media: _media,
           imported: imported,
           starter: starter,
-          openSavedSessions: () => _openSavedSessions(allowRemoveImported: false),
+          openSavedSessions: () =>
+              _openSavedSessions(allowRemoveImported: false),
           audioReference: audioReference,
           saveNamedSession: (selection) async {
             await shelf.saveTimeline(
@@ -1749,6 +1806,7 @@ class _ListeningPageState extends State<ListeningPage>
           library: library,
           engine: engine,
           template: template,
+          editableDraftLoader: widget.personalDraftLoader,
         ),
       ),
     );
@@ -1888,7 +1946,8 @@ class _ListeningPageState extends State<ListeningPage>
           _showCreateSetup = true;
         });
     } catch (_) {
-      if (mounted) setState(() => _error = ocfStrings(context).libraryStarterFailed);
+      if (mounted)
+        setState(() => _error = ocfStrings(context).libraryStarterFailed);
     } finally {
       if (temp != null && await temp.exists())
         await temp.delete(recursive: true);
@@ -1943,10 +2002,7 @@ class _ListeningPageState extends State<ListeningPage>
             PopupMenuItem(value: 'rename', child: Text(copy.libraryRenameMenu)),
           PopupMenuItem(value: 'excerpt', child: Text(copy.libraryTrimMenu)),
           if (_library?.isStandalone(item) == true)
-            PopupMenuItem(
-              value: 'delete',
-              child: Text(copy.libraryDeleteMenu),
-            ),
+            PopupMenuItem(value: 'delete', child: Text(copy.libraryDeleteMenu)),
         ],
       ),
       onTap: ready
@@ -2490,7 +2546,7 @@ class _ListeningPageState extends State<ListeningPage>
               isExpanded: true,
               onChanged: widget.onLanguageChanged,
               items: [
-                for (final language in OcfLanguage.approvedChoices)
+                for (final language in widget.languageChoices)
                   DropdownMenuItem(
                     value: language,
                     child: Text(switch (language) {
@@ -2589,8 +2645,10 @@ class _ListeningPageState extends State<ListeningPage>
             Semantics(
               liveRegion: true,
               child: Text(switch (error) {
-                'Could not load the saved theme.' => l10n.settingsCopyThemeLoadFailed,
-                'Could not save the theme. Try again.' => l10n.settingsCopyThemeSaveFailed,
+                'Could not load the saved theme.' =>
+                  l10n.settingsCopyThemeLoadFailed,
+                'Could not save the theme. Try again.' =>
+                  l10n.settingsCopyThemeSaveFailed,
                 _ => error,
               }),
             ),
@@ -2599,9 +2657,7 @@ class _ListeningPageState extends State<ListeningPage>
             l10n.settingsCopyPrivacyTitle,
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          Text(
-            l10n.settingsCopyPrivacy,
-          ),
+          Text(l10n.settingsCopyPrivacy),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: ready
@@ -2622,17 +2678,11 @@ class _ListeningPageState extends State<ListeningPage>
                 : null,
             child: Text(l10n.manageStorage),
           ),
-          Text(
-            l10n.settingsCopyPortable,
-          ),
+          Text(l10n.settingsCopyPortable),
           const SizedBox(height: 8),
-          Text(
-            l10n.settingsCopyToneNotice,
-          ),
+          Text(l10n.settingsCopyToneNotice),
           if (Platform.isLinux || Platform.isWindows)
-            Text(
-              l10n.settingsCopyClosingDesktop,
-            ),
+            Text(l10n.settingsCopyClosingDesktop),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: ready ? _sessions : null,
@@ -2816,8 +2866,9 @@ class _ListeningPageState extends State<ListeningPage>
       'Saved custom mix' => l10n.playerSavedMix,
       'Custom timeline' => l10n.playerTimeline,
       'Original recording' => l10n.playerOriginal,
-      final value when value.startsWith(basedOn) =>
-        l10n.playerBasedOn(value.substring(basedOn.length)),
+      final value when value.startsWith(basedOn) => l10n.playerBasedOn(
+        value.substring(basedOn.length),
+      ),
       _ => _playingMode,
     };
     final custom = _playingCustom;
