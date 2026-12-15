@@ -47,44 +47,60 @@ void main() {
       );
       final plan = catalog.functions.firstWhere((p) => p.id == 'OCF-BOD-003');
       final openerKey = plan.slots['opener']!;
-      const openerText = 'Este es el inicio exacto de la prueba.';
-      final coreRevision = 'a' * 40;
-      final bundle = _ScriptBundle({
-        'schema': 'ocf-app-personal-script-draft/v1',
-        'locale': 'es',
-        'core_revision': coreRevision,
-        'status': 'provisional',
-        'production_authorized': false,
-        'official_audio_available': false,
-        'functions': [
-          {
-            'id': plan.id,
-            'title': 'Función de prueba',
-            'status': 'ready-for-text-preview',
-            'events': [
-              for (final step in plan.narratedEvents)
+      final openerText = List.filled(
+        24,
+        'Este es el inicio exacto de la prueba.',
+      ).join(' ');
+      final packFile =
+          Platform.environment['OCF_TEST_FULL_SPANISH_PERSONAL_PACK'];
+      final packBytes = packFile == null
+          ? null
+          : File(packFile).readAsBytesSync();
+      final pack = packBytes == null
+          ? null
+          : jsonDecode(utf8.decode(packBytes)) as Map<String, Object?>;
+      final coreRevision = pack == null
+          ? 'a' * 40
+          : pack['core_revision']! as String;
+      final bundle = _ScriptBundle(
+        pack ??
+            {
+              'schema': 'ocf-app-personal-script-draft/v1',
+              'locale': 'es',
+              'core_revision': coreRevision,
+              'status': 'provisional',
+              'production_authorized': false,
+              'official_audio_available': false,
+              'functions': [
                 {
-                  'event': step.id,
-                  'section': step.section,
-                  'key': step.key,
-                  'locale': 'es',
-                  'text': step.key == openerKey
-                      ? openerText
-                      : 'Prueba: ${step.key}',
-                  'revision': sha256
-                      .convert(
-                        utf8.encode(
-                          step.key == openerKey
-                              ? openerText
-                              : 'Prueba: ${step.key}',
-                        ),
-                      )
-                      .toString(),
+                  'id': plan.id,
+                  'title': 'Función de prueba',
+                  'status': 'ready-for-text-preview',
+                  'events': [
+                    for (final step in plan.narratedEvents)
+                      {
+                        'event': step.id,
+                        'section': step.section,
+                        'key': step.key,
+                        'locale': 'es',
+                        'text': step.key == openerKey
+                            ? openerText
+                            : 'Prueba: ${step.key}',
+                        'revision': sha256
+                            .convert(
+                              utf8.encode(
+                                step.key == openerKey
+                                    ? openerText
+                                    : 'Prueba: ${step.key}',
+                              ),
+                            )
+                            .toString(),
+                      },
+                  ],
                 },
-            ],
-          },
-        ],
-      });
+              ],
+            },
+      );
       final loader = PersonalDraftLoader(
         bundle: bundle,
         receipts: {
@@ -97,7 +113,28 @@ void main() {
       final copy = await AppLocalizations.delegate.load(const Locale('es'));
       await tester.runAsync(() async {
         final check = await loader.load('es');
-        expect(check.matchTiming(catalog).functions.single.id, plan.id);
+        final candidate = check.matchTiming(catalog);
+        expect(candidate.functions.length, pack == null ? 1 : 58);
+        final exact = candidate.functions.firstWhere(
+          (item) => item.id == plan.id,
+        );
+        final expected = candidate.prompts[openerKey]!;
+        final sourceEvents = check.require(plan.id).events;
+        expect(
+          sourceEvents.firstWhere((e) => e.prompt.key == openerKey).prompt,
+          same(expected),
+        );
+        if (pack != null) {
+          expect(expected.text, isNot(openerText));
+          expect(
+            candidate.prompts.values.every((prompt) => prompt.locale == 'es'),
+            isTrue,
+          );
+          expect(
+            check.unavailable['OCF-EXP-007']!.reason,
+            PersonalDraftFailure.gatedReference,
+          );
+        }
         await tester.pumpWidget(
           _host(
             const Locale('es'),
@@ -117,21 +154,21 @@ void main() {
           await tester.pump();
         }
         await _reveal(tester, find.text(copy.pfTemplate));
-        expect(find.text('Función de prueba'), findsWidgets);
+        expect(find.text(exact.title), findsWidgets);
         final opener = find.widgetWithText(ListTile, copy.pfOpener);
         await _reveal(tester, opener);
         await tester.tap(opener);
         await tester.pumpAndSettle();
         expect(
           tester.widget<TextField>(find.byType(TextField)).controller!.text,
-          openerText,
+          expected.text,
         );
         final record = find.widgetWithText(FilledButton, copy.pfOpenRecorder);
-        await _reveal(tester, record);
+        expect(record.hitTestable(), findsOneWidget);
         await tester.tap(record);
         await tester.pumpAndSettle();
         final page = tester.widget<RecordingPage>(find.byType(RecordingPage));
-        expect(page.guided!.wording, openerText);
+        expect(page.guided!.wording, expected.text);
         expect(page.guided!.prompt.locale, 'es');
         expect(page.guided!.prompt.resource, openerKey);
         expect(find.text(catalog.prompts[openerKey]!.text), findsNothing);

@@ -292,6 +292,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
               original: prompt.text,
               initial: _words(prompt),
               variants: variants,
+              pinRecorder: widget.locale != null,
             ),
           ),
         );
@@ -774,9 +775,11 @@ class _PromptEditor extends StatefulWidget {
     required this.original,
     required this.initial,
     required this.variants,
+    required this.pinRecorder,
   });
   final String label, original, initial;
   final Map<String, String> variants;
+  final bool pinRecorder;
 
   @override
   State<_PromptEditor> createState() => _PromptEditorState();
@@ -798,7 +801,18 @@ class _PromptEditorState extends State<_PromptEditor> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
+    final open = FilledButton(
+      onPressed: _input.text.trim().isEmpty ? null : () => _submit(true),
+      child: Text(copy.pfOpenRecorder),
+    );
     return Scaffold(
+      bottomNavigationBar: widget.pinRecorder
+          ? SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: open,
+            )
+          : null,
       appBar: AppBar(
         leading: NamedPageBack(copy.pfBackSetup),
         title: Text(widget.label),
@@ -832,12 +846,7 @@ class _PromptEditorState extends State<_PromptEditor> {
                   : () => _submit(false),
               child: Text(copy.pfUseWords),
             ),
-            FilledButton(
-              onPressed: _input.text.trim().isEmpty
-                  ? null
-                  : () => _submit(true),
-              child: Text(copy.pfOpenRecorder),
-            ),
+            if (!widget.pinRecorder) open,
           ],
         ),
       ),
