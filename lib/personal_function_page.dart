@@ -26,46 +26,68 @@ class PersonalFunctionPage extends StatelessWidget {
     required this.engine,
     this.template,
     this.draftLoader = const PersonalDraftLoader(),
+    this.editableDraftLoader,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
   final PersonalDraftLoader draftLoader;
 
+  /// Private verification only until the complete locale and editing paths
+  /// are approved and their exact pack receipts can safely ship.
+  final PersonalDraftLoader? editableDraftLoader;
+
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    return locale.languageCode == 'en'
-        ? _EnglishPersonalFunctionPage(
-            library: library,
-            engine: engine,
-            template: template,
-          )
-        : PersonalDraftView(
-            locale: locale.toLanguageTag(),
-            library: library,
-            requestedId: template?.origin.functionId,
-            loader: draftLoader,
-          );
+    if (locale.languageCode == 'en') {
+      return _PersonalFunctionEditor(
+        library: library,
+        engine: engine,
+        template: template,
+      );
+    }
+    final editable = editableDraftLoader;
+    if (editable != null &&
+        editable.receipts.containsKey(locale.toLanguageTag())) {
+      return _PersonalFunctionEditor(
+        key: ValueKey(locale.toLanguageTag()),
+        library: library,
+        engine: engine,
+        template: template,
+        locale: locale.toLanguageTag(),
+        localizedLoader: editable,
+      );
+    }
+    return PersonalDraftView(
+      locale: locale.toLanguageTag(),
+      library: library,
+      requestedId: template?.origin.functionId,
+      loader: draftLoader,
+    );
   }
 }
 
-class _EnglishPersonalFunctionPage extends StatefulWidget {
-  const _EnglishPersonalFunctionPage({
+class _PersonalFunctionEditor extends StatefulWidget {
+  const _PersonalFunctionEditor({
+    super.key,
     required this.library,
     required this.engine,
     this.template,
+    this.locale,
+    this.localizedLoader,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
+  final String? locale;
+  final PersonalDraftLoader? localizedLoader;
 
   @override
-  State<_EnglishPersonalFunctionPage> createState() =>
-      _PersonalFunctionPageState();
+  State<_PersonalFunctionEditor> createState() => _PersonalFunctionPageState();
 }
 
-class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
+class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
   final _title = TextEditingController();
   final _edits = <String, String>{};
   PersonalFunctionCatalog? _catalog;
@@ -89,6 +111,24 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     _load(initial: true);
   }
 
+  Future<PersonalFunctionCatalog> _loadCatalog() async {
+    final timing =
+        widget.template?.catalog ??
+        PersonalFunctionCatalog.decode(
+          await rootBundle.loadString('assets/personal/en-US.json'),
+        );
+    final loader = widget.localizedLoader;
+    if (loader == null) return timing;
+    final draft = await loader.load(widget.locale!);
+    return draft.matchTiming(
+      timing,
+      requestedId: widget.template?.origin.functionId,
+    );
+  }
+
+  String _starterTitle(PersonalFunctionPlan plan) =>
+      widget.locale == null ? 'My ${plan.title}' : plan.title;
+
   Future<void> _load({bool initial = false}) async {
     if (!mounted) return;
     setState(() {
@@ -96,12 +136,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
       _error = null;
     });
     try {
-      final catalog =
-          _catalog ??
-          widget.template?.catalog ??
-          PersonalFunctionCatalog.decode(
-            await rootBundle.loadString('assets/personal/en-US.json'),
-          );
+      final catalog = _catalog ?? await _loadCatalog();
       final media = await widget.library.list();
       final accepted = await _index.entries();
       if (!mounted) return;
@@ -110,14 +145,30 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         _media = {for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
+          final requested = widget.template?.origin.functionId;
           final starter = catalog.functions.firstWhere(
-            (f) =>
-                f.id == (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
+            (f) => f.id == (requested ?? 'OCF-BOD-003'),
+            orElse: widget.locale == null
+                ? null
+                : () => catalog.functions.first,
           );
           _id = starter.id;
-          _title.text = 'My ${starter.title}';
+          _title.text = _starterTitle(starter);
         }
       });
+    } on PersonalDraftUnavailable catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = (copy) => switch (error.reason) {
+            PersonalDraftFailure.gatedReference => copy.personalDraftGated(
+              error.reference ?? '',
+            ),
+            PersonalDraftFailure.functionUnavailable =>
+              copy.personalDraftFunctionUnavailable,
+            _ => copy.personalDraftInvalid,
+          },
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => _error = (copy) => copy.pfLoadFailed);
     } finally {
@@ -513,7 +564,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
                   if (!mounted || picked == null || picked.id == _id) return;
                   setState(() {
                     _id = picked.id;
-                    _title.text = 'My ${picked.title}';
+                    _title.text = _starterTitle(picked);
                     _confirmedSleepCloser = false;
                     if (!picked.supportsPremixedPreparation) {
                       _premix = null;
