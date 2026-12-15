@@ -39,6 +39,7 @@ void main() {
     const public = 'public:p-a2a3910c16a75dee57f4';
     const personalLine = 'Personal wording: á / ç';
     late WebBackupStore store;
+    final expectedByLocale = <Locale, String>{};
     await tester.runAsync(() async {
       store = WebBackupStore((await ManagedLibrary.open()).root);
       final catalog = await loadPracticeCatalog();
@@ -54,6 +55,17 @@ void main() {
         [],
         affirmationDraft: [personal, archived, public],
       );
+      final saved = await store.load();
+      for (final locale in [
+        const Locale('es'),
+        const Locale('pt', 'BR'),
+        const Locale('en'),
+      ]) {
+        expectedByLocale[locale] = morningAffirmationScript(
+          saved,
+          await loadPracticeCatalog(locale: locale),
+        )!;
+      }
     });
     Future<void> waitUntil(bool Function() done, String step) async {
       for (var i = 0; i < 120 && !done(); i++) {
@@ -66,12 +78,16 @@ void main() {
     }
 
     Future<void> tap<T extends ButtonStyleButton>(String label) async {
-      final f = find.widgetWithText(T, label);
+      final f = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((widget) => widget is T),
+      );
       await waitUntil(
         () => f.evaluate().length == 1 && tester.widget<T>(f).onPressed != null,
         label,
       );
       await tester.ensureVisible(f);
+      await tester.pump();
       await tester.tap(f);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
@@ -92,15 +108,9 @@ void main() {
           welcome: _DismissedWelcome(),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 450));
       await tap<OutlinedButton>(copy.myMorning);
-      late String expected;
-      await tester.runAsync(() async {
-        expected = morningAffirmationScript(
-          await store.load(),
-          await loadPracticeCatalog(locale: lang),
-        )!;
-      });
+      final expected = expectedByLocale[lang]!;
       await tap<OutlinedButton>('Record an affirmation track');
       await tap<FilledButton>('Record your voice');
       final page = find.byType(RecordingPage);
@@ -109,7 +119,7 @@ void main() {
       expect(expected.startsWith('$personalLine\n\n'), isTrue);
       prompts.add(expected);
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 450));
       expect(tester.takeException(), isNull);
     }
     expect(prompts.toSet(), hasLength(3));
