@@ -317,4 +317,98 @@ void main() {
       contains('Soy la pareja perfecta para mi pareja perfecta.'),
     );
   }, skip: !isolated);
+  testWidgets('Morning pin plays after a separate offline process restarts', (
+    tester,
+  ) async {
+    expect(env['PULSE_SERVER'], startsWith('unix:/tmp/ocf-real-morning.'));
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.localesTestValue = [const Locale('es', 'MX')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(480, 1180);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    late double duration;
+    await tester.runAsync(() async {
+      final library = await ManagedLibrary.open();
+      final shelf = MorningSessionStore(library);
+      final entries = await library.list();
+      final voice = entries.singleWhere(
+        (item) => item.role == MediaRole.affirmation,
+      );
+      final bed = entries.singleWhere(
+        (item) => item.role == MediaRole.signalBed,
+      );
+      final pin = (await shelf.pinned()).single;
+      expect(pin.title, 'Pinned synthetic track');
+      expect(pin.recipe!.timeline!.sources, {voice.key, bed.key});
+      expect(
+        (await shelf.list()).map((entry) => entry.title),
+        unorderedEquals(['Pinned synthetic track', 'Unpinned synthetic track']),
+      );
+      duration = voice.seconds;
+    });
+    Future<void> waitUntil(bool Function() done, String step) async {
+      for (var i = 0; i < 120 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      expect(done(), isTrue, reason: step);
+    }
+
+    late NativeEngine engine;
+    final copy = await AppLocalizations.delegate.load(const Locale('es'));
+    await tester.pumpWidget(
+      OcfPreview(
+        languageChoices: OcfLanguage.values,
+        welcome: const _DismissedWelcome(),
+        createEngine: () => engine = NativeEngine(),
+      ),
+    );
+    final morning = find.ancestor(
+      of: find.text(copy.myMorning),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+    );
+    await waitUntil(
+      () =>
+          morning.evaluate().length == 1 &&
+          tester.widget<OutlinedButton>(morning).onPressed != null,
+      'My Morning action ready',
+    );
+    await tester.ensureVisible(morning);
+    await tester.pump();
+    await tester.tap(morning);
+    final pin = find.widgetWithText(ListTile, 'Pinned synthetic track');
+    await waitUntil(() => pin.evaluate().length == 1, 'restored pin visible');
+    expect(
+      find.widgetWithText(ListTile, 'Unpinned synthetic track'),
+      findsNothing,
+    );
+    expect(engine.state, PlaybackState.stopped);
+    await tester.ensureVisible(pin);
+    await tester.pump();
+    await tester.tap(pin);
+    await waitUntil(
+      () => engine.state == PlaybackState.playing,
+      'play after one tap',
+    );
+    await waitUntil(
+      () => engine.timelineElapsed > 0.1,
+      'native playback advanced',
+    );
+    expect(engine.playbackDuration, closeTo(duration, 0.1));
+    await waitUntil(
+      () => engine.timelineElapsed > duration - 0.4,
+      'native playback approached the end',
+    );
+    await waitUntil(
+      () => engine.state == PlaybackState.stopped,
+      'native playback stopped at EOF',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(tester.takeException(), isNull);
+  }, skip: !isolated || env['OCF_VERIFY_MORNING_REOPEN'] != '1');
 }
