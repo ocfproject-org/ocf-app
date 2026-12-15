@@ -108,6 +108,21 @@ class PersonalDraftCatalog {
   }
 }
 
+/// The recorder and shared setup resolve the same source for a selected locale.
+Future<PersonalFunctionCatalog> loadPersonalRecordingCatalog(
+  PersonalFunctionCatalog timing, {
+  String? locale,
+  PersonalDraftLoader? loader,
+  String? requestedId,
+}) async {
+  if (locale == null || locale.split('-').first == 'en') return timing;
+  if (loader == null) {
+    throw const PersonalDraftUnavailable(PersonalDraftFailure.notBundled);
+  }
+  final draft = await loader.load(locale);
+  return draft.matchTiming(timing, requestedId: requestedId);
+}
+
 class PersonalDraftLoader {
   const PersonalDraftLoader({
     this.receipts = bundledPersonalDraftReceipts,

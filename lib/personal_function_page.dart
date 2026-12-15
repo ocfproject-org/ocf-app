@@ -117,11 +117,10 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         PersonalFunctionCatalog.decode(
           await rootBundle.loadString('assets/personal/en-US.json'),
         );
-    final loader = widget.localizedLoader;
-    if (loader == null) return timing;
-    final draft = await loader.load(widget.locale!);
-    return draft.matchTiming(
+    return loadPersonalRecordingCatalog(
       timing,
+      locale: widget.locale,
+      loader: widget.localizedLoader,
       requestedId: widget.template?.origin.functionId,
     );
   }

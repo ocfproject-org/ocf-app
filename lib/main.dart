@@ -1751,7 +1751,12 @@ class _ListeningPageState extends State<ListeningPage>
         _preparing ||
         _hasPlayback(engine.state))
       return;
-    await openSharedVoiceSetup(context, library, engine);
+    await openSharedVoiceSetup(
+      context,
+      library,
+      engine,
+      draftLoader: widget.personalDraftLoader,
+    );
     if (!mounted) return;
     final media = await library.list();
     if (mounted) setState(() => _media = media);
