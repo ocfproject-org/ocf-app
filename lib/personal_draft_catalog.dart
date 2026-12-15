@@ -36,6 +36,7 @@ enum PersonalDraftFailure {
   invalid,
   functionUnavailable,
   gatedReference,
+  timingMismatch,
 }
 
 class PersonalDraftUnavailable implements Exception {
@@ -45,7 +46,8 @@ class PersonalDraftUnavailable implements Exception {
 }
 
 class PersonalDraftCatalog {
-  const PersonalDraftCatalog._(this.functions, this.unavailable);
+  const PersonalDraftCatalog._(this.locale, this.functions, this.unavailable);
+  final String locale;
   final Map<String, PersonalDraftFunction> functions;
   final Map<String, PersonalDraftUnavailable> unavailable;
 
@@ -55,6 +57,55 @@ class PersonalDraftCatalog {
           const PersonalDraftUnavailable(
             PersonalDraftFailure.functionUnavailable,
           ));
+
+  /// Join a receipt-verified script with the exact authored timing counterpart.
+  /// A text-only preview is not runnable by itself. Never reassign prompts by
+  /// position alone, silently fall back to English, or unlock a gated script.
+  PersonalFunctionCatalog matchTiming(
+    PersonalFunctionCatalog timing, {
+    String? requestedId,
+  }) {
+    if (requestedId != null) require(requestedId);
+    final plans = <PersonalFunctionPlan>[];
+    final localized = <String, PersonalPromptRow>{};
+    for (final plan in timing.functions) {
+      if (requestedId != null && plan.id != requestedId) continue;
+      final draft = functions[plan.id];
+      if (draft == null) continue;
+      final script = draft.events;
+      final expected = plan.narratedEvents.toList(growable: false);
+      final matches =
+          expected.length == script.length &&
+          List.generate(expected.length, (i) => i).every((i) {
+            final planned = expected[i];
+            final spoken = script[i];
+            return planned.id == spoken.id &&
+                planned.section == spoken.section &&
+                planned.key == spoken.prompt.key &&
+                spoken.prompt.locale == locale;
+          });
+      if (!matches) {
+        if (requestedId != null) {
+          throw const PersonalDraftUnavailable(
+            PersonalDraftFailure.timingMismatch,
+          );
+        }
+        continue;
+      }
+      plans.add(plan.withLocalizedTitle(draft.title));
+      for (final event in script) {
+        localized[event.prompt.key] = event.prompt;
+      }
+    }
+    if (plans.isEmpty) {
+      throw const PersonalDraftUnavailable(PersonalDraftFailure.timingMismatch);
+    }
+    return PersonalFunctionCatalog.withLocalizedPrompts(
+      upstream: timing.upstream,
+      plans: plans,
+      localized: localized,
+    );
+  }
 }
 
 class PersonalDraftLoader {
@@ -154,6 +205,7 @@ class PersonalDraftLoader {
         );
       }
       return PersonalDraftCatalog._(
+        locale,
         Map.unmodifiable(functions),
         Map.unmodifiable(unavailable),
       );

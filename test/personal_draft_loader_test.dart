@@ -10,6 +10,7 @@ import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_function_page.dart';
+import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/personal_takes.dart';
 
 final _revision = 'a' * 40;
@@ -87,6 +88,63 @@ Matcher _reason(PersonalDraftFailure reason) => throwsA(
 );
 
 void main() {
+  test(
+    'localized narration keeps exact authored timing and rejects drift',
+    () async {
+      final timing = PersonalFunctionCatalog.decode(
+        File('assets/personal/en-US.json').readAsStringSync(),
+      );
+      final original = timing.functions.singleWhere(
+        (plan) => plan.id == 'OCF-BOD-003',
+      );
+      final ordered = original.narratedEvents.toList();
+      final root = _catalog();
+      final spoken = [
+        for (final event in ordered)
+          _event(event.id, event.key, 'Texto de prueba: ${event.key}')
+            ..['section'] = event.section,
+      ];
+      final gated = (root['functions'] as List).last;
+      root['functions'] = [
+        {
+          'id': original.id,
+          'title': 'Función de prueba',
+          'status': 'ready-for-text-preview',
+          'events': spoken,
+        },
+        gated,
+      ];
+      final draft = await _OfflineBundle(root).loader.load('es');
+      final result = draft.matchTiming(timing, requestedId: original.id);
+      final localized = result.functions.single;
+      expect(localized.title, 'Función de prueba');
+      expect(localized.id, original.id);
+      expect(result.upstream, timing.upstream);
+      expect(localized.slots, original.slots);
+      expect(localized.narratedEvents, ordered);
+      expect(
+        result.prompts.values.every((prompt) => prompt.locale == 'es'),
+        isTrue,
+      );
+      expect(
+        timing.prompts.values.every((prompt) => prompt.locale == 'en-US'),
+        isTrue,
+      );
+      final lengths = {for (final key in original.promptKeys) key: 2400};
+      expect(localized.place(lengths), original.place(lengths));
+      expect(
+        () => draft.matchTiming(timing, requestedId: 'OCF-EXP-007'),
+        _reason(PersonalDraftFailure.gatedReference),
+      );
+      spoken.first['section'] = 'unexpected-section';
+      final drifted = await _OfflineBundle(root).loader.load('es');
+      expect(
+        () => drifted.matchTiming(timing, requestedId: original.id),
+        _reason(PersonalDraftFailure.timingMismatch),
+      );
+    },
+  );
+
   test(
     'shared prompt revision cannot differ even with a new asset receipt',
     () async {
