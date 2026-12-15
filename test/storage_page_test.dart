@@ -149,7 +149,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
           await _idle(tester);
-          await _reveal(tester, find.text(fixture.busy));
+          expect(find.text(fixture.busy).hitTestable(), findsOneWidget);
           expect(pinned.lengthSync(), 1536);
 
           playing = false;
@@ -158,7 +158,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
           await _idle(tester);
-          await _reveal(tester, find.text(fixture.freed));
+          expect(find.text(fixture.freed).hitTestable(), findsOneWidget);
           expect(pinned.existsSync(), isFalse);
           await _reveal(tester, find.text(exports.path));
           await _reveal(tester, find.text(root.path));
