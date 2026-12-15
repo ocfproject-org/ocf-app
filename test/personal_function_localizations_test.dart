@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_function_page.dart';
 import 'package:ocf_preview/personal_plan.dart';
@@ -172,7 +173,83 @@ void main() {
         expect(page.guided!.prompt.locale, 'es');
         expect(page.guided!.prompt.resource, openerKey);
         expect(find.text(catalog.prompts[openerKey]!.text), findsNothing);
-        expect(root.listSync(), isEmpty);
+        if (Platform.environment['OCF_TEST_SPANISH_SYNTHETIC_CAPTURE'] == '1') {
+          expect(pack, isNotNull);
+          expect(
+            Platform.environment['PULSE_SERVER'],
+            startsWith('unix:/tmp/ocf-es-full.'),
+          );
+          expect(Platform.environment['PULSE_SOURCE'], 'ocf_mic.monitor');
+          Future<void> until(bool Function() check, String step) async {
+            for (var i = 0; i < 260 && !check(); i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+              await tester.pump(const Duration(milliseconds: 30));
+            }
+            expect(
+              check(),
+              isTrue,
+              reason:
+                  '$step | ' +
+                  tester
+                      .widgetList<Text>(find.byType(Text))
+                      .map((w) => w.data)
+                      .whereType<String>()
+                      .join(' | '),
+            );
+          }
+
+          Future<void> press(String words) async {
+            final button = find.ancestor(
+              of: find.text(words),
+              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            );
+            await until(
+              () =>
+                  button.evaluate().length == 1 &&
+                  tester.widget<ButtonStyleButton>(button).onPressed != null,
+              words,
+            );
+            await tester.ensureVisible(button);
+            await tester.pump();
+            expect(button.hitTestable(), findsOneWidget);
+            await tester.tap(button);
+            await tester.pump();
+          }
+
+          await press(copy.recRecord);
+          await until(
+            () => find.text(copy.recRecordingLive).evaluate().isNotEmpty,
+            'native recording started',
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 2600));
+          await press(copy.recStop);
+          await tester.pump(const Duration(milliseconds: 450));
+          await press(copy.recAudition);
+          await until(
+            () => engine.trackElapsed > 0.1,
+            'native audition advanced',
+          );
+          await until(
+            () => engine.trackCompleted,
+            'native audition reached EOF',
+          );
+          await press(copy.recAccept);
+          await until(
+            () => find.byType(RecordingPage).evaluate().isEmpty,
+            'accepted take returned to setup',
+          );
+          final saved = await PersonalTakeIndex(root).entries();
+          expect(saved.keys.single, expected.identity());
+          expect(saved.keys.single.locale, 'es');
+          final audio = (await page.library.list()).single;
+          expect(audio.key, saved.values.single.audio);
+          expect(audio.role, MediaRole.narration);
+          expect(audio.seconds, greaterThan(0.5));
+          expect(audio.sha256, hasLength(64));
+          expect(saved[catalog.prompts[openerKey]!.identity()], isNull);
+        } else {
+          expect(root.listSync(), isEmpty);
+        }
         expect(tester.takeException(), isNull);
       });
     },
