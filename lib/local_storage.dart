@@ -46,7 +46,7 @@ class LocalAudioStorage {
   const LocalAudioStorage(this.root);
   final Directory root;
   static final _digest = RegExp(r'^[a-f0-9]{64}\.flac$');
-  static final _pin = RegExp(r'^asset-[a-f0-9]{64}\.mp3$');
+  static final _pin = RegExp(r'^asset-[a-f0-9]{64}\.(?:mp3|flac)$');
   static final _play = RegExp(r'^play-[A-Za-z0-9_-]+$');
   static final _session = RegExp(r'^session-[A-Za-z0-9_-]+$');
   static final _download = RegExp(r'^\.download-[A-Za-z0-9_-]+$');
@@ -91,7 +91,11 @@ class LocalAudioStorage {
     await for (final folder in _entries('${root.path}/official-temporary')) {
       if (folder is! Directory || !_play.hasMatch(_name(folder))) continue;
       await for (final item in _entries(folder.path)) {
-        if (item is File && _name(item) == 'recording.mp3') yield item;
+        if (item is File &&
+            (_name(item) == 'recording.mp3' ||
+                _name(item) == 'recording.flac')) {
+          yield item;
+        }
       }
       yield* _stages(folder.path, _download, 'audio.part');
     }
