@@ -312,6 +312,12 @@ void main() {
     expect(verified, isTrue);
     expect(phases.last, isA<EditionVerified>());
     expect(phases.whereType<EditionSmartPlay>(), isNotEmpty);
+    final checks = phases.whereType<EditionCheckingRecordings>();
+    expect(checks.map((phase) => (phase.current, phase.total)), [
+      (1, 2),
+      (2, 2),
+    ]);
+    expect(phases.indexOf(checks.last), lessThan(phases.length - 1));
     final stage = phases.whereType<EditionTrack>().first;
     expect((stage.current, stage.total, stage.title), (1, 2, a.title));
     expect(
@@ -371,6 +377,7 @@ void main() {
           ..expected = [a.assetId]
           ..flacBytes = payload;
         var rejectBase = true, rejectSmart = true, smartAttempts = 0;
+        var corruptAfterAdmission = false;
         final supplement = OfflineEditionSupplement(
           revision: revision,
           bytes: 6,
@@ -391,8 +398,15 @@ void main() {
             if (rejectSmart && problem is! FormatException) throw problem;
             progress(6);
           },
-          verify: (_) async {
+          verify: (folder) async {
             if (rejectSmart) throw problem;
+            if (corruptAfterAdmission) {
+              await OfficialTransfer.editionAudioPath(
+                folder,
+                a,
+                format: flac,
+              ).writeAsBytes(List.filled(payload.length, 0));
+            }
           },
           cancel: () {},
         );
@@ -437,6 +451,22 @@ void main() {
           isTrue,
         );
         expect(transfer.seen, [a.assetId]);
+
+        await store.remove(pack);
+        corruptAfterAdmission = true;
+        await expectLater(download(), throwsFormatException);
+        expect(
+          await store.isReady(pack, format: flac, smartRevision: revision),
+          isFalse,
+        );
+        expect(
+          await OfficialTransfer.resolveVerifiedOfflineFile(
+            root,
+            a,
+            format: flac,
+          ),
+          isNull,
+        );
       },
     );
   }

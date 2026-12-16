@@ -472,13 +472,15 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                     : l10n.offlineEditionSmartProgress,
               EditionFocusBed(:final level) =>
                 l10n.offlineEditionFocusBedProgress('$level'),
+              EditionCheckingRecordings(:final current, :final total) =>
+                l10n.offlineEditionCheckingRecordings(current, total),
               EditionVerified() => l10n.offlineEditionVerifiedProgress,
             };
           });
           unawaited(
             _backgroundStatus(
               _status!(l10n),
-              total > 0 ? ((done / total).clamp(0, 1) * 100).floor() : null,
+              _backgroundPercent(done, total, phase),
             ),
           );
         }
@@ -732,9 +734,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final total = originals + additional + focusBytes;
     final transferring = _busy && _transfer != null;
     final colors = Theme.of(context).colorScheme;
-    final fraction = _total > 0
-        ? (_done / _total).clamp(0, 1).toDouble()
-        : null;
+    final fraction = _transferFraction(_done, _total, _phase);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -1039,4 +1039,15 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       ),
     );
   }
+}
+
+double? _transferFraction(int done, int total, EditionStage? phase) {
+  if (phase is EditionCheckingRecordings || total <= 0) return null;
+  final ceiling = phase is EditionVerified && done == total ? 1.0 : .99;
+  return (done / total).clamp(0.0, ceiling);
+}
+
+int? _backgroundPercent(int done, int total, EditionStage phase) {
+  final fraction = _transferFraction(done, total, phase);
+  return fraction == null ? null : (fraction * 100).floor();
 }

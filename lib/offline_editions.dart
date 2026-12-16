@@ -23,6 +23,11 @@ final class EditionFocusBed extends EditionStage {
   final int level;
 }
 
+final class EditionCheckingRecordings extends EditionStage {
+  const EditionCheckingRecordings(this.current, this.total);
+  final int current, total;
+}
+
 final class EditionVerified extends EditionStage {
   const EditionVerified();
 }
@@ -439,9 +444,17 @@ class OfflineEditionStore {
       verified += bytes;
       progress(verified, total, phase);
     }
+    var sidecarBytes = 0;
     Future<void> verifyOriginals() async {
       checkCancelled();
+      var checked = 0;
       for (final asset in pack.recordings) {
+        progress(
+          verified + sidecarBytes,
+          total,
+          EditionCheckingRecordings(++checked, pack.recordings.length),
+        );
+        checkCancelled();
         if (!await OfficialTransfer.verifyEditionFile(
           OfficialTransfer.editionAudioPath(folder, asset, format: format),
           asset,
@@ -493,6 +506,7 @@ class OfflineEditionStore {
     }
 
     void sidecarProgress(int done) {
+      sidecarBytes = done;
       progress(verified + done, total, const EditionSmartPlay());
     }
 

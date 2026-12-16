@@ -21,6 +21,7 @@ class _ControlledEditionTransfer implements OfficialTransfer {
   final finish = Completer<void>();
   bool cancelled = false;
   int downloads = 0;
+  void Function(int, int)? reportProgress;
 
   @override
   Future<void> verifyEditionManifest(
@@ -37,6 +38,7 @@ class _ControlledEditionTransfer implements OfficialTransfer {
     void Function(int, int)? progress,
   }) async {
     downloads++;
+    reportProgress = progress;
     progress?.call(2, firstBytes.length);
     await finish.future;
     if (cancelled) throw const TransferCancelled();
@@ -161,6 +163,15 @@ void main() {
         await tester.pump();
         expect(tester.getRect(progress), bar);
         expect(pause.hitTestable(), findsOneWidget);
+
+        transfers.last.reportProgress!(firstBytes.length, firstBytes.length);
+        await tester.pump();
+        expect(tester.widget<LinearProgressIndicator>(progress).value, .99);
+        expect(find.text('100%'), findsNothing);
+        expect(
+          await tester.runAsync(() => OfflineEditionStore(root).isReady(pack)),
+          isFalse,
+        );
 
         await tester.runAsync(() => tester.tap(pause));
         await waitFor(
