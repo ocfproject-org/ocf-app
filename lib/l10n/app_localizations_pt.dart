@@ -4223,6 +4223,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get morningCuePickerAlreadyAdded => 'Já adicionado';
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -4240,4 +4257,21 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
     return 'Verificando a gravação $currentString de $totalString';
   }
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }

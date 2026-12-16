@@ -73,6 +73,7 @@ import 'personal_function_page.dart';
 import 'shared_voice_setup.dart';
 import 'personal_takes.dart';
 import 'session_page.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'timeline.dart';
 import 'timeline_page.dart';
@@ -1357,6 +1358,8 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1499,6 +1502,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
         subtitle: 'Saved custom mix',
@@ -2682,6 +2687,10 @@ class _ListeningPageState extends State<ListeningPage>
           ? _packTitle
           : source?.title ?? 'Generated stereo noise';
       final mode = _useMix ? 'Custom mix' : 'Local audio';
+      if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
+        return;
+      }
+      if (!mounted) return;
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -73,6 +74,29 @@ class MainActivity : FlutterActivity() {
         player?.release()
         if (outcome == "failed") result?.error("tone_preview_failed", "Unable to play the sample.", null)
         else result?.success(outcome)
+    }
+
+    private fun detectedPlaybackEffects(): Map<String, Any>? {
+        if (Build.VERSION.SDK_INT < 32) return null
+        val manager = getSystemService(AudioManager::class.java) ?: return null
+        val spatializer = manager.spatializer
+        if (!spatializer.isEnabled || !spatializer.isAvailable) return null
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        // Matches OCF's two-channel, 48 kHz float engine output. Query both
+        // the active effect and whether Android can process this media format.
+        val format = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+            .setSampleRate(48_000)
+            .build()
+        if (!spatializer.canBeSpatialized(attributes, format)) return null
+        val route = if (Build.VERSION.SDK_INT >= 33) {
+            manager.getAudioDevicesForAttributes(attributes).map { it.id }.sorted().joinToString(",")
+        } else ""
+        return mapOf("spatial" to true, "route" to route)
     }
 
     private fun previewGentleTone(tone: String?, result: MethodChannel.Result) {
@@ -270,6 +294,9 @@ class MainActivity : FlutterActivity() {
                             "dateUtc" to BuildConfig.OCF_BUILD_DATE_UTC,
                         ))
                     }
+                    "detectedPlaybackEffects" -> result.success(
+                        runCatching { detectedPlaybackEffects() }.getOrNull(),
+                    )
                     "preparePlayback" -> OcfPlaybackService.prepare(
                         this, call.argument<Number>("token")?.toLong(),
                         call.argument<String>("title"), call.argument<String>("subtitle")

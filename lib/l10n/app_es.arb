@@ -1135,5 +1135,10 @@
   "morningCuePickerLoadError": "No se pudo abrir el catálogo de señales. Las señales existentes no se modificaron.",
   "morningCuePickerLoading": "Cargando señales de la guía",
   "morningCuePickerEmpty": "No hay señales que coincidan.",
-  "morningCuePickerAlreadyAdded": "Ya añadida"
+  "morningCuePickerAlreadyAdded": "Ya añadida",
+  "playbackEffectsTitle": "Efecto de audio detectado",
+  "playbackEffectsSpatial": "El audio espacial está activado para esta salida.",
+  "playbackEffectsMono": "El audio mono está activado.",
+  "playbackEffectsRecommendation": "Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.",
+  "playbackEffectsContinue": "Reproducir de todos modos"
 }

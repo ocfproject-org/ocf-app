@@ -4249,4 +4249,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get morningCuePickerAlreadyAdded => 'Ya añadida';
+
+  @override
+  String get playbackEffectsTitle => 'Efecto de audio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'El audio espacial está activado para esta salida.';
+
+  @override
+  String get playbackEffectsMono => 'El audio mono está activado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproducir de todos modos';
 }
