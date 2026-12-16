@@ -2190,6 +2190,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
 
   @override
+  String get storagePausedFocus => 'Paused Focus-bed downloads';
+
+  @override
+  String get storageDiscardPausedFocus => 'Discard paused Focus-bed downloads';
+
+  @override
+  String get storageDiscardPausedFocusHelp =>
+      'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.';
+
+  @override
   String get storageClearTemporary => 'Clear temporary audio';
 
   @override

@@ -72,7 +72,7 @@ void main() {
       await fileLink.create(outside.path);
     }
 
-    expect(await storage.usage(), (temporary: 427, offline: 808));
+    expect(await storage.usage(), (temporary: 427, offline: 808, pausedFocus: 0));
     expect(await storage.clear(playbackBusy: () => false, access: access), (
       bytes: 427,
       skipped: 0,
@@ -82,7 +82,7 @@ void main() {
     }
     expect(await pin.length(), 321);
     expect(await flacPin.length(), 487);
-    expect(await storage.usage(), (temporary: 0, offline: 808));
+    expect(await storage.usage(), (temporary: 0, offline: 808, pausedFocus: 0));
     expect(
       await storage.clear(
         offline: true,
@@ -102,6 +102,31 @@ void main() {
       expect(await fileLink.exists(), isTrue);
       expect(await pinLink.exists(), isTrue);
       expect(await tempLink.exists(), isTrue);
+    }
+  });
+
+  test('default cleanup preserves paused Focus; explicit discard touches only its category', () async {
+    final partial = await put('official-focus-partials/${'f' * 64}-100.part', 90);
+    final unmapped = await put('official-focus-partials/user-file.part', 33);
+    final play = await put('official-temporary/play-one/recording.flac', 17);
+    final finished = await put('media/${'e' * 64}.flac', 100);
+    final personal = await put('media/${'c' * 64}.wav', 23);
+    final edition = await put('official-editions/audio-0.3.0/audio/staged.part', 49);
+    expect(await storage.usage(), (temporary: 17, offline: 0, pausedFocus: 90));
+    expect(await storage.clear(playbackBusy: () => false, access: access),
+        (bytes: 17, skipped: 0));
+    expect(await play.exists(), isFalse);
+    expect(await partial.readAsBytes(), List.filled(90, 0x66));
+    expect(await storage.usage(), (temporary: 0, offline: 0, pausedFocus: 90));
+    await expectLater(storage.discardPausedFocus(playbackBusy: () => true, access: access),
+        throwsFormatException);
+    expect(await partial.exists(), isTrue);
+    expect(await storage.discardPausedFocus(playbackBusy: () => false, access: access),
+        (bytes: 90, skipped: 0));
+    expect(await partial.exists(), isFalse);
+    expect(await storage.usage(), (temporary: 0, offline: 0, pausedFocus: 0));
+    for (final file in [unmapped, finished, personal, edition]) {
+      expect(await file.exists(), isTrue);
     }
   });
 
