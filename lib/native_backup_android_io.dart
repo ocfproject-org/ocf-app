@@ -74,17 +74,19 @@ final class AndroidNativeBackupDocuments {
       throw const FormatException('Choose an OCF app backup (.ocfbackup).');
     }
     final budget = row['maxStagedBytes'];
-    if (selective && (budget is! int || budget < 1 || budget > _maxBytes)) {
+    if (budget is! int || budget < 1 || budget > _maxBytes) {
       await channel.invokeMethod<void>('closeNativeBackupStream', {'id': id});
-      throw const FormatException(
-        'Could not check space to prepare the selected backup items.',
+      throw FormatException(
+        selective
+            ? 'Could not check space to prepare the selected backup items.'
+            : 'Could not check space to prepare this backup.',
       );
     }
     return AndroidBackupStream._(
       channel,
       id,
       name! as String,
-      selective ? budget as int : null,
+      budget,
     );
   }
 
@@ -132,7 +134,7 @@ final class AndroidBackupStream {
   final MethodChannel _channel;
   final String _id;
   final String name;
-  final int? maxStagedBytes;
+  final int maxStagedBytes;
   bool _closed = false;
   bool _atEnd = false;
   bool _reopened = false;
