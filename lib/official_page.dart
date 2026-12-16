@@ -531,11 +531,13 @@ class _OfficialPageState extends State<OfficialPage> {
 
   Future<OfficialAudioExportResult?> _copyRecordings(
     List<OfficialAudio> assets,
-    OfficialRecordingFormat format,
-  ) => exportOfflineOfficialRecordings(
+    OfficialRecordingFormat format, {
+    required OfficialCopyProgress onProgress,
+  }) => exportOfflineOfficialRecordings(
     widget.library.root,
     assets,
     format: format,
+    onProgress: onProgress,
   );
 
   Future<void> _openOfflineEditions() async {

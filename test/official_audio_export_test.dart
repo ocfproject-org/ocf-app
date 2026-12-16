@@ -93,7 +93,7 @@ void main() {
     expect(await legacy.readAsString(), 'old copy');
     expect(await pinned.readAsBytes(), firstBytes);
     expect(await managed.readAsBytes(), secondBytes);
-    expect(progress, [(1, 2), (2, 2)]);
+    expect(progress, [(0, 2), (1, 2), (2, 2)]);
   });
 
   test(

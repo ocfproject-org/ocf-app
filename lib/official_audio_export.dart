@@ -32,6 +32,8 @@ typedef OfficialAudioExportResolver = Future<File?> Function(
   required OfficialRecordingFormat format,
 });
 
+typedef OfficialCopyProgress = void Function(int completed, int total);
+
 final _assetId = RegExp(r'^asset-[a-f0-9]{64}$');
 final _digest = RegExp(r'^[a-f0-9]{64}$');
 final _editionTag = RegExp(r'^audio-[0-9]+\.[0-9]+\.[0-9]+$');
@@ -42,7 +44,7 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
   Directory root,
   Iterable<OfficialAudio> recordings, {
   OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
-  void Function(int completed, int total)? onProgress,
+  OfficialCopyProgress? onProgress,
   Future<String?> Function()? chooseDesktopFolder,
   OfficialAudioExportResolver? resolveSource,
 }) async {
@@ -194,6 +196,7 @@ Future<OfficialAudioExportResult?> exportOfflineOfficialRecordings(
   if (_inside(folder.path, rootPath)) {
     throw const FormatException('Choose a folder outside the app library.');
   }
+  onProgress?.call(0, items.length);
   final existing = <String>{};
   await for (final entity in folder.list(followLinks: false)) {
     existing.add(_basename(entity.path).toLowerCase());
