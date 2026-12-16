@@ -29,6 +29,7 @@ void main() {
   test('clear only named cache files; protect pin, reusable voice, catalog and links', () async {
     final clearable = [
       await put('official-temporary/play-old/recording.mp3', 71),
+      await put('official-temporary/play-flac/recording.flac', 103),
       await put('official-temporary/play-old/.download-retry/audio.part', 20),
       await put('official-offline/.download-stalled/audio.part', 18),
       await put('smart-play-working/session-abandoned/session.flac', 143),
@@ -36,7 +37,12 @@ void main() {
       await put('smart-play-sources/.asset-resume/part', 13),
     ];
     final pin = await put('official-offline/asset-${'2' * 64}.mp3', 321);
+    final flacPin = await put('official-offline/asset-${'6' * 64}.flac', 487);
     final protected = [
+      await put('official-offline/personal.flac', 31),
+      await put('official-temporary/play-old/other.flac', 37),
+      await put('official-temporary/foreign/recording.flac', 43),
+      await put('official-editions/edition-fixture/recording.flac', 47),
       await put('media/${'3' * 64}.wav', 42),
       await put('sessions/two-sessions-reuse-one-recording.json', 21),
       await put('session-timeline.json', 32),
@@ -52,30 +58,41 @@ void main() {
         .writeAsString('outside');
     final folderLink = Link('${root.path}/official-temporary/play-other');
     final fileLink = Link('${root.path}/smart-play-sources/${'4' * 64}.flac');
+    final pinLink = Link(
+      '${root.path}/official-offline/asset-${'7' * 64}.flac',
+    );
+    final tempLink = Link(
+      '${root.path}/official-temporary/play-link/recording.flac',
+    );
     if (!Platform.isWindows) {
+      await pinLink.create(outside.path);
+      await Directory(tempLink.parent.path).create();
+      await tempLink.create(outside.path);
       await folderLink.create(temp.path);
       await fileLink.create(outside.path);
     }
 
-    expect(await storage.usage(), (temporary: 324, offline: 321));
+    expect(await storage.usage(), (temporary: 427, offline: 808));
     expect(await storage.clear(playbackBusy: () => false, access: access), (
-      bytes: 324,
+      bytes: 427,
       skipped: 0,
     ));
     for (final item in clearable) {
       expect(await item.exists(), isFalse);
     }
     expect(await pin.length(), 321);
-    expect(await storage.usage(), (temporary: 0, offline: 321));
+    expect(await flacPin.length(), 487);
+    expect(await storage.usage(), (temporary: 0, offline: 808));
     expect(
       await storage.clear(
         offline: true,
         playbackBusy: () => false,
         access: access,
       ),
-      (bytes: 321, skipped: 0),
+      (bytes: 808, skipped: 0),
     );
     expect(await pin.exists(), isFalse);
+    expect(await flacPin.exists(), isFalse);
     for (final item in protected) {
       expect(await item.exists(), isTrue);
     }
@@ -83,6 +100,8 @@ void main() {
     if (!Platform.isWindows) {
       expect(await folderLink.exists(), isTrue);
       expect(await fileLink.exists(), isTrue);
+      expect(await pinLink.exists(), isTrue);
+      expect(await tempLink.exists(), isTrue);
     }
   });
 
@@ -93,6 +112,7 @@ void main() {
         'official-temporary/play-active/recording.mp3',
         12,
       );
+      final flac = await put('official-temporary/play-flac/recording.flac', 17);
       final done = Completer<void>();
       final running = access.use(() => done.future);
       await expectLater(
@@ -100,6 +120,7 @@ void main() {
         throwsFormatException,
       );
       expect(await path.exists(), isTrue);
+      expect(await flac.exists(), isTrue);
       done.complete();
       await running;
       await expectLater(
@@ -107,6 +128,7 @@ void main() {
         throwsFormatException,
       );
       expect(await path.exists(), isTrue);
+      expect(await flac.exists(), isTrue);
 
       final ready = Completer<void>();
       final stopping = access.clear(() => ready.future);
@@ -114,7 +136,7 @@ void main() {
       ready.complete();
       await stopping;
       expect(await storage.clear(playbackBusy: () => false, access: access), (
-        bytes: 12,
+        bytes: 29,
         skipped: 0,
       ));
     },
