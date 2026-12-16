@@ -52,6 +52,8 @@ class LocalAudioStorage {
   static final _download = RegExp(r'^\.download-[A-Za-z0-9_-]+$');
   static final _asset = RegExp(r'^\.asset-[A-Za-z0-9_-]+$');
 
+  static final _focusPartial = RegExp(r'^[a-f0-9]{64}-[1-9][0-9]*\.part$');
+
   static String _name(FileSystemEntity item) =>
       item.uri.pathSegments.where((value) => value.isNotEmpty).last;
 
@@ -80,6 +82,9 @@ class LocalAudioStorage {
         if (entry is File && _pin.hasMatch(_name(entry))) yield entry;
       }
       return;
+    }
+    await for (final entry in _entries(root.path + '/official-focus-partials')) {
+      if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
     }
     final sources = '${root.path}/smart-play-sources';
     await for (final entry in _entries(sources)) {

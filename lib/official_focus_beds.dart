@@ -177,6 +177,25 @@ Future<LocalAudio> installOfficialFocusBed(
   OfficialTransfer transfer,
   void Function(int, int) progress,
 ) async {
+  final key = library.root.absolute.path + '/' + bed.key;
+  if (!_activeFocusBedInstalls.add(key)) {
+    throw const FileSystemException('This Focus bed is already being saved.');
+  }
+  try {
+    return await _installOfficialFocusBed(library, bed, transfer, progress);
+  } finally {
+    _activeFocusBedInstalls.remove(key);
+  }
+}
+
+final _activeFocusBedInstalls = <String>{};
+
+Future<LocalAudio> _installOfficialFocusBed(
+  ManagedLibrary library,
+  OfficialFocusBed bed,
+  OfficialTransfer transfer,
+  void Function(int, int) progress,
+) async {
   final installed = await findInstalledOfficialFocusBed(library, bed);
   if (transfer.cancelled) throw const TransferCancelled();
   if (installed != null) return installed;
@@ -184,7 +203,8 @@ Future<LocalAudio> installOfficialFocusBed(
       .create(recursive: true);
   final temp = await intake.createTemp('focus-bed-');
   try {
-    final file = await transfer.downloadPinnedAsset(
+    final file = await transfer.resumePinnedFocusBed(
+      library.root,
       File('${temp.path}/bed.flac'),
       url: bed.url,
       bytes: bed.bytes,

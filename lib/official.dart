@@ -1021,8 +1021,23 @@ class OfficialTransfer {
     File target,
     OfficialRecordingAsset asset,
     void Function(int, int)? progress,
+  ) => _resumePinnedDownload(
+    target,
+    _editionPartial(target, asset.sha),
+    asset.url,
+    asset.bytes,
+    asset.sha,
+    progress,
+  );
+
+  Future<File> _resumePinnedDownload(
+    File target,
+    File file,
+    Uri url,
+    int bytes,
+    String digest,
+    void Function(int, int)? progress,
   ) async {
-    final file = _editionPartial(target, asset.sha);
     if (!_activeEditionRecordings.add(file.absolute.path)) {
       throw const FileSystemException(
         'An edition task is already writing this recording.',
@@ -1036,22 +1051,22 @@ class OfficialTransfer {
         throw const FileSystemException('Invalid recording checkpoint.');
       }
       var offset = kind == FileSystemEntityType.file ? await file.length() : 0;
-      if (offset >= asset.bytes) {
-        if (offset == asset.bytes &&
+      if (offset >= bytes) {
+        if (offset == bytes &&
             (await sha256.bind(file.openRead()).first).toString() ==
-                asset.sha) {
+                digest) {
           _check();
-          progress?.call(offset, asset.bytes);
+          progress?.call(offset, bytes);
           return await file.rename(target.path);
         }
         await file.delete();
         offset = 0;
       }
       _check();
-      final response = await _fetch(asset.url, offset: offset);
+      final response = await _fetch(url, offset: offset);
       if (response.statusCode == HttpStatus.partialContent) {
         if (response.headers.value(HttpHeaders.contentRangeHeader) !=
-            'bytes $offset-${asset.bytes - 1}/${asset.bytes}') {
+            'bytes $offset-${bytes - 1}/${bytes}') {
           await response.listen(null).cancel();
           throw const FormatException(
             'The server returned an invalid recording range.',
@@ -1063,7 +1078,7 @@ class OfficialTransfer {
         offset = 0;
       }
       if (response.contentLength >= 0 &&
-          response.contentLength != asset.bytes - offset) {
+          response.contentLength != bytes - offset) {
         await response.listen(null).cancel();
         throw const FormatException(
           'The audio size did not match the release.',
@@ -1074,31 +1089,31 @@ class OfficialTransfer {
         mode: offset > 0 ? FileMode.append : FileMode.write,
       );
       var count = offset;
-      progress?.call(count, asset.bytes);
+      progress?.call(count, bytes);
       try {
         await for (final chunk in response.timeout(
           const Duration(seconds: 35),
         )) {
           _check();
-          if (count + chunk.length > asset.bytes) {
+          if (count + chunk.length > bytes) {
             await writer.truncate(offset);
             throw const FormatException('The audio exceeded the release size.');
           }
           await writer.writeFrom(chunk);
           count += chunk.length;
-          progress?.call(count, asset.bytes);
+          progress?.call(count, bytes);
         }
         await writer.flush();
       } finally {
         await writer.close();
       }
       _check();
-      if (count != asset.bytes) {
+      if (count != bytes) {
         throw const FormatException(
           'The audio transfer ended early. Resume to finish it.',
         );
       }
-      if ((await sha256.bind(file.openRead()).first).toString() != asset.sha) {
+      if ((await sha256.bind(file.openRead()).first).toString() != digest) {
         await file.delete();
         throw const FormatException(
           'The download checksum did not match. Nothing was installed.',
@@ -1215,6 +1230,42 @@ class OfficialTransfer {
       throw const FormatException('Invalid pinned OCF asset.');
     }
     return _downloadVerified(target, url, bytes, digest, progress);
+  }
+
+  /// Preserve only an incomplete, manifest-pinned Focus bed in private cache.
+  /// The caller still owns the staged output and the verified Library import.
+  Future<File> resumePinnedFocusBed(
+    Directory root,
+    File target, {
+    required Uri url,
+    required int bytes,
+    required String digest,
+    void Function(int, int)? progress,
+  }) async {
+    if (url.host != 'github.com' ||
+        !_allow(url) ||
+        !RegExp(
+          r'^/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-[0-9]+\.[0-9]+\.[0-9]+/ocf-focus-[0-9]+-farfield\.flac$',
+        ).hasMatch(url.path) ||
+        bytes <= 0 ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+      throw const FormatException('Invalid pinned OCF asset.');
+    }
+    final folder = Directory(root.path + '/official-focus-partials');
+    final type = await FileSystemEntity.type(folder.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) await folder.create();
+    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw const FileSystemException('Invalid Focus bed checkpoint folder.');
+    }
+    return _resumePinnedDownload(
+      target,
+      File(folder.path + '/$digest-$bytes.part'),
+      url,
+      bytes,
+      digest,
+      progress,
+    );
   }
 
   Future<File> _downloadVerified(
