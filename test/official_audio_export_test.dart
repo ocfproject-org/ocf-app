@@ -183,6 +183,41 @@ void main() {
   );
 
   test(
+    'default resolver skips a corrupt pinned copy for the verified edition',
+    () async {
+      final first = asset('a', firstBytes);
+      final pinned = await write(first, secondBytes);
+      final packed = await write(first, firstBytes, edition: true);
+      final edition = OfficialTransfer.editionPath(root, first.tag);
+      await OfficialTransfer.editionReadyPath(
+        edition,
+        OfficialRecordingFormat.mp3,
+      ).writeAsString('fixture ready');
+
+      final receipt = (await exportOfflineOfficialRecordings(root, [
+        first,
+      ], chooseDesktopFolder: () async => destination.path))!;
+      expect(receipt.issue, isNull);
+      expect(
+        await File('${destination.path}/${receipt.filenames.single}').readAsBytes(),
+        firstBytes,
+      );
+      expect(await packed.readAsBytes(), firstBytes);
+      expect(await pinned.readAsBytes(), secondBytes);
+
+      await expectLater(
+        exportOfflineOfficialRecordings(
+          root,
+          [first],
+          chooseDesktopFolder: () async => fail('corrupt custom candidate'),
+          resolveSource: (_, _, {required format}) async => pinned,
+        ),
+        throwsA(isA<OfficialAudioExportSourceException>()),
+      );
+    },
+  );
+
+  test(
     'does not export into app-private storage or report a corrupt partial copy',
     () async {
       final first = asset('a', firstBytes);
