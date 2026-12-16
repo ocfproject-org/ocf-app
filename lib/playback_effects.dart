@@ -31,50 +31,69 @@ final class PlaybackEffectsGuard {
   PlaybackEffects? _accepted;
   bool _showing = false;
 
-  Future<bool> allow(BuildContext context) async {
-    PlaybackEffects? state;
+  Future<PlaybackEffects?> _detect() async {
     try {
-      state = await read().timeout(const Duration(milliseconds: 500));
+      final state = await read().timeout(const Duration(milliseconds: 500));
+      return state != null && (state.spatial || state.mono) ? state : null;
     } on Exception {
       // An unavailable probe must never block or warn.
+      return null;
     }
-    if (!context.mounted) return false;
-    if (state == null || (!state.spatial && !state.mono)) {
-      _accepted = null;
-      return true;
-    }
-    if (_accepted == state && state.route.isNotEmpty) return true;
+  }
+
+  Future<bool> allow(BuildContext context) async {
     if (_showing) return false;
-    _accepted = null;
     _showing = true;
     try {
-      final copy = ocfStrings(context);
-      final detail = [
-        if (state.spatial) copy.playbackEffectsSpatial,
-        if (state.mono) copy.playbackEffectsMono,
-        copy.playbackEffectsRecommendation,
-      ].join(' ');
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(copy.playbackEffectsTitle),
-          content: Text(detail),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(false),
-              child: Text(copy.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text(copy.playbackEffectsContinue),
-            ),
-          ],
-        ),
-      );
-      if (proceed == true) _accepted = state;
-      return proceed == true && context.mounted;
+      var detected = await _detect();
+      while (context.mounted) {
+        final state = detected;
+        if (state == null) {
+          _accepted = null;
+          return true;
+        }
+        if (_accepted == state && state.route.isNotEmpty) return true;
+        _accepted = null;
+        if (await _confirm(context, state) != true || !context.mounted) {
+          return false;
+        }
+        // The user may switch outputs or change an effect while reading.
+        detected = await _detect();
+        if (!context.mounted) return false;
+        if (detected == state) {
+          _accepted = state;
+          return true;
+        }
+      }
+      return false;
     } finally {
       _showing = false;
     }
+  }
+
+  Future<bool?> _confirm(BuildContext context, PlaybackEffects state) {
+    final copy = ocfStrings(context);
+    final detail = [
+      if (state.spatial) copy.playbackEffectsSpatial,
+      if (state.mono) copy.playbackEffectsMono,
+      copy.playbackEffectsRecommendation,
+    ].join(' ');
+    return showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(copy.playbackEffectsTitle),
+        content: Text(detail),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: Text(copy.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text(copy.playbackEffectsContinue),
+          ),
+        ],
+      ),
+    );
   }
 }
