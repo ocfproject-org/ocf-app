@@ -289,7 +289,12 @@ void main() {
         progress: (done, _) { if (done == 3) attempt.cancel(); },
       ), throwsA(isA<TransferCancelled>()));
       expect(await firstTarget.exists(), isFalse);
-      expect((await LocalAudioStorage(root).usage()).temporary, 3);
+      expect((await LocalAudioStorage(root).usage()).pausedFocus, 3);
+
+      final storage = LocalAudioStorage(root);
+      expect(await storage.clear(playbackBusy: () => false),
+          (bytes: 0, skipped: 0));
+      expect((await storage.usage()).pausedFocus, 3);
 
       Future<File> fetch(_DirectClient next) async {
         final transfer = OfficialTransfer(client: next);
@@ -306,7 +311,7 @@ void main() {
       final invalid = _DirectClient(url, _Response(Stream.value([4, 5, 6]),
         3, statusCode: 206, range: 'bytes 2-4/6'));
       await expectLater(fetch(invalid), throwsFormatException);
-      expect((await LocalAudioStorage(root).usage()).temporary, 3);
+      expect((await LocalAudioStorage(root).usage()).pausedFocus, 3);
       final recovery = _DirectClient(url, _Response(
         Stream.value(supportsRange ? expected.skip(3).toList() : expected),
         supportsRange ? 3 : expected.length,
