@@ -1037,12 +1037,17 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String officialStatusCopyProgress(int count, int total) {
+    return 'Copiando gravações: $count de $total verificadas';
+  }
+
+  @override
   String officialStatusCopyMany(int count, String folder) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arquivos MP3 foram copiados para $folder.';
+    return '$countString gravações foram copiadas para $folder.';
   }
 
   @override
@@ -2207,6 +2212,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get storageTemporaryHelp =>
       'Remove arquivos de reprodução temporários e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
+
+  @override
+  String get storagePausedFocus =>
+      'Downloads de fundos de áudio Focus pausados';
+
+  @override
+  String get storageDiscardPausedFocus =>
+      'Descartar downloads de fundos de áudio Focus pausados';
+
+  @override
+  String get storageDiscardPausedFocusHelp =>
+      'Só os downloads incompletos de fundos de áudio Focus serão descartados. O próximo download começa do zero. Os downloads concluídos e as gravações pessoais são mantidos.';
 
   @override
   String get storageClearTemporary => 'Limpar áudio temporário';

@@ -1702,10 +1702,16 @@ abstract class AppLocalizations {
   /// **'Copied {name} to {folder}.'**
   String officialStatusCopyOne(String name, String folder);
 
+  /// No description provided for @officialStatusCopyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying recordings: {count} of {total} verified'**
+  String officialStatusCopyProgress(int count, int total);
+
   /// No description provided for @officialStatusCopyMany.
   ///
   /// In en, this message translates to:
-  /// **'Copied {count} MP3s to {folder}.'**
+  /// **'Copied {count} recordings to {folder}.'**
   String officialStatusCopyMany(int count, String folder);
 
   /// No description provided for @officialStatusCopyPartial.
@@ -3537,6 +3543,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.'**
   String get storageTemporaryHelp;
+
+  /// No description provided for @storagePausedFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused Focus-bed downloads'**
+  String get storagePausedFocus;
+
+  /// No description provided for @storageDiscardPausedFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard paused Focus-bed downloads'**
+  String get storageDiscardPausedFocus;
+
+  /// No description provided for @storageDiscardPausedFocusHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.'**
+  String get storageDiscardPausedFocusHelp;
 
   /// No description provided for @storageClearTemporary.
   ///
