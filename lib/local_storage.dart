@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'storage_action_issue.dart';
 
-typedef StorageUsage = ({int temporary, int offline});
+typedef StorageUsage = ({int temporary, int offline, int pausedFocus});
+enum _AudioStorageKind { temporary, offline, pausedFocus }
 typedef StorageCleanup = ({int bytes, int skipped});
 
 /// This interlock lives on the UI isolate, where all app cache jobs start.
@@ -73,18 +74,21 @@ class LocalAudioStorage {
     }
   }
 
-  Stream<File> _files(bool offline) async* {
+  Stream<File> _files(_AudioStorageKind kind) async* {
     if (await FileSystemEntity.type(root.path, followLinks: false) !=
         FileSystemEntityType.directory)
       return;
-    if (offline) {
+    if (kind == _AudioStorageKind.offline) {
       await for (final entry in _entries('${root.path}/official-offline')) {
         if (entry is File && _pin.hasMatch(_name(entry))) yield entry;
       }
       return;
     }
-    await for (final entry in _entries(root.path + '/official-focus-partials')) {
-      if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
+    if (kind == _AudioStorageKind.pausedFocus) {
+      await for (final entry in _entries('${root.path}/official-focus-partials')) {
+        if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
+      }
+      return;
     }
     final sources = '${root.path}/smart-play-sources';
     await for (final entry in _entries(sources)) {
@@ -106,9 +110,9 @@ class LocalAudioStorage {
     }
   }
 
-  Future<int> _bytes(bool offline) async {
+  Future<int> _bytes(_AudioStorageKind kind) async {
     var bytes = 0;
-    await for (final item in _files(offline)) {
+    await for (final item in _files(kind)) {
       try {
         bytes += await item.length();
       } on FileSystemException {
@@ -118,11 +122,33 @@ class LocalAudioStorage {
     return bytes;
   }
 
-  Future<StorageUsage> usage() async =>
-      (temporary: await _bytes(false), offline: await _bytes(true));
+  Future<StorageUsage> usage() async => (
+    temporary: await _bytes(_AudioStorageKind.temporary),
+    offline: await _bytes(_AudioStorageKind.offline),
+    pausedFocus: await _bytes(_AudioStorageKind.pausedFocus),
+  );
 
   Future<StorageCleanup> clear({
     bool offline = false,
+    required bool Function() playbackBusy,
+    CacheAccess? access,
+  }) => _clear(
+    offline ? _AudioStorageKind.offline : _AudioStorageKind.temporary,
+    playbackBusy: playbackBusy,
+    access: access,
+  );
+
+  Future<StorageCleanup> discardPausedFocus({
+    required bool Function() playbackBusy,
+    CacheAccess? access,
+  }) => _clear(
+    _AudioStorageKind.pausedFocus,
+    playbackBusy: playbackBusy,
+    access: access,
+  );
+
+  Future<StorageCleanup> _clear(
+    _AudioStorageKind kind, {
     required bool Function() playbackBusy,
     CacheAccess? access,
   }) => (access ?? officialCacheAccess).clear(() async {
@@ -133,7 +159,7 @@ class LocalAudioStorage {
       );
     }
     var bytes = 0, skipped = 0;
-    await for (final item in _files(offline)) {
+    await for (final item in _files(kind)) {
       if (playbackBusy()) {
         throw const StorageActionException(
           StorageActionIssue.playbackStarted,

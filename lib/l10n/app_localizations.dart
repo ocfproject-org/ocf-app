@@ -3544,6 +3544,24 @@ abstract class AppLocalizations {
   /// **'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.'**
   String get storageTemporaryHelp;
 
+  /// No description provided for @storagePausedFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused Focus-bed downloads'**
+  String get storagePausedFocus;
+
+  /// No description provided for @storageDiscardPausedFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard paused Focus-bed downloads'**
+  String get storageDiscardPausedFocus;
+
+  /// No description provided for @storageDiscardPausedFocusHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.'**
+  String get storageDiscardPausedFocusHelp;
+
   /// No description provided for @storageClearTemporary.
   ///
   /// In en, this message translates to:
