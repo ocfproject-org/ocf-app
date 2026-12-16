@@ -226,6 +226,7 @@
   "offlineEditionRemoved": "Edición eliminada.",
   "offlineEditionRemoveFailed": "No se pudo eliminar esta edición. Detén la reproducción o las transferencias e inténtalo de nuevo.",
   "offlineEditionCopyFailed": "No se pudo copiar la edición. Comprueba la carpeta de destino y el espacio libre.",
+  "offlineEditionCheckingRecordings": "Comprobando la grabación {current} de {total}",
   "offlineEditionTrack": "Grabación {current} de {total}: {title}",
   "offlineEditionSmartProgress": "Guardando Smart Play para usar sin conexión",
   "offlineEditionVerifiedProgress": "Edición verificada",

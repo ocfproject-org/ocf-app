@@ -1564,6 +1564,12 @@ abstract class AppLocalizations {
   /// **'Could not copy the edition. Check your destination and free space.'**
   String get offlineEditionCopyFailed;
 
+  /// No description provided for @offlineEditionCheckingRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking recording {current} of {total}'**
+  String offlineEditionCheckingRecordings(int current, int total);
+
   /// No description provided for @offlineEditionTrack.
   ///
   /// In en, this message translates to:

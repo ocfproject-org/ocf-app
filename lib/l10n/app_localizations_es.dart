@@ -929,6 +929,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo copiar la edición. Comprueba la carpeta de destino y el espacio libre.';
 
   @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Comprobando la grabación $currentString de $totalString';
+  }
+
+  @override
   String offlineEditionTrack(int current, int total, String title) {
     final intl.NumberFormat currentNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
