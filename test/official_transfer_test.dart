@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
@@ -267,6 +268,101 @@ void main() {
     );
     expect(client.requests, 0);
   });
+  for (final supportsRange in [true, false]) {
+    test('Focus retry retains its partial (Range: $supportsRange)', () async {
+      final root = await Directory.systemTemp.createTemp('ocf-focus-retry-');
+      addTearDown(() => root.delete(recursive: true));
+      final url = Uri.parse(
+        'https://github.com/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-0.3.0/ocf-focus-10-farfield.flac',
+      );
+      final first = _DirectClient(
+        url,
+        _Response(Stream.fromIterable([expected.take(3).toList(),
+          expected.skip(3).toList()]), expected.length),
+      );
+      final attempt = OfficialTransfer(client: first);
+      addTearDown(attempt.close);
+      final firstTarget = File(root.path + '/start/bed.flac');
+      await expectLater(attempt.resumePinnedFocusBed(
+        root, firstTarget,
+        url: url, bytes: expected.length, digest: hash,
+        progress: (done, _) { if (done == 3) attempt.cancel(); },
+      ), throwsA(isA<TransferCancelled>()));
+      expect(await firstTarget.exists(), isFalse);
+      expect((await LocalAudioStorage(root).usage()).temporary, 3);
+
+      Future<File> fetch(_DirectClient next) async {
+        final transfer = OfficialTransfer(client: next);
+        try {
+          return await transfer.resumePinnedFocusBed(
+            root, File(root.path + '/restart/bed.flac'),
+            url: url, bytes: expected.length, digest: hash,
+          );
+        } finally {
+          transfer.close();
+        }
+      }
+
+      final invalid = _DirectClient(url, _Response(Stream.value([4, 5, 6]),
+        3, statusCode: 206, range: 'bytes 2-4/6'));
+      await expectLater(fetch(invalid), throwsFormatException);
+      expect((await LocalAudioStorage(root).usage()).temporary, 3);
+      final recovery = _DirectClient(url, _Response(
+        Stream.value(supportsRange ? expected.skip(3).toList() : expected),
+        supportsRange ? 3 : expected.length,
+        statusCode: supportsRange ? 206 : 200,
+        range: supportsRange ? 'bytes 3-5/6' : null,
+      ));
+      expect(await (await fetch(recovery)).readAsBytes(), expected);
+      expect(recovery.lastRequest.headers.value(HttpHeaders.rangeHeader), 'bytes=3-');
+      expect((await LocalAudioStorage(root).usage()).temporary, 0);
+    });
+  }
+
+  test(
+    'Focus bed resume budget excludes retained bytes, not staging',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-focus-budget-');
+      addTearDown(() => root.delete(recursive: true));
+      const mib = 1024 * 1024, size = 253 * mib, free = 650 * mib;
+      const retained = size * 9 ~/ 10;
+      final digest = 'a' * 64;
+      final folder = await Directory('${root.path}/official-focus-partials')
+          .create();
+      final checkpoint = File('${folder.path}/$digest-$size.part');
+      Future<int> remaining() => OfficialTransfer.pinnedFocusBedRemaining(
+        root,
+        bytes: size,
+        digest: digest,
+      );
+      Future<void> resize(int length) async {
+        final handle = await checkpoint.open(mode: FileMode.write);
+        await handle.truncate(length);
+        await handle.close();
+      }
+
+      expect(await remaining(), size);
+      await resize(retained);
+      final rest = await remaining();
+      expect(rest, size - retained);
+      expect(rest + size + 300 * mib, lessThan(free));
+      expect(size * 2 + 300 * mib, greaterThan(free));
+      expect(
+        await OfficialTransfer.pinnedFocusBedRemaining(
+          root,
+          bytes: size,
+          digest: 'b' * 64,
+        ),
+        size,
+      );
+      await resize(size + 1);
+      expect(await remaining(), size);
+      await checkpoint.delete();
+      await Link(checkpoint.path).create('${folder.path}/unrelated');
+      expect(await remaining(), size);
+    },
+  );
+
   final focusFixture = Platform.environment['OCF_FOCUS_BED_FLAC'];
   test(
     'verified FLAC installs as durable signal audio and needs no second download',
