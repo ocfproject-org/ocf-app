@@ -214,6 +214,17 @@ class _OcfPreviewState extends State<OcfPreview> {
     try {
       await widget.language.save(value);
       if (mounted) setState(() => _language = value);
+      if (Platform.isAndroid && OcfLanguage.supportedLocales.length > 1) {
+        try {
+          await const MethodChannel(
+            'org.ocfproject.ocf/playback-copy',
+          ).invokeMethod<void>('refresh');
+        } on PlatformException {
+          // Playback copy can refresh on the next native notification update.
+        } on MissingPluginException {
+          // Retain the saved choice if this native bridge isn't present.
+        }
+      }
     } catch (_) {
       if (mounted)
         setState(() {
