@@ -162,6 +162,28 @@ class _StoragePageState extends State<StoragePage> {
   Widget build(BuildContext context) => _build(context, ocfStrings(context));
 
   Widget _build(BuildContext context, AppLocalizations copy) => Scaffold(
+    bottomNavigationBar: _status == null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_status?.call(copy) case final status?)
+                      Semantics(liveRegion: true, child: Text(status)),
+                  ],
+                ),
+              ),
+            ),
+          ),
     appBar: AppBar(
       title: Text(copy.storageTitle),
       leading: Navigator.canPop(context)
@@ -282,8 +304,6 @@ class _StoragePageState extends State<StoragePage> {
             LinearProgressIndicator(
               semanticsLabel: copy.storageCheckingSemantics,
             ),
-          if (_status?.call(copy) case final status?)
-            Semantics(liveRegion: true, child: Text(status)),
         ],
       ),
     ),
