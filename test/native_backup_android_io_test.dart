@@ -27,6 +27,23 @@ void main() {
 
   const streamId = '12345678-1234-1234-1234-123456789abc';
 
+  test('restore reads fresh app-private capacity without a path', () async {
+    int? free = 0;
+    var requests = 0;
+    reply((call) async {
+      expect(call.method, 'nativeBackupRestoreAvailableBytes');
+      expect(call.arguments, isNull);
+      requests++;
+      return free;
+    });
+    expect(await documents.availableRestoreBytes(), 0);
+    free = 9 * 1024 * 1024 * 1024;
+    expect(await documents.availableRestoreBytes(), free);
+    free = null;
+    await expectLater(documents.availableRestoreBytes(), throwsFormatException);
+    expect(requests, 3);
+  });
+
   test('stream reads bounded chunks and closes only its own handle', () async {
     var reads = 0;
     var closes = 0;
