@@ -64,6 +64,7 @@ ReminderBackupPayload _payload({bool bedtimeEnabled = false}) =>
 class _TestPlatform implements ReminderPlatform {
   bool permission = true;
   bool fail = false;
+  int inexactFallback = 0;
   int requests = 0;
   final calls = <String>[];
   List<ReminderRule> scheduled = [];
@@ -93,7 +94,11 @@ class _TestPlatform implements ReminderPlatform {
     if (fail) throw StateError('schedule rolled back by Android');
     this.events = events;
     scheduled = rules;
-    return (scheduled: events.length, exactScheduled: 0, inexactFallback: 0);
+    return (
+      scheduled: events.length,
+      exactScheduled: 0,
+      inexactFallback: inexactFallback,
+    );
   }
 
   @override
@@ -146,14 +151,15 @@ void main() {
     pendingFile = File('${target.path}/${ReminderBackupPayload.archivePath}');
   });
 
-  Future<void> apply(PendingReminderRestore pending) => pending.apply(
-    store: store,
-    platform: platform,
-    now: () => DateTime(2026, 12, 13, 20),
-    soundAvailable: (id) async => clips.containsKey(id),
-    stageSound: (id, wav) async => clips[id] = wav,
-    discardSound: (id) async => clips.remove(id),
-  );
+  Future<ReminderReceipt?> apply(PendingReminderRestore pending) =>
+      pending.apply(
+        store: store,
+        platform: platform,
+        now: () => DateTime(2026, 12, 13, 20),
+        soundAvailable: (id) async => clips.containsKey(id),
+        stageSound: (id, wav) async => clips[id] = wav,
+        discardSound: (id) async => clips.remove(id),
+      );
 
   test('portable archive round-trips a selective reminder restore only after confirmation', () async {
     await File('${source.path}/appearance-v1.txt').writeAsString('dark');
@@ -214,6 +220,20 @@ void main() {
       expect(platform.scheduled.last.enabled, isTrue);
       expect(platform.scheduled.last.toneId, _id);
       expect(clips[_id], _sound);
+    },
+  );
+
+  test(
+    'confirmed restore returns the actual scheduler fallback receipt',
+    () async {
+      platform.inexactFallback = 1;
+      await pendingFile.writeAsBytes(_payload().encode());
+      final pending = (await PendingReminderRestore.load(target))!;
+      expect(platform.calls, isEmpty);
+      final receipt = await apply(pending);
+      expect(receipt?.inexactFallback, 1);
+      expect(platform.calls, ['replace']);
+      expect(await pendingFile.exists(), isFalse);
     },
   );
 
