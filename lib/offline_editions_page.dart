@@ -118,6 +118,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   bool _transcriptsReady = true, _smartReady = false;
   bool _includeFocusBeds = true;
   List<OfficialFocusBed> _missingFocusBeds = const [];
+  int _remainingFocusBytes = 0;
   bool get _wantsFocusBeds =>
       _includeFocusBeds && widget.focusBeds?.beds.isNotEmpty == true;
   int _bedBytes(Iterable<OfficialFocusBed> beds) =>
@@ -237,6 +238,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               await _optionalReady(verifySmart, folder));
       final missingBeds =
           await widget.focusBeds?.missing() ?? const <OfficialFocusBed>[];
+      final remainingFocusBytes =
+          await widget.focusBeds?.remainingBytes(missingBeds) ?? 0;
       final ready =
           originalsReady &&
           smartReady &&
@@ -252,6 +255,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           _ready = ready;
           _smartReady = smartReady;
           _missingFocusBeds = missingBeds;
+          _remainingFocusBytes = remainingFocusBytes;
           _originalsReady = originalsReady;
           _transcriptsReady = transcriptsReady;
           _downloads = downloads;
@@ -526,6 +530,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             ? await focusBeds!.missing()
             : const <OfficialFocusBed>[];
         bedBytes = _bedBytes(missing);
+        final bedTransferBytes = await focusBeds?.remainingBytes(missing) ?? 0;
         final working = missing.fold<int>(
           0,
           (max, bed) => bed.bytes > max ? bed.bytes : max,
@@ -543,7 +548,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           if (await _store.verifiedOriginals(pack, format: format) == null) {
             throw const FormatException('The offline edition changed.');
           }
-          if (missing.isNotEmpty) await checkAndRemember(bedBytes + working);
+          if (missing.isNotEmpty) {
+            await checkAndRemember(bedTransferBytes + working);
+          }
         } else {
           await _store.download(
             pack,
@@ -551,7 +558,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             format: format,
             supplement: supplement,
             checkEnvironment: (bytes) =>
-                checkAndRemember(bytes + bedBytes + working),
+                checkAndRemember(bytes + bedTransferBytes + working),
             checkCancelled: _checkCancelled,
             progress: (done, total, phase) {
               packProgress = done;
@@ -560,9 +567,13 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           );
         }
         var saved = 0;
-        for (final bed in missing) {
-          await beforeNetwork(bedBytes - saved + bed.bytes);
-          await focusBeds!.install(bed, transfer, (done, _) {
+        for (var i = 0; i < missing.length; i++) {
+          final bed = missing[i];
+          // The checkpoint lives on this volume. Only its missing bytes
+          // consume new space, but importing still writes a full second copy.
+          final remaining = await focusBeds!.remainingBytes(missing.skip(i));
+          await beforeNetwork(remaining + bed.bytes);
+          await focusBeds.install(bed, transfer, (done, _) {
             progress(
               packProgress + saved + done,
               packProgress + bedBytes,
@@ -987,7 +998,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   else if (!_loading && _wantsFocusBeds)
                     Text(
                       l10n.offlineEditionFocusBedsRemaining(
-                        _size(l10n, _bedBytes(_missingFocusBeds)),
+                        _size(l10n, _remainingFocusBytes),
                       ),
                     ),
                 ],

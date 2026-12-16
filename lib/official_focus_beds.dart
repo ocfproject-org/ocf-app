@@ -107,6 +107,18 @@ class OfflineEditionFocusBeds {
     return missing;
   }
 
+  Future<int> remainingBytes(Iterable<OfficialFocusBed> pending) async {
+    var total = 0;
+    for (final bed in pending) {
+      total += await OfficialTransfer.pinnedFocusBedRemaining(
+        library.root,
+        bytes: bed.bytes,
+        digest: bed.sha,
+      );
+    }
+    return total;
+  }
+
   Future<LocalAudio> install(
     OfficialFocusBed bed,
     OfficialTransfer transfer,

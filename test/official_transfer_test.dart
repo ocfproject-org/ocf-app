@@ -319,6 +319,50 @@ void main() {
     });
   }
 
+  test(
+    'Focus bed resume budget excludes retained bytes, not staging',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-focus-budget-');
+      addTearDown(() => root.delete(recursive: true));
+      const mib = 1024 * 1024, size = 253 * mib, free = 650 * mib;
+      const retained = size * 9 ~/ 10;
+      final digest = 'a' * 64;
+      final folder = await Directory('${root.path}/official-focus-partials')
+          .create();
+      final checkpoint = File('${folder.path}/$digest-$size.part');
+      Future<int> remaining() => OfficialTransfer.pinnedFocusBedRemaining(
+        root,
+        bytes: size,
+        digest: digest,
+      );
+      Future<void> resize(int length) async {
+        final handle = await checkpoint.open(mode: FileMode.write);
+        await handle.truncate(length);
+        await handle.close();
+      }
+
+      expect(await remaining(), size);
+      await resize(retained);
+      final rest = await remaining();
+      expect(rest, size - retained);
+      expect(rest + size + 300 * mib, lessThan(free));
+      expect(size * 2 + 300 * mib, greaterThan(free));
+      expect(
+        await OfficialTransfer.pinnedFocusBedRemaining(
+          root,
+          bytes: size,
+          digest: 'b' * 64,
+        ),
+        size,
+      );
+      await resize(size + 1);
+      expect(await remaining(), size);
+      await checkpoint.delete();
+      await Link(checkpoint.path).create('${folder.path}/unrelated');
+      expect(await remaining(), size);
+    },
+  );
+
   final focusFixture = Platform.environment['OCF_FOCUS_BED_FLAC'];
   test(
     'verified FLAC installs as durable signal audio and needs no second download',

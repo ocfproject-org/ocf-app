@@ -1053,8 +1053,7 @@ class OfficialTransfer {
       var offset = kind == FileSystemEntityType.file ? await file.length() : 0;
       if (offset >= bytes) {
         if (offset == bytes &&
-            (await sha256.bind(file.openRead()).first).toString() ==
-                digest) {
+            (await sha256.bind(file.openRead()).first).toString() == digest) {
           _check();
           progress?.call(offset, bytes);
           return await file.rename(target.path);
@@ -1232,6 +1231,41 @@ class OfficialTransfer {
     return _downloadVerified(target, url, bytes, digest, progress);
   }
 
+  static Directory _focusBedCheckpointFolder(Directory root) =>
+      Directory(root.path + '/official-focus-partials');
+
+  static File _focusBedCheckpoint(Directory root, int bytes, String digest) =>
+      File('${_focusBedCheckpointFolder(root).path}/$digest-$bytes.part');
+
+  /// Estimate the remaining network bytes for this exact pinned bed.
+  /// The downloader still verifies the complete digest before installation.
+  static Future<int> pinnedFocusBedRemaining(
+    Directory root, {
+    required int bytes,
+    required String digest,
+  }) async {
+    if (bytes <= 0 || !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+      throw const FormatException('Invalid pinned OCF asset.');
+    }
+    try {
+      final folder = _focusBedCheckpointFolder(root);
+      if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        return bytes;
+      }
+      final partial = _focusBedCheckpoint(root, bytes, digest);
+      if (await FileSystemEntity.type(partial.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        return bytes;
+      }
+      final offset = await partial.length();
+      // A full unverified checkpoint may need a complete replacement.
+      return offset < bytes ? bytes - offset : bytes;
+    } on FileSystemException {
+      return bytes;
+    }
+  }
+
   /// Preserve only an incomplete, manifest-pinned Focus bed in private cache.
   /// The caller still owns the staged output and the verified Library import.
   Future<File> resumePinnedFocusBed(
@@ -1251,7 +1285,7 @@ class OfficialTransfer {
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
       throw const FormatException('Invalid pinned OCF asset.');
     }
-    final folder = Directory(root.path + '/official-focus-partials');
+    final folder = _focusBedCheckpointFolder(root);
     final type = await FileSystemEntity.type(folder.path, followLinks: false);
     if (type == FileSystemEntityType.notFound) await folder.create();
     if (await FileSystemEntity.type(folder.path, followLinks: false) !=
@@ -1260,7 +1294,7 @@ class OfficialTransfer {
     }
     return _resumePinnedDownload(
       target,
-      File(folder.path + '/$digest-$bytes.part'),
+      _focusBedCheckpoint(root, bytes, digest),
       url,
       bytes,
       digest,
