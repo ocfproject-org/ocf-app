@@ -566,6 +566,7 @@ void main() {
     );
     addTearDown(() => destination.deleteSync(recursive: true));
     var copies = 0;
+    final finishFirstCopy = Completer<void>();
     Future<void> settleIO() async {
       for (var i = 0; i < 20; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -587,13 +588,15 @@ void main() {
               expect(recordings.single.assetId, tinyOriginal.assetId);
               expect(selectedFormat, format);
               copies++;
-              return exportOfflineOfficialRecordings(
+              final result = await exportOfflineOfficialRecordings(
                 root,
                 recordings,
                 format: selectedFormat,
                 onProgress: onProgress,
                 chooseDesktopFolder: () async => destination.path,
               );
+              if (copies == 1) await finishFirstCopy.future;
+              return result;
             },
           ),
         ),
@@ -619,6 +622,13 @@ void main() {
       await settleIO();
     });
     expect(copies, 1);
+    expect(find.text('Copying recordings: 0 of 1 verified'), findsOneWidget);
+    expect(tester.widget<FilledButton>(copy).onPressed, isNull);
+    await tester.runAsync(() async {
+      finishFirstCopy.complete();
+      await settleIO();
+    });
+    expect(find.text('Copying recordings: 0 of 1 verified'), findsNothing);
     final exported = destination.listSync().whereType<File>().single;
     expect(exported.path, endsWith('.flac'));
     expect(exported.readAsStringSync(), 'fLaC');
