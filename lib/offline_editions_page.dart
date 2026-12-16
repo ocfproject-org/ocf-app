@@ -19,8 +19,9 @@ import 'official_audio_export.dart';
 typedef EditionEnvironment = ({int? available, bool validated, bool unmetered});
 typedef EditionExport = Future<OfficialAudioExportResult?> Function(
   List<OfficialAudio> recordings,
-  OfficialRecordingFormat format,
-);
+  OfficialRecordingFormat format, {
+  required OfficialCopyProgress onProgress,
+});
 
 typedef _EditionMessage = String Function(AppLocalizations strings);
 
@@ -705,7 +706,16 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     });
     try {
       final result = await officialCacheAccess.use(
-        () => export(pack.recordings, format),
+        () => export(
+          pack.recordings,
+          format,
+          onProgress: (completed, total) {
+            if (!mounted || !_busy || total != pack.recordings.length ||
+                completed < 0 || completed >= total) return;
+            setState(() => _status = (l10n) =>
+                l10n.officialStatusCopyProgress(completed, total));
+          },
+        ),
       );
       if (mounted) {
         setState(() {

@@ -583,7 +583,7 @@ void main() {
             supplementFor: (_, _, include) => include ? extra : null,
             smartRevisionFor: (_) => revision,
             hasSmartPlay: (_) => true,
-            export: (recordings, selectedFormat) async {
+            export: (recordings, selectedFormat, {required onProgress}) async {
               expect(recordings.single.assetId, tinyOriginal.assetId);
               expect(selectedFormat, format);
               copies++;
@@ -591,6 +591,7 @@ void main() {
                 root,
                 recordings,
                 format: selectedFormat,
+                onProgress: onProgress,
                 chooseDesktopFolder: () async => destination.path,
               );
             },

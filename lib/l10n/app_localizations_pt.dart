@@ -1037,12 +1037,17 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String officialStatusCopyProgress(int count, int total) {
+    return 'Copiando gravações: $count de $total verificadas';
+  }
+
+  @override
   String officialStatusCopyMany(int count, String folder) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arquivos MP3 foram copiados para $folder.';
+    return '$countString gravações foram copiadas para $folder.';
   }
 
   @override

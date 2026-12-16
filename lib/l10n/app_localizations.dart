@@ -1702,10 +1702,16 @@ abstract class AppLocalizations {
   /// **'Copied {name} to {folder}.'**
   String officialStatusCopyOne(String name, String folder);
 
+  /// No description provided for @officialStatusCopyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying recordings: {count} of {total} verified'**
+  String officialStatusCopyProgress(int count, int total);
+
   /// No description provided for @officialStatusCopyMany.
   ///
   /// In en, this message translates to:
-  /// **'Copied {count} MP3s to {folder}.'**
+  /// **'Copied {count} recordings to {folder}.'**
   String officialStatusCopyMany(int count, String folder);
 
   /// No description provided for @officialStatusCopyPartial.

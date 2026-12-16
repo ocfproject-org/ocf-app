@@ -639,7 +639,9 @@
       }
     }
   },
-  "officialStatusCopyMany": "Copied {count} MP3s to {folder}.",
+  "officialStatusCopyProgress": "Copying recordings: {count} of {total} verified",
+  "@officialStatusCopyProgress": {"placeholders": {"count": {"type": "int"}, "total": {"type": "int"}}},
+  "officialStatusCopyMany": "Copied {count} recordings to {folder}.",
   "@officialStatusCopyMany": {
     "placeholders": {
       "count": {
