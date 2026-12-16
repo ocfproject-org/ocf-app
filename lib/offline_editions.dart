@@ -517,18 +517,23 @@ class OfflineEditionStore {
       format: format,
     ))?.smartRevision;
 
+    // Verified recordings are independently playable. Missing or interrupted
+    // transcripts and Smart Play must not block the Original receipt.
+    await verifyOriginals();
+    await admit(retainedRevision);
     if (supplement?.fetchBeforeSmart case final fetchBase?) {
       await fetchBase(folder, beforeSidecar, sidecarProgress);
-      await verifyOriginals();
-      await admit(retainedRevision);
     }
     if (supplement != null) {
       await supplement.fetch(folder, beforeSidecar, sidecarProgress);
       checkCancelled();
       await supplement.verify(folder);
+      if (supplement.revision case final revision?) {
+        // A Smart Play receipt also depends on the shared originals.
+        await verifyOriginals();
+        await admit(revision);
+      }
     }
-    await verifyOriginals();
-    await admit(supplement?.revision ?? retainedRevision);
     progress(total, total, const EditionVerified());
   }
 
