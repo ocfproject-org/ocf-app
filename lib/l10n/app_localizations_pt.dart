@@ -924,6 +924,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível copiar a edição. Verifique a pasta de destino e o espaço livre.';
 
   @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'A verificar a gravação $currentString de $totalString';
+  }
+
+  @override
   String offlineEditionTrack(int current, int total, String title) {
     final intl.NumberFormat currentNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -4199,4 +4211,16 @@ class AppLocalizationsPt extends AppLocalizations {
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
 class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
+
+  @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Verificando a gravação $currentString de $totalString';
+  }
 }
