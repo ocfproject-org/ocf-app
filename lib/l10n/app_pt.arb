@@ -1131,5 +1131,10 @@
   "morningCuePickerLoadError": "Não foi possível abrir o catálogo de comandos. Os comandos existentes não foram alterados.",
   "morningCuePickerLoading": "Carregando comandos do guia",
   "morningCuePickerEmpty": "Nenhum comando encontrado.",
-  "morningCuePickerAlreadyAdded": "Já adicionado"
+  "morningCuePickerAlreadyAdded": "Já adicionado",
+  "playbackEffectsTitle": "Efeito de áudio detectado",
+  "playbackEffectsSpatial": "O áudio espacial está ativado nesta saída.",
+  "playbackEffectsMono": "O áudio mono está ativado.",
+  "playbackEffectsRecommendation": "Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.",
+  "playbackEffectsContinue": "Reproduzir mesmo assim"
 }

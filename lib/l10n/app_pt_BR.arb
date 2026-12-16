@@ -1,3 +1,8 @@
 {"@@locale":"pt_BR",
-  "offlineEditionCheckingRecordings": "Verificando a gravação {current} de {total}"
+  "offlineEditionCheckingRecordings": "Verificando a gravação {current} de {total}",
+  "playbackEffectsTitle": "Efeito de áudio detectado",
+  "playbackEffectsSpatial": "O áudio espacial está ativado nesta saída.",
+  "playbackEffectsMono": "O áudio mono está ativado.",
+  "playbackEffectsRecommendation": "Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.",
+  "playbackEffectsContinue": "Reproduzir mesmo assim"
 }

@@ -14,6 +14,7 @@ import 'imported_smart.dart';
 import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'local_storage.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'smart_choice_store.dart';
@@ -217,6 +218,8 @@ class _SmartPageState extends State<SmartPage> {
         await _preferences.save(choices);
         if (mounted) setState(() => _hasOverride = true);
       }
+      if (!mounted || transfer.cancelled) return;
+      if (!await playbackEffects.allow(context)) return;
       if (!mounted || transfer.cancelled) return;
       final metadataToken = await preparePlayback(
         title: widget.offer.title,
