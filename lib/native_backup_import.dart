@@ -261,6 +261,7 @@ Future<PreparedNativeRestore> prepareNativeRestoreForward({
   required Future<Uint8List> Function(int maximum) readNext,
   required Directory target,
   required Directory workParent,
+  int? maxStagedBytes,
   bool Function()? cancelled,
   BackupAudioProbe inspectAudio = probeBackupAudio,
   void Function(NativeBackupReadProgress)? onArchiveProgress,
@@ -269,6 +270,7 @@ Future<PreparedNativeRestore> prepareNativeRestoreForward({
   final extracted = await NativeBackupArchive.readForward(
     readNext: readNext,
     workParent: workParent,
+    maxStagedBytes: maxStagedBytes,
     cancelled: cancelled,
     onProgress: onArchiveProgress,
     onStage: onStage,

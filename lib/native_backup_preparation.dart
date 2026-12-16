@@ -64,6 +64,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
 
   Future<void> prepareForward({
     required Future<Uint8List> Function(int maximum) readNext,
+    int? maxStagedBytes,
     String? name,
     Future<void> Function()? notifyWhenReady,
     required Future<Directory> Function() workParent,
@@ -73,6 +74,7 @@ final class NativeBackupPreparation extends ChangeNotifier {
       workParent,
       (work, onStage, _) => prepareNativeRestoreForward(
         readNext: readNext,
+        maxStagedBytes: maxStagedBytes,
         target: target,
         workParent: work,
         cancelled: cancelled,

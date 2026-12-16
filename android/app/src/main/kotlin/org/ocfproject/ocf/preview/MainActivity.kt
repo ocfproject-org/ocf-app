@@ -923,7 +923,7 @@ class MainActivity : FlutterActivity() {
                 if (!destroyed.get()) {
                     selection = null
                     val receipt = mutableMapOf<String, Any>("id" to stream.id, "name" to name)
-                    if (budget != null) receipt["maxStagedBytes"] = budget
+                    receipt["maxStagedBytes"] = budget
                     result.success(receipt)
                 }
             }

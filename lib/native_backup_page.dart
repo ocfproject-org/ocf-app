@@ -272,6 +272,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           if (categories == null) {
             await _job.prepareForward(
               readNext: stream.read,
+              maxStagedBytes: stream.maxStagedBytes,
               name: stream.name,
               notifyWhenReady: notifyWhenReady,
               workParent: _workParent,
