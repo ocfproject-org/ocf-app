@@ -29,6 +29,19 @@ void main() {
     );
   });
 
+  test('bulk FLAC receipt names recordings, not MP3', () {
+    final result = OfficialAudioExportResult(
+      destination: folder,
+      filenames: [filename, 'Focus.flac'],
+    );
+    expect(officialCopyStatus(AppLocalizationsEn(), result),
+        'Copied 2 recordings to $folder.');
+    expect(officialCopyStatus(AppLocalizationsEs(), result),
+        'Se copiaron 2 grabaciones en $folder.');
+    expect(officialCopyStatus(AppLocalizationsPtBr(), result),
+        '2 gravações foram copiadas para $folder.');
+  });
+
   test('partial copies warn about leftovers without echoing native errors', () {
     const rawIssue = 'Example untranslated native storage error';
     final item = OfficialAudioExportResult(

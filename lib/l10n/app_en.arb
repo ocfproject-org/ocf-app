@@ -537,6 +537,19 @@
   "offlineEditionRemoved": "Edition removed.",
   "offlineEditionRemoveFailed": "Could not remove this edition. Stop playback or transfers and try again.",
   "offlineEditionCopyFailed": "Could not copy the edition. Check your destination and free space.",
+  "offlineEditionCheckingRecordings": "Checking recording {current} of {total}",
+  "@offlineEditionCheckingRecordings": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "offlineEditionTrack": "Recording {current} of {total}: {title}",
   "@offlineEditionTrack": {
     "placeholders": {
@@ -626,7 +639,9 @@
       }
     }
   },
-  "officialStatusCopyMany": "Copied {count} MP3s to {folder}.",
+  "officialStatusCopyProgress": "Copying recordings: {count} of {total} verified",
+  "@officialStatusCopyProgress": {"placeholders": {"count": {"type": "int"}, "total": {"type": "int"}}},
+  "officialStatusCopyMany": "Copied {count} recordings to {folder}.",
   "@officialStatusCopyMany": {
     "placeholders": {
       "count": {
@@ -1213,6 +1228,9 @@
   "storageTitle": "Local storage",
   "storageTemporaryOfficial": "Temporary official audio",
   "storageTemporaryHelp": "Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.",
+  "storagePausedFocus": "Paused Focus-bed downloads",
+  "storageDiscardPausedFocus": "Discard paused Focus-bed downloads",
+  "storageDiscardPausedFocusHelp": "Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.",
   "storageClearTemporary": "Clear temporary audio",
   "storageIndividuallyOffline": "Individually kept offline",
   "storageEditionHelp": "To remove or copy a whole edition, go to {tab} → {catalog} → {download}.",

@@ -312,6 +312,14 @@ void main() {
     expect(verified, isTrue);
     expect(phases.last, isA<EditionVerified>());
     expect(phases.whereType<EditionSmartPlay>(), isNotEmpty);
+    final checks = phases.whereType<EditionCheckingRecordings>();
+    expect(checks.map((phase) => (phase.current, phase.total)), [
+      (1, 2),
+      (2, 2),
+      (1, 2),
+      (2, 2),
+    ]);
+    expect(phases.indexOf(checks.last), lessThan(phases.length - 1));
     final stage = phases.whereType<EditionTrack>().first;
     expect((stage.current, stage.total, stage.title), (1, 2, a.title));
     expect(
@@ -371,6 +379,7 @@ void main() {
           ..expected = [a.assetId]
           ..flacBytes = payload;
         var rejectBase = true, rejectSmart = true, smartAttempts = 0;
+        var corruptAfterAdmission = false;
         final supplement = OfflineEditionSupplement(
           revision: revision,
           bytes: 6,
@@ -391,8 +400,15 @@ void main() {
             if (rejectSmart && problem is! FormatException) throw problem;
             progress(6);
           },
-          verify: (_) async {
+          verify: (folder) async {
             if (rejectSmart) throw problem;
+            if (corruptAfterAdmission) {
+              await OfficialTransfer.editionAudioPath(
+                folder,
+                a,
+                format: flac,
+              ).writeAsBytes(List.filled(payload.length, 0));
+            }
           },
           cancel: () {},
         );
@@ -407,7 +423,21 @@ void main() {
         );
         await expectLater(download(), throwsFormatException);
         expect(smartAttempts, 0);
-        expect(await store.isReady(pack, format: flac), isFalse);
+        expect(await store.isReady(pack, format: flac), isTrue);
+        expect(
+          await store.isReady(pack, format: flac, smartRevision: revision),
+          isFalse,
+        );
+        await HttpOverrides.runZoned(() async {
+          final reopened = OfflineEditionStore(root);
+          final local = (await reopened.savedRecordings()).single;
+          final file = await OfficialTransfer.resolveVerifiedOfflineFile(
+            root,
+            local,
+            format: flac,
+          );
+          expect(await file!.readAsBytes(), payload);
+        }, createHttpClient: (_) => throw StateError('Network denied'));
         rejectBase = false;
         await expectLater(download(), throwsA(same(problem)));
         await HttpOverrides.runZoned(() async {
@@ -437,6 +467,22 @@ void main() {
           isTrue,
         );
         expect(transfer.seen, [a.assetId]);
+
+        await store.remove(pack);
+        corruptAfterAdmission = true;
+        await expectLater(download(), throwsFormatException);
+        expect(
+          await store.isReady(pack, format: flac, smartRevision: revision),
+          isFalse,
+        );
+        expect(
+          await OfficialTransfer.resolveVerifiedOfflineFile(
+            root,
+            a,
+            format: flac,
+          ),
+          isNull,
+        );
       },
     );
   }
@@ -465,7 +511,68 @@ void main() {
         await store.isReady(pack, smartRevision: '1234567890abcdef'),
         isFalse,
       );
-      expect(await OfficialTransfer.availableOfflineFile(root, a), isNull);
+      expect(await OfficialTransfer.availableOfflineFile(root, a), isNotNull);
+    },
+  );
+
+  test(
+    'a transcript-only failure preserves Original and retry skips audio',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'ocf-optional-transcript-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final a = recording('1', firstBytes);
+      final pack = OfflineEdition([a]);
+      final store = OfflineEditionStore(root);
+      final transfer = _SyntheticTransfer()..expected = [a.assetId];
+      var fail = true;
+      var transcriptAttempts = 0;
+      final transcript = OfflineEditionSupplement(
+        revision: null,
+        bytes: 4,
+        fetch: (folder, before, progress) async {
+          expect(await store.isReady(pack), isTrue);
+          await before();
+          transcriptAttempts++;
+          if (fail) throw const HttpException('Transcript unavailable');
+          await File('${folder.path}/fixture-transcript').writeAsString('text');
+          progress(4);
+        },
+        verify: (folder) async {
+          expect(
+            await File('${folder.path}/fixture-transcript').readAsString(),
+            'text',
+          );
+        },
+        cancel: () {},
+      );
+      final phases = <EditionStage>[];
+      Future<void> download() => store.download(
+        pack,
+        originals: transfer,
+        supplement: transcript,
+        checkEnvironment: (_) async {},
+        checkCancelled: () {},
+        progress: (_, _, stage) => phases.add(stage),
+      );
+      await expectLater(download(), throwsA(isA<HttpException>()));
+      expect(phases.whereType<EditionVerified>(), isEmpty);
+      await HttpOverrides.runZoned(() async {
+        final reopened = OfflineEditionStore(root);
+        final local = (await reopened.savedRecordings()).single;
+        final file = await OfficialTransfer.resolveVerifiedOfflineFile(
+          root,
+          local,
+        );
+        expect(await file!.readAsBytes(), firstBytes);
+      }, createHttpClient: (_) => throw StateError('Network denied'));
+      fail = false;
+      phases.clear();
+      await download();
+      expect(phases.last, isA<EditionVerified>());
+      expect(transcriptAttempts, 2);
+      expect(transfer.seen, [a.assetId]);
     },
   );
 }

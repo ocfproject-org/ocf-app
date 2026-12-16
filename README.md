@@ -10,7 +10,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
-- **Keep your data under your control.** Backup and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
+- **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
 ## Screenshots
 
@@ -37,11 +37,13 @@ Start with the [official installation guide](https://ocfproject.org/native-apps/
 | [iPhone and iPad](https://ocfproject.org/native-apps/#iphone-and-ipad) | Some releases include an ARM64 device IPA for iOS or iPadOS 15 or later. This is an advanced preview: it requires your own Apple development signing identity and separate install tooling. No one-tap Safari installation, TestFlight, or App Store download. Physical-device installation hasn’t been verified. |
 | [macOS](https://ocfproject.org/native-apps/#macos) | No public macOS installer or Mac App Store listing yet. |
 
-Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
+**Android, Linux, and Windows:** Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
 
 In **Settings → App backup and restore**, use **Choose what to back up** to export only selected categories. Saved sessions include the recordings they use when available. On the receiving device, use **Choose what to restore**, select the categories, and open the backup. OCF keeps conflicting existing items and does not apply additions until you tap **Restore reviewed data**. On Android, you can opt in to a notification when the review is ready.
 
 The **Settings** backup category includes the app’s Smart Play default and choices saved for individual recordings. Update the receiving app first when restoring a backup with the new Smart Play default; older builds do not recognize that setting.
+
+**iPhone and iPad:** This preview does not have portable OCF backup. To update in place, use the same Apple account, signing tool, and app identity. If the tool cannot update the existing app in place, stop rather than uninstalling or replacing it. Data retention across signing identities or distribution channels is unverified.
 
 ## Privacy and licenses
 

@@ -924,6 +924,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível copiar a edição. Verifique a pasta de destino e o espaço livre.';
 
   @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'A verificar a gravação $currentString de $totalString';
+  }
+
+  @override
   String offlineEditionTrack(int current, int total, String title) {
     final intl.NumberFormat currentNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1025,12 +1037,17 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String officialStatusCopyProgress(int count, int total) {
+    return 'Copiando gravações: $count de $total verificadas';
+  }
+
+  @override
   String officialStatusCopyMany(int count, String folder) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString arquivos MP3 foram copiados para $folder.';
+    return '$countString gravações foram copiadas para $folder.';
   }
 
   @override
@@ -2195,6 +2212,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get storageTemporaryHelp =>
       'Remove arquivos de reprodução temporários e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
+
+  @override
+  String get storagePausedFocus =>
+      'Downloads de fundos de áudio Focus pausados';
+
+  @override
+  String get storageDiscardPausedFocus =>
+      'Descartar downloads de fundos de áudio Focus pausados';
+
+  @override
+  String get storageDiscardPausedFocusHelp =>
+      'Só os downloads incompletos de fundos de áudio Focus serão descartados. O próximo download começa do zero. Os downloads concluídos e as gravações pessoais são mantidos.';
 
   @override
   String get storageClearTemporary => 'Limpar áudio temporário';
@@ -4199,4 +4228,16 @@ class AppLocalizationsPt extends AppLocalizations {
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
 class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
+
+  @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Verificando a gravação $currentString de $totalString';
+  }
 }
