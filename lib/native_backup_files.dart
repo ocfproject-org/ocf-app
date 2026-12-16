@@ -178,6 +178,7 @@ final class NativeBackupFiles {
     List<NativeBackupRecordPatch> recordPatches = const [],
     Future<void> Function(Directory)? verifyInstalledRecords,
     bool Function()? cancelled,
+    Future<int> Function()? availableBytes,
   }) async {
     void check() {
       if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -204,6 +205,34 @@ final class NativeBackupFiles {
     if (paths.isEmpty && patches.isEmpty) return 0;
     await plan.inventory.verifyStageLayout(stage);
     final root = Directory(await target.resolveSymbolicLinks());
+    if (availableBytes != null) {
+      // The decoded review already exists. Only new payload, journal images,
+      // and one transient publication or rollback image need more space.
+      const reserve = 8 * 1024 * 1024;
+      var needed = reserve + NativeBackupInventory.maxIndexBytes;
+      for (final path in paths) {
+        needed += plan.inventory.entries[path]!.size;
+      }
+      var imageHeadroom = 0;
+      for (final patch in patches) {
+        final before = patch.beforeBytes?.length ?? 0;
+        final after = patch.afterBytes.length;
+        needed += before + after;
+        if (before > imageHeadroom) imageHeadroom = before;
+        if (after > imageHeadroom) imageHeadroom = after;
+      }
+      needed += imageHeadroom;
+      final available = await availableBytes();
+      check();
+      if (available < needed) {
+        const mib = 1024 * 1024;
+        final extraMiB = (needed - available + mib - 1) ~/ mib;
+        throw FormatException(
+          'Not enough free space to restore. Free at least $extraMiB MiB, '
+          'then retry this review. You do not need to open the backup again.',
+        );
+      }
+    }
     final work = await root.createTemp(_workPrefix);
     var preserveJournal = false;
     final created = <Directory>[];

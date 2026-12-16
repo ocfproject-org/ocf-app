@@ -317,6 +317,9 @@ class MainActivity : FlutterActivity() {
                         }
                         choose(intent, webBackupRequest, result)
                     }
+                    "nativeBackupRestoreAvailableBytes" -> result.success(
+                        runCatching { StatFs(filesDir.canonicalPath).availableBytes }.getOrNull(),
+                    )
                     "pickNativeBackup" -> {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)

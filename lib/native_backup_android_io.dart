@@ -24,6 +24,18 @@ final class AndroidNativeBackupDocuments {
   Directory get exportWorkParent =>
       Directory('${root.path}/native-backup/exports');
 
+  Future<int> availableRestoreBytes() async {
+    final bytes = await channel.invokeMethod<int>(
+      'nativeBackupRestoreAvailableBytes',
+    );
+    if (bytes == null || bytes < 0) {
+      throw const FormatException(
+        'Could not check space to restore this backup. Try this review again.',
+      );
+    }
+    return bytes;
+  }
+
   Future<({File file, String name})?> pick() async {
     final row = await channel.invokeMapMethod<String, Object?>(
       'pickNativeBackup',
@@ -82,12 +94,7 @@ final class AndroidNativeBackupDocuments {
             : 'Could not check space to prepare this backup.',
       );
     }
-    return AndroidBackupStream._(
-      channel,
-      id,
-      name! as String,
-      budget,
-    );
+    return AndroidBackupStream._(channel, id, name! as String, budget);
   }
 
   Future<String?> save(

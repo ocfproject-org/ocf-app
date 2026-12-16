@@ -43,6 +43,7 @@ final class PreparedNativeRestore {
 
   Future<({int files, int takes, ImportCounts? website})> apply({
     bool Function()? cancelled,
+    Future<int> Function()? availableBytes,
   }) async {
     if (_running) throw const PortableStoreBusy();
     if (_applied || _disposed) {
@@ -52,7 +53,10 @@ final class PreparedNativeRestore {
     }
     _running = true;
     try {
-      final result = await _restore.apply(cancelled: cancelled);
+      final result = await _restore.apply(
+        cancelled: cancelled,
+        availableBytes: availableBytes,
+      );
       _applied = true;
       return result;
     } finally {
