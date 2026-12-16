@@ -118,6 +118,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   bool _transcriptsReady = true, _smartReady = false;
   bool _includeFocusBeds = true;
   List<OfficialFocusBed> _missingFocusBeds = const [];
+  int _remainingFocusBytes = 0;
   bool get _wantsFocusBeds =>
       _includeFocusBeds && widget.focusBeds?.beds.isNotEmpty == true;
   int _bedBytes(Iterable<OfficialFocusBed> beds) =>
@@ -237,6 +238,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               await _optionalReady(verifySmart, folder));
       final missingBeds =
           await widget.focusBeds?.missing() ?? const <OfficialFocusBed>[];
+      final remainingFocusBytes =
+          await widget.focusBeds?.remainingBytes(missingBeds) ?? 0;
       final ready =
           originalsReady &&
           smartReady &&
@@ -252,6 +255,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           _ready = ready;
           _smartReady = smartReady;
           _missingFocusBeds = missingBeds;
+          _remainingFocusBytes = remainingFocusBytes;
           _originalsReady = originalsReady;
           _transcriptsReady = transcriptsReady;
           _downloads = downloads;
@@ -382,6 +386,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     _activeSupplement = supplement;
     _cancelled = false;
     var checking = false;
+    final networkWatch = EditionNetworkWatch();
+    Future<void> beforeNetwork(int bytes) {
+      networkWatch.requireConnection();
+      return _checkEnvironment(bytes);
+    }
+
     setState(() {
       _busy = true;
       _done = 0;
@@ -438,11 +448,14 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
               }
               return;
             }
-            await _checkEnvironment(0);
-          } on _EditionEnvironmentException catch (error) {
-            if (identical(_transfer, transfer)) {
-              _cancel(warning: error.message);
-            }
+            await networkWatch.poll(() => _checkEnvironment(0), (error) {
+              if (!identical(_transfer, transfer)) return;
+              _cancel(
+                warning: error is _EditionEnvironmentException
+                    ? error.message
+                    : (l10n) => l10n.offlineEditionConnectionChanged,
+              );
+            });
           } catch (_) {
             if (identical(_transfer, transfer)) {
               _cancel(warning: (l10n) => l10n.offlineEditionConnectionChanged);
@@ -456,6 +469,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       var packProgress = 0;
       void progress(int done, int total, EditionStage phase) {
         if (!mounted || _cancelled) return;
+        if (phase is EditionCheckingRecordings || phase is EditionVerified) {
+          networkWatch.checkFilesLocally();
+        }
         if (_phase != phase ||
             (done - _done).abs() >= 1024 * 1024 ||
             done == total) {
@@ -472,13 +488,15 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                     : l10n.offlineEditionSmartProgress,
               EditionFocusBed(:final level) =>
                 l10n.offlineEditionFocusBedProgress('$level'),
+              EditionCheckingRecordings(:final current, :final total) =>
+                l10n.offlineEditionCheckingRecordings(current, total),
               EditionVerified() => l10n.offlineEditionVerifiedProgress,
             };
           });
           unawaited(
             _backgroundStatus(
               _status!(l10n),
-              total > 0 ? ((done / total).clamp(0, 1) * 100).floor() : null,
+              _backgroundPercent(done, total, phase),
             ),
           );
         }
@@ -494,16 +512,17 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           if (await _store.verifiedOriginals(pack, format: format) == null) {
             throw const FormatException('The offline edition changed.');
           }
-          await _checkEnvironment(
+          await beforeNetwork(
             await (sidecars.remaining?.call(folder) ??
                 Future<int>.value(sidecars.bytes)),
           );
           await sidecars.fetch(
             folder,
-            () => _checkEnvironment(0),
+            () => beforeNetwork(0),
             (done) => progress(done, sidecars.bytes, const EditionSmartPlay()),
           );
           _checkCancelled();
+          networkWatch.checkFilesLocally();
           await sidecars.verify(folder);
           return;
         }
@@ -511,12 +530,13 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             ? await focusBeds!.missing()
             : const <OfficialFocusBed>[];
         bedBytes = _bedBytes(missing);
+        final bedTransferBytes = await focusBeds?.remainingBytes(missing) ?? 0;
         final working = missing.fold<int>(
           0,
           (max, bed) => bed.bytes > max ? bed.bytes : max,
         );
         Future<void> checkAndRemember(int bytes) async {
-          await _checkEnvironment(bytes);
+          await beforeNetwork(bytes);
           if (!recorded) {
             await _store.rememberDownload(selection);
             _pending = selection;
@@ -528,7 +548,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           if (await _store.verifiedOriginals(pack, format: format) == null) {
             throw const FormatException('The offline edition changed.');
           }
-          if (missing.isNotEmpty) await checkAndRemember(bedBytes + working);
+          if (missing.isNotEmpty) {
+            await checkAndRemember(bedTransferBytes + working);
+          }
         } else {
           await _store.download(
             pack,
@@ -536,7 +558,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             format: format,
             supplement: supplement,
             checkEnvironment: (bytes) =>
-                checkAndRemember(bytes + bedBytes + working),
+                checkAndRemember(bytes + bedTransferBytes + working),
             checkCancelled: _checkCancelled,
             progress: (done, total, phase) {
               packProgress = done;
@@ -545,9 +567,13 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           );
         }
         var saved = 0;
-        for (final bed in missing) {
-          await _checkEnvironment(bedBytes - saved + bed.bytes);
-          await focusBeds!.install(bed, transfer, (done, _) {
+        for (var i = 0; i < missing.length; i++) {
+          final bed = missing[i];
+          // The checkpoint lives on this volume. Only its missing bytes
+          // consume new space, but importing still writes a full second copy.
+          final remaining = await focusBeds!.remainingBytes(missing.skip(i));
+          await beforeNetwork(remaining + bed.bytes);
+          await focusBeds.install(bed, transfer, (done, _) {
             progress(
               packProgress + saved + done,
               packProgress + bedBytes,
@@ -562,6 +588,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
             EditionFocusBed(bed.level),
           );
         }
+        networkWatch.checkFilesLocally();
         if (includeBeds && (await focusBeds!.missing()).isNotEmpty) {
           throw const FormatException('The Focus beds are not available.');
         }
@@ -732,9 +759,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final total = originals + additional + focusBytes;
     final transferring = _busy && _transfer != null;
     final colors = Theme.of(context).colorScheme;
-    final fraction = _total > 0
-        ? (_done / _total).clamp(0, 1).toDouble()
-        : null;
+    final fraction = _transferFraction(_done, _total, _phase);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -973,7 +998,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   else if (!_loading && _wantsFocusBeds)
                     Text(
                       l10n.offlineEditionFocusBedsRemaining(
-                        _size(l10n, _bedBytes(_missingFocusBeds)),
+                        _size(l10n, _remainingFocusBytes),
                       ),
                     ),
                 ],
@@ -1038,5 +1063,48 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         ),
       ),
     );
+  }
+}
+
+double? _transferFraction(int done, int total, EditionStage? phase) {
+  if (phase is EditionCheckingRecordings || total <= 0) return null;
+  final ceiling = phase is EditionVerified && done == total ? 1.0 : .99;
+  return (done / total).clamp(0.0, ceiling);
+}
+
+int? _backgroundPercent(int done, int total, EditionStage phase) {
+  final fraction = _transferFraction(done, total, phase);
+  return fraction == null ? null : (fraction * 100).floor();
+}
+
+/// The Android service still has to be alive during local verification. Only
+/// the separate network poll is suspended until the next transfer check.
+final class EditionNetworkWatch {
+  bool _needsConnection = true;
+  int _epoch = 0;
+
+  void requireConnection() {
+    if (_needsConnection) return;
+    _needsConnection = true;
+    _epoch++;
+  }
+
+  void checkFilesLocally() {
+    if (!_needsConnection) return;
+    _needsConnection = false;
+    _epoch++;
+  }
+
+  Future<void> poll(
+    Future<void> Function() check,
+    void Function(Object) onFailure,
+  ) async {
+    if (!_needsConnection) return;
+    final epoch = _epoch;
+    try {
+      await check();
+    } catch (error) {
+      if (_needsConnection && _epoch == epoch) onFailure(error);
+    }
   }
 }
