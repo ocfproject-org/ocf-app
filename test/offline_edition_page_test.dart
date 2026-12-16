@@ -21,6 +21,7 @@ class _ControlledEditionTransfer implements OfficialTransfer {
   final finish = Completer<void>();
   bool cancelled = false;
   int downloads = 0;
+  void Function(int, int)? reportProgress;
 
   @override
   Future<void> verifyEditionManifest(
@@ -37,6 +38,7 @@ class _ControlledEditionTransfer implements OfficialTransfer {
     void Function(int, int)? progress,
   }) async {
     downloads++;
+    reportProgress = progress;
     progress?.call(2, firstBytes.length);
     await finish.future;
     if (cancelled) throw const TransferCancelled();
@@ -63,6 +65,33 @@ class _ControlledEditionTransfer implements OfficialTransfer {
 }
 
 void main() {
+  test(
+    'network watcher does not interrupt checksums, but rearms for extras',
+    () async {
+      final watch = EditionNetworkWatch();
+      final errors = <Object>[];
+      final failure = StateError('No network');
+      final delayed = Completer<void>();
+      final old = watch.poll(() => delayed.future, errors.add);
+      watch.checkFilesLocally();
+      var probes = 0;
+      Future<void> offline() async {
+        probes++;
+        throw failure;
+      }
+
+      await watch.poll(offline, errors.add);
+      expect(probes, 0);
+      watch.requireConnection();
+      delayed.completeError(failure);
+      await old;
+      expect(errors, isEmpty);
+      await watch.poll(offline, errors.add);
+      expect(probes, 1);
+      expect(errors, [failure]);
+    },
+  );
+
   for (final size in [const Size(800, 1100), const Size(1024, 540)]) {
     testWidgets(
       'edition progress stays visible at ${size.width} × ${size.height}',
@@ -161,6 +190,15 @@ void main() {
         await tester.pump();
         expect(tester.getRect(progress), bar);
         expect(pause.hitTestable(), findsOneWidget);
+
+        transfers.last.reportProgress!(firstBytes.length, firstBytes.length);
+        await tester.pump();
+        expect(tester.widget<LinearProgressIndicator>(progress).value, .99);
+        expect(find.text('100%'), findsNothing);
+        expect(
+          await tester.runAsync(() => OfflineEditionStore(root).isReady(pack)),
+          isFalse,
+        );
 
         await tester.runAsync(() => tester.tap(pause));
         await waitFor(

@@ -537,6 +537,19 @@
   "offlineEditionRemoved": "Edition removed.",
   "offlineEditionRemoveFailed": "Could not remove this edition. Stop playback or transfers and try again.",
   "offlineEditionCopyFailed": "Could not copy the edition. Check your destination and free space.",
+  "offlineEditionCheckingRecordings": "Checking recording {current} of {total}",
+  "@offlineEditionCheckingRecordings": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "offlineEditionTrack": "Recording {current} of {total}: {title}",
   "@offlineEditionTrack": {
     "placeholders": {
