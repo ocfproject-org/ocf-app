@@ -7611,6 +7611,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {title} from My Morning'**
   String mpRemoveNamed(String title);
+
+  /// No description provided for @sharedVoiceLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your saved takes. Try again.'**
+  String get sharedVoiceLoadFailed;
+
+  /// No description provided for @sharedVoiceRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the recorder. Your saved takes are unchanged.'**
+  String get sharedVoiceRecordFailed;
+
+  /// No description provided for @sharedVoiceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for now'**
+  String get sharedVoiceDone;
+
+  /// No description provided for @sharedVoiceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get sharedVoiceRetry;
+
+  /// No description provided for @sharedVoiceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {total} shared takes ready'**
+  String sharedVoiceProgress(int ready, int total);
+
+  /// No description provided for @sharedVoiceRecordNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Record next: {label}'**
+  String sharedVoiceRecordNext(String label);
+
+  /// No description provided for @sharedVoiceComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'All standard shared takes are ready.'**
+  String get sharedVoiceComplete;
+
+  /// No description provided for @sharedVoiceHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.'**
+  String get sharedVoiceHowTo;
+
+  /// No description provided for @sharedVoiceIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'See individual shared prompts'**
+  String get sharedVoiceIndividual;
+
+  /// No description provided for @sharedVoiceAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted take ready'**
+  String get sharedVoiceAccepted;
+
+  /// No description provided for @sharedVoiceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a take'**
+  String get sharedVoiceMissing;
+
+  /// No description provided for @sharedVoicePromptNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared prompt {number}'**
+  String sharedVoicePromptNumber(int number);
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,15 @@
 {"@@locale":"pt_BR",
-  "offlineEditionCheckingRecordings": "Verificando a gravação {current} de {total}"
+  "offlineEditionCheckingRecordings": "Verificando a gravação {current} de {total}",
+  "sharedVoiceLoadFailed": "Não foi possível verificar suas gravações salvas. Tente novamente.",
+  "sharedVoiceRecordFailed": "Não foi possível abrir o gravador. Suas gravações salvas não foram alteradas.",
+  "sharedVoiceDone": "Concluir por agora",
+  "sharedVoiceRetry": "Tentar novamente",
+  "sharedVoiceProgress": "{ready} de {total} gravações compartilhadas prontas",
+  "sharedVoiceRecordNext": "Gravar a seguir: {label}",
+  "sharedVoiceComplete": "Todas as gravações compartilhadas padrão estão prontas.",
+  "sharedVoiceHowTo": "Grave estas instruções padrão uma vez e reutilize-as em Funções pessoais. Grave quantas quiser e volte quando quiser. Os roteiros específicos de cada função ficam no editor.",
+  "sharedVoiceIndividual": "Ver instruções compartilhadas individuais",
+  "sharedVoiceAccepted": "Gravação aceita pronta",
+  "sharedVoiceMissing": "Falta uma gravação",
+  "sharedVoicePromptNumber": "Instrução compartilhada {number}"
 }

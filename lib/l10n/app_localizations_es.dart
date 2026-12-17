@@ -4629,4 +4629,51 @@ class AppLocalizationsEs extends AppLocalizations {
   String mpRemoveNamed(String title) {
     return 'Quitar $title de Mi mañana';
   }
+
+  @override
+  String get sharedVoiceLoadFailed =>
+      'No se pudieron comprobar tus tomas guardadas. Inténtalo de nuevo.';
+
+  @override
+  String get sharedVoiceRecordFailed =>
+      'No se pudo abrir la grabadora. Tus tomas guardadas no han cambiado.';
+
+  @override
+  String get sharedVoiceDone => 'Terminar por ahora';
+
+  @override
+  String get sharedVoiceRetry => 'Intentar de nuevo';
+
+  @override
+  String sharedVoiceProgress(int ready, int total) {
+    return '$ready de $total tomas compartidas listas';
+  }
+
+  @override
+  String sharedVoiceRecordNext(String label) {
+    return 'Grabar a continuación: $label';
+  }
+
+  @override
+  String get sharedVoiceComplete =>
+      'Todas las tomas compartidas estándar están listas.';
+
+  @override
+  String get sharedVoiceHowTo =>
+      'Graba estas indicaciones estándar una vez y reutilízalas en Funciones personales. Graba tantas como quieras y vuelve cuando quieras. Los guiones específicos de cada función permanecen en el editor.';
+
+  @override
+  String get sharedVoiceIndividual =>
+      'Ver indicaciones compartidas individuales';
+
+  @override
+  String get sharedVoiceAccepted => 'Toma aceptada lista';
+
+  @override
+  String get sharedVoiceMissing => 'Falta una toma';
+
+  @override
+  String sharedVoicePromptNumber(int number) {
+    return 'Indicación compartida $number';
+  }
 }

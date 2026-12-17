@@ -9,6 +9,7 @@ import 'listening_help.dart';
 import 'media.dart';
 import 'personal_draft_catalog.dart';
 import 'personal_plan.dart';
+import 'personal_prompt_labels.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 
@@ -104,6 +105,11 @@ Future<void> openSharedVoiceSetup(
               builder: (_) => RecordingPage(
                 library: library,
                 engine: engine,
+                guidedDisplayName: sharedVoiceDisplayLabel(
+                  context,
+                  prompt,
+                  reusableVoicePrompts(catalog!).indexOf(prompt) + 1,
+                ),
                 guided: (
                   name: sharedVoiceLabel(prompt),
                   wording: prompt.text,
@@ -126,6 +132,22 @@ String sharedVoiceLabel(PersonalPromptRow prompt) {
       .join(' ')
       .replaceAll('-', ' ');
   return '${words[0].toUpperCase()}${words.substring(1)}';
+}
+
+String sharedVoiceDisplayLabel(
+  BuildContext context,
+  PersonalPromptRow prompt,
+  int number,
+) {
+  if (Localizations.localeOf(context).languageCode == 'en') {
+    return sharedVoiceLabel(prompt);
+  }
+  final copy = ocfStrings(context);
+  return localizedPersonalPromptLabel(
+        copy,
+        prompt.key.split('.').skip(2).join(' '),
+      ) ??
+      copy.sharedVoicePromptNumber(number);
 }
 
 class SharedVoiceSetupPage extends StatefulWidget {
@@ -175,7 +197,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not check your saved takes. Try again.');
+        setState(() => _error = ocfStrings(context).sharedVoiceLoadFailed);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -192,8 +214,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error =
-              'Could not open the recorder. Your saved takes are unchanged.';
+          _error = ocfStrings(context).sharedVoiceRecordFailed;
         });
       }
     }
@@ -201,6 +222,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final progress = _progress;
     final next = progress?.prompts
         .where((prompt) => !progress.ready.contains(prompt.identity()))
@@ -216,7 +238,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           child: TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: const Text('Done for now'),
+            child: Text(copy.sharedVoiceDone),
           ),
         ),
       ),
@@ -229,7 +251,10 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
             children: [
               if (progress != null)
                 Text(
-                  '${progress.ready.length} of ${progress.prompts.length} shared takes ready',
+                  copy.sharedVoiceProgress(
+                    progress.ready.length,
+                    progress.prompts.length,
+                  ),
                 ),
               if (_busy) const LinearProgressIndicator(),
               if (_error case final error?) ...[
@@ -241,7 +266,7 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
                           setState(() => _busy = true);
                           _load();
                         },
-                  child: const Text('Try again'),
+                  child: Text(copy.sharedVoiceRetry),
                 ),
               ],
               if (next != null)
@@ -250,13 +275,19 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
                       ? null
                       : () => _record(next),
                   icon: const Icon(Icons.mic_none),
-                  label: Text('Record next: ${sharedVoiceLabel(next)}'),
+                  label: Text(
+                    copy.sharedVoiceRecordNext(
+                      sharedVoiceDisplayLabel(
+                        context,
+                        next,
+                        progress!.prompts.indexOf(next) + 1,
+                      ),
+                    ),
+                  ),
                 ),
               if (progress != null && next == null)
-                const Text('All standard shared takes are ready.'),
-              const Text(
-                'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.',
-              ),
+                Text(copy.sharedVoiceComplete),
+              Text(copy.sharedVoiceHowTo),
               if (widget.manage case final manage?)
                 OutlinedButton.icon(
                   onPressed: _busy
@@ -275,15 +306,21 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
               const SizedBox(height: 12),
               if (progress != null)
                 ExpansionTile(
-                  title: const Text('See individual shared prompts'),
+                  title: Text(copy.sharedVoiceIndividual),
                   children: [
                     for (final prompt in progress.prompts)
                       ListTile(
-                        title: Text(sharedVoiceLabel(prompt)),
+                        title: Text(
+                          sharedVoiceDisplayLabel(
+                            context,
+                            prompt,
+                            progress.prompts.indexOf(prompt) + 1,
+                          ),
+                        ),
                         subtitle: Text(
                           progress.ready.contains(prompt.identity())
-                              ? 'Accepted take ready'
-                              : 'Needs a take',
+                              ? copy.sharedVoiceAccepted
+                              : copy.sharedVoiceMissing,
                         ),
                         onTap: _busy || _error != null
                             ? null
