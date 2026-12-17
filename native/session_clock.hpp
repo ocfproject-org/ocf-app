@@ -7,6 +7,19 @@
 
 namespace ocf {
 
+// Absolute timer budgets use wall time, not elapsed playback time. A recipe
+// can never request more than a day, even if the device clock jumps backward.
+constexpr std::int64_t max_wall_budget_ms = 86400000;
+
+[[nodiscard]] constexpr std::uint64_t wall_budget_frames(
+    std::int64_t deadline_ms, std::int64_t now_ms, std::uint32_t rate) noexcept {
+  if (deadline_ms <= now_ms) return 0;
+  // Unsigned subtraction also keeps this well-defined for extreme clock values.
+  const auto left = static_cast<std::uint64_t>(deadline_ms) -
+                    static_cast<std::uint64_t>(now_ms);
+  return std::min<std::uint64_t>(left, max_wall_budget_ms) * rate / 1000;
+}
+
 // Owned by the render thread. The device adapter applies commands at a block
 // boundary; the policy below resolves timer and narration at individual frames.
 class SessionClock {
@@ -32,6 +45,17 @@ class SessionClock {
   void reposition(std::uint64_t frame) noexcept {
     if (state_ == State::playing || state_ == State::paused)
       frame_ = std::min(frame, deadline_);
+  }
+
+  // Synchronize only an absolute timer at callback boundaries. The relative
+  // clock used by ordinary mixes is never synchronized and still pauses.
+  void sync_wall_budget(std::uint64_t frames_left, std::uint64_t fade_frames,
+                        std::uint64_t playback_limit = no_deadline) noexcept {
+    if (state_ != State::playing && state_ != State::paused) return;
+    const auto playable = playback_limit - std::min(frame_, playback_limit);
+    deadline_ = frame_ + std::min({frames_left, playable, no_deadline - frame_ - 1});
+    fade_ = std::min(fade_frames, deadline_);
+    if (deadline_ == frame_) state_ = State::expired;
   }
 
   void pause() noexcept {
