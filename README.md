@@ -70,7 +70,7 @@ flutter analyze --no-pub
 flutter test --no-pub --concurrency=2
 ```
 
-Run `tool/check-native.sh` for deterministic native audio checks. Its developer fixtures need FFmpeg; the installed app doesn’t. Test the platform and interaction you changed as well as running the suite. See the acceptance file for the installed checks.
+Run `tool/check-native.sh` for deterministic native audio checks. Its developer fixtures need FFmpeg; the installed app doesn’t. Test the platform and interaction you changed as well as running the suite. See the [app test matrix](docs/APP_TEST_MATRIX.md) for feature coverage and installed checks.
 
 ### Linux
 
