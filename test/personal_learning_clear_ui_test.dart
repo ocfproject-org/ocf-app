@@ -11,7 +11,7 @@ import 'package:ocf_preview/web_backup_store.dart';
 
 void main() {
   testWidgets(
-    'clear the Personal Function mark from real browsing, preserving the official mark',
+    'Browse credits the underlying function and can clear personal credit independently',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(403, 897));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -21,7 +21,7 @@ void main() {
       addTearDown(engine.dispose);
       final store = WebBackupStore(root);
       await tester.runAsync(
-        () => store.completePersonalFunction('OCF-SLP-002'),
+        () => store.completePersonalFunction('OCF-EMG-002'),
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -50,11 +50,11 @@ void main() {
       }
 
       await waitFor(find.text('Search sessions'));
-      await tester.enterText(find.byType(TextFormField), 'OCF-SLP-002');
+      await tester.enterText(find.byType(TextFormField), 'OCF-EMG-002');
       await tester.pumpAndSettle();
-      final sleep = find.descendant(
-        of: find.widgetWithText(ListTile, 'Sleep'),
-        matching: find.text('Sleep'),
+      final function = find.descendant(
+        of: find.widgetWithText(ListTile, 'Toxic Exposure Response'),
+        matching: find.text('Toxic Exposure Response'),
       );
       Finder browseScroll() => find
           .descendant(
@@ -62,16 +62,27 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(sleep, 180, scrollable: browseScroll());
-      await tester.ensureVisible(sleep);
+      await tester.scrollUntilVisible(
+        function,
+        180,
+        scrollable: browseScroll(),
+      );
+      await tester.ensureVisible(function);
       await tester.pumpAndSettle();
-      expect(sleep.hitTestable(), findsOneWidget);
-      await tester.tap(sleep);
+      expect(function.hitTestable(), findsOneWidget);
+      expect(
+        find.byTooltip('Learned with your Personal Function'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Learned recording'), findsNothing);
+      await tester.tap(function);
       await tester.pumpAndSettle();
       final learn = find.widgetWithText(
         OutlinedButton,
         'Mark this edition learned',
       );
+      expect(find.text('Learned with your Personal Function'), findsOneWidget);
+      expect(find.text('Unmark this edition as learned'), findsNothing);
       await tester.ensureVisible(learn);
       await tester.pumpAndSettle();
       await tester.tap(learn);
@@ -95,7 +106,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await tester.pumpAndSettle();
       var state = ImportedLearning((await tester.runAsync(store.load))!);
-      expect(state.hasPersonalMark('OCF-SLP-002'), isTrue);
+      expect(state.hasPersonalMark('OCF-EMG-002'), isTrue);
       await tester.tap(clear);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, label));
@@ -109,10 +120,14 @@ void main() {
       expect(clear, findsNothing);
       expect(unmark, findsOneWidget);
       state = ImportedLearning((await tester.runAsync(store.load))!);
-      expect(state.hasPersonalMark('OCF-SLP-002'), isFalse);
+      expect(state.hasPersonalMark('OCF-EMG-002'), isFalse);
       await tester.tap(find.byTooltip('Back to sessions'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(sleep, 150, scrollable: browseScroll());
+      await tester.scrollUntilVisible(
+        function,
+        150,
+        scrollable: browseScroll(),
+      );
       expect(find.byTooltip('Learned recording'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
