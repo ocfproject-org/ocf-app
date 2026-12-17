@@ -25,7 +25,7 @@ String? personalFunctionCompletionCandidate(
       )) {
     return null;
   }
-  return timeline.templateOrigin?.functionId;
+  return timeline.practicedFunctionId;
 }
 
 /// One resolved plan for interactive playback and offline audio export.

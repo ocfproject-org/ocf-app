@@ -77,6 +77,7 @@ void main() {
     ];
     final plan = SessionTimeline(
       title: 'Whole session',
+      personalFunctionId: 'OCF-EMG-002',
       blocks: blocks,
       ending: TimelineEnding.leaveAsleep,
       limitFrames: 15 * timelineRate,

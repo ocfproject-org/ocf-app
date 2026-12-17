@@ -140,6 +140,7 @@ SessionTimeline assemblePersonalFunction({
   }
   final timeline = SessionTimeline(
     templateOrigin: templateOrigin,
+    personalFunctionId: templateOrigin == null ? plan.id : null,
     title: title,
     blocks: blocks,
     ending: leaveAsleep ? TimelineEnding.leaveAsleep : TimelineEnding.unchanged,

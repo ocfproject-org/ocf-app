@@ -391,6 +391,7 @@ class ReplaceAudioReferences {
         wakingMarkers: timeline.wakingMarkers,
         wakingTailFrames: timeline.wakingTailFrames,
         templateOrigin: timeline.templateOrigin,
+        personalFunctionId: timeline.personalFunctionId,
       );
       updated.resolveSweeps(updated.resolveDurations(inventory));
       return (

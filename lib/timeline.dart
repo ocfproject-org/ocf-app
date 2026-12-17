@@ -322,11 +322,18 @@ class SessionTimeline {
     this.wakingMarkers,
     this.wakingTailFrames,
     this.templateOrigin,
+    this.personalFunctionId,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
        limitFrames = _frames(limitFrames) {
+    final personalId = personalFunctionId;
+    if (personalId != null &&
+        (templateOrigin != null ||
+            !RegExp(r'^OCF-[A-Z]{3}-[0-9]{3}$').hasMatch(personalId))) {
+      throw const FormatException('Invalid Personal Function identity.');
+    }
     final markers = wakingMarkers;
     final tail = wakingTailFrames;
     if ((ending == TimelineEnding.wakingC1) !=
@@ -355,6 +362,11 @@ class SessionTimeline {
   final WakingC1Markers? wakingMarkers;
   final int? wakingTailFrames;
   final TemplateOrigin? templateOrigin;
+
+  /// Optional learning metadata for sessions created without an official
+  /// recording source. It has no effect on playback format or eligibility.
+  final String? personalFunctionId;
+  String? get practicedFunctionId => templateOrigin?.functionId ?? personalFunctionId;
   bool get hasEndingSettings => ending != TimelineEnding.unchanged;
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
@@ -551,11 +563,16 @@ class SessionTimeline {
       );
     }
     final markerData = hasMarkers ? _object(data['wakingMarkers']) : null;
+    final personalId = data['personalFunctionId'];
+    if (data.containsKey('personalFunctionId') && personalId is! String) {
+      throw const FormatException('Invalid Personal Function identity.');
+    }
     final hasOrigin = data.containsKey('templateOrigin');
     if ((version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
+      personalFunctionId: personalId as String?,
       templateOrigin: hasOrigin
           ? TemplateOrigin.fromJson(_object(data['templateOrigin']))
           : null,
@@ -605,6 +622,7 @@ class SessionTimeline {
         : 1,
     'title': title,
     if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
+    if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
     'blocks': blocks.map((b) => b.toJson()).toList(),
     'limitFrames': limitFrames,
     if (hasEndingSettings) 'ending': ending.name,

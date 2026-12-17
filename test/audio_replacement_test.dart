@@ -65,7 +65,11 @@ void main() {
     open.files[0] = next.key;
     open.gains[1] = .81;
     final previousBlock = block('Focus block', old);
-    final timeline = SessionTimeline(title: 'Night', blocks: [previousBlock]);
+    final timeline = SessionTimeline(
+      title: 'Night',
+      blocks: [previousBlock],
+      personalFunctionId: 'OCF-EMG-002',
+    );
     await TimelineStore(root).write(timeline, [previousBlock]);
     final savedTimeline = await shelf.saveTimeline(timeline);
     final named = await shelf.saveMix('Monitored mix', saved);
@@ -92,6 +96,7 @@ void main() {
     expect(open.files, [next.key, next.key, null]);
     expect(open.gains[1], .81);
     final draft = await TimelineStore(root).read();
+    expect(draft.timeline.personalFunctionId, 'OCF-EMG-002');
     expect(draft.timeline.blocks.single.toJson(), {
       ...previousBlock.toJson(),
       'bed': next.key,
@@ -108,6 +113,10 @@ void main() {
     expect(
       (await shelf.load(pinned[0])).recipe!.timeline!.blocks.single.bedKey,
       next.key,
+    );
+    expect(
+      (await shelf.load(pinned[0])).recipe!.timeline!.personalFunctionId,
+      'OCF-EMG-002',
     );
     expect((await shelf.load(pinned[2])).recipe!.mix.files[1], next.key);
     expect(

@@ -105,6 +105,7 @@ class _TimelinePageState extends State<TimelinePage> {
   String? _status;
   Uint8List? _artwork;
   TemplateOrigin? _templateOrigin;
+  String? _personalFunctionId;
   late final _media = {for (final item in widget.media) item.key: item};
 
   @override
@@ -127,6 +128,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
         _templateOrigin = timeline.templateOrigin;
+        _personalFunctionId = timeline.personalFunctionId;
         _legacyC1 = timeline.wakingMarkers != null;
         if (timeline.wakingTailFrames case final tail?)
           _c1Tail.text = _seconds(tail);
@@ -175,6 +177,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   SessionTimeline _document() => SessionTimeline(
     templateOrigin: _templateOrigin,
+    personalFunctionId: _personalFunctionId,
     title: _title.text,
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
@@ -523,6 +526,7 @@ class _TimelinePageState extends State<TimelinePage> {
         }
         _artwork = null;
         _templateOrigin = null;
+        _personalFunctionId = null;
         _ending = TimelineEnding.unchanged;
         _importPreview = false;
         _status = copy.workingTimelineResetDone;

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/session_page.dart';
+import 'package:ocf_preview/timeline.dart';
 
 void main() {
   testWidgets(
@@ -30,6 +31,11 @@ void main() {
                         media: const [],
                         mix: mix,
                         initialTitle: 'Focus practice',
+                        timeline: SessionTimeline(
+                          title: 'Focus practice',
+                          blocks: [],
+                          personalFunctionId: 'OCF-EMG-002',
+                        ),
                         initialArtwork: img,
                         extensions: const {},
                       ),
@@ -60,6 +66,8 @@ void main() {
       await apply();
       expect(chosen!.artwork, img);
       expect(chosen!.recipe.title, 'Focus practice');
+      expect(chosen!.recipe.timeline!.personalFunctionId, 'OCF-EMG-002');
+      expect(chosen!.recipe.timeline!.templateOrigin, isNull);
       await open();
       await tester.tap(find.text('Use generated cover'));
       await tester.pumpAndSettle();

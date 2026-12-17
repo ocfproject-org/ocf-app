@@ -1,0 +1,1 @@
+Finishing a complete saved Personal Function can now mark it learned without marking the official recording. Session edits, audio replacement, and backups retain that link.
