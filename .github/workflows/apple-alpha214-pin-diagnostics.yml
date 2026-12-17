@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: Apache-2.0
+# Temporary exact-source QA. No signing, distribution, push trigger, or PR trigger.
+name: Diagnose Alpha.214 Simulator offline pin
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha214-simulator-pin-diagnostic
+  cancel-in-progress: false
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  OCF_APP_VERSION: 0.1.0-alpha.214
+  OCF_APPLE_NATIVE_VERSION: 0.1.0
+  OCF_APP_BUILD: '214'
+
+jobs:
+  offline:
+    if: github.repository == 'ocfproject-org/ocf-app'
+    name: Isolate exact Alpha.214 Simulator install, launch, attach and FLAC replay
+    runs-on: macos-26
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 95f364bb703feff2bc168ba7d3130b6dfa81976e
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 95f364bb703feff2bc168ba7d3130b6dfa81976e
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          # The instrumented Simulator needs a dev-only plugin. Keep it
+          # out of normal pub get and the direct-Gradle release wrappers.
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+      - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
+        id: parity
+        timeout-minutes: 29
+        run: |
+          set -euo pipefail
+          trace="$RUNNER_TEMP/ocf-parity-stages.txt"
+          mark() { printf 'OCF_APPLE_PARITY stage=%s\n' "$1" | tee -a "$trace"; }
+          mark simulator_boot
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          capture_pin_evidence() {
+            local status=$? data=''
+            trap - EXIT
+            data=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data 2>/dev/null) || true
+            if [[ -n "$data" ]]; then
+              local pin_trace="$data/Library/Application Support/org.ocfproject.ocfPreview/.ocf-parity-pin-stages"
+              if [[ -f "$pin_trace" && ! -L "$pin_trace" ]]; then
+                head -c 8192 "$pin_trace" | awk '
+                  /^OCF_APPLE_PIN_STAGE (started|installed|tapping_keep_offline)$/ ||
+                  /^OCF_APPLE_PIN_BYTES received=[0-9]+ expected=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FAILURE kind=[a-z]+ received=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FINAL stage=[a-z_]+ received=[0-9]+$/ { print }
+                ' > "$RUNNER_TEMP/ocf-parity-pin-stages.txt" || true
+              fi
+            fi
+            exit "$status"
+          }
+          trap capture_pin_evidence EXIT
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          mkdir -p integration_test
+          for source in packaging/apple/apple_official_offline_*.dart.template; do
+            name=${source##*/}
+            cp -- "$source" "integration_test/${name%.template}"
+          done
+          target=integration_test/apple_official_offline_test.dart
+          mark simulator_build
+          flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
+            --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
+            --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" \
+            --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
+          binary="$PWD/build/ios/iphonesimulator/Runner.app"
+          driver=integration_test/apple_official_offline_driver.dart
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-pin.json"
+          bounded_simctl() {
+            python3 - "$@" <<'PYTHON'
+          import os
+          import signal
+          import subprocess
+          import sys
+
+          timeout, *args = sys.argv[1:]
+          with subprocess.Popen(
+              ["xcrun", "simctl", *args],
+              start_new_session=True,
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+          ) as proc:
+              try:
+                  code = proc.wait(timeout=float(timeout))
+              except subprocess.TimeoutExpired:
+                  try:
+                      os.killpg(proc.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  proc.wait()
+                  sys.exit(124)
+          sys.exit(code if code >= 0 else 128 - code)
+          PYTHON
+          }
+          new_port() {
+            python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()'
+          }
+          wait_vm() {
+            local port=$1
+            for _ in {1..45}; do
+              if nc -z -G 1 127.0.0.1 "$port" >/dev/null 2>&1; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          bundle=org.ocfproject.ocfPreview
+          mark pin_install_start
+          if bounded_simctl 90 install "$udid" "$binary"; then
+            mark pin_install_ok
+          else
+            mark pin_install_failed
+            exit 1
+          fi
+          if bounded_simctl 15 get_app_container "$udid" "$bundle" data; then
+            mark pin_container_ok
+          else
+            mark pin_container_missing
+            exit 1
+          fi
+          port=$(new_port)
+          mark pin_launch_start
+          if bounded_simctl 45 launch "$udid" "$bundle" \
+            --start-paused --enable-checked-mode --verify-entry-points \
+            --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes; then
+            mark pin_launch_ok
+          else
+            mark pin_launch_failed
+            exit 1
+          fi
+          if wait_vm "$port"; then
+            mark pin_vm_port_ready
+          else
+            mark pin_vm_port_unavailable
+            exit 1
+          fi
+          mark pin_attach_start
+          python3 packaging/apple/run-parity-drive.py pin flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
+            2>&1 | awk '/^OCF_APPLE_DRIVER stage=start phase=(pin|cold)$/ ||
+              /^OCF_APPLE_DRIVER stage=timeout phase=(pin|cold)$/ ||
+              /^OCF_APPLE_DRIVER stage=exit phase=(pin|cold) code=-?[0-9]+$/ ||
+              /^([^[:alnum:]]*flutter: )?OCF_APPLE_TEST_PHASE cold=(true|false)$/ ||
+              /^([^[:alnum:]]*flutter: )?OCF_APPLE_(SIM_COREAUDIO_SYNTHETIC_EOF_PASS|COLD_FILE_AND_ISOLATE_DECODE_PASS)$/ {print; fflush()}' | tee -a "$trace"
+          jq -e '.phase == "pin" and .syntheticClockAndEof and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          jq . "$OCF_PARITY_RECEIPT"
+          mark pin_verified
+          container=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          test -f "$container/Library/Application Support/org.ocfproject.ocfPreview/.ocf-simulator-offline-parity"
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-relaunch.json"
+          # A second drive with --use-application-binary reinstalls the bundle.
+          # Relaunch the existing install, then attach without running install.
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          mark cold_launch
+          xcrun simctl launch "$udid" org.ocfproject.ocfPreview \
+            --start-paused --enable-checked-mode --verify-entry-points \
+            --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+          ready=false
+          for _ in {1..90}; do
+            if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          python3 packaging/apple/run-parity-drive.py cold flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
+            2>&1 | awk '/^OCF_APPLE_DRIVER stage=start phase=(pin|cold)$/ ||
+              /^OCF_APPLE_DRIVER stage=timeout phase=(pin|cold)$/ ||
+              /^OCF_APPLE_DRIVER stage=exit phase=(pin|cold) code=-?[0-9]+$/ ||
+              /^([^[:alnum:]]*flutter: )?OCF_APPLE_TEST_PHASE cold=(true|false)$/ ||
+              /^([^[:alnum:]]*flutter: )?OCF_APPLE_(SIM_COREAUDIO_SYNTHETIC_EOF_PASS|COLD_FILE_AND_ISOLATE_DECODE_PASS)$/ {print; fflush()}' | tee -a "$trace"
+          jq . "$OCF_PARITY_RECEIPT"
+          test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
+          jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          mark cold_verified
+          # The expected test overlay is not a lockfile mutation. Undo just
+          # that patch and reject any other change to the dependency inputs.
+          git apply --reverse packaging/apple/integration-test-dependencies.patch
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+
+      - name: Retain only public-safe official offline receipts
+        if: ${{ always() && steps.parity.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-pin-diagnostic-alpha214-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-parity-pin.json
+            ${{ runner.temp }}/ocf-parity-relaunch.json
+            ${{ runner.temp }}/ocf-parity-stages.txt
+            ${{ runner.temp }}/ocf-parity-pin-stages.txt
+          if-no-files-found: error
+          retention-days: 7
