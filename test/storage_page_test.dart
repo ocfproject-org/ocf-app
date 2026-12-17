@@ -39,6 +39,49 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('paused Focus survives cleanup and requires explicit discard',
+      (tester) async {
+    final root = Directory.systemTemp.createTempSync('ocf-storage-paused-focus-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final checkpoint = File('${root.path}/official-focus-partials/${'f' * 64}-100.part');
+    final playback = File('${root.path}/official-temporary/play-test/recording.flac');
+    for (final file in [checkpoint, playback]) {
+      file.parent.createSync(recursive: true);
+      file.writeAsBytesSync(List.filled(90, 0x66));
+    }
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        home: StoragePage(root: root, playbackBusy: () => false),
+      ));
+      await _idle(tester);
+      final clear = find.widgetWithText(OutlinedButton, 'Clear temporary audio');
+      await _reveal(tester, clear);
+      await tester.tap(clear);
+      await _idle(tester);
+      expect(playback.existsSync(), isFalse);
+      expect(checkpoint.lengthSync(), 90);
+      const label = 'Discard paused Focus-bed downloads';
+      final discard = find.widgetWithText(OutlinedButton, label);
+      Future<void> openDiscard() async {
+        await _reveal(tester, discard);
+        await tester.tap(discard);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+      await openDiscard();
+      expect(find.textContaining('The next download starts over.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await _idle(tester);
+      expect(checkpoint.lengthSync(), 90);
+      await openDiscard();
+      await tester.tap(find.widgetWithText(FilledButton, label));
+      await _idle(tester);
+      expect(checkpoint.existsSync(), isFalse);
+      expect(discard, findsNothing);
+    });
+  });
+
   testWidgets(
     'Local Storage uses exact English and both draft locales at 200% without exposing or deleting the wrong data',
     (tester) async {
@@ -149,7 +192,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
           await _idle(tester);
-          await _reveal(tester, find.text(fixture.busy));
+          expect(find.text(fixture.busy).hitTestable(), findsOneWidget);
           expect(pinned.lengthSync(), 1536);
 
           playing = false;
@@ -158,7 +201,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
           await _idle(tester);
-          await _reveal(tester, find.text(fixture.freed));
+          expect(find.text(fixture.freed).hitTestable(), findsOneWidget);
           expect(pinned.existsSync(), isFalse);
           await _reveal(tester, find.text(exports.path));
           await _reveal(tester, find.text(root.path));
