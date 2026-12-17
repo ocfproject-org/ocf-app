@@ -22,7 +22,7 @@ for locale in es pt-BR; do
     echo "Pre-correction $locale draft unexpectedly passed." >&2
     exit 1
   fi
-  grep -q 'do not match the pinned preview revision' "$output/stale-$locale.log"
+  grep -Eq 'do not (match the pinned preview revision|share the same canonical source snapshot)' "$output/stale-$locale.log"
   [ ! -e "$output/stale-$locale.json" ]
   echo "Verified corrected $locale input; rejected its real pre-correction draft."
 done

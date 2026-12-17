@@ -72,6 +72,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'the exact abundance affirmation is searchable from the offline catalog',
+    (tester) async {
+      const id = 'public:p-639146321c5e181db5f6';
+      const text =
+          'I am happy, healthy, wealthy, and abundant in all things in all ways!!';
+      final offline = await tester.runAsync(() => loadPracticeCatalog());
+      final entry = offline!.lines.singleWhere((row) => row['id'] == id);
+      expect(entry['text'], text);
+      expect(entry['category'], 'gratitude');
+      expect(entry['archived'], isNot(true));
+      expect(
+        morningAffirmationScript({
+          'favorites': [id],
+        }, offline),
+        text,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PracticeReader(
+            destination: PracticeReaderDestination.affirmations,
+            loadLibrary: () async => {},
+            loadCatalog: () async => offline,
+            importBackup: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).first,
+        'wealthy, and abundant',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('My Morning preserves order and refreshes after import', (
     tester,
   ) async {

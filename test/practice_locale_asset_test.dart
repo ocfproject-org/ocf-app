@@ -87,7 +87,7 @@ void main() {
         bundle: bundle,
       );
       for (final catalog in [es, br]) {
-        expect(catalog.lines, hasLength(779));
+        expect(catalog.lines, hasLength(en.lines.length));
         expect(
           catalog.lines.map((row) => row['id']),
           en.lines.map((row) => row['id']),

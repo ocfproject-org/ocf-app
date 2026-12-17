@@ -1,0 +1,1 @@
+Added a new abundance affirmation to the offline Affirmations library.
