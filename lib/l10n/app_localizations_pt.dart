@@ -4734,6 +4734,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get quickStartFailed =>
       'Não foi possível iniciar a reprodução rápida. Confira o áudio e tente novamente.';
+
+  @override
+  String quickEndsAt(String time) {
+    return 'Termina às $time';
+  }
+
+  @override
+  String get quickWallTimerHelp => 'O horário de término não muda ao pausar.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

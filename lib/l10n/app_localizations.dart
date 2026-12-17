@@ -7839,6 +7839,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t start Quick Play. Check the audio and try again.'**
   String get quickStartFailed;
+
+  /// No description provided for @quickEndsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends at {time}'**
+  String quickEndsAt(String time);
+
+  /// No description provided for @quickWallTimerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time stays fixed when you pause.'**
+  String get quickWallTimerHelp;
 }
 
 class _AppLocalizationsDelegate

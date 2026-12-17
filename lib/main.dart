@@ -440,6 +440,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingTitle = 'Session';
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
+  DateTime? _quickPlaybackEnd;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -448,6 +449,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<Uint8List?>? _generatedCover;
 
   void _clearArtwork() {
+    _quickPlaybackEnd = null;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1421,6 +1423,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingOfficial = false;
       _playingTitle = selected.title;
       _playingMode = mode;
+      _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
       _read();
@@ -2979,6 +2982,13 @@ class _ListeningPageState extends State<ListeningPage>
       _ => _playingMode,
     };
     final custom = _playingCustom;
+    final quickEnd = _quickPlaybackEnd;
+    final local = MaterialLocalizations.of(context);
+    final wallTimer = quickEnd == null
+        ? null
+        : l10n.quickEndsAt(
+            '${local.formatMediumDate(quickEnd)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(quickEnd), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}',
+          );
     final timerSeconds = custom?.timerSeconds ?? 0;
     final timer = timerSeconds <= 0
         ? null
@@ -3002,11 +3012,13 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
-        timerLabel: timer == null
-            ? null
-            : custom!.isTimeline
-            ? l10n.playerLimit(timer)
-            : l10n.playerTimer(timer),
+        timerLabel: wallTimer ??
+            (timer == null
+                ? null
+                : custom!.isTimeline
+                ? l10n.playerLimit(timer)
+                : l10n.playerTimer(timer)),
+        timerHelp: quickEnd == null ? null : l10n.quickWallTimerHelp,
         paused: _state == PlaybackState.paused,
         preparing: _preparing,
         remaining: _remaining,

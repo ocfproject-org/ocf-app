@@ -1276,5 +1276,8 @@
   "quickInvalidDuration": "Informe uma duração de 1 minuto a 24 horas.",
   "quickInvalidEnd": "Escolha um horário de término válido no futuro.",
   "quickStart": "Iniciar reprodução",
-  "quickStartFailed": "Não foi possível iniciar a reprodução rápida. Confira o áudio e tente novamente."
+  "quickStartFailed": "Não foi possível iniciar a reprodução rápida. Confira o áudio e tente novamente.",
+  "quickEndsAt": "Termina às {time}",
+  "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
+  "quickWallTimerHelp": "O horário de término não muda ao pausar."
 }

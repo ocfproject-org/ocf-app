@@ -1288,5 +1288,8 @@
   "quickInvalidDuration": "Indica una duración de 1 minuto a 24 horas.",
   "quickInvalidEnd": "Elige una hora de finalización futura válida.",
   "quickStart": "Iniciar reproducción",
-  "quickStartFailed": "No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo."
+  "quickStartFailed": "No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.",
+  "quickEndsAt": "Termina a las {time}",
+  "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
+  "quickWallTimerHelp": "La hora de finalización no cambia al pausar."
 }

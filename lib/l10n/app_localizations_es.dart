@@ -4757,4 +4757,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get quickStartFailed =>
       'No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.';
+
+  @override
+  String quickEndsAt(String time) {
+    return 'Termina a las $time';
+  }
+
+  @override
+  String get quickWallTimerHelp =>
+      'La hora de finalización no cambia al pausar.';
 }

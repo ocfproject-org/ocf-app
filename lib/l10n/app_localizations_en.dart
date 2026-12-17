@@ -4664,4 +4664,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get quickStartFailed =>
       'Couldn’t start Quick Play. Check the audio and try again.';
+
+  @override
+  String quickEndsAt(String time) {
+    return 'Ends at $time';
+  }
+
+  @override
+  String get quickWallTimerHelp => 'The end time stays fixed when you pause.';
 }
