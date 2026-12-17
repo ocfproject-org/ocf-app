@@ -78,7 +78,8 @@ void main() {
         ],
       ))!;
       final old = beds[0], replacement = beds[1];
-      SessionTimeline make(String title, LocalAudio bed) => SessionTimeline(
+      SessionTimeline make(String title, LocalAudio bed, {String? personalId}) => SessionTimeline(
+        personalFunctionId: personalId,
         title: title,
         blocks: [
           SessionSegment(
@@ -89,7 +90,7 @@ void main() {
           ),
         ],
       );
-      final named = make('Named session', old);
+      final named = make('Named session', old, personalId: 'OCF-BOD-003');
       final draftBytes = (await tester.runAsync(() async {
         await TimelineStore(root)
             .write(make('Separate working draft', beds[2]), []);
@@ -101,6 +102,9 @@ void main() {
         return record;
       }))!;
       final originalId = saved.id;
+      final firstReopen = (await tester.runAsync(() => MorningSessionStore(library).load(originalId)))!;
+      expect(firstReopen.recipe!.timeline!.personalFunctionId, 'OCF-BOD-003');
+      expect(firstReopen.recipe!.timeline!.templateOrigin, isNull);
       final work = (await tester.runAsync(
         () => Directory('${root.path}/backup-test-work').create(),
       ))!;
@@ -121,6 +125,10 @@ void main() {
                 workParent: work,
               );
               try {
+                final path = 'session-packs/${saved.id}/session.json';
+                final recipe = await File('${root.path}/$path').readAsBytes();
+                expect(checked.inventory.entries[path]!.hash, sha256.convert(recipe).toString());
+                expect(jsonDecode(utf8.decode(recipe))['timeline']['personalFunctionId'], 'OCF-BOD-003');
                 return checked.inventory.entries;
               } finally {
                 await checked.stage.delete(recursive: true);
@@ -219,6 +227,8 @@ void main() {
       expect(pin.id, saved.id);
       expect(pin.id, isNot(originalId));
       expect(pin.recipe!.timeline!.blocks.single.bedKey, replacement.key);
+      expect(pin.recipe!.timeline!.personalFunctionId, 'OCF-BOD-003');
+      expect(pin.recipe!.timeline!.templateOrigin, isNull);
       final afterEdit = await exportEntries();
       final updatedRecipe = 'session-packs/${saved.id}/session.json';
       expect(afterEdit.keys, contains(updatedRecipe));

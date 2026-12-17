@@ -88,6 +88,7 @@ class _SessionPageState extends State<SessionPage> {
               ending: timeline.ending,
               wakingMarkers: timeline.wakingMarkers,
               wakingTailFrames: timeline.wakingTailFrames,
+              personalFunctionId: timeline.personalFunctionId,
             ),
     );
   }

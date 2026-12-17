@@ -487,6 +487,7 @@ class SessionPack {
     }
     final planned = SessionTimeline(
       templateOrigin: timeline.templateOrigin,
+      personalFunctionId: timeline.personalFunctionId,
       title: timeline.title,
       limitFrames: timeline.limitFrames,
       ending: timeline.ending,

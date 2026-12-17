@@ -31,6 +31,36 @@ void main() {
         ],
       );
 
+  test('Create identity survives recipe JSON without official provenance',
+      () {
+    final original = timeline([.25], templated: false);
+    final before = original.toJson();
+    final withIdentity = <String, Object?>{
+      ...before,
+      'personalFunctionId': 'OCF-BOD-003',
+    };
+    final saved = SessionTimeline.fromJson(withIdentity);
+    expect(saved.templateOrigin, isNull);
+    expect(saved.toJson(), withIdentity);
+    expect(saved.toJson()['schemaVersion'], before['schemaVersion']);
+    expect(personalFunctionCompletionCandidate(saved, stopFrames: 0),
+        'OCF-BOD-003');
+    expect(personalFunctionCompletionCandidate(saved, stopFrames: 1),
+        isNull);
+    expect(SessionTimeline.fromJson(before).practicedFunctionId, isNull);
+    expect(
+      () => SessionTimeline.fromJson({...withIdentity, 'personalFunctionId': 'bogus'}),
+      throwsFormatException,
+    );
+    expect(
+      () => SessionTimeline.fromJson({
+        ...timeline([.25]).toJson(),
+        'personalFunctionId': 'OCF-BOD-003',
+      }),
+      throwsFormatException,
+    );
+  });
+
   test('silent narration does not earn completion credit', () {
     for (final gains in [
       <double>[],
