@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "repository": "ocfproject-org/open-consciousness-functions-audio",
-  "revision": "c071424c589db663ffc7ff613f9e115c43aacbbf",
+  "revision": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe",
   "negativeControlRevision": "7bac1134c912df59a55d55d80fb6aa475aea4d37",
-  "englishSha256": "b04aae27288b0bf320257b3f34a59e5685fc84e7418b544d8d5a0a4af9be5986",
+  "englishSha256": "b2a58a8002829a9e649ad4726bb7d763adf4399a2dae3425b7d620447d1a19c6",
   "translationSha256": {
-    "es": "6790ca250427e97ade38ab94431b3dbbba313e38e1f59d0947369fc5ad4e2182",
-    "pt-BR": "46b7b4f236bf203166498146211ccce7d10dca9724c10776c0345878d50aed4a"
+    "es": "166926d45ce786079edc502d0cf6ff6c90d53a0216b352ab808e6b3611fdefd8",
+    "pt-BR": "f096c5948c1c9ca86d842982a4173a13fac871e72787ec1f41ad000df1e6d4e0"
   }
 }
