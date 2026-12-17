@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
+import 'personal_draft_catalog.dart';
 import 'personal_plan.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
@@ -48,8 +49,10 @@ SharedVoiceProgress inspectSharedVoiceProgress(
 Future<void> openSharedVoiceSetup(
   BuildContext context,
   ManagedLibrary library,
-  NativeEngine engine,
-) async {
+  NativeEngine engine, {
+  PersonalDraftLoader? draftLoader,
+}) async {
+  final locale = Localizations.localeOf(context).toLanguageTag();
   PersonalFunctionCatalog? catalog;
   final index = PersonalTakeIndex(library.root);
   await Navigator.of(context).push<void>(
@@ -57,8 +60,12 @@ Future<void> openSharedVoiceSetup(
       settings: const RouteSettings(name: 'create/shared-voice'),
       builder: (context) => SharedVoiceSetupPage(
         load: () async {
-          final active = catalog ??= PersonalFunctionCatalog.decode(
-            await rootBundle.loadString('assets/personal/en-US.json'),
+          final active = catalog ??= await loadPersonalRecordingCatalog(
+            PersonalFunctionCatalog.decode(
+              await rootBundle.loadString('assets/personal/en-US.json'),
+            ),
+            locale: locale,
+            loader: draftLoader,
           );
           final takes = await index.entries();
           final narration = {
@@ -154,6 +161,16 @@ class _SharedVoiceSetupPageState extends State<SharedVoiceSetupPage> {
         setState(() {
           _progress = progress;
           _error = null;
+        });
+      }
+    } on PersonalDraftUnavailable catch (error) {
+      if (mounted) {
+        final copy = ocfStrings(context);
+        setState(() {
+          _progress = null;
+          _error = error.reason == PersonalDraftFailure.notBundled
+              ? copy.personalDraftNotBundled
+              : copy.personalDraftInvalid;
         });
       }
     } catch (_) {

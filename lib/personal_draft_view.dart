@@ -65,7 +65,8 @@ class _PersonalDraftViewState extends State<PersonalDraftView> {
   String _reason(AppLocalizations copy, PersonalDraftUnavailable failure) =>
       switch (failure.reason) {
         PersonalDraftFailure.notBundled => copy.personalDraftNotBundled,
-        PersonalDraftFailure.invalid => copy.personalDraftInvalid,
+        PersonalDraftFailure.invalid ||
+        PersonalDraftFailure.timingMismatch => copy.personalDraftInvalid,
         PersonalDraftFailure.functionUnavailable =>
           copy.personalDraftFunctionUnavailable,
         PersonalDraftFailure.gatedReference => copy.personalDraftGated(

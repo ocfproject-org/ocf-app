@@ -124,6 +124,26 @@ class PersonalFunctionPlan {
       throw const FormatException('Invalid Personal Function structure.');
     }
   }
+  PersonalFunctionPlan._withTitle(PersonalFunctionPlan source, this.title)
+    : id = source.id,
+      slots = source.slots,
+      _sections = source._sections;
+
+  PersonalFunctionPlan withLocalizedTitle(String value) =>
+      PersonalFunctionPlan._withTitle(this, _requiredText(value));
+
+  /// Exact narrated event order, excluding silent transitions. Keep the
+  /// authored timing and metadata in the plan, not in the text projection.
+  Iterable<({String id, String section, String key})> get narratedEvents sync* {
+    for (final section in _sections) {
+      for (final event in section.events) {
+        if (event.resource case final key?) {
+          yield (id: event.id, section: section.id, key: key);
+        }
+      }
+    }
+  }
+
   final String id, title;
   final Map<String, String> slots;
   final List<_Section> _sections;
@@ -309,6 +329,28 @@ class PersonalFunctionCatalog {
       );
     }
   }
+
+  /// Create an independent catalog using only verified localized prompts.
+  /// Never fill missing prompts from the timing catalog's language.
+  PersonalFunctionCatalog.withLocalizedPrompts({
+    required this.upstream,
+    required Iterable<PersonalFunctionPlan> plans,
+    required Map<String, PersonalPromptRow> localized,
+  }) : functions = List.unmodifiable(plans),
+       prompts = Map.unmodifiable(localized) {
+    if (functions.isEmpty ||
+        functions.map((plan) => plan.id).toSet().length != functions.length ||
+        functions.any(
+          (plan) =>
+              !prompts.keys.toSet().containsAll(plan.promptKeys) ||
+              !plan.promptKeys.containsAll(plan.slots.values),
+        )) {
+      throw const FormatException(
+        'The localized Personal Function prompts are incomplete.',
+      );
+    }
+  }
+
   late final String upstream;
   late final List<PersonalFunctionPlan> functions;
   late final Map<String, PersonalPromptRow> prompts;

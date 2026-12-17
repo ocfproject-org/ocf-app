@@ -56,6 +56,7 @@ import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'practice_reader.dart';
+import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'reminder_settings_page.dart';
@@ -120,6 +121,7 @@ class OcfPreview extends StatefulWidget {
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.welcome = const LocalWelcomeStore(),
   });
 
@@ -128,6 +130,7 @@ class OcfPreview extends StatefulWidget {
   final LanguageStore language;
   // Release entry point always uses the approved choices. Tests inject drafts.
   final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final WelcomeStore welcome;
 
   @override
@@ -254,6 +257,7 @@ class _OcfPreviewState extends State<OcfPreview> {
       welcome: widget.welcome,
       language: _language,
       languageChoices: widget.languageChoices,
+      personalDraftLoader: widget.personalDraftLoader,
       onLanguageChanged: _languageBusy ? null : _chooseLanguage,
       languageError: _languageError,
       languageReadFailed: _languageReadFailed,
@@ -273,6 +277,7 @@ class ListeningPage extends StatefulWidget {
     this.stereoPrompt = const LocalStereoPromptStore(),
     this.language = OcfLanguage.device,
     this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
@@ -286,6 +291,7 @@ class ListeningPage extends StatefulWidget {
   final StereoPromptStore stereoPrompt;
   final OcfLanguage language;
   final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -1745,7 +1751,12 @@ class _ListeningPageState extends State<ListeningPage>
         _preparing ||
         _hasPlayback(engine.state))
       return;
-    await openSharedVoiceSetup(context, library, engine);
+    await openSharedVoiceSetup(
+      context,
+      library,
+      engine,
+      draftLoader: widget.personalDraftLoader,
+    );
     if (!mounted) return;
     final media = await library.list();
     if (mounted) setState(() => _media = media);
@@ -1761,6 +1772,7 @@ class _ListeningPageState extends State<ListeningPage>
           library: library,
           engine: engine,
           template: template,
+          editableDraftLoader: widget.personalDraftLoader,
         ),
       ),
     );

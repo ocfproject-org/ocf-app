@@ -480,17 +480,19 @@ class _RecordingPageState extends State<RecordingPage> {
                   : _copy.recPauseAudition,
             ),
           ),
-          LinearProgressIndicator(
-            value: _auditionDuration <= 0
-                ? null
-                : (_auditionElapsed / _auditionDuration).clamp(0.0, 1.0),
-            semanticsLabel: _copy.recProgress,
-            semanticsValue: _auditionDuration <= 0
+          Semantics(
+            hint: _auditionDuration <= 0
                 ? _copy.recStarting
                 : _copy.recProgressOf(
                     _clock(_auditionElapsed),
                     _clock(_auditionDuration),
                   ),
+            child: LinearProgressIndicator(
+              value: _auditionDuration <= 0
+                  ? null
+                  : (_auditionElapsed / _auditionDuration).clamp(0.0, 1.0),
+              semanticsLabel: _copy.recProgress,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 8),
