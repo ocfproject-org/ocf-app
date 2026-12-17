@@ -28,6 +28,10 @@ typedef struct ocf_mix_config {
   double ambience_crossfade;
 } ocf_mix_config;
 OCF_API int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix);
+// Absolute UTC milliseconds since Unix epoch. Requires an end within the
+// next 24 hours. A pause does not extend it. A positive stop_after can end
+// playback sooner (e.g. file EOF plus a continuous background).
+OCF_API int ocf_play_mix_until(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms);
 // Ordered blocks at the native 48 kHz playback clock. Paths are copied.
 typedef struct ocf_timeline_voice {
   const char* path;
