@@ -4651,6 +4651,89 @@ class AppLocalizationsPt extends AppLocalizations {
   String sharedVoicePromptNumber(int number) {
     return 'Shared prompt $number';
   }
+
+  @override
+  String get quickPlay => 'Reprodução rápida';
+
+  @override
+  String get quickPlayHelp => 'Reproduza ou repita áudio sem criar uma sessão.';
+
+  @override
+  String get quickFocus => 'Focus ou predefinição';
+
+  @override
+  String get quickAudioFile => 'Arquivo de áudio';
+
+  @override
+  String get quickLibrary => 'Escolher da biblioteca';
+
+  @override
+  String get quickImport => 'Importar um arquivo de áudio';
+
+  @override
+  String get quickImportFailed =>
+      'Não foi possível importar esse arquivo de áudio.';
+
+  @override
+  String get quickNoBackground => 'Sem som de fundo';
+
+  @override
+  String get quickPinkNoise => 'Ruído rosa';
+
+  @override
+  String get quickBrownNoise => 'Ruído marrom';
+
+  @override
+  String get quickWhiteNoise => 'Ruído branco';
+
+  @override
+  String get quickRain => 'Chuva';
+
+  @override
+  String get quickOcean => 'Ondas do mar';
+
+  @override
+  String get quickLoop => 'Repetir áudio';
+
+  @override
+  String get quickBackground => 'Som de fundo';
+
+  @override
+  String get quickBackgroundVolume => 'Volume do som de fundo';
+
+  @override
+  String get quickDuration => 'Reproduzir por um período';
+
+  @override
+  String get quickEndAt => 'Parar em um horário';
+
+  @override
+  String get quickPickTime => 'Escolher o horário de término';
+
+  @override
+  String get quickHours => 'Horas';
+
+  @override
+  String get quickMinutes => 'Minutos';
+
+  @override
+  String get quickChooseSource =>
+      'Primeiro escolha uma base de Focus ou um arquivo de áudio.';
+
+  @override
+  String get quickInvalidDuration =>
+      'Informe uma duração de 1 minuto a 24 horas.';
+
+  @override
+  String get quickInvalidEnd =>
+      'Escolha um horário de término válido no futuro.';
+
+  @override
+  String get quickStart => 'Iniciar reprodução';
+
+  @override
+  String get quickStartFailed =>
+      'Não foi possível iniciar a reprodução rápida. Confira o áudio e tente novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

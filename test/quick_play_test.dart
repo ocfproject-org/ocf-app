@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/quick_play.dart';
+
+final _focus = LocalAudio(
+  'a' * 64,
+  'flac',
+  'Focus 12 · Farfield',
+  MediaRole.signalBed,
+  1200,
+);
+final _file = LocalAudio(
+  'b' * 64,
+  'wav',
+  'Short file',
+  MediaRole.completeRecording,
+  7.25,
+);
+
+void main() {
+  test('duration bounds and intended next wall time, including midnight', () {
+    expect(quickPlayDurationSeconds('2', '30'), 9000);
+    expect(quickPlayDurationSeconds('24', '0'), 86400);
+    for (final (hours, minutes) in [
+      ('24', '1'),
+      ('', '0'),
+      ('0', '0'),
+      ('1', '60'),
+      ('-1', '30'),
+    ]) {
+      expect(quickPlayDurationSeconds(hours, minutes), isNull);
+    }
+    expect(
+      nextQuickPlayEnd(DateTime(2026, 12, 31, 23, 50), 0, 5),
+      DateTime(2027, 1, 1, 0, 5),
+    );
+    expect(
+      nextQuickPlayEnd(DateTime(2026, 12, 31, 16, 15), 18, 0),
+      DateTime(2026, 12, 31, 18),
+    );
+  });
+
+  testWidgets(
+    'two-hour Focus 12 + pink noise returns an unsaved loop request',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      QuickPlayRequest? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await Navigator.of(context).push<QuickPlayRequest>(
+                  MaterialPageRoute(
+                    builder: (_) => QuickPlayPage(
+                      media: [_file],
+                      focusPicker: (select) => OutlinedButton(
+                        onPressed: () => select(_focus),
+                        child: const Text('Choose Focus 12'),
+                      ),
+                      importAudio: () async => null,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Open Quick Play'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Quick Play'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start playback'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Choose a Focus bed or an audio file first.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Choose Focus 12'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('No background'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pink noise').last);
+      await tester.pumpAndSettle();
+      final hours = find.widgetWithText(TextField, 'Hours');
+      await tester.ensureVisible(hours);
+      await tester.enterText(hours, '2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start playback'));
+      await tester.pumpAndSettle();
+      expect(result?.source, same(_focus));
+      expect(result?.background, QuickBackground.pink);
+      expect(result?.loop, isTrue);
+      expect(result?.audioTimeLimit, 7200);
+    },
+  );
+
+  testWidgets('a file can play once with ocean until the chosen wall time', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 830));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    QuickPlayRequest? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push<QuickPlayRequest>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: const [],
+                    focusPicker: (_) => const SizedBox(),
+                    importAudio: () async => _file,
+                    now: () => DateTime(2026, 12, 17, 20, 0),
+                    pickTime: (_, _) async =>
+                        const TimeOfDay(hour: 21, minute: 30),
+                  ),
+                ),
+              );
+            },
+            child: const Text('Open Quick Play'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Quick Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audio file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import an audio file'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Loop audio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No background'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ocean surf').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('End at a time'));
+    await tester.tap(find.text('End at a time'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Choose an end time'));
+    await tester.tap(find.text('Choose an end time'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start playback'));
+    await tester.pumpAndSettle();
+    expect(result?.source, same(_file));
+    expect(result?.loop, isFalse);
+    expect(result?.endAt, DateTime(2026, 12, 17, 21, 30));
+    expect(result?.audioTimeLimit, 7.25);
+    expect(result?.background.asset, 'assets/ambience/ocean-surf.flac');
+  });
+}

@@ -1,0 +1,385 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'engine.dart';
+import 'l10n/strings.dart';
+import 'media.dart';
+
+enum QuickBackground {
+  none,
+  pink,
+  brown,
+  white,
+  rain,
+  ocean;
+
+  NoiseColor? get noise => switch (this) {
+    QuickBackground.pink => NoiseColor.pink,
+    QuickBackground.brown => NoiseColor.brown,
+    QuickBackground.white => NoiseColor.white,
+    _ => null,
+  };
+
+  String? get asset => switch (this) {
+    QuickBackground.rain => 'assets/ambience/rain.flac',
+    QuickBackground.ocean => 'assets/ambience/ocean-surf.flac',
+    _ => null,
+  };
+}
+
+/// Select the next occurrence at edit time, never on playback or resume.
+/// Do not silently normalize a missing daylight-saving minute.
+DateTime? nextQuickPlayEnd(DateTime now, int hour, int minute) {
+  DateTime at(int day) => now.isUtc
+      ? DateTime.utc(now.year, now.month, day, hour, minute)
+      : DateTime(now.year, now.month, day, hour, minute);
+  final today = at(now.day);
+  final laterToday = hour * 60 + minute > now.hour * 60 + now.minute;
+  final end = laterToday ? today : at(now.day + 1);
+  return end.hour == hour && end.minute == minute && end.isAfter(now)
+      ? end
+      : null;
+}
+
+int? quickPlayDurationSeconds(String hours, String minutes) {
+  final h = int.tryParse(hours.trim());
+  final m = int.tryParse(minutes.trim());
+  if (h == null || m == null || h < 0 || h > 24 || m < 0 || m >= 60) {
+    return null;
+  }
+  final seconds = h * 3600 + m * 60;
+  return seconds > 0 && seconds <= 86400 ? seconds : null;
+}
+
+/// An ephemeral playback request, never written to the mix or session store.
+class QuickPlayRequest {
+  const QuickPlayRequest({
+    required this.source,
+    required this.loop,
+    required this.background,
+    required this.backgroundGain,
+    required this.durationSeconds,
+    required this.endAt,
+  });
+
+  final LocalAudio source;
+  final bool loop;
+  final QuickBackground background;
+  final double backgroundGain;
+  final int? durationSeconds;
+  final DateTime? endAt;
+
+  double get audioTimeLimit {
+    final limit = durationSeconds?.toDouble();
+    if (loop) return limit ?? 0;
+    return limit != null && limit < source.seconds ? limit : source.seconds;
+  }
+}
+
+class QuickPlayPage extends StatefulWidget {
+  const QuickPlayPage({
+    super.key,
+    required this.media,
+    required this.focusPicker,
+    required this.importAudio,
+    this.now = DateTime.now,
+    this.pickTime,
+  });
+
+  final List<LocalAudio> media;
+  final Widget Function(ValueChanged<LocalAudio>) focusPicker;
+  final Future<LocalAudio?> Function() importAudio;
+  final DateTime Function() now;
+  final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
+
+  @override
+  State<QuickPlayPage> createState() => _QuickPlayPageState();
+}
+
+enum _QuickSource { focus, file }
+
+enum _QuickEnd { duration, wall }
+
+class _QuickPlayPageState extends State<QuickPlayPage> {
+  final _hours = TextEditingController(text: '1');
+  final _minutes = TextEditingController(text: '0');
+  late final _media = [...widget.media];
+  var _sourceKind = _QuickSource.focus;
+  var _end = _QuickEnd.duration;
+  var _background = QuickBackground.none;
+  var _backgroundGain = .25;
+  var _loop = true;
+  var _importing = false;
+  LocalAudio? _focus;
+  LocalAudio? _file;
+  DateTime? _endAt;
+  String? _error;
+
+  LocalAudio? get _source => _sourceKind == _QuickSource.focus ? _focus : _file;
+
+  @override
+  void dispose() {
+    _hours.dispose();
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectFile() async {
+    final copy = ocfStrings(context);
+    setState(() {
+      _importing = true;
+      _error = null;
+    });
+    try {
+      final item = await widget.importAudio();
+      if (!mounted || item == null) return;
+      setState(() {
+        if (!_media.any((old) => old.key == item.key)) _media.add(item);
+        _file = item;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = copy.quickImportFailed);
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _selectTime() async {
+    final copy = ocfStrings(context);
+    final initial = TimeOfDay.fromDateTime(
+      _endAt ?? widget.now().add(const Duration(hours: 1)),
+    );
+    final answer =
+        await (widget.pickTime?.call(context, initial) ??
+            showTimePicker(context: context, initialTime: initial));
+    if (answer == null || !mounted) return;
+    final end = nextQuickPlayEnd(widget.now(), answer.hour, answer.minute);
+    setState(() {
+      _endAt = end;
+      _error = end == null ? copy.quickInvalidEnd : null;
+    });
+  }
+
+  void _submit() {
+    final copy = ocfStrings(context);
+    final source = _source;
+    final duration = _end == _QuickEnd.duration
+        ? quickPlayDurationSeconds(_hours.text, _minutes.text)
+        : null;
+    final endAt = _end == _QuickEnd.wall ? _endAt : null;
+    final now = widget.now();
+    if (source == null) {
+      setState(() => _error = copy.quickChooseSource);
+      return;
+    }
+    if (_end == _QuickEnd.duration && duration == null) {
+      setState(() => _error = copy.quickInvalidDuration);
+      return;
+    }
+    if (_end == _QuickEnd.wall && (endAt == null || !endAt.isAfter(now))) {
+      setState(() => _error = copy.quickInvalidEnd);
+      return;
+    }
+    Navigator.of(context).pop(
+      QuickPlayRequest(
+        source: source,
+        loop: _loop,
+        background: _background,
+        backgroundGain: _backgroundGain,
+        durationSeconds: duration,
+        endAt: endAt,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    final source = _source;
+    final chosen = _endAt;
+    final format = MaterialLocalizations.of(context);
+    final deadlineLabel = chosen == null
+        ? copy.quickPickTime
+        : '${format.formatMediumDate(chosen)} · ${format.formatTimeOfDay(TimeOfDay.fromDateTime(chosen), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
+    final names = {
+      QuickBackground.none: copy.quickNoBackground,
+      QuickBackground.pink: copy.quickPinkNoise,
+      QuickBackground.brown: copy.quickBrownNoise,
+      QuickBackground.white: copy.quickWhiteNoise,
+      QuickBackground.rain: copy.quickRain,
+      QuickBackground.ocean: copy.quickOcean,
+    };
+    Widget minutesField(TextEditingController controller, String label) =>
+        SizedBox(
+          width: 120,
+          child: TextField(
+            controller: controller,
+            decoration: InputDecoration(labelText: label),
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(2),
+            ],
+          ),
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(copy.quickPlay)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Text(copy.quickPlayHelp),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(copy.quickFocus),
+                selected: _sourceKind == _QuickSource.focus,
+                onSelected: _importing
+                    ? null
+                    : (_) => setState(() {
+                        _sourceKind = _QuickSource.focus;
+                        _error = null;
+                      }),
+              ),
+              ChoiceChip(
+                label: Text(copy.quickAudioFile),
+                selected: _sourceKind == _QuickSource.file,
+                onSelected: _importing
+                    ? null
+                    : (_) => setState(() {
+                        _sourceKind = _QuickSource.file;
+                        _error = null;
+                      }),
+              ),
+            ],
+          ),
+          if (_sourceKind == _QuickSource.focus)
+            widget.focusPicker(
+              (value) => setState(() {
+                _focus = value;
+                _error = null;
+              }),
+            )
+          else ...[
+            if (_media.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: ValueKey(_file?.key),
+                isExpanded: true,
+                initialValue: _file?.key,
+                decoration: InputDecoration(labelText: copy.quickLibrary),
+                items: [
+                  for (final item in _media)
+                    DropdownMenuItem(
+                      value: item.key,
+                      child: Text(item.title, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: _importing
+                    ? null
+                    : (id) => setState(() {
+                        _file = _media
+                            .where((item) => item.key == id)
+                            .firstOrNull;
+                        _error = null;
+                      }),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _importing ? null : _selectFile,
+                icon: const Icon(Icons.add),
+                label: Text(copy.quickImport),
+              ),
+            ),
+          ],
+          if (source != null && _sourceKind == _QuickSource.focus)
+            Text(source.title),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(copy.quickLoop),
+            value: _loop,
+            onChanged: (value) => setState(() => _loop = value),
+          ),
+          DropdownButtonFormField<QuickBackground>(
+            initialValue: _background,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: copy.quickBackground),
+            items: [
+              for (final value in QuickBackground.values)
+                DropdownMenuItem(value: value, child: Text(names[value]!)),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _background = value);
+            },
+          ),
+          if (_background != QuickBackground.none) ...[
+            const SizedBox(height: 8),
+            Text(copy.quickBackgroundVolume),
+            Slider(
+              value: _backgroundGain,
+              semanticFormatterCallback: (v) =>
+                  '${copy.quickBackgroundVolume}: ${(v * 100).round()}%',
+              onChanged: (value) => setState(() => _backgroundGain = value),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(copy.quickDuration),
+                selected: _end == _QuickEnd.duration,
+                onSelected: (_) => setState(() {
+                  _end = _QuickEnd.duration;
+                  _error = null;
+                }),
+              ),
+              ChoiceChip(
+                label: Text(copy.quickEndAt),
+                selected: _end == _QuickEnd.wall,
+                onSelected: (_) => setState(() {
+                  _end = _QuickEnd.wall;
+                  _error = null;
+                }),
+              ),
+            ],
+          ),
+          if (_end == _QuickEnd.duration)
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                minutesField(_hours, copy.quickHours),
+                minutesField(_minutes, copy.quickMinutes),
+              ],
+            )
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _selectTime,
+                icon: const Icon(Icons.schedule),
+                label: Text(deadlineLabel),
+              ),
+            ),
+          if (_error case final error?) ...[
+            const SizedBox(height: 12),
+            Semantics(liveRegion: true, child: Text(error)),
+          ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: FilledButton.icon(
+            onPressed: _importing ? null : _submit,
+            icon: const Icon(Icons.play_arrow),
+            label: Text(copy.quickStart),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -4676,4 +4676,85 @@ class AppLocalizationsEs extends AppLocalizations {
   String sharedVoicePromptNumber(int number) {
     return 'Indicación compartida $number';
   }
+
+  @override
+  String get quickPlay => 'Reproducción rápida';
+
+  @override
+  String get quickPlayHelp => 'Reproduce o repite audio sin crear una sesión.';
+
+  @override
+  String get quickFocus => 'Focus o ajuste predefinido';
+
+  @override
+  String get quickAudioFile => 'Archivo de audio';
+
+  @override
+  String get quickLibrary => 'Elegir de la biblioteca';
+
+  @override
+  String get quickImport => 'Importar un archivo de audio';
+
+  @override
+  String get quickImportFailed => 'No se pudo importar ese archivo de audio.';
+
+  @override
+  String get quickNoBackground => 'Sin fondo';
+
+  @override
+  String get quickPinkNoise => 'Ruido rosa';
+
+  @override
+  String get quickBrownNoise => 'Ruido marrón';
+
+  @override
+  String get quickWhiteNoise => 'Ruido blanco';
+
+  @override
+  String get quickRain => 'Lluvia';
+
+  @override
+  String get quickOcean => 'Oleaje';
+
+  @override
+  String get quickLoop => 'Repetir audio';
+
+  @override
+  String get quickBackground => 'Sonido de fondo';
+
+  @override
+  String get quickBackgroundVolume => 'Volumen del fondo';
+
+  @override
+  String get quickDuration => 'Reproducir durante un tiempo';
+
+  @override
+  String get quickEndAt => 'Terminar a una hora';
+
+  @override
+  String get quickPickTime => 'Elegir hora de finalización';
+
+  @override
+  String get quickHours => 'Horas';
+
+  @override
+  String get quickMinutes => 'Minutos';
+
+  @override
+  String get quickChooseSource =>
+      'Primero elige un fondo de Focus o un archivo de audio.';
+
+  @override
+  String get quickInvalidDuration =>
+      'Indica una duración de 1 minuto a 24 horas.';
+
+  @override
+  String get quickInvalidEnd => 'Elige una hora de finalización futura válida.';
+
+  @override
+  String get quickStart => 'Iniciar reproducción';
+
+  @override
+  String get quickStartFailed =>
+      'No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.';
 }
