@@ -1250,5 +1250,17 @@
   "atSaved": "Pista guardada en este dispositivo.",
   "atSave": "Guardar pista de afirmaciones",
   "atWorking": "Procesando la pista de afirmaciones",
-  "mpRemoveNamed": "Quitar {title} de Mi mañana"
+  "mpRemoveNamed": "Quitar {title} de Mi mañana",
+  "sharedVoiceLoadFailed": "No se pudieron comprobar tus tomas guardadas. Inténtalo de nuevo.",
+  "sharedVoiceRecordFailed": "No se pudo abrir la grabadora. Tus tomas guardadas no han cambiado.",
+  "sharedVoiceDone": "Terminar por ahora",
+  "sharedVoiceRetry": "Intentar de nuevo",
+  "sharedVoiceProgress": "{ready} de {total} tomas compartidas listas",
+  "sharedVoiceRecordNext": "Grabar a continuación: {label}",
+  "sharedVoiceComplete": "Todas las tomas compartidas estándar están listas.",
+  "sharedVoiceHowTo": "Graba estas indicaciones estándar una vez y reutilízalas en Funciones personales. Graba tantas como quieras y vuelve cuando quieras. Los guiones específicos de cada función permanecen en el editor.",
+  "sharedVoiceIndividual": "Ver indicaciones compartidas individuales",
+  "sharedVoiceAccepted": "Toma aceptada lista",
+  "sharedVoiceMissing": "Falta una toma",
+  "sharedVoicePromptNumber": "Indicación compartida {number}"
 }

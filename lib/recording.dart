@@ -24,10 +24,12 @@ class RecordingPage extends StatefulWidget {
     required this.library,
     required this.engine,
     this.guided,
+    this.guidedDisplayName,
     this.affirmationTrack = false,
     this.readingPrompt,
   });
   final ({String name, String wording, TakePrompt prompt})? guided;
+  final String? guidedDisplayName;
   final ManagedLibrary library;
   final NativeEngine engine;
   final bool affirmationTrack;
@@ -379,7 +381,8 @@ class _RecordingPageState extends State<RecordingPage> {
               ? NamedPageBack(_copy.recBackToSetup)
               : null,
           title: Text(
-            widget.guided?.name ??
+            widget.guidedDisplayName ??
+                widget.guided?.name ??
                 (widget.affirmationTrack
                     ? _copy.recAffirmations
                     : _copy.recordClip),

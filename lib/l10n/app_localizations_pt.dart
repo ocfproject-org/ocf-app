@@ -4606,6 +4606,51 @@ class AppLocalizationsPt extends AppLocalizations {
   String mpRemoveNamed(String title) {
     return 'Remover $title de Minha manhã';
   }
+
+  @override
+  String get sharedVoiceLoadFailed =>
+      'Could not check your saved takes. Try again.';
+
+  @override
+  String get sharedVoiceRecordFailed =>
+      'Could not open the recorder. Your saved takes are unchanged.';
+
+  @override
+  String get sharedVoiceDone => 'Done for now';
+
+  @override
+  String get sharedVoiceRetry => 'Try again';
+
+  @override
+  String sharedVoiceProgress(int ready, int total) {
+    return '$ready of $total shared takes ready';
+  }
+
+  @override
+  String sharedVoiceRecordNext(String label) {
+    return 'Record next: $label';
+  }
+
+  @override
+  String get sharedVoiceComplete => 'All standard shared takes are ready.';
+
+  @override
+  String get sharedVoiceHowTo =>
+      'Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.';
+
+  @override
+  String get sharedVoiceIndividual => 'See individual shared prompts';
+
+  @override
+  String get sharedVoiceAccepted => 'Accepted take ready';
+
+  @override
+  String get sharedVoiceMissing => 'Needs a take';
+
+  @override
+  String sharedVoicePromptNumber(int number) {
+    return 'Shared prompt $number';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -4622,5 +4667,52 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
     final String totalString = totalNumberFormat.format(total);
 
     return 'Verificando a gravação $currentString de $totalString';
+  }
+
+  @override
+  String get sharedVoiceLoadFailed =>
+      'Não foi possível verificar suas gravações salvas. Tente novamente.';
+
+  @override
+  String get sharedVoiceRecordFailed =>
+      'Não foi possível abrir o gravador. Suas gravações salvas não foram alteradas.';
+
+  @override
+  String get sharedVoiceDone => 'Concluir por agora';
+
+  @override
+  String get sharedVoiceRetry => 'Tentar novamente';
+
+  @override
+  String sharedVoiceProgress(int ready, int total) {
+    return '$ready de $total gravações compartilhadas prontas';
+  }
+
+  @override
+  String sharedVoiceRecordNext(String label) {
+    return 'Gravar a seguir: $label';
+  }
+
+  @override
+  String get sharedVoiceComplete =>
+      'Todas as gravações compartilhadas padrão estão prontas.';
+
+  @override
+  String get sharedVoiceHowTo =>
+      'Grave estas instruções padrão uma vez e reutilize-as em Funções pessoais. Grave quantas quiser e volte quando quiser. Os roteiros específicos de cada função ficam no editor.';
+
+  @override
+  String get sharedVoiceIndividual =>
+      'Ver instruções compartilhadas individuais';
+
+  @override
+  String get sharedVoiceAccepted => 'Gravação aceita pronta';
+
+  @override
+  String get sharedVoiceMissing => 'Falta uma gravação';
+
+  @override
+  String sharedVoicePromptNumber(int number) {
+    return 'Instrução compartilhada $number';
   }
 }

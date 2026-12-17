@@ -2402,5 +2402,41 @@
         "type": "String"
       }
     }
+  },
+  "sharedVoiceLoadFailed": "Could not check your saved takes. Try again.",
+  "sharedVoiceRecordFailed": "Could not open the recorder. Your saved takes are unchanged.",
+  "sharedVoiceDone": "Done for now",
+  "sharedVoiceRetry": "Try again",
+  "sharedVoiceProgress": "{ready} of {total} shared takes ready",
+  "@sharedVoiceProgress": {
+    "placeholders": {
+      "ready": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedVoiceRecordNext": "Record next: {label}",
+  "@sharedVoiceRecordNext": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedVoiceComplete": "All standard shared takes are ready.",
+  "sharedVoiceHowTo": "Record these standard prompts once, then reuse them in Personal Functions. Do as many as you like and come back any time. Function-specific scripts stay in the builder.",
+  "sharedVoiceIndividual": "See individual shared prompts",
+  "sharedVoiceAccepted": "Accepted take ready",
+  "sharedVoiceMissing": "Needs a take",
+  "sharedVoicePromptNumber": "Shared prompt {number}",
+  "@sharedVoicePromptNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }
