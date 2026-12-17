@@ -1,0 +1,34 @@
+# App UI and platform test matrix
+
+This is the regression map for maintainers. The [installed acceptance record](milestones/M1_ACCEPTANCE.md) is evidence for the particular builds listed there, not a pass badge for every release. A unit test, a successful compile, a simulated device, and a physical device are four different claims.
+
+## Feature paths
+
+| Feature | Existing shared checks (examples in `test/`) | Installed coverage to maintain or add |
+| --- | --- | --- |
+| First launch, navigation, Settings, Help, diagnostics | `welcome_test.dart`, `adaptive_shell_test.dart`, `app_context_help_test.dart`, `diagnostics_test.dart` | Cold start; back/escape, resizing, keyboard and screen reader. Review sanitized issue report and cancel without sending. |
+| Browse, cue, guide, function stacks and learning | `official_browse_accessibility_test.dart`, `official_cue_contrast_test.dart`, `personal_learning_clear_ui_test.dart` | Search by cue, finish a saved Personal Function, see the canonical function’s learned badge, verify official playback history stays distinct. Check partial and complete stack progress. |
+| Player, Smart Play, stereo, timers and audio quality | `now_playing_accessibility_test.dart`, `smart_offline_test.dart`, `stereo_check_test.dart`, native mixer/clock fixtures | Start, pause, seek, finish, interrupt and restore; check channel isolation and route effects on real hardware. |
+| Official audio, edition download and export | `official_download_progress_test.dart`, `offline_edition_page_test.dart`, `offline_edition_reopen_test.dart`, `official_audio_export_test.dart` | Tablet and short window: progress stays visible; background/interruption, resume, no duplicate bytes; replay and customize with the network off. |
+| Create, recording, timelines and saved sessions | `personal_recording_ui_test.dart`, `timeline_page_test.dart`, `saved_bed_replacement_page_test.dart`, `working_timeline_reset_widget_test.dart` | Deny and grant microphone access; record, save, reopen, replace all matching uses, copy or delete with correct references. |
+| Imports, backups, local storage and upgrades | `native_backup_page_test.dart`, `native_backup_selective_restore_test.dart`, `recording_removal_test.dart`, `storage_page_test.dart` | Use OS picker; cancel, try low space, import selected data, reopen and compare retained recording hashes; upgrade in place without losing data. |
+| My Morning, affirmations and reminders | `morning_audio_ui_test.dart`, `practice_custom_affirmations_test.dart`, `reminder_settings_page_test.dart`, `reminder_backup_test.dart` | Record from a chosen script; reorder after reopen; verify an enabled reminder fires and disabled reminders stay off. |
+| Reality checks, sleep cues and journals where shipped | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`; journal coverage to inventory separately | Preview custom and built-in tones, check lock-screen privacy, and exercise journal creation/edit/restore where available. Do not count unshipped features as passing. |
+| Locale and accessibility | `app_localization_test.dart`, `official_browse_locales_test.dart`, `long_screen_layout_test.dart` | Follow OS locale, override then restart; check large text, small screens, landscape and translated assets offline without changing English. |
+| Install, version and updates | `direct_release_selection_test.dart`, `about_test.dart`, packaging contracts | Verify exact release identity and signer, launch installer output, check in-place upgrade and changelog, distinguish direct and store channels. |
+
+Use generated catalog inputs to check all stable function IDs, cue mappings and available assets in one pass. Use representative UI journeys for different function shapes (single cue, multi-cue, a shared preparation, a stack and a Personal Function) rather than launching the same screen for every ID.
+
+## Native gates
+
+| Target | Covered baseline | Remaining acceptance to automate/retain |
+| --- | --- | --- |
+| Android (phone/tablet) | Alpha.214 offline emulator in-place upgrade and launch; native input/package checks | ARM64 phone and tablet layouts, lifecycle/background downloads, picker permissions/low-space, notification privacy/timing and hardware audio. |
+| iPhone/iPad | Hosted device and Simulator compile, separate exact-tag IPA package | Run real installed Simulator lifecycle/play/save/reopen flow; physical iPhone capture, audio route, personal-signing install, verified upgrade. |
+| Linux | Verified DEB identity, launcher and release-package smoke | Installed short-window and keyboard interaction, audio route changes, offline export/restore, launch after upgrade. |
+| Windows | Verified ZIP, hosted software native-audio probe | Actual packaged app at short window/200% scale, file picker, audio device selection, portable data retention and upgrade. |
+| macOS | Hosted unsigned build | Installed runtime smoke, large text/VoiceOver, sandbox picker and capture/playback. Direct release signing/notarization is a separate gate. |
+
+Run the shared PR suite with synthetic media, a temporary storage root, and no live service dependency. Test visible controls and persisted outcomes. Prefer fake time, one real widget tree per journey, bounded polling for actual asynchronous work, and short local audio fixtures. Keep release-specific installed tests separate; reuse package outputs rather than rebuilding them per scenario. Use physical runs for hardware, system UI and signing behaviors a simulator cannot establish. Never loosen release or data-preservation gates to make a check faster.
+
+Record total wall time, the slowest test groups and opt-in skips before setting runner budgets. For app performance, measure cold/warm launch and long-list scrolling on the same target and build mode, plus first audio, export/restore memory, and resumed bytes. Keep repeatable structural checks on PRs; compare timing and memory to same-runner baselines in the longer lane rather than imposing timing cutoffs on noisy shared runners.
