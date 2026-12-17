@@ -43,16 +43,61 @@ typedef PracticeCatalog = ({
   List<JsonObject> lines,
 });
 
-Future<PracticeCatalog> loadPracticeCatalog() async {
-  final asset = await rootBundle.loadString(
-    'assets/practice/affirmations.json',
-  );
+Future<PracticeCatalog> loadPracticeCatalog({
+  Locale? locale,
+  AssetBundle? bundle,
+}) async {
+  final assets = bundle ?? rootBundle;
+  final asset = await assets.loadString('assets/practice/affirmations.json');
   final root = jsonDecode(asset) as JsonObject;
   if (root['schema'] != 1) throw const FormatException('Unexpected catalog.');
-  return (
+  final canonical = (
     categories: (root['categories'] as JsonObject).cast<String, String>(),
     lines: (root['lines'] as List).cast<JsonObject>(),
   );
+  final tag = switch (locale) {
+    Locale(languageCode: 'es') => 'es',
+    Locale(languageCode: 'pt', countryCode: 'BR') => 'pt-BR',
+    _ => null,
+  };
+  if (tag == null) return canonical;
+  final localized = jsonDecode(
+    await assets.loadString('assets/practice/affirmations-$tag.json'),
+  ) as JsonObject;
+  if (root['sourceSha256'] is! String ||
+      localized['sourceSha256'] != root['sourceSha256']) {
+    throw const FormatException('Affirmation translation source has changed.');
+  }
+  return projectPracticeAffirmationLocale(canonical, localized, localeTag: tag);
+}
+
+/// Apply an offline locale projection without changing canonical IDs or order.
+///
+/// Separate canonical rows can translate to the same wording. State and
+/// ordering are keyed by stable ID, never by translated display text.
+PracticeCatalog projectPracticeAffirmationLocale(
+  PracticeCatalog catalog,
+  JsonObject draft, {
+  required String localeTag,
+}) {
+  final entries = draft['entries'];
+  if (draft['schema'] != 1 ||
+      draft['locale'] != localeTag ||
+      entries is! JsonObject ||
+      entries.length != catalog.lines.length) {
+    throw const FormatException('Invalid affirmation locale catalog.');
+  }
+  final ids = <String>{};
+  final translated = <JsonObject>[];
+  for (final line in catalog.lines) {
+    final id = line['id'];
+    final text = entries[id];
+    if (id is! String || !ids.add(id) || text is! String || text.trim().isEmpty) {
+      throw const FormatException('Invalid affirmation locale entry.');
+    }
+    translated.add({...line, 'text': text});
+  }
+  return (categories: catalog.categories, lines: translated);
 }
 
 /// One source of truth for displayed and recorded My Morning affirmations.
@@ -277,9 +322,21 @@ class _PracticeReaderState extends State<PracticeReader> {
     if (widget.destination == PracticeReaderDestination.reality) {
       _loading = false;
       _loadRealityCheck();
-    } else {
-      _load();
     }
+  }
+
+  Locale? _catalogLocale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.destination == PracticeReaderDestination.reality) return;
+    final locale = Localizations.localeOf(context);
+    if (_catalogLocale == locale) return;
+    _catalogLocale = locale;
+    // Do not offer old-language lines while a new catalog is loading.
+    _catalog = null;
+    _load();
   }
 
   Future<void> _load() async {
