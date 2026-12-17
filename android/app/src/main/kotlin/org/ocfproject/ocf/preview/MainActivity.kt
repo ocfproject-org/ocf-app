@@ -142,6 +142,19 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "refresh") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        OcfPlaybackService.refreshLocalizedNotification()
+                        result.success(null)
+                    } catch (_: Exception) {
+                        result.error("playback_copy_unavailable", null, null)
+                    }
+                }
+            }
         reminderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/reminders")
         reminderChannel?.setMethodCallHandler { call, result ->
             try {

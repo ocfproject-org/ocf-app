@@ -47,10 +47,17 @@ class AndroidPlaybackLocales(unittest.TestCase):
     def test_app_labels_do_not_change_transport_or_metadata(self):
         source = (APP / "main/kotlin/org/ocfproject/ocf/preview/OcfPlaybackService.kt").read_text()
         for snippet in (
-            "NotificationChannel(CHANNEL, getString(R.string.ocf_playback_channel), NotificationManager.IMPORTANCE_LOW)",
-            "getString(if (isPlaying) R.string.ocf_playback_pause else R.string.ocf_playback_resume)",
+            "NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW)",
+            "copy.getString(if (isPlaying) R.string.ocf_playback_pause else R.string.ocf_playback_resume)",
             "launchAction(if (isPlaying) PAUSE else PLAY, 1)",
-            "getString(R.string.ocf_playback_stop), launchAction(STOP, 2)",
+            "copy.getString(R.string.ocf_playback_stop), launchAction(STOP, 2)",
+            "val name = copy.getString(R.string.ocf_playback_channel)",
+            "val channel = notifications.getNotificationChannel(CHANNEL)",
+            "channel.name = name",
+            "notifications.createNotificationChannel(channel)",
+            "copy: Context = OcfNotificationText.forApp(this)",
+            "if (!foreground) return",
+            ".notify(NOTIFICATION, notification(nativeState(), copy))",
             ".setContentTitle(title)",
             ".setContentText(subtitle)",
             ".setLargeIcon(cover)",

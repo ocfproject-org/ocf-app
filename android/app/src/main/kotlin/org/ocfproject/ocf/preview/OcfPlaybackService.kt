@@ -79,12 +79,7 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         super.onCreate()
         System.loadLibrary("ocf_engine")
         audio = getSystemService(AudioManager::class.java)
-        val notifications = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            notifications.createNotificationChannel(
-                NotificationChannel(CHANNEL, getString(R.string.ocf_playback_channel), NotificationManager.IMPORTANCE_LOW)
-            )
-        }
+        updateChannelName(OcfNotificationText.forApp(this))
         title = appLabel
         session = MediaSession(this, appLabel)
         session.setSessionActivity(openApp())
@@ -296,7 +291,34 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         this, code, Intent(this, OcfPlaybackService::class.java).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    private fun notification(state: Int): Notification {
+    private fun updateChannelName(copy: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val notifications = getSystemService(NotificationManager::class.java)
+            val name = copy.getString(R.string.ocf_playback_channel)
+            val channel = notifications.getNotificationChannel(CHANNEL)
+            if (channel == null) {
+                notifications.createNotificationChannel(
+                    NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW)
+                )
+            } else if (channel.name != name) {
+                channel.name = name
+                notifications.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun refreshNotificationCopy() {
+        if (!foreground) return
+        val copy = OcfNotificationText.forApp(this)
+        updateChannelName(copy)
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIFICATION, notification(nativeState(), copy))
+    }
+
+    private fun notification(
+        state: Int,
+        copy: Context = OcfNotificationText.forApp(this),
+    ): Notification {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
             else {
                 @Suppress("DEPRECATION")
@@ -314,11 +336,11 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
             val isPlaying = state == PLAYING
             builder.addAction(Notification.Action.Builder(
                 if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                getString(if (isPlaying) R.string.ocf_playback_pause else R.string.ocf_playback_resume),
+                copy.getString(if (isPlaying) R.string.ocf_playback_pause else R.string.ocf_playback_resume),
                 launchAction(if (isPlaying) PAUSE else PLAY, 1)
             ).build())
             builder.addAction(Notification.Action.Builder(android.R.drawable.ic_delete,
-                getString(R.string.ocf_playback_stop), launchAction(STOP, 2)).build())
+                copy.getString(R.string.ocf_playback_stop), launchAction(STOP, 2)).build())
             builder.setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken)
                 .setShowActionsInCompactView(0, 1))
         }
@@ -361,6 +383,10 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
         private const val FAILED = 4
         private val main = Handler(Looper.getMainLooper())
         private var pending: ((Boolean) -> Unit)? = null
+
+        fun refreshLocalizedNotification() {
+            current?.refreshNotificationCopy()
+        }
 
         fun setArtwork(token: Long, bytes: ByteArray) {
             current?.decodeArtwork(token, bytes)
