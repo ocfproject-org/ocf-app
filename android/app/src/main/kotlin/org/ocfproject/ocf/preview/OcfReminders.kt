@@ -305,14 +305,14 @@ internal class OcfReminders(private val context: Context) {
         "traceSteps" to (R.string.ocf_reminder_reality_trace_steps_label to R.string.ocf_reminder_reality_trace_steps_prompt),
     )
 
-    private fun realityCopy(): OcfReminderPlan.RealityCopy = OcfReminderPlan.RealityCopy(
-        prompt = { id -> context.getString(realityCopyResources.getValue(id).second) },
-        label = { id -> context.getString(realityCopyResources.getValue(id).first) },
+    private fun realityCopy(text: Context): OcfReminderPlan.RealityCopy = OcfReminderPlan.RealityCopy(
+        prompt = { id -> text.getString(realityCopyResources.getValue(id).second) },
+        label = { id -> text.getString(realityCopyResources.getValue(id).first) },
         countSummary = { count ->
-            context.resources.getQuantityString(R.plurals.ocf_reminder_reality_count, count, count)
+            text.resources.getQuantityString(R.plurals.ocf_reminder_reality_count, count, count)
         },
-        customLine = { title, prompt -> context.getString(R.string.ocf_reminder_reality_custom_line, title, prompt) },
-        missingCustom = { context.getString(R.string.ocf_reminder_reality_missing_custom) },
+        customLine = { title, prompt -> text.getString(R.string.ocf_reminder_reality_custom_line, title, prompt) },
+        missingCustom = { text.getString(R.string.ocf_reminder_reality_missing_custom) },
     )
 
     private fun post(event: OcfReminderEvent, custom: Map<String, OcfReminderPlan.CustomCheck>) {
@@ -337,12 +337,13 @@ internal class OcfReminders(private val context: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val text = OcfNotificationText.forApp(context)
         val title = when (event.action) {
-            "affirmations" -> context.getString(R.string.ocf_reminder_affirmations)
-            "morning" -> context.getString(R.string.ocf_reminder_morning)
-            "reality" -> context.getString(R.string.ocf_reminder_reality)
-            "bedtime" -> context.getString(R.string.ocf_reminder_bedtime)
-            else -> context.getString(R.string.ocf_reminder_dream)
+            "affirmations" -> text.getString(R.string.ocf_reminder_affirmations)
+            "morning" -> text.getString(R.string.ocf_reminder_morning)
+            "reality" -> text.getString(R.string.ocf_reminder_reality)
+            "bedtime" -> text.getString(R.string.ocf_reminder_bedtime)
+            else -> text.getString(R.string.ocf_reminder_dream)
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             val audio = AudioAttributes.Builder()
@@ -352,9 +353,9 @@ internal class OcfReminders(private val context: Context) {
             notifications.createNotificationChannel(
                 NotificationChannel(
                     channel,
-                    if (bedtime) context.getString(R.string.ocf_reminder_channel_bedtime,
-                        context.getString(toneLabelResource(event.tone)))
-                    else context.getString(channelNames.getValue(event.tone)),
+                    if (bedtime) text.getString(R.string.ocf_reminder_channel_bedtime,
+                        text.getString(toneLabelResource(event.tone)))
+                    else text.getString(channelNames.getValue(event.tone)),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 )
                     .apply { setSound(toneUri, audio); enableVibration(false) },
@@ -375,12 +376,12 @@ internal class OcfReminders(private val context: Context) {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
         if (event.action == "reality") {
-            val notice = OcfReminderPlan.realityNotice(event, realityCopy(), custom)
+            val notice = OcfReminderPlan.realityNotice(event, realityCopy(text), custom)
             val publicBuilder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, channel)
                 else @Suppress("DEPRECATION") Notification.Builder(context)
             val publicNotice = publicBuilder
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(context.getString(R.string.ocf_reminder_reality))
+                .setContentTitle(text.getString(R.string.ocf_reminder_reality))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build()
@@ -398,6 +399,7 @@ internal class OcfReminders(private val context: Context) {
 
     fun postRestoreReviewReady() {
         if (!enabled()) return
+        val text = OcfNotificationText.forApp(context)
         val open = Intent(context, MainActivity::class.java)
             .setAction(OPEN)
             .setData(Uri.parse("ocf-reminder://tap/restore-review"))
@@ -408,7 +410,7 @@ internal class OcfReminders(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             notifications.createNotificationChannel(
-                NotificationChannel(RESTORE_CHANNEL, context.getString(R.string.ocf_reminder_backup_channel), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(RESTORE_CHANNEL, text.getString(R.string.ocf_reminder_backup_channel), NotificationManager.IMPORTANCE_LOW),
             )
             Notification.Builder(context, RESTORE_CHANNEL)
         } else {
@@ -417,8 +419,8 @@ internal class OcfReminders(private val context: Context) {
         }
         notifications.notify(RESTORE_ID, builder
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(context.getString(R.string.ocf_reminder_backup_title))
-            .setContentText(context.getString(R.string.ocf_reminder_backup_body))
+            .setContentTitle(text.getString(R.string.ocf_reminder_backup_title))
+            .setContentText(text.getString(R.string.ocf_reminder_backup_body))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(tap)
             .setAutoCancel(true)
