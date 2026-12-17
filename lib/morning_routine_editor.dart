@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'function_cue_style.dart';
+import 'l10n/strings.dart';
 import 'web_backup.dart';
 import 'morning_cue_catalog.dart';
 import 'morning_cue_picker.dart';
@@ -76,25 +77,29 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text(index == null ? 'Add personal cue' : 'Edit personal cue'),
+        title: Text(
+          index == null
+              ? ocfStrings(context).mrAddCue
+              : ocfStrings(context).mrEditCue,
+        ),
         content: TextFormField(
           initialValue: text,
           maxLength: 500,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(labelText: 'Cue text'),
+          decoration: InputDecoration(labelText: ocfStrings(context).mrCueText),
           onChanged: (value) => text = value,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(ocfStrings(context).prCancel),
           ),
           FilledButton(
             onPressed: () {
               final clean = text.trim();
               if (clean.isNotEmpty) Navigator.pop(context, clean);
             },
-            child: const Text('Keep cue'),
+            child: Text(ocfStrings(context).mrKeepCue),
           ),
         ],
       ),
@@ -155,7 +160,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Could not save. Your changes are still here.';
+        _error = ocfStrings(context).mrSaveError;
       });
     }
   }
@@ -164,7 +169,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Edit morning routine')),
+      appBar: AppBar(title: Text(ocfStrings(context).prEditMorning)),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -177,18 +182,22 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                 OutlinedButton.icon(
                   onPressed: _saving || _rows.length >= 50 ? null : _chooseCue,
                   icon: const Icon(Icons.list),
-                  label: const Text('Choose a guide cue'),
+                  label: Text(ocfStrings(context).mrChooseCue),
                 ),
               OutlinedButton.icon(
                 onPressed: _saving || _rows.length >= 50
                     ? null
                     : () => _editCue(),
                 icon: const Icon(Icons.add),
-                label: const Text('Add personal cue'),
+                label: Text(ocfStrings(context).mrAddCue),
               ),
               FilledButton(
                 onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Saving…' : 'Save routine'),
+                child: Text(
+                  _saving
+                      ? ocfStrings(context).prSaving
+                      : ocfStrings(context).mrSave,
+                ),
               ),
             ],
           ),
@@ -198,9 +207,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.',
-            ),
+            Text(ocfStrings(context).mrReorderHelp),
             if (_error case final error?)
               Semantics(liveRegion: true, child: Text(error)),
             for (final (index, row) in _rows.indexed)
@@ -218,7 +225,8 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                     count: _rows.length,
                     move: (delta) => _move(_rows, index, delta),
                     menu: PopupMenuButton<String>(
-                      tooltip: 'Options for ${widget.cue(row).text}',
+                      tooltip: ocfStrings(context)
+                          .mrOptionsFor(widget.cue(row).text),
                       enabled: !_saving,
                       onSelected: (action) {
                         if (action == 'edit') {
@@ -229,13 +237,13 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                       },
                       itemBuilder: (_) => [
                         if (row['kind'] == 'custom')
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'edit',
-                            child: Text('Edit cue'),
+                            child: Text(ocfStrings(context).mrEditShort),
                           ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'remove',
-                          child: Text('Remove from routine'),
+                          child: Text(ocfStrings(context).mrRemove),
                         ),
                       ],
                     ),
@@ -247,13 +255,11 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
               Semantics(
                 header: true,
                 child: Text(
-                  'Morning affirmations',
+                  ocfStrings(context).prMorningAffirmations,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              const Text(
-                'Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.',
-              ),
+              Text(ocfStrings(context).mrAffirmationHelp),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(
@@ -261,7 +267,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
                       ? null
                       : _chooseAffirmations,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add affirmations'),
+                  label: Text(ocfStrings(context).mrAddAffirmations),
                 ),
               ),
               for (final (index, id) in _affirmations.indexed)
@@ -274,25 +280,26 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
   );
 
   Widget _affirmationCard(int index, String id) {
-    final wording = widget.affirmations[id] ?? 'Unavailable affirmation';
+    final wording =
+        widget.affirmations[id] ?? ocfStrings(context).mrUnavailable;
     return Card(
       key: ValueKey('affirmation:$id'),
       child: ListTile(
         title: Text(wording),
-        subtitle: Text('${index + 1}. Affirmation'),
+        subtitle: Text(ocfStrings(context).mrAffirmationOrdinal(index + 1)),
         trailing: _orderActions(
           wording: wording,
           index: index,
           count: _affirmations.length,
           move: (delta) => _move(_affirmations, index, delta),
           menu: PopupMenuButton<String>(
-            tooltip: 'Options for $wording',
+            tooltip: ocfStrings(context).mrOptionsFor(wording),
             enabled: !_saving,
             onSelected: (_) => setState(() => _affirmations.removeAt(index)),
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'remove',
-                child: Text('Remove from routine'),
+                child: Text(ocfStrings(context).mrRemove),
               ),
             ],
           ),
@@ -318,12 +325,12 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
     mainAxisSize: MainAxisSize.min,
     children: [
       IconButton(
-        tooltip: 'Move up: $wording',
+        tooltip: ocfStrings(context).mrMoveUp(wording),
         onPressed: _saving || index == 0 ? null : () => move(-1),
         icon: const Icon(Icons.arrow_upward),
       ),
       IconButton(
-        tooltip: 'Move down: $wording',
+        tooltip: ocfStrings(context).mrMoveDown(wording),
         onPressed: _saving || index + 1 >= count ? null : () => move(1),
         icon: const Icon(Icons.arrow_downward),
       ),
@@ -355,7 +362,7 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
         .where((row) => row.value.toLowerCase().contains(_query))
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose affirmations')),
+      appBar: AppBar(title: Text(ocfStrings(context).mrChooseAffirmations)),
       body: SafeArea(
         child: Column(
           children: [
@@ -364,16 +371,16 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
               child: TextField(
                 onChanged: (value) =>
                     setState(() => _query = value.trim().toLowerCase()),
-                decoration: const InputDecoration(
-                  labelText: 'Search affirmations',
+                decoration: InputDecoration(
+                  labelText: ocfStrings(context).prSearch,
                 ),
               ),
             ),
             Expanded(
               child: rows.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('No more matching affirmations to add.'),
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(ocfStrings(context).mrNoMore),
                     )
                   : ListView.builder(
                       itemCount: rows.length,
@@ -409,7 +416,7 @@ class _MorningAffirmationPickerState extends State<_MorningAffirmationPicker> {
             onPressed: _selected.isEmpty
                 ? null
                 : () => Navigator.pop(context, _selected.toList()),
-            child: Text('Add selected (${_selected.length})'),
+            child: Text(ocfStrings(context).mrAddSelected(_selected.length)),
           ),
         ),
       ),

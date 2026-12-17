@@ -187,6 +187,65 @@ void main() {
     },
   );
 
+  testWidgets('private app Settings follow device and retain explicit override', (
+    tester,
+  ) async {
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.localesTestValue = const [Locale('es', 'MX')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(403, 897);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final language = _Language(OcfLanguage.device);
+
+    Future<void> openApp() async {
+      await tester.pumpWidget(
+        OcfPreview(
+          appearance: _Appearance(),
+          language: language,
+          languageChoices: OcfLanguage.values,
+          welcome: _Welcome(),
+          createEngine: () => throw StateError('No engine needed'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final selector = find.byType(DropdownButton<OcfLanguage>);
+    Future<void> choose(String text, OcfLanguage choice) async {
+      await Scrollable.ensureVisible(tester.element(selector), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(selector);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+      expect(language.stored, choice);
+      expect(tester.widget<DropdownButton<OcfLanguage>>(selector).value, choice);
+    }
+
+    await openApp();
+    expect(find.text('Explorar grabaciones oficiales'), findsOneWidget);
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await choose('Português (Brasil)', OcfLanguage.brazilianPortuguese);
+    expect(find.text('Configurações'), findsOneWidget);
+    await choose('English', OcfLanguage.english);
+    expect(find.text('App language'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await openApp();
+    expect(find.text('Browse official recordings'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final deviceLabel = (await AppLocalizations.delegate.load(const Locale('en'))).systemLanguage;
+    await choose(deviceLabel, OcfLanguage.device);
+    expect(find.text('Ajustes'), findsOneWidget);
+    dispatcher.localesTestValue = const [Locale('pt', 'PT')];
+    await tester.pumpAndSettle();
+    expect(find.text('App language'), findsOneWidget);
+  });
+
   testWidgets(
     'private draft fixture loads Spanish mobile UI and Brazilian Portuguese desktop UI',
     (tester) async {

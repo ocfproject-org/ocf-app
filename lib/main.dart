@@ -128,6 +128,7 @@ class OcfPreview extends StatefulWidget {
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
+  // Release entry point always uses the approved choices. Tests inject drafts.
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
   final WelcomeStore welcome;
@@ -192,11 +193,8 @@ class _OcfPreviewState extends State<OcfPreview> {
   Future<void> _loadLanguage() async {
     try {
       final choice = await widget.language.load();
-      if (mounted) {
-        setState(() => _language = widget.languageChoices.contains(choice)
-            ? choice
-            : OcfLanguage.device);
-      }
+      if (mounted) setState(() => _language = widget.languageChoices.contains(choice)
+          ? choice : OcfLanguage.device);
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
@@ -241,7 +239,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     supportedLocales: widget.languageChoices
         .map((choice) => choice.locale)
         .whereType<Locale>()
-        .toList(growable: false),
+        .toList(),
     localeListResolutionCallback: OcfLanguage.resolveLocale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -1612,12 +1610,14 @@ class _ListeningPageState extends State<ListeningPage>
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'practice/affirmation-track'),
-        builder: (_) => AffirmationTrackPage(
+        builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
-            await loadPracticeCatalog(),
+            await loadPracticeCatalog(
+              locale: Localizations.localeOf(routeContext),
+            ),
           ),
           initialScript: wording,
           useMorningByDefault: useMorningByDefault,
@@ -2126,9 +2126,12 @@ class _ListeningPageState extends State<ListeningPage>
     );
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(name: destination.route),
-      builder: (_) => PracticeReader(
+      builder: (routeContext) => PracticeReader(
         destination: destination,
         loadLibrary: store.load,
+        loadCatalog: () => loadPracticeCatalog(
+          locale: Localizations.localeOf(routeContext),
+        ),
         importBackup: _openWebsiteBackup,
         openReminders:
             Platform.isAndroid &&
