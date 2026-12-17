@@ -92,14 +92,18 @@ class _StoragePageState extends State<StoragePage> {
     return copy.storageMib((bytes / (1024 * 1024)).toStringAsFixed(1));
   }
 
-  void _clear({required bool offline}) => _run(() async {
-    if (offline) {
+  void _clear({required bool offline, bool pausedFocus = false}) => _run(() async {
+    if (offline || pausedFocus) {
       final yes = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
-          title: Text(ocfStrings(context).storageRemoveOfflineConfirm),
-          content: Text(ocfStrings(context).storageRemoveOfflineHelp),
+          title: Text(pausedFocus
+              ? ocfStrings(context).storageDiscardPausedFocus
+              : ocfStrings(context).storageRemoveOfflineConfirm),
+          content: Text(pausedFocus
+              ? ocfStrings(context).storageDiscardPausedFocusHelp
+              : ocfStrings(context).storageRemoveOfflineHelp),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -107,17 +111,18 @@ class _StoragePageState extends State<StoragePage> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(ocfStrings(context).storageRemoveDownloads),
+              child: Text(pausedFocus
+                  ? ocfStrings(context).storageDiscardPausedFocus
+                  : ocfStrings(context).storageRemoveDownloads),
             ),
           ],
         ),
       );
       if (yes != true || !mounted) return;
     }
-    final result = await _storage.clear(
-      offline: offline,
-      playbackBusy: widget.playbackBusy,
-    );
+    final result = pausedFocus
+        ? await _storage.discardPausedFocus(playbackBusy: widget.playbackBusy)
+        : await _storage.clear(offline: offline, playbackBusy: widget.playbackBusy);
     await _refresh();
     if (mounted)
       setState(() {
@@ -162,6 +167,28 @@ class _StoragePageState extends State<StoragePage> {
   Widget build(BuildContext context) => _build(context, ocfStrings(context));
 
   Widget _build(BuildContext context, AppLocalizations copy) => Scaffold(
+    bottomNavigationBar: _status == null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_status?.call(copy) case final status?)
+                      Semantics(liveRegion: true, child: Text(status)),
+                  ],
+                ),
+              ),
+            ),
+          ),
     appBar: AppBar(
       title: Text(copy.storageTitle),
       leading: Navigator.canPop(context)
@@ -193,6 +220,18 @@ class _StoragePageState extends State<StoragePage> {
             child: Text(copy.storageClearTemporary),
           ),
           const SizedBox(height: 16),
+          if ((_usage?.pausedFocus ?? 0) > 0) ...[
+            Text(
+              copy.storagePausedFocus,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(_size(copy, _usage?.pausedFocus)),
+            OutlinedButton(
+              onPressed: _busy ? null : () => _clear(offline: false, pausedFocus: true),
+              child: Text(copy.storageDiscardPausedFocus),
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(
             copy.storageIndividuallyOffline,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -282,8 +321,6 @@ class _StoragePageState extends State<StoragePage> {
             LinearProgressIndicator(
               semanticsLabel: copy.storageCheckingSemantics,
             ),
-          if (_status?.call(copy) case final status?)
-            Semantics(liveRegion: true, child: Text(status)),
         ],
       ),
     ),

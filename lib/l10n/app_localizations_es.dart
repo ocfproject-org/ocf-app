@@ -929,6 +929,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo copiar la edición. Comprueba la carpeta de destino y el espacio libre.';
 
   @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Comprobando la grabación $currentString de $totalString';
+  }
+
+  @override
   String offlineEditionTrack(int current, int total, String title) {
     final intl.NumberFormat currentNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1030,12 +1042,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String officialStatusCopyProgress(int count, int total) {
+    return 'Copiando grabaciones: $count de $total verificadas';
+  }
+
+  @override
   String officialStatusCopyMany(int count, String folder) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return 'Se copiaron $countString archivos MP3 en $folder.';
+    return 'Se copiaron $countString grabaciones en $folder.';
   }
 
   @override
@@ -2213,6 +2230,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageTemporaryHelp =>
       'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
+
+  @override
+  String get storagePausedFocus => 'Descargas de fondos Focus en pausa';
+
+  @override
+  String get storageDiscardPausedFocus =>
+      'Descartar descargas de fondos Focus en pausa';
+
+  @override
+  String get storageDiscardPausedFocusHelp =>
+      'Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
 
   @override
   String get storageClearTemporary => 'Eliminar audio temporal';
@@ -4221,4 +4249,431 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get morningCuePickerAlreadyAdded => 'Ya añadida';
+
+  @override
+  String get prFavoriteFailed => 'No se pudo cambiar el favorito.';
+
+  @override
+  String get prDeleteConfirm => '¿Eliminar esta afirmación?';
+
+  @override
+  String get prDeleteBody =>
+      'Se eliminarán la afirmación personal y su marca de favorita en este dispositivo. Las copias de seguridad no se modifican.';
+
+  @override
+  String get prCancel => 'Cancelar';
+
+  @override
+  String get prDelete => 'Eliminar afirmación';
+
+  @override
+  String get prDeleted => 'Afirmación eliminada.';
+
+  @override
+  String get prDeleteFailed =>
+      'No se pudo eliminar la afirmación. Revisa los elementos guardados antes de volver a intentarlo.';
+
+  @override
+  String get prSavedItemsError =>
+      'No se pudieron abrir los elementos guardados. No se hizo ningún cambio.';
+
+  @override
+  String get prOfflineCatalogError =>
+      'No se pudo abrir la biblioteca pública de afirmaciones sin conexión.';
+
+  @override
+  String get prRetry => 'Volver a intentar';
+
+  @override
+  String get prLoading => 'Cargando elementos de práctica';
+
+  @override
+  String get prEditOrCopy =>
+      'Edita tus afirmaciones personales o copia una afirmación publicada.';
+
+  @override
+  String get prAdd => 'Añadir afirmación';
+
+  @override
+  String get prRecord => 'Grabar una pista de afirmaciones';
+
+  @override
+  String get prSearch => 'Buscar afirmaciones';
+
+  @override
+  String get prBrowse => 'Explorar';
+
+  @override
+  String get prFavorites => 'Favoritas';
+
+  @override
+  String get prPersonal => 'Mis afirmaciones';
+
+  @override
+  String get prCategory => 'Categoría';
+
+  @override
+  String get prAllCategories => 'Todas las categorías';
+
+  @override
+  String get prSort => 'Ordenar por';
+
+  @override
+  String get prRecommended => 'Recomendado';
+
+  @override
+  String get prAscending => 'A–Z';
+
+  @override
+  String get prDescending => 'Z–A';
+
+  @override
+  String get prNoMatch => 'No hay afirmaciones que coincidan.';
+
+  @override
+  String get prNoFavorites => 'No hay favoritas para mostrar.';
+
+  @override
+  String get prNoPersonal => 'Aún no tienes afirmaciones personales.';
+
+  @override
+  String get prNoAffirmations => 'No hay afirmaciones disponibles.';
+
+  @override
+  String get prFavoriteSuffix => ' · Favorita';
+
+  @override
+  String get prPersonalOptions => 'Opciones de la afirmación personal';
+
+  @override
+  String get prOptions => 'Opciones de la afirmación';
+
+  @override
+  String get prEdit => 'Editar afirmación';
+
+  @override
+  String get prCopy => 'Crear una copia personal';
+
+  @override
+  String get prUnfavorite => 'Quitar de favoritas';
+
+  @override
+  String get prFavorite => 'Añadir a favoritas';
+
+  @override
+  String get prRecordThis => 'Grabar esta afirmación';
+
+  @override
+  String get prCueMissing => 'Texto de la señal no disponible';
+
+  @override
+  String get prOcfFunction => 'Función de OCF';
+
+  @override
+  String get prHistorical => 'Human Plus histórico';
+
+  @override
+  String get prCustomCue => 'Señal personalizada';
+
+  @override
+  String get prRoutineIntro =>
+      'Tus señales de la mañana, en el orden en que las guardaste.';
+
+  @override
+  String get prEditMorning => 'Editar rutina de la mañana';
+
+  @override
+  String get prEmptyMorningImport =>
+      'Aún no hay una rutina. Importa una copia del sitio web que incluya tu rutina de Mi mañana.';
+
+  @override
+  String get prEmptyMorningEdit =>
+      'Aún no hay una rutina. Añade una señal personal al editarla o importa una copia del sitio web.';
+
+  @override
+  String get prMorningAffirmations => 'Afirmaciones de la mañana';
+
+  @override
+  String get prFavoriteToAdd =>
+      'Marca una frase como favorita en Afirmaciones para verla aquí.';
+
+  @override
+  String get prEditToAdd =>
+      'Usa Editar rutina de la mañana para elegir las frases que quieres ver aquí.';
+
+  @override
+  String get prOpenAffirmations => 'Abrir Afirmaciones';
+
+  @override
+  String get prBack => 'Volver a la página anterior';
+
+  @override
+  String get prAdded => 'Afirmación añadida.';
+
+  @override
+  String get prUpdated => 'Afirmación actualizada.';
+
+  @override
+  String get prEnterAffirmation => 'Escribe tu afirmación.';
+
+  @override
+  String get prLength => 'Usa un máximo de 500 caracteres.';
+
+  @override
+  String get prSaveFailed => 'No se pudo guardar. Tu borrador sigue aquí.';
+
+  @override
+  String get prNew => 'Nueva afirmación';
+
+  @override
+  String get prPrivateWording =>
+      'Tus palabras se quedan en este dispositivo, a menos que exportes una copia de seguridad.';
+
+  @override
+  String get prYourAffirmation => 'Tu afirmación';
+
+  @override
+  String get prAffirmationCategory => 'Categoría de la afirmación';
+
+  @override
+  String get prSaving => 'Guardando…';
+
+  @override
+  String get prSave => 'Guardar afirmación';
+
+  @override
+  String get mrAddCue => 'Añadir señal personal';
+
+  @override
+  String get mrEditCue => 'Editar señal personal';
+
+  @override
+  String get mrCueText => 'Texto de la señal';
+
+  @override
+  String get mrKeepCue => 'Conservar señal';
+
+  @override
+  String get mrSaveError => 'No se pudo guardar. Tus cambios siguen aquí.';
+
+  @override
+  String get mrChooseCue => 'Elegir una señal de la guía';
+
+  @override
+  String get mrSave => 'Guardar rutina';
+
+  @override
+  String get mrReorderHelp =>
+      'Puedes reordenar o quitar cualquier señal. El texto oficial no cambia; las señales personales se pueden editar. No se aplica ningún cambio hasta que guardes.';
+
+  @override
+  String get mrEditShort => 'Editar señal';
+
+  @override
+  String get mrRemove => 'Quitar de la rutina';
+
+  @override
+  String get mrAffirmationHelp =>
+      'Elige y ordena las frases que quieres leer aquí. Si quitas una frase de Mi mañana, seguirá en Afirmaciones.';
+
+  @override
+  String get mrAddAffirmations => 'Añadir afirmaciones';
+
+  @override
+  String get mrUnavailable => 'Afirmación no disponible';
+
+  @override
+  String get mrChooseAffirmations => 'Elegir afirmaciones';
+
+  @override
+  String get mrNoMore => 'No hay más afirmaciones que coincidan para añadir.';
+
+  @override
+  String prMissingFavorites(int count) {
+    return 'Hay favoritos guardados que no están en este catálogo sin conexión ($count). Sus referencias siguen guardadas.';
+  }
+
+  @override
+  String mrOptionsFor(String wording) {
+    return 'Opciones de $wording';
+  }
+
+  @override
+  String mrAffirmationOrdinal(int position) {
+    return '$position. Afirmación';
+  }
+
+  @override
+  String mrMoveUp(String wording) {
+    return 'Subir: $wording';
+  }
+
+  @override
+  String mrMoveDown(String wording) {
+    return 'Bajar: $wording';
+  }
+
+  @override
+  String mrAddSelected(int count) {
+    return 'Añadir selección ($count)';
+  }
+
+  @override
+  String get mpActionFailed =>
+      'No se pudo completar la acción. Revisa tus sesiones guardadas.';
+
+  @override
+  String get mpNoMoreSessions =>
+      'No hay más sesiones guardadas. Primero guarda una mezcla personalizada, una línea de tiempo o una pista de afirmaciones grabada.';
+
+  @override
+  String get mpSessionAdded => 'Sesión añadida a Mi mañana.';
+
+  @override
+  String get mpPlaySession => 'Reproducir sesión';
+
+  @override
+  String get mpRemoved =>
+      'Se quitó el acceso directo. La sesión guardada sigue en tu biblioteca.';
+
+  @override
+  String get mpPinned => 'Sesiones fijadas';
+
+  @override
+  String get mpHelp =>
+      'Inicia cualquier sesión guardada que hayas añadido aquí. Nada se reproduce automáticamente.';
+
+  @override
+  String get mpEmpty => 'Aún no hay sesiones fijadas.';
+
+  @override
+  String get mpAddSession => 'Añadir una sesión guardada';
+
+  @override
+  String get mpPinSession => 'Fijar una sesión guardada';
+
+  @override
+  String get mpSearchSession => 'Buscar sesiones guardadas';
+
+  @override
+  String get mpNoMatch => 'No hay coincidencias.';
+
+  @override
+  String get mpNarrow => 'Usa la búsqueda para acotar los resultados.';
+
+  @override
+  String get atFailed =>
+      'No se pudo terminar. Tus grabaciones y sesiones guardadas no cambiaron.';
+
+  @override
+  String get atChooseVoiceAndBed =>
+      'Elige una voz y un fondo sonoro disponible, o deja la pista sin fondo.';
+
+  @override
+  String get atHeading => 'Pista de afirmaciones grabada';
+
+  @override
+  String get atBreadcrumb => 'Grabar una pista';
+
+  @override
+  String get atDescription =>
+      'Graba tus propias palabras o elige un fragmento de voz que ya hayas grabado. El fondo sonoro local o binaural es opcional.';
+
+  @override
+  String get atTrackName => 'Nombre de la pista';
+
+  @override
+  String get atRecordVoice => 'Grabar tu voz';
+
+  @override
+  String get atVoiceClip => 'Grabación de afirmaciones';
+
+  @override
+  String get atVoiceLevel => 'Nivel de la voz';
+
+  @override
+  String get atBackground => 'Fondo sonoro';
+
+  @override
+  String get atNoBackground => 'Sin fondo';
+
+  @override
+  String get atImport => 'Importar un fondo sonoro';
+
+  @override
+  String get atBackgroundLevel => 'Nivel del fondo';
+
+  @override
+  String get atLoop =>
+      'El fondo se repite si hace falta y termina junto con la grabación.';
+
+  @override
+  String get atPin => 'Fijar esta pista en Mi mañana al guardarla';
+
+  @override
+  String get atPreview => 'Escuchar una vista previa';
+
+  @override
+  String get atPinned => 'Pista guardada y fijada en Mi mañana.';
+
+  @override
+  String get atSaved => 'Pista guardada en este dispositivo.';
+
+  @override
+  String get atSave => 'Guardar pista de afirmaciones';
+
+  @override
+  String get atWorking => 'Procesando la pista de afirmaciones';
+
+  @override
+  String mpRemoveNamed(String title) {
+    return 'Quitar $title de Mi mañana';
+  }
+
+  @override
+  String get sharedVoiceLoadFailed =>
+      'No se pudieron comprobar tus tomas guardadas. Inténtalo de nuevo.';
+
+  @override
+  String get sharedVoiceRecordFailed =>
+      'No se pudo abrir la grabadora. Tus tomas guardadas no han cambiado.';
+
+  @override
+  String get sharedVoiceDone => 'Terminar por ahora';
+
+  @override
+  String get sharedVoiceRetry => 'Intentar de nuevo';
+
+  @override
+  String sharedVoiceProgress(int ready, int total) {
+    return '$ready de $total tomas compartidas listas';
+  }
+
+  @override
+  String sharedVoiceRecordNext(String label) {
+    return 'Grabar a continuación: $label';
+  }
+
+  @override
+  String get sharedVoiceComplete =>
+      'Todas las tomas compartidas estándar están listas.';
+
+  @override
+  String get sharedVoiceHowTo =>
+      'Graba estas indicaciones estándar una vez y reutilízalas en Funciones personales. Graba tantas como quieras y vuelve cuando quieras. Los guiones específicos de cada función permanecen en el editor.';
+
+  @override
+  String get sharedVoiceIndividual =>
+      'Ver indicaciones compartidas individuales';
+
+  @override
+  String get sharedVoiceAccepted => 'Toma aceptada lista';
+
+  @override
+  String get sharedVoiceMissing => 'Falta una toma';
+
+  @override
+  String sharedVoicePromptNumber(int number) {
+    return 'Indicación compartida $number';
+  }
 }

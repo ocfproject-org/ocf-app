@@ -251,7 +251,7 @@ void main() {
                 verify: (_) async => expect(await transcript.exists(), isTrue),
                 cancel: () {},
               ),
-              export: (_, _) async =>
+              export: (_, _, {required onProgress}) async =>
                   fail('Opening and adding text must not export'),
             ),
           ),

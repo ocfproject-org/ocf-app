@@ -56,6 +56,7 @@ import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'practice_reader.dart';
+import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
 import 'reminder_settings_page.dart';
@@ -119,12 +120,17 @@ class OcfPreview extends StatefulWidget {
     this.createEngine,
     this.appearance = const LocalAppearanceStore(),
     this.language = const LocalLanguageStore(),
+    this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
+  // Release entry point always uses the approved choices. Tests inject drafts.
+  final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final WelcomeStore welcome;
 
   @override
@@ -187,7 +193,8 @@ class _OcfPreviewState extends State<OcfPreview> {
   Future<void> _loadLanguage() async {
     try {
       final choice = await widget.language.load();
-      if (mounted) setState(() => _language = choice.approvedOrDevice);
+      if (mounted) setState(() => _language = widget.languageChoices.contains(choice)
+          ? choice : OcfLanguage.device);
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
@@ -203,7 +210,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   Future<void> _chooseLanguage(OcfLanguage? value) async {
     if (value == null ||
-        !OcfLanguage.approvedChoices.contains(value) ||
+        !widget.languageChoices.contains(value) ||
         _languageBusy ||
         value == _language)
       return;
@@ -229,7 +236,10 @@ class _OcfPreviewState extends State<OcfPreview> {
   Widget build(BuildContext context) => MaterialApp(
     title: ocfAppName,
     locale: _language.locale,
-    supportedLocales: OcfLanguage.supportedLocales,
+    supportedLocales: widget.languageChoices
+        .map((choice) => choice.locale)
+        .whereType<Locale>()
+        .toList(),
     localeListResolutionCallback: OcfLanguage.resolveLocale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -246,6 +256,8 @@ class _OcfPreviewState extends State<OcfPreview> {
       reloadAppearance: _loadAppearance,
       welcome: widget.welcome,
       language: _language,
+      languageChoices: widget.languageChoices,
+      personalDraftLoader: widget.personalDraftLoader,
       onLanguageChanged: _languageBusy ? null : _chooseLanguage,
       languageError: _languageError,
       languageReadFailed: _languageReadFailed,
@@ -264,6 +276,8 @@ class ListeningPage extends StatefulWidget {
     this.welcome = const LocalWelcomeStore(),
     this.stereoPrompt = const LocalStereoPromptStore(),
     this.language = OcfLanguage.device,
+    this.languageChoices = OcfLanguage.approvedChoices,
+    this.personalDraftLoader,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
@@ -276,6 +290,8 @@ class ListeningPage extends StatefulWidget {
   final WelcomeStore welcome;
   final StereoPromptStore stereoPrompt;
   final OcfLanguage language;
+  final List<OcfLanguage> languageChoices;
+  final PersonalDraftLoader? personalDraftLoader;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -1594,12 +1610,14 @@ class _ListeningPageState extends State<ListeningPage>
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'practice/affirmation-track'),
-        builder: (_) => AffirmationTrackPage(
+        builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
-            await loadPracticeCatalog(),
+            await loadPracticeCatalog(
+              locale: Localizations.localeOf(routeContext),
+            ),
           ),
           initialScript: wording,
           useMorningByDefault: useMorningByDefault,
@@ -1733,7 +1751,12 @@ class _ListeningPageState extends State<ListeningPage>
         _preparing ||
         _hasPlayback(engine.state))
       return;
-    await openSharedVoiceSetup(context, library, engine);
+    await openSharedVoiceSetup(
+      context,
+      library,
+      engine,
+      draftLoader: widget.personalDraftLoader,
+    );
     if (!mounted) return;
     final media = await library.list();
     if (mounted) setState(() => _media = media);
@@ -1749,6 +1772,7 @@ class _ListeningPageState extends State<ListeningPage>
           library: library,
           engine: engine,
           template: template,
+          editableDraftLoader: widget.personalDraftLoader,
         ),
       ),
     );
@@ -2102,9 +2126,12 @@ class _ListeningPageState extends State<ListeningPage>
     );
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(name: destination.route),
-      builder: (_) => PracticeReader(
+      builder: (routeContext) => PracticeReader(
         destination: destination,
         loadLibrary: store.load,
+        loadCatalog: () => loadPracticeCatalog(
+          locale: Localizations.localeOf(routeContext),
+        ),
         importBackup: _openWebsiteBackup,
         openReminders:
             Platform.isAndroid &&
@@ -2490,7 +2517,7 @@ class _ListeningPageState extends State<ListeningPage>
               isExpanded: true,
               onChanged: widget.onLanguageChanged,
               items: [
-                for (final language in OcfLanguage.approvedChoices)
+                for (final language in widget.languageChoices)
                   DropdownMenuItem(
                     value: language,
                     child: Text(switch (language) {

@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'storage_action_issue.dart';
 
-typedef StorageUsage = ({int temporary, int offline});
+typedef StorageUsage = ({int temporary, int offline, int pausedFocus});
+enum _AudioStorageKind { temporary, offline, pausedFocus }
 typedef StorageCleanup = ({int bytes, int skipped});
 
 /// This interlock lives on the UI isolate, where all app cache jobs start.
@@ -46,11 +47,13 @@ class LocalAudioStorage {
   const LocalAudioStorage(this.root);
   final Directory root;
   static final _digest = RegExp(r'^[a-f0-9]{64}\.flac$');
-  static final _pin = RegExp(r'^asset-[a-f0-9]{64}\.mp3$');
+  static final _pin = RegExp(r'^asset-[a-f0-9]{64}\.(?:mp3|flac)$');
   static final _play = RegExp(r'^play-[A-Za-z0-9_-]+$');
   static final _session = RegExp(r'^session-[A-Za-z0-9_-]+$');
   static final _download = RegExp(r'^\.download-[A-Za-z0-9_-]+$');
   static final _asset = RegExp(r'^\.asset-[A-Za-z0-9_-]+$');
+
+  static final _focusPartial = RegExp(r'^[a-f0-9]{64}-[1-9][0-9]*\.part$');
 
   static String _name(FileSystemEntity item) =>
       item.uri.pathSegments.where((value) => value.isNotEmpty).last;
@@ -71,13 +74,19 @@ class LocalAudioStorage {
     }
   }
 
-  Stream<File> _files(bool offline) async* {
+  Stream<File> _files(_AudioStorageKind kind) async* {
     if (await FileSystemEntity.type(root.path, followLinks: false) !=
         FileSystemEntityType.directory)
       return;
-    if (offline) {
+    if (kind == _AudioStorageKind.offline) {
       await for (final entry in _entries('${root.path}/official-offline')) {
         if (entry is File && _pin.hasMatch(_name(entry))) yield entry;
+      }
+      return;
+    }
+    if (kind == _AudioStorageKind.pausedFocus) {
+      await for (final entry in _entries('${root.path}/official-focus-partials')) {
+        if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
       }
       return;
     }
@@ -91,15 +100,19 @@ class LocalAudioStorage {
     await for (final folder in _entries('${root.path}/official-temporary')) {
       if (folder is! Directory || !_play.hasMatch(_name(folder))) continue;
       await for (final item in _entries(folder.path)) {
-        if (item is File && _name(item) == 'recording.mp3') yield item;
+        if (item is File &&
+            (_name(item) == 'recording.mp3' ||
+                _name(item) == 'recording.flac')) {
+          yield item;
+        }
       }
       yield* _stages(folder.path, _download, 'audio.part');
     }
   }
 
-  Future<int> _bytes(bool offline) async {
+  Future<int> _bytes(_AudioStorageKind kind) async {
     var bytes = 0;
-    await for (final item in _files(offline)) {
+    await for (final item in _files(kind)) {
       try {
         bytes += await item.length();
       } on FileSystemException {
@@ -109,11 +122,33 @@ class LocalAudioStorage {
     return bytes;
   }
 
-  Future<StorageUsage> usage() async =>
-      (temporary: await _bytes(false), offline: await _bytes(true));
+  Future<StorageUsage> usage() async => (
+    temporary: await _bytes(_AudioStorageKind.temporary),
+    offline: await _bytes(_AudioStorageKind.offline),
+    pausedFocus: await _bytes(_AudioStorageKind.pausedFocus),
+  );
 
   Future<StorageCleanup> clear({
     bool offline = false,
+    required bool Function() playbackBusy,
+    CacheAccess? access,
+  }) => _clear(
+    offline ? _AudioStorageKind.offline : _AudioStorageKind.temporary,
+    playbackBusy: playbackBusy,
+    access: access,
+  );
+
+  Future<StorageCleanup> discardPausedFocus({
+    required bool Function() playbackBusy,
+    CacheAccess? access,
+  }) => _clear(
+    _AudioStorageKind.pausedFocus,
+    playbackBusy: playbackBusy,
+    access: access,
+  );
+
+  Future<StorageCleanup> _clear(
+    _AudioStorageKind kind, {
     required bool Function() playbackBusy,
     CacheAccess? access,
   }) => (access ?? officialCacheAccess).clear(() async {
@@ -124,7 +159,7 @@ class LocalAudioStorage {
       );
     }
     var bytes = 0, skipped = 0;
-    await for (final item in _files(offline)) {
+    await for (final item in _files(kind)) {
       if (playbackBusy()) {
         throw const StorageActionException(
           StorageActionIssue.playbackStarted,

@@ -79,3 +79,18 @@ script by the app locale and stable function ID; never add a language- or
 function-specific recorder button to Create. If a requested script is not
 available, identify that clearly instead of silently presenting translated
 recording as available or rewriting the existing English cue or script.
+
+### Affirmation preview inputs
+
+The preview manifest in tool/practice_affirmation_preview_pin.json pins English
+and each translated input separately, because English may remain identical when
+a translation is corrected. Prepare canonical.js from the pinned Audio website
+affirmation source, es.json and pt-BR.json from its locale drafts, and the two
+older files as stale-es.json and stale-pt-BR.json from the negative-control
+revision. Run the offline packaging gate:
+
+    bash tool/verify_practice_affirmation_preview.sh INPUT_DIR EMPTY_OUTPUT_DIR
+
+Run the locale fixture tests with OCF_AFFIRMATION_DRAFT_FIXTURES pointing at a
+disposable directory containing the exact source JSON and the two packed assets.
+This gate does not enable the production locale selector or bundle any draft.

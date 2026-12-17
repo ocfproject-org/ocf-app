@@ -13,6 +13,7 @@ import 'personal_draft_view.dart';
 import 'official_template_index.dart';
 import 'official_focus_beds.dart';
 import 'personal_plan.dart';
+import 'personal_prompt_labels.dart';
 import 'personal_takes.dart';
 import 'recording.dart';
 import 'listening_help.dart';
@@ -26,46 +27,68 @@ class PersonalFunctionPage extends StatelessWidget {
     required this.engine,
     this.template,
     this.draftLoader = const PersonalDraftLoader(),
+    this.editableDraftLoader,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
   final PersonalDraftLoader draftLoader;
 
+  /// Private verification only until the complete locale and editing paths
+  /// are approved and their exact pack receipts can safely ship.
+  final PersonalDraftLoader? editableDraftLoader;
+
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    return locale.languageCode == 'en'
-        ? _EnglishPersonalFunctionPage(
-            library: library,
-            engine: engine,
-            template: template,
-          )
-        : PersonalDraftView(
-            locale: locale.toLanguageTag(),
-            library: library,
-            requestedId: template?.origin.functionId,
-            loader: draftLoader,
-          );
+    if (locale.languageCode == 'en') {
+      return _PersonalFunctionEditor(
+        library: library,
+        engine: engine,
+        template: template,
+      );
+    }
+    final editable = editableDraftLoader;
+    if (editable != null &&
+        editable.receipts.containsKey(locale.toLanguageTag())) {
+      return _PersonalFunctionEditor(
+        key: ValueKey(locale.toLanguageTag()),
+        library: library,
+        engine: engine,
+        template: template,
+        locale: locale.toLanguageTag(),
+        localizedLoader: editable,
+      );
+    }
+    return PersonalDraftView(
+      locale: locale.toLanguageTag(),
+      library: library,
+      requestedId: template?.origin.functionId,
+      loader: draftLoader,
+    );
   }
 }
 
-class _EnglishPersonalFunctionPage extends StatefulWidget {
-  const _EnglishPersonalFunctionPage({
+class _PersonalFunctionEditor extends StatefulWidget {
+  const _PersonalFunctionEditor({
+    super.key,
     required this.library,
     required this.engine,
     this.template,
+    this.locale,
+    this.localizedLoader,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
   final OfficialTemplateSelection? template;
+  final String? locale;
+  final PersonalDraftLoader? localizedLoader;
 
   @override
-  State<_EnglishPersonalFunctionPage> createState() =>
-      _PersonalFunctionPageState();
+  State<_PersonalFunctionEditor> createState() => _PersonalFunctionPageState();
 }
 
-class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
+class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
   final _title = TextEditingController();
   final _edits = <String, String>{};
   PersonalFunctionCatalog? _catalog;
@@ -89,6 +112,23 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     _load(initial: true);
   }
 
+  Future<PersonalFunctionCatalog> _loadCatalog() async {
+    final timing =
+        widget.template?.catalog ??
+        PersonalFunctionCatalog.decode(
+          await rootBundle.loadString('assets/personal/en-US.json'),
+        );
+    return loadPersonalRecordingCatalog(
+      timing,
+      locale: widget.locale,
+      loader: widget.localizedLoader,
+      requestedId: widget.template?.origin.functionId,
+    );
+  }
+
+  String _starterTitle(PersonalFunctionPlan plan) =>
+      widget.locale == null ? 'My ${plan.title}' : plan.title;
+
   Future<void> _load({bool initial = false}) async {
     if (!mounted) return;
     setState(() {
@@ -96,12 +136,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
       _error = null;
     });
     try {
-      final catalog =
-          _catalog ??
-          widget.template?.catalog ??
-          PersonalFunctionCatalog.decode(
-            await rootBundle.loadString('assets/personal/en-US.json'),
-          );
+      final catalog = _catalog ?? await _loadCatalog();
       final media = await widget.library.list();
       final accepted = await _index.entries();
       if (!mounted) return;
@@ -110,14 +145,30 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
         _media = {for (final item in media) item.key: item};
         _accepted = accepted;
         if (initial && _id == null) {
+          final requested = widget.template?.origin.functionId;
           final starter = catalog.functions.firstWhere(
-            (f) =>
-                f.id == (widget.template?.origin.functionId ?? 'OCF-BOD-003'),
+            (f) => f.id == (requested ?? 'OCF-BOD-003'),
+            orElse: widget.locale == null
+                ? null
+                : () => catalog.functions.first,
           );
           _id = starter.id;
-          _title.text = 'My ${starter.title}';
+          _title.text = _starterTitle(starter);
         }
       });
+    } on PersonalDraftUnavailable catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = (copy) => switch (error.reason) {
+            PersonalDraftFailure.gatedReference => copy.personalDraftGated(
+              error.reference ?? '',
+            ),
+            PersonalDraftFailure.functionUnavailable =>
+              copy.personalDraftFunctionUnavailable,
+            _ => copy.personalDraftInvalid,
+          },
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => _error = (copy) => copy.pfLoadFailed);
     } finally {
@@ -155,67 +206,8 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
     final source = plan.isFunctionPrompt(key)
         ? key.split('.').last
         : key.split('.').skip(2).join(' ');
-    return switch (source) {
-      'body-comfort' => copy.pfLabelBodyComfort,
-      'focus10 approach' => copy.pfLabelFocus10Approach,
-      'focus10 ready' => copy.pfLabelFocus10Ready,
-      'focus10 return ready' => copy.pfLabelFocus10ReturnReady,
-      'focus11 close' => copy.pfLabelFocus11Close,
-      'focus11 close prepare' => copy.pfLabelFocus11ClosePrepare,
-      'focus11 closed' => copy.pfLabelFocus11Closed,
-      'focus11 open' => copy.pfLabelFocus11Open,
-      'focus11 open prepare' => copy.pfLabelFocus11OpenPrepare,
-      'focus11 ready' => copy.pfLabelFocus11Ready,
-      'focus20 close ready' => copy.pfLabelFocus20CloseReady,
-      'focus20 enter' => copy.pfLabelFocus20Enter,
-      'relaxation short one' => copy.pfLabelRelaxationShortOne,
-      'relaxation short two' => copy.pfLabelRelaxationShortTwo,
-      'relaxation short three' => copy.pfLabelRelaxationShortThree,
-      'relaxation short four' => copy.pfLabelRelaxationShortFour,
-      'relaxation short five' => copy.pfLabelRelaxationShortFive,
-      'relaxation short six' => copy.pfLabelRelaxationShortSix,
-      'relaxation short seven' => copy.pfLabelRelaxationShortSeven,
-      'relaxation short eight' => copy.pfLabelRelaxationShortEight,
-      'relaxation short nine' => copy.pfLabelRelaxationShortNine,
-      'relaxation short ten' => copy.pfLabelRelaxationShortTen,
-      'resonant-tuning v3 begin' => copy.pfLabelResonantTuningV3Begin,
-      'resonant-tuning v3 complete' => copy.pfLabelResonantTuningV3Complete,
-      'settling abdomen-lower-back' => copy.pfLabelSettlingAbdomenLowerBack,
-      'settling begin' => copy.pfLabelSettlingBegin,
-      'settling chest-breathing' => copy.pfLabelSettlingChestBreathing,
-      'settling face' => copy.pfLabelSettlingFace,
-      'settling hands' => copy.pfLabelSettlingHands,
-      'settling hips-thighs' => copy.pfLabelSettlingHipsThighs,
-      'settling jaw-neck' => copy.pfLabelSettlingJawNeck,
-      'settling lower-legs-feet' => copy.pfLabelSettlingLowerLegsFeet,
-      'settling shoulders' => copy.pfLabelSettlingShoulders,
-      'settling support' => copy.pfLabelSettlingSupport,
-      'settling whole-body-awareness' => copy.pfLabelSettlingWholeBodyAwareness,
-      'transmutation-box begin' => copy.pfLabelTransmutationBoxBegin,
-      'transmutation-box complete' => copy.pfLabelTransmutationBoxComplete,
-      'transmutation-box place' => copy.pfLabelTransmutationBoxPlace,
-      'waking begin' => copy.pfLabelWakingBegin,
-      'access-close-prepare' => copy.pfLabelAccessClosePrepare,
-      'guided-continuation' => copy.pfLabelGuidedContinuation,
-      'guided-first' => copy.pfLabelGuidedFirst,
-      'guided-healing-start' => copy.pfLabelGuidedHealingStart,
-      'guided-healing-2' => copy.pfLabelGuidedHealing2,
-      'guided-healing-3' => copy.pfLabelGuidedHealing3,
-      'guided-healing-4' => copy.pfLabelGuidedHealing4,
-      'guided-healing-5' => copy.pfLabelGuidedHealing5,
-      'guided-healing-6' => copy.pfLabelGuidedHealing6,
-      'guided-protection-start' => copy.pfLabelGuidedProtectionStart,
-      'guided-protection-2' => copy.pfLabelGuidedProtection2,
-      'guided-protection-3' => copy.pfLabelGuidedProtection3,
-      'guided-protection-4' => copy.pfLabelGuidedProtection4,
-      'guided-second' => copy.pfLabelGuidedSecond,
-      'guided-withdrawal' => copy.pfLabelGuidedWithdrawal,
-      'waking-alert' => copy.pfLabelWakingAlert,
-      'waking-count-to-one' => copy.pfLabelWakingCountToOne,
-      'waking-descent' => copy.pfLabelWakingDescent,
-      'waking-ten' => copy.pfLabelWakingTen,
-      _ => _englishLabel(plan, key),
-    };
+    return localizedPersonalPromptLabel(copy, source) ??
+        _englishLabel(plan, key);
   }
 
   Future<void> _prompt(
@@ -241,6 +233,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
               original: prompt.text,
               initial: _words(prompt),
               variants: variants,
+              pinRecorder: widget.locale != null,
             ),
           ),
         );
@@ -513,7 +506,7 @@ class _PersonalFunctionPageState extends State<_EnglishPersonalFunctionPage> {
                   if (!mounted || picked == null || picked.id == _id) return;
                   setState(() {
                     _id = picked.id;
-                    _title.text = 'My ${picked.title}';
+                    _title.text = _starterTitle(picked);
                     _confirmedSleepCloser = false;
                     if (!picked.supportsPremixedPreparation) {
                       _premix = null;
@@ -723,9 +716,11 @@ class _PromptEditor extends StatefulWidget {
     required this.original,
     required this.initial,
     required this.variants,
+    required this.pinRecorder,
   });
   final String label, original, initial;
   final Map<String, String> variants;
+  final bool pinRecorder;
 
   @override
   State<_PromptEditor> createState() => _PromptEditorState();
@@ -747,7 +742,18 @@ class _PromptEditorState extends State<_PromptEditor> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
+    final open = FilledButton(
+      onPressed: _input.text.trim().isEmpty ? null : () => _submit(true),
+      child: Text(copy.pfOpenRecorder),
+    );
     return Scaffold(
+      bottomNavigationBar: widget.pinRecorder
+          ? SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: open,
+            )
+          : null,
       appBar: AppBar(
         leading: NamedPageBack(copy.pfBackSetup),
         title: Text(widget.label),
@@ -781,12 +787,7 @@ class _PromptEditorState extends State<_PromptEditor> {
                   : () => _submit(false),
               child: Text(copy.pfUseWords),
             ),
-            FilledButton(
-              onPressed: _input.text.trim().isEmpty
-                  ? null
-                  : () => _submit(true),
-              child: Text(copy.pfOpenRecorder),
-            ),
+            if (!widget.pinRecorder) open,
           ],
         ),
       ),
