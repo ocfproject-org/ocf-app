@@ -929,6 +929,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo copiar la edición. Comprueba la carpeta de destino y el espacio libre.';
 
   @override
+  String offlineEditionCheckingRecordings(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Comprobando la grabación $currentString de $totalString';
+  }
+
+  @override
   String offlineEditionTrack(int current, int total, String title) {
     final intl.NumberFormat currentNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
@@ -1030,12 +1042,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String officialStatusCopyProgress(int count, int total) {
+    return 'Copiando grabaciones: $count de $total verificadas';
+  }
+
+  @override
   String officialStatusCopyMany(int count, String folder) {
     final intl.NumberFormat countNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return 'Se copiaron $countString archivos MP3 en $folder.';
+    return 'Se copiaron $countString grabaciones en $folder.';
   }
 
   @override
@@ -2213,6 +2230,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageTemporaryHelp =>
       'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
+
+  @override
+  String get storagePausedFocus => 'Descargas de fondos Focus en pausa';
+
+  @override
+  String get storageDiscardPausedFocus =>
+      'Descartar descargas de fondos Focus en pausa';
+
+  @override
+  String get storageDiscardPausedFocusHelp =>
+      'Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
 
   @override
   String get storageClearTemporary => 'Eliminar audio temporal';
