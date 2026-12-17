@@ -72,6 +72,89 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'the exact abundance affirmation is searchable from the offline catalog',
+    (tester) async {
+      const id = 'public:p-639146321c5e181db5f6';
+      const text =
+          'I am happy, healthy, wealthy, and abundant in all things in all ways!!';
+      final offline = await tester.runAsync(() => loadPracticeCatalog());
+      final entry = offline!.lines.singleWhere((row) => row['id'] == id);
+      expect(entry['text'], text);
+      expect(entry['category'], 'gratitude');
+      expect(entry['archived'], isNot(true));
+      expect(
+        morningAffirmationScript({
+          'favorites': [id],
+        }, offline),
+        text,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PracticeReader(
+            destination: PracticeReaderDestination.affirmations,
+            loadLibrary: () async => {},
+            loadCatalog: () async => offline,
+            importBackup: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).first,
+        'wealthy, and abundant',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'all three approved health affirmations open from the offline catalog',
+    (tester) async {
+      const approved = {
+        "public:p-35d040a72a326c071bdf": "Every cell in my body resonates in perfect harmony with my higher self. I am in perfect health and full of vitality.",
+        "public:p-1fb175b49f997173b1f1":
+            "My body digests all food with comfort and ease.",
+        "public:p-07044c99757e54fc5ead":
+            "My immune defenses are strong, and my body is well protected.",
+      };
+      final offline = (await tester.runAsync(() => loadPracticeCatalog()))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PracticeReader(
+            destination: PracticeReaderDestination.affirmations,
+            loadLibrary: () async => {},
+            loadCatalog: () async => offline,
+            importBackup: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final entry in approved.entries) {
+        final row = offline.lines.singleWhere(
+          (line) => line['id'] == entry.key,
+        );
+        expect(row['text'], entry.value);
+        expect(row['archived'], isNot(true));
+        expect(
+          morningAffirmationScript({
+            'favorites': [entry.key],
+          }, offline),
+          entry.value,
+        );
+        await tester.enterText(
+          find.byType(TextField).first,
+          entry.value.split(' ').take(5).join(' '),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(entry.value), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('My Morning preserves order and refreshes after import', (
     tester,
   ) async {

@@ -89,7 +89,7 @@ void main() {
   final draftDirectory = Platform.environment['OCF_AFFIRMATION_DRAFT_FIXTURES'];
   for (final tag in ['es', 'pt-BR']) {
     test(
-      'exact 779-row $tag draft projects onto the bundled catalog',
+      'complete $tag draft projects onto the bundled catalog',
       () async {
         final canonical = await loadPracticeCatalog();
         final draft = jsonDecode(
@@ -100,7 +100,7 @@ void main() {
           draft,
           localeTag: tag,
         );
-        expect(projected.lines, hasLength(779));
+        expect(projected.lines, hasLength(canonical.lines.length));
         expect(
           projected.lines.map((row) => row['id']),
           canonical.lines.map((row) => row['id']),
