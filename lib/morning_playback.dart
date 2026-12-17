@@ -67,11 +67,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } catch (_) {
-      if (mounted)
-        setState(
-          () => _status =
-              'Could not complete that action. Check your saved sessions.',
-        );
+      if (mounted) setState(() => _status = ocfStrings(context).mpActionFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -84,9 +80,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
         .toList(growable: false);
     if (!mounted) return;
     if (available.isEmpty) {
-      setState(
-        () => _status = 'No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.',
-      );
+      setState(() => _status = ocfStrings(context).mpNoMoreSessions);
       return;
     }
     final picked = await showDialog<String>(
@@ -96,7 +90,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
     if (!mounted || picked == null) return;
     await widget.pin(picked);
     await _reload();
-    if (mounted) setState(() => _status = 'Session added to My Morning.');
+    if (mounted) setState(() => _status = ocfStrings(context).mpSessionAdded);
   }
 
   Future<void> _movePin(MorningTrackCard track, {required bool earlier}) async {
@@ -119,7 +113,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
   Widget _trackCard(int index) {
     final track = _tracks[index];
     final l10n = ocfStrings(context);
-    final removeLabel = 'Remove ${track.title} from My Morning';
+    final removeLabel = l10n.mpRemoveNamed(track.title);
     final playable = track.unavailable == null;
     return Card(
       key: ValueKey(track.id),
@@ -132,7 +126,9 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                 child: ListTile(
                   leading: Icon(
                     playable ? Icons.play_arrow : Icons.info_outline,
-                    semanticLabel: playable ? 'Play session' : null,
+                    semanticLabel: playable
+                        ? ocfStrings(context).mpPlaySession
+                        : null,
                   ),
                   title: Text(track.title),
                   subtitle: Text(track.unavailable ?? track.kind),
@@ -150,7 +146,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                         await _reload();
                         if (mounted)
                           setState(
-                            () => _status = 'Shortcut removed. The saved session is still in your library.',
+                            () => _status = ocfStrings(context).mpRemoved,
                           );
                       }),
                 tooltip: removeLabel,
@@ -193,11 +189,12 @@ class _MorningPlaybackState extends State<MorningPlayback> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Pinned sessions', style: Theme.of(context).textTheme.titleMedium),
-      const Text(
-        'Start any saved session you added here. Nothing plays automatically.',
+      Text(
+        ocfStrings(context).mpPinned,
+        style: Theme.of(context).textTheme.titleMedium,
       ),
-      if (!_busy && _tracks.isEmpty) const Text('No sessions pinned yet.'),
+      Text(ocfStrings(context).mpHelp),
+      if (!_busy && _tracks.isEmpty) Text(ocfStrings(context).mpEmpty),
       for (var i = 0; i < _tracks.length; i++) _trackCard(i),
       Wrap(
         spacing: 8,
@@ -206,7 +203,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _run(_pick),
             icon: const Icon(Icons.add),
-            label: const Text('Add a saved session'),
+            label: Text(ocfStrings(context).mpAddSession),
           ),
           OutlinedButton.icon(
             onPressed: _busy
@@ -216,7 +213,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                     await _reload();
                   }),
             icon: const Icon(Icons.mic_none),
-            label: const Text('Record an affirmation track'),
+            label: Text(ocfStrings(context).prRecord),
           ),
         ],
       ),
@@ -241,22 +238,22 @@ class _MorningPickerState extends State<_MorningPicker> {
         .where((item) => item.title.toLowerCase().contains(_query))
         .toList(growable: false);
     return SimpleDialog(
-      title: const Text('Pin a saved session'),
+      title: Text(ocfStrings(context).mpPinSession),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: TextField(
-            decoration: const InputDecoration(
-              labelText: 'Search saved sessions',
+            decoration: InputDecoration(
+              labelText: ocfStrings(context).mpSearchSession,
             ),
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
           ),
         ),
         if (matches.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text('No matches.'),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(ocfStrings(context).mpNoMatch),
           ),
         for (final track in matches.take(60))
           SimpleDialogOption(
@@ -266,9 +263,9 @@ class _MorningPickerState extends State<_MorningPicker> {
             child: Text('${track.title}\n${track.unavailable ?? track.kind}'),
           ),
         if (matches.length > 60)
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text('Search to narrow the results.'),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(ocfStrings(context).mpNarrow),
           ),
       ],
     );

@@ -2238,5 +2238,169 @@
   "morningCuePickerLoadError": "Could not open the cue catalog. Existing cues were not changed.",
   "morningCuePickerLoading": "Loading guide cues",
   "morningCuePickerEmpty": "No matching cues.",
-  "morningCuePickerAlreadyAdded": "Already added"
+  "morningCuePickerAlreadyAdded": "Already added",
+  "prFavoriteFailed": "Could not change the favorite.",
+  "prDeleteConfirm": "Delete this affirmation?",
+  "prDeleteBody": "This removes the personal line and its favorite mark on this device. Copies in backups are unchanged.",
+  "prCancel": "Cancel",
+  "prDelete": "Delete affirmation",
+  "prDeleted": "Affirmation deleted.",
+  "prDeleteFailed": "Could not delete the affirmation. Check your saved items before retrying.",
+  "prSavedItemsError": "Could not open saved items. No changes were made.",
+  "prOfflineCatalogError": "Could not open the offline public affirmation library.",
+  "prRetry": "Try again",
+  "prLoading": "Loading practice items",
+  "prEditOrCopy": "Edit personal lines or make a copy of a published line.",
+  "prAdd": "Add affirmation",
+  "prRecord": "Record an affirmation track",
+  "prSearch": "Search affirmations",
+  "prBrowse": "Browse",
+  "prFavorites": "Favorites",
+  "prPersonal": "My affirmations",
+  "prCategory": "Category",
+  "prAllCategories": "All categories",
+  "prSort": "Sort by",
+  "prRecommended": "Recommended",
+  "prAscending": "A–Z",
+  "prDescending": "Z–A",
+  "prNoMatch": "No matching affirmations.",
+  "prNoFavorites": "No favorites to show.",
+  "prNoPersonal": "No personal affirmations yet.",
+  "prNoAffirmations": "No affirmations available.",
+  "prFavoriteSuffix": " · Favorite",
+  "prPersonalOptions": "Personal affirmation options",
+  "prOptions": "Affirmation options",
+  "prEdit": "Edit affirmation",
+  "prCopy": "Make a personal copy",
+  "prUnfavorite": "Remove from favorites",
+  "prFavorite": "Add to favorites",
+  "prRecordThis": "Record this affirmation",
+  "prCueMissing": "Cue text unavailable",
+  "prOcfFunction": "OCF function",
+  "prHistorical": "Historical Human Plus",
+  "prCustomCue": "Custom cue",
+  "prRoutineIntro": "Your morning cues in the order you saved them.",
+  "prEditMorning": "Edit morning routine",
+  "prEmptyMorningImport": "No routine yet. Import a website backup with your My Morning routine.",
+  "prEmptyMorningEdit": "No routine yet. Edit to add a personal cue, or import a website backup.",
+  "prMorningAffirmations": "Morning affirmations",
+  "prFavoriteToAdd": "Favorite a line in Affirmations to show it here.",
+  "prEditToAdd": "Use Edit morning routine to choose the lines you want here.",
+  "prOpenAffirmations": "Open Affirmations",
+  "prBack": "Back to previous page",
+  "prAdded": "Affirmation added.",
+  "prUpdated": "Affirmation updated.",
+  "prEnterAffirmation": "Enter your affirmation.",
+  "prLength": "Use 500 characters or fewer.",
+  "prSaveFailed": "Could not save. Your draft is still here.",
+  "prNew": "New affirmation",
+  "prPrivateWording": "Your words stay on this device unless you export a backup.",
+  "prYourAffirmation": "Your affirmation",
+  "prAffirmationCategory": "Affirmation category",
+  "prSaving": "Saving…",
+  "prSave": "Save affirmation",
+  "mrAddCue": "Add personal cue",
+  "mrEditCue": "Edit personal cue",
+  "mrCueText": "Cue text",
+  "mrKeepCue": "Keep cue",
+  "mrSaveError": "Could not save. Your changes are still here.",
+  "mrChooseCue": "Choose a guide cue",
+  "mrSave": "Save routine",
+  "mrReorderHelp": "Reorder or remove any cue. Official wording stays unchanged; personal cues can be edited. Nothing changes until you save.",
+  "mrEditShort": "Edit cue",
+  "mrRemove": "Remove from routine",
+  "mrAffirmationHelp": "Choose and order the lines you want to read here. Removing a line from My Morning keeps it in Affirmations.",
+  "mrAddAffirmations": "Add affirmations",
+  "mrUnavailable": "Unavailable affirmation",
+  "mrChooseAffirmations": "Choose affirmations",
+  "mrNoMore": "No more matching affirmations to add.",
+  "prMissingFavorites": "{count} saved favorite(s) aren’t in this offline catalog. Their references are still saved.",
+  "@prMissingFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mrOptionsFor": "Options for {wording}",
+  "@mrOptionsFor": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAffirmationOrdinal": "{position}. Affirmation",
+  "@mrAffirmationOrdinal": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "mrMoveUp": "Move up: {wording}",
+  "@mrMoveUp": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrMoveDown": "Move down: {wording}",
+  "@mrMoveDown": {
+    "placeholders": {
+      "wording": {
+        "type": "String"
+      }
+    }
+  },
+  "mrAddSelected": "Add selected ({count})",
+  "@mrAddSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mpActionFailed": "Could not complete that action. Check your saved sessions.",
+  "mpNoMoreSessions": "No additional saved sessions. Save a custom mix, timeline, or recorded affirmation track first.",
+  "mpSessionAdded": "Session added to My Morning.",
+  "mpPlaySession": "Play session",
+  "mpRemoved": "Shortcut removed. The saved session is still in your library.",
+  "mpPinned": "Pinned sessions",
+  "mpHelp": "Start any saved session you added here. Nothing plays automatically.",
+  "mpEmpty": "No sessions pinned yet.",
+  "mpAddSession": "Add a saved session",
+  "mpPinSession": "Pin a saved session",
+  "mpSearchSession": "Search saved sessions",
+  "mpNoMatch": "No matches.",
+  "mpNarrow": "Search to narrow the results.",
+  "atFailed": "Could not finish. Your recordings and saved sessions are unchanged.",
+  "atChooseVoiceAndBed": "Choose a voice and an available sound bed, or leave the bed off.",
+  "atHeading": "Recorded affirmation track",
+  "atBreadcrumb": "Record a track",
+  "atDescription": "Record your own words or choose a voice clip you already recorded. A local background or binaural bed is optional.",
+  "atTrackName": "Track name",
+  "atRecordVoice": "Record your voice",
+  "atVoiceClip": "Affirmation recording",
+  "atVoiceLevel": "Voice level",
+  "atBackground": "Background bed",
+  "atNoBackground": "No background",
+  "atImport": "Import a sound bed",
+  "atBackgroundLevel": "Background level",
+  "atLoop": "The bed repeats if needed and ends with the recording.",
+  "atPin": "Pin this track to My Morning when saved",
+  "atPreview": "Preview track",
+  "atPinned": "Track saved and pinned to My Morning.",
+  "atSaved": "Track saved on this device.",
+  "atSave": "Save affirmation track",
+  "atWorking": "Working on affirmation track",
+  "mpRemoveNamed": "Remove {title} from My Morning",
+  "@mpRemoveNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

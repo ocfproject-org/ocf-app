@@ -135,8 +135,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       await tap<OutlinedButton>(copy.myMorning);
       final expected = expectedByLocale[lang]!;
-      await tap<OutlinedButton>('Record an affirmation track');
-      await tap<FilledButton>('Record your voice');
+      await tap<OutlinedButton>(copy.prRecord);
+      await tap<FilledButton>(copy.atRecordVoice);
       final page = find.byType(RecordingPage);
       await waitUntil(() => page.evaluate().length == 1, 'native recorder');
       expect(tester.widget<RecordingPage>(page).readingPrompt, expected);
