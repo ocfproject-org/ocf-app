@@ -4876,4 +4876,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get labsVisualFailed =>
       'No se pudo iniciar Eyes Open. El audio no cambió.';
+
+  @override
+  String get labsShowVisualControls => 'Mostrar controles de imagen';
+
+  @override
+  String get labsEnterFullScreen => 'Abrir pantalla completa';
+
+  @override
+  String get labsCloseVisual => 'Cerrar Eyes Open';
+
+  @override
+  String get labsSelectPreset => 'Elegir un estilo visual';
+
+  @override
+  String get labsPresetSquares => 'Cuadrados flotantes';
+
+  @override
+  String get labsPresetOrbit => 'Brillo orbital';
+
+  @override
+  String get labsPresetRibbons => 'Cintas ondulantes';
+
+  @override
+  String get labsPresetRotation => 'Rotación automática de estilos';
+
+  @override
+  String get labsRotationOff => 'Desactivada';
+
+  @override
+  String labsRotationSeconds(int seconds) {
+    return 'Cada $seconds segundos';
+  }
 }

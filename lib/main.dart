@@ -443,7 +443,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
   DateTime? _quickPlaybackEnd;
-  bool _quickPlayActive = false, _labsViewOpen = false;
+  bool _quickPlayActive = false;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -2996,18 +2996,6 @@ class _ListeningPageState extends State<ListeningPage>
     super.dispose();
   }
 
-  Future<void> _openPrivateLabsViewer() async {
-    final engine = _engine;
-    if (!labsProjectMEnabled || !Platform.isAndroid ||
-        !_quickPlayActive || engine == null || _labsViewOpen) return;
-    _labsViewOpen = true;
-    try {
-      await openLabsProjectM(context, engine, _playerChanges);
-    } finally {
-      _labsViewOpen = false;
-    }
-  }
-
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     const basedOn = 'Custom · based on ';
@@ -3052,13 +3040,22 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
-        extraControls: labsProjectMEnabled && Platform.isAndroid && _quickPlayActive
+        extraControls: labsProjectMEnabled &&
+                Platform.isAndroid &&
+                _quickPlayActive &&
+                _engine != null
             ? Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: FilledButton.tonalIcon(
-                  onPressed: _openPrivateLabsViewer,
-                  icon: const Icon(Icons.fullscreen),
-                  label: Text(l10n.labsOpenEyesOpen),
+                child: LabsProjectMInline(
+                  audioPlaying: _state == PlaybackState.playing,
+                  openAudio: () {
+                    final tap = _engine!.openLabsVisualAudio();
+                    return (
+                      enable: tap.enable,
+                      read: tap.read,
+                      dispose: tap.dispose,
+                    );
+                  },
                 ),
               )
             : null,

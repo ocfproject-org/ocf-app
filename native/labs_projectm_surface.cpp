@@ -5,6 +5,8 @@
 #include <jni.h>
 #include <projectM-4/projectM.h>
 
+#include "labs_projectm_presets.h"
+
 #include <array>
 #include <memory>
 
@@ -57,15 +59,27 @@ class ProjectMSurface final {
     eglSwapInterval(display_, 1);
     projectm_set_fps(engine_, 30);
     projectm_set_hard_cut_enabled(engine_, false);
+    projectm_set_soft_cut_duration(engine_, ocf::labs::kPresetTransitionSeconds);
     projectm_set_preset_switch_failed_event_callback(
         engine_,
         [](const char*, const char*, void* context) {
           static_cast<ProjectMSurface*>(context)->failed_preset_ = true;
         },
         this);
-    projectm_load_preset_data(engine_, preset, false);
     projectm_set_preset_locked(engine_, true);
-    return !failed_preset_;
+    return setPreset(preset, false);
+  }
+
+  bool setPreset(const char* id, bool animate) {
+    const char* data = ocf::labs::presetData(id);
+    if (!engine_ || !data) return false;
+    failed_preset_ = false;
+    projectm_load_preset_data(engine_, data, animate);
+    // If creation/initialization fails, projectM leaves the previous preset in
+    // place. Reject the change without treating the working surface as fatal.
+    const bool loaded = !failed_preset_;
+    failed_preset_ = false;
+    return loaded;
   }
 
   bool render(const float* pcm, unsigned int frames) {
@@ -100,7 +114,7 @@ class ProjectMSurface final {
 extern "C" JNIEXPORT jlong JNICALL
 Java_org_ocfproject_ocf_preview_LabsProjectMRenderer_nativeCreate(
     JNIEnv* env, jobject, jobject surface, jstring preset) {
-  if (!surface || !preset || env->GetStringUTFLength(preset) > 32768) return 0;
+  if (!surface || !preset || env->GetStringUTFLength(preset) > 7) return 0;
   auto window = ANativeWindow_fromSurface(env, surface);
   if (!window) return 0;
   auto renderer = std::make_unique<ProjectMSurface>(window);
@@ -109,6 +123,18 @@ Java_org_ocfproject_ocf_preview_LabsProjectMRenderer_nativeCreate(
   const bool ready = renderer->open(text);
   env->ReleaseStringUTFChars(preset, text);
   return ready ? reinterpret_cast<jlong>(renderer.release()) : 0;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_ocfproject_ocf_preview_LabsProjectMRenderer_nativeSetPreset(
+    JNIEnv* env, jobject, jlong handle, jstring preset, jboolean animate) {
+  if (!handle || !preset || env->GetStringUTFLength(preset) > 7) return JNI_FALSE;
+  const auto* text = env->GetStringUTFChars(preset, nullptr);
+  if (!text) return JNI_FALSE;
+  const bool loaded = reinterpret_cast<ProjectMSurface*>(handle)->setPreset(
+      text, animate == JNI_TRUE);
+  env->ReleaseStringUTFChars(preset, text);
+  return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
