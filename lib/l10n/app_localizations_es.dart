@@ -2232,15 +2232,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
 
   @override
-  String get storagePausedFocus => 'Descargas de fondos Focus en pausa';
+  String get storagePausedFocus => 'Descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocus =>
-      'Descartar descargas de fondos Focus en pausa';
+      'Descartar descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
+      'Solo se descartan las descargas sin terminar de grabaciones individuales y fondos Focus. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
 
   @override
   String get storageClearTemporary => 'Eliminar audio temporal';
