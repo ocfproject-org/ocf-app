@@ -333,8 +333,12 @@ class _ListeningPageState extends State<ListeningPage>
   final _playerChanges = ValueNotifier<int>(0);
   final _practiceChanges = ValueNotifier<int>(0);
   final _activePlayback = ValueNotifier<bool>(false);
-  final _miniChanges =
-      ValueNotifier<({String title, bool paused, bool preparing})?>(null);
+  final _miniChanges = ValueNotifier<({
+    String title,
+    bool paused,
+    bool preparing,
+    QuickBackground background,
+  })?>(null);
   MaterialPageRoute<void>? _playerRoute, _officialRoute;
 
   bool _hasPlayback(PlaybackState? state) =>
@@ -349,6 +353,7 @@ class _ListeningPageState extends State<ListeningPage>
             title: _playingTitle,
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
+            background: _playingQuickBackground,
           )
         : null;
     _playerChanges.value++;
@@ -363,13 +368,14 @@ class _ListeningPageState extends State<ListeningPage>
     builder: (context, playback, child) {
       if (playback == null) return const SizedBox.shrink();
       final l10n = ocfStrings(context);
+      final status = playback.preparing
+          ? l10n.preparingPlayback
+          : playback.paused
+          ? l10n.paused
+          : l10n.playing;
       return MiniPlayer(
         title: playback.title,
-        status: playback.preparing
-            ? l10n.preparingPlayback
-            : playback.paused
-            ? l10n.paused
-            : l10n.playing,
+        status: playback.background.appendTo(status, l10n),
         paused: playback.paused,
         open: _openNowPlaying,
         toggle: playback.preparing ? null : _toggleActive,
@@ -443,6 +449,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
   DateTime? _quickPlaybackEnd;
+  QuickBackground _playingQuickBackground = QuickBackground.none;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -452,6 +459,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   void _clearArtwork() {
     _quickPlaybackEnd = null;
+    _playingQuickBackground = QuickBackground.none;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1426,7 +1434,7 @@ class _ListeningPageState extends State<ListeningPage>
       }
       final token = await preparePlayback(
         title: selected.title,
-        subtitle: mode,
+        subtitle: selection.background.appendTo(mode, l10n),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
@@ -1459,6 +1467,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingOfficial = false;
       _playingTitle = selected.title;
       _playingMode = mode;
+      _playingQuickBackground = selection.background;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
@@ -3036,7 +3045,7 @@ class _ListeningPageState extends State<ListeningPage>
       ),
       body: NowPlayingPanel(
         title: _playingTitle,
-        mode: mode,
+        mode: _playingQuickBackground.appendTo(mode, l10n),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],

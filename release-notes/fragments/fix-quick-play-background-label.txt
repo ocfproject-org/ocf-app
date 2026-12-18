@@ -1,0 +1,1 @@
+Quick Play now shows the selected background, such as Rain, Ocean surf or Pink noise, during playback instead of showing only the audio source.
