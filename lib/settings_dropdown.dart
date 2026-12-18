@@ -38,33 +38,10 @@ class SettingsDropdown<T> extends StatelessWidget {
           DropdownMenuItem<T>(
             value: entry.key,
             child: dark
-                ? Semantics(
+                ? _DarkMenuChoice(
+                    label: entry.value,
                     selected: entry.key == value,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            entry.value,
-                            style: entry.key == value
-                                ? const TextStyle(fontWeight: FontWeight.w700)
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 22,
-                          child: entry.key == value
-                              ? ExcludeSemantics(
-                                  child: Icon(
-                                    Icons.check,
-                                    size: 22,
-                                    color: colors.primary,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ],
-                    ),
+                    accent: colors.primary,
                   )
                 : Text(entry.value),
           ),
@@ -74,6 +51,59 @@ class SettingsDropdown<T> extends StatelessWidget {
     return Theme(
       data: theme.copyWith(focusColor: colors.primary.withValues(alpha: .22)),
       child: dropdown,
+    );
+  }
+}
+
+class _DarkMenuChoice extends StatelessWidget {
+  const _DarkMenuChoice({
+    required this.label,
+    required this.selected,
+    required this.accent,
+  });
+
+  final String label;
+  final bool selected;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    // The menu's own InkWell owns focus and normal menu keyboard behavior.
+    // Its selection mark remains separate when focus moves to another row.
+    final hasFocus = Focus.maybeOf(context)?.hasFocus ?? false;
+    final focused =
+        hasFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final edge = BorderSide(color: accent, width: 2);
+    return Semantics(
+      selected: selected,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: focused ? Border(top: edge, bottom: edge) : null,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: selected
+                    ? const TextStyle(fontWeight: FontWeight.w700)
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 22,
+              child: selected
+                  ? ExcludeSemantics(
+                      child: Icon(Icons.check, size: 22, color: accent),
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
