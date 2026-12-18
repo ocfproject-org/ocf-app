@@ -4834,4 +4834,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get directUpdateRateLimited =>
       'GitHub is limiting update checks right now. Try again later.';
+
+  @override
+  String get directInstallStart => 'Download verified update';
+
+  @override
+  String get directInstallCancel => 'Cancel download';
+
+  @override
+  String get directInstallCancelling => 'Cancelling…';
+
+  @override
+  String get directInstallVerifying => 'Verifying the downloaded APK…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Downloading update… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'Android will ask you to confirm the update. You can cancel there.';
+
+  @override
+  String get directInstallFailed =>
+      'Couldn’t prepare this update. Try again or open its GitHub release.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.';
+
+  @override
+  String get directInstallInvalid =>
+      'The package did not pass verification. Nothing was installed.';
+
+  @override
+  String get directInstallCancelled => 'Update download cancelled.';
 }

@@ -9,6 +9,7 @@ import android.content.Context
 internal object PreviewSystemInstaller {
     internal data class Verified(val status: String)
     fun available(context: Context): Boolean = false
+    fun readiness(context: Context): String = "unavailable"
     fun verify(context: Context, stage: String, receipt: Map<*, *>): Verified = Verified("unavailable")
     fun handoff(activity: Activity, verified: Verified): String = verified.status
 }

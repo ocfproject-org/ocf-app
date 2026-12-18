@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference
 class MainActivity : FlutterActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
+    private val previewInstallerStage = AtomicReference<String?>()
     private var selection: MethodChannel.Result? = null
     private val audioRequest = 1001
     private val microphoneRequest = 1002
@@ -287,18 +288,27 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "previewSystemInstallerAvailable" -> result.success(PreviewSystemInstaller.available(this))
+                    "previewSystemInstallerStatus" -> result.success(PreviewSystemInstaller.readiness(this))
+                    "cancelPreviewSystemInstallerHandoff" -> {
+                        val stage = call.arguments as? String
+                        if (stage != null && previewInstallerStage.get() == stage) {
+                            previewInstallerStage.set(null)
+                        }
+                        result.success(null)
+                    }
                     "handoffVerifiedPreviewApk" -> {
                         val stage = call.argument<String>("stage")
                         val receipt = call.argument<Map<*, *>>("receipt")
                         if (stage == null || receipt == null || !hasWindowFocus() ||
-                            !PreviewSystemInstaller.available(this)) {
+                            !PreviewSystemInstaller.available(this) || !previewInstallerStage.compareAndSet(null, stage)) {
                             result.success("unavailable")
                         } else {
                             executor.execute {
                                 val verified = PreviewSystemInstaller.verify(this, stage, receipt)
                                 runOnUiThread {
                                     if (!destroyed.get()) {
-                                        result.success(PreviewSystemInstaller.handoff(this, verified))
+                                        val ready = previewInstallerStage.compareAndSet(stage, null)
+                                        result.success(if (ready) PreviewSystemInstaller.handoff(this, verified) else "cancelled")
                                     }
                                 }
                             }

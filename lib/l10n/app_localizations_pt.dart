@@ -4904,6 +4904,43 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get directUpdateRateLimited =>
       'GitHub is limiting update checks right now. Try again later.';
+
+  @override
+  String get directInstallStart => 'Transferir atualização verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar transferência';
+
+  @override
+  String get directInstallCancelling => 'A cancelar…';
+
+  @override
+  String get directInstallVerifying => 'A verificar o APK transferido…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'A transferir atualização… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'O Android vai pedir-lhe que confirme a atualização. Pode cancelá-la nesse ecrã.';
+
+  @override
+  String get directInstallFailed =>
+      'Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'O pacote não passou na verificação. Não foi instalado nada.';
+
+  @override
+  String get directInstallCancelled =>
+      'Transferência da atualização cancelada.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5047,4 +5084,40 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get directUpdateRateLimited =>
       'O GitHub está limitando as verificações de atualização. Tente de novo mais tarde.';
+
+  @override
+  String get directInstallStart => 'Baixar atualização verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar download';
+
+  @override
+  String get directInstallCancelling => 'Cancelando…';
+
+  @override
+  String get directInstallVerifying => 'Verificando o APK baixado…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Baixando atualização… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'O Android vai pedir que você confirme a atualização. Você pode cancelar nessa tela.';
+
+  @override
+  String get directInstallFailed =>
+      'Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'O pacote não passou na verificação. Nada foi instalado.';
+
+  @override
+  String get directInstallCancelled => 'Download da atualização cancelado.';
 }

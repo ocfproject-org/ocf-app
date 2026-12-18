@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -40,16 +41,30 @@ final class LocalPreviewInstaller {
   Future<PreviewInstallOutcome> prepareAndHandoff(
     DirectReleaseAsset asset, {
     Future<void>? cancel,
+    void Function(int received, int total)? onProgress,
   }) async {
-    if (!await available()) return PreviewInstallOutcome.unavailable;
+    if (!Platform.isAndroid) return PreviewInstallOutcome.unavailable;
     PreparedPreviewApk? prepared;
     var retainedForAndroid = false;
     var cancelled = false;
-    cancel?.then((_) => cancelled = true);
+    String? handingOff;
+    cancel?.then((_) {
+      cancelled = true;
+      final stage = handingOff;
+      if (stage != null) unawaited(_cancelHandoff(stage));
+    });
     try {
-      prepared = await localAndroidPreviewApkPreparation(installed)
-          .prepare(asset, cancel: cancel);
+      final initial = await _channel.invokeMethod<String>(
+        'previewSystemInstallerStatus',
+      );
       if (cancelled) return PreviewInstallOutcome.cancelled;
+      if (initial == 'sourceNotAllowed')
+        return PreviewInstallOutcome.sourceNotAllowed;
+      if (initial != 'ready') return PreviewInstallOutcome.unavailable;
+      prepared = await localAndroidPreviewApkPreparation(installed)
+          .prepare(asset, cancel: cancel, onProgress: onProgress);
+      if (cancelled) return PreviewInstallOutcome.cancelled;
+      handingOff = prepared.stage;
       final status = await _channel.invokeMethod<String>(
         'handoffVerifiedPreviewApk',
         {
@@ -72,6 +87,7 @@ final class LocalPreviewInstaller {
         'handedOff' => PreviewInstallOutcome.handedOff,
         'sourceNotAllowed' => PreviewInstallOutcome.sourceNotAllowed,
         'invalidPackage' => PreviewInstallOutcome.invalidPackage,
+        'cancelled' => PreviewInstallOutcome.cancelled,
         _ => PreviewInstallOutcome.unavailable,
       };
     } on PreviewApkException catch (error) {
@@ -86,6 +102,7 @@ final class LocalPreviewInstaller {
     } on MissingPluginException {
       return PreviewInstallOutcome.unavailable;
     } finally {
+      handingOff = null;
       if (!retainedForAndroid && prepared != null) {
         try {
           await prepared.discard();
@@ -93,6 +110,19 @@ final class LocalPreviewInstaller {
           // App-private cleanup will retry when the stage expires.
         }
       }
+    }
+  }
+
+  static Future<void> _cancelHandoff(String stage) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'cancelPreviewSystemInstallerHandoff',
+        stage,
+      );
+    } on PlatformException {
+      // Native foreground and identity checks still apply.
+    } on MissingPluginException {
+      // No installer plugin is active.
     }
   }
 }

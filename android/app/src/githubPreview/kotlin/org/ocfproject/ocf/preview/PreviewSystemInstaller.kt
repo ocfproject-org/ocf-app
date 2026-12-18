@@ -28,13 +28,18 @@ internal object PreviewSystemInstaller {
             context.packageName == directPreviewPackage &&
             installedDirectPreview(context) != null
 
-    fun verify(context: Context, stage: String, receipt: Map<*, *>): Verified {
-        if (!available(context)) return Verified(null, "unavailable")
-        try {
-            if (!context.packageManager.canRequestPackageInstalls()) return Verified(null, "sourceNotAllowed")
+    fun readiness(context: Context): String {
+        if (!available(context)) return "unavailable"
+        return try {
+            if (context.packageManager.canRequestPackageInstalls()) "ready" else "sourceNotAllowed"
         } catch (_: SecurityException) {
-            return Verified(null, "sourceNotAllowed")
+            "sourceNotAllowed"
         }
+    }
+
+    fun verify(context: Context, stage: String, receipt: Map<*, *>): Verified {
+        val status = readiness(context)
+        if (status != "ready") return Verified(null, status)
         val file = PreviewApkArchive.verifiedFile(context, stage, receipt)
             ?: return Verified(null, "invalidPackage")
         return Verified(file, "verified")

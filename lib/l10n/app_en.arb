@@ -2594,5 +2594,22 @@
     }
   },
   "directUpdateOffline": "Couldn’t reach GitHub. Check your connection and try again.",
-  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later."
+  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later.",
+  "directInstallStart": "Download verified update",
+  "directInstallCancel": "Cancel download",
+  "directInstallCancelling": "Cancelling…",
+  "directInstallVerifying": "Verifying the downloaded APK…",
+  "directInstallDownloading": "Downloading update… {percent}",
+  "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
+  "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
+  "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
+  "directInstallCancelled": "Update download cancelled.",
+  "@directInstallDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  }
 }

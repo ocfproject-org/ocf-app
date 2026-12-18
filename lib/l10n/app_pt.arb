@@ -1302,5 +1302,15 @@
   "helpQuickPlayDownloads": "Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.",
   "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente.",
   "directUpdateWhatsNew": "Novidades da versão {version}",
-  "directUpdateReleaseHistory": "Histórico de versões no GitHub"
+  "directUpdateReleaseHistory": "Histórico de versões no GitHub",
+  "directInstallStart": "Transferir atualização verificada",
+  "directInstallCancel": "Cancelar transferência",
+  "directInstallCancelling": "A cancelar…",
+  "directInstallVerifying": "A verificar o APK transferido…",
+  "directInstallDownloading": "A transferir atualização… {percent}",
+  "directInstallConfirmAndroid": "O Android vai pedir-lhe que confirme a atualização. Pode cancelá-la nesse ecrã.",
+  "directInstallFailed": "Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.",
+  "directInstallNotAllowed": "O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.",
+  "directInstallInvalid": "O pacote não passou na verificação. Não foi instalado nada.",
+  "directInstallCancelled": "Transferência da atualização cancelada."
 }
