@@ -2478,5 +2478,8 @@
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
   "quickWallTimerHelp": "The end time stays fixed when you pause.",
   "quickPresetPicker": "Choose a Focus bed or Farfield preset",
-  "quickPresetSearch": "Search Focus and Farfield"
+  "quickPresetSearch": "Search Focus and Farfield",
+  "officialSavePause": "Pause download",
+  "officialSavePaused": "Download paused. Choose Keep offline again to resume.",
+  "officialSaveBackgroundPaused": "Android paused the background download. Choose Keep offline again to resume."
 }

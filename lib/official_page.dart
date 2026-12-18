@@ -14,6 +14,7 @@ import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
+import 'official_save_download.dart';
 import 'official_audio_export.dart';
 import 'official_audio_preference.dart';
 import 'official_focus_beds.dart';
@@ -51,6 +52,7 @@ class OfficialPage extends StatefulWidget {
     this.practiceChanges,
     this.loadFunctionGuides = OfficialFunctionGuides.load,
     this.createTransfer = OfficialTransfer.new,
+    this.offlineDownload,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
@@ -62,6 +64,7 @@ class OfficialPage extends StatefulWidget {
   final ValueListenable<int>? practiceChanges;
   final Future<OfficialFunctionGuides> Function() loadFunctionGuides;
   final OfficialTransfer Function() createTransfer;
+  final OfficialSaveDownload? offlineDownload;
   final void Function(OfficialAudio offer, String path, String? consent)?
   playVerifiedOfficial;
 
@@ -200,11 +203,38 @@ class _OfficialPageState extends State<OfficialPage> {
   void initState() {
     super.initState();
     unawaited(_restore());
+    _wasDownloading = widget.offlineDownload?.busy ?? false;
+    widget.offlineDownload?.addListener(_downloadChanged);
     unawaited(_restoreFormat());
     widget.practiceChanges?.addListener(_practiceChanged);
     unawaited(_restoreLearned());
     unawaited(_restoreGuides());
     unawaited(_loadFullGuides());
+  }
+
+  bool _wasDownloading = false;
+
+  void _downloadChanged() {
+    final busy = widget.offlineDownload?.busy ?? false;
+    if (busy == _wasDownloading) return;
+    _wasDownloading = busy;
+    if (mounted) setState(() {});
+    final offer = _offer;
+    if (!busy && offer != null) {
+      unawaited(_refreshAfterSave(offer));
+    }
+  }
+
+  Future<void> _refreshAfterSave(OfficialAudio offer) async {
+    final selection = _selection;
+    try {
+      final saved = await _findSavedFormats(offer);
+      if (mounted && selection == _selection) {
+        setState(() => _savedFormats = saved);
+      }
+    } catch (_) {
+      // Keep the existing offline availability indicator if a refresh fails.
+    }
   }
 
   Future<void>? _templateLoad;
@@ -430,9 +460,29 @@ class _OfficialPageState extends State<OfficialPage> {
   Future<void> _run({
     required bool download,
     OfficialRecordingFormat? format,
-  }) => officialCacheAccess.use(
-    () => _runLeased(download: download, format: format),
-  );
+  }) async {
+    final job = widget.offlineDownload;
+    final offer = _offer;
+    if (download && job != null) {
+      if (_transfer != null || offer == null || format == null ||
+          !_canUse(offer, format) || _checkingOffline ||
+          _savedFormats.contains(format) || job.busy) return;
+      final selection = _selection;
+      final saved = await job.save(
+        widget.library.root, offer, format, widget.createTransfer, ocfStrings(context),
+      );
+      if (saved && mounted && selection == _selection) {
+        setState(() {
+          _savedFormats = {..._savedFormats, format};
+          _status = null;
+        });
+      }
+      return;
+    }
+    await officialCacheAccess.use(
+      () => _runLeased(download: download, format: format),
+    );
+  }
 
   Future<void> _runLeased({
     required bool download,
@@ -621,7 +671,8 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     if (!_savedFormats.contains(format)) {
       await _run(download: true, format: format);
-      if (!mounted || _offer != offer || !_savedFormats.contains(format))
+      if (!mounted || _offer != offer || !_savedFormats.contains(format) ||
+          ModalRoute.of(context)?.isCurrent != true)
         return;
     }
     setState(() {
@@ -785,6 +836,7 @@ class _OfficialPageState extends State<OfficialPage> {
 
   @override
   void dispose() {
+    widget.offlineDownload?.removeListener(_downloadChanged);
     widget.practiceChanges?.removeListener(_practiceChanged);
     _transfer?.cancel();
     super.dispose();
@@ -903,7 +955,7 @@ class _OfficialPageState extends State<OfficialPage> {
             ),
           )
         : OutlinedButton(
-            onPressed: busy || selectedFormat == null
+            onPressed: busy || selectedFormat == null || (widget.offlineDownload?.busy ?? false)
                 ? null
                 : () => _run(download: true, format: preferred),
             child: Text(l10n.detailKeepOffline),
@@ -956,13 +1008,22 @@ class _OfficialPageState extends State<OfficialPage> {
                   ),
                 )
               : null,
-          notice: _transfer != null || _status != null
-              ? _OfficialTransferNotice(
+          notice: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.offlineDownload case final job?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: OfficialSaveDownloadStatus(download: job),
+                ),
+              if (_transfer != null || _status != null)
+                _OfficialTransferNotice(
                   status: _status?.call(l10n),
                   progress: _progress,
                   onCancel: _transfer?.cancel,
-                )
-              : null,
+                ),
+            ],
+          ),
           child: ListView.builder(
             key: PageStorageKey(
               offer == null ? 'official-browse' : 'official-detail',
