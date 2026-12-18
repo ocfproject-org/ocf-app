@@ -1,0 +1,55 @@
+# Explicit no-publish trial. Nothing in this workflow changes release candidates.
+name: Trial Android dependency cache on main
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  unsigned:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [apk, aab]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Provision pinned build inputs
+        run: bash packaging/trial-android-main-cache.sh provision
+      - id: toolchain
+        run: |
+          set -euo pipefail
+          jdk=$("$JAVA_HOME/bin/java" -version 2>&1 | sha256sum | cut -c1-64)
+          printf 'fingerprint=g9.5.0-j%s-flutter%s\n' "$jdk" "$FLUTTER_REVISION" >> "$GITHUB_OUTPUT"
+      - id: dependencies
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ runner.os }}-${{ runner.arch }}-ocf-main-trial-v1-${{ matrix.format }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'packaging/fdroid/build-unsigned.sh', 'packaging/rehearse-play-aab.sh', 'packaging/trial-android-main-cache.sh') }}
+      - name: Verify unsigned package, using offline resolution on an exact hit
+        env:
+          FORMAT: ${{ matrix.format }}
+          CACHE_HIT: ${{ steps.dependencies.outputs.cache-hit }}
+        run: bash packaging/trial-android-main-cache.sh "$FORMAT" "$CACHE_HIT"
+      - if: steps.dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
