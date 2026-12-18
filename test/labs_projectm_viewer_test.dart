@@ -1,101 +1,238 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
 
-void main() {
-  Widget viewer(ValueNotifier<bool> playing, List<LabsVisualState> changes) =>
-      LabsProjectMViewer(
-        texture: const ColoredBox(
-          key: ValueKey('native-renderer-placeholder'),
-          color: Color(0xff112233),
-        ),
-        audioPlaying: playing,
-        onStateChanged: changes.add,
-        exitLabel: 'Exit full screen',
-        pauseLabel: 'Pause visuals',
-        resumeLabel: 'Resume visuals',
-        reducedMotionLabel: 'Reduce motion is on',
-      );
+const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 
-  testWidgets('full view does not start on its own or control playback', (
-    tester,
-  ) async {
-    final playing = ValueNotifier(true);
-    addTearDown(playing.dispose);
-    final changes = <LabsVisualState>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  fullscreenDialog: true,
-                  builder: (_) => viewer(playing, changes),
-                ),
-              ),
-              child: const Text('Open Eyes Open'),
-            ),
-          ),
+void main() {
+  late List<MethodCall> calls;
+  late List<bool> enabled;
+  late int taps, disposals;
+  late bool acceptPreset;
+
+  setUp(() {
+    calls = [];
+    enabled = [];
+    taps = disposals = 0;
+    acceptPreset = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'open' => 71,
+            'setPreset' => acceptPreset,
+            _ => null,
+          };
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
+  Widget app({
+    bool playing = true,
+    bool reduced = false,
+    bool accessible = false,
+    ScrollController? scroll,
+  }) {
+    final inline = LabsProjectMInline(
+      audioPlaying: playing,
+      openAudio: () {
+        taps++;
+        return (
+          enable: enabled.add,
+          read: () => null,
+          dispose: () => disposals++,
+        );
+      },
+    );
+    return MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: reduced,
+          accessibleNavigation: accessible,
+          textScaler: const TextScaler.linear(2),
         ),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: scroll == null
+            ? inline
+            : SingleChildScrollView(
+                controller: scroll,
+                child: Column(children: [inline, const SizedBox(height: 1600)]),
+              ),
       ),
     );
-    expect(changes, isEmpty);
-    await tester.tap(find.text('Open Eyes Open'));
+  }
+
+  MethodCall? last(String method) =>
+      calls.where((c) => c.method == method).lastOrNull;
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
     await tester.pumpAndSettle();
-    expect(changes.last, (animate: true, keepScreenOn: true));
-    expect(
-      tester.getSize(find.byKey(const ValueKey('native-renderer-placeholder'))),
-      tester.view.physicalSize / tester.view.devicePixelRatio,
-    );
-    await tester.tap(find.byTooltip('Pause visuals'));
-    await tester.pump();
-    expect(changes.last, (animate: false, keepScreenOn: true));
-    expect(playing.value, true);
-    await tester.tap(find.byTooltip('Resume visuals'));
-    await tester.pump();
-    expect(changes.last, (animate: true, keepScreenOn: true));
-    playing.value = false;
-    expect(changes.last, (animate: false, keepScreenOn: false));
-    playing.value = true;
-    expect(changes.last, (animate: true, keepScreenOn: true));
-    await tester.tap(find.byTooltip('Exit full screen'));
-    await tester.pumpAndSettle();
-    expect(changes.last, (animate: false, keepScreenOn: false));
-    expect(playing.value, true);
+  }
+
+  Future<void> open(WidgetTester tester, {bool full = false}) async {
+    await tap(tester, find.text('Open Eyes Open'));
+    if (full) await tap(tester, find.byTooltip('Open full screen'));
+  }
+
+  testWidgets('2x layout reuses one texture and passive audio tap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    expect(calls, isEmpty);
+    await open(tester);
+    expect(tester.getSize(find.byType(Texture)).height, 148);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('open')?.arguments['preset'], 'square');
+    expect(last('state')?.arguments['keepScreenOn'], false);
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(tester.getSize(find.byType(Texture)), const Size(320, 580));
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('state')?.arguments['keepScreenOn'], true);
+    await tap(tester, find.byTooltip('Pause visuals'));
+    expect(enabled.last, false);
+    expect(last('state')?.arguments['keepScreenOn'], true);
+    await tap(tester, find.byTooltip('Exit full screen'));
+    expect(find.byType(LabsProjectMViewer), findsNothing);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('state')?.arguments['keepScreenOn'], false);
+    expect(find.byTooltip('Resume visuals'), findsOneWidget);
+    expect(taps, 1);
+    expect(calls.where((c) => c.method == 'open'), hasLength(1));
+    expect(last('close'), isNull);
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    expect(last('close')?.arguments, {'id': 71});
+    expect(disposals, 1);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'reduced motion explains still view; leaving background releases screen',
+    'idle hides controls, touch reveals, a popup keeps them visible',
     (tester) async {
-      final playing = ValueNotifier(true);
-      addTearDown(playing.dispose);
-      final changes = <LabsVisualState>[];
-      tester.view.physicalSize = const Size(320, 580);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              disableAnimations: true,
-              textScaler: const TextScaler.linear(2),
-            ),
-            child: child!,
-          ),
-          home: viewer(playing, changes),
-        ),
-      );
-      expect(find.text('Reduce motion is on'), findsOneWidget);
-      expect(find.byTooltip('Exit full screen').hitTestable(), findsOneWidget);
-      expect(find.byTooltip('Pause visuals'), findsNothing);
-      expect(changes.last, (animate: false, keepScreenOn: true));
+      await tester.pumpWidget(app());
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      await tester.tapAt(const Offset(250, 300));
+      await tester.pump();
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+      await tap(tester, find.text('Orbital glow'));
+      expect(last('setPreset')?.arguments, {
+        'textureId': 71,
+        'preset': 'orbit',
+      });
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'manual choices work while paused and rotation follows actual playback',
+    (tester) async {
+      await tester.pumpWidget(app());
+      await open(tester);
+      expect(last('setPreset'), isNull);
+      await tester.pump(const Duration(seconds: 40));
+      expect(last('setPreset'), isNull);
+      await tap(tester, find.byTooltip('Automatic preset rotation'));
+      await tap(tester, find.text('Every 30 seconds'));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset')?.arguments['preset'], 'orbit');
+      await tap(tester, find.byTooltip('Pause visuals'));
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(1));
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tap(tester, find.text('Flowing ribbons'));
+      expect(last('setPreset')?.arguments['preset'], 'ribbons');
+      await tap(tester, find.byTooltip('Resume visuals'));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      expect(changes.last, (animate: false, keepScreenOn: false));
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(2));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      expect(changes.last, (animate: false, keepScreenOn: true));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset')?.arguments['preset'], 'square');
+      await tester.pumpWidget(app(playing: false));
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(3));
+    },
+  );
+
+  testWidgets(
+    'Reduce Motion and assisted navigation keep a reachable still view',
+    (tester) async {
+      await tester.pumpWidget(app(reduced: true, accessible: true));
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byTooltip('Exit full screen').hitTestable(), findsOneWidget);
+      expect(find.text('Reduce Motion is on'), findsOneWidget);
+      expect(last('state')?.arguments, {
+        'id': 71,
+        'animate': false,
+        'keepScreenOn': true,
+      });
+      await tap(tester, find.byTooltip('Automatic preset rotation'));
+      await tap(tester, find.text('Every 30 seconds'));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset'), isNull);
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tap(tester, find.text('Orbital glow'));
+      expect(last('setPreset')?.arguments['preset'], 'orbit');
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('rejected preset does not change the selected scene', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    acceptPreset = false;
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Orbital glow'));
+    expect(find.text('Drifting squares'), findsOneWidget);
+    expect(last('close'), isNull);
+  });
+  testWidgets('scrolling inline preview out of view suspends rendering', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(app(scroll: scroll));
+    await open(tester);
+    expect(last('state')?.arguments['animate'], true);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 30 seconds'));
+    scroll.jumpTo(1000);
+    await tester.pump();
+    expect(last('state')?.arguments['animate'], false);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset'), isNull);
+    scroll.jumpTo(0);
+    await tester.pump();
+    expect(last('state')?.arguments['animate'], true);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset')?.arguments['preset'], 'orbit');
+  });
 }
