@@ -4758,6 +4758,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Wait for storage cleanup to finish, then try again.';
 
   @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.';
+
+  @override
   String get directUpdateTitle => 'App updates';
 
   @override
