@@ -25,7 +25,7 @@ change. Review it as public copy. Use one plain-text line, at most 280 character
 with no URLs, personal data, credentials, or unpublished material. Choose a
 unique lowercase file name ending in .txt, with one of these prefixes:
 
-- feature- for new capabilities.
+- feature- for new capabilities. Add the matching [feature documentation entry](../docs/FEATURE_COVERAGE.md).
 - fix- for fixes people can notice.
 - locale- for language or translation changes.
 - install- for installation or update notes.

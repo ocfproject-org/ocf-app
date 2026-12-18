@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'l10n/strings.dart';
+import 'listening_help.dart';
 import 'media.dart';
 
 enum QuickBackground {
@@ -256,7 +257,10 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(copy.quickPlay)),
+      appBar: AppBar(
+        title: Text(copy.quickPlay),
+        actions: const [AppHelpButton(AppHelpTopic.quickPlay)],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [

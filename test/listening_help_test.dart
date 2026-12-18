@@ -6,9 +6,46 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/listening_help.dart';
+import 'package:ocf_preview/quick_play.dart';
 
 void main() {
   final asset = File('assets/help/listening-help.json');
+
+  testWidgets('Quick Play opens its offline guide without losing setup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: QuickPlayPage(
+          media: const [],
+          focusPicker: (_) => const SizedBox.shrink(),
+          importAudio: () async => null,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Until stopped'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Help: Quick Play'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose audio and a background'), findsOneWidget);
+    expect(
+      find.textContaining('does not create a saved session'),
+      findsOneWidget,
+    );
+    final screenshot = find.byType(Image);
+    await tester.scrollUntilVisible(screenshot, 180);
+    expect(screenshot, findsOneWidget);
+    expect(
+      tester.widget<Image>(screenshot).semanticLabel,
+      contains('Until stopped'),
+    );
+    expect(find.textContaining('clock time stays fixed'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back to previous help page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Until stopped'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Hours'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('help pages name their Back buttons and retain search', (
     tester,

@@ -1,0 +1,1 @@
+Added an offline Quick Play guide, with setup and timer instructions and an example screenshot, directly from the player and Settings help.

@@ -34,6 +34,7 @@ HelpSection _nativeSection(String id, String title, List<String> paragraphs) =>
 enum AppHelpTopic {
   listen('app-start'),
   player('app-player'),
+  quickPlay('app-quick-play'),
   smartPlay('app-smart-play'),
   offline('app-offline'),
   stereo('app-stereo'),
@@ -53,6 +54,7 @@ enum AppHelpTopic {
   String label(AppLocalizations strings) => switch (this) {
     listen => strings.helpTopicListen,
     player => strings.helpTopicPlayer,
+    quickPlay => strings.quickPlay,
     smartPlay => strings.helpTopicSmartPlay,
     offline => strings.helpTopicOffline,
     stereo => strings.helpTopicStereo,
@@ -97,9 +99,8 @@ class AppHelpButton extends StatelessWidget {
               Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) => _ArticlePage(
-                    article: _appGuides.singleWhere(
-                      (article) => article.id == topic.id,
-                    ),
+                    article: _allAppGuides(l10n)
+                        .singleWhere((article) => article.id == topic.id),
                     openOriginal: _external,
                     openLink: (_, _) async {},
                     openStereo: null,
@@ -112,6 +113,24 @@ class AppHelpButton extends StatelessWidget {
     );
   }
 }
+
+List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
+  _appGuides.first,
+  _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
+    _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
+      copy.helpQuickPlaySource,
+      copy.helpQuickPlayOffline,
+      copy.helpQuickPlayBackground,
+    ]),
+    _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
+      copy.helpQuickPlayTimer,
+      copy.helpQuickPlayUntimed,
+    ]),
+  ]),
+  ..._appGuides.skip(1),
+];
+
+const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
 
 final _appGuides = [
   _nativeGuide('app-start', 'Start here in the app', [
@@ -470,9 +489,10 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
+            final appGuides = _allAppGuides(l10n);
             final searching = query.trim().isNotEmpty;
             final results = searching
-                ? help.search(query, within: [..._appGuides, ...references])
+                ? help.search(query, within: [...appGuides, ...references])
                 : const <({HelpArticle article, HelpSection section})>[];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -486,7 +506,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                   onChanged: (value) => setState(() => query = value),
                 ),
                 if (!searching) ...[
-                  for (final article in _appGuides)
+                  for (final article in appGuides)
                     ListTile(
                       title: Text(article.title),
                       onTap: () => _read(help, article),
@@ -582,7 +602,8 @@ class _ArticlePage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.helpWebsitePlayerNote),
               ),
-            if (!l10n.localeName.startsWith('en'))
+            if (article.id != AppHelpTopic.quickPlay.id &&
+                !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
@@ -609,6 +630,17 @@ class _ArticlePage extends StatelessWidget {
               ],
               const SizedBox(height: 16),
             ],
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.quickPlay.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _quickPlayScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpQuickPlayScreenshot,
+                ),
+              ),
             if (openWebsiteGuide case final openWebsite?)
               TextButton(
                 onPressed: openWebsite,

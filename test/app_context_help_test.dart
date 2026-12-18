@@ -11,6 +11,7 @@ void main() {
   const titles = {
     AppHelpTopic.listen: 'Start here in the app',
     AppHelpTopic.player: 'Playback and timers',
+    AppHelpTopic.quickPlay: 'Quick Play',
     AppHelpTopic.smartPlay: 'Use Smart Play in the app',
     AppHelpTopic.offline: 'Keep a recording for offline listening',
     AppHelpTopic.stereo: 'Check your headphones',

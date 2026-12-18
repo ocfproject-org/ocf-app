@@ -4678,6 +4678,37 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get helpQuickPlaySourceTitle => 'Elige el audio y un fondo';
+
+  @override
+  String get helpQuickPlaySource =>
+      'Abre Reproducir → Reproducción rápida. Elige una base de Focus o un ajuste de Farfield, o selecciona un archivo de la Biblioteca. También puedes importar un WAV, FLAC o MP3. La reproducción rápida no crea una sesión guardada.';
+
+  @override
+  String get helpQuickPlayOffline =>
+      'Descarga el ajuste una vez con conexión. El ajuste guardado y el audio que ya está en la Biblioteca funcionan sin conexión.';
+
+  @override
+  String get helpQuickPlayBackground =>
+      'Elige ruido rosa, marrón o blanco, lluvia u oleaje. Ajusta el volumen del fondo o elige Sin fondo para oír solo tu audio.';
+
+  @override
+  String get helpQuickPlayTimerTitle =>
+      'Elige cuándo se detiene la reproducción';
+
+  @override
+  String get helpQuickPlayTimer =>
+      'Desactiva Repetir audio para reproducir una sola vez. Elige Reproducir durante un tiempo o Terminar a una hora. La duración cuenta el tiempo de reproducción y se pausa con el audio. La hora de finalización no cambia al pausar. Puedes programar los temporizadores con hasta 24 horas de antelación.';
+
+  @override
+  String get helpQuickPlayUntimed =>
+      'Para repetir sin límite de tiempo, activa Repetir audio y elige Hasta que lo detengas. Usa Detener en En reproducción para terminar.';
+
+  @override
+  String get helpQuickPlayScreenshot =>
+      'Reproducción rápida en Android con Oleaje, Repetir audio y Hasta que lo detengas seleccionados.';
+
+  @override
   String get quickPlay => 'Reproducción rápida';
 
   @override
