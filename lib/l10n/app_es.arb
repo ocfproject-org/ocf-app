@@ -1333,5 +1333,15 @@
   "directUpdateRelease": "Abrir la versión en GitHub",
   "directUpdateClose": "Cerrar",
   "directUpdateOffline": "No se pudo conectar con GitHub. Comprueba tu conexión e inténtalo de nuevo.",
-  "directUpdateRateLimited": "GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde."
+  "directUpdateRateLimited": "GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde.",
+  "directInstallStart": "Descargar actualización verificada",
+  "directInstallCancel": "Cancelar descarga",
+  "directInstallCancelling": "Cancelando…",
+  "directInstallVerifying": "Verificando el APK descargado…",
+  "directInstallDownloading": "Descargando actualización… {percent}",
+  "directInstallConfirmAndroid": "Android te pedirá que confirmes la actualización. Puedes cancelarla allí.",
+  "directInstallFailed": "No se pudo preparar esta actualización. Inténtalo de nuevo o abre su versión en GitHub.",
+  "directInstallNotAllowed": "Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.",
+  "directInstallInvalid": "El paquete no superó la verificación. No se instaló nada.",
+  "directInstallCancelled": "Se canceló la descarga de la actualización."
 }

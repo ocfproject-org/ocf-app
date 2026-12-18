@@ -8103,6 +8103,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GitHub is limiting update checks right now. Try again later.'**
   String get directUpdateRateLimited;
+
+  /// No description provided for @directInstallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download verified update'**
+  String get directInstallStart;
+
+  /// No description provided for @directInstallCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get directInstallCancel;
+
+  /// No description provided for @directInstallCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get directInstallCancelling;
+
+  /// No description provided for @directInstallVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the downloaded APK…'**
+  String get directInstallVerifying;
+
+  /// No description provided for @directInstallDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update… {percent}'**
+  String directInstallDownloading(String percent);
+
+  /// No description provided for @directInstallConfirmAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm the update. You can cancel there.'**
+  String get directInstallConfirmAndroid;
+
+  /// No description provided for @directInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t prepare this update. Try again or open its GitHub release.'**
+  String get directInstallFailed;
+
+  /// No description provided for @directInstallNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
+  String get directInstallNotAllowed;
+
+  /// No description provided for @directInstallInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The package did not pass verification. Nothing was installed.'**
+  String get directInstallInvalid;
+
+  /// No description provided for @directInstallCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download cancelled.'**
+  String get directInstallCancelled;
 }
 
 class _AppLocalizationsDelegate

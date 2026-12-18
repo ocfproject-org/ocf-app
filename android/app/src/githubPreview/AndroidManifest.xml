@@ -4,7 +4,7 @@
     <queries>
         <intent>
             <action android:name="android.intent.action.INSTALL_PACKAGE" />
-            <data android:scheme="content" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
         </intent>
     </queries>
     <application>

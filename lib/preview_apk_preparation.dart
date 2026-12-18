@@ -116,6 +116,7 @@ final class PreviewApkPreparation {
   Future<PreparedPreviewApk> prepare(
     DirectReleaseAsset selected, {
     Future<void>? cancel,
+    void Function(int received, int total)? onProgress,
   }) async {
     final fixed = androidPreviewReleaseApkUri(selected, installed);
     if (fixed == null) {
@@ -206,6 +207,8 @@ final class PreviewApkPreparation {
       final iterator = StreamIterator(response.bytes);
       final output = await file.open(mode: FileMode.writeOnly);
       var written = 0;
+      var lastReport = elapsed.elapsed;
+      onProgress?.call(0, selected.bytes);
       try {
         while (await wait(iterator.moveNext(), remaining())) {
           final data = iterator.current;
@@ -215,6 +218,12 @@ final class PreviewApkPreparation {
           await output.writeFrom(data);
           hash.add(data);
           written += data.length;
+          if (written == selected.bytes ||
+              elapsed.elapsed - lastReport >=
+                  const Duration(milliseconds: 100)) {
+            lastReport = elapsed.elapsed;
+            onProgress?.call(written, selected.bytes);
+          }
         }
         hash.close();
         if (written != selected.bytes ||

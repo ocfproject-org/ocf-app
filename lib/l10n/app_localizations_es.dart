@@ -4933,4 +4933,41 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get directUpdateRateLimited =>
       'GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde.';
+
+  @override
+  String get directInstallStart => 'Descargar actualización verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar descarga';
+
+  @override
+  String get directInstallCancelling => 'Cancelando…';
+
+  @override
+  String get directInstallVerifying => 'Verificando el APK descargado…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Descargando actualización… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'Android te pedirá que confirmes la actualización. Puedes cancelarla allí.';
+
+  @override
+  String get directInstallFailed =>
+      'No se pudo preparar esta actualización. Inténtalo de nuevo o abre su versión en GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'El paquete no superó la verificación. No se instaló nada.';
+
+  @override
+  String get directInstallCancelled =>
+      'Se canceló la descarga de la actualización.';
 }
