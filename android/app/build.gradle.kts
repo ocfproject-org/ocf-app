@@ -8,8 +8,8 @@ plugins {
 }
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
-val labsSource = providers.environmentVariable("OCF_LABS_PROJECTM_SOURCE").orNull
-val privateLabs = labsSource != null
+val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
+val privateLabs = labsNativeLibs != null
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
@@ -41,17 +41,6 @@ android {
         manifestPlaceholders["ocfAppLabel"] =
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
-        if (labsSource != null) {
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DOCF_LABS_PROJECTM_SOURCE=$labsSource",
-                        "-DOCF_LABS_VISUAL_AUDIO=ON",
-                        "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
-                    )
-                }
-            }
-        }
         minSdk = 24
         targetSdk = 36
         if (storeUnsigned) {
@@ -67,11 +56,19 @@ android {
         versionName = flutter.versionName
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
-    externalNativeBuild {
-        cmake {
-            path = file("../../native/CMakeLists.txt")
-            version = "3.22.1"
+    if (labsNativeLibs == null) {
+        externalNativeBuild {
+            cmake {
+                path = file("../../native/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
+    } else {
+        val libraries = file(labsNativeLibs)
+        check(libraries.isDirectory && libraries.listFiles().orEmpty().isNotEmpty()) {
+            "Build and verify the private Labs native libraries before packaging."
+        }
+        sourceSets.getByName("main").jniLibs.srcDir(libraries)
     }
     signingConfigs {
         if (!storeUnsigned) create("localPreview") {

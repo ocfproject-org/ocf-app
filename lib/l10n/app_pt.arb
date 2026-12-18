@@ -1300,5 +1300,12 @@
   "quickPresetPaused": "Download pausado. Inicie-o novamente para baixar os dados restantes.",
   "quickPresetForegroundOnly": "Downloads em segundo plano não estão disponíveis no Android agora. Mantenha o OCF aberto para continuar.",
   "helpQuickPlayDownloads": "Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.",
-  "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente."
+  "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente.",
+  "labsOpenEyesOpen": "Abrir Eyes Open",
+  "labsQuickPlayHint": "Depois de iniciar a reprodução, abra Eyes Open em Reproduzindo.",
+  "labsExitFullScreen": "Sair da tela cheia",
+  "labsPauseVisuals": "Pausar os visuais",
+  "labsResumeVisuals": "Retomar os visuais",
+  "labsReduceMotion": "Reduzir movimento está ativado",
+  "labsVisualFailed": "Não foi possível iniciar Eyes Open. O áudio não foi alterado."
 }

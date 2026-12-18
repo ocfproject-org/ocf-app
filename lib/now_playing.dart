@@ -34,6 +34,7 @@ class NowPlayingPanel extends StatelessWidget {
     this.details = const [],
     this.timerLabel,
     this.timerHelp,
+    this.extraControls,
   });
 
   final String title, mode;
@@ -50,6 +51,7 @@ class NowPlayingPanel extends StatelessWidget {
   final Future<Uint8List?>? generatedCover;
   final List<String> details;
   final String? timerLabel, timerHelp;
+  final Widget? extraControls;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +212,7 @@ class NowPlayingPanel extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 12),
+                            if (extraControls != null) extraControls!,
                             ExpansionTile(
                               expansionAnimationStyle: expansionStyle,
                               leading: Icon(
