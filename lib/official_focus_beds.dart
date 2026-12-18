@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
+import 'local_storage.dart';
 import 'media.dart';
 import 'official.dart';
 import 'official_farfield_presets.dart';
@@ -310,6 +311,24 @@ class QuickPresetDownloads extends ChangeNotifier {
   }
 
   Future<LocalAudio?> download(
+    List<OfficialFocusBed> beds,
+    SaveOfficialFocusBed save,
+    AppLocalizations copy, {
+    required bool batch,
+  }) async {
+    if (_disposed || busy || beds.isEmpty) return null;
+    try {
+      return await officialCacheAccess.use(
+        () => _run(beds, save, copy, batch: batch),
+      );
+    } on FormatException {
+      result = (copy) => copy.quickPresetStorageBusy;
+      _changed();
+      return null;
+    }
+  }
+
+  Future<LocalAudio?> _run(
     List<OfficialFocusBed> beds,
     SaveOfficialFocusBed save,
     AppLocalizations copy, {

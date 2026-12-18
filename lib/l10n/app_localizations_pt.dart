@@ -4822,6 +4822,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get helpQuickPlayDownloads =>
       'Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Aguarde o fim da limpeza do armazenamento e tente novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

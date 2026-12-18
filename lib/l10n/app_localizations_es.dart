@@ -4849,4 +4849,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get helpQuickPlayDownloads =>
       'Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
 }

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
@@ -85,6 +86,10 @@ void main() {
     await tester.pump();
     expect(find.text('Downloading ${bed.title} (1 of 1)'), findsOneWidget);
     expect(queue.progress, .5);
+    await expectLater(
+      officialCacheAccess.clear(() async => fail('cleanup must not start')),
+      throwsA(isA<Exception>()),
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(queue.busy, isTrue);
