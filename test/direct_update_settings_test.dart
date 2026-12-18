@@ -8,21 +8,25 @@ import 'package:ocf_preview/direct_release_selection.dart';
 import 'package:ocf_preview/direct_update_notes.dart';
 import 'package:ocf_preview/direct_update_preferences.dart';
 import 'package:ocf_preview/direct_update_settings.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 
 final _fingerprint = 'a' * 64;
-const _tag = 'v0.1.0-alpha.225';
+const _tag = 'v0.1.0-alpha.224';
 const _history = '''
 ## Unreleased
 Unreleased detail
 
-## 0.1.0-alpha.226 — release
+## 0.1.0-alpha.225 — release
 Future detail
 
-## 0.1.0-alpha.225 — release
+## 0.1.0-alpha.224 — release
 - Only the target detail
 
-## 0.1.0-alpha.224 — release
-Previous detail
+## 0.1.0-alpha.223 — release
+Previous .223 detail
+
+## 0.1.0-alpha.222 — release
+Previous .222 detail
 ''';
 
 InstalledDirectChannel installed({bool direct = true, bool labs = false}) => (
@@ -41,11 +45,11 @@ DirectReleaseAsset offer() => (
   platform: 'android',
   identity: installed().identity,
   architecture: installed().architecture,
-  file: 'ocf-preview_0.1.0-alpha.225_android_arm64.apk',
+  file: 'ocf-preview_0.1.0-alpha.224_android_arm64.apk',
   signerSha256: _fingerprint,
   sha256: _fingerprint,
   bytes: 32 * 1024 * 1024,
-  build: 2225,
+  build: 2224,
   minimumSystem: 24,
   prerelease: true,
 );
@@ -55,6 +59,32 @@ Widget host(Widget child) => MaterialApp(
 );
 
 void main() {
+  test('target heading and honest release history label are localized', () {
+    final expected = {
+      const Locale('en'): ('What’s new in', 'Release history on GitHub'),
+      const Locale('es'): (
+        'Novedades de la versión',
+        'Historial de versiones en GitHub',
+      ),
+      const Locale('pt'): (
+        'Novidades da versão',
+        'Histórico de versões no GitHub',
+      ),
+      const Locale('pt', 'BR'): (
+        'Novidades da versão',
+        'Histórico de versões no GitHub',
+      ),
+    };
+    for (final entry in expected.entries) {
+      final l10n = lookupAppLocalizations(entry.key);
+      expect(
+        l10n.directUpdateWhatsNew('0.1.0-alpha.224'),
+        '${entry.value.$1} 0.1.0-alpha.224',
+      );
+      expect(l10n.directUpdateReleaseHistory, entry.value.$2);
+    }
+  });
+
   test(
     'target notes exclude both older and newer sections and fail closed',
     () {
@@ -145,14 +175,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(checks, 1);
     expect(find.textContaining('Only the target detail'), findsOneWidget);
-    expect(find.textContaining('Previous detail'), findsNothing);
+    expect(find.textContaining('Previous .223 detail'), findsNothing);
+    expect(find.textContaining('Previous .222 detail'), findsNothing);
+    expect(find.textContaining('0.1.0-alpha.223'), findsNothing);
+    expect(find.textContaining('0.1.0-alpha.222'), findsNothing);
+    expect(find.text('What’s new in 0.1.0-alpha.224'), findsOneWidget);
     expect(find.textContaining('Future detail'), findsNothing);
     expect(find.text('Download size: 32 MiB'), findsOneWidget);
-    expect(find.text('Full changelog'), findsOneWidget);
+    expect(find.text('Release history on GitHub'), findsOneWidget);
     await tester.tap(find.text('Open GitHub release'));
     await tester.pumpAndSettle();
     expect(opened.single, directReleasePage(offer()));
-    expect(find.text('Update 0.1.0-alpha.225 is available'), findsOneWidget);
+    final offerRow = find.text('Update 0.1.0-alpha.224 is available');
+    expect(offerRow, findsOneWidget);
+    await tester.tap(offerRow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Release history on GitHub'));
+    await tester.pumpAndSettle();
+    expect(
+      opened.last,
+      Uri.https('github.com', '/ocfproject-org/ocf-app/releases'),
+    );
+    expect(checks, 1);
   });
 
   testWidgets('Play, Labs, and production without checker expose no controls', (

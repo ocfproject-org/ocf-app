@@ -8068,11 +8068,17 @@ abstract class AppLocalizations {
   /// **'Release notes for this version aren’t available.'**
   String get directUpdateNotesMissing;
 
-  /// No description provided for @directUpdateFullNotes.
+  /// No description provided for @directUpdateWhatsNew.
   ///
   /// In en, this message translates to:
-  /// **'Full changelog'**
-  String get directUpdateFullNotes;
+  /// **'What’s new in {version}'**
+  String directUpdateWhatsNew(String version);
+
+  /// No description provided for @directUpdateReleaseHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Release history on GitHub'**
+  String get directUpdateReleaseHistory;
 
   /// No description provided for @directUpdateRelease.
   ///

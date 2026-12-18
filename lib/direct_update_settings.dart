@@ -236,6 +236,14 @@ Future<bool> showDirectUpdateOffer(
         children: [
           Text(copy.directUpdateSize(size)),
           const SizedBox(height: 12),
+          Semantics(
+            header: true,
+            child: Text(
+              copy.directUpdateWhatsNew(version),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(notes ?? copy.directUpdateNotesMissing),
         ],
       ),
@@ -246,13 +254,10 @@ Future<bool> showDirectUpdateOffer(
         ),
         if (openLink != null) ...[
           TextButton(
-            onPressed: () => Navigator.of(context).pop(
-              Uri.https(
-                'github.com',
-                '/ocfproject-org/ocf-app/blob/main/CHANGELOG.md',
-              ),
-            ),
-            child: Text(copy.directUpdateFullNotes),
+            onPressed: () => Navigator.of(
+              context,
+            ).pop(Uri.https('github.com', '/ocfproject-org/ocf-app/releases')),
+            child: Text(copy.directUpdateReleaseHistory),
           ),
           FilledButton(
             onPressed: () =>

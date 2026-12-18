@@ -4913,7 +4913,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay notas de la versión disponibles para esta actualización.';
 
   @override
-  String get directUpdateFullNotes => 'Historial completo de cambios';
+  String directUpdateWhatsNew(String version) {
+    return 'Novedades de la versión $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Historial de versiones en GitHub';
 
   @override
   String get directUpdateRelease => 'Abrir la versión en GitHub';

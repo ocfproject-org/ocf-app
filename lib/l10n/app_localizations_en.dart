@@ -4814,7 +4814,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Release notes for this version aren’t available.';
 
   @override
-  String get directUpdateFullNotes => 'Full changelog';
+  String directUpdateWhatsNew(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Release history on GitHub';
 
   @override
   String get directUpdateRelease => 'Open GitHub release';
