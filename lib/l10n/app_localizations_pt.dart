@@ -2214,16 +2214,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Remove arquivos de reprodução temporários e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
 
   @override
-  String get storagePausedFocus =>
-      'Downloads de fundos de áudio Focus pausados';
+  String get storagePausedFocus => 'Downloads de áudio pausados';
 
   @override
   String get storageDiscardPausedFocus =>
-      'Descartar downloads de fundos de áudio Focus pausados';
+      'Descartar downloads de áudio pausados';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Só os downloads incompletos de fundos de áudio Focus serão descartados. O próximo download começa do zero. Os downloads concluídos e as gravações pessoais são mantidos.';
+      'Descarta apenas downloads incompletos de gravações individuais, bases Focus e áudio do Smart Play. O próximo download começa do início. Downloads concluídos e gravações pessoais são mantidos.';
 
   @override
   String get storageClearTemporary => 'Limpar áudio temporário';
@@ -4826,6 +4825,22 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Aguarde o fim da limpeza do armazenamento e tente novamente.';
+
+  @override
+  String get officialSavePause => 'Pausar download';
+
+  @override
+  String get officialSavePaused =>
+      'Download pausado. Selecione Manter offline novamente para retomá-lo.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'O Android pausou o download em segundo plano. Selecione Manter offline novamente para retomá-lo.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Baixando $name…';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

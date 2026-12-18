@@ -49,6 +49,7 @@ import 'mix_panel.dart';
 import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
+import 'official_save_download.dart';
 import 'official_audio_preference.dart';
 import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
@@ -1965,12 +1966,14 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) setState(() => _media = media);
   }
 
+  final _officialSaveDownload = OfficialSaveDownload();
   void _official({String? from}) {
     final library = _library;
     final engine = _engine;
     if (library == null || engine == null) return;
     final route = MaterialPageRoute<void>(
       builder: (_) => OfficialPage(
+        offlineDownload: _officialSaveDownload,
         library: library,
         engine: engine,
         onStarted: _officialStarted,
@@ -2982,6 +2985,7 @@ class _ListeningPageState extends State<ListeningPage>
     }
     _refresh?.cancel();
     _quickPresetDownloads.dispose();
+    _officialSaveDownload.dispose();
     _playerChanges.dispose();
     _practiceChanges.dispose();
     unawaited(_backupPreparation?.close().catchError((Object _) {}));
@@ -3150,6 +3154,10 @@ class _ListeningPageState extends State<ListeningPage>
                   downloads: _quickPresetDownloads,
                   showResult: true,
                 ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: OfficialSaveDownloadStatus(download: _officialSaveDownload),
               ),
               _miniPlayer(),
             ],

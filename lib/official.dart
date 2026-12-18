@@ -1190,7 +1190,21 @@ class OfficialTransfer {
       _check();
       return target;
     }
-    return _download(target, asset, proof, progress);
+    await _verifyDownloadManifest(asset, format);
+    final folder = Directory('${root.path}/official-recording-partials');
+    await folder.create(recursive: true);
+    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw const FileSystemException('Invalid recording checkpoint folder.');
+    }
+    return _resumePinnedDownload(
+      target,
+      File('${folder.path}/${proof.sha}-${proof.bytes}.part'),
+      proof.url,
+      proof.bytes,
+      proof.sha,
+      progress,
+    );
   }
 
   Future<File> _download(
@@ -1199,12 +1213,7 @@ class OfficialTransfer {
     OfficialRecordingAsset proof,
     void Function(int, int)? progress,
   ) async {
-    // Recheck the catalog-selected release manifest, never trusting imported URLs.
-    asset.verifyManifest(
-      await _read(asset.manifestUrl, 2 * 1024 * 1024),
-      format: proof.format,
-    );
-    _check();
+    await _verifyDownloadManifest(asset, proof.format);
     return _downloadVerified(
       target,
       proof.url,
@@ -1212,6 +1221,18 @@ class OfficialTransfer {
       proof.sha,
       progress,
     );
+  }
+
+  Future<void> _verifyDownloadManifest(
+    OfficialAudio asset,
+    OfficialRecordingFormat format,
+  ) async {
+    // Recheck the catalog-selected release manifest, never trusting imported URLs.
+    asset.verifyManifest(
+      await _read(asset.manifestUrl, 2 * 1024 * 1024),
+      format: format,
+    );
+    _check();
   }
 
   /// Download an immutable, already pinned release asset. The caller owns

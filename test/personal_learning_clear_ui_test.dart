@@ -70,10 +70,7 @@ void main() {
       await tester.ensureVisible(function);
       await tester.pumpAndSettle();
       expect(function.hitTestable(), findsOneWidget);
-      expect(
-        find.byTooltip('Learned with your Personal Function'),
-        findsOneWidget,
-      );
+      await waitFor(find.byTooltip('Learned with your Personal Function'));
       expect(find.byTooltip('Learned recording'), findsNothing);
       await tester.tap(function);
       await tester.pumpAndSettle();
