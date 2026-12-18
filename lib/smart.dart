@@ -843,6 +843,8 @@ class SmartTransfer {
       ? SmartCatalog.parse(await _metadata('registry.json', 2 * 1024 * 1024))
       : offline.catalog();
 
+  static final _activeSources = <String>{};
+
   Future<File> _asset(
     Directory folder,
     SmartCatalog catalog,
@@ -852,26 +854,63 @@ class SmartTransfer {
   }) async {
     final item = _SmartAsset.parse(catalog.inventory[key]);
     final sha = item.proof.sha, length = item.proof.bytes, uri = item.uri;
+    await _plainDirectory(folder);
     final target = File('${folder.path}/$sha.flac');
-    if (await target.exists() &&
-        await target.length() == length &&
-        (await sha256.bind(target.openRead()).first).toString() == sha)
-      return target;
-    await downloadStarted?.call((key: key, received: 0, total: length));
-    _check();
-    final stage = await folder.createTemp('.asset-');
+    final partial = File('${folder.path}/$sha-$length.part');
+    final lock = partial.absolute.path;
+    if (!_activeSources.add(lock)) {
+      throw const FileSystemException('This Smart Play source is already downloading.');
+    }
     try {
-      final file = File('${stage.path}/part');
-      final r = await _get(uri);
-      if (r.contentLength >= 0 && r.contentLength != length) _invalid();
-      final w = await file.open(mode: FileMode.write);
-      var bytes = 0;
+      if (await _matches(target, item.proof, _check)) return target;
+      final kind = await FileSystemEntity.type(partial.path, followLinks: false);
+      if (kind != FileSystemEntityType.file && kind != FileSystemEntityType.notFound) {
+        _invalid();
+      }
+      var offset = kind == FileSystemEntityType.file ? await partial.length() : 0;
+      if (offset >= length) {
+        if (offset == length && await _matches(partial, item.proof, _check)) {
+          _check();
+          return await partial.rename(target.path);
+        }
+        await partial.delete();
+        offset = 0;
+      }
+      await downloadStarted?.call((key: key, received: offset, total: length));
+      _check();
+      final r = offset == 0
+          ? await _get(uri)
+          : await _response(uri, start: offset, end: length - 1);
+      if (offset > 0 && r.statusCode == HttpStatus.partialContent) {
+        if (r.headers.value(HttpHeaders.contentRangeHeader) !=
+            'bytes $offset-${length - 1}/$length') {
+          await _discard(r);
+          _invalid();
+        }
+      } else if (r.statusCode == HttpStatus.ok) {
+        // Some hosts ignore Range; this response is a full replacement.
+        offset = 0;
+      } else {
+        await _discard(r);
+        _invalid();
+      }
+      if (r.contentLength >= 0 && r.contentLength != length - offset) {
+        await _discard(r);
+        _invalid();
+      }
+      _check();
+      final w = await partial.open(mode: offset > 0 ? FileMode.append : FileMode.write);
+      var bytes = offset;
+      downloadProgress?.call((key: key, received: bytes, total: length));
       try {
         await for (final chunk in r.timeout(const Duration(seconds: 35))) {
           _check();
-          bytes += chunk.length;
-          if (bytes > length) _invalid();
+          if (bytes + chunk.length > length) {
+            await w.truncate(offset);
+            _invalid();
+          }
           await w.writeFrom(chunk);
+          bytes += chunk.length;
           downloadProgress?.call((key: key, received: bytes, total: length));
         }
         await w.flush();
@@ -879,12 +918,15 @@ class SmartTransfer {
         await w.close();
       }
       _check();
-      if (bytes != length ||
-          (await sha256.bind(file.openRead()).first).toString() != sha)
+      if (bytes != length) _invalid();
+      if (!await _matches(partial, item.proof, _check)) {
+        await partial.delete();
         _invalid();
-      return await file.rename(target.path);
+      }
+      _check();
+      return await partial.rename(target.path);
     } finally {
-      await stage.delete(recursive: true);
+      _activeSources.remove(lock);
     }
   }
 
