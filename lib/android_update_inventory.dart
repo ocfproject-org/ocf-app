@@ -46,6 +46,23 @@ String _name(String tag, String abi) =>
 
 Uri _url(String tag, String file) => Uri.parse('$_root/download/$tag/$file');
 
+/// Exact immutable APK locator for an already verified eligible offer.
+Uri? androidPreviewReleaseApkUri(
+  DirectReleaseAsset selected,
+  InstalledDirectChannel installed,
+) {
+  if (!supportsAndroidPreviewUpdates(installed) ||
+      !_tag.hasMatch(selected.tag) ||
+      selected.file != _name(selected.tag, installed.architecture) ||
+      selected.bytes > _apkMaxBytes ||
+      selected.build > 2100000000 ||
+      selected.minimumSystem > 1000 ||
+      newerDirectRelease(installed, [selected]) == null) {
+    return null;
+  }
+  return _url(selected.tag, selected.file);
+}
+
 AndroidUpdateAsset? _asset(
   List<Object?> entries,
   String tag,

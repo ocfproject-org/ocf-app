@@ -181,3 +181,14 @@ automatic attempts are throttled too; a manual retry is still available.
 An availability notice is displayed at most once per compatible build, and
 dismissal does not remove the offer from Settings. Backgrounding or turning
 off automatic checks cancels the in-progress automatic network lookup.
+
+An internal, unexposed APK preparation step fixes the verified offer and URL,
+streams at most the advertised bytes to private cache, verifies SHA-256, and
+checks the archive independently through Android's package manager. Preview
+identity, actual package version/name, minimum SDK, native ABI and the same
+pinned Preview signer must match. The app removes rejected stages and expires
+abandoned ones. It does not request unknown-app installation permission, expose
+an installer button, return an external URI or start the Android installer.
+A later handoff must use a Preview-only permission/provider, issue only a
+read-only app-private URI grant, reverify before handing off, and require
+Android's system confirmation. Play/Labs must not inherit these capabilities.
