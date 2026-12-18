@@ -7917,6 +7917,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Focus and Farfield'**
   String get quickPresetSearch;
+
+  /// No description provided for @smartDownloadAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name}…'**
+  String smartDownloadAudio(String name);
 }
 
 class _AppLocalizationsDelegate
