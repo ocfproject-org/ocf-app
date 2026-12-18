@@ -5,5 +5,25 @@
     "screenshots": ["docs/screenshots/quick-play-android.png"],
     "in_app_screenshot": "docs/screenshots/quick-play-android.png",
     "capture": "Android Preview Alpha.218, clean API 35 emulator, source 3f3bcf2cc21e4cd78272c11d1cd27b841d2d22a9"
+  },
+  "feature-manual-preview-update-check.txt": {
+    "name": "App updates for Android Preview",
+    "help_id": "app-preview-updates",
+    "screenshots": [
+      "docs/screenshots/android-preview-app-update-settings.png",
+      "docs/screenshots/android-preview-app-update-available.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
+    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
+  },
+  "feature-preview-foreground-update-check.txt": {
+    "name": "App updates for Android Preview",
+    "help_id": "app-preview-updates",
+    "screenshots": [
+      "docs/screenshots/android-preview-app-update-settings.png",
+      "docs/screenshots/android-preview-app-update-available.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
+    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
   }
 }
