@@ -6,7 +6,7 @@ const officialPresetReleaseTag = 'farfield-presets-0.1.0';
 /// A separate pinned list of steady preset derivatives. These are not
 /// official narrated recordings or new numbered Focus levels.
 class OfficialFarfieldPreset {
-  const OfficialFarfieldPreset({
+  const OfficialFarfieldPreset._({
     required this.id,
     required this.title,
     required this.asset,
@@ -63,7 +63,7 @@ class OfficialFarfieldPreset {
         throw const FormatException('Invalid Farfield preset asset or timing.');
       }
       presets.add(
-        OfficialFarfieldPreset(
+        OfficialFarfieldPreset._(
           id: id,
           title: title,
           asset: asset as String,

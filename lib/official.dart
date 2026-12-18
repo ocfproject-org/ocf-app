@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
 import 'official_guides.dart';
+import 'official_farfield_presets.dart';
 
 const _repository = 'ocfproject-org/open-consciousness-functions-audio';
 const officialDemoFunction = 'OCF-BOD-003';
@@ -1274,13 +1275,22 @@ class OfficialTransfer {
     required Uri url,
     required int bytes,
     required String digest,
+    OfficialFarfieldPreset? preset,
     void Function(int, int)? progress,
   }) async {
+    final approvedPath = preset == null
+        ? RegExp(
+            r'^/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-[0-9]+\.[0-9]+\.[0-9]+/ocf-focus-[0-9]+-farfield\.flac$',
+          ).hasMatch(url.path)
+        : url.path == '/$_repository/releases/download/'
+              '$officialPresetReleaseTag/${preset.asset}' &&
+              bytes == preset.bytes &&
+              digest == preset.sha;
     if (url.host != 'github.com' ||
         !_allow(url) ||
-        !RegExp(
-          r'^/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-[0-9]+\.[0-9]+\.[0-9]+/ocf-focus-[0-9]+-farfield\.flac$',
-        ).hasMatch(url.path) ||
+        url.hasQuery ||
+        url.hasFragment ||
+        !approvedPath ||
         bytes <= 0 ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
       throw const FormatException('Invalid pinned OCF asset.');

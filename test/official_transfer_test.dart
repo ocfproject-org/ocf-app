@@ -9,6 +9,7 @@ import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
+import 'package:ocf_preview/official_farfield_presets.dart';
 
 class _Response extends Stream<List<int>> implements HttpClientResponse {
   _Response(
@@ -118,6 +119,7 @@ class _DirectClient implements HttpClient {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final expected = [1, 2, 3, 4, 5, 6];
   final hash = sha256.convert(expected).toString();
   for (final rangeSupported in [true, false]) {
@@ -268,6 +270,78 @@ void main() {
     );
     expect(client.requests, 0);
   });
+  test('all seventeen Quick Play presets reach the verified request', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-all-preset-pins-');
+    addTearDown(() => root.delete(recursive: true));
+    final beds = await loadQuickPlayFocusBeds();
+    expect(beds.length, 17);
+    expect(beds.where((b) => b.preset?.id.endsWith('-mss') ?? false).length, 4);
+    for (final bed in beds) {
+      final client = _DirectClient(
+        bed.url, _Response(const Stream.empty(), 0),
+      );
+      final transfer = OfficialTransfer(client: client);
+      try {
+        await expectLater(
+          transfer.resumePinnedFocusBed(root, File('${root.path}/bed.flac'),
+            url: bed.url, bytes: bed.bytes, digest: bed.sha,
+            preset: bed.preset,
+          ),
+          throwsA(isA<FormatException>().having(
+            (e) => e.message, 'message', 'The audio size did not match the release.',
+          )),
+          reason: bed.title,
+        );
+        expect(client.requests, 1, reason: bed.title);
+      } finally {
+        transfer.close();
+      }
+    }
+  });
+
+  test('named preset verifies bytes and binds authorization to URL and manifest',
+      () async {
+    final root = await Directory.systemTemp.createTemp('ocf-preset-proof-');
+    addTearDown(() => root.delete(recursive: true));
+    const asset = 'ocf-preset-focus-10-mss-farfield-20m-steady-loop.flac';
+    final preset = OfficialFarfieldPreset.decode(jsonEncode({
+      'schema': 1, 'tag': officialPresetReleaseTag,
+      'presets': [{
+        'id': 'focus-10-mss', 'title': 'Focus 10 MSS', 'asset': asset,
+        'bytes': expected.length, 'sha256': hash, 'seconds': 1200,
+      }],
+    })).single;
+    final url = Uri.https('github.com',
+      '/ocfproject-org/open-consciousness-functions-audio/releases/download/'
+      '$officialPresetReleaseTag/$asset');
+    final client = _DirectClient(url,
+      _Response(Stream.value(expected), expected.length));
+    final transfer = OfficialTransfer(client: client);
+    addTearDown(transfer.close);
+    final target = File('${root.path}/bed.flac');
+    for (final (name, request, length, digest, proof) in [
+      ('no preset proof', url, expected.length, hash, null),
+      ('other host', url.replace(host: 'example.org'), expected.length, hash, preset),
+      ('other release', url.replace(path: url.path.replaceFirst('0.1.0', '0.2.0')), expected.length, hash, preset),
+      ('other asset', url.replace(path: url.path.replaceFirst('10-mss', '12-mss')), expected.length, hash, preset),
+      ('extra query', url.replace(query: 'anything=1'), expected.length, hash, preset),
+      ('extra fragment', url.replace(fragment: 'extra'), expected.length, hash, preset),
+      ('wrong size', url, expected.length - 1, hash, preset),
+      ('wrong hash', url, expected.length, '0' * 64, preset),
+    ]) {
+      await expectLater(
+        transfer.resumePinnedFocusBed(root, target, url: request,
+          bytes: length, digest: digest, preset: proof),
+        throwsFormatException, reason: name,
+      );
+    }
+    expect(client.requests, 0);
+    final file = await transfer.resumePinnedFocusBed(root, target,
+      url: url, bytes: expected.length, digest: hash, preset: preset);
+    expect(await file.readAsBytes(), expected);
+    expect(client.requests, 1);
+  });
+
   for (final supportsRange in [true, false]) {
     test('Focus retry retains its partial (Range: $supportsRange)', () async {
       final root = await Directory.systemTemp.createTemp('ocf-focus-retry-');
