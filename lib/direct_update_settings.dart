@@ -10,6 +10,7 @@ import 'direct_release_selection.dart';
 import 'direct_update_notes.dart';
 import 'direct_update_preferences.dart';
 import 'l10n/strings.dart';
+import 'listening_help.dart';
 import 'local_preview_installer.dart';
 
 /// The injected check provides a candidate and the verified source changelog.
@@ -157,6 +158,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
         children: [
           ListTile(
             title: Semantics(header: true, child: Text(copy.directUpdateTitle)),
+            trailing: const AppHelpButton(AppHelpTopic.previewUpdates),
           ),
           if (_loading) const LinearProgressIndicator(),
           if (prefs != null) ...[

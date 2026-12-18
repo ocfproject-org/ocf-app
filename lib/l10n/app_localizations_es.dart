@@ -4855,6 +4855,26 @@ class AppLocalizationsEs extends AppLocalizations {
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
 
   @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'En la versión Preview de Android de GitHub, abre Ajustes → Acerca de OCF → Actualizaciones de la app y toca Buscar ahora. Si instalaste OCF desde Google Play, busca las actualizaciones allí.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'La búsqueda automática y los avisos de actualización son opciones separadas y ambas están desactivadas al inicio. Si activas la búsqueda automática, se realiza aproximadamente una vez al día al abrir OCF o volver a la app. Los avisos solo aparecen dentro de OCF. Puedes buscar manualmente aunque ambas opciones estén desactivadas.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. El historial de versiones en GitHub se consulta por separado. Al abrir la versión en GitHub, se abre esa versión en el navegador; OCF no descarga ni instala la actualización.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Primero, crea y verifica una copia de seguridad de tus datos locales. Descarga el APK firmado de Preview de esa versión y actualiza la app instalada. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos.';
+
+  @override
   String get directUpdateTitle => 'Actualizaciones de la app';
 
   @override
