@@ -169,6 +169,15 @@ package metadata stays on-device. Offline, GitHub rate limits and an empty
 match are distinct. Only version-headed project release-note sections before
 the release's source footer enter the dialog; there is no cumulative view.
 Until receipts are added to future Android releases, no Android update can
-be offered automatically or manually from legacy tags. Automatic controls
-remain hidden in the real Settings entry until scheduled checks and notices
-are wired; it never installs or downloads APKs.
+be offered automatically or manually from legacy tags. The update flow never
+installs or downloads APKs.
+
+Eligible Android Preview installs can opt in to foreground automatic checks,
+as well as a separate in-app update notice. Both are off by default. The app
+checks at most once per 24 hours on opening or returning to the foreground,
+with no timer, background service, notification permission, or system
+notification. Manual Check now does not depend on either preference. Failed
+automatic attempts are throttled too; a manual retry is still available.
+An availability notice is displayed at most once per compatible build, and
+dismissal does not remove the offer from Settings. Backgrounding or turning
+off automatic checks cancels the in-progress automatic network lookup.
