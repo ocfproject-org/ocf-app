@@ -483,7 +483,11 @@ final class NativeEngine {
     required double speechLength,
     required double speechGap,
     required double ambienceCrossfade,
+    DateTime? endAt,
   }) {
+    // A wall deadline follows the system clock even while paused. A positive
+    // stopAfter can end playback sooner. Ordinary mixes keep the pause-aware
+    // audio timer when endAt is null.
     final play = _lib
         .lookupFunction<
           Int32 Function(Pointer<_Engine>, Pointer<_Mix>),
@@ -506,7 +510,16 @@ final class NativeEngine {
       config.speechLength = speechLength;
       config.speechGap = speechGap;
       config.ambienceCrossfade = ambienceCrossfade;
-      _check(play(_ptr, ptr));
+      if (endAt == null) {
+        _check(play(_ptr, ptr));
+      } else {
+        final playUntil = _lib
+            .lookupFunction<
+              Int32 Function(Pointer<_Engine>, Pointer<_Mix>, Int64),
+              int Function(Pointer<_Engine>, Pointer<_Mix>, int)
+            >('ocf_play_mix_until');
+        _check(playUntil(_ptr, ptr, endAt.millisecondsSinceEpoch));
+      }
     });
   }
 

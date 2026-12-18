@@ -33,6 +33,7 @@ class NowPlayingPanel extends StatelessWidget {
     this.generatedCover,
     this.details = const [],
     this.timerLabel,
+    this.timerHelp,
   });
 
   final String title, mode;
@@ -48,7 +49,7 @@ class NowPlayingPanel extends StatelessWidget {
   final Uint8List? artwork;
   final Future<Uint8List?>? generatedCover;
   final List<String> details;
-  final String? timerLabel;
+  final String? timerLabel, timerHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +264,7 @@ class NowPlayingPanel extends StatelessWidget {
                                 children: [
                                   for (final detail in details) Text(detail),
                                   if (timerLabel != null) Text(timerLabel!),
-                                  if (time != null) Text(copy.playerTimerHelp),
+                                  if (time != null) Text(timerHelp ?? copy.playerTimerHelp),
                                 ],
                               ),
                             ],

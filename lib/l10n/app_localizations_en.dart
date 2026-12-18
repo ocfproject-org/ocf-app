@@ -4584,4 +4584,102 @@ class AppLocalizationsEn extends AppLocalizations {
   String sharedVoicePromptNumber(int number) {
     return 'Shared prompt $number';
   }
+
+  @override
+  String get quickPlay => 'Quick Play';
+
+  @override
+  String get quickPlayHelp => 'Play or loop audio without creating a session.';
+
+  @override
+  String get quickFocus => 'Focus or preset';
+
+  @override
+  String get quickAudioFile => 'Audio file';
+
+  @override
+  String get quickLibrary => 'Choose from Library';
+
+  @override
+  String get quickImport => 'Import an audio file';
+
+  @override
+  String get quickImportFailed => 'Couldn’t import that audio file.';
+
+  @override
+  String get quickNoBackground => 'No background';
+
+  @override
+  String get quickPinkNoise => 'Pink noise';
+
+  @override
+  String get quickBrownNoise => 'Brown noise';
+
+  @override
+  String get quickWhiteNoise => 'White noise';
+
+  @override
+  String get quickRain => 'Rain';
+
+  @override
+  String get quickOcean => 'Ocean surf';
+
+  @override
+  String get quickLoop => 'Loop audio';
+
+  @override
+  String get quickBackground => 'Background sound';
+
+  @override
+  String get quickBackgroundVolume => 'Background volume';
+
+  @override
+  String get quickDuration => 'Play for a duration';
+
+  @override
+  String get quickUntilStopped => 'Until stopped';
+
+  @override
+  String get quickEndAt => 'End at a time';
+
+  @override
+  String get quickPickTime => 'Choose an end time';
+
+  @override
+  String get quickHours => 'Hours';
+
+  @override
+  String get quickMinutes => 'Minutes';
+
+  @override
+  String get quickChooseSource => 'Choose a Focus bed or an audio file first.';
+
+  @override
+  String get quickInvalidDuration =>
+      'Enter a duration from 1 minute to 24 hours.';
+
+  @override
+  String get quickInvalidEnd =>
+      'Choose a valid end time within the next 24 hours.';
+
+  @override
+  String get quickStart => 'Start playback';
+
+  @override
+  String get quickStartFailed =>
+      'Couldn’t start Quick Play. Check the audio and try again.';
+
+  @override
+  String quickEndsAt(String time) {
+    return 'Ends at $time';
+  }
+
+  @override
+  String get quickWallTimerHelp => 'The end time stays fixed when you pause.';
+
+  @override
+  String get quickPresetPicker => 'Choose a Focus bed or Farfield preset';
+
+  @override
+  String get quickPresetSearch => 'Search Focus and Farfield';
 }

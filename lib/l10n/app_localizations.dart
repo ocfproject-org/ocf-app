@@ -7683,6 +7683,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shared prompt {number}'**
   String sharedVoicePromptNumber(int number);
+
+  /// No description provided for @quickPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Play'**
+  String get quickPlay;
+
+  /// No description provided for @quickPlayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Play or loop audio without creating a session.'**
+  String get quickPlayHelp;
+
+  /// No description provided for @quickFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus or preset'**
+  String get quickFocus;
+
+  /// No description provided for @quickAudioFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio file'**
+  String get quickAudioFile;
+
+  /// No description provided for @quickLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Library'**
+  String get quickLibrary;
+
+  /// No description provided for @quickImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import an audio file'**
+  String get quickImport;
+
+  /// No description provided for @quickImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import that audio file.'**
+  String get quickImportFailed;
+
+  /// No description provided for @quickNoBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get quickNoBackground;
+
+  /// No description provided for @quickPinkNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink noise'**
+  String get quickPinkNoise;
+
+  /// No description provided for @quickBrownNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown noise'**
+  String get quickBrownNoise;
+
+  /// No description provided for @quickWhiteNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'White noise'**
+  String get quickWhiteNoise;
+
+  /// No description provided for @quickRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get quickRain;
+
+  /// No description provided for @quickOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean surf'**
+  String get quickOcean;
+
+  /// No description provided for @quickLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop audio'**
+  String get quickLoop;
+
+  /// No description provided for @quickBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background sound'**
+  String get quickBackground;
+
+  /// No description provided for @quickBackgroundVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Background volume'**
+  String get quickBackgroundVolume;
+
+  /// No description provided for @quickDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Play for a duration'**
+  String get quickDuration;
+
+  /// No description provided for @quickUntilStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Until stopped'**
+  String get quickUntilStopped;
+
+  /// No description provided for @quickEndAt.
+  ///
+  /// In en, this message translates to:
+  /// **'End at a time'**
+  String get quickEndAt;
+
+  /// No description provided for @quickPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an end time'**
+  String get quickPickTime;
+
+  /// No description provided for @quickHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get quickHours;
+
+  /// No description provided for @quickMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get quickMinutes;
+
+  /// No description provided for @quickChooseSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Focus bed or an audio file first.'**
+  String get quickChooseSource;
+
+  /// No description provided for @quickInvalidDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a duration from 1 minute to 24 hours.'**
+  String get quickInvalidDuration;
+
+  /// No description provided for @quickInvalidEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid end time within the next 24 hours.'**
+  String get quickInvalidEnd;
+
+  /// No description provided for @quickStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start playback'**
+  String get quickStart;
+
+  /// No description provided for @quickStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t start Quick Play. Check the audio and try again.'**
+  String get quickStartFailed;
+
+  /// No description provided for @quickEndsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends at {time}'**
+  String quickEndsAt(String time);
+
+  /// No description provided for @quickWallTimerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time stays fixed when you pause.'**
+  String get quickWallTimerHelp;
+
+  /// No description provided for @quickPresetPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Focus bed or Farfield preset'**
+  String get quickPresetPicker;
+
+  /// No description provided for @quickPresetSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Focus and Farfield'**
+  String get quickPresetSearch;
 }
 
 class _AppLocalizationsDelegate
