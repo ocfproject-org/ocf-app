@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/appearance.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_audio_preference.dart';
@@ -41,6 +42,11 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               locale: locale,
+              theme: ocfTheme(
+                locale.languageCode == 'en'
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
               supportedLocales: _locales,
               localizationsDelegates: const [
                 AppLocalizations.delegate,
@@ -112,6 +118,16 @@ void main() {
         );
         await tester.tap(selector);
         await tester.pumpAndSettle();
+        final dark = locale.languageCode != 'en';
+        final flacRow = find.ancestor(
+          of: find.text('FLAC').last,
+          matching: find.byType(DropdownMenuItem<OfficialRecordingFormat>),
+        );
+        expect(
+          find.descendant(of: flacRow, matching: find.byIcon(Icons.check)),
+          dark ? findsOneWidget : findsNothing,
+        );
+
         await tester.runAsync(() async {
           await tester.tap(find.text('MP3').last);
           for (
@@ -137,6 +153,16 @@ void main() {
         expect(
           File('${root.path}/official-audio-format-v1.txt').readAsStringSync(),
           'mp3\n',
+        );
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        final mp3Row = find.ancestor(
+          of: find.text('MP3').last,
+          matching: find.byType(DropdownMenuItem<OfficialRecordingFormat>),
+        );
+        expect(
+          find.descendant(of: mp3Row, matching: find.byIcon(Icons.check)),
+          dark ? findsOneWidget : findsNothing,
         );
         expect(Directory('${root.path}/media').existsSync(), isFalse);
         expect(tester.takeException(), isNull);
