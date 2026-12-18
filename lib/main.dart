@@ -1388,7 +1388,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final mode = l10n.quickPlay;
       final endAt = selection.endAt;
-      if (endAt != null && !endAt.isAfter(DateTime.now())) {
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
       final token = await preparePlayback(
@@ -1396,7 +1396,7 @@ class _ListeningPageState extends State<ListeningPage>
         subtitle: mode,
       );
       if (!mounted || _hasPlayback(engine.state)) return;
-      if (endAt != null && !endAt.isAfter(DateTime.now())) {
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
       _collectPractice(engine);

@@ -7825,7 +7825,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickInvalidEnd.
   ///
   /// In en, this message translates to:
-  /// **'Choose a valid future end time.'**
+  /// **'Choose a valid end time within the next 24 hours.'**
   String get quickInvalidEnd;
 
   /// No description provided for @quickStart.

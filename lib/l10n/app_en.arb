@@ -2462,7 +2462,7 @@
   "quickMinutes": "Minutes",
   "quickChooseSource": "Choose a Focus bed or an audio file first.",
   "quickInvalidDuration": "Enter a duration from 1 minute to 24 hours.",
-  "quickInvalidEnd": "Choose a valid future end time.",
+  "quickInvalidEnd": "Choose a valid end time within the next 24 hours.",
   "quickStart": "Start playback",
   "quickStartFailed": "Couldn’t start Quick Play. Check the audio and try again.",
   "quickEndsAt": "Ends at {time}",

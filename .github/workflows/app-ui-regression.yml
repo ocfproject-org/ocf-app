@@ -49,3 +49,7 @@ jobs:
           OCF_TEST_NATIVE_LAYOUT: '1'
           LD_LIBRARY_PATH: ${{ runner.temp }}/ocf-engine
         run: flutter test --no-pub --concurrency=1 --reporter expanded
+      - name: Check Quick Play across daylight-saving transitions
+        env:
+          TZ: America/New_York
+        run: flutter test --no-pub test/quick_play_test.dart

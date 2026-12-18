@@ -4749,7 +4749,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Indica una duración de 1 minuto a 24 horas.';
 
   @override
-  String get quickInvalidEnd => 'Elige una hora de finalización futura válida.';
+  String get quickInvalidEnd =>
+      'Elige una hora de finalización válida dentro de las próximas 24 horas.';
 
   @override
   String get quickStart => 'Iniciar reproducción';

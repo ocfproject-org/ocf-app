@@ -4656,7 +4656,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter a duration from 1 minute to 24 hours.';
 
   @override
-  String get quickInvalidEnd => 'Choose a valid future end time.';
+  String get quickInvalidEnd =>
+      'Choose a valid end time within the next 24 hours.';
 
   @override
   String get quickStart => 'Start playback';

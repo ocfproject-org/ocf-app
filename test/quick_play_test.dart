@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/media.dart';
@@ -41,6 +43,32 @@ void main() {
       DateTime(2026, 12, 31, 18),
     );
   });
+
+  test(
+    'New York clock changes choose the next real minute within 24 hours',
+    () {
+      final beforeFirst = DateTime.utc(2027, 11, 7, 5, 15).toLocal();
+      final between = DateTime.utc(2027, 11, 7, 5, 45).toLocal();
+      expect(between.timeZoneOffset, const Duration(hours: -4));
+      expect(
+        nextQuickPlayEnd(beforeFirst, 1, 30)?.toUtc(),
+        DateTime.utc(2027, 11, 7, 5, 30),
+      );
+      expect(
+        nextQuickPlayEnd(between, 1, 30)?.toUtc(),
+        DateTime.utc(2027, 11, 7, 6, 30),
+      );
+      final beforeFall = DateTime.utc(2027, 11, 6, 7, 1).toLocal();
+      expect(nextQuickPlayEnd(beforeFall, 3, 0), isNull);
+      final beforeSpring = DateTime.utc(2027, 3, 14, 6, 59).toLocal();
+      expect(nextQuickPlayEnd(beforeSpring, 2, 30), isNull);
+      expect(
+        nextQuickPlayEnd(beforeSpring, 3, 0)?.toUtc(),
+        DateTime.utc(2027, 3, 14, 7),
+      );
+    },
+    skip: Platform.environment['TZ'] != 'America/New_York',
+  );
 
   testWidgets(
     'two-hour Focus 12 + pink noise returns an unsaved loop request',

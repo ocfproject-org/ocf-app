@@ -4726,7 +4726,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickInvalidEnd =>
-      'Escolha um horário de término válido no futuro.';
+      'Escolha um horário de término válido nas próximas 24 horas.';
 
   @override
   String get quickStart => 'Iniciar reprodução';

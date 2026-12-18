@@ -28,18 +28,43 @@ enum QuickBackground {
   };
 }
 
-/// Select the next occurrence at edit time, never on playback or resume.
-/// Do not silently normalize a missing daylight-saving minute.
+const _quickPlayMaxEndDelay = Duration(hours: 24);
+
+bool validQuickPlayEnd(DateTime now, DateTime end) =>
+    end.isAfter(now) && end.difference(now) <= _quickPlayMaxEndDelay;
+
+/// Resolve a selected clock minute to an exact instant. During fall-back a
+/// minute can occur twice; take its earliest occurrence still in the future.
 DateTime? nextQuickPlayEnd(DateTime now, int hour, int minute) {
-  DateTime at(int day) => now.isUtc
-      ? DateTime.utc(now.year, now.month, day, hour, minute)
-      : DateTime(now.year, now.month, day, hour, minute);
-  final today = at(now.day);
-  final laterToday = hour * 60 + minute > now.hour * 60 + now.minute;
-  final end = laterToday ? today : at(now.day + 1);
-  return end.hour == hour && end.minute == minute && end.isAfter(now)
-      ? end
-      : null;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  for (var day = 0; day <= 1; day++) {
+    final wall = DateTime.utc(now.year, now.month, now.day + day, hour, minute);
+    if (now.isUtc) {
+      if (wall.isAfter(now)) return validQuickPlayEnd(now, wall) ? wall : null;
+      continue;
+    }
+    final offsets = {
+      wall.subtract(_quickPlayMaxEndDelay).toLocal().timeZoneOffset,
+      wall.toLocal().timeZoneOffset,
+      wall.add(_quickPlayMaxEndDelay).toLocal().timeZoneOffset,
+    };
+    final occurrences =
+        offsets.map((offset) => wall.subtract(offset).toLocal()).where((local) {
+          return local.year == wall.year &&
+              local.month == wall.month &&
+              local.day == wall.day &&
+              local.hour == hour &&
+              local.minute == minute;
+        }).toList()..sort();
+    if (occurrences.isEmpty &&
+        (day == 1 || hour * 60 + minute > now.hour * 60 + now.minute)) {
+      return null; // A skipped spring-forward minute must not silently move.
+    }
+    for (final end in occurrences) {
+      if (end.isAfter(now)) return validQuickPlayEnd(now, end) ? end : null;
+    }
+  }
+  return null;
 }
 
 int? quickPlayDurationSeconds(String hours, String minutes) {
@@ -177,7 +202,8 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       setState(() => _error = copy.quickInvalidDuration);
       return;
     }
-    if (_end == _QuickEnd.wall && (endAt == null || !endAt.isAfter(now))) {
+    if (_end == _QuickEnd.wall &&
+        (endAt == null || !validQuickPlayEnd(now, endAt))) {
       setState(() => _error = copy.quickInvalidEnd);
       return;
     }

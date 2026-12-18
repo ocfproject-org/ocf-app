@@ -1286,7 +1286,7 @@
   "quickMinutes": "Minutos",
   "quickChooseSource": "Primero elige un fondo de Focus o un archivo de audio.",
   "quickInvalidDuration": "Indica una duración de 1 minuto a 24 horas.",
-  "quickInvalidEnd": "Elige una hora de finalización futura válida.",
+  "quickInvalidEnd": "Elige una hora de finalización válida dentro de las próximas 24 horas.",
   "quickStart": "Iniciar reproducción",
   "quickStartFailed": "No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.",
   "quickEndsAt": "Termina a las {time}",
