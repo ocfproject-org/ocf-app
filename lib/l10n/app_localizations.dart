@@ -3547,19 +3547,19 @@ abstract class AppLocalizations {
   /// No description provided for @storagePausedFocus.
   ///
   /// In en, this message translates to:
-  /// **'Paused Focus-bed downloads'**
+  /// **'Paused audio downloads'**
   String get storagePausedFocus;
 
   /// No description provided for @storageDiscardPausedFocus.
   ///
   /// In en, this message translates to:
-  /// **'Discard paused Focus-bed downloads'**
+  /// **'Discard paused audio downloads'**
   String get storageDiscardPausedFocus;
 
   /// No description provided for @storageDiscardPausedFocusHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.'**
+  /// **'Discards only unfinished individual recording and Focus bed downloads. The next download starts over. Finished downloads and personal recordings are kept.'**
   String get storageDiscardPausedFocusHelp;
 
   /// No description provided for @storageClearTemporary.
