@@ -1,0 +1,112 @@
+# Rehearsal only. No production cache key, signing material, or upload.
+name: Rehearse Android dependency cache
+
+on:
+  push:
+    branches: [ci/android-dependency-rehearsal]
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    if: github.repository == 'ocfproject-org/ocf-app'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Provision pinned build inputs
+        run: bash packaging/rehearse-android-cache.sh provision
+      - id: toolchain
+        run: |
+          set -euo pipefail
+          jdk=$("$JAVA_HOME/bin/java" -version 2>&1 | sha256sum | cut -c1-64)
+          printf 'fingerprint=g9.5.0-j%s-flutter%s\n' "$jdk" "$FLUTTER_REVISION" >> "$GITHUB_OUTPUT"
+      - id: existing
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ runner.os }}-${{ runner.arch }}-ocf-rehearsal-v2-deps-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Warm dependencies using the existing unsigned verification scripts
+        if: steps.existing.outputs.cache-hit != 'true'
+        run: bash packaging/rehearse-android-cache.sh warm
+      - if: steps.existing.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ runner.os }}-${{ runner.arch }}-ocf-rehearsal-v2-deps-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+
+  prove:
+    needs: seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [apk, aab]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Provision pinned build inputs
+        run: bash packaging/rehearse-android-cache.sh provision
+      - id: toolchain
+        run: |
+          set -euo pipefail
+          jdk=$("$JAVA_HOME/bin/java" -version 2>&1 | sha256sum | cut -c1-64)
+          printf 'fingerprint=g9.5.0-j%s-flutter%s\n' "$jdk" "$FLUTTER_REVISION" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ runner.os }}-${{ runner.arch }}-ocf-rehearsal-v2-deps-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          fail-on-cache-miss: true
+      - name: Build and verify unsigned package with offline dependency resolution
+        env:
+          FORMAT: ${{ matrix.format }}
+        run: bash packaging/rehearse-android-cache.sh verify "$FORMAT"
+      - name: Perturb the Gradle dependency input only after package checks
+        if: matrix.format == 'apk'
+        run: |
+          set -euo pipefail
+          file=android/gradle/wrapper/gradle-wrapper.properties
+          cp -- "$file" "$RUNNER_TEMP/original-gradle-wrapper.properties"
+          sed -i 's/gradle-9[.]5[.]0-all[.]zip/gradle-9.5.1-all.zip/' "$file"
+          ! cmp -s "$file" "$RUNNER_TEMP/original-gradle-wrapper.properties"
+      - id: modified
+        if: matrix.format == 'apk'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ runner.temp }}/ocf-gradle-home/caches/modules-2
+            ${{ runner.temp }}/ocf-pub-cache/hosted
+            ${{ runner.temp }}/ocf-pub-cache/hosted-hashes
+          key: ${{ runner.os }}-${{ runner.arch }}-ocf-rehearsal-v2-deps-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          lookup-only: true
+      - name: Require a miss for a changed Gradle input
+        if: always() && matrix.format == 'apk' && steps.modified.outcome != 'skipped'
+        env:
+          CACHE_HIT: ${{ steps.modified.outputs.cache-hit }}
+          CACHE_MATCHED_KEY: ${{ steps.modified.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          cp -- "$RUNNER_TEMP/original-gradle-wrapper.properties" android/gradle/wrapper/gradle-wrapper.properties
+          git diff --exit-code -- android/gradle/wrapper/gradle-wrapper.properties
+          test "$CACHE_HIT" != true
+          test -z "$CACHE_MATCHED_KEY"

@@ -233,6 +233,7 @@ class OfflineEditionStore {
   }
 
   /// Read the originals independently from an optional Smart Play revision.
+  /// An edition receipt is a quick check; playback still verifies the file.
   /// The rest of the receipt must still exactly match the published pack.
   Future<({String? smartRevision})?> verifiedOriginals(
     OfflineEdition pack, {
