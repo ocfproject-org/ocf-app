@@ -270,9 +270,10 @@ void main() {
     );
     expect(client.requests, 0);
   });
-  test('all seventeen Quick Play presets reach the verified request', () async {
+  test('all 17 Quick Play picker installs reach the verified request', () async {
     final root = await Directory.systemTemp.createTemp('ocf-all-preset-pins-');
     addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
     final beds = await loadQuickPlayFocusBeds();
     expect(beds.length, 17);
     expect(beds.where((b) => b.preset?.id.endsWith('-mss') ?? false).length, 4);
@@ -283,10 +284,7 @@ void main() {
       final transfer = OfficialTransfer(client: client);
       try {
         await expectLater(
-          transfer.resumePinnedFocusBed(root, File('${root.path}/bed.flac'),
-            url: bed.url, bytes: bed.bytes, digest: bed.sha,
-            preset: bed.preset,
-          ),
+          installOfficialFocusBed(library, bed, transfer, (_, _) {}),
           throwsA(isA<FormatException>().having(
             (e) => e.message, 'message', 'The audio size did not match the release.',
           )),
