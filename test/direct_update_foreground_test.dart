@@ -39,6 +39,27 @@ DirectUpdateOffer _offer(int build, {String platform = 'android'}) => (
 
 void main() {
   test(
+    'turning auto off wins over a pre-existing enabled preference read',
+    () async {
+      final env = _Environment(automatic: true);
+      final reading = Completer<void>();
+      final finishRead = Completer<DirectUpdatePreferences>();
+      env.readPreferences = () {
+        reading.complete();
+        return finishRead.future;
+      };
+      final service = env.service();
+      addTearDown(service.dispose);
+      final launch = service.foreground(true);
+      await reading.future;
+      await service.set(DirectUpdatePreference.automaticallyCheck, false);
+      finishRead.complete((automaticallyCheck: true, showNotifications: false));
+      await launch;
+      expect(env.checks, 0);
+    },
+  );
+
+  test(
     'off/off startup performs zero HTTP; manual still works without a notice',
     () async {
       final env = _Environment();
@@ -207,6 +228,7 @@ final class _Environment
   int checks = 0;
   DirectUpdateOffer? next = _offer(2223);
   CheckDirectOffer? source;
+  Future<DirectUpdatePreferences> Function()? readPreferences;
 
   ForegroundDirectUpdates service() => ForegroundDirectUpdates(
     installed: _installed,
@@ -224,8 +246,12 @@ final class _Environment
       clock = clock.add(Duration(hours: hours));
 
   @override
-  Future<DirectUpdatePreferences> load() async =>
-      (automaticallyCheck: automatic, showNotifications: notifications);
+  Future<DirectUpdatePreferences> load() async {
+    final read = readPreferences;
+    return read != null
+        ? await read()
+        : (automaticallyCheck: automatic, showNotifications: notifications);
+  }
 
   @override
   Future<void> set(DirectUpdatePreference preference, bool enabled) async {

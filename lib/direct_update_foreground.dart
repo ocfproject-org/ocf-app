@@ -32,6 +32,8 @@ final class ForegroundDirectUpdates extends ChangeNotifier
   final DateTime Function() now;
 
   DirectUpdatePreferences? _preferences;
+  int _preferenceRevision = 0;
+  int _preferenceWrites = 0;
   DateTime? _attemptedAt;
   int _seenBuild = 0;
   bool _hydrated = false;
@@ -52,8 +54,12 @@ final class ForegroundDirectUpdates extends ChangeNotifier
 
   @override
   Future<DirectUpdatePreferences> load() async {
+    final revision = _preferenceRevision;
     final values = await preferences.load();
-    return _preferences = values;
+    if (_preferenceRevision == revision && _preferenceWrites == 0) {
+      _preferences = values;
+    }
+    return _preferences ?? values;
   }
 
   Future<void> _hydrate() {
@@ -70,7 +76,16 @@ final class ForegroundDirectUpdates extends ChangeNotifier
 
   @override
   Future<void> set(DirectUpdatePreference preference, bool enabled) async {
-    await preferences.set(preference, enabled);
+    if (preference == DirectUpdatePreference.automaticallyCheck && !enabled) {
+      _cancelAutomatic();
+    }
+    _preferenceWrites++;
+    try {
+      await preferences.set(preference, enabled);
+    } finally {
+      _preferenceWrites--;
+      _preferenceRevision++;
+    }
     if (_disposed) return;
     final old =
         _preferences ?? (automaticallyCheck: false, showNotifications: false);
@@ -113,7 +128,11 @@ final class ForegroundDirectUpdates extends ChangeNotifier
     try {
       await _hydrate();
       final prefs = _preferences ?? await load();
-      if (!prefs.automaticallyCheck || !_foreground || _disposed || checking) {
+      if (!prefs.automaticallyCheck ||
+          _preferenceWrites != 0 ||
+          !_foreground ||
+          _disposed ||
+          checking) {
         return;
       }
       final instant = now().toUtc();
