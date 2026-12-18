@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations_en.dart';
+import 'package:ocf_preview/l10n/app_localizations_es.dart';
+import 'package:ocf_preview/l10n/app_localizations_pt.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/quick_play.dart';
 
@@ -22,6 +25,26 @@ final _file = LocalAudio(
 );
 
 void main() {
+  test('Quick Play describes the selected layer without changing the source', () {
+    final copy = AppLocalizationsEn();
+    const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',
+      'Rain', 'Ocean surf'];
+    for (final (background, name) in QuickBackground.values.indexed.map(
+      (entry) => (entry.$2, names[entry.$1]),
+    )) {
+      expect(background.label(copy), name);
+      expect(background.appendTo(copy.quickPlay, copy),
+        background == QuickBackground.none ? 'Quick Play' : 'Quick Play · $name');
+    }
+    for (final locale in [AppLocalizationsEs(), AppLocalizationsPtBr()]) {
+      expect(QuickBackground.rain.appendTo(locale.quickPlay, locale),
+        '${locale.quickPlay} · ${locale.quickRain}');
+      expect(QuickBackground.ocean.appendTo(locale.playing, locale),
+        '${locale.playing} · ${locale.quickOcean}');
+    }
+  });
+
+
   test('duration bounds and intended next wall time, including midnight', () {
     expect(quickPlayDurationSeconds('2', '30'), 9000);
     expect(quickPlayDurationSeconds('24', '0'), 86400);
