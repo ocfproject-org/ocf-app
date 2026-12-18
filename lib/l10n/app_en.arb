@@ -2478,5 +2478,64 @@
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
   "quickWallTimerHelp": "The end time stays fixed when you pause.",
   "quickPresetPicker": "Choose a Focus bed or Farfield preset",
-  "quickPresetSearch": "Search Focus and Farfield"
+  "quickPresetSearch": "Search Focus and Farfield",
+  "quickPresetDownloading": "Downloading {name} ({current} of {total})",
+  "@quickPresetDownloading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetVerifying": "Verifying {name} ({current} of {total})…",
+  "@quickPresetVerifying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetDownloadMissing": "Download missing presets",
+  "quickPresetBatchConfirm": "Download {count} missing presets? About {size} MB left to transfer. Saved presets are skipped.",
+  "@quickPresetBatchConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetBatchSaved": "Saved {count} presets for offline use.",
+  "@quickPresetBatchSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetSaved": "Saved for offline use: {name}",
+  "@quickPresetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetPaused": "Download paused. Start it again to resume the remaining data.",
+  "quickPresetForegroundOnly": "Android background downloads are unavailable right now. Keep OCF open to continue.",
+  "helpQuickPlayDownloads": "Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads."
 }

@@ -1302,5 +1302,14 @@
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
   "quickWallTimerHelp": "La hora de finalización no cambia al pausar.",
   "quickPresetPicker": "Elegir un fondo de Focus o un ajuste Farfield",
-  "quickPresetSearch": "Buscar Focus y Farfield"
+  "quickPresetSearch": "Buscar Focus y Farfield",
+  "quickPresetDownloading": "Descargando {name} ({current} de {total})",
+  "quickPresetVerifying": "Verificando {name} ({current} de {total})…",
+  "quickPresetDownloadMissing": "Descargar ajustes predefinidos faltantes",
+  "quickPresetBatchConfirm": "¿Descargar {count} ajustes predefinidos faltantes? Quedan unos {size} MB por transferir. Se omitirán los ajustes ya guardados.",
+  "quickPresetBatchSaved": "Se guardaron {count} ajustes predefinidos para usarlos sin conexión.",
+  "quickPresetSaved": "Guardado para usar sin conexión: {name}",
+  "quickPresetPaused": "Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.",
+  "quickPresetForegroundOnly": "Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.",
+  "helpQuickPlayDownloads": "Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales."
 }

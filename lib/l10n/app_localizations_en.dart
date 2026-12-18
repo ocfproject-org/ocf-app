@@ -4712,4 +4712,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Search Focus and Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Downloading $name ($current of $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verifying $name ($current of $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing => 'Download missing presets';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return 'Download $count missing presets? About $size MB left to transfer. Saved presets are skipped.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return 'Saved $count presets for offline use.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Saved for offline use: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Download paused. Start it again to resume the remaining data.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Android background downloads are unavailable right now. Keep OCF open to continue.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
 }
