@@ -471,18 +471,47 @@ void main() {
           ],
         }),
       ).single;
+      final began = Completer<void>();
+      final release = Completer<void>();
+      Stream<List<int>> slowAudio() async* {
+        began.complete();
+        await release.future;
+        yield* fixture.openRead();
+      }
+
       final network = _DirectClient(
         bed.url,
-        _Response(fixture.openRead(), bytes),
+        _Response(slowAudio(), bytes),
       );
       final transfer = OfficialTransfer(client: network);
       addTearDown(transfer.close);
-      final saved = await installOfficialFocusBed(
+      final writing = installOfficialFocusBed(
         library,
         bed,
         transfer,
         (_, _) {},
       );
+      await began.future;
+      final abandoned = OfficialTransfer(client: network);
+      final waiter = expectLater(
+        installOfficialFocusBed(library, bed, abandoned, (_, _) {}),
+        throwsA(isA<TransferCancelled>()),
+      );
+      final second = OfficialTransfer(client: network);
+      addTearDown(second.close);
+      final waitingForSameBed = installOfficialFocusBed(
+        library,
+        bed,
+        second,
+        (_, _) {},
+      );
+      abandoned.cancel();
+      await waiter;
+      expect(transfer.cancelled, isFalse);
+      expect(network.requests, 1);
+      release.complete();
+      final saved = await writing;
+      expect((await waitingForSameBed).key, saved.key);
       expect(network.requests, 1);
       expect(saved.key, bed.key);
       expect(saved.role, MediaRole.signalBed);

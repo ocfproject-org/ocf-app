@@ -220,17 +220,38 @@ Future<LocalAudio> installOfficialFocusBed(
   void Function(int, int) progress,
 ) async {
   final key = library.root.absolute.path + '/' + bed.key;
-  if (!_activeFocusBedInstalls.add(key)) {
-    throw const FileSystemException('This Focus bed is already being saved.');
+  while (true) {
+    final current = _activeFocusBedInstalls[key];
+    if (current == null) break;
+    if (transfer.cancelled) throw const TransferCancelled();
+    // A second screen may need the same file. Its cancellation never stops
+    // the first writer, and no second writer touches the partial checkpoint.
+    final cancelled = Completer<void>();
+    final monitor = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (transfer.cancelled) {
+        timer.cancel();
+        cancelled.complete();
+      }
+    });
+    try {
+      await Future.any<void>([current.future, cancelled.future]);
+    } finally {
+      monitor.cancel();
+    }
   }
+  if (transfer.cancelled) throw const TransferCancelled();
+  final active = Completer<void>();
+  _activeFocusBedInstalls[key] = active;
   try {
+    // The normal verification reuses the completed file or the checkpoint.
     return await _installOfficialFocusBed(library, bed, transfer, progress);
   } finally {
     _activeFocusBedInstalls.remove(key);
+    active.complete();
   }
 }
 
-final _activeFocusBedInstalls = <String>{};
+final _activeFocusBedInstalls = <String, Completer<void>>{};
 
 Future<LocalAudio> _installOfficialFocusBed(
   ManagedLibrary library,
