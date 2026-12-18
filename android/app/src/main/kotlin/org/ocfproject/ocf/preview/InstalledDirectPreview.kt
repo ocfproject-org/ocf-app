@@ -2,19 +2,20 @@
 package org.ocfproject.ocf.preview
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import java.io.File
 import java.security.MessageDigest
 
-private const val previewPackage = "org.ocfproject.ocf.preview"
-private const val previewSigner = "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c"
+internal const val directPreviewPackage = "org.ocfproject.ocf.preview"
+internal const val directPreviewSigner = "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c"
 
 /** Read the current process's installed package, not an APK or remote input. */
 @Suppress("DEPRECATION")
 internal fun installedDirectPreview(context: Context): Map<String, Any>? {
-    if (context.packageName != previewPackage || !Process.is64Bit()) return null
+    if (context.packageName != directPreviewPackage || !Process.is64Bit()) return null
     return try {
         val flags = if (Build.VERSION.SDK_INT >= 28) {
             PackageManager.GET_SIGNING_CERTIFICATES
@@ -22,10 +23,10 @@ internal fun installedDirectPreview(context: Context): Map<String, Any>? {
             PackageManager.GET_SIGNATURES
         }
         val info = context.packageManager.getPackageInfo(context.packageName, flags)
-        if (info.packageName != previewPackage) return null
+        if (info.packageName != directPreviewPackage) return null
         val app = info.applicationInfo ?: return null
         val version = info.versionName ?: return null
-        val build = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        val build = androidPackageBuild(info)
         if (build !in 1L..2100000000L || app.minSdkVersion !in 1..Build.VERSION.SDK_INT) return null
         val abi = when (File(app.nativeLibraryDir ?: return null).name) {
             "arm64", "arm64-v8a" -> "arm64-v8a"
@@ -33,15 +34,8 @@ internal fun installedDirectPreview(context: Context): Map<String, Any>? {
             else -> return null
         }
         if (abi !in Build.SUPPORTED_ABIS) return null
-        val signatures = if (Build.VERSION.SDK_INT >= 28) {
-            info.signingInfo?.apkContentsSigners
-        } else {
-            info.signatures
-        }
-        val signature = signatures?.singleOrNull() ?: return null
-        val digest = MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
-        val cert = digest.joinToString("") { "%02x".format(it.toInt() and 255) }
-        if (cert != previewSigner) return null
+        val cert = androidSigner(info) ?: return null
+        if (cert != directPreviewSigner) return null
         mapOf(
             "identity" to info.packageName,
             "version" to version,
@@ -57,3 +51,21 @@ internal fun installedDirectPreview(context: Context): Map<String, Any>? {
         null
     }
 }
+
+@Suppress("DEPRECATION")
+internal fun androidPackageBuild(info: PackageInfo): Long =
+    if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+
+@Suppress("DEPRECATION")
+internal fun androidSigner(info: PackageInfo): String? {
+    val signatures = if (Build.VERSION.SDK_INT >= 28) {
+        info.signingInfo?.apkContentsSigners
+    } else {
+        info.signatures
+    }
+    val signature = signatures?.singleOrNull() ?: return null
+    return lowercaseSha(MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()))
+}
+
+internal fun lowercaseSha(bytes: ByteArray): String =
+    bytes.joinToString("") { "%02x".format(it.toInt() and 255) }

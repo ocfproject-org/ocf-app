@@ -273,6 +273,19 @@ class MainActivity : FlutterActivity() {
                             .joinToString(" ")
                     )
                     "installedDirectPreview" -> result.success(installedDirectPreview(this))
+                    "previewApkStagingRoot" -> result.success(PreviewApkArchive.stagingRoot(this))
+                    "verifyPreviewApkArchive" -> {
+                        val stage = call.argument<String>("stage")
+                        val receipt = call.argument<Map<*, *>>("receipt")
+                        if (stage == null || receipt == null) {
+                            result.success(false)
+                        } else {
+                            executor.execute {
+                                val verified = PreviewApkArchive.verify(this, stage, receipt)
+                                runOnUiThread { if (!destroyed.get()) result.success(verified) }
+                            }
+                        }
+                    }
                     "appBuildInfo" -> {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(packageName, 0)
