@@ -19,6 +19,8 @@ class DirectUpdateSettings extends StatefulWidget {
     required this.check,
     this.openLink,
     this.showAutomaticControls = true,
+    this.availableOffer,
+    this.sharedCheckBusy = false,
   });
 
   final InstalledDirectChannel installed;
@@ -26,6 +28,8 @@ class DirectUpdateSettings extends StatefulWidget {
   final Future<DirectUpdateOffer?> Function() check;
   final Future<bool> Function(Uri)? openLink;
   final bool showAutomaticControls;
+  final DirectUpdateOffer? availableOffer;
+  final bool sharedCheckBusy;
 
   @override
   State<DirectUpdateSettings> createState() => _DirectUpdateSettingsState();
@@ -114,69 +118,11 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   }
 
   Future<void> _showOffer() async {
-    final offer = _offer;
+    final offer = widget.availableOffer ?? _offer;
     if (offer == null) return;
-    final asset = offer.asset;
-    final copy = ocfStrings(context);
-    final version = asset.tag.substring(1);
-    final size = asset.bytes >= 1024 * 1024
-        ? copy.directUpdateMiB(_size(asset.bytes / (1024 * 1024)))
-        : copy.directUpdateKiB(_size(asset.bytes / 1024));
-    final changelog = offer.changelog;
-    final notes = changelog == null
-        ? null
-        : exactDirectUpdateNotes(asset.tag, changelog);
-    final target = await showDialog<Uri>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(copy.directUpdateAvailable(version)),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(copy.directUpdateSize(size)),
-            const SizedBox(height: 12),
-            Text(notes ?? copy.directUpdateNotesMissing),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(copy.directUpdateClose),
-          ),
-          if (widget.openLink != null) ...[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(
-                Uri.https(
-                  'github.com',
-                  '/ocfproject-org/ocf-app/blob/main/CHANGELOG.md',
-                ),
-              ),
-              child: Text(copy.directUpdateFullNotes),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(directReleasePage(asset)),
-              child: Text(copy.directUpdateRelease),
-            ),
-          ],
-        ],
-      ),
-    );
-    if (target == null || !mounted) return;
-    try {
-      if (await widget.openLink?.call(target) == true) return;
-    } on Exception {
-      // Restore the details affordance and show a localized failure below.
-    }
-    if (mounted) setState(() => _linkFailed = true);
+    final opened = await showDirectUpdateOffer(context, offer, widget.openLink);
+    if (mounted) setState(() => _linkFailed = !opened);
   }
-
-  String _size(double amount) => NumberFormat(
-    '0.##',
-    Localizations.localeOf(context).toLanguageTag(),
-  ).format(amount);
 
   @override
   Widget build(BuildContext context) {
@@ -185,11 +131,12 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
     }
     final copy = ocfStrings(context);
     final prefs = _prefs;
-    final offer = _offer;
+    final offer = widget.availableOffer ?? _offer;
     final failure = switch (_checkFailure) {
       DirectUpdateCheckProblem.offline => copy.directUpdateOffline,
       DirectUpdateCheckProblem.rateLimited => copy.directUpdateRateLimited,
       DirectUpdateCheckProblem.unavailable => copy.directUpdateCheckFailed,
+      DirectUpdateCheckProblem.cancelled => null,
       null when _linkFailed => copy.directUpdateLinkFailed,
       null when _checked && offer == null => copy.directUpdateCurrent,
       _ => null,
@@ -232,7 +179,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
             title: Align(
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton(
-                onPressed: _checking ? null : _check,
+                onPressed: _checking || widget.sharedCheckBusy ? null : _check,
                 child: Text(
                   _checking
                       ? copy.directUpdateChecking
@@ -254,5 +201,72 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
         ],
       ),
     );
+  }
+}
+
+/// Present only the exact target version. Optional explicit links never
+/// download an APK or invoke an installer.
+Future<bool> showDirectUpdateOffer(
+  BuildContext context,
+  DirectUpdateOffer offer,
+  Future<bool> Function(Uri)? openLink,
+) async {
+  String sizeText(double amount) => NumberFormat(
+    '0.##',
+    Localizations.localeOf(context).toLanguageTag(),
+  ).format(amount);
+  final asset = offer.asset;
+  final copy = ocfStrings(context);
+  final version = asset.tag.substring(1);
+  final size = asset.bytes >= 1024 * 1024
+      ? copy.directUpdateMiB(sizeText(asset.bytes / (1024 * 1024)))
+      : copy.directUpdateKiB(sizeText(asset.bytes / 1024));
+  final changelog = offer.changelog;
+  final notes = changelog == null
+      ? null
+      : exactDirectUpdateNotes(asset.tag, changelog);
+  final target = await showDialog<Uri>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(copy.directUpdateAvailable(version)),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(copy.directUpdateSize(size)),
+          const SizedBox(height: 12),
+          Text(notes ?? copy.directUpdateNotesMissing),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(copy.directUpdateClose),
+        ),
+        if (openLink != null) ...[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(
+              Uri.https(
+                'github.com',
+                '/ocfproject-org/ocf-app/blob/main/CHANGELOG.md',
+              ),
+            ),
+            child: Text(copy.directUpdateFullNotes),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).pop(directReleasePage(asset)),
+            child: Text(copy.directUpdateRelease),
+          ),
+        ],
+      ],
+    ),
+  );
+  if (target == null || !context.mounted) return true;
+  try {
+    return await openLink?.call(target) == true;
+  } on Exception {
+    return false;
   }
 }

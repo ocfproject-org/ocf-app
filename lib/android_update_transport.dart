@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'android_update_inventory.dart';
 import 'direct_release_selection.dart';
 
-enum DirectUpdateCheckProblem { offline, rateLimited, unavailable }
+enum DirectUpdateCheckProblem { offline, rateLimited, unavailable, cancelled }
 
 final class DirectUpdateCheckException implements Exception {
   const DirectUpdateCheckException(this.problem);
@@ -44,15 +44,17 @@ bool _safeHttps(Uri uri) =>
     !uri.hasFragment &&
     _contentTypes.containsKey(uri.host);
 
-Future<PublicUpdateResponse> readPublicUpdateMetadata(
+Future<PublicUpdateResponse> _readPublicUpdateMetadata(
   Uri uri,
   int maxBytes,
-  Duration timeout,
-) async {
+  Duration timeout, {
+  Future<void>? cancel,
+}) async {
   if (!_safeHttps(uri)) throw const FormatException('Invalid update endpoint');
   final http = HttpClient()
     ..connectionTimeout = timeout
     ..userAgent = 'OCF-Direct-Update';
+  cancel?.then((_) => http.close(force: true));
   try {
     return await (() async {
       final request = await http.getUrl(uri);
@@ -92,22 +94,46 @@ Future<PublicUpdateResponse> readPublicUpdateMetadata(
 
 final class AndroidPreviewUpdateChecker {
   const AndroidPreviewUpdateChecker({
-    this.get = readPublicUpdateMetadata,
+    this.get,
     this.operationLimit = _operationLimit,
   });
-  final PublicUpdateGet get;
+  final PublicUpdateGet? get;
   final Duration operationLimit;
 
   /// A single manual lookup. No tokens/telemetry, APK bytes, jobs or retries.
-  Future<DirectUpdateOffer?> check(InstalledDirectChannel installed) async {
+  Future<DirectUpdateOffer?> check(
+    InstalledDirectChannel installed, {
+    Future<void>? cancel,
+  }) async {
     if (!supportsAndroidPreviewUpdates(installed)) return null;
     final elapsed = Stopwatch()..start();
+    var stopped = false;
+    cancel?.then((_) => stopped = true);
     Future<PublicUpdateResponse> fetch(Uri uri, int maxBytes) async {
+      if (stopped)
+        throw const DirectUpdateCheckException(
+          DirectUpdateCheckProblem.cancelled,
+        );
       if (!_safeHttps(uri))
         throw const FormatException('Invalid update endpoint');
       final remaining = operationLimit - elapsed.elapsed;
       if (remaining <= Duration.zero) throw TimeoutException('Update check');
-      final result = await get(uri, maxBytes, remaining).timeout(remaining);
+      final injected = get;
+      final request = injected == null
+          ? _readPublicUpdateMetadata(uri, maxBytes, remaining, cancel: cancel)
+          : injected(uri, maxBytes, remaining);
+      final result =
+          await (cancel == null
+                  ? request
+                  : Future.any([
+                      cancel.then<PublicUpdateResponse>((_) {
+                        throw const DirectUpdateCheckException(
+                          DirectUpdateCheckProblem.cancelled,
+                        );
+                      }),
+                      request,
+                    ]))
+              .timeout(remaining);
       if (result.rateLimited || result.status == 429) {
         throw const DirectUpdateCheckException(
           DirectUpdateCheckProblem.rateLimited,
