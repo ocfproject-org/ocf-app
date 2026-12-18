@@ -4782,6 +4782,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus e Farfield';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Baixando $name…';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

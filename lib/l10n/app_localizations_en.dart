@@ -4712,4 +4712,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Search Focus and Farfield';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Downloading $name…';
+  }
 }

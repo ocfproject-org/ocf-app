@@ -768,6 +768,8 @@ Set<String> _validateIndex(
   return used;
 }
 
+typedef SmartSourceDownload = ({String key, int received, int total});
+
 class SmartTransfer {
   SmartTransfer() : this._(HttpClient(), _publishedSeal);
 
@@ -844,8 +846,10 @@ class SmartTransfer {
   Future<File> _asset(
     Directory folder,
     SmartCatalog catalog,
-    String key,
-  ) async {
+    String key, {
+    Future<void> Function(SmartSourceDownload)? downloadStarted,
+    void Function(SmartSourceDownload)? downloadProgress,
+  }) async {
     final item = _SmartAsset.parse(catalog.inventory[key]);
     final sha = item.proof.sha, length = item.proof.bytes, uri = item.uri;
     final target = File('${folder.path}/$sha.flac');
@@ -853,6 +857,8 @@ class SmartTransfer {
         await target.length() == length &&
         (await sha256.bind(target.openRead()).first).toString() == sha)
       return target;
+    await downloadStarted?.call((key: key, received: 0, total: length));
+    _check();
     final stage = await folder.createTemp('.asset-');
     try {
       final file = File('${stage.path}/part');
@@ -866,6 +872,7 @@ class SmartTransfer {
           bytes += chunk.length;
           if (bytes > length) _invalid();
           await w.writeFrom(chunk);
+          downloadProgress?.call((key: key, received: bytes, total: length));
         }
         await w.flush();
       } finally {
@@ -1262,6 +1269,8 @@ class SmartTransfer {
     Map<String, String> choices, {
     void Function(String)? progress,
     SmartOfflineResolver? offline,
+    Future<void> Function(SmartSourceDownload)? downloadStarted,
+    void Function(SmartSourceDownload)? downloadProgress,
   }) async {
     final id = offer.functionId;
     if (!smartEdition(offer) || choices.isEmpty || !_functionId.hasMatch(id))
@@ -1309,7 +1318,11 @@ class SmartTransfer {
         if (asset == null) _invalid();
         sources[key] = (await offline._media(key, asset, _check)).path;
       } else {
-        sources[key] = (await _asset(cache, trustedCatalog, key)).path;
+        sources[key] = (await _asset(
+          cache, trustedCatalog, key,
+          downloadStarted: downloadStarted,
+          downloadProgress: downloadProgress,
+        )).path;
       }
     }
     _check();

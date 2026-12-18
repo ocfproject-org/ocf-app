@@ -14,6 +14,7 @@ import 'imported_smart.dart';
 import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'local_storage.dart';
+import 'media.dart';
 import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'smart_choice_store.dart';
@@ -56,6 +57,7 @@ class _SmartPageState extends State<SmartPage> {
   int _formRevision = 0;
   final Map<String, String> _choices = {};
   String _status = '';
+  int? _downloadPercent;
   bool _save = true, _saving = false, _hasOverride = false;
   Map<String, String> _defaultChoices = const {};
   String? _preferenceError;
@@ -185,10 +187,46 @@ class _SmartPageState extends State<SmartPage> {
         widget.playbackActive?.value == true)
       return;
     final transfer = SmartTransfer();
+    final copy = ocfStrings(context);
+    String? token;
+    var attempted = false;
+    String downloadLabel(SmartSourceDownload event) {
+      final key = event.key;
+      // Use the function name rather than the internal recording ID.
+      final asset = key.startsWith('original-')
+          ? widget.offer.title
+          : label(key.replaceAll('-', ' '));
+      return copy.smartDownloadAudio(asset);
+    }
+    Future<void> closeNotice() async {
+      final active = token;
+      token = null;
+      if (active == null) return;
+      try {
+        await ManagedLibrary.channel.invokeMethod<void>(
+          'stopOfficialPackDownloadService', {'token': active},
+        );
+      } catch (_) {
+        // In-app progress is independent of the notification.
+      }
+    }
+    Future<void> nativeProgress(String status, int? percent) async {
+      final active = token;
+      if (active == null || transfer.cancelled) return;
+      try {
+        await ManagedLibrary.channel.invokeMethod<void>(
+          'progressOfficialPackDownloadService',
+          {'token': active, 'status': status, 'percent': percent},
+        );
+      } catch (_) {
+        // In-app progress is independent of the notification.
+      }
+    }
     final choices = Map<String, String>.of(_choices);
     setState(() {
       _transfer = transfer;
       _status = 'Checking selected audio…';
+      _downloadPercent = null;
     });
     File? ready;
     var playing = false;
@@ -209,10 +247,46 @@ class _SmartPageState extends State<SmartPage> {
         choices,
         offline: offline,
         progress: (status) {
-          if (mounted) setState(() => _status = status);
+          if (mounted) setState(() {
+            _status = status;
+            _downloadPercent = null;
+          });
+          unawaited(nativeProgress(status, null));
+        },
+        downloadStarted: (event) async {
+          final status = downloadLabel(event);
+          if (mounted) setState(() {
+            _status = status;
+            _downloadPercent = 0;
+          });
+          if (!attempted && Platform.isAndroid && mounted && !transfer.cancelled) {
+            attempted = true;
+            try {
+              token = await ManagedLibrary.channel.invokeMethod<String>(
+                'startOfficialPackDownloadService',
+                {'title': widget.offer.title, 'status': status},
+              );
+            } catch (_) {
+              // Another transfer or system settings can prevent a notice.
+            }
+          } else {
+            unawaited(nativeProgress(status, 0));
+          }
+        },
+        downloadProgress: (event) {
+          final next = event.received * 100 ~/ event.total;
+          if (!mounted || next == _downloadPercent) return;
+          final status = next == 100 ? copy.ofbedVerifying : downloadLabel(event);
+          setState(() {
+            _status = status;
+            _downloadPercent = next;
+          });
+          unawaited(nativeProgress(status, next == 100 ? null : next));
         },
       );
-      if (!mounted || transfer.cancelled) return;
+      await closeNotice();
+      if (!mounted || transfer.cancelled ||
+          ModalRoute.of(context)?.isCurrent != true) return;
       if (_save) {
         await _preferences.save(choices);
         if (mounted) setState(() => _hasOverride = true);
@@ -223,7 +297,8 @@ class _SmartPageState extends State<SmartPage> {
         subtitle: '${widget.offer.voice} · Smart Play',
       );
       if (!mounted || transfer.cancelled) return;
-      if (widget.playbackActive?.value == true) return;
+      if (widget.playbackActive?.value == true ||
+          ModalRoute.of(context)?.isCurrent != true) return;
       final start = widget.playVerifiedSmart;
       if (start == null) {
         widget.engine!.playRecording(ready.path, false, 0, 0);
@@ -261,6 +336,7 @@ class _SmartPageState extends State<SmartPage> {
               : 'Could not prepare Smart Play. Original audio is unchanged.',
         );
     } finally {
+      await closeNotice();
       if (!playing && ready != null) {
         try {
           await ready.parent.delete(recursive: true);
@@ -269,7 +345,10 @@ class _SmartPageState extends State<SmartPage> {
         }
       }
       transfer.close();
-      if (mounted) setState(() => _transfer = null);
+      if (mounted) setState(() {
+        _transfer = null;
+        _downloadPercent = null;
+      });
     }
   }
 
@@ -442,8 +521,9 @@ class _SmartPageState extends State<SmartPage> {
                 ),
             ],
             if (_transfer != null) ...[
-              const LinearProgressIndicator(
-                semanticsLabel: 'Preparing Smart Play',
+              LinearProgressIndicator(
+                value: _downloadPercent == null ? null : _downloadPercent! / 100,
+                semanticsLabel: _status,
               ),
               OutlinedButton(
                 onPressed: () => _transfer?.cancel(),
