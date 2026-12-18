@@ -28,6 +28,8 @@ jobs:
           persist-credentials: false
       - name: Check release fragments
         run: python3 packaging/check-release-fragments.py
+      - name: Check Android download ownership with the runner Kotlin CLI
+        run: tool/check-android-download-leases.sh
       - name: Install pinned Flutter
         run: |
           set -euo pipefail
