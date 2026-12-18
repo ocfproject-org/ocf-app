@@ -120,6 +120,7 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
       copy.helpQuickPlayOffline,
+      copy.helpQuickPlayDownloads,
       copy.helpQuickPlayBackground,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [

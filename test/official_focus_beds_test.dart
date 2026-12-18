@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
@@ -48,6 +50,132 @@ Widget _localized(Locale locale, Widget screen) => MaterialApp(
 );
 
 void main() {
+  testWidgets('named Quick Play download remains active when the picker closes',
+      (tester) async {
+    final beds = OfficialFocusBed.decode(_catalog([_row(10)]));
+    final bed = beds.single;
+    final queue = QuickPresetDownloads(android: false);
+    addTearDown(queue.dispose);
+    final saved = <LocalAudio>[];
+    final gate = Completer<void>();
+    var picked = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [
+      QuickPresetDownloadStatus(downloads: queue, showResult: true),
+      OfficialFocusBedButton(
+        library: _EmptyLibrary(saved),
+        load: () async => beds,
+        quickDownloads: queue,
+        searchable: true,
+        onSelected: (_, _) => picked++,
+        save: (bed, transfer, progress) async {
+          progress(1, 2);
+          await gate.future;
+          expect(transfer.cancelled, isFalse);
+          final item = LocalAudio(
+            bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200,
+          );
+          saved.add(item);
+          return item;
+        },
+      ),
+    ]))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose an official Focus bed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(bed.title));
+    await tester.pump();
+    expect(find.text('Downloading ${bed.title} (1 of 1)'), findsOneWidget);
+    expect(queue.progress, .5);
+    await expectLater(
+      officialCacheAccess.clear(() async => fail('cleanup must not start')),
+      throwsA(isA<Exception>()),
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(queue.busy, isTrue);
+    expect(find.text('Downloading ${bed.title} (1 of 1)'), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(saved, hasLength(1));
+    expect(picked, 0);
+    expect(find.text('Saved for offline use: ${bed.title}'), findsOneWidget);
+  });
+
+  testWidgets('bulk confirmation skips saved and duplicate presets',
+      (tester) async {
+    final beds = OfficialFocusBed.decode(_catalog([
+      _row(10), {..._row(11), 'sha256': 'b' * 64},
+      {..._row(12), 'sha256': 'b' * 64}, {..._row(15), 'sha256': 'c' * 64},
+    ]));
+    final queue = QuickPresetDownloads(android: false);
+    addTearDown(queue.dispose);
+    final saved = <LocalAudio>[
+      LocalAudio(beds.first.sha, 'flac', 'Previously saved', MediaRole.signalBed, 1200),
+    ];
+    final seen = <int>[];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: OfficialFocusBedButton(
+      library: _EmptyLibrary(saved), quickDownloads: queue,
+      searchable: true, load: () async => beds,
+      onSelected: (_, _) => fail('Bulk should not choose playback'),
+      save: (bed, transfer, progress) async {
+        seen.add(bed.level);
+        final item = LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+        saved.add(item);
+        return item;
+      },
+    ))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose an official Focus bed'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Download missing presets'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Download 2 missing presets?'), findsOneWidget);
+    expect(seen, isEmpty);
+    await tester.runAsync(() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Download missing presets'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(seen, [11, 15]);
+    expect(find.text('Saved 2 presets for offline use.'), findsOneWidget);
+  });
+
+  testWidgets('Android foreground notification receives the preset and percentage',
+      (tester) async {
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      ManagedLibrary.channel,
+      (call) async {
+        calls.add(call);
+        return switch (call.method) {
+          'startOfficialPackDownloadService' => 'test-token',
+          'officialPackDownloadServiceRunning' => true,
+          _ => null,
+        };
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      ManagedLibrary.channel, null,
+    ));
+    final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
+    final queue = QuickPresetDownloads(android: true);
+    addTearDown(queue.dispose);
+    final task = queue.download([bed], (bed, transfer, progress) async {
+      progress(1, 2);
+      return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+    }, lookupAppLocalizations(const Locale('en')), batch: false);
+    await tester.pump();
+    await task;
+    expect(calls.first.method, 'startOfficialPackDownloadService');
+    expect(calls.first.arguments['status'], contains(bed.title));
+    expect(calls.any((c) => c.method == 'progressOfficialPackDownloadService' &&
+        c.arguments['percent'] == 50 && c.arguments['status'].toString().contains(bed.title)), isTrue);
+    expect(calls.last.method, 'stopOfficialPackDownloadService');
+  });
+
   test(
     'catalog sorts unique levels, deriving immutable first-party URLs only',
     () {

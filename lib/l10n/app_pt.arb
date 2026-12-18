@@ -1290,5 +1290,15 @@
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
   "quickWallTimerHelp": "O horário de término não muda ao pausar.",
   "quickPresetPicker": "Escolher uma base de Focus ou uma predefinição Farfield",
-  "quickPresetSearch": "Buscar Focus e Farfield"
+  "quickPresetSearch": "Buscar Focus e Farfield",
+  "quickPresetDownloading": "Baixando {name} ({current} de {total})",
+  "quickPresetVerifying": "Verificando {name} ({current} de {total})…",
+  "quickPresetDownloadMissing": "Baixar predefinições que faltam",
+  "quickPresetBatchConfirm": "Baixar {count} predefinições que faltam? Restam cerca de {size} para transferir. As predefinições já salvas serão ignoradas.",
+  "quickPresetBatchSaved": "{count} predefinições salvas para usar offline.",
+  "quickPresetSaved": "Salvo para usar offline: {name}",
+  "quickPresetPaused": "Download pausado. Inicie-o novamente para baixar os dados restantes.",
+  "quickPresetForegroundOnly": "Downloads em segundo plano não estão disponíveis no Android agora. Mantenha o OCF aberto para continuar.",
+  "helpQuickPlayDownloads": "Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.",
+  "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente."
 }

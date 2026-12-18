@@ -52,6 +52,7 @@ int _parseTime(String text) {
 
 class TimelinePage extends StatefulWidget {
   const TimelinePage({
+    this.focusDownloads,
     super.key,
     required this.library,
     required this.media,
@@ -77,6 +78,8 @@ class TimelinePage extends StatefulWidget {
   final Future<void> Function(TimelinePlayback selection)? saveNamedSession;
   final Future<void> Function()? openSavedSessions;
   final TimelineAudioReference? audioReference;
+
+  final QuickPresetDownloads? focusDownloads;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -323,6 +326,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final result = await Navigator.of(context).push<_BlockEditResult>(
       MaterialPageRoute(
         builder: (_) => _SegmentEditor(
+          focusDownloads: widget.focusDownloads,
           library: widget.library,
           loadFocusBeds: widget.loadFocusBeds,
           saveFocusBed: widget.saveFocusBed,
@@ -916,6 +920,7 @@ typedef _BlockEditResult = ({SessionSegment block, bool addToOrder});
 
 class _SegmentEditor extends StatefulWidget {
   const _SegmentEditor({
+    this.focusDownloads,
     required this.library,
     required this.media,
     required this.canAddToOrder,
@@ -927,6 +932,7 @@ class _SegmentEditor extends StatefulWidget {
   final ManagedLibrary library;
   final Map<String, LocalAudio> media;
   final SessionSegment? initial;
+  final QuickPresetDownloads? focusDownloads;
   final bool canAddToOrder;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
@@ -1079,6 +1085,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               bed: true,
             ),
             OfficialFocusBedButton(
+              quickDownloads: widget.focusDownloads,
               library: widget.library,
               load: widget.loadFocusBeds,
               save: widget.saveFocusBed,

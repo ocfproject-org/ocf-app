@@ -67,6 +67,11 @@ class OcfEditionDownloadService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
         }
+        if (Build.VERSION.SDK_INT >= 31) {
+            // A user explicitly requested this transfer. Show its progress
+            // even if Android would otherwise defer the service notification.
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
         val returnToApp = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return builder.setSmallIcon(android.R.drawable.stat_sys_download)

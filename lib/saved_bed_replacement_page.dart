@@ -11,6 +11,7 @@ typedef SavedBedSwapResult = ({bool applied, int? editIndex});
 
 class SavedBedReplacementPage extends StatefulWidget {
   const SavedBedReplacementPage({
+    this.focusDownloads,
     super.key,
     required this.library,
     required this.timeline,
@@ -30,6 +31,8 @@ class SavedBedReplacementPage extends StatefulWidget {
   final Future<void> Function(String replacementKey) save;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
+
+  final QuickPresetDownloads? focusDownloads;
 
   @override
   State<SavedBedReplacementPage> createState() =>
@@ -160,6 +163,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
               ),
               if (choices.isEmpty) Text(l10n.savedBedSwapNoBeds),
               OfficialFocusBedButton(
+              quickDownloads: widget.focusDownloads,
                 library: widget.library,
                 enabled: !_saving,
                 load: widget.loadFocusBeds,

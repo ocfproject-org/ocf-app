@@ -1067,6 +1067,7 @@ class _ListeningPageState extends State<ListeningPage>
         MaterialPageRoute(
           settings: const RouteSettings(name: 'library/replace-working-bed'),
           builder: (_) => SavedBedReplacementPage(
+          focusDownloads: _quickPresetDownloads,
             library: library,
             timeline: reviewed.timeline,
             oldBed: oldBed,
@@ -1136,6 +1137,7 @@ class _ListeningPageState extends State<ListeningPage>
         MaterialPageRoute(
           settings: const RouteSettings(name: 'library/replace-saved-bed'),
           builder: (_) => SavedBedReplacementPage(
+          focusDownloads: _quickPresetDownloads,
             library: library,
             timeline: timeline,
             oldBed: oldBed,
@@ -1220,6 +1222,7 @@ class _ListeningPageState extends State<ListeningPage>
       final selection = await Navigator.of(context).push<TimelinePlayback>(
         MaterialPageRoute(
           builder: (_) => TimelinePage(
+          focusDownloads: _quickPresetDownloads,
             library: library,
             media: _media,
             starter: timeline,
@@ -1331,6 +1334,29 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
 
+  late final _quickPresetDownloads = QuickPresetDownloads()
+    ..addListener(_refreshAfterQuickDownload);
+  bool _quickPresetWasBusy = false;
+
+  void _refreshAfterQuickDownload() {
+    final busy = _quickPresetDownloads.busy;
+    if (!busy && _quickPresetWasBusy) {
+      unawaited(_reloadQuickPresetLibrary());
+    }
+    _quickPresetWasBusy = busy;
+  }
+
+  Future<void> _reloadQuickPresetLibrary() async {
+    final library = _library;
+    if (library == null) return;
+    try {
+      final items = await library.list();
+      if (mounted) setState(() => _media = items);
+    } catch (_) {
+      // The user can retry opening the Library.
+    }
+  }
+
   Future<void> _openQuickPlay() async {
     final library = _library;
     final engine = _engine;
@@ -1347,9 +1373,14 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'play/quick'),
         builder: (_) => QuickPlayPage(
           media: _media.where((item) => !_isTemplateTake(item)).toList(),
+          downloadStatus: QuickPresetDownloadStatus(
+            downloads: _quickPresetDownloads,
+            showResult: true,
+          ),
           focusPicker: (choose) => OfficialFocusBedButton(
             library: library,
             load: loadQuickPlayFocusBeds,
+            quickDownloads: _quickPresetDownloads,
             pickerLabel: l10n.quickPresetPicker,
             searchable: true,
             onSelected: (_, item) => choose(item),
@@ -1455,6 +1486,7 @@ class _ListeningPageState extends State<ListeningPage>
     final selection = await Navigator.of(context).push<TimelinePlayback>(
       MaterialPageRoute(
         builder: (_) => TimelinePage(
+          focusDownloads: _quickPresetDownloads,
           library: library,
           media: _media,
           imported: imported,
@@ -1900,6 +1932,7 @@ class _ListeningPageState extends State<ListeningPage>
     final assembled = await Navigator.of(context).push<SessionTimeline>(
       MaterialPageRoute(
         builder: (_) => PersonalFunctionPage(
+          focusDownloads: _quickPresetDownloads,
           library: library,
           engine: engine,
           template: template,
@@ -2948,6 +2981,7 @@ class _ListeningPageState extends State<ListeningPage>
       NativeReminderPlatform.channel.setMethodCallHandler(null);
     }
     _refresh?.cancel();
+    _quickPresetDownloads.dispose();
     _playerChanges.dispose();
     _practiceChanges.dispose();
     unawaited(_backupPreparation?.close().catchError((Object _) {}));
@@ -3107,7 +3141,19 @@ class _ListeningPageState extends State<ListeningPage>
         body: AdaptiveShell(
           selectedIndex: _tab,
           onSelected: (value) => setState(() => _tab = value),
-          transport: _miniPlayer(),
+          transport: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: QuickPresetDownloadStatus(
+                  downloads: _quickPresetDownloads,
+                  showResult: true,
+                ),
+              ),
+              _miniPlayer(),
+            ],
+          ),
           content: _tab != 2 || !_showCreateSetup
               ? SafeArea(
                   child: Center(

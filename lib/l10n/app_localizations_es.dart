@@ -4808,4 +4808,49 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus y Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Descargando $name ($current de $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verificando $name ($current de $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing =>
+      'Descargar ajustes predefinidos faltantes';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return '¿Descargar $count ajustes predefinidos faltantes? Quedan unos $size por transferir. Se omitirán los ajustes ya guardados.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return 'Se guardaron $count ajustes predefinidos para usarlos sin conexión.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Guardado para usar sin conexión: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
 }

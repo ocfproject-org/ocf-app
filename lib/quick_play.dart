@@ -117,6 +117,7 @@ class QuickPlayPage extends StatefulWidget {
     required this.importAudio,
     this.now = DateTime.now,
     this.pickTime,
+    this.downloadStatus,
   });
 
   final List<LocalAudio> media;
@@ -124,6 +125,7 @@ class QuickPlayPage extends StatefulWidget {
   final Future<LocalAudio?> Function() importAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
+  final Widget? downloadStatus;
 
   @override
   State<QuickPlayPage> createState() => _QuickPlayPageState();
@@ -265,6 +267,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
+          if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,

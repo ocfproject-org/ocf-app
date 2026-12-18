@@ -7917,6 +7917,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Focus and Farfield'**
   String get quickPresetSearch;
+
+  /// No description provided for @quickPresetDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name} ({current} of {total})'**
+  String quickPresetDownloading(String name, int current, int total);
+
+  /// No description provided for @quickPresetVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying {name} ({current} of {total})…'**
+  String quickPresetVerifying(String name, int current, int total);
+
+  /// No description provided for @quickPresetDownloadMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Download missing presets'**
+  String get quickPresetDownloadMissing;
+
+  /// No description provided for @quickPresetBatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {count} missing presets? About {size} left to transfer. Saved presets are skipped.'**
+  String quickPresetBatchConfirm(int count, String size);
+
+  /// No description provided for @quickPresetBatchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} presets for offline use.'**
+  String quickPresetBatchSaved(int count);
+
+  /// No description provided for @quickPresetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for offline use: {name}'**
+  String quickPresetSaved(String name);
+
+  /// No description provided for @quickPresetPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download paused. Start it again to resume the remaining data.'**
+  String get quickPresetPaused;
+
+  /// No description provided for @quickPresetForegroundOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Android background downloads are unavailable right now. Keep OCF open to continue.'**
+  String get quickPresetForegroundOnly;
+
+  /// No description provided for @helpQuickPlayDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
+  String get helpQuickPlayDownloads;
+
+  /// No description provided for @quickPresetStorageBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for storage cleanup to finish, then try again.'**
+  String get quickPresetStorageBusy;
 }
 
 class _AppLocalizationsDelegate

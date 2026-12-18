@@ -4782,6 +4782,50 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus e Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Baixando $name ($current de $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verificando $name ($current de $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing => 'Baixar predefinições que faltam';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return 'Baixar $count predefinições que faltam? Restam cerca de $size para transferir. As predefinições já salvas serão ignoradas.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return '$count predefinições salvas para usar offline.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Salvo para usar offline: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Download pausado. Inicie-o novamente para baixar os dados restantes.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Downloads em segundo plano não estão disponíveis no Android agora. Mantenha o OCF aberto para continuar.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Aguarde o fim da limpeza do armazenamento e tente novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
