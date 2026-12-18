@@ -50,6 +50,7 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_audio_preference.dart';
+import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
 import 'official.dart';
 import 'official_template_index.dart';
@@ -2523,22 +2524,18 @@ class _ListeningPageState extends State<ListeningPage>
           ),
           Semantics(
             label: l10n.languageLabel,
-            child: DropdownButton<OcfLanguage>(
+            child: SettingsDropdown<OcfLanguage>(
               value: widget.language,
-              isExpanded: true,
               onChanged: widget.onLanguageChanged,
-              items: [
+              options: {
                 for (final language in widget.languageChoices)
-                  DropdownMenuItem(
-                    value: language,
-                    child: Text(switch (language) {
-                      OcfLanguage.device => l10n.systemLanguage,
-                      OcfLanguage.english => 'English',
-                      OcfLanguage.spanish => 'Español',
-                      OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
-                    }),
-                  ),
-              ],
+                  language: switch (language) {
+                    OcfLanguage.device => l10n.systemLanguage,
+                    OcfLanguage.english => 'English',
+                    OcfLanguage.spanish => 'Español',
+                    OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
+                  },
+              },
             ),
           ),
           Text(l10n.languageHelp),
@@ -2555,24 +2552,14 @@ class _ListeningPageState extends State<ListeningPage>
           Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
           Semantics(
             label: l10n.appTheme,
-            child: DropdownButton<ThemeMode>(
+            child: SettingsDropdown<ThemeMode>(
               value: widget.themeMode,
-              isExpanded: true,
               onChanged: widget.onThemeChanged,
-              items: [
-                DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text(l10n.systemTheme),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text(l10n.lightTheme),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text(l10n.darkTheme),
-                ),
-              ],
+              options: {
+                ThemeMode.system: l10n.systemTheme,
+                ThemeMode.light: l10n.lightTheme,
+                ThemeMode.dark: l10n.darkTheme,
+              },
             ),
           ),
           Text(l10n.themeDescription),

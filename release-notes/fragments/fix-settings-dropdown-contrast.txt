@@ -1,0 +1,1 @@
+Made the selected language, theme, and recording format easier to spot in dark Settings menus, with a checkmark and a popup that stands apart from the page.
