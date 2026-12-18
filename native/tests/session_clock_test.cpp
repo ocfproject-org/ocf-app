@@ -35,6 +35,36 @@ int main() {
   clock.start(0);
   assert(clock.take(64).frames == 0);
 
+  // Inject system-clock observations; no sleeping or hardware dependencies.
+  constexpr auto rate = 48000u;
+  constexpr auto end = 10000;
+  assert(ocf::wall_budget_frames(end, end, rate) == 0);
+  assert(ocf::wall_budget_frames(end, end - 1, rate) == 48);
+  assert(ocf::wall_budget_frames(end, end + 500, rate) == 0);
+  assert(ocf::wall_budget_frames(end, end - 100000000, rate) == 86400ull * rate);
+  clock.start();
+  clock.sync_wall_budget(ocf::wall_budget_frames(end, end - 100, rate), 960);
+  assert(clock.take(128).frames == 128 && clock.remaining() == 4672);
+  clock.pause();
+  clock.sync_wall_budget(ocf::wall_budget_frames(end, end - 10, rate), 960);
+  assert(clock.remaining() == 480 && clock.take(128).frames == 0);
+  clock.sync_wall_budget(ocf::wall_budget_frames(end, end, rate), 960);
+  clock.resume();
+  assert(clock.remaining() == 0 && clock.take(128).frames == 0);
+  clock.start();
+  clock.sync_wall_budget(48, 96);
+  assert(clock.timer_gain(0) < 1 && clock.timer_gain(47) == 0);
+  assert(clock.take(128).frames == 48 && clock.remaining() == 0);
+
+  clock.start(200);
+  clock.sync_wall_budget(1000, 50, 200);
+  assert(clock.take(128).frames == 128);
+  clock.sync_wall_budget(1000, 50, 200);
+  assert(clock.take(128).frames == 72 && clock.remaining() == 0);
+  clock.start(200);
+  clock.sync_wall_budget(100, 50, 200);
+  assert(clock.take(128).frames == 100 && clock.remaining() == 0);
+
   const SpeechSchedule repeat{3, 4, 2, true};
   const std::array<std::uint64_t, 14> cue{
       repeat.silent, repeat.silent, repeat.silent, 0, 1, 2, 3,

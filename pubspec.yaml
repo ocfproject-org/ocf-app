@@ -40,4 +40,7 @@ flutter:
     - assets/focus/focus-up.flac
     - assets/focus/focus-down.flac
     - assets/focus/official-beds.json
+    - assets/focus/farfield-presets.json
+    - assets/ambience/rain.flac
+    - assets/ambience/ocean-surf.flac
     - native/third_party/libflac/COPYING.Xiph

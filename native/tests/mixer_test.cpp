@@ -49,6 +49,21 @@ int main() {
   mix.transport().pause();
   mix.render(result.data(), result.size(), {left.data(), right.data(), speech.data()});
   for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+  // All lanes, including generated noise and a looping background, share
+  // the absolute timer's callback budget, even if a block spans its end.
+  mix.transport().start();
+  mix.transport().sync_wall_budget(4, 2);
+  mix.render(result.data(), result.size(), {left.data(), right.data(), speech.data()});
+  assert(result[0].left != 0 || result[0].right != 0);
+  for (int i = 3; i < 8; ++i)
+    assert(result[i].left == 0 && result[i].right == 0);
+  mix.transport().start();
+  mix.transport().pause();
+  mix.transport().sync_wall_budget(0, 0);
+  mix.transport().resume();
+  mix.render(result.data(), result.size(), {left.data(), right.data(), speech.data()});
+  for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+
   // Full recordings should retain decoded samples at 100%, including
   // asymmetric channels and nearly full-scale peaks.
   Mixer original;

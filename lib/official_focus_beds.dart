@@ -12,6 +12,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'official.dart';
+import 'official_farfield_presets.dart';
 
 class OfficialFocusBed {
   const OfficialFocusBed._(
@@ -19,17 +20,21 @@ class OfficialFocusBed {
     this.tag,
     this.bytes,
     this.sha,
-    this.seconds,
-  );
+    this.seconds, [
+    this.preset,
+  ]);
 
   final int level, bytes, seconds;
+  final OfficialFarfieldPreset? preset;
   final String tag, sha;
   String get key => '$sha.flac';
-  String get title => 'Focus $level · Farfield';
+  String get title => preset == null
+      ? 'Focus $level · Farfield'
+      : '${preset!.title} · Farfield';
   Uri get url => Uri.https(
     'github.com',
     '/ocfproject-org/open-consciousness-functions-audio/releases/download/'
-        '$tag/ocf-focus-$level-farfield.flac',
+        '$tag/${preset?.asset ?? 'ocf-focus-$level-farfield.flac'}',
   );
 
   static List<OfficialFocusBed> decode(String raw) {
@@ -80,6 +85,28 @@ Future<List<OfficialFocusBed>> loadOfficialFocusBeds() async =>
     OfficialFocusBed.decode(
       await rootBundle.loadString('assets/focus/official-beds.json'),
     );
+
+/// Keep the original numbered Focus catalog and its offline-edition behavior
+/// unchanged. Quick Play can additionally offer these pinned named presets.
+Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
+  final focus = await loadOfficialFocusBeds();
+  try {
+    final raw = await rootBundle.loadString('assets/focus/farfield-presets.json');
+    final presets = OfficialFarfieldPreset.decode(raw);
+    return List.unmodifiable([
+      ...focus,
+      for (final preset in presets)
+        OfficialFocusBed._(
+          0, officialPresetReleaseTag, preset.bytes, preset.sha,
+          OfficialFarfieldPreset.seconds, preset,
+        ),
+    ]);
+  } on FormatException {
+    return focus;
+  } on FlutterError {
+    return focus;
+  }
+}
 
 class OfflineEditionFocusBeds {
   const OfflineEditionFocusBeds(this.library, this.beds);
@@ -256,6 +283,8 @@ class OfficialFocusBedButton extends StatefulWidget {
     this.enabled = true,
     this.load = loadOfficialFocusBeds,
     this.save,
+    this.pickerLabel,
+    this.searchable = false,
   });
 
   final ManagedLibrary library;
@@ -264,6 +293,8 @@ class OfficialFocusBedButton extends StatefulWidget {
   final bool enabled;
   final Future<List<OfficialFocusBed>> Function() load;
   final SaveOfficialFocusBed? save;
+  final String? pickerLabel;
+  final bool searchable;
 
   @override
   State<OfficialFocusBedButton> createState() => _OfficialFocusBedButtonState();
@@ -288,9 +319,10 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
       return OutlinedButton.icon(
         icon: const Icon(Icons.download_outlined),
         label: Text(
-          widget.level == null
-              ? copy.ofbedChoose
-              : copy.ofbedChooseLevel(widget.level!),
+          widget.pickerLabel ??
+              (widget.level == null
+                  ? copy.ofbedChoose
+                  : copy.ofbedChooseLevel(widget.level!)),
         ),
         onPressed: !widget.enabled
             ? null
@@ -300,6 +332,7 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
                       MaterialPageRoute(
                         builder: (_) => _FocusBedPicker(
                           choices: choices,
+                          searchable: widget.searchable,
                           library: widget.library,
                           save:
                               widget.save ??
@@ -324,10 +357,12 @@ class _OfficialFocusBedButtonState extends State<OfficialFocusBedButton> {
 class _FocusBedPicker extends StatefulWidget {
   const _FocusBedPicker({
     required this.choices,
+    required this.searchable,
     required this.library,
     required this.save,
   });
   final List<OfficialFocusBed> choices;
+  final bool searchable;
   final ManagedLibrary library;
   final SaveOfficialFocusBed save;
 
@@ -340,6 +375,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   double? _progress;
   String Function(AppLocalizations)? _error;
   bool _checking = false;
+  String _query = '';
   late final _libraryItems = widget.library.list();
 
   Future<void> _useSaved(OfficialFocusBed bed) async {
@@ -425,12 +461,20 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     return PopScope(
       canPop: _transfer == null && !_checking,
       child: Scaffold(
-        appBar: AppBar(title: Text(copy.ofbedTitle)),
+        appBar: AppBar(
+          title: Text(widget.searchable ? copy.quickPresetPicker : copy.ofbedTitle),
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(copy.ofbedHelp),
+              if (widget.searchable)
+                TextField(
+                  enabled: !_checking && _transfer == null,
+                  decoration: InputDecoration(labelText: copy.quickPresetSearch),
+                  onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                ),
               if (_error case final error?)
                 Semantics(liveRegion: true, child: Text(error(copy))),
               if (_transfer != null) ...[
@@ -460,6 +504,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                   return Column(
                     children: [
                       for (final bed in widget.choices)
+                        if (_query.isEmpty || bed.title.toLowerCase().contains(_query))
                         _bedTile(
                           copy,
                           bed,

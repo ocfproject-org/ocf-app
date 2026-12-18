@@ -2438,5 +2438,37 @@
         "type": "int"
       }
     }
-  }
+  },
+  "quickPlay": "Quick Play",
+  "quickPlayHelp": "Play or loop audio without creating a session.",
+  "quickFocus": "Focus or preset",
+  "quickAudioFile": "Audio file",
+  "quickLibrary": "Choose from Library",
+  "quickImport": "Import an audio file",
+  "quickImportFailed": "Couldn’t import that audio file.",
+  "quickNoBackground": "No background",
+  "quickPinkNoise": "Pink noise",
+  "quickBrownNoise": "Brown noise",
+  "quickWhiteNoise": "White noise",
+  "quickRain": "Rain",
+  "quickOcean": "Ocean surf",
+  "quickLoop": "Loop audio",
+  "quickBackground": "Background sound",
+  "quickBackgroundVolume": "Background volume",
+  "quickDuration": "Play for a duration",
+  "quickUntilStopped": "Until stopped",
+  "quickEndAt": "End at a time",
+  "quickPickTime": "Choose an end time",
+  "quickHours": "Hours",
+  "quickMinutes": "Minutes",
+  "quickChooseSource": "Choose a Focus bed or an audio file first.",
+  "quickInvalidDuration": "Enter a duration from 1 minute to 24 hours.",
+  "quickInvalidEnd": "Choose a valid end time within the next 24 hours.",
+  "quickStart": "Start playback",
+  "quickStartFailed": "Couldn’t start Quick Play. Check the audio and try again.",
+  "quickEndsAt": "Ends at {time}",
+  "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
+  "quickWallTimerHelp": "The end time stays fixed when you pause.",
+  "quickPresetPicker": "Choose a Focus bed or Farfield preset",
+  "quickPresetSearch": "Search Focus and Farfield"
 }

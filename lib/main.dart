@@ -56,6 +56,9 @@ import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
+import 'official_focus_beds.dart';
+import 'quick_play.dart';
+import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
 import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
@@ -438,6 +441,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingTitle = 'Session';
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
+  DateTime? _quickPlaybackEnd;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -446,6 +450,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<Uint8List?>? _generatedCover;
 
   void _clearArtwork() {
+    _quickPlaybackEnd = null;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1322,6 +1327,120 @@ class _ListeningPageState extends State<ListeningPage>
       );
     } finally {
       if (mounted) setState(() => _importing = false);
+    }
+  }
+
+
+  Future<void> _openQuickPlay() async {
+    final library = _library;
+    final engine = _engine;
+    if (library == null ||
+        engine == null ||
+        _preparing ||
+        _importing ||
+        _hasPlayback(engine.state)) {
+      return;
+    }
+    final l10n = ocfStrings(context);
+    final selection = await Navigator.of(context).push<QuickPlayRequest>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'play/quick'),
+        builder: (_) => QuickPlayPage(
+          media: _media.where((item) => !_isTemplateTake(item)).toList(),
+          focusPicker: (choose) => OfficialFocusBedButton(
+            library: library,
+            load: loadQuickPlayFocusBeds,
+            pickerLabel: l10n.quickPresetPicker,
+            searchable: true,
+            onSelected: (_, item) => choose(item),
+          ),
+          importAudio: () => library.pickAndImport(MediaRole.completeRecording),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (selection == null) {
+      // A selected/imported item may have been saved to Library even if
+      // the listener decided not to start playback.
+      try {
+        final media = await library.list();
+        if (mounted) setState(() => _media = media);
+      } catch (_) {
+        // Closing Quick Play must not change the current player.
+      }
+      return;
+    }
+    if (_preparing || _importing || _hasPlayback(engine.state)) return;
+    setState(() {
+      _preparing = true;
+      _error = null;
+    });
+    _signalPlayer();
+    try {
+      final media = await library.list();
+      final selected = media
+          .where((item) => item.key == selection.source.key)
+          .firstOrNull;
+      if (selected == null) throw FormatException(l10n.quickStartFailed);
+      final ambienceAsset = selection.background.asset;
+      final ambience = ambienceAsset == null
+          ? null
+          : await quickPlayAmbiencePath(library.root, ambienceAsset);
+      if (!mounted) return;
+      final mode = l10n.quickPlay;
+      final endAt = selection.endAt;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
+      final token = await preparePlayback(
+        title: selected.title,
+        subtitle: mode,
+      );
+      if (!mounted || _hasPlayback(engine.state)) return;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
+      _collectPractice(engine);
+      _collectPersonalFunction(engine);
+      _pendingPractice = null;
+      _pendingPersonalFunction = null;
+      final limit = selection.audioTimeLimit;
+      engine.playMix(
+        files: [library.pathOf(selected), ambience, null],
+        gains: [
+          1,
+          ambience == null ? 0 : selection.backgroundGain,
+          0,
+          selection.background.noise == null ? 0 : selection.backgroundGain,
+        ],
+        noise: selection.background.noise,
+        loopMask: (selection.loop ? 1 : 0) | (ambience == null ? 0 : 2),
+        stopAfter: limit,
+        endAt: endAt,
+        fade: selection.audioFadeSeconds,
+        speechOffset: 0,
+        speechLength: 0,
+        speechGap: 0,
+        ambienceCrossfade: 0,
+      );
+      _clearArtwork();
+      _playingOfficial = false;
+      _playingTitle = selected.title;
+      _playingMode = mode;
+      _quickPlaybackEnd = endAt;
+      _showSystemCover(token);
+      setState(() => _media = media);
+      _read();
+      _openNowPlaying();
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = l10n.quickStartFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _preparing = false);
+        _signalPlayer();
+      }
     }
   }
 
@@ -2325,6 +2444,13 @@ class _ListeningPageState extends State<ListeningPage>
             icon: const Icon(Icons.library_music_outlined),
             label: Text(l10n.browseOfficial),
           ),
+          OutlinedButton.icon(
+            onPressed: ready && !active && !_preparing && !_importing
+                ? _openQuickPlay
+                : null,
+            icon: const Icon(Icons.timer_outlined),
+            label: Text(l10n.quickPlay),
+          ),
           const SizedBox(height: 20),
           Text(l10n.playTabPaths),
           const SizedBox(height: 16),
@@ -2846,6 +2972,13 @@ class _ListeningPageState extends State<ListeningPage>
       _ => _playingMode,
     };
     final custom = _playingCustom;
+    final quickEnd = _quickPlaybackEnd;
+    final local = MaterialLocalizations.of(context);
+    final wallTimer = quickEnd == null
+        ? null
+        : l10n.quickEndsAt(
+            '${local.formatMediumDate(quickEnd)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(quickEnd), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}',
+          );
     final timerSeconds = custom?.timerSeconds ?? 0;
     final timer = timerSeconds <= 0
         ? null
@@ -2869,11 +3002,13 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
-        timerLabel: timer == null
-            ? null
-            : custom!.isTimeline
-            ? l10n.playerLimit(timer)
-            : l10n.playerTimer(timer),
+        timerLabel: wallTimer ??
+            (timer == null
+                ? null
+                : custom!.isTimeline
+                ? l10n.playerLimit(timer)
+                : l10n.playerTimer(timer)),
+        timerHelp: quickEnd == null ? null : l10n.quickWallTimerHelp,
         paused: _state == PlaybackState.paused,
         preparing: _preparing,
         remaining: _remaining,

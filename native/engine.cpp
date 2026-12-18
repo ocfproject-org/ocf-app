@@ -26,6 +26,7 @@ constexpr auto ramp = rate / 50;
 static_assert(std::atomic<float>::is_always_lock_free);
 static_assert(std::atomic<int>::is_always_lock_free);
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+static_assert(std::atomic<std::int64_t>::is_always_lock_free);
 }
 
 struct ocf_engine {
@@ -45,6 +46,12 @@ struct ocf_engine {
   std::atomic<bool> rerouted{false};
   std::atomic<int> state{OCF_IDLE};
   std::atomic<std::uint64_t> remaining{ocf::SessionClock::no_deadline};
+  // Zero denotes the existing sample-clock timer. Set/cleared with device
+  // stopped; readers and the paused cleanup worker also inspect this value.
+  std::atomic<std::int64_t> wall_deadline_ms{0};
+  std::uint64_t wall_fade_frames = 0;
+  std::uint64_t wall_playback_limit = ocf::SessionClock::no_deadline;
+  std::atomic<std::uint64_t> wall_playback_remaining{ocf::SessionClock::no_deadline};
   // -1 at the API boundary denotes playback with no single source timeline.
   std::atomic<std::uint64_t> track_frames{ocf::SessionClock::no_deadline};
   bool track_single_source = false;
@@ -84,8 +91,25 @@ void on_device_notification(const ma_device_notification* n) noexcept {
   }
 }
 
+std::int64_t wall_now_ms() noexcept {
+  using namespace std::chrono;
+  return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+}
+
 void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   auto& e = *static_cast<ocf_engine*>(d->pUserData);
+  const auto deadline = e.wall_deadline_ms.load(std::memory_order_relaxed);
+  if (deadline) {
+    e.mixer.transport().sync_wall_budget(
+        ocf::wall_budget_frames(deadline, wall_now_ms(), rate), e.wall_fade_frames,
+        e.wall_playback_limit);
+    if (e.mixer.transport().state() == ocf::SessionClock::State::expired) {
+      std::memset(dest, 0, sizeof(float) * 2 * count);
+      e.remaining.store(0, std::memory_order_relaxed);
+      e.state.store(OCF_EXPIRED, std::memory_order_release);
+      return;
+    }
+  }
   if (e.rerouted.load(std::memory_order_acquire)) {
     std::memset(dest, 0, sizeof(float) * 2 * count);
     return;
@@ -162,6 +186,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   }
   auto& clock = e.mixer.transport();
   e.remaining.store(clock.remaining(), std::memory_order_relaxed);
+  if (deadline && e.wall_playback_limit != ocf::SessionClock::no_deadline) {
+    e.wall_playback_remaining.store(e.wall_playback_limit - clock.frame(),
+                                    std::memory_order_relaxed);
+  }
   if (clock.state() == ocf::SessionClock::State::expired) {
     e.state.store(OCF_EXPIRED, std::memory_order_release);
   } else if (e.timeline) {
@@ -204,6 +232,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
 
 void close_device(ocf_engine& e) noexcept {
   if (e.initialized) ma_device_uninit(&e.device);
+  e.wall_deadline_ms.store(0, std::memory_order_relaxed);
+  e.wall_fade_frames = 0;
+  e.wall_playback_limit = ocf::SessionClock::no_deadline;
+  e.wall_playback_remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.initialized = false;
   e.started = false;
   e.rerouted.store(false, std::memory_order_release);
@@ -252,6 +284,17 @@ void reset_clock(ocf_engine& e, double seconds, double fade) noexcept {
                                     : ocf::SessionClock::no_deadline;
   e.mixer.transport().start(deadline, static_cast<std::uint64_t>(std::llround(fade * rate)));
   e.remaining.store(deadline, std::memory_order_relaxed);
+}
+
+// Only called in the control domain after the callback is stopped.
+bool expire_wall_timer(ocf_engine& e) noexcept {
+  const auto deadline = e.wall_deadline_ms.load(std::memory_order_relaxed);
+  if (!deadline || wall_now_ms() < deadline) return false;
+  e.mixer.transport().sync_wall_budget(0, e.wall_fade_frames);
+  e.remaining.store(0, std::memory_order_relaxed);
+  e.state.store(OCF_EXPIRED, std::memory_order_release);
+  close_device(e);
+  return true;
 }
 
 int start_device(ocf_engine& e) noexcept {
@@ -363,6 +406,12 @@ ocf_engine* ocf_engine_new() {
           e->rerouted.store(false, std::memory_order_release);
         }
         const auto state = e->state.load(std::memory_order_acquire);
+        const auto deadline = e->wall_deadline_ms.load(std::memory_order_relaxed);
+        if (state == OCF_PAUSED && deadline && wall_now_ms() >= deadline) {
+          std::lock_guard<std::mutex> lock(e->control);
+          if (e->state.load(std::memory_order_acquire) == OCF_PAUSED)
+            expire_wall_timer(*e);
+        }
         if (state == OCF_EXPIRED || state == OCF_FAILED || state == OCF_IDLE) {
           std::lock_guard<std::mutex> lock(e->control);
           const auto now = e->state.load(std::memory_order_acquire);
@@ -395,11 +444,20 @@ void ocf_engine_free(ocf_engine* e) {
 
 static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
                     std::uint64_t start_frame = 0, std::uint64_t practice_id = 0,
-                    bool direct_recording = false) {
+                    bool direct_recording = false, std::int64_t wall_deadline_ms = 0) {
   if (!e || !mix || mix->noise_color < -1 || mix->noise_color > 2 ||
-      mix->loop_mask > 7 || !valid_timer(mix->stop_after, mix->fade) ||
+      mix->loop_mask > 7 ||
+      !valid_timer(wall_deadline_ms && mix->stop_after == 0 ? 86400 : mix->stop_after,
+                   mix->fade) ||
       !std::isfinite(mix->ambience_crossfade) || mix->ambience_crossfade < 0 ||
       mix->ambience_crossfade > .25) return MA_INVALID_ARGS;
+  if (wall_deadline_ms) {
+    const auto now = wall_now_ms();
+    if (wall_deadline_ms <= now ||
+        static_cast<std::uint64_t>(wall_deadline_ms) - static_cast<std::uint64_t>(now) >
+            ocf::max_wall_budget_ms)
+      return MA_INVALID_ARGS;
+  }
   for (const auto level : mix->gains) {
     if (!std::isfinite(level) || level < 0 || level > 1) return MA_INVALID_ARGS;
   }
@@ -435,6 +493,7 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   }
   if (!any) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
+  if (wall_deadline_ms && wall_deadline_ms <= wall_now_ms()) return MA_INVALID_ARGS;
   if (practice_id) {
     const auto state = e->state.load(std::memory_order_acquire);
     if (state == OCF_PLAYING || state == OCF_PAUSED ||
@@ -448,6 +507,13 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
   const auto code = open_device(*e);
   if (code) return code;
   reset_clock(*e, mix->stop_after, mix->fade);
+  if (wall_deadline_ms) {
+    e->wall_fade_frames = static_cast<std::uint64_t>(std::llround(mix->fade * rate));
+    e->wall_playback_limit = e->mixer.transport().remaining();
+    e->wall_playback_remaining.store(e->wall_playback_limit, std::memory_order_relaxed);
+    e->wall_deadline_ms.store(wall_deadline_ms, std::memory_order_relaxed);
+    if (expire_wall_timer(*e)) return MA_INVALID_ARGS;
+  }
   e->files = std::move(staged);
   e->track_single_source = track_single;
   e->direct_recording = direct_recording;
@@ -469,6 +535,11 @@ static int play_mix(ocf_engine* e, const ocf_mix_config* mix, bool track_single,
 
 int ocf_play_mix(ocf_engine* e, const ocf_mix_config* mix) {
   return play_mix(e, mix, false);
+}
+
+int ocf_play_mix_until(ocf_engine* e, const ocf_mix_config* mix, int64_t epoch_ms) {
+  if (epoch_ms <= 0) return MA_INVALID_ARGS;
+  return play_mix(e, mix, false, 0, 0, false, epoch_ms);
 }
 
 int ocf_play_timeline_v2(ocf_engine* e, const ocf_timeline_block* blocks,
@@ -668,6 +739,7 @@ int ocf_resume(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
   if (e->state.load(std::memory_order_acquire) != OCF_PAUSED || !e->initialized) return 0;
+  if (expire_wall_timer(*e)) return 0;
   e->mixer.transport().resume();
   return start_device(*e);
 }
@@ -694,6 +766,12 @@ int ocf_state(const ocf_engine* e) {
 
 double ocf_remaining(const ocf_engine* e) {
   if (!e) return -1;
+  const auto state = e->state.load(std::memory_order_acquire);
+  const auto deadline = e->wall_deadline_ms.load(std::memory_order_relaxed);
+  if (deadline && (state == OCF_PLAYING || state == OCF_PAUSED))
+    return static_cast<double>(
+        std::min(ocf::wall_budget_frames(deadline, wall_now_ms(), rate),
+                 e->wall_playback_remaining.load(std::memory_order_relaxed))) / rate;
   const auto frames = e->remaining.load(std::memory_order_relaxed);
   return frames == ocf::SessionClock::no_deadline ? -1 : static_cast<double>(frames) / rate;
 }
