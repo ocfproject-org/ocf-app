@@ -118,3 +118,25 @@ References: [Android app updates](https://developer.android.com/google/play/app-
 [Google Play update policy](https://support.google.com/googleplay/android-developer/answer/16559646),
 [Flutter FAQ](https://docs.flutter.dev/resources/faq), and
 [GitHub release API](https://docs.github.com/en/rest/releases/releases).
+
+### Desktop GitHub update notices (foundation only)
+
+Desktop notices use a separate unsigned trust model. The scoped targets are the
+official x64 Ubuntu/Pop!_OS 24.04 `.deb` (`ocf-preview`) and Windows 11
+x64 portable ZIP (`ocf_preview.exe`). A future caller must prove its channel
+with a release packaging marker and positively identify a supported running OS
+and architecture. A source build, store build, unsupported desktop, or
+unrecognized/disabled channel must never check by default. Notarized macOS
+or other package formats are not included.
+
+The selector accepts only the fixed project's published GitHub archive metadata
+and exact per-platform checksum asset. It checks the v1 frozen plan against the
+tag, source and digest of the exact version's note prefix, uses the plan's
+defined alpha/build ordinal, and ignores wrong-channel/missing assets. The
+package digest advertised by GitHub must agree with the verified bytes of the
+published `SHA256SUMS-<platform>.txt`. GitHub metadata and SHA256SUMS are
+the **same first-party publication**, not independent signatures, code signing,
+or authority to run a package. The resulting notice opens only the exact
+human-readable GitHub release page, not its archive URL or an installer. No
+network caller, packaging marker, reminder, UI, download, elevation, extraction,
+or install is enabled by this foundation.
