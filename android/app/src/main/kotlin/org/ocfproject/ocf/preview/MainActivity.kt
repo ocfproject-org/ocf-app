@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
+    private var labsRenderer: LabsProjectMRenderer? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
     private var selection: MethodChannel.Result? = null
@@ -141,6 +142,11 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (BuildConfig.OCF_PRIVATE_LABS) {
+            labsRenderer = LabsProjectMRenderer(
+                this, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger,
+            )
+        }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
             .setMethodCallHandler { call, result ->
@@ -1148,6 +1154,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        labsRenderer?.close()
+        labsRenderer = null
         stopBedtimePreview()
         destroyed.set(true)
         backupStream.getAndSet(null)?.let { stream ->
