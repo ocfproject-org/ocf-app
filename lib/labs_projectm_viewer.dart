@@ -1,133 +1,131 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The native renderer keeps its texture and GPU ownership. This screen sets
-/// its presentation policy; it never starts, pauses, or changes the audio.
-typedef LabsVisualState = ({bool animate, bool keepScreenOn});
-
+/// Owns only full-screen presentation chrome, not the renderer or player.
 class LabsProjectMViewer extends StatefulWidget {
   const LabsProjectMViewer({
     super.key,
     required this.texture,
-    required this.audioPlaying,
-    required this.onStateChanged,
-    required this.exitLabel,
-    required this.pauseLabel,
-    required this.resumeLabel,
-    required this.reducedMotionLabel,
+    required this.controls,
+    required this.showControlsLabel,
+    required this.menuOpen,
   });
 
   final Widget texture;
-  final ValueListenable<bool> audioPlaying;
-  final ValueChanged<LabsVisualState> onStateChanged;
-  final String exitLabel, pauseLabel, resumeLabel, reducedMotionLabel;
+  final Widget controls;
+  final String showControlsLabel;
+  final ValueNotifier<bool> menuOpen;
 
   @override
   State<LabsProjectMViewer> createState() => _LabsProjectMViewerState();
 }
 
-class _LabsProjectMViewerState extends State<LabsProjectMViewer>
-    with WidgetsBindingObserver {
-  bool _foreground = true;
-  bool _reduced = false;
-  bool _held = false;
-  LabsVisualState? _sent;
+class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
+  final _focus = FocusNode(debugLabel: 'Eyes Open canvas');
+  Timer? _timer;
+  bool _visible = true;
+  bool _assisted = false;
+  bool _containsControlFocus = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    final state = WidgetsBinding.instance.lifecycleState;
-    _foreground = state == null || state == AppLifecycleState.resumed;
-    widget.audioPlaying.addListener(_sync);
+    FocusManager.instance.addListener(_focusChanged);
+    widget.menuOpen.addListener(_arm);
+  }
+
+  void _focusChanged() {
+    // Actual focused controls (not the canvas) stay visible for keyboard users.
+    _containsControlFocus = _focus.hasFocus && !_focus.hasPrimaryFocus;
+    _arm();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduced =
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.reduceMotionOf(context);
-    _sync();
+    _assisted = MediaQuery.accessibleNavigationOf(context);
+    if (_assisted) _visible = true;
+    _arm();
   }
 
-  @override
-  void didUpdateWidget(covariant LabsProjectMViewer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.audioPlaying != widget.audioPlaying) {
-      oldWidget.audioPlaying.removeListener(_sync);
-      widget.audioPlaying.addListener(_sync);
-    }
-    _sync();
+  void _arm() {
+    _timer?.cancel();
+    if (_assisted ||
+        _containsControlFocus ||
+        widget.menuOpen.value ||
+        !_visible)
+      return;
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _visible = false);
+    });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
-    _sync();
-  }
-
-  void _sync() {
-    final playing = _foreground && widget.audioPlaying.value;
-    final next = (
-      animate: playing && !_reduced && !_held,
-      keepScreenOn: playing,
-    );
-    if (_sent == next) return;
-    _sent = next;
-    widget.onStateChanged(next);
+  void _show() {
+    if (!_visible) setState(() => _visible = true);
+    _arm();
   }
 
   @override
   void dispose() {
-    widget.audioPlaying.removeListener(_sync);
-    WidgetsBinding.instance.removeObserver(this);
-    if (_sent != (animate: false, keepScreenOn: false)) {
-      widget.onStateChanged((animate: false, keepScreenOn: false));
-    }
+    _timer?.cancel();
+    FocusManager.instance.removeListener(_focusChanged);
+    widget.menuOpen.removeListener(_arm);
+    _focus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xff0e1320),
-    body: Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeSemantics(child: widget.texture),
-        SafeArea(
-          child: Align(
-            alignment: AlignmentDirectional.topStart,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  IconButton.filledTonal(
-                    tooltip: widget.exitLabel,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.fullscreen_exit),
-                  ),
-                  if (_reduced)
-                    Chip(label: Text(widget.reducedMotionLabel))
-                  else
-                    IconButton.filledTonal(
-                      tooltip: _held ? widget.resumeLabel : widget.pauseLabel,
-                      onPressed: () {
-                        setState(() => _held = !_held);
-                        _sync();
-                      },
-                      icon: Icon(_held ? Icons.play_arrow : Icons.pause),
-                    ),
-                ],
+    body: Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: (_, event) {
+        if (_visible || event is! KeyDownEvent) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.tab ||
+            event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.space) {
+          _show();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Listener(
+        onPointerDown: (_) => _show(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(child: widget.texture),
+            if (!_visible)
+              Semantics(
+                button: true,
+                label: widget.showControlsLabel,
+                onTap: _show,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: _show,
+                ),
               ),
-            ),
-          ),
+            if (_visible)
+              SafeArea(
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Listener(
+                      onPointerDown: (_) => _arm(),
+                      child: widget.controls,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

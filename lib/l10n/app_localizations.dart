@@ -8019,6 +8019,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Eyes Open could not start. Your audio was not changed.'**
   String get labsVisualFailed;
+
+  /// No description provided for @labsShowVisualControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show visual controls'**
+  String get labsShowVisualControls;
+
+  /// No description provided for @labsEnterFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen'**
+  String get labsEnterFullScreen;
+
+  /// No description provided for @labsCloseVisual.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Eyes Open'**
+  String get labsCloseVisual;
+
+  /// No description provided for @labsSelectPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a visual preset'**
+  String get labsSelectPreset;
+
+  /// No description provided for @labsPresetSquares.
+  ///
+  /// In en, this message translates to:
+  /// **'Drifting squares'**
+  String get labsPresetSquares;
+
+  /// No description provided for @labsPresetOrbit.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbital glow'**
+  String get labsPresetOrbit;
+
+  /// No description provided for @labsPresetRibbons.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowing ribbons'**
+  String get labsPresetRibbons;
+
+  /// No description provided for @labsPresetRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic preset rotation'**
+  String get labsPresetRotation;
+
+  /// No description provided for @labsRotationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get labsRotationOff;
+
+  /// No description provided for @labsRotationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {seconds} seconds'**
+  String labsRotationSeconds(int seconds);
 }
 
 class _AppLocalizationsDelegate

@@ -1,174 +1,486 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'engine.dart';
 import 'l10n/strings.dart';
 import 'labs_projectm_viewer.dart';
 
 const labsProjectMEnabled = bool.fromEnvironment('OCF_PRIVATE_LABS');
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const _presets = ['square', 'orbit', 'ribbons'];
+Object? _rendererHandlerOwner;
 
-Future<void> openLabsProjectM(
-  BuildContext context,
-  NativeEngine engine,
-  Listenable updates,
-) async {
-  final viewport = MediaQuery.sizeOf(context);
-  final longSide = math.max(viewport.width, viewport.height);
-  final scale = math.min(
-    MediaQuery.devicePixelRatioOf(context),
-    1080 / longSide,
-  );
-  final words = ocfStrings(context);
-  int? texture;
-  LabsVisualAudioTap? audio;
-  Timer? timer;
-  var busy = false, failed = false, running = false;
-  final playing = ValueNotifier(engine.state == PlaybackState.playing);
-  final errors = ValueNotifier(false);
-  void refresh() {
-    playing.value = engine.state == PlaybackState.playing;
+typedef LabsVisualAudio = ({
+  void Function(bool) enable,
+  Float32List? Function() read,
+  VoidCallback dispose,
+});
+
+/// The inline tile owns the texture and passive audio tap. Full screen shows
+/// the same texture instead of opening another renderer or restarting audio.
+class LabsProjectMInline extends StatefulWidget {
+  const LabsProjectMInline({
+    super.key,
+    required this.audioPlaying,
+    required this.openAudio,
+  });
+
+  final bool audioPlaying;
+  final LabsVisualAudio Function() openAudio;
+
+  @override
+  State<LabsProjectMInline> createState() => _LabsProjectMInlineState();
+}
+
+class _LabsProjectMInlineState extends State<LabsProjectMInline>
+    with WidgetsBindingObserver {
+  final _changes = ValueNotifier(0);
+  final _menuOpen = ValueNotifier(false);
+  final _textureKey = const ValueKey('labs-projectm-texture');
+  final _inlineBounds = GlobalKey(debugLabel: 'Eyes Open inline viewport');
+  ScrollPosition? _scroll;
+  bool _inlineVisible = true, _visibilityQueued = false;
+  Route<void>? _fullScreen;
+  Timer? _frames, _rotation;
+  LabsVisualAudio? _audio;
+  int? _texture;
+  int _seconds = 0;
+  String _preset = _presets.first;
+  bool _opening = false, _failed = false, _held = false;
+  bool _foreground = true, _reduced = false;
+  bool _running = false, _keepScreenOn = false;
+  bool _pcmBusy = false, _presetBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _foreground = state == null || state == AppLifecycleState.resumed;
   }
 
-  Future<void> frame() async {
-    if (busy || failed || !running) return;
-    final pcm = audio?.read();
-    if (pcm == null || pcm.isEmpty) return;
-    busy = true;
-    try {
-      await _renderer.invokeMethod<void>('pcm', {
-        'id': texture,
-        'samples': pcm,
-      });
-    } catch (_) {
-      failed = true;
-      errors.value = true;
-    } finally {
-      busy = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (_scroll != scroll) {
+      _scroll?.removeListener(_scheduleVisibility);
+      _scroll = scroll;
+      _scroll?.addListener(_scheduleVisibility);
+    }
+    _scheduleVisibility();
+    final reduce =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context);
+    if (reduce != _reduced) {
+      _reduced = reduce;
+      _sync();
     }
   }
 
-  try {
-    _renderer.setMethodCallHandler((call) async {
-      if (call.method == 'surfaceFailed' &&
-          (texture == null || call.arguments == texture)) {
-        failed = true;
-        errors.value = true;
-        timer?.cancel();
-        audio?.enable(false);
+  @override
+  void didUpdateWidget(covariant LabsProjectMInline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.audioPlaying != widget.audioPlaying) _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  void _scheduleVisibility() {
+    if (_visibilityQueued) return;
+    _visibilityQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibilityQueued = false;
+      if (!mounted) return;
+      final scroll = _scroll;
+      final box = _inlineBounds.currentContext?.findRenderObject();
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      var visible = true;
+      if (scroll != null &&
+          scroll.hasViewportDimension &&
+          scroll.hasPixels &&
+          box != null &&
+          viewport != null) {
+        final start = viewport.getOffsetToReveal(box, 0).offset;
+        final end =
+            viewport.getOffsetToReveal(box, 1).offset +
+            scroll.viewportDimension;
+        visible =
+            end > scroll.pixels &&
+            start < scroll.pixels + scroll.viewportDimension;
       }
+      if (_inlineVisible == visible) return;
+      _inlineVisible = visible;
+      _sync();
     });
-    texture = await _renderer.invokeMethod<int>('open', {
-      'width': (viewport.width * scale).round().clamp(1, 1080),
-      'height': (viewport.height * scale).round().clamp(1, 1080),
-      'preset': _preset,
+  }
+
+  void _setMenuOpen(bool open) {
+    if (!mounted) return;
+    _menuOpen.value = open;
+    _armRotation();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    setState(() {});
+    _changes.value++;
+  }
+
+  Future<void> _open() async {
+    if (_opening || _texture != null) return;
+    final viewport = MediaQuery.sizeOf(context);
+    final scale = math.min(
+      MediaQuery.devicePixelRatioOf(context),
+      1080 / math.max(viewport.width, viewport.height),
+    );
+    _opening = true;
+    _failed = false;
+    _changed();
+    int? id;
+    try {
+      _rendererHandlerOwner = this;
+      _renderer.setMethodCallHandler((call) async {
+        if (call.method == 'surfaceFailed' &&
+            (_texture == null || call.arguments == _texture) &&
+            mounted) {
+          _failed = true;
+          _sync();
+          _changed();
+        }
+      });
+      id = await _renderer.invokeMethod<int>('open', {
+        'width': (viewport.width * scale).round().clamp(1, 1080),
+        'height': (viewport.height * scale).round().clamp(1, 1080),
+        'preset': _preset,
+      });
+      if (!mounted) {
+        if (id != null) await _closeTexture(id);
+        return;
+      }
+      if (id == null) throw StateError('projectM did not return a texture');
+      _audio = widget.openAudio();
+      _texture = id;
+      _scheduleVisibility();
+      _sync();
+    } catch (_) {
+      if (id != null) await _closeTexture(id);
+      if (mounted) _failed = true;
+    } finally {
+      _opening = false;
+      _changed();
+    }
+  }
+
+  Future<void> _closeTexture(int id) async {
+    try {
+      await _renderer.invokeMethod<void>('close', {'id': id});
+    } catch (_) {
+      // Activity destruction also closes its surface and worker.
+    }
+  }
+
+  void _close() {
+    final id = _texture;
+    _texture = null;
+    _held = false;
+    _failed = false;
+    _sync();
+    _audio?.dispose();
+    _audio = null;
+    if (identical(_rendererHandlerOwner, this)) {
+      _rendererHandlerOwner = null;
+      _renderer.setMethodCallHandler(null);
+    }
+    if (id != null) unawaited(_closeTexture(id));
+  }
+
+  void _sync() {
+    final available = _texture != null && !_failed;
+    final playing = available && _foreground && widget.audioPlaying;
+    final running =
+        playing &&
+        (_fullScreen != null || _inlineVisible) &&
+        !_reduced &&
+        !_held;
+    final keepScreenOn = playing && _fullScreen != null;
+    if (_running == running && _keepScreenOn == keepScreenOn) return;
+    if (_running != running) {
+      _running = running;
+      _audio?.enable(running);
+      _frames?.cancel();
+      if (running) {
+        _frames = Timer.periodic(
+          const Duration(milliseconds: 33),
+          (_) => unawaited(_frame()),
+        );
+      }
+      _armRotation();
+    }
+    _keepScreenOn = keepScreenOn;
+    final id = _texture;
+    if (id == null) return;
+    unawaited(
+      _renderer
+          .invokeMethod<void>('state', {
+            'id': id,
+            'animate': running,
+            'keepScreenOn': keepScreenOn,
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
+  Future<void> _frame() async {
+    if (!_running || _pcmBusy) return;
+    final id = _texture;
+    final pcm = _audio?.read();
+    if (id == null || pcm == null || pcm.isEmpty) return;
+    _pcmBusy = true;
+    try {
+      await _renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm});
+    } catch (_) {
+      if (mounted && _texture == id) {
+        _failed = true;
+        _sync();
+        _changed();
+      }
+    } finally {
+      _pcmBusy = false;
+    }
+  }
+
+  void _armRotation() {
+    _rotation?.cancel();
+    if (!_running || _seconds == 0 || _menuOpen.value) return;
+    _rotation = Timer(Duration(seconds: _seconds), () {
+      unawaited(
+        _select(_presets[(_presets.indexOf(_preset) + 1) % _presets.length]),
+      );
     });
-    if (texture == null || !context.mounted) return;
-    audio = engine.openLabsVisualAudio();
-    updates.addListener(refresh);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (context) => LabsProjectMViewer(
-          texture: ValueListenableBuilder(
-            valueListenable: errors,
-            builder: (context, hasError, child) => hasError
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        words.labsVisualFailed,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : child!,
-            child: Texture(textureId: texture!),
-          ),
-          audioPlaying: playing,
-          onStateChanged: (state) {
-            running = state.animate && !failed;
-            audio?.enable(running);
-            timer?.cancel();
-            if (running) {
-              timer = Timer.periodic(
-                const Duration(milliseconds: 33),
-                (_) => unawaited(frame()),
-              );
-            }
-            unawaited(
-              _renderer
-                  .invokeMethod<void>('state', {
-                    'id': texture,
-                    'animate': running,
-                    'keepScreenOn': state.keepScreenOn && !failed,
-                  })
-                  .catchError((Object _) {}),
-            );
-          },
-          exitLabel: words.labsExitFullScreen,
-          pauseLabel: words.labsPauseVisuals,
-          resumeLabel: words.labsResumeVisuals,
-          reducedMotionLabel: words.labsReduceMotion,
+  }
+
+  Future<void> _select(String preset) async {
+    final id = _texture;
+    if (id == null || _failed || !_presets.contains(preset)) return;
+    if (_presetBusy || preset == _preset) {
+      _armRotation();
+      return;
+    }
+    _presetBusy = true;
+    try {
+      final accepted = await _renderer.invokeMethod<bool>('setPreset', {
+        'textureId': id,
+        'preset': preset,
+      });
+      if (accepted == true && mounted && _texture == id) {
+        _preset = preset;
+        _changed();
+      }
+    } catch (_) {
+      // A rejected preset leaves the current scene and audio unchanged.
+    } finally {
+      _presetBusy = false;
+      _armRotation();
+    }
+  }
+
+  Future<void> _showFullScreen() async {
+    if (_fullScreen != null || _texture == null) return;
+    final route = MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: _changes,
+        builder: (context, _, _) => LabsProjectMViewer(
+          texture: _surface(context),
+          controls: _controls(context, full: true),
+          menuOpen: _menuOpen,
+          showControlsLabel: ocfStrings(context).labsShowVisualControls,
         ),
       ),
     );
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(words.labsVisualFailed)));
+    _fullScreen = route;
+    _sync();
+    _changed();
+    await Navigator.of(context).push(route);
+    if (!mounted) return;
+    _fullScreen = null;
+    _sync();
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scroll?.removeListener(_scheduleVisibility);
+    _close();
+    _frames?.cancel();
+    _rotation?.cancel();
+    final route = _fullScreen;
+    if (route?.isActive == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route!.isActive) route.navigator?.removeRoute(route);
+        _changes.dispose();
+        _menuOpen.dispose();
+      });
+    } else {
+      _changes.dispose();
+      _menuOpen.dispose();
     }
-  } finally {
-    running = false;
-    timer?.cancel();
-    updates.removeListener(refresh);
-    audio?.dispose();
-    _renderer.setMethodCallHandler(null);
-    if (texture != null) {
-      try {
-        await _renderer.invokeMethod<void>('close', {'id': texture});
-      } catch (_) {
-        // Activity destruction also closes the window and worker.
-      }
+    super.dispose();
+  }
+
+  Widget _surface(BuildContext context) {
+    final id = _texture;
+    if (_failed) {
+      return Center(
+        child: Text(
+          ocfStrings(context).labsVisualFailed,
+          textAlign: TextAlign.center,
+        ),
+      );
     }
-    playing.dispose();
-    errors.dispose();
+    return id == null
+        ? const SizedBox.expand()
+        : Texture(key: _textureKey, textureId: id);
+  }
+
+  Widget _controls(BuildContext context, {required bool full}) {
+    final words = ocfStrings(context);
+    final names = {
+      'square': words.labsPresetSquares,
+      'orbit': words.labsPresetOrbit,
+      'ribbons': words.labsPresetRibbons,
+    };
+    final colors = Theme.of(context).colorScheme;
+    final menuStyle = IconButton.styleFrom(
+      backgroundColor: colors.secondaryContainer,
+      foregroundColor: colors.onSecondaryContainer,
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton.filledTonal(
+          tooltip: full ? words.labsExitFullScreen : words.labsEnterFullScreen,
+          onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
+          icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
+        ),
+        if (_reduced)
+          Chip(label: Text(words.labsReduceMotion))
+        else
+          IconButton.filledTonal(
+            tooltip: _held ? words.labsResumeVisuals : words.labsPauseVisuals,
+            onPressed: () {
+              _held = !_held;
+              _sync();
+              _changed();
+            },
+            icon: Icon(_held ? Icons.play_arrow : Icons.pause),
+          ),
+        PopupMenuButton<String>(
+          tooltip: words.labsSelectPreset,
+          initialValue: _preset,
+          icon: const Icon(Icons.palette_outlined),
+          style: menuStyle,
+          onOpened: () => _setMenuOpen(true),
+          onCanceled: () => _setMenuOpen(false),
+          onSelected: (preset) {
+            if (!mounted) return;
+            _setMenuOpen(false);
+            unawaited(_select(preset));
+          },
+          itemBuilder: (_) => [
+            for (final preset in _presets)
+              PopupMenuItem(value: preset, child: Text(names[preset]!)),
+          ],
+        ),
+        PopupMenuButton<int>(
+          tooltip: words.labsPresetRotation,
+          initialValue: _seconds,
+          icon: const Icon(Icons.timer_outlined),
+          style: menuStyle,
+          onOpened: () => _setMenuOpen(true),
+          onCanceled: () => _setMenuOpen(false),
+          onSelected: (seconds) {
+            if (!mounted) return;
+            _setMenuOpen(false);
+            _seconds = seconds;
+            _armRotation();
+            _changed();
+          },
+          itemBuilder: (_) => [
+            for (final seconds in [0, 30, 60, 120])
+              PopupMenuItem(
+                value: seconds,
+                child: Text(
+                  seconds == 0
+                      ? words.labsRotationOff
+                      : words.labsRotationSeconds(seconds),
+                ),
+              ),
+          ],
+        ),
+        if (!full) ...[
+          Text(names[_preset]!),
+          IconButton(
+            tooltip: words.labsCloseVisual,
+            onPressed: () {
+              _close();
+              _changed();
+            },
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final words = ocfStrings(context);
+    if (_texture == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: _opening ? null : _open,
+            icon: const Icon(Icons.visibility),
+            label: Text(words.labsOpenEyesOpen),
+          ),
+          if (_failed) Text(words.labsVisualFailed),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          key: _inlineBounds,
+          height: 148,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColoredBox(
+              color: const Color(0xff0e1320),
+              child: _fullScreen == null
+                  ? ExcludeSemantics(child: _surface(context))
+                  : const SizedBox.expand(),
+            ),
+          ),
+        ),
+        _controls(context, full: false),
+      ],
+    );
   }
 }
-
-const _preset = r'''
-[preset00]
-MILKDROP_PRESET_VERSION=201
-PSVERSION_WARP=0
-PSVERSION_COMP=3
-fDecay=0
-warp=0
-wave_a=0
-comp_1=`shader_body
-comp_2=`{
-comp_3=`float2 p = uv - float2(0.5, 0.5);
-comp_4=`p.x *= texsize.x / texsize.y;
-comp_5=`float3 accum = float3(0.022, 0.034, 0.055);
-comp_6=`for (int i = 0; i < 7; ++i) {
-comp_7=`  float f = float(i);
-comp_8=`  float phase = time * 0.32 - f * 0.42;
-comp_9=`  float angle = f * 0.12 + 0.38 * sin(phase);
-comp_10=`  float2 drift = 0.029 * float2(cos(phase), sin(phase)) * f / 6.0;
-comp_11=`  float2 t = p - drift;
-comp_12=`  float2 q = float2(t.x * cos(angle) - t.y * sin(angle), t.x * sin(angle) + t.y * cos(angle));
-comp_13=`  float span = 0.062 + f * 0.090 + 0.016 * sin(phase);
-comp_14=`  float dist = abs(max(abs(q.x), abs(q.y)) - span);
-comp_15=`  float edge = 1.0 - smoothstep(0.002, 0.008, dist);
-comp_16=`  float halo = 1.0 - smoothstep(0.005, 0.024, dist);
-comp_17=`  float3 ink = lerp(float3(0.12, 0.56, 0.62), float3(0.34, 0.31, 0.53), f / 6.0);
-comp_18=`  accum = max(accum, float3(0.022, 0.034, 0.055) + ink * (0.58 * edge + 0.16 * halo));
-comp_19=`}
-comp_20=`float point = 1.0 - smoothstep(0.005, 0.010, length(p));
-comp_21=`ret = min(max(accum, float3(0.22, 0.44, 0.48) * point), float3(0.30, 0.47, 0.50));
-comp_22=`}
-
-''';
