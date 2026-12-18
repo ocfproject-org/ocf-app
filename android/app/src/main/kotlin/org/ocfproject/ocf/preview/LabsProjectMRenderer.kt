@@ -4,6 +4,7 @@ package org.ocfproject.ocf.preview
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import android.view.WindowManager
 import io.flutter.plugin.common.BinaryMessenger
@@ -21,6 +22,7 @@ internal class LabsProjectMRenderer(
     private val main = Handler(Looper.getMainLooper())
     private val channel = MethodChannel(messenger, "org.ocfproject.ocf.labs/visualizer")
     private var active: Session? = null
+    private val presets = setOf("square", "orbit", "ribbons")
 
     init {
         System.loadLibrary("ocf_labs_projectm")
@@ -29,10 +31,10 @@ internal class LabsProjectMRenderer(
             val session = active?.takeIf { it.id == id }
             when (call.method) {
                 "open" -> {
-                    val preset = call.argument<String>("preset").orEmpty()
+                    val preset = call.argument<String>("preset") ?: "square"
                     val width = call.argument<Int>("width") ?: 0
                     val height = call.argument<Int>("height") ?: 0
-                    if (preset.isBlank() || preset.length > 32_000 ||
+                    if (preset !in presets ||
                         width !in 1..1080 || height !in 1..1080) {
                         result.error("bad_scene", "Invalid Labs scene or surface size.", null)
                     } else {
@@ -41,6 +43,16 @@ internal class LabsProjectMRenderer(
                         active = next
                         next.start(width, height)
                         result.success(next.id)
+                    }
+                }
+                "setPreset" -> {
+                    val textureId = call.argument<Number>("textureId")?.toLong()
+                    val preset = call.argument<String>("preset")
+                    val target = active?.takeIf { it.id == textureId }
+                    if (target == null || preset == null || preset !in presets) {
+                        result.success(false)
+                    } else {
+                        target.setPreset(preset) { result.success(it) }
                     }
                 }
                 "state" -> {
@@ -85,7 +97,7 @@ internal class LabsProjectMRenderer(
 
     private inner class Session(
         private val producer: TextureRegistry.SurfaceProducer,
-        private val preset: String,
+        private var preset: String,
     ) {
         val id = producer.id()
         val samples = AtomicReference<FloatArray?>(null)
@@ -94,6 +106,7 @@ internal class LabsProjectMRenderer(
         private val worker = Handler(thread.looper)
         private var handle = 0L
         private var running = false
+        private var switchAllowedAfter = 0L
         private var ownedSurface: Surface? = null
         private var notifiedFailure = false
         private val frame = Runnable { draw() }
@@ -117,12 +130,44 @@ internal class LabsProjectMRenderer(
                 if (closed.get() || surface === ownedSurface || !surface.isValid) return@post
                 destroySurface()
                 handle = nativeCreate(surface, preset)
+                if (handle == 0L && preset != "square") {
+                    preset = "square"
+                    handle = nativeCreate(surface, preset)
+                }
                 if (handle == 0L) {
                     reportFailure()
                     return@post
                 }
                 ownedSurface = surface
                 draw() // A single still frame is useful even when motion is off.
+            }
+        }
+
+        fun setPreset(id: String, complete: (Boolean) -> Unit) {
+            worker.post {
+                if (closed.get()) {
+                    main.post { complete(false) }
+                    return@post
+                }
+                val now = SystemClock.uptimeMillis()
+                val changed = when {
+                    preset == id -> true
+                    handle == 0L -> {
+                        preset = id
+                        true
+                    }
+                    now < switchAllowedAfter -> false
+                    nativeSetPreset(handle, id, running) -> {
+                        preset = id
+                        // projectM forcibly finishes an existing transition
+                        // when interrupted. Allow one full transition at a time.
+                        switchAllowedAfter = SystemClock.uptimeMillis() + 1700L
+                        if (!running) draw()
+                        true
+                    }
+                    else -> false
+                }
+                main.post { complete(changed && !closed.get()) }
             }
         }
 
@@ -177,6 +222,7 @@ internal class LabsProjectMRenderer(
     }
 
     private external fun nativeCreate(surface: Surface, preset: String): Long
+    private external fun nativeSetPreset(handle: Long, preset: String, animate: Boolean): Boolean
     private external fun nativeRender(handle: Long, samples: FloatArray?, frames: Int): Boolean
     private external fun nativeDestroy(handle: Long)
 }
