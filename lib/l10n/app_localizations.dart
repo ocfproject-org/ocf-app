@@ -7917,6 +7917,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Focus and Farfield'**
   String get quickPresetSearch;
+
+  /// No description provided for @pfBlockOpener.
+  ///
+  /// In en, this message translates to:
+  /// **'Opener'**
+  String get pfBlockOpener;
+
+  /// No description provided for @pfBlockSettleIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle in'**
+  String get pfBlockSettleIn;
+
+  /// No description provided for @pfBlockTransmutationBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmutation Box'**
+  String get pfBlockTransmutationBox;
+
+  /// No description provided for @pfBlockRelaxation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxation'**
+  String get pfBlockRelaxation;
+
+  /// No description provided for @pfBlockFocusTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 10'**
+  String get pfBlockFocusTen;
+
+  /// No description provided for @pfBlockResonantTuning.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonant Tuning'**
+  String get pfBlockResonantTuning;
+
+  /// No description provided for @pfBlockGuidedPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided practice'**
+  String get pfBlockGuidedPractice;
+
+  /// No description provided for @pfBlockOpenFocusEleven.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Focus 11'**
+  String get pfBlockOpenFocusEleven;
+
+  /// No description provided for @pfBlockFunctionPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 11: function practice'**
+  String get pfBlockFunctionPractice;
+
+  /// No description provided for @pfBlockReturnToFocusTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to Focus 10'**
+  String get pfBlockReturnToFocusTen;
+
+  /// No description provided for @pfBlockFocusTenRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 10 rest'**
+  String get pfBlockFocusTenRest;
+
+  /// No description provided for @pfBlockEnterFocusTwenty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Focus 20'**
+  String get pfBlockEnterFocusTwenty;
+
+  /// No description provided for @pfBlockQuietRepetitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus 20: quiet repetitions'**
+  String get pfBlockQuietRepetitions;
+
+  /// No description provided for @pfBlockLeaveFocusTwenty.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Focus 20'**
+  String get pfBlockLeaveFocusTwenty;
+
+  /// No description provided for @pfBlockWakingReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking return'**
+  String get pfBlockWakingReturn;
+
+  /// No description provided for @pfBlockCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Closer'**
+  String get pfBlockCloser;
+
+  /// No description provided for @pfBlockFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get pfBlockFinish;
+
+  /// No description provided for @pfBlockPremixedPreparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Premixed preparation'**
+  String get pfBlockPremixedPreparation;
 }
 
 class _AppLocalizationsDelegate

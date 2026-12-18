@@ -1,0 +1,1 @@
+Fixes English titles in Spanish and Brazilian Portuguese Personal Function recording and newly assembled timelines. Existing saved sessions and available languages are unchanged.

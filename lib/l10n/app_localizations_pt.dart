@@ -4782,6 +4782,60 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus e Farfield';
+
+  @override
+  String get pfBlockOpener => 'Abertura';
+
+  @override
+  String get pfBlockSettleIn => 'Acomode-se';
+
+  @override
+  String get pfBlockTransmutationBox => 'Caixa de transmutação';
+
+  @override
+  String get pfBlockRelaxation => 'Relaxamento';
+
+  @override
+  String get pfBlockFocusTen => 'Focus 10';
+
+  @override
+  String get pfBlockResonantTuning => 'Sintonia ressonante';
+
+  @override
+  String get pfBlockGuidedPractice => 'Prática guiada';
+
+  @override
+  String get pfBlockOpenFocusEleven => 'Abrir Focus 11';
+
+  @override
+  String get pfBlockFunctionPractice => 'Focus 11: prática da função';
+
+  @override
+  String get pfBlockReturnToFocusTen => 'Voltar ao Focus 10';
+
+  @override
+  String get pfBlockFocusTenRest => 'Descanso no Focus 10';
+
+  @override
+  String get pfBlockEnterFocusTwenty => 'Entrar no Focus 20';
+
+  @override
+  String get pfBlockQuietRepetitions => 'Focus 20: repetições suaves';
+
+  @override
+  String get pfBlockLeaveFocusTwenty => 'Sair do Focus 20';
+
+  @override
+  String get pfBlockWakingReturn => 'Retorno ao despertar';
+
+  @override
+  String get pfBlockCloser => 'Encerramento';
+
+  @override
+  String get pfBlockFinish => 'Finalizar';
+
+  @override
+  String get pfBlockPremixedPreparation => 'Preparação pré-mixada';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

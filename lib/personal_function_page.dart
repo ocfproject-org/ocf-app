@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'media.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/personal_section_copy.dart';
 import 'l10n/strings.dart';
 import 'navigation_path.dart';
 import 'personal_assembly.dart';
@@ -248,6 +249,11 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         builder: (_) => RecordingPage(
           library: widget.library,
           engine: widget.engine,
+          guidedDisplayName: widget.locale == null
+              ? null
+              : plan.isFunctionPrompt(prompt.key)
+              ? '${plan.title}: $displayLabel'
+              : displayLabel,
           guided: (
             name: plan.isFunctionPrompt(prompt.key)
                 ? '${plan.title}: $label'
@@ -343,12 +349,16 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         for (final key in required)
           if (_take(_catalog!.prompts[key]!) case final item?) key: item,
       };
+      final copy = ocfStrings(context);
       final result = assemblePersonalFunction(
         plan: plan,
         takes: takes,
         focus10: a,
         focus11: b,
         title: _title.text.trim(),
+        sectionTitle: copy.localeName == 'en'
+            ? null
+            : (section) => personalSectionTitle(copy, section),
         playSleep: _sleep,
         leaveAsleep: _leave,
         premixedPreparation: _chosenPremix,

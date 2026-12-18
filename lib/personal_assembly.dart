@@ -15,6 +15,7 @@ SessionTimeline assemblePersonalFunction({
   required LocalAudio focus10,
   required LocalAudio focus11,
   required String title,
+  String? Function(String sectionId)? sectionTitle,
   LocalAudio? premixedPreparation,
   TemplateOrigin? templateOrigin,
   bool playSleep = true,
@@ -107,12 +108,12 @@ SessionTimeline assemblePersonalFunction({
       );
     }
     final offset = !isPremixed && bed.key == lastBed ? lastOffset : 0;
-    final label = isPremixed ? 'Premixed preparation' : names[section];
-    if (label == null)
+    final englishLabel = isPremixed ? 'Premixed preparation' : names[section];
+    if (englishLabel == null)
       throw const FormatException('Unknown OCF session section.');
     blocks.add(
       SessionSegment(
-        title: label,
+        title: sectionTitle?.call(section) ?? englishLabel,
         bedKey: bed.key,
         bedGain: isPremixed ? 1 : .30,
         bedOffsetFrames: offset,

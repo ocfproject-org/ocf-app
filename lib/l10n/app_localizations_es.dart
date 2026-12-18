@@ -4808,4 +4808,58 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus y Farfield';
+
+  @override
+  String get pfBlockOpener => 'Apertura';
+
+  @override
+  String get pfBlockSettleIn => 'Ponte a gusto';
+
+  @override
+  String get pfBlockTransmutationBox => 'Caja de transmutación';
+
+  @override
+  String get pfBlockRelaxation => 'Relajación';
+
+  @override
+  String get pfBlockFocusTen => 'Focus 10';
+
+  @override
+  String get pfBlockResonantTuning => 'Sintonización resonante';
+
+  @override
+  String get pfBlockGuidedPractice => 'Práctica guiada';
+
+  @override
+  String get pfBlockOpenFocusEleven => 'Abrir Focus 11';
+
+  @override
+  String get pfBlockFunctionPractice => 'Focus 11: práctica de la función';
+
+  @override
+  String get pfBlockReturnToFocusTen => 'Volver a Focus 10';
+
+  @override
+  String get pfBlockFocusTenRest => 'Descanso en Focus 10';
+
+  @override
+  String get pfBlockEnterFocusTwenty => 'Entrar en Focus 20';
+
+  @override
+  String get pfBlockQuietRepetitions => 'Focus 20: repeticiones suaves';
+
+  @override
+  String get pfBlockLeaveFocusTwenty => 'Salir de Focus 20';
+
+  @override
+  String get pfBlockWakingReturn => 'Regreso al despertar';
+
+  @override
+  String get pfBlockCloser => 'Cierre';
+
+  @override
+  String get pfBlockFinish => 'Finalizar';
+
+  @override
+  String get pfBlockPremixedPreparation => 'Preparación premezclada';
 }
