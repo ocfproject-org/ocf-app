@@ -69,7 +69,7 @@ const _contracts = <DesktopPackaging, _PlatformContract>{
   ),
 };
 
-bool _eligible(InstalledDesktopPreview installed) {
+bool supportsDesktopPreviewNotices(InstalledDesktopPreview installed) {
   final contract = _contracts[installed.packaging];
   if (contract == null ||
       !installed.updateNoticesEnabled ||
@@ -210,7 +210,7 @@ List<DesktopUpdateCandidate> parseDesktopPreviewReleases(
   List<int> response,
   InstalledDesktopPreview installed,
 ) {
-  if (!_eligible(installed) ||
+  if (!supportsDesktopPreviewNotices(installed) ||
       response.length > desktopPreviewInventoryMaxBytes) {
     return const [];
   }
@@ -323,7 +323,7 @@ DesktopUpdateNotice? selectDesktopPreviewNotice(
   Iterable<DesktopUpdateCandidate> candidates,
   Map<Uri, List<int>> publishedChecksums,
 ) {
-  if (!_eligible(installed)) return null;
+  if (!supportsDesktopPreviewNotices(installed)) return null;
   final valid = <int, DesktopUpdateCandidate>{};
   final ambiguous = <int>{};
   for (final candidate in candidates) {
