@@ -4808,4 +4808,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus y Farfield';
+
+  @override
+  String get officialSavePause => 'Pausar descarga';
+
+  @override
+  String get officialSavePaused =>
+      'Descarga en pausa. Elige Conservar sin conexión de nuevo para reanudarla.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android pausó la descarga en segundo plano. Elige Conservar sin conexión de nuevo para reanudarla.';
 }

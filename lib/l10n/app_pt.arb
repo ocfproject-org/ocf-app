@@ -1290,5 +1290,8 @@
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
   "quickWallTimerHelp": "O horário de término não muda ao pausar.",
   "quickPresetPicker": "Escolher uma base de Focus ou uma predefinição Farfield",
-  "quickPresetSearch": "Buscar Focus e Farfield"
+  "quickPresetSearch": "Buscar Focus e Farfield",
+  "officialSavePause": "Pausar download",
+  "officialSavePaused": "Download pausado. Selecione Manter offline novamente para retomá-lo.",
+  "officialSaveBackgroundPaused": "O Android pausou o download em segundo plano. Selecione Manter offline novamente para retomá-lo."
 }

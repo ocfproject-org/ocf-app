@@ -7917,6 +7917,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Focus and Farfield'**
   String get quickPresetSearch;
+
+  /// No description provided for @officialSavePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get officialSavePause;
+
+  /// No description provided for @officialSavePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download paused. Choose Keep offline again to resume.'**
+  String get officialSavePaused;
+
+  /// No description provided for @officialSaveBackgroundPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Android paused the background download. Choose Keep offline again to resume.'**
+  String get officialSaveBackgroundPaused;
 }
 
 class _AppLocalizationsDelegate

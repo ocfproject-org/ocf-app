@@ -4781,6 +4781,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus e Farfield';
+
+  @override
+  String get officialSavePause => 'Pausar download';
+
+  @override
+  String get officialSavePaused =>
+      'Download pausado. Selecione Manter offline novamente para retomá-lo.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'O Android pausou o download em segundo plano. Selecione Manter offline novamente para retomá-lo.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -4712,4 +4712,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Search Focus and Farfield';
+
+  @override
+  String get officialSavePause => 'Pause download';
+
+  @override
+  String get officialSavePaused =>
+      'Download paused. Choose Keep offline again to resume.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android paused the background download. Choose Keep offline again to resume.';
 }
