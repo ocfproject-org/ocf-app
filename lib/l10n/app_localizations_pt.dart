@@ -4884,7 +4884,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Release notes for this version aren’t available.';
 
   @override
-  String get directUpdateFullNotes => 'Full changelog';
+  String directUpdateWhatsNew(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Histórico de versões no GitHub';
 
   @override
   String get directUpdateRelease => 'Open GitHub release';
@@ -5022,7 +5027,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'As notas desta versão não estão disponíveis.';
 
   @override
-  String get directUpdateFullNotes => 'Histórico completo de alterações';
+  String directUpdateWhatsNew(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Histórico de versões no GitHub';
 
   @override
   String get directUpdateRelease => 'Abrir a versão no GitHub';

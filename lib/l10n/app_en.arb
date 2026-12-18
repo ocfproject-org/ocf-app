@@ -2554,7 +2554,15 @@
   "directUpdateMiB": "{amount} MiB",
   "directUpdateKiB": "{amount} KiB",
   "directUpdateNotesMissing": "Release notes for this version aren’t available.",
-  "directUpdateFullNotes": "Full changelog",
+  "directUpdateWhatsNew": "What’s new in {version}",
+  "directUpdateReleaseHistory": "Release history on GitHub",
+  "@directUpdateWhatsNew": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "directUpdateRelease": "Open GitHub release",
   "directUpdateClose": "Close",
   "@directUpdateAvailable": {

@@ -1300,5 +1300,7 @@
   "quickPresetPaused": "Download pausado. Inicie-o novamente para baixar os dados restantes.",
   "quickPresetForegroundOnly": "Downloads em segundo plano não estão disponíveis no Android agora. Mantenha o OCF aberto para continuar.",
   "helpQuickPlayDownloads": "Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.",
-  "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente."
+  "quickPresetStorageBusy": "Aguarde o fim da limpeza do armazenamento e tente novamente.",
+  "directUpdateWhatsNew": "Novidades da versão {version}",
+  "directUpdateReleaseHistory": "Histórico de versões no GitHub"
 }
