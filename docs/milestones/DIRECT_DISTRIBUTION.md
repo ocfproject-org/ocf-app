@@ -118,3 +118,37 @@ References: [Android app updates](https://developer.android.com/google/play/app-
 [Google Play update policy](https://support.google.com/googleplay/android-developer/answer/16559646),
 [Flutter FAQ](https://docs.flutter.dev/resources/faq), and
 [GitHub release API](https://docs.github.com/en/rest/releases/releases).
+
+### Android direct Preview update inventory (foundation)
+
+Only a build identified locally as the GitHub-distributed Android Preview is
+eligible. Play continues to use Play; Labs is not part of this channel. The
+inventory reads at most twenty public releases and requires the exact APK for
+the device ABI plus `OCF-ANDROID-PREVIEW-UPDATE.json`, both with GitHub's
+uploaded state, digest and byte count. Release URLs are restricted to the OCF
+app repository and exact tag. An alpha tag remains opt-in even if GitHub lists
+it as a regular release. Drafts, source archives, legacy releases without a
+receipt and desktop-only releases cannot offer an Android update.
+
+After building signed APKs, use
+`python3 packaging/android-update-receipt.py --build-tools ANDROID_BUILD_TOOLS --tag TAG --build ANDROID_VERSION_CODE --cert-sha256 PINNED_PREVIEW_CERT APK [APK ...] > OCF-ANDROID-PREVIEW-UPDATE.json`.
+Use the pinned Preview certificate from release configuration, never a value
+derived from the candidate. Use the actual Android version code, not the
+version suffix. A receipt describes the verified package, APK filename, ABI,
+build code, minimum SDK, signer, SHA-256 and bytes. Publish the receipt
+beside the exact matching APKs only once verified; do not add an APK that was
+not part of the verified set.
+
+This foundation does not fetch, notify, install, or alter defaults. Later
+wiring must stream with response limits, avoid arbitrary origins/redirects,
+honor separate persistent Automatically check for updates and Show update
+notifications controls, and leave manual Check now available. With automatic
+checks off there must be no automatic HTTP; with notifications off the result
+remains visible in Settings. Before handing off an explicitly approved update,
+verify the downloaded APK's bytes and SHA-256 and independently inspect the
+actual Android package, version code, minimum SDK, architecture and signing
+certificate. The hosted receipt is not a package signature and must never
+authorize an automatic install.
+
+The update dialog must show only the changelog entry for the exact target
+version, even when several updates were skipped. Link to full history separately.
