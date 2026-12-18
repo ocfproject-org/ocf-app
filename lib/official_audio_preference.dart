@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
 import 'portable_store_access.dart';
+import 'settings_dropdown.dart';
 
 /// Device preference for original official audio only. It does not change
 /// learned progress, portable session recipes, existing copies or edition packs.
@@ -111,15 +112,14 @@ class _OfficialAudioPreferenceSettingState
         ),
         Semantics(
           label: copy.settingsCopyPreferredFormat,
-          child: DropdownButton<OfficialRecordingFormat>(
-            isExpanded: true,
+          child: SettingsDropdown<OfficialRecordingFormat>(
             value: _format,
             hint: Text(copy.settingsCopyFormatReading),
             onChanged: _busy || _format == null ? null : _save,
-            items: [
+            options: {
               for (final format in OfficialRecordingFormat.values)
-                DropdownMenuItem(value: format, child: Text(format.label)),
-            ],
+                format: format.label,
+            },
           ),
         ),
         Text(copy.settingsCopyFormatHelp),
