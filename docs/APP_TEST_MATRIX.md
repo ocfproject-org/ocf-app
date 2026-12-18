@@ -32,3 +32,7 @@ Use generated catalog inputs to check all stable function IDs, cue mappings and 
 Run the shared PR suite with synthetic media, a temporary storage root, and no live service dependency. Test visible controls and persisted outcomes. Prefer fake time, one real widget tree per journey, bounded polling for actual asynchronous work, and short local audio fixtures. Keep release-specific installed tests separate; reuse package outputs rather than rebuilding them per scenario. Use physical runs for hardware, system UI and signing behaviors a simulator cannot establish. Never loosen release or data-preservation gates to make a check faster.
 
 Record total wall time, the slowest test groups and opt-in skips before setting runner budgets. For app performance, measure cold/warm launch and long-list scrolling on the same target and build mode, plus first audio, export/restore memory, and resumed bytes. Keep repeatable structural checks on PRs; compare timing and memory to same-runner baselines in the longer lane rather than imposing timing cutoffs on noisy shared runners.
+
+### Quick Play help and feature evidence
+
+The offline guide is available from **Play → Quick Play → Help** and from **Settings → Listening help**. The branch check verifies opening help from an active setup, its bundled screenshot and return without changing the timer. See [feature documentation coverage](FEATURE_COVERAGE.md) for the README and screenshot checks.

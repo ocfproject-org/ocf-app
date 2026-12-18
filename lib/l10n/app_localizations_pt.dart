@@ -4653,6 +4653,36 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get helpQuickPlaySourceTitle => 'Escolha o áudio e um som de fundo';
+
+  @override
+  String get helpQuickPlaySource =>
+      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou um arquivo da Biblioteca. Você também pode importar um WAV, FLAC ou MP3. A Reprodução rápida não cria uma sessão salva.';
+
+  @override
+  String get helpQuickPlayOffline =>
+      'Baixe a predefinição uma vez enquanto estiver conectado. A predefinição salva e os áudios que já estão na Biblioteca funcionam offline.';
+
+  @override
+  String get helpQuickPlayBackground =>
+      'Escolha ruído rosa, marrom ou branco, chuva ou ondas do mar. Ajuste o volume do fundo ou escolha Sem fundo para ouvir apenas o seu áudio.';
+
+  @override
+  String get helpQuickPlayTimerTitle => 'Escolha quando a reprodução termina';
+
+  @override
+  String get helpQuickPlayTimer =>
+      'Desative Repetir áudio para reproduzir uma vez. Escolha Reproduzir por uma duração ou Parar em um horário. A duração conta o tempo de reprodução e pausa junto com o áudio. O horário de término não muda ao pausar. Os temporizadores podem ser definidos com até 24 horas de antecedência.';
+
+  @override
+  String get helpQuickPlayUntimed =>
+      'Para repetir sem limite de tempo, ative Repetir áudio e escolha Até você parar. Use Parar em Em reprodução para encerrar.';
+
+  @override
+  String get helpQuickPlayScreenshot =>
+      'Reprodução rápida no Android com Ondas do mar, Repetir áudio e Até você parar selecionados.';
+
+  @override
   String get quickPlay => 'Reprodução rápida';
 
   @override

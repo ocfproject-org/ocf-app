@@ -2439,6 +2439,14 @@
       }
     }
   },
+  "helpQuickPlaySourceTitle": "Choose audio and a background",
+  "helpQuickPlaySource": "Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.",
+  "helpQuickPlayOffline": "Download a preset once while connected. The saved preset and audio already in Library work offline.",
+  "helpQuickPlayBackground": "Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.",
+  "helpQuickPlayTimerTitle": "Choose when playback stops",
+  "helpQuickPlayTimer": "Turn off Loop audio to play once. Choose Play for a duration or End at a time. A duration counts playback time and pauses with the audio. A clock time stays fixed even while paused. Timers can be set up to 24 hours ahead.",
+  "helpQuickPlayUntimed": "To loop without a time limit, turn on Loop audio and choose Until stopped. Use Stop in Now playing to end playback.",
+  "helpQuickPlayScreenshot": "Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.",
   "quickPlay": "Quick Play",
   "quickPlayHelp": "Play or loop audio without creating a session.",
   "quickFocus": "Focus or preset",

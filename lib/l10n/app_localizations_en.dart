@@ -4586,6 +4586,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpQuickPlaySourceTitle => 'Choose audio and a background';
+
+  @override
+  String get helpQuickPlaySource =>
+      'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.';
+
+  @override
+  String get helpQuickPlayOffline =>
+      'Download a preset once while connected. The saved preset and audio already in Library work offline.';
+
+  @override
+  String get helpQuickPlayBackground =>
+      'Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.';
+
+  @override
+  String get helpQuickPlayTimerTitle => 'Choose when playback stops';
+
+  @override
+  String get helpQuickPlayTimer =>
+      'Turn off Loop audio to play once. Choose Play for a duration or End at a time. A duration counts playback time and pauses with the audio. A clock time stays fixed even while paused. Timers can be set up to 24 hours ahead.';
+
+  @override
+  String get helpQuickPlayUntimed =>
+      'To loop without a time limit, turn on Loop audio and choose Until stopped. Use Stop in Now playing to end playback.';
+
+  @override
+  String get helpQuickPlayScreenshot =>
+      'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.';
+
+  @override
   String get quickPlay => 'Quick Play';
 
   @override

@@ -7684,6 +7684,54 @@ abstract class AppLocalizations {
   /// **'Shared prompt {number}'**
   String sharedVoicePromptNumber(int number);
 
+  /// No description provided for @helpQuickPlaySourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose audio and a background'**
+  String get helpQuickPlaySourceTitle;
+
+  /// No description provided for @helpQuickPlaySource.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.'**
+  String get helpQuickPlaySource;
+
+  /// No description provided for @helpQuickPlayOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a preset once while connected. The saved preset and audio already in Library work offline.'**
+  String get helpQuickPlayOffline;
+
+  /// No description provided for @helpQuickPlayBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.'**
+  String get helpQuickPlayBackground;
+
+  /// No description provided for @helpQuickPlayTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when playback stops'**
+  String get helpQuickPlayTimerTitle;
+
+  /// No description provided for @helpQuickPlayTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Loop audio to play once. Choose Play for a duration or End at a time. A duration counts playback time and pauses with the audio. A clock time stays fixed even while paused. Timers can be set up to 24 hours ahead.'**
+  String get helpQuickPlayTimer;
+
+  /// No description provided for @helpQuickPlayUntimed.
+  ///
+  /// In en, this message translates to:
+  /// **'To loop without a time limit, turn on Loop audio and choose Until stopped. Use Stop in Now playing to end playback.'**
+  String get helpQuickPlayUntimed;
+
+  /// No description provided for @helpQuickPlayScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Quick Play with Ocean surf, Loop audio, and Until stopped selected.'**
+  String get helpQuickPlayScreenshot;
+
   /// No description provided for @quickPlay.
   ///
   /// In en, this message translates to:

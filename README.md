@@ -7,6 +7,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 ## What you can do
 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
+- **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Download a preset once to use it offline.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
@@ -14,7 +15,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 
 ## Screenshots
 
-These are the Linux app’s screens, captured from Alpha.147 in a clean profile.
+The Linux examples below are from Alpha.147. Quick Play is shown on Android from Alpha.218. All captures use clean profiles.
 
 ### Official recordings
 <img src="docs/screenshots/official-library-linux.png" alt="The OCF official recording library with search, filters, and function cue previews" width="760">
@@ -24,6 +25,9 @@ These are the Linux app’s screens, captured from Alpha.147 in a clean profile.
 
 ### Create
 <img src="docs/screenshots/create-linux.png" alt="Create tab with options to build a mix or timeline, record audio, and open saved sessions" width="760">
+
+### Quick Play
+<img src="docs/screenshots/quick-play-android.png" alt="Quick Play in Android with Ocean surf selected and the loop set to Until stopped" width="370">
 
 ## Download
 
@@ -57,6 +61,7 @@ App source and original synthetic fixtures are Apache-2.0. See the [license](LIC
 ### Start here
 
 - Open an [issue](https://github.com/ocfproject-org/ocf-app/issues) for a bug or feature idea. For bugs, include your platform, app version, and what you did before the issue. Remove private data from attachments.
+- New features need matching [app guide, README, and screenshot evidence](docs/FEATURE_COVERAGE.md) before merge.
 - See the [milestone plan](docs/milestones/M1_PLAN.md), [acceptance checks](docs/milestones/M1_ACCEPTANCE.md), and [portable session format](docs/SESSION_PACKS.md).
 - Translating? Start with the [translation contributor guide](localization/CONTRIBUTING.md). Keep existing English wording and behavior unchanged.
 
