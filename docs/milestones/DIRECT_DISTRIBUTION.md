@@ -152,3 +152,11 @@ authorize an automatic install.
 
 The update dialog must show only the changelog entry for the exact target
 version, even when several updates were skipped. Link to full history separately.
+
+The update settings component is dependency-injected and is not present in
+production until an actual checker is connected. Direct Preview can persist
+both preferences independently; missing settings default to off. A manual
+check still works with both preferences off. The current dialog can open the
+exact GitHub release (no installer invocation) and renders only the matching
+version section of the injected project changelog. It never displays
+cumulative GitHub-generated notes when the exact entry is missing.

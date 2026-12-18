@@ -25,7 +25,7 @@ typedef AndroidUpdateRelease = ({
   AndroidUpdateAsset receipt,
 });
 
-bool _eligible(InstalledDirectChannel installed) =>
+bool supportsAndroidPreviewUpdates(InstalledDirectChannel installed) =>
     installed.directDistribution &&
     installed.includePrereleases &&
     installed.platform == 'android' &&
@@ -78,7 +78,8 @@ List<AndroidUpdateRelease> parseAndroidUpdateReleases(
   List<int> response,
   InstalledDirectChannel installed,
 ) {
-  if (!_eligible(installed) || response.length > androidInventoryMaxBytes) {
+  if (!supportsAndroidPreviewUpdates(installed) ||
+      response.length > androidInventoryMaxBytes) {
     return const [];
   }
   final list = _decode(response);
@@ -129,7 +130,7 @@ DirectReleaseAsset? verifyAndroidUpdateReceipt(
   List<int> response,
   InstalledDirectChannel installed,
 ) {
-  if (!_eligible(installed) ||
+  if (!supportsAndroidPreviewUpdates(installed) ||
       !_tag.hasMatch(release.tag) ||
       response.length > androidReceiptMaxBytes ||
       response.length != release.receipt.bytes ||

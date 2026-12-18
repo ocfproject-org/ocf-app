@@ -4853,4 +4853,71 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
+
+  @override
+  String get directUpdateTitle => 'Actualizaciones de la app';
+
+  @override
+  String get directUpdateAutomatic => 'Buscar actualizaciones automáticamente';
+
+  @override
+  String get directUpdateNotifications =>
+      'Mostrar notificaciones de actualizaciones';
+
+  @override
+  String get directUpdateCheck => 'Buscar ahora';
+
+  @override
+  String get directUpdateChecking => 'Buscando actualizaciones…';
+
+  @override
+  String get directUpdateCurrent =>
+      'No se encontró ninguna actualización compatible.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'No se pudo buscar actualizaciones. Inténtalo de nuevo.';
+
+  @override
+  String get directUpdateLinkFailed => 'No se pudo abrir el enlace.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'No se pudieron cargar o guardar los ajustes de actualización.';
+
+  @override
+  String get directUpdateRetry => 'Reintentar';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'Ya está disponible la versión $version';
+  }
+
+  @override
+  String directUpdateSize(String size) {
+    return 'Tamaño de descarga: $size';
+  }
+
+  @override
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
+  }
+
+  @override
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
+  }
+
+  @override
+  String get directUpdateNotesMissing =>
+      'No hay notas de la versión disponibles para esta actualización.';
+
+  @override
+  String get directUpdateFullNotes => 'Historial completo de cambios';
+
+  @override
+  String get directUpdateRelease => 'Abrir la versión en GitHub';
+
+  @override
+  String get directUpdateClose => 'Cerrar';
 }
