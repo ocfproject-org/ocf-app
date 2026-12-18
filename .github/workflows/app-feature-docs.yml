@@ -27,7 +27,12 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -euo pipefail
           if [ -n "$PR_BASE" ]; then
+            # The PR event and its synthetic merge ref can briefly describe different bases.
+            if ! git cat-file -e "${PR_BASE}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$PR_BASE"
+            fi
             python3 packaging/check-feature-coverage.py --base "$PR_BASE" --title "$PR_TITLE"
           else
             python3 packaging/check-feature-coverage.py
