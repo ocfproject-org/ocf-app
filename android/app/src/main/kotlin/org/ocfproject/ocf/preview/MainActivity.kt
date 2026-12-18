@@ -272,6 +272,7 @@ class MainActivity : FlutterActivity() {
                             .filter { it.isNotBlank() }
                             .joinToString(" ")
                     )
+                    "installedDirectPreview" -> result.success(installedDirectPreview(this))
                     "appBuildInfo" -> {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(packageName, 0)

@@ -1330,5 +1330,7 @@
   "directUpdateNotesMissing": "No hay notas de la versión disponibles para esta actualización.",
   "directUpdateFullNotes": "Historial completo de cambios",
   "directUpdateRelease": "Abrir la versión en GitHub",
-  "directUpdateClose": "Cerrar"
+  "directUpdateClose": "Cerrar",
+  "directUpdateOffline": "No se pudo conectar con GitHub. Comprueba tu conexión e inténtalo de nuevo.",
+  "directUpdateRateLimited": "GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde."
 }

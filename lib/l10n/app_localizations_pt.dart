@@ -4891,6 +4891,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get directUpdateClose => 'Close';
+
+  @override
+  String get directUpdateOffline =>
+      'Couldn’t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub is limiting update checks right now. Try again later.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5021,4 +5029,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get directUpdateClose => 'Fechar';
+
+  @override
+  String get directUpdateOffline =>
+      'Não foi possível acessar o GitHub. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'O GitHub está limitando as verificações de atualização. Tente de novo mais tarde.';
 }

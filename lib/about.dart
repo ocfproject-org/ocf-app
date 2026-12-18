@@ -3,13 +3,17 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/strings.dart';
 import 'app_changelog_page.dart';
 import 'app_identity.dart';
+import 'android_update_transport.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
 import 'direct_update_settings.dart';
+import 'direct_update_preferences.dart';
+import 'installed_android_preview.dart';
 import 'privacy_policy_page.dart';
 import 'project_links.dart';
 
@@ -59,10 +63,12 @@ class AppBuildInfoCard extends StatefulWidget {
     this.load = AppBuildInfo.load,
     this.diagnostics,
     this.directUpdates,
+    this.enableManualDirectUpdates = false,
   });
   final Future<AppBuildInfo> Function() load;
   final DiagnosticsLog? diagnostics;
   final DirectUpdateSettings? directUpdates;
+  final bool enableManualDirectUpdates;
 
   @override
   State<AppBuildInfoCard> createState() => _AppBuildInfoCardState();
@@ -70,6 +76,7 @@ class AppBuildInfoCard extends StatefulWidget {
 
 class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
   late final _info = widget.load();
+  late final _installedPreview = readInstalledAndroidPreview();
 
   @override
   Widget build(BuildContext context) => Card(
@@ -109,7 +116,28 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   icon: const Icon(Icons.history),
                   label: Text(copy.settingsCopyChangelog),
                 ),
-                if (widget.directUpdates case final updates?) updates,
+                if (widget.directUpdates case final updates?)
+                  updates
+                else if (widget.enableManualDirectUpdates)
+                  FutureBuilder<InstalledAndroidPreview?>(
+                    future: _installedPreview,
+                    builder: (context, snapshot) {
+                      final installed = snapshot.data;
+                      if (installed == null) return const SizedBox.shrink();
+                      return DirectUpdateSettings(
+                        installed: installed.channel,
+                        preferences: const LocalDirectUpdatePreferenceStore(),
+                        check: () => const AndroidPreviewUpdateChecker().check(
+                          installed.channel,
+                        ),
+                        openLink: (uri) => launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        showAutomaticControls: false,
+                      );
+                    },
+                  ),
                 Text(
                   copy.settingsCopyBuildNumber(
                     info.number ?? copy.settingsCopyBuildMissing,

@@ -8085,6 +8085,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get directUpdateClose;
+
+  /// No description provided for @directUpdateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach GitHub. Check your connection and try again.'**
+  String get directUpdateOffline;
+
+  /// No description provided for @directUpdateRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is limiting update checks right now. Try again later.'**
+  String get directUpdateRateLimited;
 }
 
 class _AppLocalizationsDelegate

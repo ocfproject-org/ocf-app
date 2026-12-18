@@ -2676,7 +2676,7 @@ class _ListeningPageState extends State<ListeningPage>
               label: Text(l10n.listeningHelp),
             ),
           ),
-          const AppBuildInfoCard(),
+          const AppBuildInfoCard(enableManualDirectUpdates: true),
           Text(
             l10n.languageLabel,
             style: const TextStyle(fontWeight: FontWeight.bold),
