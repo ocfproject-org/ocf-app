@@ -248,6 +248,7 @@ Future<LocalAudio> _installOfficialFocusBed(
       url: bed.url,
       bytes: bed.bytes,
       digest: bed.sha,
+      preset: bed.preset,
       progress: progress,
     );
     final path = file.path;
