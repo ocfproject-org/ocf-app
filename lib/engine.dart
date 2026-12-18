@@ -590,6 +590,8 @@ final class NativeEngine {
   void resume() => _check(_resume(_ptr));
   void stop() => _check(_stop(_ptr));
   void setVolume(double volume) => _master(_ptr, volume);
+
+  LabsVisualAudioTap openLabsVisualAudio() => LabsVisualAudioTap._(this);
   void dispose() {
     if (!_closed && _ownsEngine) _free(_ptr);
     _closed = true;
@@ -597,6 +599,46 @@ final class NativeEngine {
 }
 
 final class _Recorder extends Opaque {}
+
+/// One bounded consumer of an optional native Labs-only playback copy.
+/// Normal builds never resolve the optional native symbols.
+final class LabsVisualAudioTap {
+  LabsVisualAudioTap._(this._engine)
+    : _enable = _engine._lib.lookupFunction<
+        Void Function(Pointer<_Engine>, Int32),
+        void Function(Pointer<_Engine>, int)
+      >('ocf_labs_visual_enable'),
+      _read = _engine._lib.lookupFunction<
+        Uint32 Function(Pointer<_Engine>, Pointer<Float>, Uint32),
+        int Function(Pointer<_Engine>, Pointer<Float>, int)
+      >('ocf_labs_visual_read'),
+      _buffer = calloc<Float>(1024);
+
+  final NativeEngine _engine;
+  final void Function(Pointer<_Engine>, int) _enable;
+  final int Function(Pointer<_Engine>, Pointer<Float>, int) _read;
+  final Pointer<Float> _buffer;
+  bool _closed = false;
+
+  void enable(bool enabled) {
+    if (!_closed && !_engine._closed) _enable(_engine._ptr, enabled ? 1 : 0);
+  }
+
+  Float32List? read() {
+    if (_closed || _engine._closed) return null;
+    final frames = _read(_engine._ptr, _buffer, 512);
+    return frames == 0
+        ? null
+        : Float32List.fromList(_buffer.asTypedList(frames * 2));
+  }
+
+  void dispose() {
+    if (_closed) return;
+    enable(false);
+    _closed = true;
+    calloc.free(_buffer);
+  }
+}
 
 final class NativeRecorder {
   NativeRecorder() : _lib = _openRecorderLibrary();

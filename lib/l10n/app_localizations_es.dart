@@ -4853,4 +4853,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
+
+  @override
+  String get labsOpenEyesOpen => 'Abrir Eyes Open';
+
+  @override
+  String get labsQuickPlayHint =>
+      'Al iniciar la reproducción, abre Eyes Open en En reproducción.';
+
+  @override
+  String get labsExitFullScreen => 'Salir de pantalla completa';
+
+  @override
+  String get labsPauseVisuals => 'Pausar las imágenes';
+
+  @override
+  String get labsResumeVisuals => 'Reanudar las imágenes';
+
+  @override
+  String get labsReduceMotion => 'Reducir movimiento está activado';
+
+  @override
+  String get labsVisualFailed =>
+      'No se pudo iniciar Eyes Open. El audio no cambió.';
 }

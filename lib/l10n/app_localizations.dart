@@ -7977,6 +7977,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wait for storage cleanup to finish, then try again.'**
   String get quickPresetStorageBusy;
+
+  /// No description provided for @labsOpenEyesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Eyes Open'**
+  String get labsOpenEyesOpen;
+
+  /// No description provided for @labsQuickPlayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After playback starts, open Eyes Open in Now playing.'**
+  String get labsQuickPlayHint;
+
+  /// No description provided for @labsExitFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get labsExitFullScreen;
+
+  /// No description provided for @labsPauseVisuals.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause visuals'**
+  String get labsPauseVisuals;
+
+  /// No description provided for @labsResumeVisuals.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume visuals'**
+  String get labsResumeVisuals;
+
+  /// No description provided for @labsReduceMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Motion is on'**
+  String get labsReduceMotion;
+
+  /// No description provided for @labsVisualFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyes Open could not start. Your audio was not changed.'**
+  String get labsVisualFailed;
 }
 
 class _AppLocalizationsDelegate

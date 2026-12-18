@@ -58,6 +58,7 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
+import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
 import 'personal_draft_catalog.dart';
@@ -442,6 +443,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
   DateTime? _quickPlaybackEnd;
+  bool _quickPlayActive = false, _labsViewOpen = false;
 
   File? _temporaryOfficialAudio;
   OfficialTransfer? _artworkTransfer;
@@ -451,6 +453,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   void _clearArtwork() {
     _quickPlaybackEnd = null;
+    _quickPlayActive = false;
     _artworkTransfer?.cancel();
     _artworkTransfer = null;
     _playingArtwork = null;
@@ -1459,6 +1462,7 @@ class _ListeningPageState extends State<ListeningPage>
       _playingTitle = selected.title;
       _playingMode = mode;
       _quickPlaybackEnd = endAt;
+      _quickPlayActive = true;
       _showSystemCover(token);
       setState(() => _media = media);
       _read();
@@ -2992,6 +2996,18 @@ class _ListeningPageState extends State<ListeningPage>
     super.dispose();
   }
 
+  Future<void> _openPrivateLabsViewer() async {
+    final engine = _engine;
+    if (!labsProjectMEnabled || !Platform.isAndroid ||
+        !_quickPlayActive || engine == null || _labsViewOpen) return;
+    _labsViewOpen = true;
+    try {
+      await openLabsProjectM(context, engine, _playerChanges);
+    } finally {
+      _labsViewOpen = false;
+    }
+  }
+
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     const basedOn = 'Custom · based on ';
@@ -3036,6 +3052,16 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
+        extraControls: labsProjectMEnabled && Platform.isAndroid && _quickPlayActive
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FilledButton.tonalIcon(
+                  onPressed: _openPrivateLabsViewer,
+                  icon: const Icon(Icons.fullscreen),
+                  label: Text(l10n.labsOpenEyesOpen),
+                ),
+              )
+            : null,
         timerLabel: wallTimer ??
             (timer == null
                 ? null

@@ -4826,6 +4826,29 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Aguarde o fim da limpeza do armazenamento e tente novamente.';
+
+  @override
+  String get labsOpenEyesOpen => 'Abrir Eyes Open';
+
+  @override
+  String get labsQuickPlayHint =>
+      'Depois de iniciar a reprodução, abra Eyes Open em Reproduzindo.';
+
+  @override
+  String get labsExitFullScreen => 'Sair da tela cheia';
+
+  @override
+  String get labsPauseVisuals => 'Pausar os visuais';
+
+  @override
+  String get labsResumeVisuals => 'Retomar os visuais';
+
+  @override
+  String get labsReduceMotion => 'Reduzir movimento está ativado';
+
+  @override
+  String get labsVisualFailed =>
+      'Não foi possível iniciar Eyes Open. O áudio não foi alterado.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
