@@ -29,6 +29,12 @@ The Linux examples below are from Alpha.147. Quick Play is shown on Android from
 ### Quick Play
 <img src="docs/screenshots/quick-play-android.png" alt="Quick Play in Android with Ocean surf selected and the loop set to Until stopped" width="370">
 
+Focus downloads show the active preset and progress. The bulk picker displays the download size before starting.
+
+<img src="docs/screenshots/quick-play-download-android.png" alt="Android Focus picker shows Focus 10 MSS downloading, with a progress bar and Cancel download" width="300"> <img src="docs/screenshots/quick-play-missing-presets-android.png" alt="Android asks before downloading missing presets and lists the remaining transfer size" width="300">
+
+Download screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
+
 ## Download
 
 Start with the [official installation guide](https://ocfproject.org/native-apps/) for your device. For direct downloads, open [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) and choose a preview that lists your package under **Assets**. Not every preview includes every platform. Check its install notes and SHA-256 checksum. You don’t need Flutter or a compiler to run a downloaded build.

@@ -1,0 +1,1 @@
+Focus and Farfield preset downloads show the current file and continue when you leave the picker. Android shows the download in your notifications. Quick Play can download missing presets without downloading the saved ones again.
