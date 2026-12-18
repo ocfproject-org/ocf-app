@@ -22,6 +22,7 @@ import 'direct_update_foreground.dart';
 import 'direct_update_preferences.dart';
 import 'direct_update_settings.dart';
 import 'installed_android_preview.dart';
+import 'local_preview_installer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
@@ -323,6 +324,7 @@ class ListeningPage extends StatefulWidget {
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
   ForegroundDirectUpdates? _directUpdates;
+  LocalPreviewInstaller? _previewInstaller;
   NativeEngine? _engine;
   ManagedLibrary? _library;
   bool _backupRecoveryBlocked = false;
@@ -647,7 +649,15 @@ class _ListeningPageState extends State<ListeningPage>
       check: ({cancel}) => const AndroidPreviewUpdateChecker()
           .check(installed.channel, cancel: cancel),
     );
-    setState(() => _directUpdates = updates..addListener(_onDirectUpdates));
+    final installer = await LocalPreviewInstaller.available();
+    if (!mounted) {
+      updates.dispose();
+      return;
+    }
+    setState(() {
+      _directUpdates = updates..addListener(_onDirectUpdates);
+      _previewInstaller = installer ? LocalPreviewInstaller(installed.channel) : null;
+    });
     await updates.foreground(
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
     );
@@ -669,6 +679,7 @@ class _ListeningPageState extends State<ListeningPage>
       openLink: _openDirectRelease,
       availableOffer: updates.offer,
       sharedCheckBusy: updates.checking,
+      install: _previewInstaller?.prepareAndHandoff,
     );
   }
 
@@ -690,7 +701,7 @@ class _ListeningPageState extends State<ListeningPage>
         ),
         onTap: () async {
           updates.dismissNotice();
-          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease);
+          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease, install: _previewInstaller?.prepareAndHandoff);
           if (mounted && !opened) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(copy.directUpdateLinkFailed)),

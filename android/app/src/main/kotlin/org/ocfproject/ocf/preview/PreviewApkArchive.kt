@@ -53,6 +53,11 @@ internal object PreviewApkArchive {
         }
     }
 
+    fun verifiedFile(context: Context, stage: String, expected: Map<*, *>): File? {
+        if (!verify(context, stage, expected)) return null
+        return File(File(root(context), stage), apkName)
+    }
+
     @Suppress("DEPRECATION", "UNNECESSARY_SAFE_CALL")
     fun verify(context: Context, stage: String, expected: Map<*, *>): Boolean {
         val installed = installedDirectPreview(context) ?: return false

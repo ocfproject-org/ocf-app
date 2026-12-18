@@ -192,3 +192,41 @@ an installer button, return an external URI or start the Android installer.
 A later handoff must use a Preview-only permission/provider, issue only a
 read-only app-private URI grant, reverify before handing off, and require
 Android's system confirmation. Play/Labs must not inherit these capabilities.
+
+### Installer capability isolation (not enabled in shipped builds)
+
+Only a release build with the exact signed Android Preview application ID may
+opt into the system installer overlay, with `OCF_GITHUB_PREVIEW_INSTALLER=true`
+(or `-Pocf-github-preview-installer=true`). This is separate from usual builds:
+Play and F-Droid flags reject the opt-in, the Labs package ID is rejected,
+and default Preview/dev builds do not receive the installer implementation,
+permission, provider, or intent query. Before publishing any opt-in artifact,
+check its actual manifest with `packaging/check-android-installer-manifest.py`
+and check Play/F-Droid/Labs manifests negatively against the same script.
+
+The internal opt-in handoff re-verifies the private archive on the running
+Preview before granting only temporary read access on a single URI to the
+system Android installer. It never chooses an arbitrary APK handler, uninstalls,
+installs silently, requests a settings change, or claims installation succeeded.
+When Android does not allow installations from Preview, it stops. Only the explicitly opted-in build can show Download verified update.
+Android confirmation/cancel and in-place data retention still need installed-device
+evidence before enabling the opt-in for any public release build. Google Play-distributed builds keep their Play update mechanism.
+
+Disposable Android acceptance before enabling any public opt-in:
+1. Check the actual signed opt-in APK manifest and actual Play, F-Droid,
+   default Preview, and Labs artifacts with the manifest guard. On a fresh
+   dedicated emulator, install a same-signer opt-in build whose versionCode
+   is lower than the verified GitHub target. Seed a named local session and
+   a Settings value to check data retention.
+2. With install-source permission denied, Check now and tap Download verified
+   update. Verify the denied-source message, zero APK transfer, no system
+   activity, no Settings screen launch, and working Open GitHub release.
+3. For this disposable test only, use Android Settings yourself to approve
+   Preview as a source. Return and tap the action. Verify named version,
+   progress, cancellation/cleanup, and no permission grant or unattended
+   update. With Download pressed again, verify Android's own confirmation.
+4. Cancel at Android's confirmation and confirm build/data are unchanged.
+   Retry and confirm the OS prompt explicitly. Verify the target build code
+   and signed package replaced the app without uninstall, the seeded session
+   and Settings survived, and no update is offered at the installed build.
+   The real package installer (not an injected state) must make the decision.

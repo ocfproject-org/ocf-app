@@ -12,6 +12,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
+- **App updates for Android Preview.** Check for a compatible build in **Settings → About OCF → App updates**. Optional foreground checks and in-app notices are off by default. [How Preview updates work](docs/ANDROID_PREVIEW_UPDATES.md).
 
 ## Screenshots
 
@@ -34,6 +35,12 @@ Focus downloads show the active preset and progress. The bulk picker displays th
 <img src="docs/screenshots/quick-play-download-android.png" alt="Android Focus picker shows Focus 10 MSS downloading, with a progress bar and Cancel download" width="300"> <img src="docs/screenshots/quick-play-missing-presets-android.png" alt="Android asks before downloading missing presets and lists the remaining transfer size" width="300">
 
 Download screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
+
+### Android Preview app updates
+
+<img src="docs/screenshots/android-preview-app-update-settings.png" alt="Android Preview About screen shows separate switches for automatic checks and update notices, both off" width="300"> <img src="docs/screenshots/android-preview-app-update-available.png" alt="Android Preview shows notes for the exact version, a link to release history, and Open GitHub release" width="300">
+
+Default Preview workflow shown: signed Android Preview on a clean API 36 emulator, source `4dea010` presenting as Alpha.222 to discover the public Alpha.224 release.
 
 ## Download
 

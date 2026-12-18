@@ -4855,6 +4855,26 @@ class AppLocalizationsEs extends AppLocalizations {
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
 
   @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'En la versión Preview de Android de GitHub, abre Ajustes → Acerca de OCF → Actualizaciones de la app y toca Buscar ahora. Si instalaste OCF desde Google Play, busca las actualizaciones allí.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'La búsqueda automática y los avisos de actualización son opciones separadas y ambas están desactivadas al inicio. Si activas la búsqueda automática, se realiza aproximadamente una vez al día al abrir OCF o volver a la app. Los avisos solo aparecen dentro de OCF. Puedes buscar manualmente aunque ambas opciones estén desactivadas.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. El historial de versiones en GitHub se consulta por separado. Al abrir la versión en GitHub, se abre esa versión en el navegador; OCF no descarga ni instala la actualización.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Primero, crea y verifica una copia de seguridad de tus datos locales. Descarga el APK firmado de Preview de esa versión y actualiza la app instalada. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos.';
+
+  @override
   String get directUpdateTitle => 'Actualizaciones de la app';
 
   @override
@@ -4933,4 +4953,41 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get directUpdateRateLimited =>
       'GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde.';
+
+  @override
+  String get directInstallStart => 'Descargar actualización verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar descarga';
+
+  @override
+  String get directInstallCancelling => 'Cancelando…';
+
+  @override
+  String get directInstallVerifying => 'Verificando el APK descargado…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Descargando actualización… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'Android te pedirá que confirmes la actualización. Puedes cancelarla allí.';
+
+  @override
+  String get directInstallFailed =>
+      'No se pudo preparar esta actualización. Inténtalo de nuevo o abre su versión en GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'El paquete no superó la verificación. No se instaló nada.';
+
+  @override
+  String get directInstallCancelled =>
+      'Se canceló la descarga de la actualización.';
 }

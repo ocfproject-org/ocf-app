@@ -7978,6 +7978,36 @@ abstract class AppLocalizations {
   /// **'Wait for storage cleanup to finish, then try again.'**
   String get quickPresetStorageBusy;
 
+  /// No description provided for @helpPreviewUpdatesScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.'**
+  String get helpPreviewUpdatesScreenshot;
+
+  /// No description provided for @helpPreviewUpdatesCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.'**
+  String get helpPreviewUpdatesCheck;
+
+  /// No description provided for @helpPreviewUpdatesPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.'**
+  String get helpPreviewUpdatesPreferences;
+
+  /// No description provided for @helpPreviewUpdatesRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.'**
+  String get helpPreviewUpdatesRelease;
+
+  /// No description provided for @helpPreviewUpdatesKeepData.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.'**
+  String get helpPreviewUpdatesKeepData;
+
   /// No description provided for @directUpdateTitle.
   ///
   /// In en, this message translates to:
@@ -8103,6 +8133,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GitHub is limiting update checks right now. Try again later.'**
   String get directUpdateRateLimited;
+
+  /// No description provided for @directInstallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download verified update'**
+  String get directInstallStart;
+
+  /// No description provided for @directInstallCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get directInstallCancel;
+
+  /// No description provided for @directInstallCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get directInstallCancelling;
+
+  /// No description provided for @directInstallVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the downloaded APK…'**
+  String get directInstallVerifying;
+
+  /// No description provided for @directInstallDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update… {percent}'**
+  String directInstallDownloading(String percent);
+
+  /// No description provided for @directInstallConfirmAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm the update. You can cancel there.'**
+  String get directInstallConfirmAndroid;
+
+  /// No description provided for @directInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t prepare this update. Try again or open its GitHub release.'**
+  String get directInstallFailed;
+
+  /// No description provided for @directInstallNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
+  String get directInstallNotAllowed;
+
+  /// No description provided for @directInstallInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The package did not pass verification. Nothing was installed.'**
+  String get directInstallInvalid;
+
+  /// No description provided for @directInstallCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download cancelled.'**
+  String get directInstallCancelled;
 }
 
 class _AppLocalizationsDelegate

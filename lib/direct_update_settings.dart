@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,8 @@ import 'direct_release_selection.dart';
 import 'direct_update_notes.dart';
 import 'direct_update_preferences.dart';
 import 'l10n/strings.dart';
+import 'listening_help.dart';
+import 'local_preview_installer.dart';
 
 /// The injected check provides a candidate and the verified source changelog.
 /// This component does not schedule checks, send notifications, or install.
@@ -21,6 +25,7 @@ class DirectUpdateSettings extends StatefulWidget {
     this.showAutomaticControls = true,
     this.availableOffer,
     this.sharedCheckBusy = false,
+    this.install,
   });
 
   final InstalledDirectChannel installed;
@@ -30,6 +35,7 @@ class DirectUpdateSettings extends StatefulWidget {
   final bool showAutomaticControls;
   final DirectUpdateOffer? availableOffer;
   final bool sharedCheckBusy;
+  final RequestPreviewInstall? install;
 
   @override
   State<DirectUpdateSettings> createState() => _DirectUpdateSettingsState();
@@ -120,7 +126,12 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   Future<void> _showOffer() async {
     final offer = widget.availableOffer ?? _offer;
     if (offer == null) return;
-    final opened = await showDirectUpdateOffer(context, offer, widget.openLink);
+    final opened = await showDirectUpdateOffer(
+      context,
+      offer,
+      widget.openLink,
+      install: widget.install,
+    );
     if (mounted) setState(() => _linkFailed = !opened);
   }
 
@@ -147,6 +158,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
         children: [
           ListTile(
             title: Semantics(header: true, child: Text(copy.directUpdateTitle)),
+            trailing: const AppHelpButton(AppHelpTopic.previewUpdates),
           ),
           if (_loading) const LinearProgressIndicator(),
           if (prefs != null) ...[
@@ -204,68 +216,27 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   }
 }
 
-/// Present only the exact target version. Optional explicit links never
-/// download an APK or invoke an installer.
+/// Present only the exact target version. Download and OS handoff are offered
+/// only by an installed, opted-in GitHub Preview and are never automatic.
+typedef RequestPreviewInstall = Future<PreviewInstallOutcome> Function(
+  DirectReleaseAsset asset, {
+  Future<void>? cancel,
+  void Function(int received, int total)? onProgress,
+});
+
 Future<bool> showDirectUpdateOffer(
   BuildContext context,
   DirectUpdateOffer offer,
-  Future<bool> Function(Uri)? openLink,
-) async {
-  String sizeText(double amount) => NumberFormat(
-    '0.##',
-    Localizations.localeOf(context).toLanguageTag(),
-  ).format(amount);
-  final asset = offer.asset;
-  final copy = ocfStrings(context);
-  final version = asset.tag.substring(1);
-  final size = asset.bytes >= 1024 * 1024
-      ? copy.directUpdateMiB(sizeText(asset.bytes / (1024 * 1024)))
-      : copy.directUpdateKiB(sizeText(asset.bytes / 1024));
-  final changelog = offer.changelog;
-  final notes = changelog == null
-      ? null
-      : exactDirectUpdateNotes(asset.tag, changelog);
+  Future<bool> Function(Uri)? openLink, {
+  RequestPreviewInstall? install,
+}) async {
   final target = await showDialog<Uri>(
     context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(copy.directUpdateAvailable(version)),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(copy.directUpdateSize(size)),
-          const SizedBox(height: 12),
-          Semantics(
-            header: true,
-            child: Text(
-              copy.directUpdateWhatsNew(version),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(notes ?? copy.directUpdateNotesMissing),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(copy.directUpdateClose),
-        ),
-        if (openLink != null) ...[
-          TextButton(
-            onPressed: () => Navigator.of(
-              context,
-            ).pop(Uri.https('github.com', '/ocfproject-org/ocf-app/releases')),
-            child: Text(copy.directUpdateReleaseHistory),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(context).pop(directReleasePage(asset)),
-            child: Text(copy.directUpdateRelease),
-          ),
-        ],
-      ],
+    barrierDismissible: install == null,
+    builder: (context) => _DirectUpdateOfferDialog(
+      offer: offer,
+      canOpenLink: openLink != null,
+      install: install,
     ),
   );
   if (target == null || !context.mounted) return true;
@@ -273,5 +244,201 @@ Future<bool> showDirectUpdateOffer(
     return await openLink?.call(target) == true;
   } on Exception {
     return false;
+  }
+}
+
+class _DirectUpdateOfferDialog extends StatefulWidget {
+  const _DirectUpdateOfferDialog({
+    required this.offer,
+    required this.canOpenLink,
+    this.install,
+  });
+
+  final DirectUpdateOffer offer;
+  final bool canOpenLink;
+  final RequestPreviewInstall? install;
+
+  @override
+  State<_DirectUpdateOfferDialog> createState() =>
+      _DirectUpdateOfferDialogState();
+}
+
+class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
+    with WidgetsBindingObserver {
+  Completer<void>? _cancel;
+  PreviewInstallOutcome? _outcome;
+  int _received = 0;
+  int _total = 0;
+  bool _cancelling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.install != null) WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _signalCancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _cancelDownload();
+    }
+  }
+
+  void _signalCancel() {
+    final cancel = _cancel;
+    if (cancel != null && !cancel.isCompleted) cancel.complete();
+  }
+
+  void _cancelDownload() {
+    if (_cancel == null || _cancelling) return;
+    _signalCancel();
+    if (mounted) setState(() => _cancelling = true);
+  }
+
+  Future<void> _download() async {
+    final install = widget.install;
+    if (install == null || _cancel != null) return;
+    final cancel = Completer<void>();
+    setState(() {
+      _cancel = cancel;
+      _outcome = null;
+      _received = 0;
+      _total = widget.offer.asset.bytes;
+      _cancelling = false;
+    });
+    PreviewInstallOutcome result;
+    try {
+      result = await install(
+        widget.offer.asset,
+        cancel: cancel.future,
+        onProgress: (received, total) {
+          if (!mounted || cancel.isCompleted || _cancel != cancel) return;
+          setState(() {
+            _received = received;
+            _total = total;
+          });
+        },
+      );
+    } on Exception {
+      result = PreviewInstallOutcome.unavailable;
+    }
+    if (!mounted) return;
+    setState(() {
+      _cancel = null;
+      _outcome = result;
+    });
+  }
+
+  String _sizeText(double amount) => NumberFormat(
+    '0.##',
+    Localizations.localeOf(context).toLanguageTag(),
+  ).format(amount);
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = widget.offer.asset;
+    final copy = ocfStrings(context);
+    final version = asset.tag.substring(1);
+    final size = asset.bytes >= 1024 * 1024
+        ? copy.directUpdateMiB(_sizeText(asset.bytes / (1024 * 1024)))
+        : copy.directUpdateKiB(_sizeText(asset.bytes / 1024));
+    final changelog = widget.offer.changelog;
+    final notes = changelog == null
+        ? null
+        : exactDirectUpdateNotes(asset.tag, changelog);
+    final busy = _cancel != null;
+    final fraction = _total <= 0 ? null : (_received / _total).clamp(0.0, 1.0);
+    final progress = _cancelling
+        ? copy.directInstallCancelling
+        : fraction == 1
+        ? copy.directInstallVerifying
+        : copy.directInstallDownloading(
+            NumberFormat.percentPattern(
+              Localizations.localeOf(context).toLanguageTag(),
+            ).format(fraction ?? 0),
+          );
+    final status = switch (_outcome) {
+      PreviewInstallOutcome.handedOff => copy.directInstallConfirmAndroid,
+      PreviewInstallOutcome.unavailable => copy.directInstallFailed,
+      PreviewInstallOutcome.sourceNotAllowed => copy.directInstallNotAllowed,
+      PreviewInstallOutcome.invalidPackage => copy.directInstallInvalid,
+      PreviewInstallOutcome.cancelled => copy.directInstallCancelled,
+      null => null,
+    };
+    return PopScope(
+      canPop: !busy,
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(copy.directUpdateAvailable(version)),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(copy.directUpdateSize(size)),
+            const SizedBox(height: 12),
+            Semantics(
+              header: true,
+              child: Text(
+                copy.directUpdateWhatsNew(version),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(notes ?? copy.directUpdateNotesMissing),
+            if (busy) ...[
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: fraction == 1 || _cancelling ? null : fraction,
+                semanticsLabel: progress,
+              ),
+              Text(progress),
+            ],
+            if (status != null) ...[
+              const SizedBox(height: 12),
+              Semantics(liveRegion: true, child: Text(status)),
+            ],
+          ],
+        ),
+        actions: [
+          if (busy)
+            TextButton(
+              onPressed: _cancelling ? null : _cancelDownload,
+              child: Text(copy.directInstallCancel),
+            )
+          else ...[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(copy.directUpdateClose),
+            ),
+            if (widget.canOpenLink) ...[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(
+                  Uri.https('github.com', '/ocfproject-org/ocf-app/releases'),
+                ),
+                child: Text(copy.directUpdateReleaseHistory),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(directReleasePage(asset)),
+                child: Text(copy.directUpdateRelease),
+              ),
+            ],
+            if (widget.install != null)
+              FilledButton(
+                onPressed: _download,
+                child: Text(copy.directInstallStart),
+              ),
+          ],
+        ],
+      ),
+    );
   }
 }

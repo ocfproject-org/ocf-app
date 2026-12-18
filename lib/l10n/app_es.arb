@@ -1313,6 +1313,10 @@
   "quickPresetForegroundOnly": "Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.",
   "helpQuickPlayDownloads": "Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.",
   "quickPresetStorageBusy": "Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.",
+  "helpPreviewUpdatesCheck": "En la versión Preview de Android de GitHub, abre Ajustes → Acerca de OCF → Actualizaciones de la app y toca Buscar ahora. Si instalaste OCF desde Google Play, busca las actualizaciones allí.",
+  "helpPreviewUpdatesPreferences": "La búsqueda automática y los avisos de actualización son opciones separadas y ambas están desactivadas al inicio. Si activas la búsqueda automática, se realiza aproximadamente una vez al día al abrir OCF o volver a la app. Los avisos solo aparecen dentro de OCF. Puedes buscar manualmente aunque ambas opciones estén desactivadas.",
+  "helpPreviewUpdatesRelease": "El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. El historial de versiones en GitHub se consulta por separado. Al abrir la versión en GitHub, se abre esa versión en el navegador; OCF no descarga ni instala la actualización.",
+  "helpPreviewUpdatesKeepData": "Primero, crea y verifica una copia de seguridad de tus datos locales. Descarga el APK firmado de Preview de esa versión y actualiza la app instalada. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos.",
   "directUpdateTitle": "Actualizaciones de la app",
   "directUpdateAutomatic": "Buscar actualizaciones automáticamente",
   "directUpdateNotifications": "Mostrar notificaciones de actualizaciones",
@@ -1333,5 +1337,15 @@
   "directUpdateRelease": "Abrir la versión en GitHub",
   "directUpdateClose": "Cerrar",
   "directUpdateOffline": "No se pudo conectar con GitHub. Comprueba tu conexión e inténtalo de nuevo.",
-  "directUpdateRateLimited": "GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde."
+  "directUpdateRateLimited": "GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde.",
+  "directInstallStart": "Descargar actualización verificada",
+  "directInstallCancel": "Cancelar descarga",
+  "directInstallCancelling": "Cancelando…",
+  "directInstallVerifying": "Verificando el APK descargado…",
+  "directInstallDownloading": "Descargando actualización… {percent}",
+  "directInstallConfirmAndroid": "Android te pedirá que confirmes la actualización. Puedes cancelarla allí.",
+  "directInstallFailed": "No se pudo preparar esta actualización. Inténtalo de nuevo o abre su versión en GitHub.",
+  "directInstallNotAllowed": "Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.",
+  "directInstallInvalid": "El paquete no superó la verificación. No se instaló nada.",
+  "directInstallCancelled": "Se canceló la descarga de la actualización."
 }
