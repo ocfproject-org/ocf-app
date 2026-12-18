@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "engine.h"
+#if defined(OCF_LABS_VISUAL_AUDIO)
+#include "labs_pcm_tap.hpp"
+#endif
 #include "mixer.hpp"
 
 #define MA_NO_ENGINE
@@ -77,6 +80,9 @@ struct ocf_engine {
   std::array<float, 4> applied_gains{};
   ocf::SpeechSchedule speech{};
   bool has_noise = false;
+#if defined(OCF_LABS_VISUAL_AUDIO)
+  ocf::LabsPcmTap labs_pcm;
+#endif
   ma_device device{};
   bool initialized = false;
   bool started = false;
@@ -176,6 +182,9 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     else
       e.mixer.render(frames.data(), n, lanes);
     std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
+#if defined(OCF_LABS_VISUAL_AUDIO)
+    e.labs_pcm.publish(frames.data(), n);
+#endif
     i += n;
   }
   if (consumed) {
@@ -835,3 +844,14 @@ int ocf_timeline_seek(ocf_engine* e, double seconds) {
 int ocf_track_seek_state(const ocf_engine* e) {
   return e ? e->seek_state.load(std::memory_order_acquire) : OCF_SEEK_IDLE;
 }
+
+#if defined(OCF_LABS_VISUAL_AUDIO)
+extern "C" OCF_API void ocf_labs_visual_enable(ocf_engine* e, int enabled) {
+  if (e) e->labs_pcm.enable(enabled != 0);
+}
+
+extern "C" OCF_API uint32_t ocf_labs_visual_read(
+    ocf_engine* e, float* interleaved, uint32_t max_frames) {
+  return e ? e->labs_pcm.read(interleaved, max_frames) : 0;
+}
+#endif
