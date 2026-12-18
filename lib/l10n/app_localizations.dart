@@ -7851,6 +7851,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The end time stays fixed when you pause.'**
   String get quickWallTimerHelp;
+
+  /// No description provided for @quickPresetPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Focus bed or Farfield preset'**
+  String get quickPresetPicker;
+
+  /// No description provided for @quickPresetSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Focus and Farfield'**
+  String get quickPresetSearch;
 }
 
 class _AppLocalizationsDelegate

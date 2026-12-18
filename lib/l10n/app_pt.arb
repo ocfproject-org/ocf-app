@@ -1279,5 +1279,7 @@
   "quickStartFailed": "Não foi possível iniciar a reprodução rápida. Confira o áudio e tente novamente.",
   "quickEndsAt": "Termina às {time}",
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
-  "quickWallTimerHelp": "O horário de término não muda ao pausar."
+  "quickWallTimerHelp": "O horário de término não muda ao pausar.",
+  "quickPresetPicker": "Escolher uma base de Focus ou uma predefinição Farfield",
+  "quickPresetSearch": "Buscar Focus e Farfield"
 }

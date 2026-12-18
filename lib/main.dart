@@ -1340,6 +1340,7 @@ class _ListeningPageState extends State<ListeningPage>
         _hasPlayback(engine.state)) {
       return;
     }
+    final l10n = ocfStrings(context);
     final selection = await Navigator.of(context).push<QuickPlayRequest>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'play/quick'),
@@ -1347,6 +1348,9 @@ class _ListeningPageState extends State<ListeningPage>
           media: _media.where((item) => !_isTemplateTake(item)).toList(),
           focusPicker: (choose) => OfficialFocusBedButton(
             library: library,
+            load: loadQuickPlayFocusBeds,
+            pickerLabel: l10n.quickPresetPicker,
+            searchable: true,
             onSelected: (_, item) => choose(item),
           ),
           importAudio: () => library.pickAndImport(MediaRole.completeRecording),
@@ -1366,7 +1370,6 @@ class _ListeningPageState extends State<ListeningPage>
       return;
     }
     if (_preparing || _importing || _hasPlayback(engine.state)) return;
-    final l10n = ocfStrings(context);
     setState(() {
       _preparing = true;
       _error = null;

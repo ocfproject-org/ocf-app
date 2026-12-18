@@ -1291,5 +1291,7 @@
   "quickStartFailed": "No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.",
   "quickEndsAt": "Termina a las {time}",
   "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
-  "quickWallTimerHelp": "La hora de finalización no cambia al pausar."
+  "quickWallTimerHelp": "La hora de finalización no cambia al pausar.",
+  "quickPresetPicker": "Elegir un fondo de Focus o un ajuste Farfield",
+  "quickPresetSearch": "Buscar Focus y Farfield"
 }

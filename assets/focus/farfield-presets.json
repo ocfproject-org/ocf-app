@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "tag": "farfield-presets-0.1.0",
+  "presets": [
+    {
+      "id": "alert",
+      "title": "Alert",
+      "asset": "ocf-preset-alert-farfield-20m-steady-loop.flac",
+      "bytes": 256650003,
+      "sha256": "94fe52fb1632c7cd4e8c07b3ad6893218883dfbc149a1502a9309cdee5c6e759",
+      "seconds": 1200
+    },
+    {
+      "id": "attention",
+      "title": "Attention",
+      "asset": "ocf-preset-attention-farfield-20m-steady-loop.flac",
+      "bytes": 255968004,
+      "sha256": "c20000055be03b1a5b8b90be3842bc17c2a1c28910fb299f8c55cc972a592588",
+      "seconds": 1200
+    },
+    {
+      "id": "concentration",
+      "title": "Concentration",
+      "asset": "ocf-preset-concentration-farfield-20m-steady-loop.flac",
+      "bytes": 256041082,
+      "sha256": "1590a05646b0046587601f35f0a016d928e211d1247ebcd6c598d03b9502f2af",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-3",
+      "title": "Focus 3",
+      "asset": "ocf-preset-focus-3-farfield-20m-steady-loop.flac",
+      "bytes": 257149275,
+      "sha256": "c3822d7efce4f370ee1457bc12e5324801d1a655f277eedb74f5f821348dfb18",
+      "seconds": 1200
+    },
+    {
+      "id": "relaxation",
+      "title": "Relaxation",
+      "asset": "ocf-preset-relaxation-farfield-20m-steady-loop.flac",
+      "bytes": 256779909,
+      "sha256": "b1c0f724aab18054f7c1874160c458f6ada2579e29096d2a8094e908c64d96a0",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-11-gamma-pink",
+      "title": "Focus 11 · Gamma and pink noise",
+      "asset": "ocf-preset-focus-11-gamma-pink-farfield-20m-steady-loop.flac",
+      "bytes": 261394234,
+      "sha256": "14acb3ec5d40d3f5debb2cfb776f427672c3f65a4041ec07c2299e32a5594560",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-11-older-flac",
+      "title": "Focus 11 · Experimental older profiles",
+      "asset": "ocf-preset-focus-11-older-flac-farfield-20m-steady-loop.flac",
+      "bytes": 260813780,
+      "sha256": "051c98ca955fdb1c63db5909d7305e8b1e4a94b5163b23b7b9149d1240a83e80",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-10-mss",
+      "title": "Focus 10 · MSS variant",
+      "asset": "ocf-preset-focus-10-mss-farfield-20m-steady-loop.flac",
+      "bytes": 215245462,
+      "sha256": "1bbb9e8576f2a7e09ddc305a77469294481c26b02a0148be75387b960911635d",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-12-mss",
+      "title": "Focus 12 · MSS variant",
+      "asset": "ocf-preset-focus-12-mss-farfield-20m-steady-loop.flac",
+      "bytes": 215593155,
+      "sha256": "557c1d28abe405c31352fdf1919bf0523d7cdfe1b7d8cf269bc26f945e5a3aaf",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-15-mss",
+      "title": "Focus 15 · MSS variant",
+      "asset": "ocf-preset-focus-15-mss-farfield-20m-steady-loop.flac",
+      "bytes": 215799481,
+      "sha256": "c9e236a828b7c2fc56a7150c7ef0c35b2c20005bd5efb7075091fb4fd653af85",
+      "seconds": 1200
+    },
+    {
+      "id": "focus-21-mss",
+      "title": "Focus 21 · MSS variant",
+      "asset": "ocf-preset-focus-21-mss-farfield-20m-steady-loop.flac",
+      "bytes": 217737546,
+      "sha256": "99873cb52d80ea7d5662fcd3f64a52c9393dc7770c81516c9b0d0237a91bcad0",
+      "seconds": 1200
+    },
+    {
+      "id": "wake-beta",
+      "title": "Wake beta · Steady extension",
+      "asset": "ocf-preset-wake-beta-farfield-20m-steady-loop.flac",
+      "bytes": 72414608,
+      "sha256": "bba02ad33aa31bb4d9dbaf90ca93b1305e542c0ae14884cece0d735e2ecc4d5d",
+      "seconds": 1200
+    }
+  ]
+}

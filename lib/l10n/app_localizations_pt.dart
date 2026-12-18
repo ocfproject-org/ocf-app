@@ -4742,6 +4742,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickWallTimerHelp => 'O horário de término não muda ao pausar.';
+
+  @override
+  String get quickPresetPicker =>
+      'Escolher uma base de Focus ou uma predefinição Farfield';
+
+  @override
+  String get quickPresetSearch => 'Buscar Focus e Farfield';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

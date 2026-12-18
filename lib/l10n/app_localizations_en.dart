@@ -4672,4 +4672,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickWallTimerHelp => 'The end time stays fixed when you pause.';
+
+  @override
+  String get quickPresetPicker => 'Choose a Focus bed or Farfield preset';
+
+  @override
+  String get quickPresetSearch => 'Search Focus and Farfield';
 }
