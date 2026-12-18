@@ -2508,7 +2508,7 @@
     }
   },
   "quickPresetDownloadMissing": "Download missing presets",
-  "quickPresetBatchConfirm": "Download {count} missing presets? About {size} MB left to transfer. Saved presets are skipped.",
+  "quickPresetBatchConfirm": "Download {count} missing presets? About {size} left to transfer. Saved presets are skipped.",
   "@quickPresetBatchConfirm": {
     "placeholders": {
       "count": {

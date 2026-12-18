@@ -4728,7 +4728,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String quickPresetBatchConfirm(int count, String size) {
-    return 'Download $count missing presets? About $size MB left to transfer. Saved presets are skipped.';
+    return 'Download $count missing presets? About $size left to transfer. Saved presets are skipped.';
   }
 
   @override

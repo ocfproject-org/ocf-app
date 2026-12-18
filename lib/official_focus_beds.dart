@@ -6,6 +6,7 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
@@ -685,10 +686,17 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
       final bytes = await OfflineEditionFocusBeds(widget.library, beds)
           .remainingBytes(beds);
       if (!mounted) return;
-      final size = (bytes / 1000000).toStringAsFixed(1);
+      final inGigabytes = bytes >= 1000000000;
+      final unit = inGigabytes ? 'GB' : 'MB';
+      final number = NumberFormat.decimalPatternDigits(
+        locale: copy.localeName,
+        decimalDigits: inGigabytes ? 2 : 1,
+      ).format(bytes / (inGigabytes ? 1000000000 : 1000000));
+      final size = '$number $unit';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
           title: Text(copy.quickPresetDownloadMissing),
           content: Text(copy.quickPresetBatchConfirm(beds.length, size)),
           actions: [

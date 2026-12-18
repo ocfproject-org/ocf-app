@@ -4825,7 +4825,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String quickPresetBatchConfirm(int count, String size) {
-    return '¿Descargar $count ajustes predefinidos faltantes? Quedan unos $size MB por transferir. Se omitirán los ajustes ya guardados.';
+    return '¿Descargar $count ajustes predefinidos faltantes? Quedan unos $size por transferir. Se omitirán los ajustes ya guardados.';
   }
 
   @override

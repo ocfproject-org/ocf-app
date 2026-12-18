@@ -7939,7 +7939,7 @@ abstract class AppLocalizations {
   /// No description provided for @quickPresetBatchConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Download {count} missing presets? About {size} MB left to transfer. Saved presets are skipped.'**
+  /// **'Download {count} missing presets? About {size} left to transfer. Saved presets are skipped.'**
   String quickPresetBatchConfirm(int count, String size);
 
   /// No description provided for @quickPresetBatchSaved.

@@ -1306,7 +1306,7 @@
   "quickPresetDownloading": "Descargando {name} ({current} de {total})",
   "quickPresetVerifying": "Verificando {name} ({current} de {total})…",
   "quickPresetDownloadMissing": "Descargar ajustes predefinidos faltantes",
-  "quickPresetBatchConfirm": "¿Descargar {count} ajustes predefinidos faltantes? Quedan unos {size} MB por transferir. Se omitirán los ajustes ya guardados.",
+  "quickPresetBatchConfirm": "¿Descargar {count} ajustes predefinidos faltantes? Quedan unos {size} por transferir. Se omitirán los ajustes ya guardados.",
   "quickPresetBatchSaved": "Se guardaron {count} ajustes predefinidos para usarlos sin conexión.",
   "quickPresetSaved": "Guardado para usar sin conexión: {name}",
   "quickPresetPaused": "Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.",
