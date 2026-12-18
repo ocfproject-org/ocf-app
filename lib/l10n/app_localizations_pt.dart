@@ -4796,7 +4796,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pfBlockRelaxation => 'Relaxamento';
 
   @override
-  String get pfBlockFocusTen => 'Focus 10';
+  String get pfBlockFocusTen => 'Foco 10';
 
   @override
   String get pfBlockResonantTuning => 'Sintonia ressonante';
@@ -4805,25 +4805,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pfBlockGuidedPractice => 'Prática guiada';
 
   @override
-  String get pfBlockOpenFocusEleven => 'Abrir Focus 11';
+  String get pfBlockOpenFocusEleven => 'Abrir Foco 11';
 
   @override
-  String get pfBlockFunctionPractice => 'Focus 11: prática da função';
+  String get pfBlockFunctionPractice => 'Foco 11: prática da função';
 
   @override
-  String get pfBlockReturnToFocusTen => 'Voltar ao Focus 10';
+  String get pfBlockReturnToFocusTen => 'Voltar ao Foco 10';
 
   @override
-  String get pfBlockFocusTenRest => 'Descanso no Focus 10';
+  String get pfBlockFocusTenRest => 'Descanso no Foco 10';
 
   @override
-  String get pfBlockEnterFocusTwenty => 'Entrar no Focus 20';
+  String get pfBlockEnterFocusTwenty => 'Entrar no Foco 20';
 
   @override
-  String get pfBlockQuietRepetitions => 'Focus 20: repetições suaves';
+  String get pfBlockQuietRepetitions => 'Foco 20: repetições suaves';
 
   @override
-  String get pfBlockLeaveFocusTwenty => 'Sair do Focus 20';
+  String get pfBlockLeaveFocusTwenty => 'Sair do Foco 20';
 
   @override
   String get pfBlockWakingReturn => 'Retorno ao despertar';

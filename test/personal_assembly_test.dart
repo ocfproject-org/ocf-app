@@ -136,18 +136,20 @@ void main() {
           Locale('es'),
           'Práctica guiada',
           'Regreso al despertar',
-          'Focus 20: repeticiones suaves',
+          'Foco 20: repeticiones suaves',
           'Preparación premezclada',
         ),
         (
           Locale('pt', 'BR'),
           'Prática guiada',
           'Retorno ao despertar',
-          'Focus 20: repetições suaves',
+          'Foco 20: repetições suaves',
           'Preparação pré-mixada',
         ),
       ]) {
         final copy = lookupAppLocalizations(locale);
+        expect(personalSectionTitle(copy, 'focus-ten'), copy.segFocus(10));
+
         final seen = <String>{};
         final localized = assemble(
           labels: (id) {
