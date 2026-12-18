@@ -1,0 +1,1 @@
+On Android Preview, check GitHub for a compatible build in Settings. The app shows only the offered version's changes and opens its release; it does not download or install the update.

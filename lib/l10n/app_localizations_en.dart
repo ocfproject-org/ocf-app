@@ -4821,4 +4821,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get directUpdateClose => 'Close';
+
+  @override
+  String get directUpdateOffline =>
+      'Couldn’t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub is limiting update checks right now. Try again later.';
 }

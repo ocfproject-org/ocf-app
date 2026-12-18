@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'android_update_inventory.dart';
+import 'android_update_transport.dart';
 import 'direct_release_selection.dart';
 import 'direct_update_notes.dart';
 import 'direct_update_preferences.dart';
@@ -10,8 +11,6 @@ import 'l10n/strings.dart';
 
 /// The injected check provides a candidate and the verified source changelog.
 /// This component does not schedule checks, send notifications, or install.
-typedef DirectUpdateOffer = ({DirectReleaseAsset asset, String? changelog});
-
 class DirectUpdateSettings extends StatefulWidget {
   const DirectUpdateSettings({
     super.key,
@@ -19,12 +18,14 @@ class DirectUpdateSettings extends StatefulWidget {
     required this.preferences,
     required this.check,
     this.openLink,
+    this.showAutomaticControls = true,
   });
 
   final InstalledDirectChannel installed;
   final DirectUpdatePreferenceStore preferences;
   final Future<DirectUpdateOffer?> Function() check;
   final Future<bool> Function(Uri)? openLink;
+  final bool showAutomaticControls;
 
   @override
   State<DirectUpdateSettings> createState() => _DirectUpdateSettingsState();
@@ -38,13 +39,16 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
   bool _checking = false;
   bool _checked = false;
   bool _preferencesFailed = false;
-  bool _checkFailed = false;
+  DirectUpdateCheckProblem? _checkFailure;
   bool _linkFailed = false;
 
   @override
   void initState() {
     super.initState();
-    if (supportsAndroidPreviewUpdates(widget.installed)) _load();
+    if (widget.showAutomaticControls &&
+        supportsAndroidPreviewUpdates(widget.installed)) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -83,7 +87,7 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
     if (_checking || !supportsAndroidPreviewUpdates(widget.installed)) return;
     setState(() {
       _checking = true;
-      _checkFailed = false;
+      _checkFailure = null;
       _linkFailed = false;
       _offer = null;
     });
@@ -99,8 +103,11 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
         _checked = true;
       });
       if (valid) _showOffer();
+    } on DirectUpdateCheckException catch (error) {
+      if (mounted) setState(() => _checkFailure = error.problem);
     } on Exception {
-      if (mounted) setState(() => _checkFailed = true);
+      if (mounted)
+        setState(() => _checkFailure = DirectUpdateCheckProblem.unavailable);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -179,13 +186,14 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
     final copy = ocfStrings(context);
     final prefs = _prefs;
     final offer = _offer;
-    final failure = _checkFailed
-        ? copy.directUpdateCheckFailed
-        : _linkFailed
-        ? copy.directUpdateLinkFailed
-        : _checked && offer == null
-        ? copy.directUpdateCurrent
-        : null;
+    final failure = switch (_checkFailure) {
+      DirectUpdateCheckProblem.offline => copy.directUpdateOffline,
+      DirectUpdateCheckProblem.rateLimited => copy.directUpdateRateLimited,
+      DirectUpdateCheckProblem.unavailable => copy.directUpdateCheckFailed,
+      null when _linkFailed => copy.directUpdateLinkFailed,
+      null when _checked && offer == null => copy.directUpdateCurrent,
+      _ => null,
+    };
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -2584,5 +2584,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "directUpdateOffline": "Couldn’t reach GitHub. Check your connection and try again.",
+  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later."
 }

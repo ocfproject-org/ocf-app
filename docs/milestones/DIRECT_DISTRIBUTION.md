@@ -160,3 +160,15 @@ check still works with both preferences off. The current dialog can open the
 exact GitHub release (no installer invocation) and renders only the matching
 version section of the injected project changelog. It never displays
 cumulative GitHub-generated notes when the exact entry is missing.
+
+The Android manual lookup reads only public GitHub release metadata and
+matching update receipts after Check now is pressed. It scans up to four
+five-release pages, validates advertised receipt bytes/digests, and follows
+at most one receipt redirect to GitHub's release-asset CDN. Locally read
+package metadata stays on-device. Offline, GitHub rate limits and an empty
+match are distinct. Only version-headed project release-note sections before
+the release's source footer enter the dialog; there is no cumulative view.
+Until receipts are added to future Android releases, no Android update can
+be offered automatically or manually from legacy tags. Automatic controls
+remain hidden in the real Settings entry until scheduled checks and notices
+are wired; it never installs or downloads APKs.
