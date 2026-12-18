@@ -192,3 +192,23 @@ an installer button, return an external URI or start the Android installer.
 A later handoff must use a Preview-only permission/provider, issue only a
 read-only app-private URI grant, reverify before handing off, and require
 Android's system confirmation. Play/Labs must not inherit these capabilities.
+
+### Installer capability isolation (not enabled or wired in shipped builds)
+
+Only a release build with the exact signed Android Preview application ID may
+opt into the system installer overlay, with `OCF_GITHUB_PREVIEW_INSTALLER=true`
+(or `-Pocf-github-preview-installer=true`). This is separate from usual builds:
+Play and F-Droid flags reject the opt-in, the Labs package ID is rejected,
+and default Preview/dev builds do not receive the installer implementation,
+permission, provider, or intent query. Before publishing any opt-in artifact,
+check its actual manifest with `packaging/check-android-installer-manifest.py`
+and check Play/F-Droid/Labs manifests negatively against the same script.
+
+The internal opt-in handoff re-verifies the private archive on the running
+Preview before granting only temporary read access on a single URI to the
+system Android installer. It never chooses an arbitrary APK handler, uninstalls,
+installs silently, requests a settings change, or claims installation succeeded.
+When Android does not allow installations from Preview, it stops. The Android
+confirmation/cancel and in-place data retention need installed-device evidence
+before adding a visible Install update action or enabling the opt-in for any
+release build. Google Play-distributed builds keep their Play update mechanism.

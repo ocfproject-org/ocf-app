@@ -286,6 +286,24 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                     }
+                    "previewSystemInstallerAvailable" -> result.success(PreviewSystemInstaller.available(this))
+                    "handoffVerifiedPreviewApk" -> {
+                        val stage = call.argument<String>("stage")
+                        val receipt = call.argument<Map<*, *>>("receipt")
+                        if (stage == null || receipt == null || !hasWindowFocus() ||
+                            !PreviewSystemInstaller.available(this)) {
+                            result.success("unavailable")
+                        } else {
+                            executor.execute {
+                                val verified = PreviewSystemInstaller.verify(this, stage, receipt)
+                                runOnUiThread {
+                                    if (!destroyed.get()) {
+                                        result.success(PreviewSystemInstaller.handoff(this, verified))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     "appBuildInfo" -> {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(packageName, 0)
