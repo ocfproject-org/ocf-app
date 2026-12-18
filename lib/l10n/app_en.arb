@@ -2538,5 +2538,51 @@
   "quickPresetPaused": "Download paused. Start it again to resume the remaining data.",
   "quickPresetForegroundOnly": "Android background downloads are unavailable right now. Keep OCF open to continue.",
   "helpQuickPlayDownloads": "Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.",
-  "quickPresetStorageBusy": "Wait for storage cleanup to finish, then try again."
+  "quickPresetStorageBusy": "Wait for storage cleanup to finish, then try again.",
+  "directUpdateTitle": "App updates",
+  "directUpdateAutomatic": "Automatically check for updates",
+  "directUpdateNotifications": "Show update notifications",
+  "directUpdateCheck": "Check now",
+  "directUpdateChecking": "Checking for updates…",
+  "directUpdateCurrent": "No compatible update was found.",
+  "directUpdateCheckFailed": "Couldn’t check for updates. Try again.",
+  "directUpdateLinkFailed": "Couldn’t open the link.",
+  "directUpdatePreferencesFailed": "Couldn’t load or save update settings.",
+  "directUpdateRetry": "Try again",
+  "directUpdateAvailable": "Update {version} is available",
+  "directUpdateSize": "Download size: {size}",
+  "directUpdateMiB": "{amount} MiB",
+  "directUpdateKiB": "{amount} KiB",
+  "directUpdateNotesMissing": "Release notes for this version aren’t available.",
+  "directUpdateFullNotes": "Full changelog",
+  "directUpdateRelease": "Open GitHub release",
+  "directUpdateClose": "Close",
+  "@directUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateMiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateKiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

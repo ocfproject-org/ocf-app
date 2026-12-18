@@ -7977,6 +7977,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wait for storage cleanup to finish, then try again.'**
   String get quickPresetStorageBusy;
+
+  /// No description provided for @directUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get directUpdateTitle;
+
+  /// No description provided for @directUpdateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically check for updates'**
+  String get directUpdateAutomatic;
+
+  /// No description provided for @directUpdateNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show update notifications'**
+  String get directUpdateNotifications;
+
+  /// No description provided for @directUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get directUpdateCheck;
+
+  /// No description provided for @directUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get directUpdateChecking;
+
+  /// No description provided for @directUpdateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible update was found.'**
+  String get directUpdateCurrent;
+
+  /// No description provided for @directUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check for updates. Try again.'**
+  String get directUpdateCheckFailed;
+
+  /// No description provided for @directUpdateLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get directUpdateLinkFailed;
+
+  /// No description provided for @directUpdatePreferencesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or save update settings.'**
+  String get directUpdatePreferencesFailed;
+
+  /// No description provided for @directUpdateRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get directUpdateRetry;
+
+  /// No description provided for @directUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {version} is available'**
+  String directUpdateAvailable(String version);
+
+  /// No description provided for @directUpdateSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}'**
+  String directUpdateSize(String size);
+
+  /// No description provided for @directUpdateMiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MiB'**
+  String directUpdateMiB(String amount);
+
+  /// No description provided for @directUpdateKiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} KiB'**
+  String directUpdateKiB(String amount);
+
+  /// No description provided for @directUpdateNotesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes for this version aren’t available.'**
+  String get directUpdateNotesMissing;
+
+  /// No description provided for @directUpdateFullNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Full changelog'**
+  String get directUpdateFullNotes;
+
+  /// No description provided for @directUpdateRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub release'**
+  String get directUpdateRelease;
+
+  /// No description provided for @directUpdateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get directUpdateClose;
 }
 
 class _AppLocalizationsDelegate

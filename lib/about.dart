@@ -9,6 +9,7 @@ import 'app_changelog_page.dart';
 import 'app_identity.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
+import 'direct_update_settings.dart';
 import 'privacy_policy_page.dart';
 import 'project_links.dart';
 
@@ -57,9 +58,11 @@ class AppBuildInfoCard extends StatefulWidget {
     super.key,
     this.load = AppBuildInfo.load,
     this.diagnostics,
+    this.directUpdates,
   });
   final Future<AppBuildInfo> Function() load;
   final DiagnosticsLog? diagnostics;
+  final DirectUpdateSettings? directUpdates;
 
   @override
   State<AppBuildInfoCard> createState() => _AppBuildInfoCardState();
@@ -106,6 +109,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   icon: const Icon(Icons.history),
                   label: Text(copy.settingsCopyChangelog),
                 ),
+                if (widget.directUpdates case final updates?) updates,
                 Text(
                   copy.settingsCopyBuildNumber(
                     info.number ?? copy.settingsCopyBuildMissing,
