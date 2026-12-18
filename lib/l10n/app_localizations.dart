@@ -7786,6 +7786,12 @@ abstract class AppLocalizations {
   /// **'Play for a duration'**
   String get quickDuration;
 
+  /// No description provided for @quickUntilStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Until stopped'**
+  String get quickUntilStopped;
+
   /// No description provided for @quickEndAt.
   ///
   /// In en, this message translates to:

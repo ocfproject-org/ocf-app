@@ -126,6 +126,64 @@ void main() {
     },
   );
 
+  testWidgets('until stopped sends an untimed loop without a fade', (
+    tester,
+  ) async {
+    QuickPlayRequest? result;
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push<QuickPlayRequest>(
+                MaterialPageRoute(
+                  builder: (_) => QuickPlayPage(
+                    media: [_file],
+                    focusPicker: (select) => OutlinedButton(
+                      onPressed: () => select(_focus),
+                      child: const Text('Choose Focus 12'),
+                    ),
+                    importAudio: () async => null,
+                  ),
+                ),
+              );
+            },
+            child: const Text('Open Quick Play'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Quick Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose Focus 12'));
+    await tester.pumpAndSettle();
+    final untilStopped = find.text('Until stopped');
+    await tester.ensureVisible(untilStopped);
+    await tester.tap(untilStopped);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Hours'), findsNothing);
+    expect(find.text('Choose an end time'), findsNothing);
+    await tester.tap(find.text('Loop audio'));
+    await tester.pumpAndSettle();
+    expect(untilStopped, findsNothing);
+    expect(find.widgetWithText(TextField, 'Hours'), findsOneWidget);
+    await tester.tap(find.text('Loop audio'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(untilStopped);
+    await tester.tap(untilStopped);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start playback'));
+    await tester.pumpAndSettle();
+    expect(result?.source, same(_focus));
+    expect(result?.loop, isTrue);
+    expect(result?.durationSeconds, isNull);
+    expect(result?.endAt, isNull);
+    expect(result?.audioTimeLimit, 0);
+    expect(result?.audioFadeSeconds, 0);
+  });
+
   testWidgets('a file can play once with ocean until the chosen wall time', (
     tester,
   ) async {

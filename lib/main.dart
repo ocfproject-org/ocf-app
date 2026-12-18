@@ -1416,7 +1416,7 @@ class _ListeningPageState extends State<ListeningPage>
         loopMask: (selection.loop ? 1 : 0) | (ambience == null ? 0 : 2),
         stopAfter: limit,
         endAt: endAt,
-        fade: limit > 0 && limit < 3 ? limit : 3,
+        fade: selection.audioFadeSeconds,
         speechOffset: 0,
         speechLength: 0,
         speechGap: 0,

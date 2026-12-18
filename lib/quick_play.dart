@@ -100,6 +100,12 @@ class QuickPlayRequest {
     if (loop) return limit ?? 0;
     return limit != null && limit < source.seconds ? limit : source.seconds;
   }
+
+  double get audioFadeSeconds {
+    final limit = audioTimeLimit;
+    if (limit == 0) return endAt == null ? 0 : 3;
+    return limit < 3 ? limit : 3;
+  }
 }
 
 class QuickPlayPage extends StatefulWidget {
@@ -124,7 +130,7 @@ class QuickPlayPage extends StatefulWidget {
 
 enum _QuickSource { focus, file }
 
-enum _QuickEnd { duration, wall }
+enum _QuickEnd { duration, wall, manual }
 
 class _QuickPlayPageState extends State<QuickPlayPage> {
   final _hours = TextEditingController(text: '1');
@@ -326,7 +332,13 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(copy.quickLoop),
             value: _loop,
-            onChanged: (value) => setState(() => _loop = value),
+            onChanged: (value) => setState(() {
+              _loop = value;
+              if (!value && _end == _QuickEnd.manual) {
+                _end = _QuickEnd.duration;
+                _error = null;
+              }
+            }),
           ),
           DropdownButtonFormField<QuickBackground>(
             initialValue: _background,
@@ -370,6 +382,15 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                   _error = null;
                 }),
               ),
+              if (_loop)
+                ChoiceChip(
+                  label: Text(copy.quickUntilStopped),
+                  selected: _end == _QuickEnd.manual,
+                  onSelected: (_) => setState(() {
+                    _end = _QuickEnd.manual;
+                    _error = null;
+                  }),
+                ),
             ],
           ),
           if (_end == _QuickEnd.duration)
@@ -381,7 +402,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 minutesField(_minutes, copy.quickMinutes),
               ],
             )
-          else
+          else if (_end == _QuickEnd.wall)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(

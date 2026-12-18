@@ -4705,6 +4705,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get quickDuration => 'Reproduzir por um período';
 
   @override
+  String get quickUntilStopped => 'Até você parar';
+
+  @override
   String get quickEndAt => 'Parar em um horário';
 
   @override

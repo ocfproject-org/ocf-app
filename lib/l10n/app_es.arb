@@ -1280,6 +1280,7 @@
   "quickBackground": "Sonido de fondo",
   "quickBackgroundVolume": "Volumen del fondo",
   "quickDuration": "Reproducir durante un tiempo",
+  "quickUntilStopped": "Hasta que lo detengas",
   "quickEndAt": "Terminar a una hora",
   "quickPickTime": "Elegir hora de finalización",
   "quickHours": "Horas",

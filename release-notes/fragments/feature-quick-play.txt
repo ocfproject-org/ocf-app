@@ -1,1 +1,1 @@
-Added Quick Play for a Focus bed or audio file, with looping, optional background sound, and a duration or fixed end time. No timeline is required.
+Added Quick Play for a Focus bed or audio file, with looping, optional background sound, and a duration or fixed end time. No timeline is required. You can also loop without a timer until you stop playback.

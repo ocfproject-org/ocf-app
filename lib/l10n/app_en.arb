@@ -2456,6 +2456,7 @@
   "quickBackground": "Background sound",
   "quickBackgroundVolume": "Background volume",
   "quickDuration": "Play for a duration",
+  "quickUntilStopped": "Until stopped",
   "quickEndAt": "End at a time",
   "quickPickTime": "Choose an end time",
   "quickHours": "Hours",
