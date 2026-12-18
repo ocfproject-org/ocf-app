@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+import 'direct_release_selection.dart';
+import 'local_android_preview_apk.dart';
+import 'preview_apk_preparation.dart';
+
+enum PreviewInstallOutcome {
+  handedOff,
+  unavailable,
+  sourceNotAllowed,
+  invalidPackage,
+  cancelled,
+}
+
+/// No caller is wired until the distribution manifests and Android confirmation
+/// are verified. Calling this endpoint is reserved for an explicit user action.
+final class LocalPreviewInstaller {
+  const LocalPreviewInstaller(this.installed);
+  final InstalledDirectChannel installed;
+
+  static const _channel = MethodChannel('org.ocfproject.ocf.preview/files');
+
+  static Future<bool> available() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>(
+            'previewSystemInstallerAvailable',
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<PreviewInstallOutcome> prepareAndHandoff(
+    DirectReleaseAsset asset, {
+    Future<void>? cancel,
+  }) async {
+    if (!await available()) return PreviewInstallOutcome.unavailable;
+    PreparedPreviewApk? prepared;
+    var retainedForAndroid = false;
+    var cancelled = false;
+    cancel?.then((_) => cancelled = true);
+    try {
+      prepared = await localAndroidPreviewApkPreparation(installed)
+          .prepare(asset, cancel: cancel);
+      if (cancelled) return PreviewInstallOutcome.cancelled;
+      final status = await _channel.invokeMethod<String>(
+        'handoffVerifiedPreviewApk',
+        {
+          'stage': prepared.stage,
+          'receipt': {
+            'tag': asset.tag,
+            'filename': asset.file,
+            'identity': asset.identity,
+            'abi': asset.architecture,
+            'build': asset.build,
+            'minimumSdk': asset.minimumSystem,
+            'signerSha256': asset.signerSha256,
+            'sha256': asset.sha256,
+            'bytes': asset.bytes,
+          },
+        },
+      );
+      retainedForAndroid = status == 'handedOff';
+      return switch (status) {
+        'handedOff' => PreviewInstallOutcome.handedOff,
+        'sourceNotAllowed' => PreviewInstallOutcome.sourceNotAllowed,
+        'invalidPackage' => PreviewInstallOutcome.invalidPackage,
+        _ => PreviewInstallOutcome.unavailable,
+      };
+    } on PreviewApkException catch (error) {
+      return switch (error.failure) {
+        PreviewApkFailure.cancelled => PreviewInstallOutcome.cancelled,
+        PreviewApkFailure.integrity || PreviewApkFailure.rejectedPackage =>
+          PreviewInstallOutcome.invalidPackage,
+        _ => PreviewInstallOutcome.unavailable,
+      };
+    } on PlatformException {
+      return PreviewInstallOutcome.unavailable;
+    } on MissingPluginException {
+      return PreviewInstallOutcome.unavailable;
+    } finally {
+      if (!retainedForAndroid && prepared != null) {
+        try {
+          await prepared.discard();
+        } on IOException {
+          // App-private cleanup will retry when the stage expires.
+        }
+      }
+    }
+  }
+}

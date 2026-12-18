@@ -8,6 +8,13 @@ plugins {
 }
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
+// Explicit opt-in only for public GitHub Preview; never a generic Preview default.
+val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
+    .orElse(providers.environmentVariable("OCF_GITHUB_PREVIEW_INSTALLER"))
+    .orNull == "true"
+check(!githubPreviewInstaller || !storeUnsigned) {
+    "The GitHub Preview installer cannot be included in a Play or F-Droid build."
+}
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -22,6 +29,17 @@ val buildDateUtc = providers.environmentVariable("SOURCE_DATE_EPOCH").map {
 
 android {
     buildFeatures { buildConfig = true }
+    sourceSets {
+        getByName("main").java.srcDir(
+            if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
+        )
+        if (githubPreviewInstaller) {
+            getByName("release") {
+                manifest.srcFile("src/githubPreview/AndroidManifest.xml")
+                res.srcDir("src/githubPreview/res")
+            }
+        }
+    }
     namespace = "org.ocfproject.ocf.preview"
     compileSdk = 36
     ndkVersion = "27.1.12297006"
@@ -70,6 +88,20 @@ android {
             if (!storeUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
+    }
+}
+androidComponents {
+    finalizeDsl { config ->
+        if (githubPreviewInstaller) {
+            check(
+                config.defaultConfig.applicationId == "org.ocfproject.ocf.preview" &&
+                    config.productFlavors.isEmpty() &&
+                    config.buildTypes.getByName("release").applicationIdSuffix.isNullOrEmpty()
+            ) { "The GitHub installer requires the exact Preview application ID." }
+        }
+    }
+    beforeVariants(selector().all()) { variant ->
+        if (githubPreviewInstaller && variant.buildType != "release") variant.enable = false
     }
 }
 kotlin {
