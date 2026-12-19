@@ -9,6 +9,8 @@ import 'package:ocf_preview/labs_projectm_viewer.dart';
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
 const systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+const motionChoice = MethodChannel('org.ocfproject.ocf.labs/original-motion');
+const optionalPack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 
 void main() {
   test('main viewer is opt-in, independent of audio entry point', () {
@@ -55,13 +57,26 @@ void main() {
   late List<MethodCall> calls;
   late List<bool> enabled;
   late int taps, disposals;
-  late bool acceptPreset;
+  late bool acceptPreset, motionPreviouslyAccepted;
+  late List<String> motionCalls;
 
   setUp(() {
     calls = [];
     enabled = [];
     taps = disposals = 0;
     acceptPreset = true;
+    motionPreviouslyAccepted = true;
+    motionCalls = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(optionalPack, (call) async => null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(motionChoice, (call) async {
+          motionCalls.add(call.method);
+          if (call.method == 'accepted') return motionPreviouslyAccepted;
+          expect(call.method, 'accept');
+          motionPreviouslyAccepted = true;
+          return null;
+        });
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
@@ -76,6 +91,10 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(motionChoice, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(optionalPack, null);
   });
 
   Widget app({
@@ -130,6 +149,128 @@ void main() {
     await tap(tester, find.text('Open Eyes Open'));
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
+
+  testWidgets('cold and cached motion need an explicit accessible choice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final packCalls = <String>[];
+    var ready = false;
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      packCalls.add(call.method);
+      if (call.method == 'status') {
+        return ready
+            ? {
+                'state': 'ready',
+                'names': ['Old.milk', 'New.milk'],
+              }
+            : {'state': 'missing'};
+      }
+      if (call.method == 'downloadOriginal') ready = true;
+      if (call.method == 'lastOriginal') return 'Old.milk';
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    motionPreviouslyAccepted = false;
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(app(scroll: scroll));
+    expect(calls, isEmpty);
+    expect(motionCalls, isEmpty);
+    expect(packCalls, isEmpty);
+    await open(tester);
+    expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(AlertDialog)).width,
+      lessThanOrEqualTo(320),
+    );
+    final decline = find.widgetWithText(TextButton, 'Not now');
+    expect(tester.widget<TextButton>(decline).autofocus, true);
+    expect(find.byType(Texture), findsNothing);
+    expect(taps, 0);
+    expect(packCalls, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Open Eyes Open'), findsOneWidget);
+    expect(motionCalls, ['accepted']);
+    expect(calls, isEmpty);
+    expect(packCalls, isEmpty);
+    expect(enabled, isEmpty);
+    expect(disposals, 0);
+
+    // A warm/pre-existing cache and Back dismissal must not bypass disclosure.
+    ready = true;
+    await open(tester);
+    expect(find.text('Start visuals'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(packCalls, isEmpty);
+    expect(calls, isEmpty);
+    expect(motionPreviouslyAccepted, false);
+
+    ready = false;
+    await open(tester);
+    await tap(tester, find.text('Start visuals'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(motionCalls.where((method) => method == 'accept'), hasLength(1));
+    expect(
+      packCalls.where((method) => method == 'downloadOriginal'),
+      hasLength(1),
+    );
+    expect(last('setPackPreset')?.arguments['name'], 'New.milk');
+    expect(last('state')?.arguments['animate'], true);
+    expect(taps, 1);
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    expect(disposals, 1);
+
+    // Recreate the viewer as on restart; the device choice and cache carry over.
+    await tester.pumpWidget(const SizedBox.shrink());
+    calls.clear();
+    enabled.clear();
+    await tester.pumpWidget(app(reduced: true, scroll: scroll));
+    await open(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      packCalls.where((method) => method == 'downloadOriginal'),
+      hasLength(1),
+    );
+    expect(motionCalls.where((method) => method == 'accept'), hasLength(1));
+    expect(find.byType(Texture), findsOneWidget);
+    expect(
+      calls.where(
+        (call) => call.method == 'state' && call.arguments['animate'] == true,
+      ),
+      isEmpty,
+    );
+    expect(enabled.where((value) => value), isEmpty);
+    final selections = calls
+        .where((call) => call.method == 'setPackPreset')
+        .length;
+    await tester.pump(const Duration(seconds: 61));
+    expect(
+      calls.where((call) => call.method == 'setPackPreset'),
+      hasLength(selections),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  }, skip: !originalMotion);
+
+  testWidgets('without original motion, no choice is required', (tester) async {
+    motionPreviouslyAccepted = false;
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(find.byType(Texture), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(motionCalls, isEmpty);
+  }, skip: originalMotion);
 
   testWidgets('2x layout reuses one texture and passive audio tap', (
     tester,

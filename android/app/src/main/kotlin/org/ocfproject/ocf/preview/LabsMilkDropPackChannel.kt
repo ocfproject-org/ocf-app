@@ -18,10 +18,23 @@ internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessen
     private val history = context.getSharedPreferences("labs-milkdrop-local", Context.MODE_PRIVATE)
     private val rotationIntervals = setOf(0, 30, 60, 120)
     private val channel = MethodChannel(messenger, "org.ocfproject.ocf.labs/milkdrop")
+    private val motionChoice = MethodChannel(messenger, "org.ocfproject.ocf.labs/original-motion")
+    // Changing the disclosure materially can intentionally require a new choice.
+    private val motionChoiceKey = "originalMotionAcknowledgedV1"
 
     data class Preset(val file: File, val textures: File)
 
     init {
+        motionChoice.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "accepted" -> result.success(history.all[motionChoiceKey] == true)
+                "accept" -> {
+                    history.edit().putBoolean(motionChoiceKey, true).apply()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(store.status())
@@ -55,7 +68,10 @@ internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessen
     /** A Flutter selection is a verified catalog name, never a path. */
     fun preset(name: String): Preset? = store.preset(name)
 
-    fun close() = channel.setMethodCallHandler(null)
+    fun close() {
+        motionChoice.setMethodCallHandler(null)
+        channel.setMethodCallHandler(null)
+    }
 
     // An activity change or leaving the gallery does not cancel a small,
     // explicitly started download. Everything stays inside app-private storage.
