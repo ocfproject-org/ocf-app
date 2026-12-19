@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Build only an unsigned OCF Preview signing input; never read a key.
+set -euo pipefail
+[[ $# == 5 || ( $# == 6 && $6 == --offline ) ]] || {
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|arm64-x64 [--offline]" >&2
+  exit 2
+}
+: "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
+: "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
+: "${GRADLE_BIN:?Set GRADLE_BIN to the pinned Gradle executable}"
+: "${SOURCE_DATE_EPOCH:?Set SOURCE_DATE_EPOCH to the source commit timestamp}"
+[[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
+[[ $3 =~ ^0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && $4 =~ ^[1-9][0-9]{0,8}$ ]]
+[[ ${3##*.} == "$4" ]] || { echo 'Preview version and alpha ordinal differ.' >&2; exit 2; }
+root=$(realpath -e -- "$1")
+stage=$(realpath -e -- "$2")
+version=$3
+# Preview upgrades already follow 2000 + alpha; Store has its own identity.
+build=$((2000 + 10#$4))
+case "$5" in
+  arm64) platform=android-arm64 ;;
+  arm64-x64) platform=android-arm64,android-x64 ;;
+  *) exit 2 ;;
+esac
+offline=()
+if [[ ${6-} == --offline ]]; then offline=(--offline); fi
+for dir in "$ANDROID_HOME" "$FLUTTER_SDK" "$GRADLE_BIN"; do
+  [[ $dir == /* && $dir != *[$'\r\n\\']* ]]
+done
+test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+[[ $("$GRADLE_BIN" --version) == *'Gradle 9.5.0'* ]]
+[[ ! -e $root/.git && ! -e $root/build && ! -L $root/build &&
+   ! -e $root/android/local.properties && ! -L $root/android/local.properties ]]
+(cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
+
+export CI=true FLUTTER_SUPPRESS_ANALYTICS=true SOURCE_DATE_EPOCH ANDROID_HOME
+export OCF_LABS_NATIVE_LIBS="$stage/libs"
+export OCF_PROJECTM_NOTICES="$stage/assets"
+unset OCF_ANDROID_SIGNING_DIR
+unset OCF_ANDROID_DIRECT_GITHUB_INSTALL
+cd "$root"
+lock=$(sha256sum pubspec.lock)
+"$FLUTTER_SDK/bin/flutter" pub get "${offline[@]}" --enforce-lockfile
+[[ $(sha256sum pubspec.lock) == "$lock" ]]
+printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionName=%s\nflutter.versionCode=%s\n' \
+  "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
+encode() { printf '%s' "$1" | base64 -w0; }
+defines="$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
+(
+  cd android
+  "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
+    -Pocf-preview-unsigned=true -Pocf-main-projectm=true \
+    -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
+    "-Pdart-defines=$defines" :app:assembleRelease
+)
+bash "$root/packaging/check-android-eyes-open-apk.sh" \
+  "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$5"

@@ -13,6 +13,8 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
+- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Open Eyes Open** from **Now Playing**. Watch inline or full screen. First use downloads the Original MilkDrop catalog from projectM on GitHub; the verified cache works offline. The presets keep their original motion, and some flash rapidly. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md).
+
 ## Screenshots
 
 The Linux examples below are from Alpha.147. Quick Play is shown on Android from Alpha.218. All captures use clean profiles.
@@ -34,6 +36,13 @@ Focus downloads show the active preset and progress. The bulk picker displays th
 <img src="docs/screenshots/quick-play-download-android.png" alt="Android Focus picker shows Focus 10 MSS downloading, with a progress bar and Cancel download" width="300"> <img src="docs/screenshots/quick-play-missing-presets-android.png" alt="Android asks before downloading missing presets and lists the remaining transfer size" width="300">
 
 Download screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
+
+### Eyes Open visuals (Android Preview)
+<img src="docs/screenshots/labs-eyes-open-fullscreen-android.png" alt="OCF Labs built-in Eyes Open squares in Android fullscreen without app, status, or navigation controls" width="300">
+
+<img src="docs/screenshots/labs-milkdrop-gallery-android.png" alt="Searchable original MilkDrop gallery showing author and preset names after downloading the verified pack" width="300">
+
+Screenshots are from an earlier signed Labs build (`9c06e1d`) on an API 36 emulator. The fullscreen image shows an OCF built-in preset; the gallery shows the Original catalog. Tap in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
 
 ## Download
 
@@ -57,7 +66,7 @@ The **Settings** backup category includes the app’s Smart Play default and cho
 
 ## Privacy and licenses
 
-The app does not require an account or send diagnostic reports automatically. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. Personal media and settings are kept on the device unless you export or share them.
+The app does not require an account or send diagnostic reports automatically. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. The optional Eyes Open feature fetches its verified preset catalog on first open if it is not already cached. Personal media and settings are kept on the device unless you export or share them.
 
 App source and original synthetic fixtures are Apache-2.0. See the [license](LICENSE) and [third-party notices](native/third_party/README.md). Official OCF audio is distributed separately under its own terms.
 

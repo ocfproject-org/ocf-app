@@ -31,6 +31,26 @@ HelpSection _nativeSection(String id, String title, List<String> paragraphs) =>
       ],
     );
 
+/// Eyes Open help, opened only from the installed visualizer gallery.
+Future<void> showLabsMilkDropHelp(
+  BuildContext context, {
+  required String title,
+  required List<String> usage,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) => _ArticlePage(
+      article: _nativeGuide('app-labs-milkdrop-original', title, [
+        _nativeSection('presets', title, usage),
+      ]),
+      openOriginal: _external,
+      openLink: (_, _) async {},
+      openStereo: null,
+      openRelated: null,
+      openWebsiteGuide: null,
+    ),
+  ),
+);
+
 enum AppHelpTopic {
   listen('app-start'),
   player('app-player'),

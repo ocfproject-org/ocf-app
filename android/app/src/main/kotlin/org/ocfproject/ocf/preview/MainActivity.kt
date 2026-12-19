@@ -27,6 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
+    private var labsRenderer: LabsProjectMRenderer? = null
+    private var labsMilkDrop: LabsMilkDropPackChannel? = null
+    private var labsSystemBars: LabsSystemBars? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
     private var selection: MethodChannel.Result? = null
@@ -124,6 +127,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) labsSystemBars?.restoreIfImmersive()
+    }
+
     override fun onPause() {
         stopBedtimePreview()
         super.onPause()
@@ -141,6 +149,29 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (BuildConfig.OCF_ANDROID_PROJECTM) {
+            val messenger = flutterEngine.dartExecutor.binaryMessenger
+            labsSystemBars?.close()
+            labsSystemBars = null
+            labsRenderer?.close()
+            labsMilkDrop?.close()
+            labsMilkDrop = null
+            val pack = LabsMilkDropPackChannel(this, messenger)
+            labsRenderer = try {
+                LabsProjectMRenderer(this, flutterEngine.renderer, messenger, pack::preset)
+            } catch (_: LinkageError) {
+                // An optional graphics library must not stop audio or app startup.
+                null
+            } catch (_: RuntimeException) {
+                null
+            }
+            if (labsRenderer != null) {
+                labsMilkDrop = pack
+                labsSystemBars = LabsSystemBars(window, messenger)
+            } else {
+                pack.close()
+            }
+        }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
             .setMethodCallHandler { call, result ->
@@ -1148,6 +1179,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        labsSystemBars?.close()
+        labsSystemBars = null
+        labsRenderer?.close()
+        labsRenderer = null
+        labsMilkDrop?.close()
+        labsMilkDrop = null
         stopBedtimePreview()
         destroyed.set(true)
         backupStream.getAndSet(null)?.let { stream ->

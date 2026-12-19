@@ -59,6 +59,7 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
+import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
 import 'personal_draft_catalog.dart';
@@ -3049,6 +3050,26 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
+        extraControls: canShowEyesOpen(
+          isAndroid: Platform.isAndroid,
+          hasAudioEngine: _engine != null,
+          hasPlayback: _hasPlayback(_state),
+        )
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: LabsProjectMInline(
+                  audioPlaying: _state == PlaybackState.playing,
+                  openAudio: () {
+                    final tap = _engine!.openLabsVisualAudio();
+                    return (
+                      enable: tap.enable,
+                      read: tap.read,
+                      dispose: tap.dispose,
+                    );
+                  },
+                ),
+              )
+            : null,
         timerLabel: wallTimer ??
             (timer == null
                 ? null

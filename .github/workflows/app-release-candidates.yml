@@ -9,6 +9,10 @@ on:
         description: 'Optional exact older main commit to replay (full SHA)'
         type: string
         required: false
+      android_eyes_open_preview:
+        description: 'Also retain a separate unsigned ARM64 OCF Preview with Eyes Open'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -296,7 +300,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [apk, aab]
+        format: ${{ fromJSON(inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -388,10 +392,27 @@ jobs:
               file="$work/build/app/outputs/bundle/release/app-release.aab"
               member=base/assets/flutter_assets/CHANGELOG.md
               ;;
+            preview-apk)
+              stage="$RUNNER_TEMP/ocf-android-projectm"
+              # An older workflow replay must not borrow new packaging code.
+              test -f "$work/packaging/stage-android-projectm.sh"
+              bash "$work/packaging/stage-android-projectm.sh" "$stage" arm64 --fetch
+              bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" arm64
+              cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
+              cp -- "$stage/assets/ocf-eyes-open-notices/README.txt" "$out/eyes-open-source-notices.txt"
+              printf '\nExact OCF source: https://github.com/ocfproject-org/ocf-app/tree/%s\n' "$SOURCE" \
+                >> "$out/eyes-open-source-notices.txt"
+              file="$work/build/app/outputs/flutter-apk/app-release.apk"
+              member=assets/flutter_assets/CHANGELOG.md
+              ;;
             *) exit 2 ;;
           esac
           unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
-          name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+          if [[ "$FORMAT" == preview-apk ]]; then
+            name="ocf-preview_${VERSION}_android_arm64_unsigned.apk"
+          else
+            name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+          fi
           cp -- "$file" "$out/$name"
           (cd "$out"; sha256sum "$name") > "$out/SHA256SUMS.txt"
       - id: upload-apk
@@ -414,6 +435,20 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-android-output/*.aab
             ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Retain Eyes Open Preview signing input only
+        if: matrix.format == 'preview-apk'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-eyes-open-preview-unsigned-apk-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-android-output/*.apk
+            ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
             ${{ runner.temp }}/ocf-android-output/*changelog.md
             ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error

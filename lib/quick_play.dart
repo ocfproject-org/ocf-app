@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
+import 'labs_projectm_session.dart';
 import 'listening_help.dart';
 import 'media.dart';
 
@@ -272,6 +273,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
+          if (labsProjectMEnabled) Text(copy.labsQuickPlayHint),
           if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           Wrap(

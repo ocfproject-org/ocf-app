@@ -1340,5 +1340,22 @@
   "pfBlockWakingReturn": "Regreso al despertar",
   "pfBlockCloser": "Cierre",
   "pfBlockFinish": "Finalizar",
-  "pfBlockPremixedPreparation": "Preparación premezclada"
+  "pfBlockPremixedPreparation": "Preparación premezclada",
+  "labsOpenEyesOpen": "Abrir Eyes Open",
+  "labsQuickPlayHint": "Al iniciar la reproducción, abre Eyes Open en En reproducción.",
+  "labsExitFullScreen": "Salir de pantalla completa",
+  "labsPauseVisuals": "Pausar las imágenes",
+  "labsResumeVisuals": "Reanudar las imágenes",
+  "labsReduceMotion": "Reducir movimiento está activado",
+  "labsVisualFailed": "No se pudo iniciar Eyes Open. El audio no cambió.",
+  "labsShowVisualControls": "Mostrar controles de imagen",
+  "labsEnterFullScreen": "Abrir pantalla completa",
+  "labsCloseVisual": "Cerrar Eyes Open",
+  "labsSelectPreset": "Elegir un estilo visual",
+  "labsPresetSquares": "Cuadrados flotantes",
+  "labsPresetOrbit": "Brillo orbital",
+  "labsPresetRibbons": "Cintas ondulantes",
+  "labsPresetRotation": "Rotación automática de estilos",
+  "labsRotationOff": "Desactivada",
+  "labsRotationSeconds": "Cada {seconds} segundos"
 }

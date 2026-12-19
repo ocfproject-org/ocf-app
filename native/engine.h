@@ -10,6 +10,13 @@ extern "C" {
 #define OCF_API __attribute__((visibility("default")))
 #endif
 typedef struct ocf_engine ocf_engine;
+#if defined(OCF_LABS_VISUAL_AUDIO)
+// Single visual consumer. Read returns interleaved floating-point stereo at
+// the native 48 kHz output clock. Stop the consumer before destroying e.
+OCF_API void ocf_labs_visual_enable(ocf_engine* e, int enabled);
+OCF_API uint32_t ocf_labs_visual_read(ocf_engine* e, float* interleaved,
+                                   uint32_t max_frames);
+#endif
 enum { OCF_IDLE, OCF_PLAYING, OCF_PAUSED, OCF_EXPIRED, OCF_FAILED };
 // File lanes: ambience, recorded bed or complete recording, scheduled speech.
 // gains[3] is generic noise. noise_color is -1 for none. File flags use the
