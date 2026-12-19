@@ -220,7 +220,7 @@ jobs:
           elif [[ -f packaging/prepare-linux-projectm.sh ]]; then
             sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev
             prefix=$(mktemp -d "$RUNNER_TEMP/ocf-projectm.XXXXXX")
-            printf 'OCF_LINUX_VISUALIZER_PREFIX=%s\\n' "$prefix" >> "$GITHUB_ENV"
+            printf 'OCF_LINUX_VISUALIZER_PREFIX=%s\n' "$prefix" >> "$GITHUB_ENV"
             bash packaging/prepare-linux-projectm.sh "$prefix"
           elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo 'Historical replay predates Linux Eyes Open; keeping its original dependencies.'
