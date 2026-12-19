@@ -28,11 +28,16 @@ build="${DERIVED_FILE_DIR:?}/ocf-native"
 # Do not let Xcode's inherited simulator SDKROOT leak into a cross-target;
 # the exact selected SDK and deployment target are passed explicitly.
 unset SDKROOT
+eyes_open_probe=OFF
+if [[ $system == Darwin && ${OCF_MACOS_VISUAL_FRAME_PROBE:-NO} == YES ]]; then
+  eyes_open_probe=ON
+fi
 cmake -S "${SRCROOT:?}/../native" -B "$build" -G "Unix Makefiles" \
   -DCMAKE_SYSTEM_NAME="$system" \
   -DCMAKE_OSX_SYSROOT="$sdk" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$minimum" \
   -DCMAKE_OSX_ARCHITECTURES="$architectures" \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-  -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON
+  -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON \
+  -DOCF_MACOS_VISUAL_FRAME_PROBE="$eyes_open_probe"
 cmake --build "$build" --target ocf_engine --parallel 4

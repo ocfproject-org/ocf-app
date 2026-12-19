@@ -1,8 +1,16 @@
 cmake_minimum_required(VERSION 3.18)
 project(ocf_engine LANGUAGES CXX)
 add_subdirectory(third_party/libflac EXCLUDE_FROM_ALL)
+option(OCF_MACOS_VISUAL_FRAME_PROBE "Compile the macOS Eyes Open pixel bridge for private probes" OFF)
+if(OCF_MACOS_VISUAL_FRAME_PROBE
+    AND (NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR NOT OCF_APPLE_STATIC_ENGINE))
+  message(FATAL_ERROR "Eyes Open Apple bridge probe is macOS only")
+endif()
 if(APPLE AND OCF_APPLE_STATIC_ENGINE)
   add_library(ocf_engine STATIC engine.cpp recorder.cpp clip.cpp timeline_flac.cpp)
+  if(OCF_MACOS_VISUAL_FRAME_PROBE)
+    target_sources(ocf_engine PRIVATE apple_visual_frame.cpp)
+  endif()
   # The vendored CoreAudio mobile implementation uses AVAudioSession.
   if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     enable_language(OBJCXX)

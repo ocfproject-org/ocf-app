@@ -1,0 +1,72 @@
+name: macOS Eyes Open native probe
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/macos-eyes-open-probe.yml'
+      - 'macos/Runner/MainFlutterWindow.swift'
+      - 'macos/Runner/Configs/AppInfo.xcconfig'
+      - 'macos/Runner/EyesOpenProbe-Bridging-Header.h'
+      - 'native/apple_visual_frame.*'
+      - 'native/CMakeLists.txt'
+      - 'native/tests/apple_projectm_cgl_probe.cpp'
+      - 'packaging/apple-eyes-open-*.sh'
+      - 'packaging/apple/visualizer/**'
+      - 'packaging/build-apple-audio.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-eyes-open-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+
+jobs:
+  native-cgl:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify Apple SDK and renderer prerequisites
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -n 1)" = "Xcode 26.5"
+          xcrun --sdk macosx --show-sdk-version
+      - name: Render the final projectM composite through CGL
+        run: bash packaging/apple-eyes-open-native-smoke.sh
+  flutter-texture:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify Apple SDK
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          test "$(xcodebuild -version | head -n 1)" = "Xcode 26.5"
+      - name: Install pinned Flutter for SDK compile checks
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/ocf-eyes-open-flutter"
+          git clone -q --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Compile and link normal and optional Flutter texture paths
+        run: bash packaging/apple-eyes-open-texture-build.sh
+      - name: Remove the temporary Flutter SDK
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/ocf-eyes-open-flutter"
