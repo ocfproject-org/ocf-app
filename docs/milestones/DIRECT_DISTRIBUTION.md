@@ -142,8 +142,14 @@ network caller, packaging marker, reminder, UI, download, elevation, extraction,
 or install is enabled by this foundation.
 
 A separate internal `checkNow` reads only the public pinned GitHub releases
-list and the selected small platform checksum, with bounded requests and at
-most one release-asset CDN hop. It never requests either installable asset.
+list (up to four pages of five releases) and small platform checksums within
+one 18-second network budget, with at most one release-asset CDN hop per
+checksum. It never requests either installable asset. If a candidate's
+checksum returns a transient server error or unclassified 403, a lower
+candidate may be offered only if its own checksum and exact release notes
+verify. With no verified candidate after such an outage, the check reports
+unavailable rather than up to date. A list failure or true rate limit is not
+treated as a missing asset.
 It checks the positive opt-in and reserved compile-time
 `OCF_DESKTOP_GITHUB_PACKAGE` marker before identification and network use, and
 never derives local identity from GitHub. The Linux marker is accepted only
