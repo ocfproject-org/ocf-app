@@ -7,6 +7,7 @@ import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
 
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
 void main() {
   late List<MethodCall> calls;
@@ -24,7 +25,7 @@ void main() {
           calls.add(call);
           return switch (call.method) {
             'open' => 71,
-            'setPreset' => acceptPreset,
+            'setPreset' || 'setPackPreset' => acceptPreset,
             _ => null,
           };
         });
@@ -120,6 +121,67 @@ void main() {
     expect(last('close')?.arguments, {'id': 71});
     expect(disposals, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'downloaded pack selects real names and rotates inside the pack',
+    (tester) async {
+      const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(pack, (call) async {
+        expect(call.method, 'status');
+        return {
+          'state': 'ready',
+          'names': ['Original first.milk', 'Original second.milk'],
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+      await tester.pumpWidget(app());
+      await open(tester);
+      expect(last('setPackPreset'), isNull);
+      await tap(tester, find.byTooltip('Original MilkDrop presets'));
+      expect(last('setPackPreset'), isNull);
+      await tap(tester, find.text('Original first.milk'));
+      expect(last('setPackPreset')?.arguments, {
+        'textureId': 71,
+        'name': 'Original first.milk',
+      });
+      await tap(tester, find.byTooltip('Automatic preset rotation'));
+      await tap(tester, find.text('Every 30 seconds'));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPackPreset')?.arguments['name'], 'Original second.milk');
+    },
+  );
+
+  testWidgets('only full screen owns system bars and Back restores them', (
+    tester,
+  ) async {
+    final modes = <bool>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(systemBars, (call) async {
+      expect(call.method, 'immersive');
+      modes.add(call.arguments as bool);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(systemBars, null));
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(modes, isEmpty);
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(modes, [true]);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byTooltip('Exit full screen'), findsNothing);
+    await tester.tapAt(const Offset(250, 300));
+    await tester.pumpAndSettle();
+    expect(modes, [true]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(modes, [true, false]);
+    expect(find.byTooltip('Open full screen'), findsOneWidget);
+    await tap(tester, find.byTooltip('Open full screen'));
+    await tester.pumpWidget(const SizedBox());
+    expect(modes, [true, false, true, false]);
   });
 
   testWidgets(
