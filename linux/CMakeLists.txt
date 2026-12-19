@@ -50,6 +50,28 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+# Keep the two halves of the optional Linux build in sync. The ordinary
+# release has neither a native renderer nor a Dart entry point.
+get_directory_property(OCF_FLUTTER_ENV DIRECTORY ${FLUTTER_MANAGED_DIR}
+  DEFINITION FLUTTER_TOOL_ENVIRONMENT)
+set(OCF_LINUX_DART_DEFINES "")
+foreach(OCF_ENV_ITEM IN LISTS OCF_FLUTTER_ENV)
+  if(OCF_ENV_ITEM MATCHES "^DART_DEFINES=(.*)$")
+    string(REPLACE "," ";" OCF_LINUX_DART_DEFINES "${CMAKE_MATCH_1}")
+  endif()
+endforeach()
+# OCF_MAIN_PROJECTM_LINUX=true / OCF_LABS_ORIGINAL_MOTION=true
+list(FIND OCF_LINUX_DART_DEFINES "T0NGX01BSU5fUFJPSkVDVE1fTElOVVg9dHJ1ZQ==" OCF_DART_EYES_OPEN)
+list(FIND OCF_LINUX_DART_DEFINES "T0NGX0xBQlNfT1JJR0lOQUxfTU9USU9OPXRydWU=" OCF_DART_ORIGINAL_MOTION)
+if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
+  if(OCF_DART_EYES_OPEN EQUAL -1 OR OCF_DART_ORIGINAL_MOTION EQUAL -1)
+    message(FATAL_ERROR "Linux Eyes Open needs OCF_MAIN_PROJECTM_LINUX=true and OCF_LABS_ORIGINAL_MOTION=true")
+  endif()
+elseif(NOT OCF_DART_EYES_OPEN EQUAL -1)
+  message(FATAL_ERROR "Linux Eyes Open Dart entry point requires OCF_LINUX_VISUALIZER_PREFIX")
+endif()
+
+
 # System-level dependencies.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
@@ -127,6 +149,12 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
     COMPONENT Runtime)
 endif()
 
+if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
+  set(OCF_LABS_VISUAL_AUDIO ON)
+  install(FILES "$ENV{OCF_LINUX_VISUALIZER_PREFIX}/build/src/libprojectM/libprojectM-4.so.4.1.8"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" RENAME "libprojectM-4.so.4"
+    COMPONENT Runtime)
+endif()
 add_subdirectory("../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf-native")
 install(TARGETS ocf_engine LIBRARY DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)

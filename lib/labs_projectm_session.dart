@@ -17,6 +17,7 @@ const mainProjectMWindows = bool.fromEnvironment('OCF_MAIN_PROJECTM_WINDOWS');
 const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
+const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 
 /// Availability is tied to a packaged backend and active OCF playback, not
 /// the listening entry point. Audio and rendering never depend on each other.
@@ -27,8 +28,9 @@ bool canShowEyesOpen({
   required bool hasAudioEngine,
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
+  bool hasLinuxBackend = false,
 }) =>
-    ((enabled && isAndroid) || (windowsEnabled && isWindows)) &&
+    ((enabled && isAndroid) || hasLinuxBackend || (windowsEnabled && isWindows)) &&
     hasAudioEngine &&
     hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');

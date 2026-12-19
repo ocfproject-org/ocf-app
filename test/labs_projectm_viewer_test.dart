@@ -55,6 +55,24 @@ void main() {
     );
   });
 
+  test('Linux backend stays independent of the Windows opt-in', () {
+    for (final hasPlayback in [false, true]) {
+      for (final hasAudioEngine in [false, true]) {
+        expect(
+          canShowEyesOpen(
+            isAndroid: false,
+            isWindows: false,
+            windowsEnabled: false,
+            hasLinuxBackend: true,
+            hasAudioEngine: hasAudioEngine,
+            hasPlayback: hasPlayback,
+          ),
+          hasPlayback && hasAudioEngine,
+        );
+      }
+    }
+  });
+
   test('Windows renderer needs its own opt-in and active app audio', () {
     for (final enabled in [false, true]) {
       for (final playback in [false, true]) {

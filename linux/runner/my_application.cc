@@ -1,5 +1,9 @@
 #include "my_application.h"
 #include "stall_monitor.h"
+#ifdef OCF_EYES_OPEN_LINUX
+#include "ocf_linux_visualizer.h"
+#include "ocf_linux_pack_channel.h"
+#endif
 
 #include <flutter_linux/flutter_linux.h>
 
@@ -9,6 +13,11 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlMethodChannel* stall_channel;
+#ifdef OCF_EYES_OPEN_LINUX
+  FlMethodChannel* visualizer_channel;
+  FlMethodChannel* original_channel;
+  FlMethodChannel* motion_channel;
+#endif
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -87,6 +96,15 @@ static void my_application_activate(GApplication* application) {
   fl_method_channel_set_method_call_handler(
       self->stall_channel, observe_dart, nullptr, nullptr);
 
+#ifdef OCF_EYES_OPEN_LINUX
+  g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
+  g_clear_object(&self->original_channel);
+  self->original_channel = ocf_linux_attach_pack(fl_view_get_engine(view));
+  self->motion_channel = ocf_linux_attach_motion_choice(fl_view_get_engine(view));
+  self->visualizer_channel = ocf_linux_attach_visualizer(fl_view_get_engine(view));
+#endif
+
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -135,6 +153,11 @@ static void my_application_shutdown(GApplication* application) {
 // Implements GObject::dispose.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
+#ifdef OCF_EYES_OPEN_LINUX
+  g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
+  g_clear_object(&self->original_channel);
+#endif
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->stall_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
