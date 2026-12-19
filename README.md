@@ -40,6 +40,8 @@ Download screenshots: clean API 36 emulator, development build from Focus downlo
 ### Eyes Open visuals (private Labs only)
 <img src="docs/screenshots/labs-eyes-open-fullscreen-android.png" alt="OCF Labs built-in Eyes Open squares in Android fullscreen without app, status, or navigation controls" width="300">
 
+<img src="docs/screenshots/labs-milkdrop-gallery-android.png" alt="Searchable original MilkDrop gallery showing author and preset names after downloading the verified pack" width="300">
+
 Clean API 36 emulator, signed Labs test build from source `9c06e1d`. This is a built-in preset, not a capture of the original MilkDrop collection. In fullscreen, tap to reveal OCF controls or swipe from an edge to reveal Android controls temporarily.
 
 ## Download

@@ -12,8 +12,9 @@
     "name": "Eyes Open visuals (private Labs only)",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/labs-eyes-open-fullscreen-android.png"
+      "docs/screenshots/labs-eyes-open-fullscreen-android.png",
+      "docs/screenshots/labs-milkdrop-gallery-android.png"
     ],
-    "capture": "Signed Labs API 36 emulator from 9c06e1d9613d70643de9414277da8c33b5c416a8; built-in Eyes Open preset and actual Android status/navigation bars hidden."
+    "capture": "Signed Labs API 36 emulator from 9c06e1d9613d70643de9414277da8c33b5c416a8; built-in Eyes Open preset and actual Android status/navigation bars hidden. The same signed candidate downloaded the original pack and showed the gallery."
   }
 }

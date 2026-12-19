@@ -73,8 +73,10 @@ import from upstream avoids putting those assets in the OCF package.
 The Android client keeps the built-in rotation separate. Its private UI
 uses a searchable list, explicit download consent, progress, and verified
 catalog keys. The Android fullscreen bars and Back restoration have been
-checked on API 36. The stock-pack runtime, real-hardware performance and
-animated-output review still have separate gates. Do not enable third-party
+checked on API 36. A signed API 36 emulator also downloaded the original pack, displayed the
+gallery, and selected Dragon Science with the audio player still playing.
+Physical-device performance and animated-output review remain separate
+gates. Do not enable third-party
 motion or put the stock presets into automatic rotation on headless load
 evidence alone. Preserve the Labs signing identity and users’ saved data.
 
