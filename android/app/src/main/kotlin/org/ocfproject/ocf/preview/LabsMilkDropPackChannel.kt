@@ -77,9 +77,12 @@ internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessen
         private fun inspect(directory: File, source: LabsMilkDropOriginalPack.Source): List<String>? {
             val folder = File(directory, source.subfolder)
             val items = folder.listFiles() ?: return null
-            if (folder.canonicalFile != folder.absoluteFile || items.size != source.entries) return null
+            // A real Android data directory can have an OS-managed alias.
+            // Resolve the expected parent first, but reject redirected children.
+            val expectedFolder = File(directory.canonicalFile, source.subfolder)
+            if (folder.canonicalFile != expectedFolder || items.size != source.entries) return null
             if (items.any { file ->
-                !file.isFile || file.canonicalFile != file.absoluteFile ||
+                !file.isFile || file.canonicalFile != File(expectedFolder, file.name) ||
                     file.length() !in 1..source.largestEntry ||
                     file.name.substringAfterLast('.', "").lowercase(Locale.ROOT) !in source.extensions
             }) return null

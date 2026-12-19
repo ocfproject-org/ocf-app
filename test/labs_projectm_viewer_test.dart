@@ -163,6 +163,7 @@ void main() {
     messenger.setMockMethodCallHandler(systemBars, (call) async {
       expect(call.method, 'immersive');
       modes.add(call.arguments as bool);
+      return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(systemBars, null));
     await tester.pumpWidget(app());
