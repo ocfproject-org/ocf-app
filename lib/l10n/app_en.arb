@@ -2733,5 +2733,23 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pfBlockOpener": "Opener",
+  "pfBlockSettleIn": "Settle in",
+  "pfBlockTransmutationBox": "Transmutation Box",
+  "pfBlockRelaxation": "Relaxation",
+  "pfBlockFocusTen": "Focus 10",
+  "pfBlockResonantTuning": "Resonant Tuning",
+  "pfBlockGuidedPractice": "Guided practice",
+  "pfBlockOpenFocusEleven": "Open Focus 11",
+  "pfBlockFunctionPractice": "Focus 11: function practice",
+  "pfBlockReturnToFocusTen": "Return to Focus 10",
+  "pfBlockFocusTenRest": "Focus 10 rest",
+  "pfBlockEnterFocusTwenty": "Enter Focus 20",
+  "pfBlockQuietRepetitions": "Focus 20: quiet repetitions",
+  "pfBlockLeaveFocusTwenty": "Leave Focus 20",
+  "pfBlockWakingReturn": "Waking return",
+  "pfBlockCloser": "Closer",
+  "pfBlockFinish": "Finish",
+  "pfBlockPremixedPreparation": "Premixed preparation"
 }

@@ -4772,4 +4772,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String smartDownloadAudio(String name) {
     return 'Downloading $name…';
   }
+
+  @override
+  String get pfBlockOpener => 'Opener';
+
+  @override
+  String get pfBlockSettleIn => 'Settle in';
+
+  @override
+  String get pfBlockTransmutationBox => 'Transmutation Box';
+
+  @override
+  String get pfBlockRelaxation => 'Relaxation';
+
+  @override
+  String get pfBlockFocusTen => 'Focus 10';
+
+  @override
+  String get pfBlockResonantTuning => 'Resonant Tuning';
+
+  @override
+  String get pfBlockGuidedPractice => 'Guided practice';
+
+  @override
+  String get pfBlockOpenFocusEleven => 'Open Focus 11';
+
+  @override
+  String get pfBlockFunctionPractice => 'Focus 11: function practice';
+
+  @override
+  String get pfBlockReturnToFocusTen => 'Return to Focus 10';
+
+  @override
+  String get pfBlockFocusTenRest => 'Focus 10 rest';
+
+  @override
+  String get pfBlockEnterFocusTwenty => 'Enter Focus 20';
+
+  @override
+  String get pfBlockQuietRepetitions => 'Focus 20: quiet repetitions';
+
+  @override
+  String get pfBlockLeaveFocusTwenty => 'Leave Focus 20';
+
+  @override
+  String get pfBlockWakingReturn => 'Waking return';
+
+  @override
+  String get pfBlockCloser => 'Closer';
+
+  @override
+  String get pfBlockFinish => 'Finish';
+
+  @override
+  String get pfBlockPremixedPreparation => 'Premixed preparation';
 }

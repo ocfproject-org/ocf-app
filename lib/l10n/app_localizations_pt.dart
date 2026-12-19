@@ -4841,6 +4841,60 @@ class AppLocalizationsPt extends AppLocalizations {
   String smartDownloadAudio(String name) {
     return 'Baixando $name…';
   }
+
+  @override
+  String get pfBlockOpener => 'Abertura';
+
+  @override
+  String get pfBlockSettleIn => 'Acomode-se';
+
+  @override
+  String get pfBlockTransmutationBox => 'Caixa de transmutação';
+
+  @override
+  String get pfBlockRelaxation => 'Relaxamento';
+
+  @override
+  String get pfBlockFocusTen => 'Foco 10';
+
+  @override
+  String get pfBlockResonantTuning => 'Sintonia ressonante';
+
+  @override
+  String get pfBlockGuidedPractice => 'Prática guiada';
+
+  @override
+  String get pfBlockOpenFocusEleven => 'Abrir Foco 11';
+
+  @override
+  String get pfBlockFunctionPractice => 'Foco 11: prática da função';
+
+  @override
+  String get pfBlockReturnToFocusTen => 'Voltar ao Foco 10';
+
+  @override
+  String get pfBlockFocusTenRest => 'Descanso no Foco 10';
+
+  @override
+  String get pfBlockEnterFocusTwenty => 'Entrar no Foco 20';
+
+  @override
+  String get pfBlockQuietRepetitions => 'Foco 20: repetições suaves';
+
+  @override
+  String get pfBlockLeaveFocusTwenty => 'Sair do Foco 20';
+
+  @override
+  String get pfBlockWakingReturn => 'Retorno ao despertar';
+
+  @override
+  String get pfBlockCloser => 'Encerramento';
+
+  @override
+  String get pfBlockFinish => 'Finalizar';
+
+  @override
+  String get pfBlockPremixedPreparation => 'Preparação pré-mixada';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

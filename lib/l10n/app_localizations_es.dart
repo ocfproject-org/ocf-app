@@ -4869,4 +4869,58 @@ class AppLocalizationsEs extends AppLocalizations {
   String smartDownloadAudio(String name) {
     return 'Descargando $name…';
   }
+
+  @override
+  String get pfBlockOpener => 'Apertura';
+
+  @override
+  String get pfBlockSettleIn => 'Ponte a gusto';
+
+  @override
+  String get pfBlockTransmutationBox => 'Caja de transmutación';
+
+  @override
+  String get pfBlockRelaxation => 'Relajación';
+
+  @override
+  String get pfBlockFocusTen => 'Foco 10';
+
+  @override
+  String get pfBlockResonantTuning => 'Sintonización resonante';
+
+  @override
+  String get pfBlockGuidedPractice => 'Práctica guiada';
+
+  @override
+  String get pfBlockOpenFocusEleven => 'Abrir Foco 11';
+
+  @override
+  String get pfBlockFunctionPractice => 'Foco 11: práctica de la función';
+
+  @override
+  String get pfBlockReturnToFocusTen => 'Volver a Foco 10';
+
+  @override
+  String get pfBlockFocusTenRest => 'Descanso en Foco 10';
+
+  @override
+  String get pfBlockEnterFocusTwenty => 'Entrar en Foco 20';
+
+  @override
+  String get pfBlockQuietRepetitions => 'Foco 20: repeticiones suaves';
+
+  @override
+  String get pfBlockLeaveFocusTwenty => 'Salir de Foco 20';
+
+  @override
+  String get pfBlockWakingReturn => 'Regreso al despertar';
+
+  @override
+  String get pfBlockCloser => 'Cierre';
+
+  @override
+  String get pfBlockFinish => 'Finalizar';
+
+  @override
+  String get pfBlockPremixedPreparation => 'Preparación premezclada';
 }

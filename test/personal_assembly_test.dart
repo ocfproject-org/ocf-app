@@ -2,7 +2,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/personal_section_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/personal_assembly.dart';
@@ -106,6 +109,82 @@ void main() {
         expect(accepted[prompt]?.audio, shared.key);
       }
       expect(accepted[edited], (audio: unusedTake.key, wording: editedWording));
+
+      final creative = catalog.functions.singleWhere(
+        (p) => p.title == 'Energy Ball',
+      );
+      final synthetic = {for (final key in creative.promptKeys) key: shared};
+      SessionTimeline assemble({String? Function(String)? labels}) =>
+          assemblePersonalFunction(
+            plan: creative,
+            takes: synthetic,
+            focus10: focus10,
+            focus11: focus11,
+            title: 'Owner-supplied title',
+            sectionTitle: labels,
+          );
+      final english = assemble();
+      for (final (locale, guided, waking, quiet, premixed) in const [
+        (
+          Locale('en'),
+          'Guided practice',
+          'Waking return',
+          'Focus 20: quiet repetitions',
+          'Premixed preparation',
+        ),
+        (
+          Locale('es'),
+          'Práctica guiada',
+          'Regreso al despertar',
+          'Foco 20: repeticiones suaves',
+          'Preparación premezclada',
+        ),
+        (
+          Locale('pt', 'BR'),
+          'Prática guiada',
+          'Retorno ao despertar',
+          'Foco 20: repetições suaves',
+          'Preparação pré-mixada',
+        ),
+      ]) {
+        final copy = lookupAppLocalizations(locale);
+        expect(personalSectionTitle(copy, 'focus-ten'), copy.segFocus(10));
+
+        final seen = <String>{};
+        final localized = assemble(
+          labels: (id) {
+            seen.add(id);
+            final title = personalSectionTitle(copy, id);
+            expect(title, isNotNull, reason: 'Missing section label: $id');
+            return title;
+          },
+        );
+        expect(
+          seen,
+          containsAll(['guided-practice', 'return', 'sleep20-body']),
+        );
+        expect(
+          localized.blocks.map((b) => b.title),
+          containsAll([guided, waking, quiet]),
+        );
+        expect(localized.title, 'Owner-supplied title');
+        expect(localized.blocks.length, english.blocks.length);
+        for (var i = 0; i < english.blocks.length; i++) {
+          final before = Map.of(english.blocks[i].toJson());
+          final after = Map.of(localized.blocks[i].toJson());
+          if (locale.languageCode != 'en') {
+            before.remove('title');
+            after.remove('title');
+          }
+          expect(after, before);
+        }
+        expect(
+          personalSectionTitle(copy, 'app.premixed-preparation'),
+          premixed,
+        );
+        final reopened = SessionTimeline.fromJson(localized.toJson());
+        expect(reopened.toJson(), localized.toJson());
+      }
 
       for (final plan in [a, b]) {
         final takes = await PersonalTakeIndex(managed.root).read();
