@@ -9,6 +9,10 @@ on:
         description: 'Optional exact older main commit to replay (full SHA)'
         type: string
         required: false
+      linux_legacy_no_renderer:
+        description: 'Retain a renderer-free Linux diagnostic candidate (manual, no publishing)'
+        type: boolean
+        default: false
       android_eyes_open_preview:
         description: 'Retain an unsigned ARM64 Eyes Open Preview for an existing frozen release'
         type: boolean
@@ -185,6 +189,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      OCF_LINUX_DIAGNOSTIC: ${{ github.event_name == 'workflow_dispatch' && inputs.linux_legacy_no_renderer }}
       SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
@@ -214,6 +219,23 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare the pinned Linux Eyes Open renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$OCF_LINUX_DIAGNOSTIC" == true ]]; then
+            echo 'Renderer-free diagnostic; manual runs cannot publish.'
+          elif [[ -f packaging/prepare-linux-projectm.sh ]]; then
+            sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev
+            prefix=$(mktemp -d "$RUNNER_TEMP/ocf-projectm.XXXXXX")
+            printf 'OCF_LINUX_VISUALIZER_PREFIX=%s\n' "$prefix" >> "$GITHUB_ENV"
+            bash packaging/prepare-linux-projectm.sh "$prefix"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo 'Historical replay predates Linux Eyes Open; keeping its original dependencies.'
+          else
+            echo 'Automatic Linux candidate requires the pinned renderer helper.' >&2
+            exit 1
+          fi
       - name: Build and inspect the versioned Debian package
         shell: bash
         run: |
@@ -225,8 +247,19 @@ jobs:
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
           bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
-          test -f "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
-          bash packaging/smoke-release-deb.sh "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          test -f "$candidate"
+          listing=$(dpkg-deb --contents "$candidate")
+          if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
+            [[ "$listing" == *'/lib/libprojectM-4.so.4'* &&
+               "$listing" == *'LICENSE.projectM'* &&
+               "$listing" == *'projectM-4.1.8-source.tar.gz'* ]]
+            depends=$(dpkg-deb --field "$candidate" Depends)
+            [[ "$depends" == *'libegl1, libgles2, libcurl4t64, libarchive13t64, ca-certificates'* ]]
+          else
+            [[ "$listing" != *'/lib/libprojectM-4.so.4'* ]]
+          fi
+          bash packaging/smoke-release-deb.sh "$candidate"
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -238,6 +271,14 @@ jobs:
             ${{ runner.temp }}/ocf-linux/release-notes.md
           if-no-files-found: error
           retention-days: 7
+      - name: Remove optional renderer build scratch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ${OCF_LINUX_VISUALIZER_PREFIX:-} == "$RUNNER_TEMP"/ocf-projectm.* ]]; then
+            rm -rf -- "$OCF_LINUX_VISUALIZER_PREFIX"
+          fi
 
   windows:
     name: Windows x64 portable ZIP

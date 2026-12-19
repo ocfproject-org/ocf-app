@@ -1,0 +1,1 @@
+Linux Preview builds that opt into Eyes Open can open an animated MilkDrop visualizer from Now Playing. Verified presets download once and work offline; closing the visualizer leaves audio playing.

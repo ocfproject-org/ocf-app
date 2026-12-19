@@ -1,13 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-bundle=${1:?usage: build-deb.sh FLUTTER_BUNDLE DEBIAN_VERSION OUTPUT_FILE}
+bundle=${1:?usage: build-deb.sh FLUTTER_BUNDLE DEBIAN_VERSION OUTPUT_FILE [PINNED_PROJECTM_PREFIX]}
 version=${2:?missing Debian version}
 output=$(realpath -m "${3:?missing output file}")
 dpkg --validate-version "$version"
 test -f "$bundle/ocf_preview" && test -x "$bundle/ocf_preview"
 test -f "$bundle/lib/libocf_engine.so"
 readelf -h "$bundle/ocf_preview" | grep -q 'Advanced Micro Devices X86-64'
+dynamic=$(readelf -d "$bundle/ocf_preview")
+projectm_prefix=${4:-}
+projectm_pin=4967dc003e5206d7df3ff447287f7609c47d2343
+projectm_eval_pin=e8c311e86f4d8c082e96e02b6a33525034eee6d4
+visualizer_dependencies=
+if [[ $dynamic == *'[libprojectM-4.so.4]'* ]]; then
+  test -n "$projectm_prefix" || {
+    echo "A projectM-enabled bundle requires the matching pinned source/build prefix." >&2
+    exit 1
+  }
+  viz_lib="$bundle/lib/libprojectM-4.so.4"
+  projectm_src="$projectm_prefix/src"
+  projectm_eval_src="$projectm_src/vendor/projectm-eval"
+  test -f "$viz_lib" && test ! -L "$viz_lib"
+  test "$(git -C "$projectm_src" rev-parse HEAD)" = "$projectm_pin"
+  test "$(git -C "$projectm_eval_src" rev-parse HEAD)" = "$projectm_eval_pin"
+  git -C "$projectm_src" diff --exit-code HEAD --quiet
+  git -C "$projectm_eval_src" diff --exit-code HEAD --quiet
+  cmp -s "$viz_lib" "$projectm_prefix/build/src/libprojectM/libprojectM-4.so.4.1.8"
+  library_dynamic=$(readelf -d "$viz_lib")
+  [[ $library_dynamic == *SONAME*'[libprojectM-4.so.4]'* ]]
+  [[ $dynamic == *'[libcurl.so.4]'* && $dynamic == *'[libarchive.so.13]'* &&
+     $dynamic == *'[libEGL.so.1]'* && $dynamic == *'[libGLESv2.so.2]'* ]]
+  visualizer_dependencies=', libegl1, libgles2, libcurl4t64, libarchive13t64, ca-certificates'
+elif [[ -n $projectm_prefix || -e "$bundle/lib/libprojectM-4.so.4" ]]; then
+  echo "Do not add projectM source or a stale projectM library to the standard bundle." >&2
+  exit 1
+fi
+# The optional Original gallery installs upstream assets in the app's private data
+# only after the user opens Eyes Open; no redistributable package contains them.
+if test -n "$(find "$bundle" \( -iname '*.milk' -o -iname 'Milkdrop-Original' -o -iname '.milkdrop-*' -o -iname 'presets-milkdrop-*' -o -iname 'textures' \) -print -quit)"; then
+  echo "Original preset assets must not be bundled." >&2
+  exit 1
+fi
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 install -d "$temp"/{DEBIAN,usr/bin,usr/lib/ocf-preview,usr/share/applications,usr/share/icons/hicolor/scalable/apps,usr/share/doc/ocf-preview}
@@ -35,6 +69,37 @@ install -m 644 "$here/packaging/linux-safe-graphics.md" "$temp/usr/share/doc/ocf
 install -m 644 "$here/native/third_party/LICENSE.miniaudio" "$temp/usr/share/doc/ocf-preview/"
 install -m 644 "$here/native/third_party/libflac/COPYING.Xiph" "$temp/usr/share/doc/ocf-preview/LICENSE.libFLAC"
 install -m 644 "$here/assets/branding/README.md" "$temp/usr/share/doc/ocf-preview/BRANDING.md"
+if [[ -n $visualizer_dependencies ]]; then
+  docs="$temp/usr/share/doc/ocf-preview"
+  install -m 644 "$projectm_src/LICENSE.txt" "$docs/LICENSE.projectM"
+  install -m 644 "$projectm_src/AUTHORS.txt" "$docs/AUTHORS.projectM"
+  # These are the exact versioned renderer source trees, not downloaded preset packs.
+  git -C "$projectm_src" archive "$projectm_pin" -- . ':(exclude)presets/tests' ':(exclude)tests' > "$temp/projectm-source.tar"
+  git -C "$projectm_eval_src" archive --prefix=vendor/projectm-eval/ "$projectm_eval_pin" > "$temp/projectm-eval-source.tar"
+  tar --concatenate --file="$temp/projectm-source.tar" "$temp/projectm-eval-source.tar"
+  # Refuse unexpected preset/media archives in bundled source as well.
+  tar -tf "$temp/projectm-source.tar" > "$temp/projectm-source-members"
+  if grep -Eiq '(^|/)(Milkdrop-Original|presets-milkdrop-[^/]+)(/|$)|\.(milk|zip)$' "$temp/projectm-source-members"; then
+    echo "Unexpected preset assets in projectM source archive." >&2
+    exit 1
+  fi
+  gzip -n -c "$temp/projectm-source.tar" > "$docs/projectM-4.1.8-source.tar.gz"
+  cat > "$docs/projectM-visualizer.md" <<NOTICE
+# Optional Eyes Open: projectM renderer
+This build uses projectM 4.1.8 under the GNU Lesser General Public License 2.1.
+See LICENSE.projectM and AUTHORS.projectM beside this note.
+The bundled source archive includes the exact unmodified renderer and its evaluator;
+the projectM commit is $projectm_pin and the evaluator commit is $projectm_eval_pin.
+Upstream test fixtures and the test directory are not part of this renderer build.
+
+Build the replaceable shared library from that archive on Ubuntu/Pop!_OS 24.04:
+\`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_GLES=ON -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DENABLE_PLAYLIST=OFF -DENABLE_INSTALL=OFF -DBUILD_TESTING=OFF\`
+then \`cmake --build build\`. A user can substitute an ABI-compatible
+\`libprojectM-4.so.4\` in an extracted bundle's \`usr/lib/ocf-preview/lib/\` directory.
+No downloaded Original/MilkDrop presets or textures are included. The optional
+gallery only retrieves separately pinned upstream archives on first use.
+NOTICE
+fi
 size=$(du -sk "$temp/usr" | cut -f1)
 cat > "$temp/DEBIAN/control" <<CONTROL
 Package: ocf-preview
@@ -42,7 +107,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6, libgtk-3-0t64, libasound2t64 | libpulse0
+Depends: libc6 (>= 2.39), libstdc++6, libgtk-3-0t64, libasound2t64 | libpulse0$visualizer_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview

@@ -28,3 +28,16 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
+  set(OCF_PM_PREFIX "$ENV{OCF_LINUX_VISUALIZER_PREFIX}")
+  target_compile_features(${BINARY_NAME} PRIVATE cxx_std_17)
+  target_compile_definitions(${BINARY_NAME} PRIVATE OCF_EYES_OPEN_LINUX)
+  pkg_check_modules(OCF_ORIGINAL REQUIRED IMPORTED_TARGET libcurl libarchive)
+  target_sources(${BINARY_NAME} PRIVATE ocf_linux_visualizer.cc
+    ocf_linux_original_pack.cc ocf_linux_pack_channel.cc)
+  target_include_directories(${BINARY_NAME} PRIVATE
+    "${OCF_PM_PREFIX}/src/src/api/include" "${OCF_PM_PREFIX}/build/src/api/include")
+  target_link_libraries(${BINARY_NAME} PRIVATE
+    "${OCF_PM_PREFIX}/build/src/libprojectM/libprojectM-4.so" EGL GLESv2 PkgConfig::OCF_ORIGINAL)
+endif()

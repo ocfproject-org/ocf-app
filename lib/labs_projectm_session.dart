@@ -14,6 +14,7 @@ import 'labs_projectm_viewer.dart';
 const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
+const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 
 /// Availability is tied to a packaged backend and active OCF playback, not
 /// the listening entry point. Audio and rendering never depend on each other.
@@ -22,7 +23,9 @@ bool canShowEyesOpen({
   required bool hasAudioEngine,
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
-}) => enabled && isAndroid && hasAudioEngine && hasPlayback;
+  bool hasLinuxBackend = false,
+}) => ((enabled && isAndroid) || hasLinuxBackend) &&
+    hasAudioEngine && hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const _presets = ['square', 'orbit', 'ribbons'];
 Object? _rendererHandlerOwner;

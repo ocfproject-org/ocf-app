@@ -16,5 +16,13 @@
       "docs/screenshots/labs-milkdrop-gallery-android.png"
     ],
     "capture": "Earlier signed Labs build from 9c06e1d9613d70643de9414277da8c33b5c416a8 on API 36; the fullscreen image shows a built-in preset and hidden Android system bars; the gallery shows the verified Original catalog. These are not captures of the signed Android Preview release."
+  },
+  "feature-linux-eyes-open-preview.txt": {
+    "name": "Eyes Open visuals",
+    "help_id": "app-labs-milkdrop-original",
+    "screenshots": [
+      "docs/screenshots/labs-milkdrop-gallery-android.png"
+    ],
+    "capture": "Shared Gallery interface reference captured from the earlier signed Android Labs build (9c06e1d, API 36); not a Linux screenshot. The opt-in Linux Preview uses the same searchable Gallery. Linux build scope and test limits are documented in docs/LINUX_EYES_OPEN.md."
   }
 }

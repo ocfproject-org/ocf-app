@@ -138,3 +138,8 @@ Check the exact package identity, upgrade and saved data, playback and
 visualizer lifecycle, and renderer licensing files before publishing.
 Store review and Desktop/Apple packages are separate from this Android
 Preview build.
+
+## Linux Preview (opt-in)
+The Linux Now Playing viewer uses the same upstream pack and existing local
+history semantics. See [the Linux Eyes Open build and packaging guide](LINUX_EYES_OPEN.md)
+for the optional DEB path and its scope.
