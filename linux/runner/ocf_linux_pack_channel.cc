@@ -3,6 +3,9 @@
 #include "ocf_linux_original_pack.h"
 
 #include <algorithm>
+#include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
 #include <atomic>
 #include <fstream>
 #include <mutex>
@@ -173,4 +176,70 @@ std::optional<OcfLinuxPreset> ocf_linux_find_preset(const std::string& name) {
   if(!store->HasLocked(name))return std::nullopt;
   const auto parent=store->root/kActive;
   return OcfLinuxPreset{(parent/"Milkdrop-Original"/name).string(),(parent/"textures").string()};
+}
+
+namespace {
+constexpr char kMotionChannel[] = "org.ocfproject.ocf.labs/original-motion";
+constexpr char kMotionAccepted[] = "accepted-v1\n";
+
+fs::path motion_marker() {
+  // A pack cache, preset name, rotation choice, or backup must never be the
+  // source of this versioned decision.
+  return fs::path(g_get_user_data_dir()) / "ocf-preview" /
+         "visualizer-consent" / "original-motion-v1";
+}
+
+bool has_motion_acceptance(const fs::path& marker) {
+  if (fs::symlink_status(marker.parent_path()).type() != fs::file_type::directory)
+    return false;
+  const int fd = open(marker.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  if (fd < 0) return false;
+  struct stat metadata {};
+  char value[sizeof kMotionAccepted] {};
+  const bool accepted = fstat(fd, &metadata) == 0 && S_ISREG(metadata.st_mode) &&
+      metadata.st_size == static_cast<off_t>(sizeof kMotionAccepted - 1) &&
+      read(fd, value, sizeof value) == static_cast<ssize_t>(sizeof kMotionAccepted - 1) &&
+      std::memcmp(value, kMotionAccepted, sizeof kMotionAccepted - 1) == 0;
+  close(fd);
+  return accepted;
+}
+
+bool remember_motion_acceptance(const fs::path& marker) {
+  const auto directory = marker.parent_path();
+  if (g_mkdir_with_parents(directory.c_str(), 0700) != 0 ||
+      fs::symlink_status(directory).type() != fs::file_type::directory)
+    return false;
+  return g_file_set_contents_full(marker.c_str(), kMotionAccepted,
+      sizeof kMotionAccepted - 1,
+      static_cast<GFileSetContentsFlags>(G_FILE_SET_CONTENTS_CONSISTENT |
+                                        G_FILE_SET_CONTENTS_DURABLE), 0600, nullptr);
+}
+
+void motion_method(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  const std::string name = fl_method_call_get_name(call);
+  if (name == "accepted") {
+    bool accepted = false;
+    try { accepted = has_motion_acceptance(motion_marker()); } catch (...) {}
+    g_autoptr(FlValue) value = fl_value_new_bool(accepted);
+    fl_method_call_respond_success(call, value, nullptr);
+  } else if (name == "accept") {
+    bool saved = false;
+    try { saved = remember_motion_acceptance(motion_marker()); } catch (...) {}
+    if (saved)
+      fl_method_call_respond_success(call, nullptr, nullptr);
+    else
+      fl_method_call_respond_error(call, "motion-choice-not-saved",
+          "Could not retain the Eyes Open motion choice.", nullptr, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
+}
+}
+
+FlMethodChannel* ocf_linux_attach_motion_choice(FlEngine* engine) {
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  auto* channel = fl_method_channel_new(fl_engine_get_binary_messenger(engine),
+      kMotionChannel, FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(channel, motion_method, nullptr, nullptr);
+  return channel;
 }

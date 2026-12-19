@@ -75,6 +75,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   String? _packPreset;
   bool _loadingPackStill = false;
   bool _galleryAvailable = false;
+  bool _originalMotionAccepted = false;
+  bool get _canUsePack => !labsOriginalMotion || _originalMotionAccepted;
   bool _opening = false, _failed = false, _held = false;
   bool _foreground = true, _reduced = false;
   bool _running = false, _keepScreenOn = false;
@@ -86,7 +88,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     WidgetsBinding.instance.addObserver(this);
     final state = WidgetsBinding.instance.lifecycleState;
     _foreground = state == null || state == AppLifecycleState.resumed;
-    unawaited(_checkGallery());
+    if (!labsOriginalMotion) unawaited(_checkGallery());
   }
 
   @override
@@ -157,7 +159,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   }
 
   Future<void> _chooseFromPack(BuildContext context) async {
-    if (!_galleryAvailable ||
+    if (!_canUsePack ||
+        !_galleryAvailable ||
         _texture == null ||
         _menuOpen.value ||
         _preparingOriginals)
@@ -196,16 +199,27 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   Future<void> _open() async {
     if (_opening || _texture != null) return;
-    final viewport = MediaQuery.sizeOf(context);
-    final scale = math.min(
-      MediaQuery.devicePixelRatioOf(context),
-      1080 / math.max(viewport.width, viewport.height),
-    );
     _opening = true;
     _failed = false;
     _changed();
     int? id;
     try {
+      if (!_canUsePack) {
+        final stored = await labsOriginalMotionAccepted();
+        if (!mounted) return;
+        if (!stored && !await askLabsOriginalMotion(context)) return;
+        if (!mounted) return;
+        _originalMotionAccepted = true;
+        if (!stored) await rememberLabsOriginalMotionChoice();
+        if (!mounted) return;
+        await _checkGallery();
+        if (!mounted) return;
+      }
+      final viewport = MediaQuery.sizeOf(context);
+      final scale = math.min(
+        MediaQuery.devicePixelRatioOf(context),
+        1080 / math.max(viewport.width, viewport.height),
+      );
       _rendererHandlerOwner = this;
       _renderer.setMethodCallHandler((call) async {
         if (call.method == 'surfaceFailed' &&
@@ -392,7 +406,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   }
 
   Future<void> _startOriginals(int id, {bool retry = false}) async {
-    if (_preparingOriginals) return;
+    if (!_canUsePack || _preparingOriginals) return;
     _preparingOriginals = true;
     _originalSetupFailed = false;
     _originalProgress = null;
@@ -433,7 +447,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   Future<bool> _selectPack(String name) async {
     final id = _texture;
-    if (id == null || _failed || _presetBusy) {
+    if (id == null || !_canUsePack || _failed || _presetBusy) {
       _armRotation();
       return false;
     }
@@ -513,12 +527,14 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: _preparingOriginals
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(labsOriginalGettingReady(context)),
-                    LinearProgressIndicator(value: _originalProgress),
-                  ],
+              ? SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(labsOriginalGettingReady(context)),
+                      LinearProgressIndicator(value: _originalProgress),
+                    ],
+                  ),
                 )
               : TextButton(
                   onPressed: id == null

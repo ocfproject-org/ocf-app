@@ -16,6 +16,7 @@ struct _MyApplication {
 #ifdef OCF_EYES_OPEN_LINUX
   FlMethodChannel* visualizer_channel;
   FlMethodChannel* original_channel;
+  FlMethodChannel* motion_channel;
 #endif
 };
 
@@ -97,8 +98,10 @@ static void my_application_activate(GApplication* application) {
 
 #ifdef OCF_EYES_OPEN_LINUX
   g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
   g_clear_object(&self->original_channel);
   self->original_channel = ocf_linux_attach_pack(fl_view_get_engine(view));
+  self->motion_channel = ocf_linux_attach_motion_choice(fl_view_get_engine(view));
   self->visualizer_channel = ocf_linux_attach_visualizer(fl_view_get_engine(view));
 #endif
 
@@ -152,6 +155,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
 #ifdef OCF_EYES_OPEN_LINUX
   g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
   g_clear_object(&self->original_channel);
 #endif
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);

@@ -1,8 +1,11 @@
 # Eyes Open in the opt-in Linux Preview
 
 Linux amd64 builds can open Eyes Open from Now Playing while OCF audio plays.
-It is optional and does not restart or take over playback. Open it once while
-online to fetch the exact pinned upstream Original MilkDrop presets (552) and
+It is optional and does not restart or take over playback. Before first motion,
+the app explains that some Original presets flash rapidly. Choose **Start visuals**
+to save that choice and start. **Not now** or Back does not download presets,
+open the visualizer, or affect playback. An older cache or preset history is
+not a record of this choice. Open it once while online to fetch the exact pinned upstream Original MilkDrop presets (552) and
 textures (67) into the app's private cache. A verified cache works offline.
 Use the Gallery to search and choose a preset, enter full screen, pause motion,
 or choose a rotation interval. Rotation and the last preset are saved locally.
