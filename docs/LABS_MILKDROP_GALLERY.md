@@ -1,0 +1,66 @@
+# Labs: standard MilkDrop preset pack engineering checkpoint
+
+The three OCF-authored Eyes Open presets stay separate. The target for an
+opt-in gallery is **all 552 standard MilkDrop presets plus 67 matching
+textures**, not a three-item substitute. This checkpoint is not a gallery UI,
+an APK, or approval to turn on third-party presets in Eyes Open.
+
+## Exact upstream inputs
+
+| Pack | Pinned commit | ZIP bytes | ZIP SHA-256 |
+|---|---|---:|---|
+| [Standard MilkDrop](https://github.com/projectM-visualizer/presets-milkdrop-original/tree/e03b83e3338d8f1ed6cbcf908c719f249ef24288) | e03b83e3338d8f1ed6cbcf908c719f249ef24288 | 1,422,296 | `4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d` |
+| [MilkDrop textures](https://github.com/projectM-visualizer/presets-milkdrop-texture-pack/tree/6368812f27bc747b517218fbf89d21d59afce4d9) | 6368812f27bc747b517218fbf89d21d59afce4d9 | 3,490,286 | `38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a` |
+
+Use the commit-specific codeload ZIP links in `LabsMilkDropOriginalPack`;
+branch-based ZIP layout and bytes differ. The stager checks the entire outer
+archive, caps expansion, requires the full count and known extensions, and
+never follows archive directory paths into the app's filesystem. The stager removes its temporary ZIP after success. On failure the
+private stage is removed. A successful stage is not persistent until a
+future caller chooses how to publish that private catalog. The smoke runner
+requires a fresh private staging parent and owns cleanup of that parent.
+
+The [projectM renderer](https://github.com/projectM-visualizer/projectm/tree/v4.1.8)
+and upstream preset/texture content are separate distributions. The [Original
+pack README](https://github.com/projectM-visualizer/presets-milkdrop-original)
+identifies the content and texture dependency, not a grant covering all
+files. The [Cream of the Crop notice](https://github.com/projectM-visualizer/presets-cream-of-the-crop/blob/master/LICENSE.md)
+explicitly notes missing individual preset licenses. [MilkDrop's author](https://www.geisswerks.com/milkdrop2web/index.html)
+mentions the original code's BSD license separately from collecting preset
+rights. Don't bundle, mirror, or publish any of these media/visual assets
+under OCF's license on that basis. A separate, explicit download or local
+import from upstream avoids putting those assets in the OCF package.
+
+## Tests and remaining gates
+
+- The standalone Kotlin acceptance runner staged both real, pinned archives
+  before enumeration: 552 names and 67 files. Mutated, oversized, wrong and
+  reversed source cases left no files behind. It also verifies a catalog
+  lookup refuses a path. No Android SAF, persistence or UI is enabled by
+  the stager alone.
+- `python3 -m unittest discover -s packaging/test -p test_audit_projectm_presets.py`
+  tests the read-only diagnostic inventory. It does not extract or run input.
+- The native probe, with projectM 4.1.8 and a headless Mesa GLES3 pbuffer,
+  loaded the real files and texture directory, sent fixed synthetic PCM, and
+  read back eight frames per entry. **541 succeeded, 11 failed.** Standalone
+  fresh instances reproduced ten per-frame and one per-pixel equation
+  compilation failures. Each reported an unexpected variable token at a
+  boundary where a numbered equation line split an identifier mid-token.
+  In compositor-independent, temporary diagnostic copies only, restoring
+  that one identifier continuation let all eleven render eight frames.
+  No production parser fallback or changed preset bytes are shipped here.
+- The native probe intentionally returns nonzero on any failure. Build it
+  against the pinned source with `ENABLE_GLES=ON`, then run with the staged
+  `Milkdrop-Original` and `textures` directories. Example (Mesa):
+  `EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 ./probe ORIGINAL_DIR TEXTURES_DIR`.
+  Use a timeout so failures cannot hang the batch. More frames, distinct
+  audio dynamics, resolved texture references and physical Android GPU runs
+  remain necessary. The probe is not a flash, crash or full-playback guarantee.
+
+Next: expose an uninstalled/installing/verified state; enable manual selection
+only after actual renderer, accessibility and lifecycle validation. A failed
+preset must leave audio, controls and the prior visual intact. Safety review,
+real-hardware performance and governance for third-party visuals are separate
+from structural import/compilation; don't add these shaders to Eyes Open's
+curated rotation just because they compile. Preserve signed package identity
+and user data when an exact Labs update is eventually built.
