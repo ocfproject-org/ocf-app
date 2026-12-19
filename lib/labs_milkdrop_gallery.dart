@@ -298,7 +298,11 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
               showLabsMilkDropHelp(
                 context,
                 title: copy.title,
-                usage: [copy.description, copy.selectHelp, copy.fullscreenHelp],
+                usage: [
+                  labsOriginalMotion ? copy.setupHelp : copy.description,
+                  copy.selectHelp,
+                  copy.fullscreenHelp,
+                ],
               ),
             ),
           ),
@@ -392,7 +396,7 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
   }
 }
 
-// Private Labs copy, separate from public onboarding and locale catalogs.
+// Eyes Open copy, shown only from the optional gallery.
 class _Copy {
   const _Copy(this.locale);
 
@@ -431,6 +435,11 @@ class _Copy {
           'Busca por nombre y toca un ajuste para ver una imagen fija. El movimiento y la rotación de los ajustes originales están desactivados durante la revisión visual. El temporizador sigue alternando los ajustes integrados cuando los eliges.',
           'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
         );
+  String get setupHelp => _text(
+    'Start any audio in OCF, then open Eyes Open from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. Closing Eyes Open leaves your audio playing.',
+    'Reproduce cualquier audio en OCF y abre Eyes Open desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Cerrar Eyes Open no interrumpe el audio.',
+    'Reproduza qualquer áudio no OCF e abra o Eyes Open pela tela Reproduzindo. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Fechar o Eyes Open não interrompe o áudio.',
+  );
   String get fullscreenHelp => _text(
     'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',
     'Los controles se ocultan tras unos segundos en pantalla completa. Toca la imagen para verlos o desliza desde un borde para mostrar temporalmente las barras de Android. Usa Atrás o el botón de salida para volver a la vista integrada.',

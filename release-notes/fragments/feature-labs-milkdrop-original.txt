@@ -1,1 +1,1 @@
-Private Android Labs: browse the full original MilkDrop preset pack, keep its still previews separate from built-in animation, and hide both Android system bars in the fullscreen visualizer.
+Android Preview with Eyes Open: optionally visualize any OCF audio from Now Playing. Open it inline or full screen while audio keeps playing. Original MilkDrop presets retain their motion, and some flash rapidly.
