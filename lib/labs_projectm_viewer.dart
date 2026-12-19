@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+
 /// Owns only full-screen presentation chrome, not the renderer or player.
 class LabsProjectMViewer extends StatefulWidget {
   const LabsProjectMViewer({
@@ -33,8 +35,19 @@ class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
   @override
   void initState() {
     super.initState();
+    _setImmersive(true);
     FocusManager.instance.addListener(_focusChanged);
     widget.menuOpen.addListener(_arm);
+  }
+
+  void _setImmersive(bool enabled) {
+    unawaited(
+      _systemBars.invokeMethod<void>('immersive', enabled).catchError((
+        Object _,
+      ) {
+        // Non-Labs builds and unsupported platforms keep their usual bars.
+      }),
+    );
   }
 
   void _focusChanged() {
@@ -70,6 +83,7 @@ class _LabsProjectMViewerState extends State<LabsProjectMViewer> {
 
   @override
   void dispose() {
+    _setImmersive(false);
     _timer?.cancel();
     FocusManager.instance.removeListener(_focusChanged);
     widget.menuOpen.removeListener(_arm);

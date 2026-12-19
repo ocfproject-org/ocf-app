@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'labs_milkdrop_gallery.dart';
 import 'labs_projectm_viewer.dart';
 
 const labsProjectMEnabled = bool.fromEnvironment('OCF_PRIVATE_LABS');
@@ -51,6 +52,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   int? _texture;
   int _seconds = 0;
   String _preset = _presets.first;
+  String? _packPreset;
+  bool _loadingPackStill = false;
+  bool _galleryAvailable = false;
   bool _opening = false, _failed = false, _held = false;
   bool _foreground = true, _reduced = false;
   bool _running = false, _keepScreenOn = false;
@@ -62,6 +66,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     WidgetsBinding.instance.addObserver(this);
     final state = WidgetsBinding.instance.lifecycleState;
     _foreground = state == null || state == AppLifecycleState.resumed;
+    unawaited(_checkGallery());
   }
 
   @override
@@ -122,6 +127,29 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       _inlineVisible = visible;
       _sync();
     });
+  }
+
+  Future<void> _checkGallery() async {
+    final available = await labsMilkDropGalleryAvailable();
+    if (!mounted || !available) return;
+    _galleryAvailable = true;
+    _changed();
+  }
+
+  Future<void> _chooseFromPack(BuildContext context) async {
+    if (!_galleryAvailable || _texture == null || _menuOpen.value) return;
+    _setMenuOpen(true);
+    try {
+      final name = await showLabsMilkDropGallery(context);
+      if (!mounted || name == null) return;
+      if (!await _selectPack(name) && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(labsMilkDropLoadFailure(context))),
+        );
+      }
+    } finally {
+      _setMenuOpen(false);
+    }
   }
 
   void _setMenuOpen(bool open) {
@@ -194,6 +222,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _texture = null;
     _held = false;
     _failed = false;
+    _packPreset = null;
+    _loadingPackStill = false;
     _sync();
     _audio?.dispose();
     _audio = null;
@@ -211,7 +241,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         playing &&
         (_fullScreen != null || _inlineVisible) &&
         !_reduced &&
-        !_held;
+        !_held &&
+        !_loadingPackStill &&
+        _packPreset == null;
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
@@ -261,7 +293,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   void _armRotation() {
     _rotation?.cancel();
-    if (!_running || _seconds == 0 || _menuOpen.value) return;
+    if (!_running || _seconds == 0 || _menuOpen.value || _packPreset != null) {
+      return;
+    }
     _rotation = Timer(Duration(seconds: _seconds), () {
       unawaited(
         _select(_presets[(_presets.indexOf(_preset) + 1) % _presets.length]),
@@ -272,7 +306,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   Future<void> _select(String preset) async {
     final id = _texture;
     if (id == null || _failed || !_presets.contains(preset)) return;
-    if (_presetBusy || preset == _preset) {
+    if (_presetBusy || (_packPreset == null && preset == _preset)) {
       _armRotation();
       return;
     }
@@ -284,12 +318,42 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       });
       if (accepted == true && mounted && _texture == id) {
         _preset = preset;
+        _packPreset = null;
+        _sync();
         _changed();
       }
     } catch (_) {
       // A rejected preset leaves the current scene and audio unchanged.
     } finally {
       _presetBusy = false;
+      _armRotation();
+    }
+  }
+
+  Future<bool> _selectPack(String name) async {
+    final id = _texture;
+    if (id == null || _failed || _presetBusy) {
+      _armRotation();
+      return false;
+    }
+    _presetBusy = true;
+    _loadingPackStill = true;
+    _sync();
+    try {
+      final accepted = await _renderer.invokeMethod<bool>('setPackPreset', {
+        'textureId': id,
+        'name': name,
+      });
+      if (accepted != true || !mounted || _texture != id) return false;
+      _packPreset = name;
+      _changed();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _presetBusy = false;
+      _loadingPackStill = false;
+      if (mounted) _sync();
       _armRotation();
     }
   }
@@ -376,7 +440,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
           onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
           icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
         ),
-        if (_reduced)
+        if (_packPreset != null)
+          Chip(label: Text(labsMilkDropStillLabel(context)))
+        else if (_reduced)
           Chip(label: Text(words.labsReduceMotion))
         else
           IconButton.filledTonal(
@@ -390,7 +456,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
           ),
         PopupMenuButton<String>(
           tooltip: words.labsSelectPreset,
-          initialValue: _preset,
+          initialValue: _packPreset == null ? _preset : null,
           icon: const Icon(Icons.palette_outlined),
           style: menuStyle,
           onOpened: () => _setMenuOpen(true),
@@ -405,34 +471,41 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
               PopupMenuItem(value: preset, child: Text(names[preset]!)),
           ],
         ),
-        PopupMenuButton<int>(
-          tooltip: words.labsPresetRotation,
-          initialValue: _seconds,
-          icon: const Icon(Icons.timer_outlined),
-          style: menuStyle,
-          onOpened: () => _setMenuOpen(true),
-          onCanceled: () => _setMenuOpen(false),
-          onSelected: (seconds) {
-            if (!mounted) return;
-            _setMenuOpen(false);
-            _seconds = seconds;
-            _armRotation();
-            _changed();
-          },
-          itemBuilder: (_) => [
-            for (final seconds in [0, 30, 60, 120])
-              PopupMenuItem(
-                value: seconds,
-                child: Text(
-                  seconds == 0
-                      ? words.labsRotationOff
-                      : words.labsRotationSeconds(seconds),
+        if (_galleryAvailable)
+          IconButton.filledTonal(
+            tooltip: labsMilkDropGalleryLabel(context),
+            onPressed: () => unawaited(_chooseFromPack(context)),
+            icon: const Icon(Icons.collections_outlined),
+          ),
+        if (_packPreset == null)
+          PopupMenuButton<int>(
+            tooltip: words.labsPresetRotation,
+            initialValue: _seconds,
+            icon: const Icon(Icons.timer_outlined),
+            style: menuStyle,
+            onOpened: () => _setMenuOpen(true),
+            onCanceled: () => _setMenuOpen(false),
+            onSelected: (seconds) {
+              if (!mounted) return;
+              _setMenuOpen(false);
+              _seconds = seconds;
+              _armRotation();
+              _changed();
+            },
+            itemBuilder: (_) => [
+              for (final seconds in [0, 30, 60, 120])
+                PopupMenuItem(
+                  value: seconds,
+                  child: Text(
+                    seconds == 0
+                        ? words.labsRotationOff
+                        : words.labsRotationSeconds(seconds),
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         if (!full) ...[
-          Text(names[_preset]!),
+          Text(_packPreset ?? names[_preset]!),
           IconButton(
             tooltip: words.labsCloseVisual,
             onPressed: () {
