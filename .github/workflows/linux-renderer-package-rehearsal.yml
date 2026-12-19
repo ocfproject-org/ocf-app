@@ -8,6 +8,7 @@ on:
       - packaging/build-deb.sh
       - packaging/build-linux-preview.sh
       - packaging/prepare-linux-projectm.sh
+      - packaging/linux-projectm-source-status.sh
       - packaging/test/test_linux_renderer_package.py
       - 'linux/**'
 

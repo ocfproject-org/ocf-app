@@ -34,8 +34,11 @@ if [[ $dynamic == *'[libprojectM-4.so.4]'* ]]; then
   evaluator_head=$(git -C "$projectm_eval_src" rev-parse --verify HEAD) || die 'Cannot inspect the projectM evaluator checkout.'
   [[ "$evaluator_head" == "$projectm_eval_pin" ]] ||
     die "Unexpected projectM evaluator revision: $evaluator_head (expected $projectm_eval_pin)."
-  git -C "$projectm_src" diff --exit-code HEAD --quiet || die 'The pinned projectM source working tree is modified.'
-  git -C "$projectm_eval_src" diff --exit-code HEAD --quiet || die 'The pinned projectM evaluator working tree is modified.'
+  source "$here/packaging/linux-projectm-source-status.sh"
+  dirty=0
+  ocf_projectm_clean_source "$projectm_src" renderer 'after Flutter / before packaging' || dirty=1
+  ocf_projectm_clean_source "$projectm_eval_src" evaluator 'after Flutter / before packaging' || dirty=1
+  [[ $dirty == 0 ]] || die 'The pinned projectM source working tree is modified.'
   built_lib="$projectm_prefix/build/src/libprojectM/libprojectM-4.so.4.1.8"
   test -f "$built_lib" || die 'Missing library from the pinned projectM build.'
   if ! cmp -s "$viz_lib" "$built_lib"; then
