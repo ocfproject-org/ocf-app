@@ -50,6 +50,7 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_save_download.dart';
+import 'offline_editions_page.dart';
 import 'official_audio_preference.dart';
 import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
@@ -324,6 +325,7 @@ class _ListeningPageState extends State<ListeningPage>
     final copy = ocfStrings(context);
     _quickPresetDownloads.updateNotificationCopy(copy);
     _officialSaveDownload.updateNotificationCopy(copy);
+    refreshOfflineEditionNotificationCopy(copy);
   }
 
   NativeEngine? _engine;

@@ -89,6 +89,7 @@ class OfflineEditionsPage extends StatefulWidget {
     this.environment,
     this.createTransfer,
     this.focusBeds,
+    this.androidBackground,
   });
   final Directory root;
   final List<OfflineEdition> packs;
@@ -105,6 +106,7 @@ class OfflineEditionsPage extends StatefulWidget {
   final Future<EditionEnvironment> Function()? environment;
   final OfficialTransfer Function()? createTransfer;
   final OfflineEditionFocusBeds? focusBeds;
+  final bool? androidBackground;
 
   @override
   State<OfflineEditionsPage> createState() => _OfflineEditionsPageState();
@@ -328,6 +330,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       pack: pack,
       selection: selection,
       l10n: ocfStrings(context),
+      androidBackground: widget.androidBackground ?? Platform.isAndroid,
       environment: widget.environment,
       focusBeds: focusBeds,
       includeBeds: includeBeds,
@@ -858,23 +861,32 @@ final class EditionNetworkWatch {
 /// jobs are retained. A process restart uses the existing disk checkpoint.
 final _editionJobs = <String, _OfflineEditionJob>{};
 
+/// Refresh foreground notification text even if all edition routes are closed.
+void refreshOfflineEditionNotificationCopy(AppLocalizations copy) {
+  for (final job in _editionJobs.values) {
+    job.updateNotificationCopy(copy);
+  }
+}
+
 class _OfflineEditionJob extends ChangeNotifier {
   _OfflineEditionJob({
     required this.root,
     required this.pack,
     required this.selection,
-    required this.l10n,
+    required AppLocalizations l10n,
+    required this.androidBackground,
     required this.environment,
     required this.focusBeds,
     required this.includeBeds,
     required this.bedsOnly,
     required this.transcriptsOnly,
     required bool metered,
-  }) : _metered = metered;
+  }) : _metered = metered, _notificationCopy = l10n;
   final Directory root;
   final OfflineEdition pack;
   final PendingEditionDownload selection;
-  final AppLocalizations l10n;
+  AppLocalizations _notificationCopy;
+  final bool androidBackground;
   final Future<EditionEnvironment> Function()? environment;
   final OfflineEditionFocusBeds? focusBeds;
   final bool includeBeds, bedsOnly, transcriptsOnly, _metered;
@@ -930,13 +942,31 @@ class _OfflineEditionJob extends ChangeNotifier {
     }
   }
 
-  Future<void> _backgroundStatus(String status, int? percent) async {
+  void updateNotificationCopy(AppLocalizations copy) {
+    if (!androidBackground || _notificationCopy.localeName == copy.localeName) {
+      return;
+    }
+    _notificationCopy = copy;
+    unawaited(_backgroundStatus());
+  }
+
+  Future<void> _backgroundStatus() async {
     final token = _backgroundToken;
-    if (token == null) return;
+    final status = _status;
+    final phase = _phase;
+    if (token == null || _cancelled || _transfer == null || status == null) {
+      return;
+    }
+    final copy = _notificationCopy;
     try {
       await ManagedLibrary.channel.invokeMethod<void>(
         'progressOfficialPackDownloadService',
-        {'token': token, 'status': status, 'percent': percent},
+        {
+          'token': token,
+          'title': copy.offlineEditionTitle,
+          'status': status(copy),
+          'percent': phase == null ? null : _backgroundPercent(_done, _total, phase),
+        },
       );
     } catch (_) {
       // The monitor will pause if Android has stopped the service.
@@ -991,18 +1021,22 @@ class _OfflineEditionJob extends ChangeNotifier {
     });
     Timer? monitor;
     try {
-      if (Platform.isAndroid) {
+      if (androidBackground) {
+        final initialCopy = _notificationCopy;
         final token = await ManagedLibrary.channel.invokeMethod<String>(
           'startOfficialPackDownloadService',
           {
-            'title': l10n.offlineEditionTitle,
-            'status': l10n.offlineEditionCheck,
+            'title': initialCopy.offlineEditionTitle,
+            'status': initialCopy.offlineEditionCheck,
           },
         );
         if (token == null) {
           throw StateError('Android did not start the transfer service.');
         }
         _backgroundToken = token;
+        if (_notificationCopy.localeName != initialCopy.localeName) {
+          unawaited(_backgroundStatus());
+        }
         var running = false;
         for (var attempt = 0; attempt < 30; attempt++) {
           _checkCancelled();
@@ -1078,12 +1112,7 @@ class _OfflineEditionJob extends ChangeNotifier {
               EditionVerified() => l10n.offlineEditionVerifiedProgress,
             };
           });
-          unawaited(
-            _backgroundStatus(
-              _status!(l10n),
-              _backgroundPercent(done, total, phase),
-            ),
-          );
+          unawaited(_backgroundStatus());
         }
       }
 

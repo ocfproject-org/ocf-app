@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/offline_edition_content.dart';
 import 'package:ocf_preview/offline_editions.dart';
 import 'package:ocf_preview/offline_editions_page.dart';
@@ -66,13 +68,27 @@ class _ControlledEditionTransfer implements OfficialTransfer {
 
 void main() {
   testWidgets(
-    'Back leaves the active edition job running; reopen and pause it',
+    'Back leaves Android edition active; update its language and reopen to pause',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('ocf-edition-route');
       addTearDown(() => root.deleteSync(recursive: true));
       final pack = OfflineEdition([recording('1', firstBytes)]);
       final transfer = _ControlledEditionTransfer();
       var starts = 0;
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        ManagedLibrary.channel,
+        (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'startOfficialPackDownloadService' => 'edition-token',
+            'officialPackDownloadServiceRunning' => true,
+            _ => null,
+          };
+        },
+      );
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(ManagedLibrary.channel, null));
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -85,6 +101,7 @@ void main() {
                       packs: [pack],
                       supplementFor: (_, _, _) => null,
                       hasSmartPlay: (_) => false,
+                      androidBackground: true,
                       environment: () async =>
                           (available: null, validated: true, unmetered: true),
                       createTransfer: () {
@@ -127,12 +144,33 @@ void main() {
       await until(open.hitTestable());
       expect(transfer.cancelled, isFalse);
       expect(transfer.downloads, 1);
+      final spanish = lookupAppLocalizations(const Locale('es'));
+      final previous = calls.lastWhere(
+        (call) => call.method == 'progressOfficialPackDownloadService',
+      );
+      refreshOfflineEditionNotificationCopy(spanish);
+      await tester.pump();
+      final updated = calls.lastWhere(
+        (call) => call.method == 'progressOfficialPackDownloadService',
+      );
+      expect(updated.arguments['token'], 'edition-token');
+      expect(updated.arguments['title'], spanish.offlineEditionTitle);
+      expect(updated.arguments['status'], isNot(previous.arguments['status']));
+      expect(updated.arguments['percent'], previous.arguments['percent']);
+      expect(updated.arguments['percent'], 50);
+      expect(calls.where((call) => call.method == 'startOfficialPackDownloadService'), hasLength(1));
+      expect(transfer.downloads, 1);
       await tap(open);
       await until(find.text('50%'));
       expect(starts, 1);
       await tap(pause);
       await until(find.textContaining('Paused.'));
       expect(transfer.cancelled, isTrue);
+      expect(calls.last.method, 'stopOfficialPackDownloadService');
+      final afterPause = calls.length;
+      refreshOfflineEditionNotificationCopy(lookupAppLocalizations(const Locale('pt', 'BR')));
+      await tester.pump();
+      expect(calls.length, afterPause);
       expect(
         await tester.runAsync(
           () => OfflineEditionStore(root).pendingDownload(),
