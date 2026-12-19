@@ -14,6 +14,7 @@ import 'labs_projectm_viewer.dart';
 const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
+const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 const macOSProjectMEnabled = bool.fromEnvironment('OCF_MAIN_PROJECTM_MACOS');
 
 /// Availability is tied to a packaged backend and active OCF playback, not
@@ -24,9 +25,10 @@ bool canShowEyesOpen({
   required bool hasAudioEngine,
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
+  bool hasLinuxBackend = false,
   bool macOSEnabled = macOSProjectMEnabled,
 }) =>
-    ((enabled && isAndroid) || (macOSEnabled && isMacOS)) &&
+    ((enabled && isAndroid) || hasLinuxBackend || (macOSEnabled && isMacOS)) &&
     hasAudioEngine &&
     hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');

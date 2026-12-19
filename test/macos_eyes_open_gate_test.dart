@@ -36,4 +36,25 @@ void main() {
       );
     },
   );
+
+  test('Linux and Android opt-in remain independent of the macOS gate', () {
+    for (final platform in ['android', 'linux']) {
+      final isAndroid = platform == 'android';
+      for (final hasAudio in [false, true]) {
+        for (final playing in [false, true]) {
+          expect(
+            canShowEyesOpen(
+              isAndroid: isAndroid,
+              hasLinuxBackend: !isAndroid,
+              hasAudioEngine: hasAudio,
+              hasPlayback: playing,
+              enabled: isAndroid,
+              macOSEnabled: false,
+            ),
+            hasAudio && playing,
+          );
+        }
+      }
+    }
+  });
 }
