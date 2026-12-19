@@ -4,6 +4,8 @@
 #include <GLES3/gl3.h>
 #include <projectM-4/projectM.h>
 
+#include "../labs_milkdrop_original_compat.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,7 +15,9 @@
 #include <vector>
 
 int main(int argc, char** argv) {
-  if (argc != 3) return 2;
+  if (argc != 3 && argc != 4) return 2;
+  const bool compat = argc == 4 && std::string(argv[3]) == "--compat";
+  if (argc == 4 && !compat) return 2;
   namespace fs = std::filesystem;
   constexpr int width = 96;
   constexpr int height = 54;
@@ -53,7 +57,7 @@ int main(int argc, char** argv) {
     }
   }
   std::sort(names.begin(), names.end());
-  unsigned failed = 0, passed = 0;
+  unsigned failed = 0, passed = 0, recovered = 0;
   for (const auto& name : names) {
     error.clear();
     for (int i = 0; i < 8 && glGetError() != GL_NO_ERROR; ++i) {}
@@ -68,6 +72,17 @@ int main(int argc, char** argv) {
     projectm_opengl_render_frame(engine);
     std::cout << "START\t" << name.filename().string() << std::endl;
     projectm_load_preset_file(engine, name.string().c_str(), false);
+    if (compat && !error.empty()) {
+      const auto source = ocf::labs::milkdrop_original::readPreset(name.string());
+      const auto fixed = source
+          ? ocf::labs::milkdrop_original::restoreEquationContinuations(*source)
+          : std::nullopt;
+      if (fixed) {
+        error.clear();
+        projectm_load_preset_data(engine, fixed->c_str(), false);
+        if (error.empty()) ++recovered;
+      }
+    }
     for (int frame = 0; frame < 8 && error.empty(); ++frame) {
       std::array<float, 1024> pcm{};
       for (int i = 0; i < 512; ++i) {
@@ -95,6 +110,6 @@ int main(int argc, char** argv) {
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
-  std::cout << "SUMMARY " << passed << " rendered, " << failed << " failed\n";
+  std::cout << "SUMMARY " << passed << " rendered, " << failed << " failed, " << recovered << " loaded through compatibility\n";
   return (passed && !failed) ? 0 : 1;
 }

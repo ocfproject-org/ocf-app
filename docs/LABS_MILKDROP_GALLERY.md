@@ -3,7 +3,7 @@
 The three OCF-authored Eyes Open presets stay separate. The target for an
 opt-in gallery is **all 552 standard MilkDrop presets plus 67 matching
 textures**, not a three-item substitute. This checkpoint is not a gallery UI,
-an APK, or approval to turn on third-party presets in Eyes Open.
+an APK, or approval to turn on third-party presets in Eyes Open. The private native renderer entry point is keyed by a verified pack, separate from curated presets.
 
 ## Exact upstream inputs
 
@@ -46,13 +46,19 @@ import from upstream avoids putting those assets in the OCF package.
   fresh instances reproduced ten per-frame and one per-pixel equation
   compilation failures. Each reported an unexpected variable token at a
   boundary where a numbered equation line split an identifier mid-token.
-  In compositor-independent, temporary diagnostic copies only, restoring
-  that one identifier continuation let all eleven render eight frames.
-  No production parser fallback or changed preset bytes are shipped here.
+  The [original MilkDrop 2 source](https://sourceforge.net/p/milkdrop2/code/ci/f05b0d811a87a17c4624170c26c93bac39b05bde/tree/src/vis_milk2/state.cpp)
+  confirms the renderer removes editor linefeed sentinels and fragment comments
+  before compiling expressions. The proposed fallback runs only after the raw
+  Original pack preset fails; it reconstitutes two numbered equation families
+  in memory and leaves shader source and all archives unchanged. The whole
+  batch with this fallback rendered **552/552**, with 11 fallback loads.
+  Both ARM64 and x86-64 JNI translation units compiled for Android API 24;
+  JNI and texture routing still require device/runtime checks.
 - The native probe intentionally returns nonzero on any failure. Build it
   against the pinned source with `ENABLE_GLES=ON`, then run with the staged
   `Milkdrop-Original` and `textures` directories. Example (Mesa):
   `EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 ./probe ORIGINAL_DIR TEXTURES_DIR`.
+  Append `--compat` to test the same in-memory fallback as the Android JNI.
   Use a timeout so failures cannot hang the batch. More frames, distinct
   audio dynamics, resolved texture references and physical Android GPU runs
   remain necessary. The probe is not a flash, crash or full-playback guarantee.
