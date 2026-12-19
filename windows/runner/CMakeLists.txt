@@ -51,7 +51,9 @@ if(OCF_MAIN_PROJECTM_WINDOWS)
   target_sources(${BINARY_NAME} PRIVATE
     eyes_open_windows.cpp eyes_open_motion_choice_channel.cpp)
   target_compile_definitions(${BINARY_NAME} PRIVATE OCF_MAIN_PROJECTM_WINDOWS)
-  target_link_libraries(${BINARY_NAME} PRIVATE libprojectM::projectM GLEW::glew opengl32 gdi32 advapi32)
+  # The runner wrapper omits plugin_registrar.cc; Eyes Open registers a texture.
+  target_link_libraries(${BINARY_NAME} PRIVATE
+    flutter_wrapper_plugin libprojectM::projectM GLEW::glew opengl32 gdi32 advapi32)
   install(FILES "$<TARGET_FILE:libprojectM::projectM>" "$<TARGET_FILE:GLEW::glew>"
     DESTINATION "." COMPONENT Runtime)
 endif()
