@@ -11,6 +11,7 @@ import android.system.OsConstants;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.InterruptedIOException;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -30,6 +31,13 @@ final class OcfNotificationText {
 
     static Context forApp(Context context) {
         return resolve(context, APPROVED, COMPLETE);
+    }
+
+    static NumberFormat downloadPercentFormat(Context context) {
+        Context localized = forApp(context);
+        Locale appLocale = localized == context ? null
+                : localized.getResources().getConfiguration().getLocales().get(0);
+        return OcfNotificationLocale.downloadPercentFormat(appLocale);
     }
 
     static Context resolve(Context context, Set<Choice> approved, Set<Choice> complete) {

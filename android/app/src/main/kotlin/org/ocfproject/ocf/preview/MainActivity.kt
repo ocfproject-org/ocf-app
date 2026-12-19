@@ -149,6 +149,7 @@ class MainActivity : FlutterActivity() {
                 } else {
                     try {
                         OcfPlaybackService.refreshLocalizedNotification()
+                        OcfEditionDownloadService.refreshLocalizedNotification()
                         result.success(null)
                     } catch (_: Exception) {
                         result.error("playback_copy_unavailable", null, null)
