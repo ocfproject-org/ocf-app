@@ -317,6 +317,15 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!Platform.isAndroid) return;
+    final copy = ocfStrings(context);
+    _quickPresetDownloads.updateNotificationCopy(copy);
+    _officialSaveDownload.updateNotificationCopy(copy);
+  }
+
   NativeEngine? _engine;
   ManagedLibrary? _library;
   bool _backupRecoveryBlocked = false;

@@ -174,8 +174,8 @@ class OcfEditionDownloadService : Service() {
         fun isRunning(token: String?): Boolean =
             active != null && active?.generation == leases.generation && leases.contains(token)
 
-        fun progress(token: String?, status: String, percent: Int?) {
-            if (token != null && leases.update(token, status, percent) && isRunning(token)) active?.update()
+        fun progress(token: String?, status: String, percent: Int?, title: String? = null) {
+            if (token != null && leases.update(token, status, percent, title) && isRunning(token)) active?.update()
         }
 
         fun stop(context: Context, token: String?) {
