@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
     private var labsRenderer: LabsProjectMRenderer? = null
+    private var labsSystemBars: LabsSystemBars? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
     private var selection: MethodChannel.Result? = null
@@ -125,6 +126,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) labsSystemBars?.restoreIfImmersive()
+    }
+
     override fun onPause() {
         stopBedtimePreview()
         super.onPause()
@@ -143,6 +149,8 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         if (BuildConfig.OCF_PRIVATE_LABS) {
+            labsSystemBars?.close()
+            labsSystemBars = LabsSystemBars(window, flutterEngine.dartExecutor.binaryMessenger)
             labsRenderer = LabsProjectMRenderer(
                 this, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger,
             )
@@ -1154,6 +1162,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        labsSystemBars?.close()
+        labsSystemBars = null
         labsRenderer?.close()
         labsRenderer = null
         stopBedtimePreview()
