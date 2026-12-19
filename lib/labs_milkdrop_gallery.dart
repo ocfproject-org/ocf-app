@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+
+/// Lists the verified original MilkDrop catalog and returns a name from it.
+///
+/// This route does not activate a preset. The caller must ask the native
+/// renderer to validate and load the selected name before updating playback UI.
+Future<String?> showLabsMilkDropGallery(BuildContext context) =>
+    Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const _MilkDropGallery()),
+    );
+
+/// True only when the private native pack backend responds.
+Future<bool> labsMilkDropGalleryAvailable() async {
+  try {
+    final state = await _bridge.invokeMapMethod<Object?, Object?>('status');
+    _Status.parse(state);
+    return state != null;
+  } on Object {
+    return false;
+  }
+}
+
+enum _Phase { missing, working, ready, error, unavailable }
+
+class _Status {
+  const _Status(
+    this.phase, {
+    this.names = const [],
+    this.bytes = 0,
+    this.total = 0,
+    this.canRemove = false,
+  });
+
+  factory _Status.parse(Map<Object?, Object?>? value) {
+    if (value == null) return const _Status(_Phase.unavailable);
+    final phase = switch (value['state']) {
+      'missing' => _Phase.missing,
+      'working' => _Phase.working,
+      'ready' => _Phase.ready,
+      'error' => _Phase.error,
+      _ => throw const FormatException('Invalid MilkDrop pack state'),
+    };
+    if (phase == _Phase.ready) {
+      final raw = value['names'];
+      if (raw is! List || raw.isEmpty || raw.length > 20000) {
+        throw const FormatException('Invalid MilkDrop pack catalog');
+      }
+      final validName = RegExp(r'[\x00-\x1f]');
+      final keys = <String>{};
+      final names = <String>[];
+      for (final name in raw) {
+        if (name is! String ||
+            name.trim().isEmpty ||
+            name.length > 512 ||
+            name.contains(validName) ||
+            !keys.add(name)) {
+          throw const FormatException('Invalid MilkDrop pack entry');
+        }
+        names.add(name);
+      }
+      return _Status(
+        phase,
+        names: List.unmodifiable(names),
+        canRemove: value['canRemove'] == true,
+      );
+    }
+    final bytes = value['completedBytes'];
+    final total = value['totalBytes'];
+    if (phase == _Phase.working &&
+        bytes is int &&
+        total is int &&
+        bytes >= 0 &&
+        total > 0 &&
+        bytes <= total) {
+      return _Status(phase, bytes: bytes, total: total);
+    }
+    return _Status(phase);
+  }
+
+  final _Phase phase;
+  final List<String> names;
+  final int bytes;
+  final int total;
+  final bool canRemove;
+}
+
+class _MilkDropGallery extends StatefulWidget {
+  const _MilkDropGallery();
+
+  @override
+  State<_MilkDropGallery> createState() => _MilkDropGalleryState();
+}
+
+class _MilkDropGalleryState extends State<_MilkDropGallery> {
+  _Status? _status;
+  Timer? _poll;
+  bool _acting = false;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    _poll?.cancel();
+    _Status next;
+    try {
+      next = _Status.parse(
+        await _bridge.invokeMapMethod<Object?, Object?>('status'),
+      );
+    } on MissingPluginException {
+      next = const _Status(_Phase.unavailable);
+    } on Object {
+      next = const _Status(_Phase.error);
+    }
+    if (!mounted) return;
+    setState(() => _status = next);
+    if (next.phase == _Phase.working) {
+      _poll = Timer(
+        const Duration(milliseconds: 700),
+        () => unawaited(_refresh()),
+      );
+    }
+  }
+
+  Future<void> _change({required bool remove}) async {
+    if (_acting || _status?.phase == _Phase.working) return;
+    final copy = _Copy.of(context);
+    setState(() => _acting = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(remove ? copy.remove : copy.download),
+          content: Text(remove ? copy.removeConfirm : copy.downloadConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(remove ? copy.remove : copy.download),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await _bridge.invokeMethod<void>(
+        remove ? 'removeOriginal' : 'downloadOriginal',
+      );
+      if (mounted) await _refresh();
+    } on MissingPluginException {
+      if (mounted) setState(() => _status = const _Status(_Phase.unavailable));
+    } on Object {
+      if (mounted) setState(() => _status = const _Status(_Phase.error));
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = _Copy.of(context);
+    final status = _status;
+    return Scaffold(
+      appBar: AppBar(title: Text(copy.title)),
+      body: SafeArea(
+        top: false,
+        child: status?.phase == _Phase.ready
+            ? _catalog(copy, status!)
+            : _notice(copy, status),
+      ),
+    );
+  }
+
+  Widget _catalog(_Copy copy, _Status status) {
+    final names = status.names;
+    final query = _query.trim().toLowerCase();
+    final matched = query.isEmpty
+        ? names
+        : names.where((name) => name.toLowerCase().contains(query)).toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: TextField(
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              labelText: copy.search,
+            ),
+            textInputAction: TextInputAction.search,
+            onChanged: (query) => setState(() => _query = query),
+          ),
+        ),
+        if (matched.isEmpty)
+          Expanded(child: Center(child: Text(copy.noMatches)))
+        else
+          Expanded(
+            child: ListView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              itemCount: matched.length,
+              itemBuilder: (context, index) {
+                final name = matched[index];
+                return ListTile(
+                  title: Text(name),
+                  onTap: _acting ? null : () => Navigator.of(context).pop(name),
+                );
+              },
+            ),
+          ),
+        if (status.canRemove)
+          TextButton(
+            onPressed: _acting ? null : () => unawaited(_change(remove: true)),
+            child: Text(copy.remove),
+          ),
+      ],
+    );
+  }
+
+  Widget _notice(_Copy copy, _Status? status) {
+    final progress = status != null && status.total > 0
+        ? status.bytes / status.total
+        : null;
+    final phase = status?.phase;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        if (phase == null || phase == _Phase.working) ...[
+          Text(phase == null ? copy.checking : copy.working),
+          const SizedBox(height: 12),
+          LinearProgressIndicator(
+            value: progress,
+            semanticsLabel: copy.working,
+          ),
+        ] else if (phase == _Phase.unavailable) ...[
+          Text(copy.unavailable),
+        ] else ...[
+          Text(phase == _Phase.error ? copy.error : copy.description),
+          const SizedBox(height: 12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton(
+              onPressed: _acting
+                  ? null
+                  : () => unawaited(_change(remove: false)),
+              child: Text(copy.download),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// Private Labs copy, separate from public onboarding and locale catalogs.
+class _Copy {
+  const _Copy(this.locale);
+
+  factory _Copy.of(BuildContext context) =>
+      _Copy(Localizations.localeOf(context).languageCode);
+
+  final String locale;
+  String _text(String en, String es, String pt) => switch (locale) {
+    'es' => es,
+    'pt' => pt,
+    _ => en,
+  };
+
+  String get title => _text(
+    'Original MilkDrop presets',
+    'Ajustes originales de MilkDrop',
+    'Predefinições originais do MilkDrop',
+  );
+  String get search =>
+      _text('Search presets', 'Buscar ajustes', 'Buscar predefinições');
+  String get noMatches => _text(
+    'No matching presets',
+    'No hay ajustes que coincidan',
+    'Nenhuma predefinição encontrada',
+  );
+  String get checking => _text(
+    'Checking for the preset pack…',
+    'Comprobando el paquete…',
+    'Verificando o pacote…',
+  );
+  String get working => _text(
+    'Downloading and verifying the preset pack…',
+    'Descargando y verificando el paquete…',
+    'Baixando e verificando o pacote…',
+  );
+  String get unavailable => _text(
+    'Preset packs are not available in this build.',
+    'Los paquetes de ajustes no están disponibles en esta versión.',
+    'Os pacotes de predefinições não estão disponíveis nesta versão.',
+  );
+  String get error => _text(
+    'Could not prepare the preset pack. Try again.',
+    'No se pudo preparar el paquete. Inténtalo de nuevo.',
+    'Não foi possível preparar o pacote. Tente novamente.',
+  );
+  String get description => _text(
+    'Add the complete original MilkDrop preset pack and its textures. The verified pack works offline.',
+    'Añade el paquete original completo de MilkDrop y sus texturas. Tras verificarlo, funciona sin conexión.',
+    'Adicione o pacote original completo do MilkDrop e suas texturas. Depois de verificado, ele funciona offline.',
+  );
+  String get download => _text(
+    'Download original pack',
+    'Descargar paquete original',
+    'Baixar pacote original',
+  );
+  String get downloadConfirm => _text(
+    'Download the preset and texture archives from projectM on GitHub (about 5 MB)?',
+    '¿Descargar de projectM en GitHub los archivos de ajustes y texturas (unos 5 MB)?',
+    'Baixar os arquivos de predefinições e texturas do projectM no GitHub (cerca de 5 MB)?',
+  );
+  String get remove => _text(
+    'Remove downloaded pack',
+    'Quitar paquete descargado',
+    'Remover pacote baixado',
+  );
+  String get removeConfirm => _text(
+    'Remove these downloaded presets and textures? You can download the pack again later.',
+    '¿Quitar estos ajustes y texturas descargados? Puedes volver a descargar el paquete.',
+    'Remover estas predefinições e texturas baixadas? Você pode baixar o pacote novamente depois.',
+  );
+}
