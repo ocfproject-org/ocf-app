@@ -16,6 +16,7 @@ import javax.net.ssl.HttpsURLConnection
 internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessenger) {
     private val store = getStore(context.noBackupFilesDir)
     private val history = context.getSharedPreferences("labs-milkdrop-local", Context.MODE_PRIVATE)
+    private val rotationIntervals = setOf(0, 30, 60, 120)
     private val channel = MethodChannel(messenger, "org.ocfproject.ocf.labs/milkdrop")
 
     data class Preset(val file: File, val textures: File)
@@ -25,6 +26,17 @@ internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessen
             when (call.method) {
                 "status" -> result.success(store.status())
                 "lastOriginal" -> result.success(history.getString("lastOriginal", null))
+                "originalRotation" -> result.success(
+                    (history.all["originalRotationSeconds"] as? Int)
+                        ?.takeIf { it in rotationIntervals },
+                )
+                "rememberOriginalRotation" -> {
+                    val seconds = call.argument<Int>("seconds")
+                    if (seconds != null && seconds in rotationIntervals) {
+                        history.edit().putInt("originalRotationSeconds", seconds).apply()
+                    }
+                    result.success(null)
+                }
                 "rememberOriginal" -> {
                     val name = call.argument<String>("name")
                     if (name != null && name.length <= 512 && store.preset(name) != null) {

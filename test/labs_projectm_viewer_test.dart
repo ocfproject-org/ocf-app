@@ -241,6 +241,77 @@ void main() {
     expect(last('state')?.arguments['animate'], true);
   }, skip: !originalMotion);
 
+  testWidgets('offline Original rotation choices survive viewer recreation', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final choices = ['first.milk', 'second.milk', 'third.milk'];
+    int? saved;
+    String? lastOriginal;
+    List<MethodCall> loads() =>
+        calls.where((call) => call.method == 'setPackPreset').toList();
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return {'state': 'ready', 'names': choices};
+        case 'lastOriginal':
+          return lastOriginal;
+        case 'rememberOriginal':
+          lastOriginal = call.arguments['name'] as String;
+          return null;
+        case 'originalRotation':
+          return saved;
+        case 'rememberOriginalRotation':
+          saved = call.arguments['seconds'] as int;
+          return null;
+        default:
+          fail('Cached Originals must not request a download: $call');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+
+    Future<void> recreate() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(app());
+      await open(tester);
+    }
+
+    await recreate();
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Off'));
+    expect(saved, 0);
+    final beforeOff = lastOriginal;
+    await recreate();
+    expect(lastOriginal, isNot(beforeOff));
+    expect(last('state')?.arguments['animate'], true);
+    var count = loads().length;
+    await tester.pump(const Duration(seconds: 121));
+    expect(loads(), hasLength(count));
+
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 120 seconds'));
+    expect(saved, 120);
+    final beforeSlow = lastOriginal;
+    await recreate();
+    expect(lastOriginal, isNot(beforeSlow));
+    count = loads().length;
+    await tester.pump(const Duration(seconds: 119));
+    expect(loads(), hasLength(count));
+    await tester.pump(const Duration(seconds: 2));
+    expect(loads(), hasLength(count + 1));
+
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Drifting squares'));
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 60 seconds'));
+    expect(saved, 120);
+    await recreate();
+    expect(saved, 120);
+  }, skip: !originalMotion);
+
   testWidgets('only full screen owns system bars and Back restores them', (
     tester,
   ) async {

@@ -103,3 +103,7 @@ Regression checks (existing default suite plus the private feature flag):
 The private test covers fetch-on-open, cache reuse, retry, full 552-name
 shuffle, pause, and distinct starts. Other tests cover the unchanged fallback
 and fullscreen controls.
+
+In the private motion build, Original rotation choices (including Off) are
+remembered on this device independently from the curated preset timer. Off
+stops switching presets; it does not pause the visualizer.

@@ -40,7 +40,10 @@ Future<bool> labsMilkDropGalleryAvailable() async {
   }
 }
 
-Future<({List<String> names, String? last})?> prepareLabsOriginals({
+const labsOriginalRotationIntervals = [0, 30, 60, 120];
+
+Future<({List<String> names, String? last, int? rotationSeconds})?>
+prepareLabsOriginals({
   required bool Function() active,
   required void Function(double?) progress,
   required bool retry,
@@ -59,7 +62,19 @@ Future<({List<String> names, String? last})?> prepareLabsOriginals({
         } on Object {
           // History is optional; opening the local pack still works.
         }
-        return (names: status.names, last: last);
+        int? seconds;
+        try {
+          seconds = await _bridge.invokeMethod<int>('originalRotation');
+        } on Object {
+          // Retain the default when the saved preference cannot be read.
+        }
+        return (
+          names: status.names,
+          last: last,
+          rotationSeconds: labsOriginalRotationIntervals.contains(seconds)
+              ? seconds
+              : null,
+        );
       }
       if (status.phase == _Phase.unavailable ||
           (status.phase == _Phase.error && (!retry || requested))) {
@@ -85,6 +100,17 @@ Future<void> rememberLabsOriginal(String name) async {
     await _bridge.invokeMethod<void>('rememberOriginal', {'name': name});
   } on Object {
     // A preference write is not a rendering prerequisite.
+  }
+}
+
+Future<void> rememberLabsOriginalRotation(int seconds) async {
+  if (!labsOriginalRotationIntervals.contains(seconds)) return;
+  try {
+    await _bridge.invokeMethod<void>('rememberOriginalRotation', {
+      'seconds': seconds,
+    });
+  } on Object {
+    // Keep the explicit choice for this viewer even if saving it failed.
   }
 }
 

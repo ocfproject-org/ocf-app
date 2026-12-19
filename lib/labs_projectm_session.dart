@@ -398,6 +398,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     var selected = false;
     if (pack != null && pack.names.isNotEmpty) {
       _packNames = pack.names;
+      _packSeconds = pack.rotationSeconds ?? _packSeconds;
       _resetDeck(pack.last);
       if (_packDeck.isEmpty) _resetDeck(null);
       final first = _packDeck.removeLast();
@@ -603,12 +604,13 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
                 _seconds = seconds;
               } else {
                 _packSeconds = seconds;
+                unawaited(rememberLabsOriginalRotation(seconds));
               }
               _armRotation();
               _changed();
             },
             itemBuilder: (_) => [
-              for (final seconds in [0, 30, 60, 120])
+              for (final seconds in labsOriginalRotationIntervals)
                 PopupMenuItem(
                   value: seconds,
                   child: Text(
