@@ -19,3 +19,6 @@ OCF_APPLE_AUDIO_LDFLAGS = -Wl,-export_dynamic -force_load "$(DERIVED_FILE_DIR)/o
 // Opt-in probe settings consumed only by Runner, not plugin/Pods targets.
 SWIFT_OBJC_BRIDGING_HEADER = $(OCF_MACOS_VISUAL_FRAME_PROBE_HEADER)
 OTHER_SWIFT_FLAGS = $(inherited) $(OCF_MACOS_VISUAL_FRAME_PROBE_SWIFT_FLAGS)
+
+// Supplied only by the private full-renderer host probe.
+OCF_MACOS_PROJECTM_LDFLAGS = $(OCF_MACOS_PROJECTM_PROBE_LINK_FLAGS)

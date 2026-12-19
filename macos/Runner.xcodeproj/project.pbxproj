@@ -503,7 +503,7 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_MACOS_PROJECTM_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -638,7 +638,7 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_MACOS_PROJECTM_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -661,7 +661,7 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
 				ENABLE_DEBUG_DYLIB = NO;
 				DEAD_CODE_STRIPPING = NO;
-				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS)";
+				OTHER_LDFLAGS = "$(inherited) $(OCF_APPLE_AUDIO_LDFLAGS) $(OCF_MACOS_PROJECTM_LDFLAGS)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;

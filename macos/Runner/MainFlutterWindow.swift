@@ -5,6 +5,14 @@ import CoreVideo
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+  #if OCF_MAIN_PROJECTM_MACOS_WORKER
+  private var eyesOpen: EyesOpenMacChannel?
+
+  override func close() {
+    eyesOpen?.close()
+    super.close()
+  }
+  #endif
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -13,6 +21,11 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
+    #if OCF_MAIN_PROJECTM_MACOS_WORKER
+    eyesOpen = EyesOpenMacChannel(
+      registrar: flutterViewController.registrar(forPlugin: "OCFEyesOpenMacOS")
+    )
+    #endif
 
     super.awakeFromNib()
   }
@@ -172,6 +185,168 @@ final class EyesOpenMacSurface {
     closed = true
     state.unlock()
     if !wasClosed { registry.unregisterTexture(id) }
+  }
+}
+#endif
+
+#if OCF_MAIN_PROJECTM_MACOS_WORKER
+// All CGL work has a serial worker. Flutter channel replies, lifecycle, and
+// texture registration remain on Cocoa's main (platform) thread.
+private final class EyesOpenMacWorker {
+  let surface: EyesOpenMacSurface
+  let queue = DispatchQueue(label: "org.ocfproject.ocf.eyes-open.macos", qos: .utility)
+  let width: UInt32
+  let height: UInt32
+  private var renderer: UnsafeMutableRawPointer?
+  private var pixels: [UInt8]
+
+  init(surface: EyesOpenMacSurface, width: Int, height: Int) {
+    self.surface = surface
+    self.width = UInt32(width)
+    self.height = UInt32(height)
+    pixels = [UInt8](repeating: 0, count: width * height * 4)
+  }
+
+  func open(_ preset: String) -> Bool {
+    renderer = preset.withCString { ocf_macos_projectm_open(width, height, $0) }
+    return renderer != nil && frame([])
+  }
+
+  func change(_ preset: String) -> Bool {
+    guard let renderer else { return false }
+    return preset.withCString { ocf_macos_projectm_select(renderer, $0) } != 0 && frame([])
+  }
+
+  func frame(_ pcm: [Float]) -> Bool {
+    guard let renderer else { return false }
+    let count = UInt32(pcm.count / 2)
+    let ok = pcm.withUnsafeBufferPointer { samples in
+      pixels.withUnsafeMutableBufferPointer { output in
+        ocf_macos_projectm_frame(renderer, samples.baseAddress, count,
+                                 output.baseAddress, output.count) != 0
+      }
+    }
+    if ok {
+      // Backpressure is routine. Flutter may retain the pool's three frames.
+      _ = pixels.withUnsafeBufferPointer { surface.publish($0) }
+    }
+    return ok
+  }
+
+  func close() {
+    surface.close()
+    queue.async { [self] in
+      if let renderer { ocf_macos_projectm_close(renderer) }
+      renderer = nil
+    }
+  }
+}
+
+private final class EyesOpenMacChannel {
+  private let channel: FlutterMethodChannel
+  private let registry: FlutterTextureRegistry
+  private var worker: EyesOpenMacWorker?
+  private var animate = false
+  private var opening = false
+  private var framePending = false
+
+  init(registrar: FlutterPluginRegistrar) {
+    registry = registrar.textures
+    channel = FlutterMethodChannel(name: "org.ocfproject.ocf.labs/visualizer",
+                                   binaryMessenger: registrar.messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterMethodNotImplemented); return }
+      self.handle(call, result)
+    }
+  }
+
+  func close() {
+    let previous = worker
+    worker = nil
+    animate = false
+    opening = false
+    framePending = false
+    previous?.close()
+  }
+
+  private func error() -> FlutterError {
+    FlutterError(code: "eyes_open_unavailable",
+                 message: "Could not render the optional Eyes Open visualizer.", details: nil)
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    if call.method == "open" {
+      guard worker == nil,
+            let width = args["width"] as? Int, (1...1080).contains(width),
+            let height = args["height"] as? Int, (1...1080).contains(height),
+            let preset = args["preset"] as? String,
+            ["square", "orbit", "ribbons"].contains(preset),
+            let surface = EyesOpenMacSurface(registry: registry, width: width, height: height)
+      else { result(error()); return }
+      let next = EyesOpenMacWorker(surface: surface, width: width, height: height)
+      worker = next
+      opening = true
+      next.queue.async { [weak self] in
+        let ok = next.open(preset)
+        DispatchQueue.main.async {
+          guard let self, self.worker === next else {
+            result(FlutterError(code: "eyes_open_closed", message: nil, details: nil))
+            return
+          }
+          self.opening = false
+          if ok { result(next.surface.id) }
+          else { self.close(); result(self.error()) }
+        }
+      }
+      return
+    }
+    // No Original gallery channel on macOS until its acquisition, stored
+    // preferences, selector and rendering are independently verified.
+    guard ["state", "pcm", "setPreset", "close"].contains(call.method) else {
+      result(FlutterMethodNotImplemented); return
+    }
+    guard let active = worker, !opening,
+          let id = (args["id"] ?? args["textureId"]) as? Int64,
+          id == active.surface.id
+    else { result(nil); return }
+    switch call.method {
+    case "state":
+      animate = args["animate"] as? Bool == true
+      result(nil)
+    case "close":
+      close()
+      result(nil)
+    case "setPreset":
+      guard let preset = args["preset"] as? String,
+            ["square", "orbit", "ribbons"].contains(preset)
+      else { result(false); return }
+      active.queue.async { [weak self] in
+        let changed = active.change(preset)
+        DispatchQueue.main.async { result(self?.worker === active && changed) }
+      }
+    case "pcm":
+      guard animate, !framePending,
+            let values = args["samples"] as? FlutterStandardTypedData,
+            !values.data.isEmpty, values.data.count <= 4096,
+            values.data.count.isMultiple(of: MemoryLayout<Float>.size * 2)
+      else { result(nil); return }
+      var samples = [Float](repeating: 0, count: values.data.count / MemoryLayout<Float>.size)
+      _ = samples.withUnsafeMutableBytes { values.data.copyBytes(to: $0) }
+      let packet = samples
+      framePending = true
+      active.queue.async { [weak self] in
+        let ok = active.frame(packet)
+        DispatchQueue.main.async {
+          guard let self, self.worker === active else { result(nil); return }
+          self.framePending = false
+          if ok { result(nil) }
+          else { self.close(); result(self.error()) }
+        }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }
 #endif

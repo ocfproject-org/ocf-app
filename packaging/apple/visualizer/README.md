@@ -22,3 +22,23 @@ alternative renderer as macOS verification. After both gates pass, wire
 the proven worker to the registered Flutter texture, test with ordinary
 Now Playing and a real audio sink, and verify packaged lifecycle, preset
 inventory, and both supported CPU architectures before a release claim.
+
+## Opt-in app wiring candidate
+
+The worker job also compiles the existing Now Playing tile with a separate
+macOS-only Dart flag, then compiles/links the enabled Runner channel, CGL
+worker, and passive OCF post-mix tap against the same pinned projectM.
+The native job exercises those exact renderer entry points on separate
+serial OS threads, checks invalid sizes/PCM/presets, switches a built-in
+preset while paused, and rejects missing final pixels. This is not an
+installed macOS media test and does not switch on the public app.
+
+After that host compile and native smoke are green, link the private
+candidate only, stage its exact dylib family in Contents/Frameworks, then
+exercise a clean test profile via normal Library playback and the actual
+Now Playing UI. Check inline drawing and fullscreen, paused preset
+preview, Reduce Motion/scroll suspension, rapid close/reopen and matching
+track/position after exit. Verify with a known stereo FLAC and an actual
+audio sink. Treat the built-in preset result as a limited acceptance
+stage: the full Original catalog, offline caching and preset preferences,
+packaged app verification, and Apple store review remain separate.

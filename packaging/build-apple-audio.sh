@@ -29,8 +29,10 @@ build="${DERIVED_FILE_DIR:?}/ocf-native"
 # the exact selected SDK and deployment target are passed explicitly.
 unset SDKROOT
 eyes_open_probe=OFF
+eyes_open_projectm=""
 if [[ $system == Darwin && ${OCF_MACOS_VISUAL_FRAME_PROBE:-NO} == YES ]]; then
   eyes_open_probe=ON
+  eyes_open_projectm=${OCF_MACOS_PROJECTM_STAGE:-}
 fi
 cmake -S "${SRCROOT:?}/../native" -B "$build" -G "Unix Makefiles" \
   -DCMAKE_SYSTEM_NAME="$system" \
@@ -39,5 +41,5 @@ cmake -S "${SRCROOT:?}/../native" -B "$build" -G "Unix Makefiles" \
   -DCMAKE_OSX_ARCHITECTURES="$architectures" \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
   -DCMAKE_BUILD_TYPE=Release -DOCF_APPLE_STATIC_ENGINE=ON \
-  -DOCF_MACOS_VISUAL_FRAME_PROBE="$eyes_open_probe"
+  -DOCF_MACOS_VISUAL_FRAME_PROBE="$eyes_open_probe" -DOCF_MACOS_PROJECTM_STAGE="$eyes_open_projectm"
 cmake --build "$build" --target ocf_engine --parallel 4

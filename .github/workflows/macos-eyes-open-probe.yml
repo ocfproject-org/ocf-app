@@ -8,6 +8,8 @@ on:
       - 'macos/Runner/Configs/AppInfo.xcconfig'
       - 'macos/Runner/EyesOpenProbe-Bridging-Header.h'
       - 'native/apple_visual_frame.*'
+      - 'native/apple_cgl_projectm.*'
+      - 'native/tests/apple_projectm_app_worker_probe.cpp'
       - 'native/CMakeLists.txt'
       - 'native/tests/apple_projectm_cgl_probe.cpp'
       - 'packaging/apple-eyes-open-*.sh'
@@ -32,7 +34,7 @@ env:
 jobs:
   native-cgl:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -48,7 +50,7 @@ jobs:
         run: bash packaging/apple-eyes-open-native-smoke.sh
   flutter-texture:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -65,7 +67,7 @@ jobs:
           git clone -q --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
-      - name: Compile and link normal and optional Flutter texture paths
+      - name: Compile and link normal, optional texture and private Now Playing worker
         run: bash packaging/apple-eyes-open-texture-build.sh
       - name: Remove the temporary Flutter SDK
         if: always()

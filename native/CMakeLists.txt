@@ -11,6 +11,16 @@ if(APPLE AND OCF_APPLE_STATIC_ENGINE)
   if(OCF_MACOS_VISUAL_FRAME_PROBE)
     target_sources(ocf_engine PRIVATE apple_visual_frame.cpp)
   endif()
+  if(OCF_MACOS_PROJECTM_STAGE)
+    if(NOT OCF_MACOS_VISUAL_FRAME_PROBE OR NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin"
+        OR NOT EXISTS "${OCF_MACOS_PROJECTM_STAGE}/include/projectM-4/projectM.h"
+        OR NOT EXISTS "${OCF_MACOS_PROJECTM_STAGE}/lib/libprojectM-4.dylib")
+      message(FATAL_ERROR "The private macOS renderer requires the verified projectM stage")
+    endif()
+    target_sources(ocf_engine PRIVATE apple_cgl_projectm.cpp)
+    target_include_directories(ocf_engine PRIVATE "${OCF_MACOS_PROJECTM_STAGE}/include")
+    target_compile_definitions(ocf_engine PUBLIC OCF_LABS_VISUAL_AUDIO PRIVATE GL_SILENCE_DEPRECATION)
+  endif()
   # The vendored CoreAudio mobile implementation uses AVAudioSession.
   if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     enable_language(OBJCXX)
