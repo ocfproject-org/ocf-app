@@ -49,3 +49,13 @@ build directory when switching optional renderer flags.
 Automated QA uses synthetic stereo audio with a null audio sink and actual
 Flutter/native rendering. It does not measure audible or physical-device
 audio behavior.
+
+## Main release candidates
+
+The hosted Linux job builds the pinned projectM renderer for current main
+release candidates. It uses the same canonical DEB filename, release version,
+frozen changelog, and checksum verification as other direct previews. A
+manual workflow dispatch can choose **Renderer-free Linux diagnostic**;
+historical replays keep their original capabilities. Manual dispatches do
+not publish packages. Windows, Android and Apple are not affected by this
+Linux wrapper.
