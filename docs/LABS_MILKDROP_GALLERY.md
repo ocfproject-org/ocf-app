@@ -1,9 +1,17 @@
 # Labs: standard MilkDrop preset pack engineering checkpoint
 
-The three OCF-authored Eyes Open presets stay separate. The target for an
-opt-in gallery is **all 552 standard MilkDrop presets plus 67 matching
-textures**, not a three-item substitute. This checkpoint is not a gallery UI,
-an APK, or approval to turn on third-party presets in Eyes Open. The private native renderer entry point is keyed by a verified pack, separate from curated presets.
+The three OCF-authored Eyes Open presets stay separate. The Android Labs
+gallery targets **all 552 standard MilkDrop presets plus 67 matching textures**.
+It is not all projectM collections, and it is not enabled in regular OCF
+Preview or the Play build.
+
+Start playback, open **Eyes Open** from Now Playing, then use **Original
+MilkDrop presets** to open the gallery. The pack is fetched only after
+confirmation. Search by name and select a still preview. The built-in timer
+does not carry over to these presets. Android fullscreen hides the app
+controls after a pause; tap the artwork to reveal them, or use Android's
+edge swipe for its system bars. Back or **Exit full screen** restores the
+inline view.
 
 ## Exact upstream inputs
 
@@ -16,8 +24,7 @@ Use the commit-specific codeload ZIP links in `LabsMilkDropOriginalPack`;
 branch-based ZIP layout and bytes differ. The stager checks the entire outer
 archive, caps expansion, requires the full count and known extensions, and
 never follows archive directory paths into the app's filesystem. The stager removes its temporary ZIP after success. On failure the
-private stage is removed. A successful stage is not persistent until a
-future caller chooses how to publish that private catalog. The smoke runner
+private stage is removed. Android moves the verified stage into app-private, no-backup storage only after both archives pass. The smoke runner
 requires a fresh private staging parent and owns cleanup of that parent.
 
 The [projectM renderer](https://github.com/projectM-visualizer/projectm/tree/v4.1.8)
@@ -63,10 +70,12 @@ import from upstream avoids putting those assets in the OCF package.
   audio dynamics, resolved texture references and physical Android GPU runs
   remain necessary. The probe is not a flash, crash or full-playback guarantee.
 
-Next: expose an uninstalled/installing/verified state; enable manual selection
-only after actual renderer, accessibility and lifecycle validation. A failed
-preset must leave audio, controls and the prior visual intact. Safety review,
-real-hardware performance and governance for third-party visuals are separate
-from structural import/compilation; don't add these shaders to Eyes Open's
-curated rotation just because they compile. Preserve signed package identity
-and user data when an exact Labs update is eventually built.
+The Android client keeps the built-in rotation separate. Its private UI
+uses a searchable list, explicit download consent, progress, and verified
+catalog keys. The Android fullscreen bars and Back restoration have been
+checked on API 36. The stock-pack runtime, real-hardware performance and
+animated-output review still have separate gates. Do not enable third-party
+motion or put the stock presets into automatic rotation on headless load
+evidence alone. Preserve the Labs signing identity and users’ saved data.
+
+See [the captured fullscreen example](screenshots/labs-eyes-open-fullscreen-android.png).
