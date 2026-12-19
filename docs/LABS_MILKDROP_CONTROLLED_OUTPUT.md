@@ -68,8 +68,13 @@ separate assessment.
   11.04 ms, largest 25.2 ms); peak encoded channel 65 and largest step
   two codes. The largest 1080×1080 real two-preset workload initialized EGL
   and then lost the Android test device before any timing receipt; the host
-  emulator process segfaulted. This is an explicit failed benchmark gate,
-  not a physical device issue or an installed Flutter-test result.
+  emulator process segfaulted. The same real two-preset test reproduced
+  the host emulator crash at **640×360** after EGL initialization. A fresh
+  synthetic test passed at that exact reduced size (p95 11.89 ms, RGB 40–65,
+  max two codes/frame, zero central checker contrast). The cap reduces fill
+  cost, but does not resolve the real-preset Android runtime failure. This
+  is an explicit failed benchmark gate, not a physical device issue or an
+  installed Flutter-test result.
 
 `labs_gallery_output_guard_probe.cpp` exercises two separate EGL pbuffers
 headlessly. Compile it with C++17 plus projectM's public/generated headers,
