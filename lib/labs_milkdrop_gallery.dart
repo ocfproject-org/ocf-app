@@ -7,6 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import 'listening_help.dart';
 
 const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+const labsOriginalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
+
+Future<List<String>> labsOriginalPresetNames() async {
+  try {
+    final state = _Status.parse(
+      await _bridge.invokeMapMethod<Object?, Object?>('status'),
+    );
+    return state.names;
+  } on Object {
+    return const [];
+  }
+}
 
 /// Lists the verified original MilkDrop catalog and returns a name from it.
 ///
@@ -27,6 +39,67 @@ Future<bool> labsMilkDropGalleryAvailable() async {
     return false;
   }
 }
+
+Future<({List<String> names, String? last})?> prepareLabsOriginals({
+  required bool Function() active,
+  required void Function(double?) progress,
+  required bool retry,
+}) async {
+  var requested = false;
+  try {
+    for (var tick = 0; tick < 250 && active(); tick++) {
+      final status = _Status.parse(
+        await _bridge.invokeMapMethod<Object?, Object?>('status'),
+      );
+      if (!active()) return null;
+      if (status.phase == _Phase.ready) {
+        String? last;
+        try {
+          last = await _bridge.invokeMethod<String>('lastOriginal');
+        } on Object {
+          // History is optional; opening the local pack still works.
+        }
+        return (names: status.names, last: last);
+      }
+      if (status.phase == _Phase.unavailable ||
+          (status.phase == _Phase.error && (!retry || requested))) {
+        return null;
+      }
+      if (status.phase == _Phase.missing || status.phase == _Phase.error) {
+        if (requested) return null;
+        requested = true;
+        await _bridge.invokeMethod<void>('downloadOriginal');
+      }
+      if (!active()) return null;
+      progress(status.total > 0 ? status.bytes / status.total : null);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+  } on Object {
+    // The inline viewer offers a retry when the request failed or timed out.
+  }
+  return null;
+}
+
+Future<void> rememberLabsOriginal(String name) async {
+  try {
+    await _bridge.invokeMethod<void>('rememberOriginal', {'name': name});
+  } on Object {
+    // A preference write is not a rendering prerequisite.
+  }
+}
+
+String labsOriginalGettingReady(BuildContext context) => _Copy.of(context)
+    ._text(
+      'Getting MilkDrop presets ready…',
+      'Preparando los ajustes de MilkDrop…',
+      'Preparando as predefinições do MilkDrop…',
+    );
+
+String labsOriginalRetry(BuildContext context) => _Copy.of(context)._text(
+  'Retry MilkDrop setup',
+  'Reintentar la preparación de MilkDrop',
+  'Tentar configurar o MilkDrop novamente',
+);
 
 String labsMilkDropGalleryLabel(BuildContext context) =>
     _Copy.of(context).title;
@@ -321,11 +394,17 @@ class _Copy {
       _text('Preset help', 'Ayuda de ajustes', 'Ajuda de predefinições');
   String get stillPreview =>
       _text('Still preview', 'Vista fija', 'Prévia estática');
-  String get selectHelp => _text(
-    'Search by preset name and tap one for a still preview. Original MilkDrop motion and rotation are not enabled while visual output is being reviewed. The timer still rotates the built-in visuals when you choose them.',
-    'Busca por nombre y toca un ajuste para ver una imagen fija. El movimiento y la rotación de los ajustes originales están desactivados durante la revisión visual. El temporizador sigue alternando los ajustes integrados cuando los eliges.',
-    'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
-  );
+  String get selectHelp => labsOriginalMotion
+      ? _text(
+          'Choose a preset to start the original animation and rotate through the pack. Some presets flash rapidly. You can pause animation or turn rotation off.',
+          'Elige un ajuste para iniciar la animación original y recorrer la colección. Algunos ajustes parpadean rápidamente. Puedes pausar la animación o desactivar la rotación.',
+          'Escolha uma predefinição para iniciar a animação original e percorrer a coleção. Algumas piscam rapidamente. Você pode pausar a animação ou desativar a rotação.',
+        )
+      : _text(
+          'Search by preset name and tap one for a still preview. Original MilkDrop motion and rotation are not enabled while visual output is being reviewed. The timer still rotates the built-in visuals when you choose them.',
+          'Busca por nombre y toca un ajuste para ver una imagen fija. El movimiento y la rotación de los ajustes originales están desactivados durante la revisión visual. El temporizador sigue alternando los ajustes integrados cuando los eliges.',
+          'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
+        );
   String get fullscreenHelp => _text(
     'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',
     'Los controles se ocultan tras unos segundos en pantalla completa. Toca la imagen para verlos o desliza desde un borde para mostrar temporalmente las barras de Android. Usa Atrás o el botón de salida para volver a la vista integrada.',

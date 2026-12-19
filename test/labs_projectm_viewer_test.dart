@@ -7,6 +7,7 @@ import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
 
 const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
 const systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
 
 void main() {
@@ -160,7 +161,85 @@ void main() {
     expect(enabled.last, true);
     await tester.pump(const Duration(seconds: 31));
     expect(last('setPreset')?.arguments['preset'], 'orbit');
-  });
+  }, skip: originalMotion);
+
+  testWidgets('automatic first-use download and all 552 shuffled originals', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final names = List.generate(552, (i) => 'Original $i.milk');
+    String? previous = names.first;
+    var downloads = 0;
+    bool ready = false, failInitially = false;
+    List<String> selections() => calls
+        .where((call) => call.method == 'setPackPreset')
+        .map((call) => call.arguments['name'] as String)
+        .toList();
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return ready
+              ? {'state': 'ready', 'names': names}
+              : {'state': failInitially ? 'error' : 'missing'};
+        case 'downloadOriginal':
+          downloads++;
+          ready = true;
+          return true;
+        case 'lastOriginal':
+          return previous;
+        case 'rememberOriginal':
+          previous = call.arguments['name'] as String;
+          return null;
+        default:
+          throw StateError('unexpected pack method');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    await tester.pumpWidget(app());
+    await tester.pump();
+    expect(downloads, 0);
+    expect(selections(), isEmpty);
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(downloads, 1);
+    expect(selections(), hasLength(1));
+    expect(selections().first, isNot(names.first));
+    expect(last('state')?.arguments['animate'], true);
+    for (var i = 1; i <= names.length; i++) {
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump();
+    }
+    final played = selections();
+    expect(played, hasLength(553));
+    expect(played.take(552).toSet(), names.toSet());
+    expect(played.take(552).toList(), isNot(names));
+    expect(played[551], isNot(played[552]));
+    await tap(tester, find.byTooltip('Pause visuals'));
+    await tester.pump(const Duration(seconds: 31));
+    expect(selections(), hasLength(553));
+    final lastPicked = previous;
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await open(tester);
+    expect(downloads, 1); // Native storage cache can reopen with no network.
+    expect(selections().last, isNot(lastPicked));
+    expect(selections(), hasLength(554));
+
+    // An offline first run displays a reachable retry, not an endless spinner.
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    ready = false;
+    failInitially = true;
+    await open(tester);
+    expect(find.text('Retry MilkDrop setup'), findsOneWidget);
+    expect(downloads, 1);
+    await tap(tester, find.text('Retry MilkDrop setup'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(downloads, 2);
+    expect(last('state')?.arguments['animate'], true);
+  }, skip: !originalMotion);
 
   testWidgets('only full screen owns system bars and Back restores them', (
     tester,

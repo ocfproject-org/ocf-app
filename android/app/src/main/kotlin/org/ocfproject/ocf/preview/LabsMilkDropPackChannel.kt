@@ -15,6 +15,7 @@ import javax.net.ssl.HttpsURLConnection
 /** Only a deliberate Labs action fetches the exact upstream Original pack. */
 internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessenger) {
     private val store = getStore(context.noBackupFilesDir)
+    private val history = context.getSharedPreferences("labs-milkdrop-local", Context.MODE_PRIVATE)
     private val channel = MethodChannel(messenger, "org.ocfproject.ocf.labs/milkdrop")
 
     data class Preset(val file: File, val textures: File)
@@ -23,6 +24,14 @@ internal class LabsMilkDropPackChannel(context: Context, messenger: BinaryMessen
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(store.status())
+                "lastOriginal" -> result.success(history.getString("lastOriginal", null))
+                "rememberOriginal" -> {
+                    val name = call.argument<String>("name")
+                    if (name != null && name.length <= 512 && store.preset(name) != null) {
+                        history.edit().putString("lastOriginal", name).apply()
+                    }
+                    result.success(null)
+                }
                 "downloadOriginal" -> {
                     result.success(store.download())
                 }

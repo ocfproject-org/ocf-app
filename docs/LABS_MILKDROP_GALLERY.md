@@ -81,3 +81,25 @@ motion or put the stock presets into automatic rotation on headless load
 evidence alone. Preserve the Labs signing identity and users’ saved data.
 
 See [the captured fullscreen example](screenshots/labs-eyes-open-fullscreen-android.png).
+
+## Private Labs.6: automatic setup and shuffle
+
+The private `OCF_LABS_ORIGINAL_MOTION` build starts in Original MilkDrop when
+the listener opens Eyes Open. That action starts the roughly 5 MB verified
+upstream download only when the pack is missing. The installed pack is reused
+offline. If the first open has no connection, retry once connected. The APK
+does not redistribute the separate presets and textures.
+
+The first preset avoids the last one shown. The next presets come from a
+shuffled deck containing every Original by verified name, without repeats
+inside the deck. Each new deck avoids an immediate repeat at its boundary.
+Rotation defaults to 30 seconds; pause, Off, and the existing interval controls
+still work. The private Labs runtime does not filter the Original animations.
+Android Reduce Motion still takes precedence. Regular Preview and Play do not
+enable this build flag.
+
+Regression checks (existing default suite plus the private feature flag):
+`flutter test --dart-define=OCF_LABS_ORIGINAL_MOTION=true test/labs_milkdrop_gallery_test.dart test/labs_projectm_viewer_test.dart`.
+The private test covers fetch-on-open, cache reuse, retry, full 552-name
+shuffle, pause, and distinct starts. Other tests cover the unchanged fallback
+and fullscreen controls.

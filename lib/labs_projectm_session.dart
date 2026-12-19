@@ -51,6 +51,12 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   LabsVisualAudio? _audio;
   int? _texture;
   int _seconds = 0;
+  int _packSeconds = 30;
+  List<String> _packNames = const [];
+  List<String> _packDeck = [];
+  final _shuffleRandom = math.Random();
+  bool _preparingOriginals = false, _originalSetupFailed = false;
+  double? _originalProgress;
   String _preset = _presets.first;
   String? _packPreset;
   bool _loadingPackStill = false;
@@ -137,11 +143,21 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   }
 
   Future<void> _chooseFromPack(BuildContext context) async {
-    if (!_galleryAvailable || _texture == null || _menuOpen.value) return;
+    if (!_galleryAvailable ||
+        _texture == null ||
+        _menuOpen.value ||
+        _preparingOriginals)
+      return;
     _setMenuOpen(true);
     try {
       final name = await showLabsMilkDropGallery(context);
       if (!mounted || name == null) return;
+      if (labsOriginalMotion) {
+        final names = await labsOriginalPresetNames();
+        if (!mounted) return;
+        _packNames = names;
+        _resetDeck(name, omit: true);
+      }
       if (!await _selectPack(name) && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(labsMilkDropLoadFailure(context))),
@@ -199,7 +215,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       _audio = widget.openAudio();
       _texture = id;
       _scheduleVisibility();
-      _sync();
+      if (labsOriginalMotion && _galleryAvailable) {
+        unawaited(_startOriginals(id));
+      } else {
+        _sync();
+      }
     } catch (_) {
       if (id != null) await _closeTexture(id);
       if (mounted) _failed = true;
@@ -224,6 +244,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _failed = false;
     _packPreset = null;
     _loadingPackStill = false;
+    _packDeck = [];
+    _preparingOriginals = false;
+    _originalSetupFailed = false;
     _sync();
     _audio?.dispose();
     _audio = null;
@@ -243,7 +266,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         !_reduced &&
         !_held &&
         !_loadingPackStill &&
-        _packPreset == null;
+        !_preparingOriginals &&
+        !_originalSetupFailed &&
+        (_packPreset == null || labsOriginalMotion);
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
@@ -293,9 +318,19 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   void _armRotation() {
     _rotation?.cancel();
-    if (!_running || _seconds == 0 || _menuOpen.value || _packPreset != null) {
+    if (!_running || _menuOpen.value || _presetBusy) return;
+    if (_packPreset != null) {
+      if (!labsOriginalMotion || _packSeconds == 0 || _packNames.length < 2) {
+        return;
+      }
+      _rotation = Timer(Duration(seconds: _packSeconds), () {
+        if (_packDeck.isEmpty) _resetDeck(_packPreset);
+        if (_packDeck.isNotEmpty)
+          unawaited(_selectPack(_packDeck.removeLast()));
+      });
       return;
     }
+    if (_seconds == 0) return;
     _rotation = Timer(Duration(seconds: _seconds), () {
       unawaited(
         _select(_presets[(_presets.indexOf(_preset) + 1) % _presets.length]),
@@ -318,6 +353,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       });
       if (accepted == true && mounted && _texture == id) {
         _preset = preset;
+        _originalSetupFailed = false;
         _packPreset = null;
         _sync();
         _changed();
@@ -328,6 +364,56 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       _presetBusy = false;
       _armRotation();
     }
+  }
+
+  void _resetDeck(String? previous, {bool omit = false}) {
+    _packDeck = _packNames.where((name) => !omit || name != previous).toList()
+      ..shuffle(_shuffleRandom);
+    if (_packDeck.length > 1 && _packDeck.last == previous) {
+      final last = _packDeck.length - 1;
+      final other = _shuffleRandom.nextInt(last);
+      _packDeck[last] = _packDeck[other];
+      _packDeck[other] = previous!;
+    }
+  }
+
+  Future<void> _startOriginals(int id, {bool retry = false}) async {
+    if (_preparingOriginals) return;
+    _preparingOriginals = true;
+    _originalSetupFailed = false;
+    _originalProgress = null;
+    _sync();
+    _changed();
+    bool active() => mounted && _texture == id && !_failed;
+    final pack = await prepareLabsOriginals(
+      active: active,
+      retry: retry,
+      progress: (value) {
+        if (!active() || value == _originalProgress) return;
+        _originalProgress = value;
+        _changed();
+      },
+    );
+    if (!active()) return;
+    var selected = false;
+    if (pack != null && pack.names.isNotEmpty) {
+      _packNames = pack.names;
+      _resetDeck(pack.last);
+      if (_packDeck.isEmpty) _resetDeck(null);
+      final first = _packDeck.removeLast();
+      // Android can report the texture ID before its render surface is ready.
+      for (var attempt = 0; active() && attempt < 4; attempt++) {
+        selected = await _selectPack(first);
+        if (selected || !active()) break;
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+    if (!active()) return;
+    _preparingOriginals = false;
+    _originalSetupFailed = !selected;
+    _sync();
+    _armRotation();
+    _changed();
   }
 
   Future<bool> _selectPack(String name) async {
@@ -346,6 +432,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       });
       if (accepted != true || !mounted || _texture != id) return false;
       _packPreset = name;
+      _originalSetupFailed = false;
+      if (labsOriginalMotion) unawaited(rememberLabsOriginal(name));
       _changed();
       return true;
     } catch (_) {
@@ -405,6 +493,27 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   Widget _surface(BuildContext context) {
     final id = _texture;
+    if (_preparingOriginals || _originalSetupFailed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: _preparingOriginals
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(labsOriginalGettingReady(context)),
+                    LinearProgressIndicator(value: _originalProgress),
+                  ],
+                )
+              : TextButton(
+                  onPressed: id == null
+                      ? null
+                      : () => _startOriginals(id, retry: true),
+                  child: Text(labsOriginalRetry(context)),
+                ),
+        ),
+      );
+    }
     if (_failed) {
       return Center(
         child: Text(
@@ -440,7 +549,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
           onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
           icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
         ),
-        if (_packPreset != null)
+        if (_packPreset != null && !labsOriginalMotion)
           Chip(label: Text(labsMilkDropStillLabel(context)))
         else if (_reduced)
           Chip(label: Text(words.labsReduceMotion))
@@ -474,13 +583,15 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         if (_galleryAvailable)
           IconButton.filledTonal(
             tooltip: labsMilkDropGalleryLabel(context),
-            onPressed: () => unawaited(_chooseFromPack(context)),
+            onPressed: _preparingOriginals
+                ? null
+                : () => unawaited(_chooseFromPack(context)),
             icon: const Icon(Icons.collections_outlined),
           ),
-        if (_packPreset == null)
+        if (_packPreset == null || labsOriginalMotion)
           PopupMenuButton<int>(
             tooltip: words.labsPresetRotation,
-            initialValue: _seconds,
+            initialValue: _packPreset == null ? _seconds : _packSeconds,
             icon: const Icon(Icons.timer_outlined),
             style: menuStyle,
             onOpened: () => _setMenuOpen(true),
@@ -488,7 +599,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             onSelected: (seconds) {
               if (!mounted) return;
               _setMenuOpen(false);
-              _seconds = seconds;
+              if (_packPreset == null) {
+                _seconds = seconds;
+              } else {
+                _packSeconds = seconds;
+              }
               _armRotation();
               _changed();
             },
@@ -547,7 +662,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             child: ColoredBox(
               color: const Color(0xff0e1320),
               child: _fullScreen == null
-                  ? ExcludeSemantics(child: _surface(context))
+                  ? (_preparingOriginals || _originalSetupFailed
+                        ? _surface(context)
+                        : ExcludeSemantics(child: _surface(context)))
                   : const SizedBox.expand(),
             ),
           ),
