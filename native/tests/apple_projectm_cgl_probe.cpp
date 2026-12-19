@@ -33,7 +33,7 @@ class ScopedCGL final {
   void open() {
     const CGLPixelFormatAttribute attrs[] = {
         kCGLPFAOpenGLProfile,
-        static_cast<CGLPixelFormatAttribute>(kCGLOGLPVersion_4_1_Core),
+        static_cast<CGLPixelFormatAttribute>(kCGLOGLPVersion_GL4_Core),
         static_cast<CGLPixelFormatAttribute>(0),
     };
     CGLPixelFormatObj format = nullptr;
@@ -78,10 +78,23 @@ void run() {
   ScopedCGL context;
   context.open();
   const auto* version = glGetString(GL_VERSION);
+  const auto* shading = glGetString(GL_SHADING_LANGUAGE_VERSION);
   const auto* renderer = glGetString(GL_RENDERER);
-  require(version && renderer, "CGL has no OpenGL context strings");
-  std::printf("CGL OpenGL %s, %s\n", reinterpret_cast<const char*>(version),
-              reinterpret_cast<const char*>(renderer));
+  require(version && shading && renderer, "CGL has no OpenGL context strings");
+  std::printf("CGL OpenGL %s, GLSL %s, %s\n", reinterpret_cast<const char*>(version),
+              reinterpret_cast<const char*>(shading), reinterpret_cast<const char*>(renderer));
+  GLint glMajor = 0, glMinor = 0, profile = 0;
+  glGetIntegerv(GL_MAJOR_VERSION, &glMajor);
+  glGetIntegerv(GL_MINOR_VERSION, &glMinor);
+  glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+  int glslMajor = 0, glslMinor = 0;
+  require(glGetError() == GL_NO_ERROR &&
+              (profile & GL_CONTEXT_CORE_PROFILE_BIT) != 0 &&
+              (glMajor > 4 || (glMajor == 4 && glMinor >= 1)) &&
+              std::sscanf(reinterpret_cast<const char*>(shading), "%d.%d",
+                          &glslMajor, &glslMinor) == 2 &&
+              (glslMajor > 4 || (glslMajor == 4 && glslMinor >= 10)),
+          "CGL requires OpenGL 4.1 Core and GLSL 4.10 or newer");
 
   constexpr GLsizei width = 160, height = 96;
   FrameOutput output;
