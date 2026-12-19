@@ -6,9 +6,12 @@
 #include <projectM-4/projectM.h>
 
 #include "labs_projectm_presets.h"
+#include "labs_milkdrop_original_compat.h"
 
 #include <array>
+#include <filesystem>
 #include <memory>
+#include <string>
 
 namespace {
 
@@ -82,6 +85,53 @@ class ProjectMSurface final {
     return loaded;
   }
 
+  bool setPackPreset(const std::string& presetPath, const std::string& textureDirectory,
+                     bool animate) {
+    if (!engine_) return false;
+    namespace fs = std::filesystem;
+    // The Kotlin caller resolves catalog names exclusively through a verified
+    // app-private Pack. Reject mismatched folders even on that internal API.
+    const fs::path preset(presetPath);
+    const fs::path textures(textureDirectory);
+    if (!preset.is_absolute() || !textures.is_absolute() ||
+        preset.extension() != ".milk" ||
+        preset.parent_path().filename() != "Milkdrop-Original" ||
+        textures.filename() != "textures" ||
+        preset.parent_path().parent_path() != textures.parent_path() ||
+        textures.parent_path().filename().string().substr(0, 10) != ".milkdrop-") return false;
+    std::error_code error;
+    if (!fs::is_regular_file(preset, error) || !fs::is_directory(textures, error)) return false;
+
+    const auto previousTextures = texture_directory_;
+    const bool textureChange = previousTextures != textureDirectory;
+    bool loaded = false;
+    try {
+      if (textureChange) setTextureDirectory(textureDirectory);
+      failed_preset_ = false;
+      projectm_load_preset_file(engine_, presetPath.c_str(), animate);
+      if (failed_preset_) {
+        // Original MilkDrop joins numbered equation fragments before compiling.
+        // Keep the input immutable, and never change existing compatible files.
+        const auto source = ocf::labs::milkdrop_original::readPreset(presetPath);
+        const auto fixed = source
+            ? ocf::labs::milkdrop_original::restoreEquationContinuations(*source)
+            : std::nullopt;
+        if (fixed) {
+          failed_preset_ = false;
+          projectm_load_preset_data(engine_, fixed->c_str(), animate);
+        }
+      }
+      loaded = !failed_preset_;
+    } catch (...) {
+      // Keep the current renderable scene on local I/O/resource failures.
+    }
+    failed_preset_ = false;
+    if (!loaded && textureChange && texture_directory_ != previousTextures) {
+      setTextureDirectory(previousTextures);
+    }
+    return loaded;
+  }
+
   bool render(const float* pcm, unsigned int frames) {
     if (!engine_ || failed_preset_) return false;
     EGLint width = 0, height = 0;
@@ -100,7 +150,14 @@ class ProjectMSurface final {
   }
 
  private:
+  void setTextureDirectory(const std::string& path) {
+    const char* paths[] = {path.c_str()};
+    projectm_set_texture_search_paths(engine_, paths, path.empty() ? 0 : 1);
+    texture_directory_ = path;
+  }
+
   ANativeWindow* window_;
+  std::string texture_directory_;
   EGLDisplay display_ = EGL_NO_DISPLAY;
   EGLSurface surface_ = EGL_NO_SURFACE;
   EGLContext context_ = EGL_NO_CONTEXT;
@@ -108,6 +165,16 @@ class ProjectMSurface final {
   EGLint width_ = 0, height_ = 0;
   bool current_ = false, failed_preset_ = false;
 };
+
+std::optional<std::string> pathFromUtf8(JNIEnv* env, jbyteArray value) {
+  if (!value) return std::nullopt;
+  const auto length = env->GetArrayLength(value);
+  if (length <= 0 || length > 4096) return std::nullopt;
+  std::string path(static_cast<size_t>(length), '\0');
+  env->GetByteArrayRegion(value, 0, length, reinterpret_cast<jbyte*>(path.data()));
+  if (env->ExceptionCheck() || path.find('\0') != std::string::npos) return std::nullopt;
+  return path;
+}
 
 }  // namespace
 
@@ -135,6 +202,24 @@ Java_org_ocfproject_ocf_preview_LabsProjectMRenderer_nativeSetPreset(
       text, animate == JNI_TRUE);
   env->ReleaseStringUTFChars(preset, text);
   return loaded ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_ocfproject_ocf_preview_LabsProjectMRenderer_nativeSetPackPreset(
+    JNIEnv* env, jobject, jlong handle, jbyteArray preset_path, jbyteArray texture_path,
+    jboolean animate) {
+  if (!handle) return JNI_FALSE;
+  try {
+    const auto preset = pathFromUtf8(env, preset_path);
+    if (!preset) return JNI_FALSE;
+    const auto textures = pathFromUtf8(env, texture_path);
+    if (!textures) return JNI_FALSE;
+    return reinterpret_cast<ProjectMSurface*>(handle)->setPackPreset(
+        *preset, *textures, animate == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
+  } catch (...) {
+    // Never let a C++ allocation/filesystem exception cross a JNI boundary.
+    return JNI_FALSE;
+  }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
