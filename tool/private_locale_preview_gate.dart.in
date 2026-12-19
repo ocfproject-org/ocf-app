@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copied into lib/ only by the private staging tool. No public assets use this.
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+
+import 'l10n/language_store.dart';
+import 'personal_draft_catalog.dart';
+import 'personal_plan.dart';
+
+typedef PrivateLocalePreview = ({
+  List<OcfLanguage> choices,
+  PersonalDraftLoader? loader,
+});
+
+const _englishSha =
+    'fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c';
+const _receipts = <String, PersonalDraftReceipt>{
+  'es': (
+    sha256: '9eec1258cdff1a3276e7faada8b23377fbb2ef24deee58e0b763c46851bd97d2',
+    coreRevision: '549df6b013cf59916b47242603bd9d3717dd8293',
+  ),
+  'pt-BR': (
+    sha256: 'd64fb2fc22545b74fe7d4e105a954052340d8fc3ae977da05ef61cb9f3dd2f9c',
+    coreRevision: '4acd4c7617cea502bd81eee006473b10a12b33f0',
+  ),
+};
+
+Future<PrivateLocalePreview> resolvePrivateLocalePreview({
+  required bool enabled,
+  AssetBundle? bundle,
+}) async {
+  const public = (choices: OcfLanguage.approvedChoices, loader: null);
+  if (!enabled) return public;
+  final assets = bundle ?? rootBundle;
+  try {
+    final english = await assets.loadString('assets/personal/en-US.json');
+    if (sha256.convert(utf8.encode(english)).toString() != _englishSha) {
+      return public;
+    }
+    final timing = PersonalFunctionCatalog.decode(english);
+    final loader = PersonalDraftLoader(bundle: assets, receipts: _receipts);
+    for (final locale in _receipts.keys) {
+      final provisional = await loader.load(locale);
+      final localized = provisional.matchTiming(timing);
+      if (provisional.unavailable.isNotEmpty ||
+          localized.functions.length != 59 ||
+          localized.prompts.length != 235 ||
+          localized.functions.expand((plan) => plan.narratedEvents).length != 2556) {
+        return public;
+      }
+    }
+    return (choices: OcfLanguage.values, loader: loader);
+  } catch (_) {
+    // Missing, altered or mismatched provisional inputs never show draft choices.
+    return public;
+  }
+}

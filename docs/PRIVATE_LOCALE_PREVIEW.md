@@ -1,0 +1,18 @@
+# Private Spanish and Brazilian Portuguese Personal Function test
+
+This source-only staging workflow is for internal recorder and settings testing against App revision `f0807fad466ef0100a4ddea42ca9a9441770a628`. It is not a language rollout, an app installer, an official localized audio edition, or a website translation.
+
+Use authorized, exact previously validated `es.json` and `pt-BR.json` inputs only. They contain provisional texts for the same 59 timed plans and 2,556 narration events per locale, not audio. Do not regenerate or normalize their bytes. Their canonical Core revisions and hashes are fixed in the stage tool and the bootstrap template. The engine retains unchanged session timing, stable IDs, and existing local source and take identity boundaries. Artwork, media, export format, public locale choices, and public package definitions do not change.
+
+1. Extract a fresh source archive into `mktemp -d /tmp/ocf-private-locale.XXXXXXXX`. If using an unmodified archive of the pinned revision, apply this source-only tooling patch inside it first. Do not use a Git checkout.
+2. From that archive, run `python3 tool/stage-private-locale-preview.py --private-provisional "$PWD" /path/to/verified-receipts`. Output is only inside that archive. The tool refuses a Git worktree, modified pinned inputs, partial receipt sets, and symlinked project targets.
+3. Keep the profile/build private and separate from any real installation or library. For a known isolated Linux test environment, direct `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_RUNTIME_DIR` to scratch folders under the archive before using Flutter. Use the explicit flag `--dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true` only for that private test build. Normal builds must always start from the clean unmodified public checkout, not this staged archive.
+4. Use the normal Settings language selector, then Create → Personal Function or Shared Voice Setup. The bootstrap exposes only the built-in Spanish and Brazilian Portuguese choices when both exact bundled scripts, the frozen English asset, and every timing match pass. Without the flag or if any required asset is bad or absent, only the existing public device/English choices appear. Portuguese (Portugal) does not automatically select the Brazilian locale.
+5. After testing, discard the archive and its disposable test profile.
+
+## Current limits
+
+- App UI ARB inventory is 1,351 English messages. Spanish defines all 1,351; Brazilian Portuguese uses 1,339 generic Portuguese entries and 13 Brazil-specific entries, one overlapping, for all 1,351. This checks message keys, not all rendered screens, hard-coded native/UI wording, or translation quality.
+- Each locale has 59 guide records, 73 cue-prose commands and 264 guide supplement draft fields in source. Those are explicitly draft and the ordinary packaged guide path does not declare them as localized assets; this private Personal Function stage does not ship or enable them.
+- The live bundled affirmations catalog has 783 stable IDs. This source snapshot declares neither `affirmations-es.json` nor `affirmations-pt-BR.json`. The localized practice loader needs a complete, source-matching projection and rejects missing/mismatched inputs rather than silently substituting English in that locale. Do not treat localized Affirmations or My Morning as ready. This staging tool intentionally changes neither the practice loader nor English content.
+- Two intentionally held optional affirmations stay excluded from both timed script projections. No localized official audio or device/store tests are implied. Public selector, official website, and release jobs remain unchanged.
