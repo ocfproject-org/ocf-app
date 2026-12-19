@@ -37,18 +37,26 @@ InstalledDesktopPreview? _installed({
   probe: probe,
 );
 
-Map<String, Object?> _releaseBody() {
+List<int> _receiptFor(int build) =>
+    utf8.encode('$_sha  ocf-preview_0.1.0-alpha.${build}_linux_amd64.deb\n');
+
+Map<String, Object?> _releaseBody([int build = 224]) {
+  final tag = 'v0.1.0-alpha.$build';
+  final filename = 'ocf-preview_0.1.0-alpha.${build}_linux_amd64.deb';
+  final receipt = '$_release/download/$tag/SHA256SUMS-linux.txt';
+  final checksum = _receiptFor(build);
   final commit = 'a' * 40;
   final prior = 'b' * 40;
   final exact =
-      '# OCF App 0.1.0-alpha.224\n\nTest release.\n\n## Fixes\n\n- Exact change.\n\n'
+      '# OCF App 0.1.0-alpha.$build\n\nTest release.\n\n## Fixes\n\n- Exact change.\n\n'
       'Source: $commit\nPrevious release source: $prior\n';
   final digest = sha256.convert(utf8.encode(exact));
   return {
-    'id': 100,
-    'url': 'https://api.github.com/repos/ocfproject-org/ocf-app/releases/100',
-    'html_url': '$_release/tag/$_desktopTag',
-    'tag_name': _desktopTag,
+    'id': build,
+    'url':
+        'https://api.github.com/repos/ocfproject-org/ocf-app/releases/$build',
+    'html_url': '$_release/tag/$tag',
+    'tag_name': tag,
     'target_commitish': commit,
     'draft': false,
     'prerelease': true,
@@ -57,21 +65,21 @@ Map<String, Object?> _releaseBody() {
         '$exact\n## Desktop downloads\n'
         '- **Linux:** unsigned Debian package for Ubuntu/Pop!_OS 24.04 x86-64.\n'
         '<!-- ocf-desktop-release-source:$commit -->\n'
-        '<!-- ocf-release-plan:v1 $_desktopTag $commit $prior $digest ${'f' * 64} -->',
+        '<!-- ocf-release-plan:v1 $tag $commit $prior $digest ${'f' * 64} -->',
     'assets': [
       {
-        'name': _filename,
+        'name': filename,
         'state': 'uploaded',
         'size': 235000,
         'digest': 'sha256:$_sha',
-        'browser_download_url': '$_release/download/$_desktopTag/$_filename',
+        'browser_download_url': '$_release/download/$tag/$filename',
       },
       {
         'name': 'SHA256SUMS-linux.txt',
         'state': 'uploaded',
-        'size': _checksum.length,
-        'digest': 'sha256:${sha256.convert(_checksum)}',
-        'browser_download_url': _receipt,
+        'size': checksum.length,
+        'digest': 'sha256:${sha256.convert(checksum)}',
+        'browser_download_url': receipt,
       },
     ],
   };
@@ -215,6 +223,98 @@ void main() {
     expect(notice?.releasePage, Uri.parse('$_release/tag/$_desktopTag'));
     expect(endpoints.any((e) => e.path.endsWith('.deb')), isFalse);
   });
+
+  test(
+    'four full pages allow an independently verified older receipt',
+    () async {
+      final pages = <int>[];
+      final receipts = <String>[];
+      final checker = DesktopPreviewNoticeChecker(
+        readInstalled: ({required optedIn}) async => _installed(
+          version: '0.1.0-alpha.224',
+          build: '224',
+          probe: (
+            platform: _linux.platform,
+            architecture: _linux.architecture,
+            executable: _linux.executable,
+            osRelease: _linux.osRelease,
+            dpkgRecord: _linux.dpkgRecord.replaceAll('223', '224'),
+            windows: null,
+          ),
+        ),
+        get: (uri, _, _) async {
+          if (uri.host == 'api.github.com') {
+            final page = int.parse(uri.queryParameters['page']!);
+            pages.add(page);
+            final body = <Object?>[
+              if (page == 1) _releaseBody(225),
+              if (page == 2) _releaseBody(226),
+            ];
+            while (body.length < 5) {
+              body.add({'tag_name': 'unrelated-${page}-${body.length}'});
+            }
+            return _reply(bytes: utf8.encode(jsonEncode(body)));
+          }
+          receipts.add(uri.host == 'github.com' ? uri.pathSegments[4] : 'cdn');
+          if (uri.pathSegments.contains('v0.1.0-alpha.226')) {
+            return _reply(
+              status: 302,
+              redirect: 'https://release-assets.githubusercontent.com/receipt',
+            );
+          }
+          if (uri.host == 'release-assets.githubusercontent.com') {
+            return _reply(status: 503);
+          }
+          return _reply(bytes: _receiptFor(225));
+        },
+      );
+      final notice = await checker.checkNow(optedIn: true);
+      expect(pages, [1, 2, 3, 4]);
+      expect(receipts, ['v0.1.0-alpha.226', 'cdn', 'v0.1.0-alpha.225']);
+      expect(notice?.build, 225);
+      expect(notice?.releasePage, Uri.parse('$_release/tag/v0.1.0-alpha.225'));
+      expect(notice?.exactNotes, 'Fixes\n- Exact change.');
+    },
+  );
+
+  test(
+    'unavailable receipts are not up-to-date and rate limits stop immediately',
+    () async {
+      for (final (firstStatus, limited, expected, requested) in [
+        (503, false, DesktopNoticeCheckProblem.unavailable, 2),
+        (403, false, DesktopNoticeCheckProblem.unavailable, 2),
+        (403, true, DesktopNoticeCheckProblem.rateLimited, 1),
+      ]) {
+        var receipts = 0;
+        final checker = DesktopPreviewNoticeChecker(
+          readInstalled: ({required optedIn}) async => _installed(),
+          get: (uri, _, _) async {
+            if (uri.host == 'api.github.com') {
+              return _reply(
+                bytes: utf8.encode(
+                  jsonEncode([_releaseBody(225), _releaseBody(224)]),
+                ),
+              );
+            }
+            return ++receipts == 1
+                ? _reply(status: firstStatus, limited: limited)
+                : _reply(status: 404);
+          },
+        );
+        await expectLater(
+          checker.checkNow(optedIn: true),
+          throwsA(
+            isA<DesktopNoticeCheckException>().having(
+              (e) => e.problem,
+              'problem',
+              expected,
+            ),
+          ),
+        );
+        expect(receipts, requested);
+      }
+    },
+  );
 
   test(
     'receipt accepts one GitHub CDN hop but no arbitrary or insecure redirect',

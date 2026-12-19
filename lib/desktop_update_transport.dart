@@ -174,6 +174,7 @@ final class DesktopPreviewNoticeChecker {
 
       // A duplicate tag has already been removed above and each accepted v1
       // tag has a distinct build ordinal. Stop after first verified receipt.
+      var receiptUnavailable = false;
       for (final candidate in inventory) {
         DesktopPublicResponse response;
         try {
@@ -192,7 +193,10 @@ final class DesktopPreviewNoticeChecker {
           continue;
         }
         if (response.status >= 500 || response.status == 403) {
-          throw const FormatException('Could not read checksum');
+          // A failure on one asset is not a release-list or rate-limit failure.
+          // A different candidate still needs its own fully verified receipt.
+          receiptUnavailable = true;
+          continue;
         }
         if (response.status != 200) continue;
         final notice = selectDesktopPreviewNotice(
@@ -201,6 +205,11 @@ final class DesktopPreviewNoticeChecker {
           {candidate.checksum: response.bytes},
         );
         if (notice != null) return notice;
+      }
+      if (receiptUnavailable) {
+        throw const DesktopNoticeCheckException(
+          DesktopNoticeCheckProblem.unavailable,
+        );
       }
       return null;
     } on SocketException {
