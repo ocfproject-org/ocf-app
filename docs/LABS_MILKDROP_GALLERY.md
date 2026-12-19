@@ -1,17 +1,24 @@
-# Labs: standard MilkDrop preset pack engineering checkpoint
+# Eyes Open: original MilkDrop presets
 
-The three OCF-authored Eyes Open presets stay separate. The Android Labs
-gallery targets **all 552 standard MilkDrop presets plus 67 matching textures**.
-It is not all projectM collections, and it is not enabled in regular OCF
-Preview or the Play build.
+In an Android Preview build that includes Eyes Open, start any audio in OCF
+and choose **Open Eyes Open** from **Now Playing**. Listening does not
+require the visualizer. Closing Eyes Open leaves your audio playing. This
+guide does not announce a Google Play release or support on other platforms.
 
-Start playback, open **Eyes Open** from Now Playing, then use **Original
-MilkDrop presets** to open the gallery. The pack is fetched only after
-confirmation. Search by name and select a still preview. The built-in timer
-does not carry over to these presets. Android fullscreen hides the app
-controls after a pause; tap the artwork to reveal them, or use Android's
-edge swipe for its system bars. Back or **Exit full screen** restores the
-inline view.
+On first open, OCF downloads about 5 MB directly from projectM on GitHub:
+**552 standard MilkDrop presets plus 67 textures**, not every projectM
+collection. The app verifies and caches the catalog for offline use. If it
+cannot download on first use, retry once connected. The installer does not
+contain these third-party presets or textures.
+
+Use **Original MilkDrop presets** to search by name or let shuffle play the
+catalog. Original presets keep their motion, and some flash rapidly.
+**Pause visuals** stops animation; turning rotation off keeps one scene.
+Android Reduce Motion still applies. The three OCF-authored presets are separate.
+
+Android fullscreen hides the app controls after a pause. Tap the artwork
+to reveal them, or swipe from an edge to show Android's system bars.
+Back or **Exit full screen** restores the inline view.
 
 ## Exact upstream inputs
 
@@ -35,8 +42,8 @@ files. The [Cream of the Crop notice](https://github.com/projectM-visualizer/pre
 explicitly notes missing individual preset licenses. [MilkDrop's author](https://www.geisswerks.com/milkdrop2web/index.html)
 mentions the original code's BSD license separately from collecting preset
 rights. Don't bundle, mirror, or publish any of these media/visual assets
-under OCF's license on that basis. A separate, explicit download or local
-import from upstream avoids putting those assets in the OCF package.
+under OCF's license on that basis. The separate first-use download from upstream avoids putting those assets
+in the OCF package.
 
 ## Tests and remaining gates
 
@@ -70,9 +77,9 @@ import from upstream avoids putting those assets in the OCF package.
   audio dynamics, resolved texture references and physical Android GPU runs
   remain necessary. The probe is not a flash, crash or full-playback guarantee.
 
-The Android client keeps the built-in rotation separate. Its private UI
-uses a searchable list, explicit download consent, progress, and verified
-catalog keys. The Android fullscreen bars and Back restoration have been
+The Android client keeps the built-in rotation separate. The historical
+still-preview Labs build asked for download confirmation before staging
+and showed verified catalog names in a searchable list. The Android fullscreen bars and Back restoration have been
 checked on API 36. A signed API 36 emulator also downloaded the original pack, displayed the
 gallery, and selected Dragon Science with the audio player still playing.
 Physical-device performance and animated-output review remain separate
@@ -95,8 +102,8 @@ shuffled deck containing every Original by verified name, without repeats
 inside the deck. Each new deck avoids an immediate repeat at its boundary.
 Rotation defaults to 30 seconds; pause, Off, and the existing interval controls
 still work. The private Labs runtime does not filter the Original animations.
-Android Reduce Motion still takes precedence. Regular Preview and Play do not
-enable this build flag.
+Android Reduce Motion still takes precedence. This describes the private
+Labs.6 behavior before feature-enabled Android Preview packaging.
 
 Regression checks (existing default suite plus the private feature flag):
 `flutter test --dart-define=OCF_LABS_ORIGINAL_MOTION=true test/labs_milkdrop_gallery_test.dart test/labs_projectm_viewer_test.dart`.
@@ -108,9 +115,9 @@ In the private motion build, Original rotation choices (including Off) are
 remembered on this device independently from the curated preset timer. Off
 stops switching presets; it does not pause the visualizer.
 
-## Main-app Android integration trial
+## Feature-enabled Android Preview packaging
 
-The disabled-by-default main Android integration uses the same optional
+The opt-in Preview build uses the same optional
 Now Playing surface for verified official recordings, local audio, Smart Play,
 Quick Play and custom sessions. It reads only a bounded copy of OCF's own
 post-mix audio; opening or closing it does not need microphone or system
@@ -120,11 +127,12 @@ The isolated packaging trial uses the exact ABI-matched
 `OCF_LABS_NATIVE_LIBS` inputs together with Gradle property
 `ocf-main-projectm=true` and Flutter define
 `OCF_MAIN_PROJECTM_ANDROID=true`. It preserves the normal Preview/Play app
-IDs and separate signers. Do not use those switches for a published package
-until installed audio, lifecycle, graphics and store checks are complete.
-Original motion is a separate compile switch for the trial; the stock preset
-archives are not included in the package. Desktop and Apple renderer
-adapters are not enabled by this change.
+IDs and separate signers. Feature-enabled Preview also sets
+`OCF_LABS_ORIGINAL_MOTION=true`. Stock preset archives are not included.
+Check the exact package identity, upgrade and saved data, playback and
+visualizer lifecycle, and renderer licensing files before publishing.
+Store review and Desktop/Apple packages are separate from this Android
+Preview build.
 
 ## Linux Preview (opt-in)
 The Linux Now Playing viewer uses the same upstream pack and existing local

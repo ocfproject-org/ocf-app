@@ -31,7 +31,7 @@ HelpSection _nativeSection(String id, String title, List<String> paragraphs) =>
       ],
     );
 
-/// Private Labs help, opened only from the installed visualizer gallery.
+/// Eyes Open help, opened only from the installed visualizer gallery.
 Future<void> showLabsMilkDropHelp(
   BuildContext context, {
   required String title,

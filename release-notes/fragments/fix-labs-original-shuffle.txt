@@ -1,1 +1,1 @@
-Private Android Labs: Eyes Open automatically prepares Original MilkDrop on first use, then starts on a different preset and shuffles the full pack.
+Eyes Open downloads the verified Original MilkDrop pack once from projectM on GitHub. Use all 552 presets offline after setup, choose one by name, or shuffle through the full catalog.

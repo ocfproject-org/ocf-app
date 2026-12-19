@@ -8,10 +8,16 @@ plugins {
 }
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
+val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
+check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
 check(!mainProjectM || labsNativeLibs != null) {
     "Main Eyes Open requires the verified, bundled Android renderer libraries."
+}
+val projectMNotices = providers.environmentVariable("OCF_PROJECTM_NOTICES").orNull
+check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
+    "Unsigned Eyes Open Preview requires the feature libraries and notices."
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
@@ -57,6 +63,17 @@ android {
             }
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
+        if (previewUnsigned) {
+            check(providers.gradleProperty("target-platform").orNull == "android-arm64" ||
+                providers.gradleProperty("target-platform").orNull == "android-arm64,android-x64") {
+                "Eyes Open Preview requires explicitly selected supported Flutter ABIs."
+            }
+            check(providers.gradleProperty("disable-abi-filtering").orNull == "true")
+            val targets = providers.gradleProperty("target-platform").orNull
+            ndk { abiFilters += if (targets == "android-arm64") {
+                listOf("arm64-v8a")
+            } else { listOf("arm64-v8a", "x86_64") } }
+        }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
@@ -75,8 +92,12 @@ android {
         }
         sourceSets.getByName("main").jniLibs.srcDir(libraries)
     }
+    if (projectMNotices != null) {
+        check(mainProjectM && file(projectMNotices).isDirectory)
+        sourceSets.getByName("main").assets.srcDir(projectMNotices)
+    }
     signingConfigs {
-        if (!storeUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -88,7 +109,7 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }
