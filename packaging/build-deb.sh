@@ -4,11 +4,16 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 bundle=${1:?usage: build-deb.sh FLUTTER_BUNDLE DEBIAN_VERSION OUTPUT_FILE [PINNED_PROJECTM_PREFIX]}
 version=${2:?missing Debian version}
 output=$(realpath -m "${3:?missing output file}")
-dpkg --validate-version "$version"
-test -f "$bundle/ocf_preview" && test -x "$bundle/ocf_preview"
-test -f "$bundle/lib/libocf_engine.so"
-readelf -h "$bundle/ocf_preview" | grep -q 'Advanced Micro Devices X86-64'
-dynamic=$(readelf -d "$bundle/ocf_preview")
+die() {
+  printf 'OCF Debian package: %s\n' "$*" >&2
+  exit 1
+}
+dpkg --validate-version "$version" || die "Invalid Debian version: $version"
+[[ -f "$bundle/ocf_preview" && -x "$bundle/ocf_preview" ]] || die 'Missing executable Flutter runner.'
+test -f "$bundle/lib/libocf_engine.so" || die 'Missing bundled OCF audio engine.'
+runner_header=$(readelf -h "$bundle/ocf_preview") || die 'Cannot read Flutter runner ELF header.'
+[[ "$runner_header" == *'Advanced Micro Devices X86-64'* ]] || die 'Flutter runner is not x86-64.'
+dynamic=$(readelf -d "$bundle/ocf_preview") || die 'Cannot read Flutter runner ELF dependencies.'
 projectm_prefix=${4:-}
 projectm_pin=4967dc003e5206d7df3ff447287f7609c47d2343
 projectm_eval_pin=e8c311e86f4d8c082e96e02b6a33525034eee6d4
@@ -21,16 +26,31 @@ if [[ $dynamic == *'[libprojectM-4.so.4]'* ]]; then
   viz_lib="$bundle/lib/libprojectM-4.so.4"
   projectm_src="$projectm_prefix/src"
   projectm_eval_src="$projectm_src/vendor/projectm-eval"
-  test -f "$viz_lib" && test ! -L "$viz_lib"
-  test "$(git -C "$projectm_src" rev-parse HEAD)" = "$projectm_pin"
-  test "$(git -C "$projectm_eval_src" rev-parse HEAD)" = "$projectm_eval_pin"
-  git -C "$projectm_src" diff --exit-code HEAD --quiet
-  git -C "$projectm_eval_src" diff --exit-code HEAD --quiet
-  cmp -s "$viz_lib" "$projectm_prefix/build/src/libprojectM/libprojectM-4.so.4.1.8"
-  library_dynamic=$(readelf -d "$viz_lib")
-  [[ $library_dynamic == *SONAME*'[libprojectM-4.so.4]'* ]]
-  [[ $dynamic == *'[libcurl.so.4]'* && $dynamic == *'[libarchive.so.13]'* &&
-     $dynamic == *'[libEGL.so.1]'* && $dynamic == *'[libGLESv2.so.2]'* ]]
+  [[ -f "$viz_lib" && ! -L "$viz_lib" ]] ||
+    die 'Missing real projectM shared library file in Flutter bundle (symlinks are not accepted).'
+  renderer_head=$(git -C "$projectm_src" rev-parse --verify HEAD) || die 'Cannot inspect the projectM source checkout.'
+  [[ "$renderer_head" == "$projectm_pin" ]] ||
+    die "Unexpected projectM source revision: $renderer_head (expected $projectm_pin)."
+  evaluator_head=$(git -C "$projectm_eval_src" rev-parse --verify HEAD) || die 'Cannot inspect the projectM evaluator checkout.'
+  [[ "$evaluator_head" == "$projectm_eval_pin" ]] ||
+    die "Unexpected projectM evaluator revision: $evaluator_head (expected $projectm_eval_pin)."
+  git -C "$projectm_src" diff --exit-code HEAD --quiet || die 'The pinned projectM source working tree is modified.'
+  git -C "$projectm_eval_src" diff --exit-code HEAD --quiet || die 'The pinned projectM evaluator working tree is modified.'
+  built_lib="$projectm_prefix/build/src/libprojectM/libprojectM-4.so.4.1.8"
+  test -f "$built_lib" || die 'Missing library from the pinned projectM build.'
+  if ! cmp -s "$viz_lib" "$built_lib"; then
+    sha256sum "$built_lib" "$viz_lib" >&2
+    die 'Bundled projectM library differs byte-for-byte from the pinned build.'
+  fi
+  library_dynamic=$(readelf -d "$viz_lib") || die 'Cannot read bundled projectM library ELF metadata.'
+  [[ $library_dynamic == *SONAME*'[libprojectM-4.so.4]'* ]] ||
+    die 'Bundled projectM library has an unexpected SONAME.'
+  for dependency in libcurl.so.4 libarchive.so.13 libEGL.so.1 libGLESv2.so.2; do
+    if [[ $dynamic != *"[$dependency]"* ]]; then
+      printf '%s\n' "$dynamic" | grep -F '(NEEDED)' >&2 || true
+      die "Flutter runner is missing shared dependency $dependency."
+    fi
+  done
   visualizer_dependencies=', libegl1, libgles2, libcurl4t64, libarchive13t64, ca-certificates'
 elif [[ -n $projectm_prefix || -e "$bundle/lib/libprojectM-4.so.4" ]]; then
   echo "Do not add projectM source or a stale projectM library to the standard bundle." >&2
