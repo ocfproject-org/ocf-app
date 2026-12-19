@@ -24,17 +24,35 @@ if (Test-Path -LiteralPath $build) { throw 'Expected a fresh job checkout, not p
 $scratch = Join-Path $env:RUNNER_TEMP ('ocf-eyes-open-' + [Guid]::NewGuid().ToString('N'))
 New-Item -Path $scratch -ItemType Directory | Out-Null
 $prefix = Join-Path $scratch 'prefix'
-$generator = @('-G', 'Visual Studio 17 2022', '-A', 'x64')
 $projectM = '4967dc003e5206d7df3ff447287f7609c47d2343'
 $evaluation = 'e8c311e86f4d8c082e96e02b6a33525034eee6d4'
 $glewDigest = 'd4fc82893cfb00109578d0a1a2337fb8ca335b3ceccf97b97e5cc7f08e4353e1'
 
 try {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-    $vs = & $vswhere -latest -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'Visual Studio 2022 x64 build tools unavailable.' }
+    $vsJson = & $vswhere -products '*' -latest -version '[17.0,19.0)' -format json -utf8 -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project
+    if ($LASTEXITCODE -ne 0 -or -not $vsJson) { throw 'Visual Studio toolchain discovery failed.' }
+    $installations = @($vsJson | ConvertFrom-Json)
+    if ($installations.Count -ne 1 -or -not $installations[0].installationPath -or
+        -not $installations[0].installationVersion) {
+        throw 'Neither Visual Studio 2026 nor 2022 has the required x64 C++ and CMake tools.'
+    }
+    $vs = $installations[0].installationPath
+    $major = ([version]$installations[0].installationVersion).Major
+    $generatorName = switch ($major) {
+        18 { 'Visual Studio 18 2026' }
+        17 { 'Visual Studio 17 2022' }
+        default { throw "Unsupported Visual Studio major version: $major." }
+    }
     Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
     Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
+    $capabilities = & cmake -E capabilities
+    if ($LASTEXITCODE -ne 0 -or -not $capabilities) { throw 'Could not query CMake generators.' }
+    if (($capabilities | ConvertFrom-Json).generators.name -notcontains $generatorName) {
+        throw "CMake does not support the observed installed toolchain: $generatorName."
+    }
+    $generator = @('-G', $generatorName, '-A', 'x64', "-DCMAKE_GENERATOR_INSTANCE=$vs")
+    Write-Output "Using $generatorName from the hosted runner image."
     & (Join-Path $PSScriptRoot 'run-eyes-open-motion-choice.ps1')
     Write-Output 'MSVC registry probe passed: separate process reopen and disposable key cleanup.'
 
