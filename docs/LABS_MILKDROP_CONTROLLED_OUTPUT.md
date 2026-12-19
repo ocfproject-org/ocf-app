@@ -54,6 +54,14 @@ separate assessment.
   checking run p95 2.10 ms (one 38.8 ms outlier). Explicit Mesa llvmpipe
   p95 11.65 ms at 640×360 with a large outlier. These rates are not physical
   Android frame pacing, device power/thermal results, or a guarantee.
+- Android API 35 x86_64 disposable tablet emulator: GLES backend reported
+  Android Emulator OpenGL ES Translator over Mesa Intel UHD Graphics (TGL
+  GT1). Its 640×360 synthetic sequence passed the output constraints (p95
+  11.04 ms, largest 25.2 ms); peak encoded channel 65 and largest step
+  two codes. The largest 1080×1080 real two-preset workload initialized EGL
+  and then lost the Android test device before any timing receipt; the host
+  emulator process segfaulted. This is an explicit failed benchmark gate,
+  not a physical device issue or an installed Flutter-test result.
 
 `labs_gallery_output_guard_probe.cpp` exercises two separate EGL pbuffers
 headlessly. Compile it with C++17 plus projectM's public/generated headers,
