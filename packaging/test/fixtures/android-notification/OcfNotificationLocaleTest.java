@@ -4,6 +4,7 @@ package org.ocfproject.ocf.preview;
 import static org.ocfproject.ocf.preview.OcfNotificationLocale.Choice.*;
 
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -50,6 +51,23 @@ final class OcfNotificationLocaleTest {
         scenario("en", DEVICE, TRIAL, TRIAL);
         scenario("en", SPANISH, TRIAL, PRODUCTION, "pt-BR");
         scenario("en", DEVICE, TRIAL, PRODUCTION, "es-MX", "pt-BR");
-        System.out.println("21 notification locale policy checks passed");
+        Locale formatDefault = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"));
+            eq(NumberFormat.getPercentInstance().format(0.73),
+                    OcfNotificationLocale.downloadPercentFormat(null).format(0.73));
+            for (Choice choice : new Choice[] {SPANISH, BRAZILIAN_PORTUGUESE, ENGLISH}) {
+                Locale selected = OcfNotificationLocale.resolve(
+                        choice, Arrays.asList(Locale.forLanguageTag("ar-EG")), TRIAL, TRIAL);
+                String shown = OcfNotificationLocale.downloadPercentFormat(selected).format(0.73);
+                eq(NumberFormat.getPercentInstance(choice.locale).format(0.73), shown);
+                if (shown.equals(NumberFormat.getPercentInstance().format(0.73))) {
+                    throw new AssertionError("Explicit locale used the device format");
+                }
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, formatDefault);
+        }
+        System.out.println("Notification locale policy and download percent formatting passed");
     }
 }

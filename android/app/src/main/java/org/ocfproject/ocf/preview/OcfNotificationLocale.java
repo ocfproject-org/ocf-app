@@ -4,12 +4,13 @@ package org.ocfproject.ocf.preview;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Locale selection only; callers select an isolated Resources context. */
+/** Locale and formatting policy shared by Android service notifications. */
 final class OcfNotificationLocale {
     static final int MAX_CHOICE_BYTES = 40;
     // Dart String.trim accepts Unicode White_Space and the byte-order mark,
@@ -36,6 +37,12 @@ final class OcfNotificationLocale {
     }
 
     private OcfNotificationLocale() {}
+
+    static NumberFormat downloadPercentFormat(Locale appLocale) {
+        // Keep existing device formatting while translated resources are disabled.
+        return appLocale == null ? NumberFormat.getPercentInstance()
+                : NumberFormat.getPercentInstance(appLocale);
+    }
 
     /** Null bytes represent a missing or inaccessible app-private preference. */
     static Choice decode(byte[] bytes) {
