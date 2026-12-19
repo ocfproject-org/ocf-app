@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
     private var labsRenderer: LabsProjectMRenderer? = null
+    private var labsMilkDrop: LabsMilkDropPackChannel? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
     private var selection: MethodChannel.Result? = null
@@ -143,9 +144,11 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         if (BuildConfig.OCF_PRIVATE_LABS) {
-            labsRenderer = LabsProjectMRenderer(
-                this, flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger,
-            )
+            val messenger = flutterEngine.dartExecutor.binaryMessenger
+            labsMilkDrop?.close()
+            val pack = LabsMilkDropPackChannel(this, messenger)
+            labsMilkDrop = pack
+            labsRenderer = LabsProjectMRenderer(this, flutterEngine.renderer, messenger, pack::preset)
         }
         executor.execute { DiagnosticShare.clearExpired(applicationContext) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/playback-copy")
@@ -1156,6 +1159,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         labsRenderer?.close()
         labsRenderer = null
+        labsMilkDrop?.close()
+        labsMilkDrop = null
         stopBedtimePreview()
         destroyed.set(true)
         backupStream.getAndSet(null)?.let { stream ->

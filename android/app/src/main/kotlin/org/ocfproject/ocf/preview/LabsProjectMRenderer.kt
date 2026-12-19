@@ -18,6 +18,7 @@ internal class LabsProjectMRenderer(
     private val activity: android.app.Activity,
     private val registry: TextureRegistry,
     messenger: BinaryMessenger,
+    private val packPreset: (String) -> LabsMilkDropPackChannel.Preset?,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val channel = MethodChannel(messenger, "org.ocfproject.ocf.labs/visualizer")
@@ -54,6 +55,14 @@ internal class LabsProjectMRenderer(
                     } else {
                         target.setPreset(preset) { result.success(it) }
                     }
+                }
+                "setPackPreset" -> {
+                    val textureId = call.argument<Number>("textureId")?.toLong()
+                    val name = call.argument<String>("name")
+                    val target = active?.takeIf { it.id == textureId }
+                    val asset = name?.let(packPreset)
+                    if (target == null || asset == null) result.success(false)
+                    else target.setPackPreset(asset) { result.success(it) }
                 }
                 "state" -> {
                     if (session != null) {
@@ -105,6 +114,7 @@ internal class LabsProjectMRenderer(
         private val thread = HandlerThread("OCF projectM").apply { start() }
         private val worker = Handler(thread.looper)
         private var handle = 0L
+        private var selectedPackPreset: LabsMilkDropPackChannel.Preset? = null
         private var running = false
         private var switchAllowedAfter = 0L
         private var ownedSurface: Surface? = null
@@ -138,6 +148,12 @@ internal class LabsProjectMRenderer(
                     reportFailure()
                     return@post
                 }
+                val selected = selectedPackPreset
+                if (selected != null && !loadPackPreset(selected, false)) {
+                    destroySurface()
+                    reportFailure()
+                    return@post
+                }
                 ownedSurface = surface
                 draw() // A single still frame is useful even when motion is off.
             }
@@ -151,16 +167,44 @@ internal class LabsProjectMRenderer(
                 }
                 val now = SystemClock.uptimeMillis()
                 val changed = when {
-                    preset == id -> true
+                    preset == id && selectedPackPreset == null -> true
                     handle == 0L -> {
                         preset = id
+                        selectedPackPreset = null
                         true
                     }
                     now < switchAllowedAfter -> false
                     nativeSetPreset(handle, id, running) -> {
                         preset = id
+                        selectedPackPreset = null
                         // projectM forcibly finishes an existing transition
                         // when interrupted. Allow one full transition at a time.
+                        switchAllowedAfter = SystemClock.uptimeMillis() + 1700L
+                        if (!running) draw()
+                        true
+                    }
+                    else -> false
+                }
+                main.post { complete(changed && !closed.get()) }
+            }
+        }
+
+        private fun loadPackPreset(asset: LabsMilkDropPackChannel.Preset, animate: Boolean): Boolean =
+            nativeSetPackPreset(
+                handle,
+                asset.file.absolutePath.toByteArray(Charsets.UTF_8),
+                asset.textures.absolutePath.toByteArray(Charsets.UTF_8),
+                animate,
+            )
+
+        fun setPackPreset(asset: LabsMilkDropPackChannel.Preset, complete: (Boolean) -> Unit) {
+            worker.post {
+                val changed = when {
+                    closed.get() || handle == 0L -> false
+                    selectedPackPreset == asset -> true
+                    SystemClock.uptimeMillis() < switchAllowedAfter -> false
+                    loadPackPreset(asset, running) -> {
+                        selectedPackPreset = asset
                         switchAllowedAfter = SystemClock.uptimeMillis() + 1700L
                         if (!running) draw()
                         true
@@ -223,6 +267,9 @@ internal class LabsProjectMRenderer(
 
     private external fun nativeCreate(surface: Surface, preset: String): Long
     private external fun nativeSetPreset(handle: Long, preset: String, animate: Boolean): Boolean
+    private external fun nativeSetPackPreset(
+        handle: Long, presetPathUtf8: ByteArray, texturePathUtf8: ByteArray, animate: Boolean,
+    ): Boolean
     private external fun nativeRender(handle: Long, samples: FloatArray?, frames: Int): Boolean
     private external fun nativeDestroy(handle: Long)
 }
