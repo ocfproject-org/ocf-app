@@ -15,8 +15,17 @@ if [[ -n ${SOURCE_DATE_EPOCH:-} ]]; then
 else
     date_utc=$(date -u +%F)
 fi
-"$flutter" --no-version-check build linux --release --no-pub \
+visualizer_args=()
+visualizer_pack_args=()
+if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
+    visualizer_args+=(
+        --dart-define=OCF_MAIN_PROJECTM_LINUX=true
+        --dart-define=OCF_LABS_ORIGINAL_MOTION=true
+    )
+    visualizer_pack_args+=("$OCF_LINUX_VISUALIZER_PREFIX")
+fi
+"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" \
     --dart-define="OCF_APP_VERSION=${version%+*}" \
     --dart-define="OCF_APP_BUILD=$build" \
     --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"
-"$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output"
+"$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$output" "${visualizer_pack_args[@]}"
