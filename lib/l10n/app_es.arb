@@ -573,9 +573,9 @@
   "storageTitle": "Almacenamiento local",
   "storageTemporaryOfficial": "Audio oficial temporal",
   "storageTemporaryHelp": "Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.",
-  "storagePausedFocus": "Descargas de fondos Focus en pausa",
-  "storageDiscardPausedFocus": "Descartar descargas de fondos Focus en pausa",
-  "storageDiscardPausedFocusHelp": "Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.",
+  "storagePausedFocus": "Descargas de audio en pausa",
+  "storageDiscardPausedFocus": "Descartar descargas de audio en pausa",
+  "storageDiscardPausedFocusHelp": "Solo se descartan las descargas sin terminar de grabaciones individuales, fondos Focus y audio de Smart Play. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.",
   "storageClearTemporary": "Eliminar audio temporal",
   "storageIndividuallyOffline": "Grabaciones guardadas individualmente sin conexión",
   "storageEditionHelp": "Para eliminar o copiar una edición completa, ve a {tab} → {catalog} → {download}.",
@@ -1299,7 +1299,13 @@
   "quickStart": "Iniciar reproducción",
   "quickStartFailed": "No se pudo iniciar la reproducción rápida. Revisa el audio e inténtalo de nuevo.",
   "quickEndsAt": "Termina a las {time}",
-  "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
+  "@quickEndsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "quickWallTimerHelp": "La hora de finalización no cambia al pausar.",
   "quickPresetPicker": "Elegir un fondo de Focus o un ajuste Farfield",
   "quickPresetSearch": "Buscar Focus y Farfield",
@@ -1312,5 +1318,9 @@
   "quickPresetPaused": "Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.",
   "quickPresetForegroundOnly": "Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.",
   "helpQuickPlayDownloads": "Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.",
-  "quickPresetStorageBusy": "Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo."
+  "quickPresetStorageBusy": "Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.",
+  "officialSavePause": "Pausar descarga",
+  "officialSavePaused": "Descarga en pausa. Elige Conservar sin conexión de nuevo para reanudarla.",
+  "officialSaveBackgroundPaused": "Android pausó la descarga en segundo plano. Elige Conservar sin conexión de nuevo para reanudarla.",
+  "smartDownloadAudio": "Descargando {name}…"
 }

@@ -222,7 +222,7 @@ void main() {
             asset: audio,
             transcript: item,
             loadLocal: (_) async => item.verify(bytes),
-            load: (_) async => throw StateError('no network expected'),
+            load: (_, _) async => throw StateError('no network expected'),
           ),
         ),
       );

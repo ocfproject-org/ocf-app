@@ -71,7 +71,9 @@ class _Request implements HttpClientRequest {
 }
 
 class _Client implements HttpClient {
-  _Client(this.asset, this.manifest, this.body);
+  _Client(this.asset, this.manifest, this.body, {this.ranged = false});
+  final bool ranged;
+  _Request? recordingRequest;
   final OfficialAudio asset;
   final List<int> manifest;
   final Stream<List<int>> body;
@@ -88,7 +90,12 @@ class _Client implements HttpClient {
       return _Request(_Response(Stream.value(manifest), manifest.length));
     }
     expect(url, asset.url);
-    return _Request(_Response(body, asset.bytes));
+    final req = _Request(_Response(
+      body, ranged ? 3 : asset.bytes,
+      statusCode: ranged ? HttpStatus.partialContent : HttpStatus.ok,
+      range: ranged ? 'bytes 3-5/6' : null,
+    ));
+    return recordingRequest = req;
   }
 
   @override
@@ -270,9 +277,10 @@ void main() {
     );
     expect(client.requests, 0);
   });
-  test('all seventeen Quick Play presets reach the verified request', () async {
+  test('all 17 Quick Play picker installs reach the verified request', () async {
     final root = await Directory.systemTemp.createTemp('ocf-all-preset-pins-');
     addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
     final beds = await loadQuickPlayFocusBeds();
     expect(beds.length, 17);
     expect(beds.where((b) => b.preset?.id.endsWith('-mss') ?? false).length, 4);
@@ -283,10 +291,7 @@ void main() {
       final transfer = OfficialTransfer(client: client);
       try {
         await expectLater(
-          transfer.resumePinnedFocusBed(root, File('${root.path}/bed.flac'),
-            url: bed.url, bytes: bed.bytes, digest: bed.sha,
-            preset: bed.preset,
-          ),
+          installOfficialFocusBed(library, bed, transfer, (_, _) {}),
           throwsA(isA<FormatException>().having(
             (e) => e.message, 'message', 'The audio size did not match the release.',
           )),
@@ -466,18 +471,47 @@ void main() {
           ],
         }),
       ).single;
+      final began = Completer<void>();
+      final release = Completer<void>();
+      Stream<List<int>> slowAudio() async* {
+        began.complete();
+        await release.future;
+        yield* fixture.openRead();
+      }
+
       final network = _DirectClient(
         bed.url,
-        _Response(fixture.openRead(), bytes),
+        _Response(slowAudio(), bytes),
       );
       final transfer = OfficialTransfer(client: network);
       addTearDown(transfer.close);
-      final saved = await installOfficialFocusBed(
+      final writing = installOfficialFocusBed(
         library,
         bed,
         transfer,
         (_, _) {},
       );
+      await began.future;
+      final abandoned = OfficialTransfer(client: network);
+      final waiter = expectLater(
+        installOfficialFocusBed(library, bed, abandoned, (_, _) {}),
+        throwsA(isA<TransferCancelled>()),
+      );
+      final second = OfficialTransfer(client: network);
+      addTearDown(second.close);
+      final waitingForSameBed = installOfficialFocusBed(
+        library,
+        bed,
+        second,
+        (_, _) {},
+      );
+      abandoned.cancel();
+      await waiter;
+      expect(transfer.cancelled, isFalse);
+      expect(network.requests, 1);
+      release.complete();
+      final saved = await writing;
+      expect((await waitingForSameBed).key, saved.key);
       expect(network.requests, 1);
       expect(saved.key, bed.key);
       expect(saved.role, MediaRole.signalBed);
@@ -597,6 +631,36 @@ void main() {
       ]);
     },
   );
+  test('individual offline save resumes only missing bytes after reconnect', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-pin-resume-');
+    addTearDown(() => root.delete(recursive: true));
+    Stream<List<int>> interrupted() async* {
+      yield expected.sublist(0, 3);
+      throw const SocketException('synthetic disconnection');
+    }
+
+    final first = OfficialTransfer(client: _Client(asset, manifest, interrupted()));
+    await expectLater(first.pin(root, asset), throwsA(isA<SocketException>()));
+    first.close();
+    expect(await OfficialTransfer.isPinned(root, asset), isFalse);
+    final bytes = await LocalAudioStorage(root).usage();
+    expect(bytes.pausedFocus, 3);
+    expect(bytes.offline, 0);
+
+    final client = _Client(
+      asset, manifest, Stream.value(expected.sublist(3)), ranged: true,
+    );
+    final second = OfficialTransfer(client: client);
+    addTearDown(second.close);
+    final restored = await second.pin(root, asset);
+    expect(client.recordingRequest!.headers.value(HttpHeaders.rangeHeader), 'bytes=3-');
+    expect(await restored.readAsBytes(), expected);
+    expect(await OfficialTransfer.isPinned(root, asset), isTrue);
+    final usage = await LocalAudioStorage(root).usage();
+    expect(usage.pausedFocus, 0);
+    expect(usage.offline, expected.length);
+  });
+
   test(
     'Temporary playback does not pin, and cancel or discard cleans it',
     () async {

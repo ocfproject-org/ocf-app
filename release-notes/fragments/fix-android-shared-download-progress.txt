@@ -1,0 +1,1 @@
+Android keeps the native download notification active when another download starts. Expand it to see each active download; canceling one leaves the others running.

@@ -85,8 +85,10 @@ class LocalAudioStorage {
       return;
     }
     if (kind == _AudioStorageKind.pausedFocus) {
-      await for (final entry in _entries('${root.path}/official-focus-partials')) {
-        if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
+      for (final folder in ['official-focus-partials', 'official-recording-partials', 'smart-play-sources']) {
+        await for (final entry in _entries('${root.path}/$folder')) {
+          if (entry is File && _focusPartial.hasMatch(_name(entry))) yield entry;
+        }
       }
       return;
     }

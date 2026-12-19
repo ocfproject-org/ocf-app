@@ -1,4 +1,5 @@
-{"@@locale":"pt_BR",
+{
+  "@@locale": "pt_BR",
   "offlineEditionCheckingRecordings": "Verificando a gravação {current} de {total}",
   "sharedVoiceLoadFailed": "Não foi possível verificar suas gravações salvas. Tente novamente.",
   "sharedVoiceRecordFailed": "Não foi possível abrir o gravador. Suas gravações salvas não foram alteradas.",

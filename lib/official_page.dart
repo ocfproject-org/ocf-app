@@ -14,6 +14,7 @@ import 'function_cue_style.dart';
 import 'media.dart';
 import 'local_storage.dart';
 import 'official.dart';
+import 'official_save_download.dart';
 import 'official_audio_export.dart';
 import 'official_audio_preference.dart';
 import 'official_focus_beds.dart';
@@ -51,6 +52,7 @@ class OfficialPage extends StatefulWidget {
     this.practiceChanges,
     this.loadFunctionGuides = OfficialFunctionGuides.load,
     this.createTransfer = OfficialTransfer.new,
+    this.offlineDownload,
   });
   final ManagedLibrary library;
   final NativeEngine engine;
@@ -62,6 +64,7 @@ class OfficialPage extends StatefulWidget {
   final ValueListenable<int>? practiceChanges;
   final Future<OfficialFunctionGuides> Function() loadFunctionGuides;
   final OfficialTransfer Function() createTransfer;
+  final OfficialSaveDownload? offlineDownload;
   final void Function(OfficialAudio offer, String path, String? consent)?
   playVerifiedOfficial;
 
@@ -200,11 +203,38 @@ class _OfficialPageState extends State<OfficialPage> {
   void initState() {
     super.initState();
     unawaited(_restore());
+    _wasDownloading = widget.offlineDownload?.busy ?? false;
+    widget.offlineDownload?.addListener(_downloadChanged);
     unawaited(_restoreFormat());
     widget.practiceChanges?.addListener(_practiceChanged);
     unawaited(_restoreLearned());
     unawaited(_restoreGuides());
     unawaited(_loadFullGuides());
+  }
+
+  bool _wasDownloading = false;
+
+  void _downloadChanged() {
+    final busy = widget.offlineDownload?.busy ?? false;
+    if (busy == _wasDownloading) return;
+    _wasDownloading = busy;
+    if (mounted) setState(() {});
+    final offer = _offer;
+    if (!busy && offer != null) {
+      unawaited(_refreshAfterSave(offer));
+    }
+  }
+
+  Future<void> _refreshAfterSave(OfficialAudio offer) async {
+    final selection = _selection;
+    try {
+      final saved = await _findSavedFormats(offer);
+      if (mounted && selection == _selection) {
+        setState(() => _savedFormats = saved);
+      }
+    } catch (_) {
+      // Keep the existing offline availability indicator if a refresh fails.
+    }
   }
 
   Future<void>? _templateLoad;
@@ -430,9 +460,29 @@ class _OfficialPageState extends State<OfficialPage> {
   Future<void> _run({
     required bool download,
     OfficialRecordingFormat? format,
-  }) => officialCacheAccess.use(
-    () => _runLeased(download: download, format: format),
-  );
+  }) async {
+    final job = widget.offlineDownload;
+    final offer = _offer;
+    if (download && job != null) {
+      if (_transfer != null || offer == null || format == null ||
+          !_canUse(offer, format) || _checkingOffline ||
+          _savedFormats.contains(format) || job.busy) return;
+      final selection = _selection;
+      final saved = await job.save(
+        widget.library.root, offer, format, widget.createTransfer, ocfStrings(context),
+      );
+      if (saved && mounted && selection == _selection) {
+        setState(() {
+          _savedFormats = {..._savedFormats, format};
+          _status = null;
+        });
+      }
+      return;
+    }
+    await officialCacheAccess.use(
+      () => _runLeased(download: download, format: format),
+    );
+  }
 
   Future<void> _runLeased({
     required bool download,
@@ -621,7 +671,8 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     if (!_savedFormats.contains(format)) {
       await _run(download: true, format: format);
-      if (!mounted || _offer != offer || !_savedFormats.contains(format))
+      if (!mounted || _offer != offer || !_savedFormats.contains(format) ||
+          ModalRoute.of(context)?.isCurrent != true)
         return;
     }
     setState(() {
@@ -656,6 +707,13 @@ class _OfficialPageState extends State<OfficialPage> {
     }
   }
 
+  bool _preparingOriginal = false;
+
+  void _leaveDetails() {
+    if (_preparingOriginal) _transfer?.cancel();
+    unawaited(_choose(null));
+  }
+
   Future<void> _play(OfficialRecordingFormat format) =>
       officialCacheAccess.use(() => _playLeased(format));
 
@@ -669,11 +727,43 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     diagnosticsLog.record(DiagnosticEvent.officialPlaybackRequested);
     final transfer = widget.createTransfer();
+    final copy = ocfStrings(context);
+    final selection = _selection;
+    String? downloadToken;
+    Future<void> closeDownloadNotice() async {
+      final token = downloadToken;
+      downloadToken = null;
+      if (token == null) return;
+      try {
+        await ManagedLibrary.channel.invokeMethod<void>(
+          'stopOfficialPackDownloadService', {'token': token},
+        );
+      } catch (_) {
+        // Notification availability does not gate playback.
+      }
+    }
+
+    Future<void> updateDownloadNotice(String status, int? percent) async {
+      final token = downloadToken;
+      if (token == null || transfer.cancelled) return;
+      try {
+        await ManagedLibrary.channel.invokeMethod<void>(
+          'progressOfficialPackDownloadService',
+          {'token': token, 'status': status, 'percent': percent},
+        );
+      } catch (_) {
+        // In-app status is independent of Android notifications.
+      }
+    }
+
+    bool canPlay() => mounted && !transfer.cancelled &&
+        selection == _selection && ModalRoute.of(context)?.isCurrent == true;
     setState(() {
       _transfer = transfer;
       _working = true;
+      _preparingOriginal = true;
       _progress = null;
-      _status = (l10n) => l10n.officialStatusPreparing(format.label);
+      _status = (l10n) => '${offer.title}: ${l10n.officialStatusPreparing(format.label)}';
     });
     File? temporary;
     var handedOff = false;
@@ -698,25 +788,46 @@ class _OfficialPageState extends State<OfficialPage> {
       }
       if (file == null) {
         await OfficialTransfer.pruneAbandonedTemporary(root);
-        if (!mounted || transfer.cancelled) return;
+        if (!canPlay()) return;
+        if (Platform.isAndroid) {
+          try {
+            downloadToken = await ManagedLibrary.channel.invokeMethod<String>(
+              'startOfficialPackDownloadService',
+              {
+                'title': offer.title,
+                'status': copy.officialStatusDownloadingTemporary(format.label),
+              },
+            );
+          } catch (_) {
+            // Continue in-app progress if another transfer owns the notice.
+          }
+        }
+        if (!canPlay()) return;
         temporary = await transfer.temporary(
           root,
           offer,
           format: format,
           progress: (done, total) {
+            if (total <= 0 || !mounted || selection != _selection) return;
             final step = (done * 100 ~/ total) / 100;
-            if (mounted && _progress != step) {
+            if (_progress != step) {
+              String phase(AppLocalizations l10n) => step == 1
+                  ? l10n.officialStatusPreparing(format.label)
+                  : l10n.officialStatusDownloadingTemporary(format.label);
               setState(() {
                 _progress = step;
-                _status = (l10n) =>
-                    l10n.officialStatusDownloadingTemporary(format.label);
+                _status = (l10n) => '${offer.title}: ${phase(l10n)}';
               });
+              unawaited(updateDownloadNotice(
+                phase(copy), step == 1 ? null : (step * 100).round(),
+              ));
             }
           },
         );
         file = temporary;
+        await closeDownloadNotice();
       }
-      if (!mounted || transfer.cancelled) return;
+      if (!canPlay()) return;
       String? consent;
       if (widget.playVerifiedOfficial != null) {
         try {
@@ -725,12 +836,12 @@ class _OfficialPageState extends State<OfficialPage> {
           // Optional history is not a playback prerequisite.
         }
       }
-      if (!mounted || transfer.cancelled) return;
+      if (!canPlay()) return;
       final metadataToken = await preparePlayback(
         title: offer.title,
         subtitle: '${offer.voice} · ${format.label} original recording',
       );
-      if (!mounted || transfer.cancelled) return;
+      if (!canPlay()) return;
       if (widget.playbackActive?.value == true) return;
       final start = widget.playVerifiedOfficial;
       if (start == null) {
@@ -750,7 +861,7 @@ class _OfficialPageState extends State<OfficialPage> {
         DiagnosticEvent.officialPlaybackFailed,
         stack: stack,
       );
-      if (mounted)
+      if (mounted && selection == _selection)
         setState(
           () =>
               _status = (l10n) =>
@@ -762,7 +873,7 @@ class _OfficialPageState extends State<OfficialPage> {
           DiagnosticEvent.officialPlaybackFailed,
           stack: stack,
         );
-      if (mounted) {
+      if (mounted && selection == _selection) {
         setState(
           () => _status = (l10n) => transfer.cancelled
               ? l10n.officialStatusPlaybackCancelled
@@ -770,6 +881,7 @@ class _OfficialPageState extends State<OfficialPage> {
         );
       }
     } finally {
+      await closeDownloadNotice();
       transfer.close();
       if (!handedOff && temporary != null) {
         await OfficialTransfer.discardTemporary(temporary);
@@ -777,6 +889,7 @@ class _OfficialPageState extends State<OfficialPage> {
       if (mounted)
         setState(() {
           _working = false;
+          _preparingOriginal = false;
           _transfer = null;
           _progress = null;
         });
@@ -785,6 +898,7 @@ class _OfficialPageState extends State<OfficialPage> {
 
   @override
   void dispose() {
+    widget.offlineDownload?.removeListener(_downloadChanged);
     widget.practiceChanges?.removeListener(_practiceChanged);
     _transfer?.cancel();
     super.dispose();
@@ -903,7 +1017,7 @@ class _OfficialPageState extends State<OfficialPage> {
             ),
           )
         : OutlinedButton(
-            onPressed: busy || selectedFormat == null
+            onPressed: busy || selectedFormat == null || (widget.offlineDownload?.busy ?? false)
                 ? null
                 : () => _run(download: true, format: preferred),
             child: Text(l10n.detailKeepOffline),
@@ -911,7 +1025,9 @@ class _OfficialPageState extends State<OfficialPage> {
     return PopScope(
       canPop: offer == null,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && offer != null && !busy) unawaited(_choose(null));
+        if (!popped && offer != null && (!busy || _preparingOriginal)) {
+          _leaveDetails();
+        }
       },
       child: Scaffold(
         bottomNavigationBar: widget.transportFooter == null
@@ -934,7 +1050,7 @@ class _OfficialPageState extends State<OfficialPage> {
                       )
                     : null
               : IconButton(
-                  onPressed: busy ? null : () => _choose(null),
+                  onPressed: busy && !_preparingOriginal ? null : _leaveDetails,
                   tooltip: l10n.browseBack,
                   icon: Icon(
                     Icons.adaptive.arrow_back,
@@ -956,13 +1072,22 @@ class _OfficialPageState extends State<OfficialPage> {
                   ),
                 )
               : null,
-          notice: _transfer != null || _status != null
-              ? _OfficialTransferNotice(
+          notice: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.offlineDownload case final job?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: OfficialSaveDownloadStatus(download: job),
+                ),
+              if (_transfer != null || _status != null)
+                _OfficialTransferNotice(
                   status: _status?.call(l10n),
                   progress: _progress,
                   onCancel: _transfer?.cancel,
-                )
-              : null,
+                ),
+            ],
+          ),
           child: ListView.builder(
             key: PageStorageKey(
               offer == null ? 'official-browse' : 'official-detail',

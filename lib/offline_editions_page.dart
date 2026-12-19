@@ -125,26 +125,33 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
   int _bedBytes(Iterable<OfficialFocusBed> beds) =>
       beds.fold(0, (sum, bed) => sum + bed.bytes);
   List<String> _downloads = const [];
-  bool _metered = false, _cancelled = false;
+  bool _metered = false;
   int _done = 0, _total = 0, _statusRevision = 0;
   _EditionMessage? _status;
   bool _statusIsError = false;
   EditionStage? _phase;
-  bool _userPaused = false;
-  OfficialTransfer? _transfer;
-  OfflineEditionSupplement? _activeSupplement;
-  String? _backgroundToken;
   PendingEditionDownload? _pending;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_restoreSelection());
+    final job = _editionJobs[widget.root.absolute.path];
+    if (job == null) {
+      unawaited(_restoreSelection());
+    } else {
+      _attach(job);
+      unawaited(_reload());
+    }
   }
 
-  Future<void> _restoreSelection() async {
+  Future<void> _restoreSelection({bool preserveSelection = false}) async {
     final pending = await _store.pendingDownload();
     if (!mounted) return;
+    if (preserveSelection) {
+      _pending = pending;
+      await _reload();
+      return;
+    }
     if (pending != null) {
       final pack = widget.packs
           .where(
@@ -295,78 +302,6 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       widget.packs.where((pack) => pack.tag == tag).firstOrNull?.version ??
       tag.substring('audio-'.length);
 
-  void _cancel({_EditionMessage? warning}) {
-    if (_transfer == null || _cancelled) return;
-    _cancelled = true;
-    _userPaused = warning == null;
-    diagnosticsLog.record(DiagnosticEvent.offlineEditionPaused);
-    _transfer?.cancel();
-    _activeSupplement?.cancel();
-    if (mounted) {
-      setState(() {
-        _status = warning ?? (l10n) => l10n.offlineEditionPausing;
-        _statusIsError = warning != null;
-      });
-    }
-  }
-
-  void _checkCancelled() {
-    if (_cancelled) throw const TransferCancelled();
-  }
-
-  Future<void> _checkEnvironment(int bytes) async {
-    _checkCancelled();
-    final mode =
-        await (widget.environment?.call() ??
-            editionTransferEnvironment(widget.root));
-    if (!mode.validated) {
-      throw const _EditionEnvironmentException(_NetworkGate.internet);
-    }
-    if (!_metered && !mode.unmetered) {
-      throw const _EditionEnvironmentException(_NetworkGate.unmetered);
-    }
-    final available = mode.available;
-    if (bytes > 0 &&
-        available != null &&
-        available < bytes + 300 * 1024 * 1024) {
-      throw _EditionEnvironmentException(_NetworkGate.space, bytes);
-    }
-  }
-
-  Future<void> _backgroundStatus(String status, int? percent) async {
-    final token = _backgroundToken;
-    if (token == null) return;
-    try {
-      await ManagedLibrary.channel.invokeMethod<void>(
-        'progressOfficialPackDownloadService',
-        {'token': token, 'status': status, 'percent': percent},
-      );
-    } catch (_) {
-      // The monitor will pause if Android has stopped the service.
-    }
-  }
-
-  Future<void> _stopBackground() async {
-    final token = _backgroundToken;
-    _backgroundToken = null;
-    if (token == null) return;
-    try {
-      await ManagedLibrary.channel.invokeMethod<void>(
-        'stopOfficialPackDownloadService',
-        {'token': token},
-      );
-    } catch (_) {
-      // The Activity may already be gone. Android stops the service with it.
-    }
-  }
-
-  Future<bool> _backgroundRunning(String token) async =>
-      await ManagedLibrary.channel.invokeMethod<bool>(
-        'officialPackDownloadServiceRunning',
-        {'token': token},
-      ) ??
-      false;
-
   Future<void> _start({bool transcriptsOnly = false}) async {
     final pack = _pack;
     if (pack == null || _busy || _loading || !pack.supports(_format)) return;
@@ -381,273 +316,66 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     if (supplement == null && (transcriptsOnly || _needsSmart(pack, format))) {
       return;
     }
-    final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
-    diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
-    _transfer = transfer;
-    _activeSupplement = supplement;
-    _cancelled = false;
-    var checking = false;
-    final networkWatch = EditionNetworkWatch();
-    Future<void> beforeNetwork(int bytes) {
-      networkWatch.requireConnection();
-      return _checkEnvironment(bytes);
+    final key = widget.root.absolute.path;
+    final active = _editionJobs[key];
+    if (active != null) {
+      _attach(active);
+      return;
     }
+    final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
+    final job = _OfflineEditionJob(
+      root: widget.root,
+      pack: pack,
+      selection: selection,
+      l10n: ocfStrings(context),
+      environment: widget.environment,
+      focusBeds: focusBeds,
+      includeBeds: includeBeds,
+      bedsOnly: bedsOnly,
+      transcriptsOnly: transcriptsOnly,
+      metered: _metered,
+    );
+    _editionJobs[key] = job;
+    _attach(job);
+    await job.run(transfer, supplement);
+  }
 
+  _OfflineEditionJob? _job;
+
+  void _attach(_OfflineEditionJob job) {
+    _job?.removeListener(_observeJob);
+    _job = job;
+    job.addListener(_observeJob);
+    _observeJob();
+  }
+
+  void _observeJob() {
+    if (!mounted || _job == null) return;
+    final job = _job!;
     setState(() {
-      _busy = true;
-      _done = 0;
-      _total = 0;
-      _phase = null;
-      _statusIsError = false;
-      _status = (l10n) => l10n.offlineEditionCheck;
+      _busy = job._busy;
+      _pack =
+          widget.packs
+              .where(
+                (pack) =>
+                    pack.tag == job.pack.tag &&
+                    pack.manifest == job.pack.manifest,
+              )
+              .firstOrNull ??
+          job.pack;
+      _format = job.selection.format;
+      _includeSmartPlay = job.selection.smartRevision != null;
+      if (!job.transcriptsOnly) _includeFocusBeds = job.includeBeds;
+      _status = job._status;
+      _statusIsError = job._statusIsError;
+      _done = job._done;
+      _total = job._total;
+      _phase = job._phase;
     });
-    Timer? monitor;
-    try {
-      final l10n = ocfStrings(context);
-      if (Platform.isAndroid) {
-        final token = await ManagedLibrary.channel.invokeMethod<String>(
-          'startOfficialPackDownloadService',
-          {
-            'title': l10n.offlineEditionTitle,
-            'status': l10n.offlineEditionCheck,
-          },
-        );
-        if (token == null) {
-          throw StateError('Android did not start the transfer service.');
-        }
-        _backgroundToken = token;
-        var running = false;
-        for (var attempt = 0; attempt < 30; attempt++) {
-          if (!mounted) return;
-          _checkCancelled();
-          if (await _backgroundRunning(token)) {
-            running = true;
-            break;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        }
-        if (!running) {
-          if (mounted) {
-            setState(() {
-              _status = (l10n) => l10n.offlineEditionBackgroundUnavailable;
-              _statusIsError = true;
-            });
-          }
-          diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-          return;
-        }
-
-        monitor = Timer.periodic(const Duration(seconds: 4), (_) async {
-          if (checking || _cancelled || !identical(_transfer, transfer)) return;
-          checking = true;
-          try {
-            if (!await _backgroundRunning(token)) {
-              if (identical(_transfer, transfer)) {
-                _cancel(
-                  warning: (l10n) => l10n.offlineEditionBackgroundUnavailable,
-                );
-              }
-              return;
-            }
-            await networkWatch.poll(() => _checkEnvironment(0), (error) {
-              if (!identical(_transfer, transfer)) return;
-              _cancel(
-                warning: error is _EditionEnvironmentException
-                    ? error.message
-                    : (l10n) => l10n.offlineEditionConnectionChanged,
-              );
-            });
-          } catch (_) {
-            if (identical(_transfer, transfer)) {
-              _cancel(warning: (l10n) => l10n.offlineEditionConnectionChanged);
-            }
-          } finally {
-            checking = false;
-          }
-        });
-      }
-      var bedBytes = 0;
-      var packProgress = 0;
-      void progress(int done, int total, EditionStage phase) {
-        if (!mounted || _cancelled) return;
-        if (phase is EditionCheckingRecordings || phase is EditionVerified) {
-          networkWatch.checkFilesLocally();
-        }
-        if (_phase != phase ||
-            (done - _done).abs() >= 1024 * 1024 ||
-            done == total) {
-          setState(() {
-            _done = done;
-            _total = total;
-            _phase = phase;
-            _status = (l10n) => switch (phase) {
-              EditionTrack(:final current, :final total, :final title) =>
-                l10n.offlineEditionTrack(current, total, title),
-              EditionSmartPlay() =>
-                transcriptsOnly
-                    ? l10n.offlineEditionTranscriptsProgress
-                    : l10n.offlineEditionSmartProgress,
-              EditionFocusBed(:final level) =>
-                l10n.offlineEditionFocusBedProgress('$level'),
-              EditionCheckingRecordings(:final current, :final total) =>
-                l10n.offlineEditionCheckingRecordings(current, total),
-              EditionVerified() => l10n.offlineEditionVerifiedProgress,
-            };
-          });
-          unawaited(
-            _backgroundStatus(
-              _status!(l10n),
-              _backgroundPercent(done, total, phase),
-            ),
-          );
-        }
-      }
-
-      var recorded = false;
-      await officialCacheAccess.use(() async {
-        if (transcriptsOnly) {
-          final folder = _store.directory(pack);
-          final sidecars = supplement!;
-          // This action must never download or re-admit any audio, even if
-          // another app or a storage failure removed an original meanwhile.
-          if (await _store.verifiedOriginals(pack, format: format) == null) {
-            throw const FormatException('The offline edition changed.');
-          }
-          await beforeNetwork(
-            await (sidecars.remaining?.call(folder) ??
-                Future<int>.value(sidecars.bytes)),
-          );
-          await sidecars.fetch(
-            folder,
-            () => beforeNetwork(0),
-            (done) => progress(done, sidecars.bytes, const EditionSmartPlay()),
-          );
-          _checkCancelled();
-          networkWatch.checkFilesLocally();
-          await sidecars.verify(folder);
-          return;
-        }
-        final missing = includeBeds
-            ? await focusBeds!.missing()
-            : const <OfficialFocusBed>[];
-        bedBytes = _bedBytes(missing);
-        final bedTransferBytes = await focusBeds?.remainingBytes(missing) ?? 0;
-        final working = missing.fold<int>(
-          0,
-          (max, bed) => bed.bytes > max ? bed.bytes : max,
-        );
-        Future<void> checkAndRemember(int bytes) async {
-          await beforeNetwork(bytes);
-          if (!recorded) {
-            await _store.rememberDownload(selection);
-            _pending = selection;
-            recorded = true;
-          }
-        }
-
-        if (bedsOnly) {
-          if (await _store.verifiedOriginals(pack, format: format) == null) {
-            throw const FormatException('The offline edition changed.');
-          }
-          if (missing.isNotEmpty) {
-            await checkAndRemember(bedTransferBytes + working);
-          }
-        } else {
-          await _store.download(
-            pack,
-            originals: transfer,
-            format: format,
-            supplement: supplement,
-            checkEnvironment: (bytes) =>
-                checkAndRemember(bytes + bedTransferBytes + working),
-            checkCancelled: _checkCancelled,
-            progress: (done, total, phase) {
-              packProgress = done;
-              progress(done, total + bedBytes, phase);
-            },
-          );
-        }
-        var saved = 0;
-        for (var i = 0; i < missing.length; i++) {
-          final bed = missing[i];
-          // The checkpoint lives on this volume. Only its missing bytes
-          // consume new space, but importing still writes a full second copy.
-          final remaining = await focusBeds!.remainingBytes(missing.skip(i));
-          await beforeNetwork(remaining + bed.bytes);
-          await focusBeds.install(bed, transfer, (done, _) {
-            progress(
-              packProgress + saved + done,
-              packProgress + bedBytes,
-              EditionFocusBed(bed.level),
-            );
-          });
-          _checkCancelled();
-          saved += bed.bytes;
-          progress(
-            packProgress + saved,
-            packProgress + bedBytes,
-            EditionFocusBed(bed.level),
-          );
-        }
-        networkWatch.checkFilesLocally();
-        if (includeBeds && (await focusBeds!.missing()).isNotEmpty) {
-          throw const FormatException('The Focus beds are not available.');
-        }
-        await _store.forgetDownload(selection);
-        _pending = null;
-      });
-      diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
-      if (mounted)
-        setState(
-          () => _status = (l10n) => transcriptsOnly
-              ? l10n.offlineEditionTranscriptsReady
-              : l10n.offlineEditionReady(pack.version),
-        );
-    } on _EditionEnvironmentException catch (error) {
-      if (!_cancelled)
-        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-      if (mounted && !_cancelled) {
-        setState(() {
-          _status = error.message;
-          _statusIsError = true;
-        });
-      }
-    } on OfficialFocusBedRoleConflict catch (error) {
-      if (!_cancelled) {
-        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-        if (mounted) {
-          setState(() {
-            _status = error.display;
-            _statusIsError = true;
-          });
-        }
-      }
-    } catch (_) {
-      if (!_cancelled) {
-        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
-        if (mounted) {
-          setState(() {
-            _status = (l10n) => l10n.offlineEditionFailed;
-            _statusIsError = true;
-          });
-        }
-      }
-    } finally {
-      monitor?.cancel();
-      _transfer = null;
-      _activeSupplement = null;
-      supplement?.cancel();
-      transfer.close();
-      await _stopBackground();
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          if (_cancelled && _userPaused) {
-            _status = (l10n) => l10n.offlineEditionPaused;
-          }
-        });
-        await _reload();
-      }
+    if (!job._busy && job._status != null) {
+      job.removeListener(_observeJob);
+      _job = null;
+      unawaited(_restoreSelection(preserveSelection: true));
     }
   }
 
@@ -710,10 +438,17 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           pack.recordings,
           format,
           onProgress: (completed, total) {
-            if (!mounted || !_busy || total != pack.recordings.length ||
-                completed < 0 || completed >= total) return;
-            setState(() => _status = (l10n) =>
-                l10n.officialStatusCopyProgress(completed, total));
+            if (!mounted ||
+                !_busy ||
+                total != pack.recordings.length ||
+                completed < 0 ||
+                completed >= total)
+              return;
+            setState(
+              () =>
+                  _status = (l10n) =>
+                      l10n.officialStatusCopyProgress(completed, total),
+            );
           },
         ),
       );
@@ -748,9 +483,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
 
   @override
   void dispose() {
-    _transfer?.cancel();
-    _activeSupplement?.cancel();
-    unawaited(_stopBackground());
+    _job?.removeListener(_observeJob);
     super.dispose();
   }
 
@@ -767,11 +500,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final additional = supplement?.bytes ?? 0;
     final focusBytes = _wantsFocusBeds ? _bedBytes(widget.focusBeds!.beds) : 0;
     final total = originals + additional + focusBytes;
-    final transferring = _busy && _transfer != null;
+    final transferring = _busy && _job?._transfer != null;
     final colors = Theme.of(context).colorScheme;
     final fraction = _transferFraction(_done, _total, _phase);
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy || _job != null,
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.offlineEditionTitle)),
         bottomNavigationBar: pack == null && _status == null
@@ -845,7 +578,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         ),
                       if (transferring)
                         OutlinedButton(
-                          onPressed: _cancelled ? null : () => _cancel(),
+                          onPressed: _job?._cancelled == true
+                              ? null
+                              : () => _job?._cancel(),
                           child: Text(l10n.offlineEditionPause),
                         )
                       else if (!_loading && pack != null && !_ready)
@@ -1115,6 +850,379 @@ final class EditionNetworkWatch {
       await check();
     } catch (error) {
       if (_needsConnection && _epoch == epoch) onFailure(error);
+    }
+  }
+}
+
+/// Active jobs are owned by the app isolate, not by a route. Only running
+/// jobs are retained. A process restart uses the existing disk checkpoint.
+final _editionJobs = <String, _OfflineEditionJob>{};
+
+class _OfflineEditionJob extends ChangeNotifier {
+  _OfflineEditionJob({
+    required this.root,
+    required this.pack,
+    required this.selection,
+    required this.l10n,
+    required this.environment,
+    required this.focusBeds,
+    required this.includeBeds,
+    required this.bedsOnly,
+    required this.transcriptsOnly,
+    required bool metered,
+  }) : _metered = metered;
+  final Directory root;
+  final OfflineEdition pack;
+  final PendingEditionDownload selection;
+  final AppLocalizations l10n;
+  final Future<EditionEnvironment> Function()? environment;
+  final OfflineEditionFocusBeds? focusBeds;
+  final bool includeBeds, bedsOnly, transcriptsOnly, _metered;
+  late final _store = OfflineEditionStore(root);
+  bool _busy = false, _cancelled = false, _userPaused = false;
+  bool _statusIsError = false;
+  int _done = 0, _total = 0;
+  _EditionMessage? _status;
+  EditionStage? _phase;
+  OfficialTransfer? _transfer;
+  OfflineEditionSupplement? _activeSupplement;
+  String? _backgroundToken;
+
+  void _update(void Function() change) {
+    change();
+    notifyListeners();
+  }
+
+  int _bedBytes(Iterable<OfficialFocusBed> beds) =>
+      beds.fold(0, (sum, bed) => sum + bed.bytes);
+  void _cancel({_EditionMessage? warning}) {
+    if (_transfer == null || _cancelled) return;
+    _cancelled = true;
+    _userPaused = warning == null;
+    diagnosticsLog.record(DiagnosticEvent.offlineEditionPaused);
+    _transfer?.cancel();
+    _activeSupplement?.cancel();
+    _update(() {
+      _status = warning ?? (l10n) => l10n.offlineEditionPausing;
+      _statusIsError = warning != null;
+    });
+  }
+
+  void _checkCancelled() {
+    if (_cancelled) throw const TransferCancelled();
+  }
+
+  Future<void> _checkEnvironment(int bytes) async {
+    _checkCancelled();
+    final mode =
+        await (environment?.call() ?? editionTransferEnvironment(root));
+    if (!mode.validated) {
+      throw const _EditionEnvironmentException(_NetworkGate.internet);
+    }
+    if (!_metered && !mode.unmetered) {
+      throw const _EditionEnvironmentException(_NetworkGate.unmetered);
+    }
+    final available = mode.available;
+    if (bytes > 0 &&
+        available != null &&
+        available < bytes + 300 * 1024 * 1024) {
+      throw _EditionEnvironmentException(_NetworkGate.space, bytes);
+    }
+  }
+
+  Future<void> _backgroundStatus(String status, int? percent) async {
+    final token = _backgroundToken;
+    if (token == null) return;
+    try {
+      await ManagedLibrary.channel.invokeMethod<void>(
+        'progressOfficialPackDownloadService',
+        {'token': token, 'status': status, 'percent': percent},
+      );
+    } catch (_) {
+      // The monitor will pause if Android has stopped the service.
+    }
+  }
+
+  Future<void> _stopBackground() async {
+    final token = _backgroundToken;
+    _backgroundToken = null;
+    if (token == null) return;
+    try {
+      await ManagedLibrary.channel.invokeMethod<void>(
+        'stopOfficialPackDownloadService',
+        {'token': token},
+      );
+    } catch (_) {
+      // The Activity may already be gone. Android stops the service with it.
+    }
+  }
+
+  Future<bool> _backgroundRunning(String token) async =>
+      await ManagedLibrary.channel.invokeMethod<bool>(
+        'officialPackDownloadServiceRunning',
+        {'token': token},
+      ) ??
+      false;
+
+  Future<void> run(
+    OfficialTransfer transfer,
+    OfflineEditionSupplement? supplement,
+  ) async {
+    final format = selection.format;
+    final focusBeds = this.focusBeds;
+    diagnosticsLog.record(DiagnosticEvent.offlineEditionRequested);
+    _transfer = transfer;
+    _activeSupplement = supplement;
+    _cancelled = false;
+    var checking = false;
+    final networkWatch = EditionNetworkWatch();
+    Future<void> beforeNetwork(int bytes) {
+      networkWatch.requireConnection();
+      return _checkEnvironment(bytes);
+    }
+
+    _update(() {
+      _busy = true;
+      _done = 0;
+      _total = 0;
+      _phase = null;
+      _statusIsError = false;
+      _status = (l10n) => l10n.offlineEditionCheck;
+    });
+    Timer? monitor;
+    try {
+      if (Platform.isAndroid) {
+        final token = await ManagedLibrary.channel.invokeMethod<String>(
+          'startOfficialPackDownloadService',
+          {
+            'title': l10n.offlineEditionTitle,
+            'status': l10n.offlineEditionCheck,
+          },
+        );
+        if (token == null) {
+          throw StateError('Android did not start the transfer service.');
+        }
+        _backgroundToken = token;
+        var running = false;
+        for (var attempt = 0; attempt < 30; attempt++) {
+          _checkCancelled();
+          if (await _backgroundRunning(token)) {
+            running = true;
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        if (!running) {
+          _update(() {
+            _status = (l10n) => l10n.offlineEditionBackgroundUnavailable;
+            _statusIsError = true;
+          });
+          diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+          return;
+        }
+
+        monitor = Timer.periodic(const Duration(seconds: 4), (_) async {
+          if (checking || _cancelled || !identical(_transfer, transfer)) return;
+          checking = true;
+          try {
+            if (!await _backgroundRunning(token)) {
+              if (identical(_transfer, transfer)) {
+                _cancel(
+                  warning: (l10n) => l10n.offlineEditionBackgroundUnavailable,
+                );
+              }
+              return;
+            }
+            await networkWatch.poll(() => _checkEnvironment(0), (error) {
+              if (!identical(_transfer, transfer)) return;
+              _cancel(
+                warning: error is _EditionEnvironmentException
+                    ? error.message
+                    : (l10n) => l10n.offlineEditionConnectionChanged,
+              );
+            });
+          } catch (_) {
+            if (identical(_transfer, transfer)) {
+              _cancel(warning: (l10n) => l10n.offlineEditionConnectionChanged);
+            }
+          } finally {
+            checking = false;
+          }
+        });
+      }
+      var bedBytes = 0;
+      var packProgress = 0;
+      void progress(int done, int total, EditionStage phase) {
+        if (_cancelled) return;
+        if (phase is EditionCheckingRecordings || phase is EditionVerified) {
+          networkWatch.checkFilesLocally();
+        }
+        if (_phase != phase ||
+            (done - _done).abs() >= 1024 * 1024 ||
+            done == total) {
+          _update(() {
+            _done = done;
+            _total = total;
+            _phase = phase;
+            _status = (l10n) => switch (phase) {
+              EditionTrack(:final current, :final total, :final title) =>
+                l10n.offlineEditionTrack(current, total, title),
+              EditionSmartPlay() =>
+                transcriptsOnly
+                    ? l10n.offlineEditionTranscriptsProgress
+                    : l10n.offlineEditionSmartProgress,
+              EditionFocusBed(:final level) =>
+                l10n.offlineEditionFocusBedProgress('$level'),
+              EditionCheckingRecordings(:final current, :final total) =>
+                l10n.offlineEditionCheckingRecordings(current, total),
+              EditionVerified() => l10n.offlineEditionVerifiedProgress,
+            };
+          });
+          unawaited(
+            _backgroundStatus(
+              _status!(l10n),
+              _backgroundPercent(done, total, phase),
+            ),
+          );
+        }
+      }
+
+      var recorded = false;
+      await officialCacheAccess.use(() async {
+        if (transcriptsOnly) {
+          final folder = _store.directory(pack);
+          final sidecars = supplement!;
+          // This action must never download or re-admit any audio, even if
+          // another app or a storage failure removed an original meanwhile.
+          if (await _store.verifiedOriginals(pack, format: format) == null) {
+            throw const FormatException('The offline edition changed.');
+          }
+          await beforeNetwork(
+            await (sidecars.remaining?.call(folder) ??
+                Future<int>.value(sidecars.bytes)),
+          );
+          await sidecars.fetch(
+            folder,
+            () => beforeNetwork(0),
+            (done) => progress(done, sidecars.bytes, const EditionSmartPlay()),
+          );
+          _checkCancelled();
+          networkWatch.checkFilesLocally();
+          await sidecars.verify(folder);
+          return;
+        }
+        final missing = includeBeds
+            ? await focusBeds!.missing()
+            : const <OfficialFocusBed>[];
+        bedBytes = _bedBytes(missing);
+        final bedTransferBytes = await focusBeds?.remainingBytes(missing) ?? 0;
+        final working = missing.fold<int>(
+          0,
+          (max, bed) => bed.bytes > max ? bed.bytes : max,
+        );
+        Future<void> checkAndRemember(int bytes) async {
+          await beforeNetwork(bytes);
+          if (!recorded) {
+            await _store.rememberDownload(selection);
+            recorded = true;
+          }
+        }
+
+        if (bedsOnly) {
+          if (await _store.verifiedOriginals(pack, format: format) == null) {
+            throw const FormatException('The offline edition changed.');
+          }
+          if (missing.isNotEmpty) {
+            await checkAndRemember(bedTransferBytes + working);
+          }
+        } else {
+          await _store.download(
+            pack,
+            originals: transfer,
+            format: format,
+            supplement: supplement,
+            checkEnvironment: (bytes) =>
+                checkAndRemember(bytes + bedTransferBytes + working),
+            checkCancelled: _checkCancelled,
+            progress: (done, total, phase) {
+              packProgress = done;
+              progress(done, total + bedBytes, phase);
+            },
+          );
+        }
+        var saved = 0;
+        for (var i = 0; i < missing.length; i++) {
+          final bed = missing[i];
+          // The checkpoint lives on this volume. Only its missing bytes
+          // consume new space, but importing still writes a full second copy.
+          final remaining = await focusBeds!.remainingBytes(missing.skip(i));
+          await beforeNetwork(remaining + bed.bytes);
+          await focusBeds.install(bed, transfer, (done, _) {
+            progress(
+              packProgress + saved + done,
+              packProgress + bedBytes,
+              EditionFocusBed(bed.level),
+            );
+          });
+          _checkCancelled();
+          saved += bed.bytes;
+          progress(
+            packProgress + saved,
+            packProgress + bedBytes,
+            EditionFocusBed(bed.level),
+          );
+        }
+        networkWatch.checkFilesLocally();
+        if (includeBeds && (await focusBeds!.missing()).isNotEmpty) {
+          throw const FormatException('The Focus beds are not available.');
+        }
+        await _store.forgetDownload(selection);
+      });
+      diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
+      _update(
+        () => _status = (l10n) => transcriptsOnly
+            ? l10n.offlineEditionTranscriptsReady
+            : l10n.offlineEditionReady(pack.version),
+      );
+    } on _EditionEnvironmentException catch (error) {
+      if (!_cancelled)
+        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+      if (!_cancelled) {
+        _update(() {
+          _status = error.message;
+          _statusIsError = true;
+        });
+      }
+    } on OfficialFocusBedRoleConflict catch (error) {
+      if (!_cancelled) {
+        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+        _update(() {
+          _status = error.display;
+          _statusIsError = true;
+        });
+      }
+    } catch (_) {
+      if (!_cancelled) {
+        diagnosticsLog.record(DiagnosticEvent.offlineEditionFailed);
+        _update(() {
+          _status = (l10n) => l10n.offlineEditionFailed;
+          _statusIsError = true;
+        });
+      }
+    } finally {
+      monitor?.cancel();
+      _transfer = null;
+      _activeSupplement = null;
+      supplement?.cancel();
+      transfer.close();
+      await _stopBackground();
+      _editionJobs.remove(root.absolute.path);
+      _update(() {
+        _busy = false;
+        if (_cancelled && _userPaused) {
+          _status = (l10n) => l10n.offlineEditionPaused;
+        }
+      });
     }
   }
 }

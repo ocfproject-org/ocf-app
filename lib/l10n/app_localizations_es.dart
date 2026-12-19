@@ -2232,15 +2232,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
 
   @override
-  String get storagePausedFocus => 'Descargas de fondos Focus en pausa';
+  String get storagePausedFocus => 'Descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocus =>
-      'Descartar descargas de fondos Focus en pausa';
+      'Descartar descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
+      'Solo se descartan las descargas sin terminar de grabaciones individuales, fondos Focus y audio de Smart Play. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
 
   @override
   String get storageClearTemporary => 'Eliminar audio temporal';
@@ -4853,4 +4853,20 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
+
+  @override
+  String get officialSavePause => 'Pausar descarga';
+
+  @override
+  String get officialSavePaused =>
+      'Descarga en pausa. Elige Conservar sin conexión de nuevo para reanudarla.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android pausó la descarga en segundo plano. Elige Conservar sin conexión de nuevo para reanudarla.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Descargando $name…';
+  }
 }

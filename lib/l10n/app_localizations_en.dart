@@ -2190,14 +2190,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
 
   @override
-  String get storagePausedFocus => 'Paused Focus-bed downloads';
+  String get storagePausedFocus => 'Paused audio downloads';
 
   @override
-  String get storageDiscardPausedFocus => 'Discard paused Focus-bed downloads';
+  String get storageDiscardPausedFocus => 'Discard paused audio downloads';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.';
+      'Discards only unfinished individual recording, Focus bed, and Smart Play audio downloads. The next download starts over. Finished downloads and personal recordings are kept.';
 
   @override
   String get storageClearTemporary => 'Clear temporary audio';
@@ -4756,4 +4756,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get quickPresetStorageBusy =>
       'Wait for storage cleanup to finish, then try again.';
+
+  @override
+  String get officialSavePause => 'Pause download';
+
+  @override
+  String get officialSavePaused =>
+      'Download paused. Choose Keep offline again to resume.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android paused the background download. Choose Keep offline again to resume.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Downloading $name…';
+  }
 }
