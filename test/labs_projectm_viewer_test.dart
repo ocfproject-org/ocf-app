@@ -123,36 +123,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'downloaded pack selects real names and rotates inside the pack',
-    (tester) async {
-      const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(pack, (call) async {
-        expect(call.method, 'status');
-        return {
-          'state': 'ready',
-          'names': ['Original first.milk', 'Original second.milk'],
-        };
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
-      await tester.pumpWidget(app());
-      await open(tester);
-      expect(last('setPackPreset'), isNull);
-      await tap(tester, find.byTooltip('Original MilkDrop presets'));
-      expect(last('setPackPreset'), isNull);
-      await tap(tester, find.text('Original first.milk'));
-      expect(last('setPackPreset')?.arguments, {
-        'textureId': 71,
-        'name': 'Original first.milk',
-      });
-      await tap(tester, find.byTooltip('Automatic preset rotation'));
-      await tap(tester, find.text('Every 30 seconds'));
-      await tester.pump(const Duration(seconds: 31));
-      expect(last('setPackPreset')?.arguments['name'], 'Original second.milk');
-    },
-  );
+  testWidgets('downloaded pack never inherits built-in animation or rotation', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      expect(call.method, 'status');
+      return {
+        'state': 'ready',
+        'names': ['Original first.milk', 'Original second.milk'],
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 30 seconds'));
+    expect(last('setPackPreset'), isNull);
+    await tap(tester, find.byTooltip('Original MilkDrop presets'));
+    expect(last('setPackPreset'), isNull);
+    await tap(tester, find.text('Original first.milk'));
+    expect(last('setPackPreset')?.arguments, {
+      'textureId': 71,
+      'name': 'Original first.milk',
+    });
+    expect(find.text('Still preview'), findsOneWidget);
+    expect(find.byTooltip('Automatic preset rotation'), findsNothing);
+    expect(enabled.last, false);
+    await tester.pump(const Duration(seconds: 61));
+    expect(calls.where((call) => call.method == 'setPackPreset'), hasLength(1));
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Drifting squares'));
+    expect(find.byTooltip('Automatic preset rotation'), findsOneWidget);
+    expect(enabled.last, true);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset')?.arguments['preset'], 'orbit');
+  });
 
   testWidgets('only full screen owns system bars and Back restores them', (
     tester,

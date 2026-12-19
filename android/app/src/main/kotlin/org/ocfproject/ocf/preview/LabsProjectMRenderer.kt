@@ -203,7 +203,7 @@ internal class LabsProjectMRenderer(
                     closed.get() || handle == 0L -> false
                     selectedPackPreset == asset -> true
                     SystemClock.uptimeMillis() < switchAllowedAfter -> false
-                    loadPackPreset(asset, running) -> {
+                    loadPackPreset(asset, false) -> {
                         selectedPackPreset = asset
                         switchAllowedAfter = SystemClock.uptimeMillis() + 1700L
                         if (!running) draw()

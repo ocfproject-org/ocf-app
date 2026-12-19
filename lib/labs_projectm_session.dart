@@ -53,8 +53,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   int _seconds = 0;
   String _preset = _presets.first;
   String? _packPreset;
-  List<String> _packNames = const [];
-  int _packCursor = -1;
+  bool _loadingPackStill = false;
   bool _galleryAvailable = false;
   bool _opening = false, _failed = false, _held = false;
   bool _foreground = true, _reduced = false;
@@ -143,12 +142,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     try {
       final name = await showLabsMilkDropGallery(context);
       if (!mounted || name == null) return;
-      final names = await labsMilkDropReadyNames();
-      if (!mounted || !names.contains(name)) return;
-      if (await _selectPack(name)) {
-        _packNames = names;
-        _packCursor = names.indexOf(name);
-      } else if (context.mounted) {
+      if (!await _selectPack(name) && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(labsMilkDropLoadFailure(context))),
         );
@@ -229,8 +223,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _held = false;
     _failed = false;
     _packPreset = null;
-    _packNames = const [];
-    _packCursor = -1;
+    _loadingPackStill = false;
     _sync();
     _audio?.dispose();
     _audio = null;
@@ -248,7 +241,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         playing &&
         (_fullScreen != null || _inlineVisible) &&
         !_reduced &&
-        !_held;
+        !_held &&
+        !_loadingPackStill &&
+        _packPreset == null;
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
@@ -298,13 +293,10 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
 
   void _armRotation() {
     _rotation?.cancel();
-    if (!_running || _seconds == 0 || _menuOpen.value) return;
+    if (!_running || _seconds == 0 || _menuOpen.value || _packPreset != null) {
+      return;
+    }
     _rotation = Timer(Duration(seconds: _seconds), () {
-      if (_packPreset != null && _packNames.isNotEmpty) {
-        _packCursor = (_packCursor + 1) % _packNames.length;
-        unawaited(_selectPack(_packNames[_packCursor]));
-        return;
-      }
       unawaited(
         _select(_presets[(_presets.indexOf(_preset) + 1) % _presets.length]),
       );
@@ -327,6 +319,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       if (accepted == true && mounted && _texture == id) {
         _preset = preset;
         _packPreset = null;
+        _sync();
         _changed();
       }
     } catch (_) {
@@ -344,6 +337,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       return false;
     }
     _presetBusy = true;
+    _loadingPackStill = true;
+    _sync();
     try {
       final accepted = await _renderer.invokeMethod<bool>('setPackPreset', {
         'textureId': id,
@@ -357,6 +352,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       return false;
     } finally {
       _presetBusy = false;
+      _loadingPackStill = false;
+      if (mounted) _sync();
       _armRotation();
     }
   }
@@ -443,7 +440,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
           onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
           icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
         ),
-        if (_reduced)
+        if (_packPreset != null)
+          Chip(label: Text(labsMilkDropStillLabel(context)))
+        else if (_reduced)
           Chip(label: Text(words.labsReduceMotion))
         else
           IconButton.filledTonal(
@@ -478,32 +477,33 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             onPressed: () => unawaited(_chooseFromPack(context)),
             icon: const Icon(Icons.collections_outlined),
           ),
-        PopupMenuButton<int>(
-          tooltip: words.labsPresetRotation,
-          initialValue: _seconds,
-          icon: const Icon(Icons.timer_outlined),
-          style: menuStyle,
-          onOpened: () => _setMenuOpen(true),
-          onCanceled: () => _setMenuOpen(false),
-          onSelected: (seconds) {
-            if (!mounted) return;
-            _setMenuOpen(false);
-            _seconds = seconds;
-            _armRotation();
-            _changed();
-          },
-          itemBuilder: (_) => [
-            for (final seconds in [0, 30, 60, 120])
-              PopupMenuItem(
-                value: seconds,
-                child: Text(
-                  seconds == 0
-                      ? words.labsRotationOff
-                      : words.labsRotationSeconds(seconds),
+        if (_packPreset == null)
+          PopupMenuButton<int>(
+            tooltip: words.labsPresetRotation,
+            initialValue: _seconds,
+            icon: const Icon(Icons.timer_outlined),
+            style: menuStyle,
+            onOpened: () => _setMenuOpen(true),
+            onCanceled: () => _setMenuOpen(false),
+            onSelected: (seconds) {
+              if (!mounted) return;
+              _setMenuOpen(false);
+              _seconds = seconds;
+              _armRotation();
+              _changed();
+            },
+            itemBuilder: (_) => [
+              for (final seconds in [0, 30, 60, 120])
+                PopupMenuItem(
+                  value: seconds,
+                  child: Text(
+                    seconds == 0
+                        ? words.labsRotationOff
+                        : words.labsRotationSeconds(seconds),
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         if (!full) ...[
           Text(_packPreset ?? names[_preset]!),
           IconButton(

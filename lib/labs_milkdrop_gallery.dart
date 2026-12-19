@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'listening_help.dart';
+
 const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 
 /// Lists the verified original MilkDrop catalog and returns a name from it.
@@ -32,14 +34,8 @@ String labsMilkDropGalleryLabel(BuildContext context) =>
 String labsMilkDropLoadFailure(BuildContext context) =>
     _Copy.of(context).loadFailure;
 
-Future<List<String>> labsMilkDropReadyNames() async {
-  try {
-    final state = await _bridge.invokeMapMethod<Object?, Object?>('status');
-    return _Status.parse(state).names;
-  } on Object {
-    return const [];
-  }
-}
+String labsMilkDropStillLabel(BuildContext context) =>
+    _Copy.of(context).stillPreview;
 
 enum _Phase { missing, working, ready, error, unavailable }
 
@@ -193,7 +189,22 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
     final copy = _Copy.of(context);
     final status = _status;
     return Scaffold(
-      appBar: AppBar(title: Text(copy.title)),
+      appBar: AppBar(
+        title: Text(copy.title),
+        actions: [
+          IconButton(
+            tooltip: copy.help,
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => unawaited(
+              showLabsMilkDropHelp(
+                context,
+                title: copy.title,
+                usage: [copy.description, copy.selectHelp, copy.fullscreenHelp],
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: status?.phase == _Phase.ready
@@ -305,6 +316,20 @@ class _Copy {
     'This preset could not be opened. The previous preset is still active.',
     'No se pudo abrir este ajuste. El ajuste anterior sigue activo.',
     'Não foi possível abrir esta predefinição. A anterior continua ativa.',
+  );
+  String get help =>
+      _text('Preset help', 'Ayuda de ajustes', 'Ajuda de predefinições');
+  String get stillPreview =>
+      _text('Still preview', 'Vista fija', 'Prévia estática');
+  String get selectHelp => _text(
+    'Search by preset name and tap one for a still preview. Original MilkDrop motion and rotation are not enabled while visual output is being reviewed. The timer still rotates the built-in visuals when you choose them.',
+    'Busca por nombre y toca un ajuste para ver una imagen fija. El movimiento y la rotación de los ajustes originales están desactivados durante la revisión visual. El temporizador sigue alternando los ajustes integrados cuando los eliges.',
+    'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
+  );
+  String get fullscreenHelp => _text(
+    'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',
+    'Los controles se ocultan tras unos segundos en pantalla completa. Toca la imagen para verlos o desliza desde un borde para mostrar temporalmente las barras de Android. Usa Atrás o el botón de salida para volver a la vista integrada.',
+    'Os controles somem após alguns segundos em tela cheia. Toque na imagem para exibi-los ou deslize a partir de uma borda para revelar temporariamente as barras do Android. Use Voltar ou o botão de saída para retornar à visualização integrada.',
   );
   String get search =>
       _text('Search presets', 'Buscar ajustes', 'Buscar predefinições');
