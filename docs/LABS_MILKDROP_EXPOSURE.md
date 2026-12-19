@@ -7,7 +7,7 @@ texture was edited, copied into the repository, or shipped.
 ## Measured evidence
 
 Renderer: projectM v4.1.8 `4967dc003e5206d7df3ff447287f7609c47d2343`, GLES3,
-Mesa software headless pbuffer, 64×36 RGB readback treated as SDR/sRGB.
+Pop!_OS default EGL vendor headless pbuffer, 64×36 RGB readback treated as SDR/sRGB. The original sweep did not capture GL_RENDERER; the same default configuration was later verified on the host RTX 3060, so it cannot be called Mesa software output.
 Inputs: verified Original ZIP and shared textures at the hashes and commits
 recorded in [the pack checkpoint](LABS_MILKDROP_GALLERY.md).
 The exact Original compatibility fallback was active. Test-only clock:

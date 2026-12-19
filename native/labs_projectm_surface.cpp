@@ -7,6 +7,7 @@
 
 #include "labs_projectm_presets.h"
 #include "labs_milkdrop_original_compat.h"
+#include "labs_gallery_output_guard.h"
 
 #include <array>
 #include <filesystem>
@@ -24,11 +25,15 @@ class ProjectMSurface final {
   ProjectMSurface& operator=(const ProjectMSurface&) = delete;
 
   ~ProjectMSurface() {
+    if (gallery_) projectm_destroy(gallery_);
     if (engine_) projectm_destroy(engine_);
+    guard_.reset();
+    if (raw_texture_) glDeleteTextures(1, &raw_texture_);
     if (display_ != EGL_NO_DISPLAY) {
       if (current_) {
         eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
       }
+      if (raw_surface_ != EGL_NO_SURFACE) eglDestroySurface(display_, raw_surface_);
       if (surface_ != EGL_NO_SURFACE) eglDestroySurface(display_, surface_);
       if (context_ != EGL_NO_CONTEXT) eglDestroyContext(display_, context_);
       // Flutter or another Android surface may share the default display.
@@ -42,52 +47,49 @@ class ProjectMSurface final {
     if (display_ == EGL_NO_DISPLAY ||
         !eglInitialize(display_, nullptr, nullptr) ||
         !eglBindAPI(EGL_OPENGL_ES_API)) return false;
-    const EGLint attributes[] = {
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-        EGL_NONE};
-    EGLConfig config;
+    EGLint attributes[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8,
+        EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE};
     EGLint count = 0;
-    if (!eglChooseConfig(display_, attributes, &config, 1, &count) || count != 1) {
-      return false;
+    can_gallery_ = eglChooseConfig(display_, attributes, &config_, 1, &count) && count == 1;
+    if (!can_gallery_) {
+      // A device without pbuffer support can still use the curated viewer.
+      attributes[1] = EGL_WINDOW_BIT;
+      if (!eglChooseConfig(display_, attributes, &config_, 1, &count) || count != 1) {
+        return false;
+      }
     }
     const EGLint version[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
-    context_ = eglCreateContext(display_, config, EGL_NO_CONTEXT, version);
-    surface_ = eglCreateWindowSurface(display_, config, window_, nullptr);
-    if (context_ == EGL_NO_CONTEXT || surface_ == EGL_NO_SURFACE ||
-        !eglMakeCurrent(display_, surface_, surface_, context_)) return false;
+    context_ = eglCreateContext(display_, config_, EGL_NO_CONTEXT, version);
+    surface_ = eglCreateWindowSurface(display_, config_, window_, nullptr);
+    if (context_ == EGL_NO_CONTEXT || surface_ == EGL_NO_SURFACE || !select(surface_)) {
+      return false;
+    }
     current_ = true;
-    engine_ = projectm_create();
+    engine_ = makeEngine();
     if (!engine_) return false;
     eglSwapInterval(display_, 1);
-    projectm_set_fps(engine_, 30);
-    projectm_set_hard_cut_enabled(engine_, false);
-    projectm_set_soft_cut_duration(engine_, ocf::labs::kPresetTransitionSeconds);
-    projectm_set_preset_switch_failed_event_callback(
-        engine_,
-        [](const char*, const char*, void* context) {
-          static_cast<ProjectMSurface*>(context)->failed_preset_ = true;
-        },
-        this);
-    projectm_set_preset_locked(engine_, true);
     return setPreset(preset, false);
   }
 
   bool setPreset(const char* id, bool animate) {
     const char* data = ocf::labs::presetData(id);
-    if (!engine_ || !data) return false;
+    if (!engine_ || !data || !select(surface_)) return false;
     failed_preset_ = false;
-    projectm_load_preset_data(engine_, data, animate);
+    // Separate engines never share preset feedback or a crossfade.
+    projectm_load_preset_data(engine_, data, animate && !gallery_selected_);
     // If creation/initialization fails, projectM leaves the previous preset in
     // place. Reject the change without treating the working surface as fatal.
     const bool loaded = !failed_preset_;
     failed_preset_ = false;
+    if (loaded) gallery_selected_ = false;
     return loaded;
   }
 
   bool setPackPreset(const std::string& presetPath, const std::string& textureDirectory,
                      bool animate) {
-    if (!engine_) return false;
+    if (!engine_ || !can_gallery_) return false;
     namespace fs = std::filesystem;
     // The Kotlin caller resolves catalog names exclusively through a verified
     // app-private Pack. Reject mismatched folders even on that internal API.
@@ -102,13 +104,15 @@ class ProjectMSurface final {
     std::error_code error;
     if (!fs::is_regular_file(preset, error) || !fs::is_directory(textures, error)) return false;
 
+    if (!startGallery() || !select(raw_surface_)) return false;
     const auto previousTextures = texture_directory_;
     const bool textureChange = previousTextures != textureDirectory;
     bool loaded = false;
     try {
       if (textureChange) setTextureDirectory(textureDirectory);
       failed_preset_ = false;
-      projectm_load_preset_file(engine_, presetPath.c_str(), animate);
+      const bool transition = animate && gallery_selected_;
+      projectm_load_preset_file(gallery_, presetPath.c_str(), transition);
       if (failed_preset_) {
         // Original MilkDrop joins numbered equation fragments before compiling.
         // Keep the input immutable, and never change existing compatible files.
@@ -118,7 +122,7 @@ class ProjectMSurface final {
             : std::nullopt;
         if (fixed) {
           failed_preset_ = false;
-          projectm_load_preset_data(engine_, fixed->c_str(), animate);
+          projectm_load_preset_data(gallery_, fixed->c_str(), transition);
         }
       }
       loaded = !failed_preset_;
@@ -129,6 +133,8 @@ class ProjectMSurface final {
     if (!loaded && textureChange && texture_directory_ != previousTextures) {
       setTextureDirectory(previousTextures);
     }
+    if (!select(surface_)) return false;
+    if (loaded) gallery_selected_ = true;
     return loaded;
   }
 
@@ -138,6 +144,8 @@ class ProjectMSurface final {
     if (!eglQuerySurface(display_, surface_, EGL_WIDTH, &width) ||
         !eglQuerySurface(display_, surface_, EGL_HEIGHT, &height) ||
         width <= 0 || height <= 0) return false;
+    if (gallery_selected_) return renderGallery(width, height, pcm, frames);
+    if (!select(surface_)) return false;
     if (width != width_ || height != height_) {
       projectm_set_window_size(engine_, width, height);
       width_ = width;
@@ -150,20 +158,111 @@ class ProjectMSurface final {
   }
 
  private:
+  bool select(EGLSurface destination) {
+    return destination != EGL_NO_SURFACE &&
+           eglMakeCurrent(display_, destination, destination, context_) == EGL_TRUE;
+  }
+
+  projectm_handle makeEngine() {
+    auto instance = projectm_create();
+    if (!instance) return nullptr;
+    projectm_set_fps(instance, 30);
+    projectm_set_hard_cut_enabled(instance, false);
+    projectm_set_soft_cut_duration(instance, ocf::labs::kPresetTransitionSeconds);
+    projectm_set_preset_switch_failed_event_callback(
+        instance,
+        [](const char*, const char*, void* context) {
+          static_cast<ProjectMSurface*>(context)->failed_preset_ = true;
+        },
+        this);
+    projectm_set_preset_locked(instance, true);
+    return instance;
+  }
+
+  bool startGallery() {
+    if (gallery_error_) return false;
+    if (gallery_) return true;
+    // Set pessimistically: on partial initialization, never attempt to use
+    // any raw surface or release these context-owned resources concurrently.
+    gallery_error_ = true;
+    EGLint width = 0, height = 0;
+    if (!eglQuerySurface(display_, surface_, EGL_WIDTH, &width) ||
+        !eglQuerySurface(display_, surface_, EGL_HEIGHT, &height) ||
+        width < 1 || height < 1) return false;
+    raw_width_ = width >= height ? 192 : (192 * width + height - 1) / height;
+    raw_height_ = height >= width ? 192 : (192 * height + width - 1) / width;
+    const EGLint pbuffer_attributes[] = {
+        EGL_WIDTH, raw_width_, EGL_HEIGHT, raw_height_, EGL_NONE};
+    raw_surface_ = eglCreatePbufferSurface(display_, config_, pbuffer_attributes);
+    if (!select(raw_surface_)) return false;
+    auto restoreWindow = [this]() { return select(surface_); };
+    guard_ = std::make_unique<ocf::labs::GalleryOutputGuard>();
+    if (!guard_->open(width, height)) {
+      restoreWindow();
+      return false;
+    }
+    glActiveTexture(GL_TEXTURE0);
+    glGenTextures(1, &raw_texture_);
+    glBindTexture(GL_TEXTURE_2D, raw_texture_);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, raw_width_, raw_height_);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    if (!raw_texture_ || glGetError() != GL_NO_ERROR) {
+      restoreWindow();
+      return false;
+    }
+    gallery_ = makeEngine();
+    if (!gallery_) {
+      restoreWindow();
+      return false;
+    }
+    projectm_set_window_size(gallery_, raw_width_, raw_height_);
+    failed_preset_ = false;
+    if (!restoreWindow()) return false;
+    gallery_error_ = false;
+    return true;
+  }
+
+  bool renderGallery(EGLint width, EGLint height, const float* pcm, unsigned int frames) {
+    // projectM's GLES renderer binds framebuffer zero internally. For
+    // gallery presets zero always means an offscreen pbuffer, never the
+    // Android Flutter-visible Surface. Only the guard may draw there.
+    if (!gallery_ || gallery_error_ || !guard_ || !select(raw_surface_)) return false;
+    if (frames) projectm_pcm_add_float(gallery_, pcm, frames, PROJECTM_STEREO);
+    projectm_opengl_render_frame(gallery_);
+    if (failed_preset_ || glGetError() != GL_NO_ERROR) return false;
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, raw_texture_);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glReadBuffer(GL_BACK);
+    glCopyTexSubImage2D(
+        GL_TEXTURE_2D, 0, 0, 0, 0, 0, raw_width_, raw_height_);
+    if (glGetError() != GL_NO_ERROR || !guard_->update(raw_texture_) || !select(surface_)) {
+      return false;
+    }
+    return guard_->present(width, height) && eglSwapBuffers(display_, surface_);
+  }
+
   void setTextureDirectory(const std::string& path) {
     const char* paths[] = {path.c_str()};
-    projectm_set_texture_search_paths(engine_, paths, path.empty() ? 0 : 1);
+    projectm_set_texture_search_paths(gallery_, paths, path.empty() ? 0 : 1);
     texture_directory_ = path;
   }
 
   ANativeWindow* window_;
   std::string texture_directory_;
   EGLDisplay display_ = EGL_NO_DISPLAY;
-  EGLSurface surface_ = EGL_NO_SURFACE;
+  EGLSurface surface_ = EGL_NO_SURFACE, raw_surface_ = EGL_NO_SURFACE;
+  EGLConfig config_{};
   EGLContext context_ = EGL_NO_CONTEXT;
-  projectm_handle engine_ = nullptr;
-  EGLint width_ = 0, height_ = 0;
+  projectm_handle engine_ = nullptr, gallery_ = nullptr;
+  std::unique_ptr<ocf::labs::GalleryOutputGuard> guard_;
+  GLuint raw_texture_ = 0;
+  EGLint width_ = 0, height_ = 0, raw_width_ = 0, raw_height_ = 0;
   bool current_ = false, failed_preset_ = false;
+  bool can_gallery_ = false, gallery_selected_ = false, gallery_error_ = false;
 };
 
 std::optional<std::string> pathFromUtf8(JNIEnv* env, jbyteArray value) {
