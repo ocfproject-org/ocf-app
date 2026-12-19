@@ -3547,19 +3547,19 @@ abstract class AppLocalizations {
   /// No description provided for @storagePausedFocus.
   ///
   /// In en, this message translates to:
-  /// **'Paused Focus-bed downloads'**
+  /// **'Paused audio downloads'**
   String get storagePausedFocus;
 
   /// No description provided for @storageDiscardPausedFocus.
   ///
   /// In en, this message translates to:
-  /// **'Discard paused Focus-bed downloads'**
+  /// **'Discard paused audio downloads'**
   String get storageDiscardPausedFocus;
 
   /// No description provided for @storageDiscardPausedFocusHelp.
   ///
   /// In en, this message translates to:
-  /// **'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.'**
+  /// **'Discards only unfinished individual recording, Focus bed, and Smart Play audio downloads. The next download starts over. Finished downloads and personal recordings are kept.'**
   String get storageDiscardPausedFocusHelp;
 
   /// No description provided for @storageClearTemporary.
@@ -7917,6 +7917,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search Focus and Farfield'**
   String get quickPresetSearch;
+
+  /// No description provided for @quickPresetDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name} ({current} of {total})'**
+  String quickPresetDownloading(String name, int current, int total);
+
+  /// No description provided for @quickPresetVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying {name} ({current} of {total})…'**
+  String quickPresetVerifying(String name, int current, int total);
+
+  /// No description provided for @quickPresetDownloadMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Download missing presets'**
+  String get quickPresetDownloadMissing;
+
+  /// No description provided for @quickPresetBatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {count} missing presets? About {size} left to transfer. Saved presets are skipped.'**
+  String quickPresetBatchConfirm(int count, String size);
+
+  /// No description provided for @quickPresetBatchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} presets for offline use.'**
+  String quickPresetBatchSaved(int count);
+
+  /// No description provided for @quickPresetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for offline use: {name}'**
+  String quickPresetSaved(String name);
+
+  /// No description provided for @quickPresetPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download paused. Start it again to resume the remaining data.'**
+  String get quickPresetPaused;
+
+  /// No description provided for @quickPresetForegroundOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Android background downloads are unavailable right now. Keep OCF open to continue.'**
+  String get quickPresetForegroundOnly;
+
+  /// No description provided for @helpQuickPlayDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
+  String get helpQuickPlayDownloads;
+
+  /// No description provided for @quickPresetStorageBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for storage cleanup to finish, then try again.'**
+  String get quickPresetStorageBusy;
+
+  /// No description provided for @officialSavePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get officialSavePause;
+
+  /// No description provided for @officialSavePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download paused. Choose Keep offline again to resume.'**
+  String get officialSavePaused;
+
+  /// No description provided for @officialSaveBackgroundPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Android paused the background download. Choose Keep offline again to resume.'**
+  String get officialSaveBackgroundPaused;
+
+  /// No description provided for @smartDownloadAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name}…'**
+  String smartDownloadAudio(String name);
 
   /// No description provided for @pfBlockOpener.
   ///

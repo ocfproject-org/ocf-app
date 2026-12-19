@@ -1,0 +1,1 @@
+Fixes Quick Play downloads for all 12 named Farfield presets, including the four MSS variants. Existing Focus downloads keep their checksum and resume checks.

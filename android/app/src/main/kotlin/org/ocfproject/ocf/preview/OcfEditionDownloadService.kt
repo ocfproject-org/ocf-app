@@ -10,37 +10,40 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import java.text.NumberFormat
 import java.util.UUID
 
 /** Keeps the existing Dart transfer alive when its Activity is backgrounded.
  * Never starts a network request by itself and never restarts a stopped download. */
 class OcfEditionDownloadService : Service() {
-    private var token: String? = null
+    private var generation: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastUpdate = 0L
-    private lateinit var title: String
+    private val handler = Handler(Looper.getMainLooper())
+    private val refresh = Runnable { refreshNotification() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val requested = intent?.getStringExtra("token")
-        val label = intent?.getStringExtra("title")
-        if (requested == null || label == null || requested != pending) {
-            stopSelf(startId)
+        val requested = intent?.getStringExtra("generation")
+        if (requested == null || requested != leases.generation) {
+            if (leases.generation == null) stopSelf(startId)
             return START_NOT_STICKY
         }
-        title = label
-        token = requested
+        generation = requested
         try {
-            val initial = notification(intent.getStringExtra("status") ?: title, null)
+            val initial = notification(leases.progress())
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIFICATION, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
                 startForeground(NOTIFICATION, initial)
             }
+            if (wakeLock?.isHeld == true) wakeLock?.release()
             wakeLock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ocf:offline-edition")
                 .apply {
@@ -49,17 +52,21 @@ class OcfEditionDownloadService : Service() {
                 }
             active = this
         } catch (_: RuntimeException) {
+            leases.clear(requested)
             stopSelf(startId)
         }
         return START_NOT_STICKY
     }
 
-    private fun notification(status: String, percent: Int?): Notification {
+    private fun notification(items: List<OfficialDownloadLeases.Progress>): Notification {
+        val first = items.first()
+        val grouped = items.size > 1
+        val appName = applicationInfo.loadLabel(packageManager)
         val notifications = getSystemService(NotificationManager::class.java)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             if (notifications.getNotificationChannel(CHANNEL) == null) {
                 notifications.createNotificationChannel(
-                    NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel(CHANNEL, appName, NotificationManager.IMPORTANCE_LOW),
                 )
             }
             Notification.Builder(this, CHANNEL)
@@ -67,11 +74,26 @@ class OcfEditionDownloadService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
         }
+        if (Build.VERSION.SDK_INT >= 31) {
+            // A user explicitly requested this transfer. Show its progress
+            // even if Android would otherwise defer the service notification.
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
         val returnToApp = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (grouped) {
+            val percentages = NumberFormat.getPercentInstance()
+            val inbox = Notification.InboxStyle()
+            for (item in items.take(6)) {
+                val percent = item.percent?.let { " (${percentages.format(it / 100.0)})" }.orEmpty()
+                val suffix = if (item.status == item.title) "" else ": ${item.status}"
+                inbox.addLine("${item.title}$suffix$percent")
+            }
+            builder.setStyle(inbox).setNumber(items.size)
+        }
         return builder.setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title)
-            .setContentText(status)
+            .setContentTitle(if (grouped) appName else first.title)
+            .setContentText(first.status)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -79,17 +101,25 @@ class OcfEditionDownloadService : Service() {
                 this, NOTIFICATION, returnToApp,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ))
-            .setProgress(100, percent ?: 0, percent == null)
+            .setProgress(100, if (grouped) 0 else first.percent ?: 0, grouped || first.percent == null)
             .build()
     }
 
-    private fun update(status: String, percent: Int?) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastUpdate < 750) return
-        lastUpdate = now
+    private fun update(immediate: Boolean = false) {
+        handler.removeCallbacks(refresh)
+        val wait = 750 - (SystemClock.elapsedRealtime() - lastUpdate)
+        if (immediate || wait <= 0) refreshNotification()
+        else handler.postDelayed(refresh, wait)
+    }
+
+    private fun refreshNotification() {
+        if (active !== this || generation != leases.generation) return
+        val items = leases.progress()
+        if (items.isEmpty()) return
+        lastUpdate = SystemClock.elapsedRealtime()
         runCatching {
             getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION, notification(status, percent))
+                .notify(NOTIFICATION, notification(items))
         }
     }
 
@@ -102,10 +132,13 @@ class OcfEditionDownloadService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(refresh)
         if (wakeLock?.isHeld == true) wakeLock?.release()
-        if (active === this) active = null
-        if (pending == token) pending = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        leases.clear(generation)
+        if (active == null || active === this) {
+            active = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
         super.onDestroy()
     }
 
@@ -113,38 +146,44 @@ class OcfEditionDownloadService : Service() {
         private const val CHANNEL = "ocf-offline-edition-download"
         private const val NOTIFICATION = 7491
         // The channel handler and all Service callbacks run on the main thread.
-        private var pending: String? = null
+        private val leases = OfficialDownloadLeases()
         private var active: OcfEditionDownloadService? = null
 
         fun start(context: Context, title: String, status: String): String {
-            check(pending == null)
             val token = UUID.randomUUID().toString()
-            pending = token
+            val start = leases.add(token, title, status)
+            if (!start.needsService) {
+                if (active?.generation == start.generation) active?.update(immediate = true)
+                return token
+            }
             val intent = Intent(context, OcfEditionDownloadService::class.java)
-                .putExtra("token", token)
-                .putExtra("title", title.take(160))
-                .putExtra("status", status.take(240))
+                .putExtra("generation", start.generation)
             try {
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
                 else context.startService(intent)
             } catch (error: RuntimeException) {
-                pending = null
+                leases.clear(start.generation)
                 throw error
             }
             return token
         }
 
         fun isRunning(token: String?): Boolean =
-            token != null && pending == token && active?.token == token
+            active != null && active?.generation == leases.generation && leases.contains(token)
 
         fun progress(token: String?, status: String, percent: Int?) {
-            if (isRunning(token)) active?.update(status.take(240), percent?.coerceIn(0, 100))
+            if (token != null && leases.update(token, status, percent) && isRunning(token)) active?.update()
         }
 
         fun stop(context: Context, token: String?) {
-            if (token == null || token != pending) return
-            pending = null
-            context.stopService(Intent(context, OcfEditionDownloadService::class.java))
+            val before = leases.generation
+            if (!leases.remove(token)) return
+            if (leases.generation != null) {
+                active?.update(immediate = true)
+            } else if (active?.generation == before) {
+                context.stopService(Intent(context, OcfEditionDownloadService::class.java))
+            }
+            // If start is still pending, its intent will stop itself unless a newer generation is pending.
         }
     }
 }

@@ -23,6 +23,7 @@ enum _Ending { waking, wakingWithoutSleep, leaveAsleep }
 
 class PersonalFunctionPage extends StatelessWidget {
   const PersonalFunctionPage({
+    this.focusDownloads,
     super.key,
     required this.library,
     required this.engine,
@@ -39,11 +40,14 @@ class PersonalFunctionPage extends StatelessWidget {
   /// are approved and their exact pack receipts can safely ship.
   final PersonalDraftLoader? editableDraftLoader;
 
+  final QuickPresetDownloads? focusDownloads;
+
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
     if (locale.languageCode == 'en') {
       return _PersonalFunctionEditor(
+        focusDownloads: focusDownloads,
         library: library,
         engine: engine,
         template: template,
@@ -53,6 +57,7 @@ class PersonalFunctionPage extends StatelessWidget {
     if (editable != null &&
         editable.receipts.containsKey(locale.toLanguageTag())) {
       return _PersonalFunctionEditor(
+        focusDownloads: focusDownloads,
         key: ValueKey(locale.toLanguageTag()),
         library: library,
         engine: engine,
@@ -72,6 +77,7 @@ class PersonalFunctionPage extends StatelessWidget {
 
 class _PersonalFunctionEditor extends StatefulWidget {
   const _PersonalFunctionEditor({
+    this.focusDownloads,
     super.key,
     required this.library,
     required this.engine,
@@ -84,6 +90,7 @@ class _PersonalFunctionEditor extends StatefulWidget {
   final OfficialTemplateSelection? template;
   final String? locale;
   final PersonalDraftLoader? localizedLoader;
+  final QuickPresetDownloads? focusDownloads;
 
   @override
   State<_PersonalFunctionEditor> createState() => _PersonalFunctionPageState();
@@ -319,6 +326,7 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
       ),
       if (focus != null)
         OfficialFocusBedButton(
+              quickDownloads: widget.focusDownloads,
           library: widget.library,
           level: focus,
           enabled: !_busy,

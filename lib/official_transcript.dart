@@ -39,12 +39,15 @@ class OfficialTranscript {
     return utf8.decode(body);
   }
 
-  Future<String> fetch(HttpClient client) async =>
-      verify(await fetchBytes(client));
+  Future<String> fetch(
+    HttpClient client, {
+    void Function(int done, int total)? onProgress,
+  }) async => verify(await fetchBytes(client, onProgress: onProgress));
 
   Future<Uint8List> fetchBytes(
     HttpClient client, {
     void Function()? checkCancelled,
+    void Function(int done, int total)? onProgress,
   }) async {
     checkCancelled?.call();
     final request = await client
@@ -58,12 +61,14 @@ class OfficialTranscript {
       throw const HttpException('Matching transcript could not be loaded.');
     }
     final data = BytesBuilder(copy: false);
+    onProgress?.call(0, bytes);
     await for (final chunk in response.timeout(const Duration(seconds: 20))) {
       checkCancelled?.call();
       if (data.length + chunk.length > bytes) {
         throw const FormatException('Transcript exceeded its published size.');
       }
       data.add(chunk);
+      onProgress?.call(data.length, bytes);
     }
     checkCancelled?.call();
     return data.takeBytes();
@@ -80,7 +85,10 @@ class OfficialTranscriptPage extends StatefulWidget {
   });
   final OfficialAudio asset;
   final OfficialTranscript transcript;
-  final Future<String> Function(OfficialTranscript)? load;
+  final Future<String> Function(
+    OfficialTranscript,
+    void Function(int done, int total) onProgress,
+  )? load;
   final Future<String?> Function(OfficialTranscript)? loadLocal;
 
   @override
@@ -91,6 +99,10 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
   HttpClient? _client;
   String? _text;
   bool _error = false;
+  bool _cancelled = false;
+  bool _downloading = false;
+  double? _progress;
+  int _attempt = 0;
 
   @override
   void initState() {
@@ -99,27 +111,48 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
   }
 
   Future<void> _read() async {
-    setState(() => _error = false);
+    final attempt = ++_attempt;
+    bool current() => mounted && attempt == _attempt;
+    setState(() {
+      _error = false;
+      _cancelled = false;
+      _downloading = false;
+      _progress = null;
+    });
     HttpClient? client;
     try {
       final local = await widget.loadLocal?.call(widget.transcript);
-      if (!mounted) return;
+      if (!current()) return;
       if (local != null) {
         setState(() => _text = local);
         return;
       }
       client = widget.load == null ? HttpClient() : null;
       _client = client;
+      setState(() => _downloading = true);
+      void onProgress(int done, int total) {
+        if (!current()) return;
+        final step = (done * 100 ~/ total) / 100;
+        if (_progress != step) setState(() => _progress = step);
+      }
+
       final text =
-          await (widget.load?.call(widget.transcript) ??
-              widget.transcript.fetch(client!));
-      if (mounted) setState(() => _text = text);
+          await (widget.load?.call(widget.transcript, onProgress) ??
+              widget.transcript.fetch(client!, onProgress: onProgress));
+      if (current()) setState(() => _text = text);
     } catch (_) {
-      if (mounted) setState(() => _error = true);
+      if (current()) setState(() => _error = true);
     } finally {
       client?.close(force: true);
-      _client = null;
+      if (current()) _client = null;
     }
+  }
+
+  void _cancel() {
+    ++_attempt;
+    _client?.close(force: true);
+    _client = null;
+    setState(() => _cancelled = true);
   }
 
   @override
@@ -148,16 +181,26 @@ class _OfficialTranscriptPageState extends State<OfficialTranscriptPage> {
               ),
             ),
             const SizedBox(height: 16),
-            if (_error) ...[
-              Text(l10n.transcriptFailed),
+            if (_error || _cancelled) ...[
+              if (_error) Text(l10n.transcriptFailed),
               OutlinedButton(
                 onPressed: _read,
                 child: Text(l10n.transcriptRetry),
               ),
             ] else if (_text case final text?)
               SelectableText(text)
-            else
-              LinearProgressIndicator(semanticsLabel: l10n.transcriptProgress),
+            else ...[
+              if (_downloading)
+                Text('${l10n.transcriptProgress} · ${audio.title}'),
+              LinearProgressIndicator(
+                value: _progress,
+                semanticsLabel: l10n.transcriptProgress,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(onPressed: _cancel, child: Text(l10n.cancel)),
+              ),
+            ],
           ],
         ),
       ),

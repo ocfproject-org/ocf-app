@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -281,7 +282,7 @@ void main() {
         home: OfficialTranscriptPage(
           asset: energyEditions().last,
           transcript: transcript,
-          load: (entry) async {
+          load: (entry, progress) async {
             if (attempts++ == 0) throw const SocketException('offline');
             return entry.verify(body);
           },
@@ -297,6 +298,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Edition 0.1.0'), findsOneWidget);
     expect(find.text(utf8.decode(body)), findsOneWidget);
+  });
+
+  testWidgets('transcript shows named byte progress and ignores late cancel result', (
+    tester,
+  ) async {
+    final body = utf8.encode('One verified transcript.');
+    final transcript = OfficialTranscript.read({
+      'asset_id': 'asset-${'a' * 64}',
+      'size_bytes': body.length,
+      'sha256': sha256.convert(body).toString(),
+    })!;
+    final result = Completer<String>();
+    var attempts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OfficialTranscriptPage(
+          asset: energyEditions().last,
+          transcript: transcript,
+          load: (entry, progress) {
+            attempts++;
+            progress(1, 2);
+            return result.future;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text('Loading edition-matched transcript · Access to Energy'),
+      findsOneWidget,
+    );
+    expect(tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    ).value, .5);
+    await tester.tap(find.text('Cancel'));
+    result.complete(transcript.verify(body));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry transcript'), findsOneWidget);
+    expect(find.text(utf8.decode(body)), findsNothing);
+    expect(attempts, 1);
   });
 
   testWidgets(

@@ -9,11 +9,14 @@ import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/storage_page.dart';
 
 Future<void> _idle(WidgetTester tester) async {
-  for (var i = 0; i < 80; i++) {
+  for (var i = 0; i < 200; i++) {
+    // Disk work runs on a real isolate. Do not spin an animated progress
+    // indicator through ten minutes of fake time before disk work can finish.
+    await Future<void>.delayed(const Duration(milliseconds: 10));
     await tester.pump(const Duration(milliseconds: 20));
-    await Future<void>.delayed(const Duration(milliseconds: 5));
-    if (i >= 12 && find.byType(LinearProgressIndicator).evaluate().isEmpty) {
-      await tester.pumpAndSettle();
+    if (i >= 12 &&
+        !tester.binding.hasScheduledFrame &&
+        find.byType(LinearProgressIndicator).evaluate().isEmpty) {
       return;
     }
   }
@@ -39,13 +42,14 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('paused Focus survives cleanup and requires explicit discard',
+  testWidgets('paused Focus and recording files survive cleanup and require explicit discard',
       (tester) async {
     final root = Directory.systemTemp.createTempSync('ocf-storage-paused-focus-');
     addTearDown(() => root.deleteSync(recursive: true));
     final checkpoint = File('${root.path}/official-focus-partials/${'f' * 64}-100.part');
+    final recording = File('${root.path}/official-recording-partials/${'b' * 64}-100.part');
     final playback = File('${root.path}/official-temporary/play-test/recording.flac');
-    for (final file in [checkpoint, playback]) {
+    for (final file in [checkpoint, recording, playback]) {
       file.parent.createSync(recursive: true);
       file.writeAsBytesSync(List.filled(90, 0x66));
     }
@@ -61,7 +65,8 @@ void main() {
       await _idle(tester);
       expect(playback.existsSync(), isFalse);
       expect(checkpoint.lengthSync(), 90);
-      const label = 'Discard paused Focus-bed downloads';
+      expect(recording.lengthSync(), 90);
+      const label = 'Discard paused audio downloads';
       final discard = find.widgetWithText(OutlinedButton, label);
       Future<void> openDiscard() async {
         await _reveal(tester, discard);
@@ -74,10 +79,12 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
       await _idle(tester);
       expect(checkpoint.lengthSync(), 90);
+      expect(recording.lengthSync(), 90);
       await openDiscard();
       await tester.tap(find.widgetWithText(FilledButton, label));
       await _idle(tester);
       expect(checkpoint.existsSync(), isFalse);
+      expect(recording.existsSync(), isFalse);
       expect(discard, findsNothing);
     });
   });

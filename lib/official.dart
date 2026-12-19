@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
 import 'official_guides.dart';
+import 'official_farfield_presets.dart';
 
 const _repository = 'ocfproject-org/open-consciousness-functions-audio';
 const officialDemoFunction = 'OCF-BOD-003';
@@ -1189,7 +1190,21 @@ class OfficialTransfer {
       _check();
       return target;
     }
-    return _download(target, asset, proof, progress);
+    await _verifyDownloadManifest(asset, format);
+    final folder = Directory('${root.path}/official-recording-partials');
+    await folder.create(recursive: true);
+    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw const FileSystemException('Invalid recording checkpoint folder.');
+    }
+    return _resumePinnedDownload(
+      target,
+      File('${folder.path}/${proof.sha}-${proof.bytes}.part'),
+      proof.url,
+      proof.bytes,
+      proof.sha,
+      progress,
+    );
   }
 
   Future<File> _download(
@@ -1198,12 +1213,7 @@ class OfficialTransfer {
     OfficialRecordingAsset proof,
     void Function(int, int)? progress,
   ) async {
-    // Recheck the catalog-selected release manifest, never trusting imported URLs.
-    asset.verifyManifest(
-      await _read(asset.manifestUrl, 2 * 1024 * 1024),
-      format: proof.format,
-    );
-    _check();
+    await _verifyDownloadManifest(asset, proof.format);
     return _downloadVerified(
       target,
       proof.url,
@@ -1211,6 +1221,18 @@ class OfficialTransfer {
       proof.sha,
       progress,
     );
+  }
+
+  Future<void> _verifyDownloadManifest(
+    OfficialAudio asset,
+    OfficialRecordingFormat format,
+  ) async {
+    // Recheck the catalog-selected release manifest, never trusting imported URLs.
+    asset.verifyManifest(
+      await _read(asset.manifestUrl, 2 * 1024 * 1024),
+      format: format,
+    );
+    _check();
   }
 
   /// Download an immutable, already pinned release asset. The caller owns
@@ -1274,13 +1296,22 @@ class OfficialTransfer {
     required Uri url,
     required int bytes,
     required String digest,
+    OfficialFarfieldPreset? preset,
     void Function(int, int)? progress,
   }) async {
+    final approvedPath = preset == null
+        ? RegExp(
+            r'^/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-[0-9]+\.[0-9]+\.[0-9]+/ocf-focus-[0-9]+-farfield\.flac$',
+          ).hasMatch(url.path)
+        : url.path == '/$_repository/releases/download/'
+              '$officialPresetReleaseTag/${preset.asset}' &&
+              bytes == preset.bytes &&
+              digest == preset.sha;
     if (url.host != 'github.com' ||
         !_allow(url) ||
-        !RegExp(
-          r'^/ocfproject-org/open-consciousness-functions-audio/releases/download/focus-beds-[0-9]+\.[0-9]+\.[0-9]+/ocf-focus-[0-9]+-farfield\.flac$',
-        ).hasMatch(url.path) ||
+        url.hasQuery ||
+        url.hasFragment ||
+        !approvedPath ||
         bytes <= 0 ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
       throw const FormatException('Invalid pinned OCF asset.');

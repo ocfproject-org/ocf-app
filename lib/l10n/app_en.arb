@@ -452,12 +452,32 @@
   "offlineEditionFormatUnavailable": "{format} is not available for every recording in this edition. Choose another format to download it.",
   "offlineEditionExtrasSize": "Smart Play and transcripts · {size}",
   "offlineEditionTotalSize": "Total package size · {size}",
-  "@offlineEditionFormatUnavailable": {"placeholders": {"format": {"type": "String"}}},
-  "@offlineEditionExtrasSize": {"placeholders": {"size": {"type": "String"}}},
-  "@offlineEditionTotalSize": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineEditionFormatUnavailable": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@offlineEditionExtrasSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@offlineEditionTotalSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "@offlineEditionInventory": {
     "placeholders": {
-      "format": {"type": "String"},
+      "format": {
+        "type": "String"
+      },
       "count": {
         "type": "int",
         "format": "decimalPattern"
@@ -471,13 +491,31 @@
   "offlineEditionIncludeFocusBeds": "Include Focus beds for offline customization",
   "offlineEditionFocusBedsHelp": "Download the shared narration-free Focus beds once. You can reuse them in custom sessions across editions. Turn this off for a smaller, playback-only download.",
   "offlineEditionFocusBedsSize": "Focus beds · {size} (shared across editions)",
-  "@offlineEditionFocusBedsSize": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineEditionFocusBedsSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "offlineEditionFocusBedsRemaining": "{size} of Focus beds still needed.",
-  "@offlineEditionFocusBedsRemaining": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineEditionFocusBedsRemaining": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "offlineEditionFocusBedsReady": "Focus beds are ready for offline customization.",
   "offlineEditionAddFocusBeds": "Add Focus beds",
   "offlineEditionFocusBedProgress": "Saving the Focus {level} bed for offline use",
-  "@offlineEditionFocusBedProgress": {"placeholders": {"level": {"type": "String"}}},
+  "@offlineEditionFocusBedProgress": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "offlineEditionAddTranscripts": "Add available transcripts",
   "offlineEditionTranscriptsProgress": "Saving transcripts for offline use",
   "offlineEditionTranscriptsReady": "Transcripts are available offline.",
@@ -496,8 +534,20 @@
   "offlineEditionPause": "Pause download",
   "offlineEditionCopy": "Copy {format} recordings to a folder",
   "offlineEditionTranscriptSize": "Transcripts · {size}",
-  "@offlineEditionCopy": {"placeholders": {"format": {"type": "String"}}},
-  "@offlineEditionTranscriptSize": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineEditionCopy": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "@offlineEditionTranscriptSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "offlineEditionRemoveDownload": "Remove edition download",
   "offlineEditionPausing": "Pausing. Completed files will be kept.",
   "offlineEditionPaused": "Paused. You can resume without re-downloading completed files.",
@@ -640,7 +690,16 @@
     }
   },
   "officialStatusCopyProgress": "Copying recordings: {count} of {total} verified",
-  "@officialStatusCopyProgress": {"placeholders": {"count": {"type": "int"}, "total": {"type": "int"}}},
+  "@officialStatusCopyProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "officialStatusCopyMany": "Copied {count} recordings to {folder}.",
   "@officialStatusCopyMany": {
     "placeholders": {
@@ -928,13 +987,23 @@
   "detailMoreRecordingDetails": "More recording details",
   "detailQuickUse": "How to use the cue",
   "detailRecommendedFirst": "Recommended first: {title}",
-  "@detailRecommendedFirst": {"placeholders": {"title": {"type": "String"}}},
+  "@detailRecommendedFirst": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "savedSessionsManage": "Manage saved session",
   "savedSessionsEdit": "Edit session",
   "savedSessionsDelete": "Delete saved session",
   "savedSessionsConfirmDelete": "Delete “{title}”? It will also be removed from My Morning. Your Library audio and working timeline will not be deleted.",
   "@savedSessionsConfirmDelete": {
-    "placeholders": {"title": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "savedSessionsProtected": "This session has no editable local recipe.",
   "savedSessionsManageError": "Could not change this saved session. Reopen Saved Sessions and try again.",
@@ -947,15 +1016,30 @@
   "reminderCustomRemovePending": "Save to remove the custom sound. Until then, your saved cues are unchanged.",
   "morningPinMoveEarlier": "Move {title} earlier",
   "@morningPinMoveEarlier": {
-    "placeholders": {"title": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "morningPinMoveLater": "Move {title} later",
   "@morningPinMoveLater": {
-    "placeholders": {"title": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "morningPinMoved": "{title} moved to position {position}.",
   "@morningPinMoved": {
-    "placeholders": {"title": {"type": "String"}, "position": {"type": "int"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
   },
   "morningPinOrderChanged": "My Morning shortcuts changed. Check the current order and try again.",
   "savedSessionsProtectedMix": "Protected mix",
@@ -974,29 +1058,85 @@
   "savedSessionsRemoveImport": "Remove imported copy",
   "savedSessionsConfirmRemoveImport": "Remove the OCF copy of “{title}” from this device? Its included audio and My Morning shortcut will also be removed. The original file and other copies are not changed.",
   "@savedSessionsConfirmRemoveImport": {
-    "placeholders": {"title": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "savedSessionsStopToRemoveImport": "Stop playback and wait for any current import to finish before removing this copy.",
   "savedSessionsImportInUse": "Imported audio is still in use",
   "savedSessionsImportInUseDetails": "“{title}” was not removed. Remove or replace its audio in the items below before trying again.",
   "@savedSessionsImportInUseDetails": {
-    "placeholders": {"title": {"type": "String"}}
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "savedBedSwapAction": "Replace bed across this session",
   "savedBedSwapFrom": "Current bed: {title}",
-  "@savedBedSwapFrom": {"placeholders": {"title": {"type": "String"}}},
+  "@savedBedSwapFrom": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "savedBedSwapTo": "Replacement: {title}",
-  "@savedBedSwapTo": {"placeholders": {"title": {"type": "String"}}},
+  "@savedBedSwapTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "savedBedSwapCount": "{count, plural, =0{No blocks can be replaced together.} =1{1 block will change} other{{count} blocks will change}}",
-  "@savedBedSwapCount": {"placeholders": {"count": {"type": "int"}}},
+  "@savedBedSwapCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "savedBedSwapBlock": "Block {number}: {title}",
-  "@savedBedSwapBlock": {"placeholders": {"number": {"type": "int"}, "title": {"type": "String"}}},
+  "@savedBedSwapBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "savedBedSwapLinked": "{count, plural, =1{1 block uses a linked excerpt. Edit it separately to replace that bed.} other{{count} blocks use linked excerpts. Edit them separately to replace those beds.}}",
-  "@savedBedSwapLinked": {"placeholders": {"count": {"type": "int"}}},
+  "@savedBedSwapLinked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "savedBedSwapEditBlock": "Edit block {number}: {title}",
-  "@savedBedSwapEditBlock": {"placeholders": {"number": {"type": "int"}, "title": {"type": "String"}}},
+  "@savedBedSwapEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "savedBedSwapVoices": "{count, plural, =1{1 block also uses this recording as a voice. It will still need the original file.} other{{count} blocks also use this recording as a voice. They will still need the original file.}}",
-  "@savedBedSwapVoices": {"placeholders": {"count": {"type": "int"}}},
+  "@savedBedSwapVoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "savedBedSwapPicker": "Choose a replacement bed from Library",
   "savedBedSwapNoBeds": "No other background beds are in Library. Choose an official Focus bed or import one first.",
   "savedBedSwapDoesNotFit": "This replacement is too short for the saved bed timing in these blocks. Choose a longer bed.",
@@ -1228,9 +1368,9 @@
   "storageTitle": "Local storage",
   "storageTemporaryOfficial": "Temporary official audio",
   "storageTemporaryHelp": "Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.",
-  "storagePausedFocus": "Paused Focus-bed downloads",
-  "storageDiscardPausedFocus": "Discard paused Focus-bed downloads",
-  "storageDiscardPausedFocusHelp": "Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.",
+  "storagePausedFocus": "Paused audio downloads",
+  "storageDiscardPausedFocus": "Discard paused audio downloads",
+  "storageDiscardPausedFocusHelp": "Discards only unfinished individual recording, Focus bed, and Smart Play audio downloads. The next download starts over. Finished downloads and personal recordings are kept.",
   "storageClearTemporary": "Clear temporary audio",
   "storageIndividuallyOffline": "Individually kept offline",
   "storageEditionHelp": "To remove or copy a whole edition, go to {tab} → {catalog} → {download}.",
@@ -2177,7 +2317,9 @@
   "reminderBackupScheduledAt": "On: {dateTime}",
   "@reminderBackupScheduledAt": {
     "placeholders": {
-      "dateTime": {"type": "String"}
+      "dateTime": {
+        "type": "String"
+      }
     }
   },
   "reminderBackupSoundIncluded": "Includes your custom bedtime sound.",
@@ -2188,16 +2330,40 @@
   "reminderBackupFailed": "Could not restore this reminder setup. You can review it and try again.",
   "audioReplaceAll": "Replace in all uses",
   "audioReplaceFor": "Choose what should replace “{title}”. Review where it will change before you continue.",
-  "@audioReplaceFor": {"placeholders": {"title": {"type": "String"}}},
+  "@audioReplaceFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "audioReplaceChoose": "Choose replacement audio",
   "audioReplaceNoCandidates": "No compatible recording in Library yet. Add one first.",
   "audioReplaceReviewAgain": "The replacement could not be completed. Choose the recording again to review the current uses.",
   "audioReplaceWorkingCount": "Working timeline blocks: {count}",
-  "@audioReplaceWorkingCount": {"placeholders": {"count": {"type": "int"}}},
+  "@audioReplaceWorkingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "audioReplacePresetCount": "Reusable blocks: {count}",
-  "@audioReplacePresetCount": {"placeholders": {"count": {"type": "int"}}},
+  "@audioReplacePresetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "audioReplaceIncomplete": "Uses that can’t be replaced safely: {count}. The original recording will stay in Library.",
-  "@audioReplaceIncomplete": {"placeholders": {"count": {"type": "int"}}},
+  "@audioReplaceIncomplete": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "audioReplaceAndDelete": "Replace and delete original",
   "audioReplaceEditable": "Replace editable uses",
   "audioReplaceDeleted": "Audio replaced. The original recording was deleted.",
@@ -2221,7 +2387,13 @@
   "clOpening": "Opening app changelog",
   "clInstalled": "Installed version",
   "clInstalledVersion": "Installed version: {version}",
-  "@clInstalledVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@clInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "clNoInstalledNotes": "No notes for this installed version are bundled.",
   "clNoNotes": "No release notes are bundled.",
   "clLatest": "Latest bundled release",
@@ -2230,7 +2402,13 @@
   "privacyOpenError": "Could not open the policy. Try again",
   "privacyOpening": "Opening privacy policy",
   "privacyWebsite": "Website: {url}",
-  "@privacyWebsite": {"placeholders": {"url": {"type": "String"}}},
+  "@privacyWebsite": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "privacyEnglishPolicy": "The bundled policy is in English.",
   "morningCuePickerTitle": "Choose a guide cue",
   "morningCuePickerHistorical": "Original Human Plus",
@@ -2475,10 +2653,87 @@
   "quickStart": "Start playback",
   "quickStartFailed": "Couldn’t start Quick Play. Check the audio and try again.",
   "quickEndsAt": "Ends at {time}",
-  "@quickEndsAt": {"placeholders": {"time": {"type": "String"}}},
+  "@quickEndsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "quickWallTimerHelp": "The end time stays fixed when you pause.",
   "quickPresetPicker": "Choose a Focus bed or Farfield preset",
   "quickPresetSearch": "Search Focus and Farfield",
+  "quickPresetDownloading": "Downloading {name} ({current} of {total})",
+  "@quickPresetDownloading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetVerifying": "Verifying {name} ({current} of {total})…",
+  "@quickPresetVerifying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetDownloadMissing": "Download missing presets",
+  "quickPresetBatchConfirm": "Download {count} missing presets? About {size} left to transfer. Saved presets are skipped.",
+  "@quickPresetBatchConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetBatchSaved": "Saved {count} presets for offline use.",
+  "@quickPresetBatchSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPresetSaved": "Saved for offline use: {name}",
+  "@quickPresetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quickPresetPaused": "Download paused. Start it again to resume the remaining data.",
+  "quickPresetForegroundOnly": "Android background downloads are unavailable right now. Keep OCF open to continue.",
+  "helpQuickPlayDownloads": "Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.",
+  "quickPresetStorageBusy": "Wait for storage cleanup to finish, then try again.",
+  "officialSavePause": "Pause download",
+  "officialSavePaused": "Download paused. Choose Keep offline again to resume.",
+  "officialSaveBackgroundPaused": "Android paused the background download. Choose Keep offline again to resume.",
+  "smartDownloadAudio": "Downloading {name}…",
+  "@smartDownloadAudio": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pfBlockOpener": "Opener",
   "pfBlockSettleIn": "Settle in",
   "pfBlockTransmutationBox": "Transmutation Box",

@@ -2214,16 +2214,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Remove arquivos de reprodução temporários e áudios reutilizáveis do Smart Play. Mantém a lista do catálogo, os downloads offline, suas gravações, sessões e configurações.';
 
   @override
-  String get storagePausedFocus =>
-      'Downloads de fundos de áudio Focus pausados';
+  String get storagePausedFocus => 'Downloads de áudio pausados';
 
   @override
   String get storageDiscardPausedFocus =>
-      'Descartar downloads de fundos de áudio Focus pausados';
+      'Descartar downloads de áudio pausados';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Só os downloads incompletos de fundos de áudio Focus serão descartados. O próximo download começa do zero. Os downloads concluídos e as gravações pessoais são mantidos.';
+      'Descarta apenas downloads incompletos de gravações individuais, bases Focus e áudio do Smart Play. O próximo download começa do início. Downloads concluídos e gravações pessoais são mantidos.';
 
   @override
   String get storageClearTemporary => 'Limpar áudio temporário';
@@ -4782,6 +4781,66 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus e Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Baixando $name ($current de $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verificando $name ($current de $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing => 'Baixar predefinições que faltam';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return 'Baixar $count predefinições que faltam? Restam cerca de $size para transferir. As predefinições já salvas serão ignoradas.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return '$count predefinições salvas para usar offline.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Salvo para usar offline: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Download pausado. Inicie-o novamente para baixar os dados restantes.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Downloads em segundo plano não estão disponíveis no Android agora. Mantenha o OCF aberto para continuar.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Aguarde o fim da limpeza do armazenamento e tente novamente.';
+
+  @override
+  String get officialSavePause => 'Pausar download';
+
+  @override
+  String get officialSavePaused =>
+      'Download pausado. Selecione Manter offline novamente para retomá-lo.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'O Android pausou o download em segundo plano. Selecione Manter offline novamente para retomá-lo.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Baixando $name…';
+  }
 
   @override
   String get pfBlockOpener => 'Abertura';

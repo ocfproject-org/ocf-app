@@ -9,6 +9,7 @@ import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_focus_beds.dart';
+import 'package:ocf_preview/official_farfield_presets.dart';
 
 class _Response extends Stream<List<int>> implements HttpClientResponse {
   _Response(
@@ -70,7 +71,9 @@ class _Request implements HttpClientRequest {
 }
 
 class _Client implements HttpClient {
-  _Client(this.asset, this.manifest, this.body);
+  _Client(this.asset, this.manifest, this.body, {this.ranged = false});
+  final bool ranged;
+  _Request? recordingRequest;
   final OfficialAudio asset;
   final List<int> manifest;
   final Stream<List<int>> body;
@@ -87,7 +90,12 @@ class _Client implements HttpClient {
       return _Request(_Response(Stream.value(manifest), manifest.length));
     }
     expect(url, asset.url);
-    return _Request(_Response(body, asset.bytes));
+    final req = _Request(_Response(
+      body, ranged ? 3 : asset.bytes,
+      statusCode: ranged ? HttpStatus.partialContent : HttpStatus.ok,
+      range: ranged ? 'bytes 3-5/6' : null,
+    ));
+    return recordingRequest = req;
   }
 
   @override
@@ -118,6 +126,7 @@ class _DirectClient implements HttpClient {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final expected = [1, 2, 3, 4, 5, 6];
   final hash = sha256.convert(expected).toString();
   for (final rangeSupported in [true, false]) {
@@ -268,6 +277,76 @@ void main() {
     );
     expect(client.requests, 0);
   });
+  test('all 17 Quick Play picker installs reach the verified request', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-all-preset-pins-');
+    addTearDown(() => root.delete(recursive: true));
+    final library = ManagedLibrary(root);
+    final beds = await loadQuickPlayFocusBeds();
+    expect(beds.length, 17);
+    expect(beds.where((b) => b.preset?.id.endsWith('-mss') ?? false).length, 4);
+    for (final bed in beds) {
+      final client = _DirectClient(
+        bed.url, _Response(const Stream.empty(), 0),
+      );
+      final transfer = OfficialTransfer(client: client);
+      try {
+        await expectLater(
+          installOfficialFocusBed(library, bed, transfer, (_, _) {}),
+          throwsA(isA<FormatException>().having(
+            (e) => e.message, 'message', 'The audio size did not match the release.',
+          )),
+          reason: bed.title,
+        );
+        expect(client.requests, 1, reason: bed.title);
+      } finally {
+        transfer.close();
+      }
+    }
+  });
+
+  test('named preset verifies bytes and binds authorization to URL and manifest',
+      () async {
+    final root = await Directory.systemTemp.createTemp('ocf-preset-proof-');
+    addTearDown(() => root.delete(recursive: true));
+    const asset = 'ocf-preset-focus-10-mss-farfield-20m-steady-loop.flac';
+    final preset = OfficialFarfieldPreset.decode(jsonEncode({
+      'schema': 1, 'tag': officialPresetReleaseTag,
+      'presets': [{
+        'id': 'focus-10-mss', 'title': 'Focus 10 MSS', 'asset': asset,
+        'bytes': expected.length, 'sha256': hash, 'seconds': 1200,
+      }],
+    })).single;
+    final url = Uri.https('github.com',
+      '/ocfproject-org/open-consciousness-functions-audio/releases/download/'
+      '$officialPresetReleaseTag/$asset');
+    final client = _DirectClient(url,
+      _Response(Stream.value(expected), expected.length));
+    final transfer = OfficialTransfer(client: client);
+    addTearDown(transfer.close);
+    final target = File('${root.path}/bed.flac');
+    for (final (name, request, length, digest, proof) in [
+      ('no preset proof', url, expected.length, hash, null),
+      ('other host', url.replace(host: 'example.org'), expected.length, hash, preset),
+      ('other release', url.replace(path: url.path.replaceFirst('0.1.0', '0.2.0')), expected.length, hash, preset),
+      ('other asset', url.replace(path: url.path.replaceFirst('10-mss', '12-mss')), expected.length, hash, preset),
+      ('extra query', url.replace(query: 'anything=1'), expected.length, hash, preset),
+      ('extra fragment', url.replace(fragment: 'extra'), expected.length, hash, preset),
+      ('wrong size', url, expected.length - 1, hash, preset),
+      ('wrong hash', url, expected.length, '0' * 64, preset),
+    ]) {
+      await expectLater(
+        transfer.resumePinnedFocusBed(root, target, url: request,
+          bytes: length, digest: digest, preset: proof),
+        throwsFormatException, reason: name,
+      );
+    }
+    expect(client.requests, 0);
+    final file = await transfer.resumePinnedFocusBed(root, target,
+      url: url, bytes: expected.length, digest: hash, preset: preset);
+    expect(await file.readAsBytes(), expected);
+    expect(client.requests, 1);
+  });
+
   for (final supportsRange in [true, false]) {
     test('Focus retry retains its partial (Range: $supportsRange)', () async {
       final root = await Directory.systemTemp.createTemp('ocf-focus-retry-');
@@ -392,18 +471,47 @@ void main() {
           ],
         }),
       ).single;
+      final began = Completer<void>();
+      final release = Completer<void>();
+      Stream<List<int>> slowAudio() async* {
+        began.complete();
+        await release.future;
+        yield* fixture.openRead();
+      }
+
       final network = _DirectClient(
         bed.url,
-        _Response(fixture.openRead(), bytes),
+        _Response(slowAudio(), bytes),
       );
       final transfer = OfficialTransfer(client: network);
       addTearDown(transfer.close);
-      final saved = await installOfficialFocusBed(
+      final writing = installOfficialFocusBed(
         library,
         bed,
         transfer,
         (_, _) {},
       );
+      await began.future;
+      final abandoned = OfficialTransfer(client: network);
+      final waiter = expectLater(
+        installOfficialFocusBed(library, bed, abandoned, (_, _) {}),
+        throwsA(isA<TransferCancelled>()),
+      );
+      final second = OfficialTransfer(client: network);
+      addTearDown(second.close);
+      final waitingForSameBed = installOfficialFocusBed(
+        library,
+        bed,
+        second,
+        (_, _) {},
+      );
+      abandoned.cancel();
+      await waiter;
+      expect(transfer.cancelled, isFalse);
+      expect(network.requests, 1);
+      release.complete();
+      final saved = await writing;
+      expect((await waitingForSameBed).key, saved.key);
       expect(network.requests, 1);
       expect(saved.key, bed.key);
       expect(saved.role, MediaRole.signalBed);
@@ -523,6 +631,36 @@ void main() {
       ]);
     },
   );
+  test('individual offline save resumes only missing bytes after reconnect', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-pin-resume-');
+    addTearDown(() => root.delete(recursive: true));
+    Stream<List<int>> interrupted() async* {
+      yield expected.sublist(0, 3);
+      throw const SocketException('synthetic disconnection');
+    }
+
+    final first = OfficialTransfer(client: _Client(asset, manifest, interrupted()));
+    await expectLater(first.pin(root, asset), throwsA(isA<SocketException>()));
+    first.close();
+    expect(await OfficialTransfer.isPinned(root, asset), isFalse);
+    final bytes = await LocalAudioStorage(root).usage();
+    expect(bytes.pausedFocus, 3);
+    expect(bytes.offline, 0);
+
+    final client = _Client(
+      asset, manifest, Stream.value(expected.sublist(3)), ranged: true,
+    );
+    final second = OfficialTransfer(client: client);
+    addTearDown(second.close);
+    final restored = await second.pin(root, asset);
+    expect(client.recordingRequest!.headers.value(HttpHeaders.rangeHeader), 'bytes=3-');
+    expect(await restored.readAsBytes(), expected);
+    expect(await OfficialTransfer.isPinned(root, asset), isTrue);
+    final usage = await LocalAudioStorage(root).usage();
+    expect(usage.pausedFocus, 0);
+    expect(usage.offline, expected.length);
+  });
+
   test(
     'Temporary playback does not pin, and cancel or discard cleans it',
     () async {

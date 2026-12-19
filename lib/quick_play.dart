@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
+import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
@@ -14,6 +15,18 @@ enum QuickBackground {
   white,
   rain,
   ocean;
+
+  String label(AppLocalizations copy) => switch (this) {
+    QuickBackground.none => copy.quickNoBackground,
+    QuickBackground.pink => copy.quickPinkNoise,
+    QuickBackground.brown => copy.quickBrownNoise,
+    QuickBackground.white => copy.quickWhiteNoise,
+    QuickBackground.rain => copy.quickRain,
+    QuickBackground.ocean => copy.quickOcean,
+  };
+
+  String appendTo(String title, AppLocalizations copy) =>
+      this == QuickBackground.none ? title : '$title · ${label(copy)}';
 
   NoiseColor? get noise => switch (this) {
     QuickBackground.pink => NoiseColor.pink,
@@ -117,6 +130,7 @@ class QuickPlayPage extends StatefulWidget {
     required this.importAudio,
     this.now = DateTime.now,
     this.pickTime,
+    this.downloadStatus,
   });
 
   final List<LocalAudio> media;
@@ -124,6 +138,7 @@ class QuickPlayPage extends StatefulWidget {
   final Future<LocalAudio?> Function() importAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
+  final Widget? downloadStatus;
 
   @override
   State<QuickPlayPage> createState() => _QuickPlayPageState();
@@ -235,14 +250,6 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
     final deadlineLabel = chosen == null
         ? copy.quickPickTime
         : '${format.formatMediumDate(chosen)} · ${format.formatTimeOfDay(TimeOfDay.fromDateTime(chosen), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
-    final names = {
-      QuickBackground.none: copy.quickNoBackground,
-      QuickBackground.pink: copy.quickPinkNoise,
-      QuickBackground.brown: copy.quickBrownNoise,
-      QuickBackground.white: copy.quickWhiteNoise,
-      QuickBackground.rain: copy.quickRain,
-      QuickBackground.ocean: copy.quickOcean,
-    };
     Widget minutesField(TextEditingController controller, String label) =>
         SizedBox(
           width: 120,
@@ -265,6 +272,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(copy.quickPlayHelp),
+          if (widget.downloadStatus case final status?) status,
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -350,7 +358,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
             decoration: InputDecoration(labelText: copy.quickBackground),
             items: [
               for (final value in QuickBackground.values)
-                DropdownMenuItem(value: value, child: Text(names[value]!)),
+                DropdownMenuItem(value: value, child: Text(value.label(copy))),
             ],
             onChanged: (value) {
               if (value != null) setState(() => _background = value);

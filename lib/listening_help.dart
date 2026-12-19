@@ -120,6 +120,7 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
       copy.helpQuickPlayOffline,
+      copy.helpQuickPlayDownloads,
       copy.helpQuickPlayBackground,
     ]),
     _nativeSection('stop-options', copy.helpQuickPlayTimerTitle, [
@@ -154,7 +155,12 @@ final _appGuides = [
   _nativeGuide('app-offline', 'Keep a recording for offline listening', [
     _nativeSection('keep-offline', 'Save an original recording', [
       'With a connection, open the recording’s details and tap Keep offline. After the app confirms it is saved, use Play. Play latest from the browse list is a quick start, not a request to keep a permanent copy.',
+      'You can leave the screen while Keep offline is saving. On Android, expand the download notification to see active files and their progress if notifications are enabled. If Android stops the app or the connection drops, reopen the same recording and try again. The app reuses verified files and resumes partial audio when the server supports it.',
       'Library holds audio you add or record. Keep offline does not create an editable copy or download an entire edition.',
+    ]),
+    _nativeSection('offline-edition', 'Download an edition', [
+      'Open Play → Browse official recordings → Offline editions. Choose a recording format. Keep shared Focus beds if you want to build custom sessions offline, or turn them off for a smaller playback-only download. Smart Play is optional.',
+      'You can leave the screen and return to the same running download. To stop for now, tap Pause download. Reopen the same edition and format and choose Resume or repair edition; OCF keeps files it has already verified.',
     ]),
   ]),
   _nativeGuide('app-create', 'Make a custom session', [

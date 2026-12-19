@@ -7,8 +7,8 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 ## What you can do
 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
-- **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Download a preset once to use it offline.
-- **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them.
+- **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have.
+- **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
@@ -28,6 +28,12 @@ The Linux examples below are from Alpha.147. Quick Play is shown on Android from
 
 ### Quick Play
 <img src="docs/screenshots/quick-play-android.png" alt="Quick Play in Android with Ocean surf selected and the loop set to Until stopped" width="370">
+
+Focus downloads show the active preset and progress. The bulk picker displays the download size before starting.
+
+<img src="docs/screenshots/quick-play-download-android.png" alt="Android Focus picker shows Focus 10 MSS downloading, with a progress bar and Cancel download" width="300"> <img src="docs/screenshots/quick-play-missing-presets-android.png" alt="Android asks before downloading missing presets and lists the remaining transfer size" width="300">
+
+Download screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
 
 ## Download
 

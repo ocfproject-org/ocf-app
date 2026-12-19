@@ -2190,14 +2190,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Clears temporary plays and reusable Smart Play audio. Keeps the catalog list, offline downloads, your recordings, sessions and settings.';
 
   @override
-  String get storagePausedFocus => 'Paused Focus-bed downloads';
+  String get storagePausedFocus => 'Paused audio downloads';
 
   @override
-  String get storageDiscardPausedFocus => 'Discard paused Focus-bed downloads';
+  String get storageDiscardPausedFocus => 'Discard paused audio downloads';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Only unfinished Focus-bed downloads are discarded. The next download starts over. Finished downloads and personal recordings stay on this device.';
+      'Discards only unfinished individual recording, Focus bed, and Smart Play audio downloads. The next download starts over. Finished downloads and personal recordings are kept.';
 
   @override
   String get storageClearTemporary => 'Clear temporary audio';
@@ -4712,6 +4712,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Search Focus and Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Downloading $name ($current of $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verifying $name ($current of $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing => 'Download missing presets';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return 'Download $count missing presets? About $size left to transfer. Saved presets are skipped.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return 'Saved $count presets for offline use.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Saved for offline use: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Download paused. Start it again to resume the remaining data.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Android background downloads are unavailable right now. Keep OCF open to continue.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Wait for storage cleanup to finish, then try again.';
+
+  @override
+  String get officialSavePause => 'Pause download';
+
+  @override
+  String get officialSavePaused =>
+      'Download paused. Choose Keep offline again to resume.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android paused the background download. Choose Keep offline again to resume.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Downloading $name…';
+  }
 
   @override
   String get pfBlockOpener => 'Opener';

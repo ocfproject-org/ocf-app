@@ -2232,15 +2232,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elimina el audio temporal de reproducción y el audio reutilizable de Smart Play. Conserva el catálogo, las descargas sin conexión, tus grabaciones, tus sesiones y tus ajustes.';
 
   @override
-  String get storagePausedFocus => 'Descargas de fondos Focus en pausa';
+  String get storagePausedFocus => 'Descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocus =>
-      'Descartar descargas de fondos Focus en pausa';
+      'Descartar descargas de audio en pausa';
 
   @override
   String get storageDiscardPausedFocusHelp =>
-      'Solo se descartan las descargas de fondos Focus sin terminar. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
+      'Solo se descartan las descargas sin terminar de grabaciones individuales, fondos Focus y audio de Smart Play. La próxima descarga empezará de cero. Las descargas completas y las grabaciones personales se conservan.';
 
   @override
   String get storageClearTemporary => 'Eliminar audio temporal';
@@ -4808,6 +4808,67 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPresetSearch => 'Buscar Focus y Farfield';
+
+  @override
+  String quickPresetDownloading(String name, int current, int total) {
+    return 'Descargando $name ($current de $total)';
+  }
+
+  @override
+  String quickPresetVerifying(String name, int current, int total) {
+    return 'Verificando $name ($current de $total)…';
+  }
+
+  @override
+  String get quickPresetDownloadMissing =>
+      'Descargar ajustes predefinidos faltantes';
+
+  @override
+  String quickPresetBatchConfirm(int count, String size) {
+    return '¿Descargar $count ajustes predefinidos faltantes? Quedan unos $size por transferir. Se omitirán los ajustes ya guardados.';
+  }
+
+  @override
+  String quickPresetBatchSaved(int count) {
+    return 'Se guardaron $count ajustes predefinidos para usarlos sin conexión.';
+  }
+
+  @override
+  String quickPresetSaved(String name) {
+    return 'Guardado para usar sin conexión: $name';
+  }
+
+  @override
+  String get quickPresetPaused =>
+      'Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.';
+
+  @override
+  String get quickPresetForegroundOnly =>
+      'Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.';
+
+  @override
+  String get helpQuickPlayDownloads =>
+      'Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.';
+
+  @override
+  String get quickPresetStorageBusy =>
+      'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
+
+  @override
+  String get officialSavePause => 'Pausar descarga';
+
+  @override
+  String get officialSavePaused =>
+      'Descarga en pausa. Elige Conservar sin conexión de nuevo para reanudarla.';
+
+  @override
+  String get officialSaveBackgroundPaused =>
+      'Android pausó la descarga en segundo plano. Elige Conservar sin conexión de nuevo para reanudarla.';
+
+  @override
+  String smartDownloadAudio(String name) {
+    return 'Descargando $name…';
+  }
 
   @override
   String get pfBlockOpener => 'Apertura';
