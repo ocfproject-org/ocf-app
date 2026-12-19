@@ -2,8 +2,19 @@
   "feature-quick-play.txt": {
     "name": "Quick Play",
     "help_id": "app-quick-play",
-    "screenshots": ["docs/screenshots/quick-play-android.png"],
+    "screenshots": [
+      "docs/screenshots/quick-play-android.png"
+    ],
     "in_app_screenshot": "docs/screenshots/quick-play-android.png",
     "capture": "Android Preview Alpha.218, clean API 35 emulator, source 3f3bcf2cc21e4cd78272c11d1cd27b841d2d22a9"
+  },
+  "feature-labs-milkdrop-original.txt": {
+    "name": "Eyes Open visuals (private Labs only)",
+    "help_id": "app-labs-milkdrop-original",
+    "screenshots": [
+      "docs/screenshots/labs-eyes-open-fullscreen-android.png",
+      "docs/screenshots/labs-milkdrop-gallery-android.png"
+    ],
+    "capture": "Signed Labs API 36 emulator from 9c06e1d9613d70643de9414277da8c33b5c416a8; built-in Eyes Open preset and actual Android status/navigation bars hidden. The same signed candidate downloaded the original pack and showed the gallery."
   }
 }

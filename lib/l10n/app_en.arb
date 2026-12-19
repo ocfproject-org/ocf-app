@@ -2751,5 +2751,29 @@
   "pfBlockWakingReturn": "Waking return",
   "pfBlockCloser": "Closer",
   "pfBlockFinish": "Finish",
-  "pfBlockPremixedPreparation": "Premixed preparation"
+  "pfBlockPremixedPreparation": "Premixed preparation",
+  "labsOpenEyesOpen": "Open Eyes Open",
+  "labsQuickPlayHint": "After playback starts, open Eyes Open in Now playing.",
+  "labsExitFullScreen": "Exit full screen",
+  "labsPauseVisuals": "Pause visuals",
+  "labsResumeVisuals": "Resume visuals",
+  "labsReduceMotion": "Reduce Motion is on",
+  "labsVisualFailed": "Eyes Open could not start. Your audio was not changed.",
+  "labsShowVisualControls": "Show visual controls",
+  "labsEnterFullScreen": "Open full screen",
+  "labsCloseVisual": "Close Eyes Open",
+  "labsSelectPreset": "Choose a visual preset",
+  "labsPresetSquares": "Drifting squares",
+  "labsPresetOrbit": "Orbital glow",
+  "labsPresetRibbons": "Flowing ribbons",
+  "labsPresetRotation": "Automatic preset rotation",
+  "labsRotationOff": "Off",
+  "labsRotationSeconds": "Every {seconds} seconds",
+  "@labsRotationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

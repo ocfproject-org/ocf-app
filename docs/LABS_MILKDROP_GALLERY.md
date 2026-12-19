@@ -1,0 +1,127 @@
+# Labs: standard MilkDrop preset pack engineering checkpoint
+
+The three OCF-authored Eyes Open presets stay separate. The Android Labs
+gallery targets **all 552 standard MilkDrop presets plus 67 matching textures**.
+It is not all projectM collections, and it is not enabled in regular OCF
+Preview or the Play build.
+
+Start playback, open **Eyes Open** from Now Playing, then use **Original
+MilkDrop presets** to open the gallery. The pack is fetched only after
+confirmation. Search by name and select a still preview. The built-in timer
+does not carry over to these presets. Android fullscreen hides the app
+controls after a pause; tap the artwork to reveal them, or use Android's
+edge swipe for its system bars. Back or **Exit full screen** restores the
+inline view.
+
+## Exact upstream inputs
+
+| Pack | Pinned commit | ZIP bytes | ZIP SHA-256 |
+|---|---|---:|---|
+| [Standard MilkDrop](https://github.com/projectM-visualizer/presets-milkdrop-original/tree/e03b83e3338d8f1ed6cbcf908c719f249ef24288) | e03b83e3338d8f1ed6cbcf908c719f249ef24288 | 1,422,296 | `4479bbd10e4f4a005d636f7b0ed26004042541a62a925ca97e12ff13765b688d` |
+| [MilkDrop textures](https://github.com/projectM-visualizer/presets-milkdrop-texture-pack/tree/6368812f27bc747b517218fbf89d21d59afce4d9) | 6368812f27bc747b517218fbf89d21d59afce4d9 | 3,490,286 | `38e93612f79a313830480d7458d8eb065d2b67992211a5dd0c92ef87b8607f6a` |
+
+Use the commit-specific codeload ZIP links in `LabsMilkDropOriginalPack`;
+branch-based ZIP layout and bytes differ. The stager checks the entire outer
+archive, caps expansion, requires the full count and known extensions, and
+never follows archive directory paths into the app's filesystem. The stager removes its temporary ZIP after success. On failure the
+private stage is removed. Android moves the verified stage into app-private, no-backup storage only after both archives pass. The smoke runner
+requires a fresh private staging parent and owns cleanup of that parent.
+
+The [projectM renderer](https://github.com/projectM-visualizer/projectm/tree/v4.1.8)
+and upstream preset/texture content are separate distributions. The [Original
+pack README](https://github.com/projectM-visualizer/presets-milkdrop-original)
+identifies the content and texture dependency, not a grant covering all
+files. The [Cream of the Crop notice](https://github.com/projectM-visualizer/presets-cream-of-the-crop/blob/master/LICENSE.md)
+explicitly notes missing individual preset licenses. [MilkDrop's author](https://www.geisswerks.com/milkdrop2web/index.html)
+mentions the original code's BSD license separately from collecting preset
+rights. Don't bundle, mirror, or publish any of these media/visual assets
+under OCF's license on that basis. A separate, explicit download or local
+import from upstream avoids putting those assets in the OCF package.
+
+## Tests and remaining gates
+
+- The standalone Kotlin acceptance runner staged both real, pinned archives
+  before enumeration: 552 names and 67 files. Mutated, oversized, wrong and
+  reversed source cases left no files behind. It also verifies a catalog
+  lookup refuses a path. No Android SAF, persistence or UI is enabled by
+  the stager alone.
+- `python3 -m unittest discover -s packaging/test -p test_audit_projectm_presets.py`
+  tests the read-only diagnostic inventory. It does not extract or run input.
+- The native probe, with projectM 4.1.8 and a headless Mesa GLES3 pbuffer,
+  loaded the real files and texture directory, sent fixed synthetic PCM, and
+  read back eight frames per entry. **541 succeeded, 11 failed.** Standalone
+  fresh instances reproduced ten per-frame and one per-pixel equation
+  compilation failures. Each reported an unexpected variable token at a
+  boundary where a numbered equation line split an identifier mid-token.
+  The [original MilkDrop 2 source](https://sourceforge.net/p/milkdrop2/code/ci/f05b0d811a87a17c4624170c26c93bac39b05bde/tree/src/vis_milk2/state.cpp)
+  confirms the renderer removes editor linefeed sentinels and fragment comments
+  before compiling expressions. The proposed fallback runs only after the raw
+  Original pack preset fails; it reconstitutes two numbered equation families
+  in memory and leaves shader source and all archives unchanged. The whole
+  batch with this fallback rendered **552/552**, with 11 fallback loads.
+  Both ARM64 and x86-64 JNI translation units compiled for Android API 24;
+  JNI and texture routing still require device/runtime checks.
+- The native probe intentionally returns nonzero on any failure. Build it
+  against the pinned source with `ENABLE_GLES=ON`, then run with the staged
+  `Milkdrop-Original` and `textures` directories. Example (Mesa):
+  `EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 ./probe ORIGINAL_DIR TEXTURES_DIR`.
+  Append `--compat` to test the same in-memory fallback as the Android JNI.
+  Use a timeout so failures cannot hang the batch. More frames, distinct
+  audio dynamics, resolved texture references and physical Android GPU runs
+  remain necessary. The probe is not a flash, crash or full-playback guarantee.
+
+The Android client keeps the built-in rotation separate. Its private UI
+uses a searchable list, explicit download consent, progress, and verified
+catalog keys. The Android fullscreen bars and Back restoration have been
+checked on API 36. A signed API 36 emulator also downloaded the original pack, displayed the
+gallery, and selected Dragon Science with the audio player still playing.
+Physical-device performance and animated-output review remain separate
+gates. Do not enable third-party
+motion or put the stock presets into automatic rotation on headless load
+evidence alone. Preserve the Labs signing identity and users’ saved data.
+
+See [the captured fullscreen example](screenshots/labs-eyes-open-fullscreen-android.png).
+
+## Private Labs.6: automatic setup and shuffle
+
+The private `OCF_LABS_ORIGINAL_MOTION` build starts in Original MilkDrop when
+the listener opens Eyes Open. That action starts the roughly 5 MB verified
+upstream download only when the pack is missing. The installed pack is reused
+offline. If the first open has no connection, retry once connected. The APK
+does not redistribute the separate presets and textures.
+
+The first preset avoids the last one shown. The next presets come from a
+shuffled deck containing every Original by verified name, without repeats
+inside the deck. Each new deck avoids an immediate repeat at its boundary.
+Rotation defaults to 30 seconds; pause, Off, and the existing interval controls
+still work. The private Labs runtime does not filter the Original animations.
+Android Reduce Motion still takes precedence. Regular Preview and Play do not
+enable this build flag.
+
+Regression checks (existing default suite plus the private feature flag):
+`flutter test --dart-define=OCF_LABS_ORIGINAL_MOTION=true test/labs_milkdrop_gallery_test.dart test/labs_projectm_viewer_test.dart`.
+The private test covers fetch-on-open, cache reuse, retry, full 552-name
+shuffle, pause, and distinct starts. Other tests cover the unchanged fallback
+and fullscreen controls.
+
+In the private motion build, Original rotation choices (including Off) are
+remembered on this device independently from the curated preset timer. Off
+stops switching presets; it does not pause the visualizer.
+
+## Main-app Android integration trial
+
+The disabled-by-default main Android integration uses the same optional
+Now Playing surface for verified official recordings, local audio, Smart Play,
+Quick Play and custom sessions. It reads only a bounded copy of OCF's own
+post-mix audio; opening or closing it does not need microphone or system
+audio capture. The renderer remains optional and failure leaves audio alone.
+
+The isolated packaging trial uses the exact ABI-matched
+`OCF_LABS_NATIVE_LIBS` inputs together with Gradle property
+`ocf-main-projectm=true` and Flutter define
+`OCF_MAIN_PROJECTM_ANDROID=true`. It preserves the normal Preview/Play app
+IDs and separate signers. Do not use those switches for a published package
+until installed audio, lifecycle, graphics and store checks are complete.
+Original motion is a separate compile switch for the trial; the stock preset
+archives are not included in the package. Desktop and Apple renderer
+adapters are not enabled by this change.

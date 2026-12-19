@@ -4895,6 +4895,61 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pfBlockPremixedPreparation => 'Preparação pré-mixada';
+
+  @override
+  String get labsOpenEyesOpen => 'Abrir Eyes Open';
+
+  @override
+  String get labsQuickPlayHint =>
+      'Depois de iniciar a reprodução, abra Eyes Open em Reproduzindo.';
+
+  @override
+  String get labsExitFullScreen => 'Sair da tela cheia';
+
+  @override
+  String get labsPauseVisuals => 'Pausar os visuais';
+
+  @override
+  String get labsResumeVisuals => 'Retomar os visuais';
+
+  @override
+  String get labsReduceMotion => 'Reduzir movimento está ativado';
+
+  @override
+  String get labsVisualFailed =>
+      'Não foi possível iniciar Eyes Open. O áudio não foi alterado.';
+
+  @override
+  String get labsShowVisualControls => 'Mostrar controles visuais';
+
+  @override
+  String get labsEnterFullScreen => 'Abrir em tela cheia';
+
+  @override
+  String get labsCloseVisual => 'Fechar Eyes Open';
+
+  @override
+  String get labsSelectPreset => 'Escolher um estilo visual';
+
+  @override
+  String get labsPresetSquares => 'Quadrados flutuantes';
+
+  @override
+  String get labsPresetOrbit => 'Brilho orbital';
+
+  @override
+  String get labsPresetRibbons => 'Fitas ondulantes';
+
+  @override
+  String get labsPresetRotation => 'Alternância automática de estilos';
+
+  @override
+  String get labsRotationOff => 'Desativada';
+
+  @override
+  String labsRotationSeconds(int seconds) {
+    return 'A cada $seconds segundos';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

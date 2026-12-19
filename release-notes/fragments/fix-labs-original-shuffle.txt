@@ -1,0 +1,1 @@
+Private Android Labs: Eyes Open automatically prepares Original MilkDrop on first use, then starts on a different preset and shuffles the full pack.

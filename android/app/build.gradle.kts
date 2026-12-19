@@ -8,6 +8,13 @@ plugins {
 }
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
+val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
+val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
+check(!mainProjectM || labsNativeLibs != null) {
+    "Main Eyes Open requires the verified, bundled Android renderer libraries."
+}
+val privateLabs = labsNativeLibs != null && !mainProjectM
+check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -30,9 +37,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId = if (storeUnsigned) "org.ocfproject.ocf" else "org.ocfproject.ocf.preview"
+        applicationId = when {
+            privateLabs -> "org.ocfproject.ocf.labs"
+            storeUnsigned -> "org.ocfproject.ocf"
+            else -> "org.ocfproject.ocf.preview"
+        }
         manifestPlaceholders["ocfAppLabel"] =
-            if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+        buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         minSdk = 24
         targetSdk = 36
         if (storeUnsigned) {
@@ -48,11 +61,19 @@ android {
         versionName = flutter.versionName
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
-    externalNativeBuild {
-        cmake {
-            path = file("../../native/CMakeLists.txt")
-            version = "3.22.1"
+    if (labsNativeLibs == null) {
+        externalNativeBuild {
+            cmake {
+                path = file("../../native/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
+    } else {
+        val libraries = file(labsNativeLibs)
+        check(libraries.isDirectory && libraries.listFiles().orEmpty().isNotEmpty()) {
+            "Build and verify the private Labs native libraries before packaging."
+        }
+        sourceSets.getByName("main").jniLibs.srcDir(libraries)
     }
     signingConfigs {
         if (!storeUnsigned) create("localPreview") {

@@ -1,0 +1,689 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'l10n/strings.dart';
+import 'labs_milkdrop_gallery.dart';
+import 'labs_projectm_viewer.dart';
+
+const labsProjectMEnabled =
+    bool.fromEnvironment('OCF_PRIVATE_LABS') ||
+    bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
+
+/// Availability is tied to a packaged backend and active OCF playback, not
+/// the listening entry point. Audio and rendering never depend on each other.
+bool canShowEyesOpen({
+  required bool isAndroid,
+  required bool hasAudioEngine,
+  required bool hasPlayback,
+  bool enabled = labsProjectMEnabled,
+}) => enabled && isAndroid && hasAudioEngine && hasPlayback;
+const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const _presets = ['square', 'orbit', 'ribbons'];
+Object? _rendererHandlerOwner;
+
+typedef LabsVisualAudio = ({
+  void Function(bool) enable,
+  Float32List? Function() read,
+  VoidCallback dispose,
+});
+
+/// The inline tile owns the texture and passive audio tap. Full screen shows
+/// the same texture instead of opening another renderer or restarting audio.
+class LabsProjectMInline extends StatefulWidget {
+  const LabsProjectMInline({
+    super.key,
+    required this.audioPlaying,
+    required this.openAudio,
+  });
+
+  final bool audioPlaying;
+  final LabsVisualAudio Function() openAudio;
+
+  @override
+  State<LabsProjectMInline> createState() => _LabsProjectMInlineState();
+}
+
+class _LabsProjectMInlineState extends State<LabsProjectMInline>
+    with WidgetsBindingObserver {
+  final _changes = ValueNotifier(0);
+  final _menuOpen = ValueNotifier(false);
+  final _textureKey = const ValueKey('labs-projectm-texture');
+  final _inlineBounds = GlobalKey(debugLabel: 'Eyes Open inline viewport');
+  ScrollPosition? _scroll;
+  bool _inlineVisible = true, _visibilityQueued = false;
+  Route<void>? _fullScreen;
+  Timer? _frames, _rotation;
+  LabsVisualAudio? _audio;
+  int? _texture;
+  int _seconds = 0;
+  int _packSeconds = 30;
+  List<String> _packNames = const [];
+  List<String> _packDeck = [];
+  final _shuffleRandom = math.Random();
+  bool _preparingOriginals = false, _originalSetupFailed = false;
+  double? _originalProgress;
+  String _preset = _presets.first;
+  String? _packPreset;
+  bool _loadingPackStill = false;
+  bool _galleryAvailable = false;
+  bool _opening = false, _failed = false, _held = false;
+  bool _foreground = true, _reduced = false;
+  bool _running = false, _keepScreenOn = false;
+  bool _pcmBusy = false, _presetBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _foreground = state == null || state == AppLifecycleState.resumed;
+    unawaited(_checkGallery());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (_scroll != scroll) {
+      _scroll?.removeListener(_scheduleVisibility);
+      _scroll = scroll;
+      _scroll?.addListener(_scheduleVisibility);
+    }
+    _scheduleVisibility();
+    final reduce =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context);
+    if (reduce != _reduced) {
+      _reduced = reduce;
+      _sync();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant LabsProjectMInline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.audioPlaying != widget.audioPlaying) _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  void _scheduleVisibility() {
+    if (_visibilityQueued) return;
+    _visibilityQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _visibilityQueued = false;
+      if (!mounted) return;
+      final scroll = _scroll;
+      final box = _inlineBounds.currentContext?.findRenderObject();
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      var visible = true;
+      if (scroll != null &&
+          scroll.hasViewportDimension &&
+          scroll.hasPixels &&
+          box != null &&
+          viewport != null) {
+        final start = viewport.getOffsetToReveal(box, 0).offset;
+        final end =
+            viewport.getOffsetToReveal(box, 1).offset +
+            scroll.viewportDimension;
+        visible =
+            end > scroll.pixels &&
+            start < scroll.pixels + scroll.viewportDimension;
+      }
+      if (_inlineVisible == visible) return;
+      _inlineVisible = visible;
+      _sync();
+    });
+  }
+
+  Future<void> _checkGallery() async {
+    final available = await labsMilkDropGalleryAvailable();
+    if (!mounted || !available) return;
+    _galleryAvailable = true;
+    _changed();
+  }
+
+  Future<void> _chooseFromPack(BuildContext context) async {
+    if (!_galleryAvailable ||
+        _texture == null ||
+        _menuOpen.value ||
+        _preparingOriginals)
+      return;
+    _setMenuOpen(true);
+    try {
+      final name = await showLabsMilkDropGallery(context);
+      if (!mounted || name == null) return;
+      if (labsOriginalMotion) {
+        final names = await labsOriginalPresetNames();
+        if (!mounted) return;
+        _packNames = names;
+        _resetDeck(name, omit: true);
+      }
+      if (!await _selectPack(name) && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(labsMilkDropLoadFailure(context))),
+        );
+      }
+    } finally {
+      _setMenuOpen(false);
+    }
+  }
+
+  void _setMenuOpen(bool open) {
+    if (!mounted) return;
+    _menuOpen.value = open;
+    _armRotation();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    setState(() {});
+    _changes.value++;
+  }
+
+  Future<void> _open() async {
+    if (_opening || _texture != null) return;
+    final viewport = MediaQuery.sizeOf(context);
+    final scale = math.min(
+      MediaQuery.devicePixelRatioOf(context),
+      1080 / math.max(viewport.width, viewport.height),
+    );
+    _opening = true;
+    _failed = false;
+    _changed();
+    int? id;
+    try {
+      _rendererHandlerOwner = this;
+      _renderer.setMethodCallHandler((call) async {
+        if (call.method == 'surfaceFailed' &&
+            (_texture == null || call.arguments == _texture) &&
+            mounted) {
+          _failed = true;
+          _sync();
+          _changed();
+        }
+      });
+      id = await _renderer.invokeMethod<int>('open', {
+        'width': (viewport.width * scale).round().clamp(1, 1080),
+        'height': (viewport.height * scale).round().clamp(1, 1080),
+        'preset': _preset,
+      });
+      if (!mounted) {
+        if (id != null) await _closeTexture(id);
+        return;
+      }
+      if (id == null) throw StateError('projectM did not return a texture');
+      _audio = widget.openAudio();
+      _texture = id;
+      _scheduleVisibility();
+      if (labsOriginalMotion && _galleryAvailable) {
+        unawaited(_startOriginals(id));
+      } else {
+        _sync();
+      }
+    } catch (_) {
+      if (id != null) await _closeTexture(id);
+      if (mounted) _failed = true;
+    } finally {
+      _opening = false;
+      _changed();
+    }
+  }
+
+  Future<void> _closeTexture(int id) async {
+    try {
+      await _renderer.invokeMethod<void>('close', {'id': id});
+    } catch (_) {
+      // Activity destruction also closes its surface and worker.
+    }
+  }
+
+  void _close() {
+    final id = _texture;
+    _texture = null;
+    _held = false;
+    _failed = false;
+    _packPreset = null;
+    _loadingPackStill = false;
+    _packDeck = [];
+    _preparingOriginals = false;
+    _originalSetupFailed = false;
+    _sync();
+    _audio?.dispose();
+    _audio = null;
+    if (identical(_rendererHandlerOwner, this)) {
+      _rendererHandlerOwner = null;
+      _renderer.setMethodCallHandler(null);
+    }
+    if (id != null) unawaited(_closeTexture(id));
+  }
+
+  void _sync() {
+    final available = _texture != null && !_failed;
+    final playing = available && _foreground && widget.audioPlaying;
+    final running =
+        playing &&
+        (_fullScreen != null || _inlineVisible) &&
+        !_reduced &&
+        !_held &&
+        !_loadingPackStill &&
+        !_preparingOriginals &&
+        !_originalSetupFailed &&
+        (_packPreset == null || labsOriginalMotion);
+    final keepScreenOn = playing && _fullScreen != null;
+    if (_running == running && _keepScreenOn == keepScreenOn) return;
+    if (_running != running) {
+      _running = running;
+      _audio?.enable(running);
+      _frames?.cancel();
+      if (running) {
+        _frames = Timer.periodic(
+          const Duration(milliseconds: 33),
+          (_) => unawaited(_frame()),
+        );
+      }
+      _armRotation();
+    }
+    _keepScreenOn = keepScreenOn;
+    final id = _texture;
+    if (id == null) return;
+    unawaited(
+      _renderer
+          .invokeMethod<void>('state', {
+            'id': id,
+            'animate': running,
+            'keepScreenOn': keepScreenOn,
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
+  Future<void> _frame() async {
+    if (!_running || _pcmBusy) return;
+    final id = _texture;
+    final pcm = _audio?.read();
+    if (id == null || pcm == null || pcm.isEmpty) return;
+    _pcmBusy = true;
+    try {
+      await _renderer.invokeMethod<void>('pcm', {'id': id, 'samples': pcm});
+    } catch (_) {
+      if (mounted && _texture == id) {
+        _failed = true;
+        _sync();
+        _changed();
+      }
+    } finally {
+      _pcmBusy = false;
+    }
+  }
+
+  void _armRotation() {
+    _rotation?.cancel();
+    if (!_running || _menuOpen.value || _presetBusy) return;
+    if (_packPreset != null) {
+      if (!labsOriginalMotion || _packSeconds == 0 || _packNames.length < 2) {
+        return;
+      }
+      _rotation = Timer(Duration(seconds: _packSeconds), () {
+        if (_packDeck.isEmpty) _resetDeck(_packPreset);
+        if (_packDeck.isNotEmpty)
+          unawaited(_selectPack(_packDeck.removeLast()));
+      });
+      return;
+    }
+    if (_seconds == 0) return;
+    _rotation = Timer(Duration(seconds: _seconds), () {
+      unawaited(
+        _select(_presets[(_presets.indexOf(_preset) + 1) % _presets.length]),
+      );
+    });
+  }
+
+  Future<void> _select(String preset) async {
+    final id = _texture;
+    if (id == null || _failed || !_presets.contains(preset)) return;
+    if (_presetBusy || (_packPreset == null && preset == _preset)) {
+      _armRotation();
+      return;
+    }
+    _presetBusy = true;
+    try {
+      final accepted = await _renderer.invokeMethod<bool>('setPreset', {
+        'textureId': id,
+        'preset': preset,
+      });
+      if (accepted == true && mounted && _texture == id) {
+        _preset = preset;
+        _originalSetupFailed = false;
+        _packPreset = null;
+        _sync();
+        _changed();
+      }
+    } catch (_) {
+      // A rejected preset leaves the current scene and audio unchanged.
+    } finally {
+      _presetBusy = false;
+      _armRotation();
+    }
+  }
+
+  void _resetDeck(String? previous, {bool omit = false}) {
+    _packDeck = _packNames.where((name) => !omit || name != previous).toList()
+      ..shuffle(_shuffleRandom);
+    if (_packDeck.length > 1 && _packDeck.last == previous) {
+      final last = _packDeck.length - 1;
+      final other = _shuffleRandom.nextInt(last);
+      _packDeck[last] = _packDeck[other];
+      _packDeck[other] = previous!;
+    }
+  }
+
+  Future<void> _startOriginals(int id, {bool retry = false}) async {
+    if (_preparingOriginals) return;
+    _preparingOriginals = true;
+    _originalSetupFailed = false;
+    _originalProgress = null;
+    _sync();
+    _changed();
+    bool active() => mounted && _texture == id && !_failed;
+    final pack = await prepareLabsOriginals(
+      active: active,
+      retry: retry,
+      progress: (value) {
+        if (!active() || value == _originalProgress) return;
+        _originalProgress = value;
+        _changed();
+      },
+    );
+    if (!active()) return;
+    var selected = false;
+    if (pack != null && pack.names.isNotEmpty) {
+      _packNames = pack.names;
+      _packSeconds = pack.rotationSeconds ?? _packSeconds;
+      _resetDeck(pack.last);
+      if (_packDeck.isEmpty) _resetDeck(null);
+      final first = _packDeck.removeLast();
+      // Android can report the texture ID before its render surface is ready.
+      for (var attempt = 0; active() && attempt < 4; attempt++) {
+        selected = await _selectPack(first);
+        if (selected || !active()) break;
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+    if (!active()) return;
+    _preparingOriginals = false;
+    _originalSetupFailed = !selected;
+    _sync();
+    _armRotation();
+    _changed();
+  }
+
+  Future<bool> _selectPack(String name) async {
+    final id = _texture;
+    if (id == null || _failed || _presetBusy) {
+      _armRotation();
+      return false;
+    }
+    _presetBusy = true;
+    _loadingPackStill = true;
+    _sync();
+    try {
+      final accepted = await _renderer.invokeMethod<bool>('setPackPreset', {
+        'textureId': id,
+        'name': name,
+      });
+      if (accepted != true || !mounted || _texture != id) return false;
+      _packPreset = name;
+      _originalSetupFailed = false;
+      if (labsOriginalMotion) unawaited(rememberLabsOriginal(name));
+      _changed();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _presetBusy = false;
+      _loadingPackStill = false;
+      if (mounted) _sync();
+      _armRotation();
+    }
+  }
+
+  Future<void> _showFullScreen() async {
+    if (_fullScreen != null || _texture == null) return;
+    final route = MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: _changes,
+        builder: (context, _, _) => LabsProjectMViewer(
+          texture: _surface(context),
+          controls: _controls(context, full: true),
+          menuOpen: _menuOpen,
+          showControlsLabel: ocfStrings(context).labsShowVisualControls,
+        ),
+      ),
+    );
+    _fullScreen = route;
+    _sync();
+    _changed();
+    await Navigator.of(context).push(route);
+    if (!mounted) return;
+    _fullScreen = null;
+    _sync();
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scroll?.removeListener(_scheduleVisibility);
+    _close();
+    _frames?.cancel();
+    _rotation?.cancel();
+    final route = _fullScreen;
+    if (route?.isActive == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route!.isActive) route.navigator?.removeRoute(route);
+        _changes.dispose();
+        _menuOpen.dispose();
+      });
+    } else {
+      _changes.dispose();
+      _menuOpen.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _surface(BuildContext context) {
+    final id = _texture;
+    if (_preparingOriginals || _originalSetupFailed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: _preparingOriginals
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(labsOriginalGettingReady(context)),
+                    LinearProgressIndicator(value: _originalProgress),
+                  ],
+                )
+              : TextButton(
+                  onPressed: id == null
+                      ? null
+                      : () => _startOriginals(id, retry: true),
+                  child: Text(labsOriginalRetry(context)),
+                ),
+        ),
+      );
+    }
+    if (_failed) {
+      return Center(
+        child: Text(
+          ocfStrings(context).labsVisualFailed,
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+    return id == null
+        ? const SizedBox.expand()
+        : Texture(key: _textureKey, textureId: id);
+  }
+
+  Widget _controls(BuildContext context, {required bool full}) {
+    final words = ocfStrings(context);
+    final names = {
+      'square': words.labsPresetSquares,
+      'orbit': words.labsPresetOrbit,
+      'ribbons': words.labsPresetRibbons,
+    };
+    final colors = Theme.of(context).colorScheme;
+    final menuStyle = IconButton.styleFrom(
+      backgroundColor: colors.secondaryContainer,
+      foregroundColor: colors.onSecondaryContainer,
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton.filledTonal(
+          tooltip: full ? words.labsExitFullScreen : words.labsEnterFullScreen,
+          onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
+          icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
+        ),
+        if (_packPreset != null && !labsOriginalMotion)
+          Chip(label: Text(labsMilkDropStillLabel(context)))
+        else if (_reduced)
+          Chip(label: Text(words.labsReduceMotion))
+        else
+          IconButton.filledTonal(
+            tooltip: _held ? words.labsResumeVisuals : words.labsPauseVisuals,
+            onPressed: () {
+              _held = !_held;
+              _sync();
+              _changed();
+            },
+            icon: Icon(_held ? Icons.play_arrow : Icons.pause),
+          ),
+        PopupMenuButton<String>(
+          tooltip: words.labsSelectPreset,
+          initialValue: _packPreset == null ? _preset : null,
+          icon: const Icon(Icons.palette_outlined),
+          style: menuStyle,
+          onOpened: () => _setMenuOpen(true),
+          onCanceled: () => _setMenuOpen(false),
+          onSelected: (preset) {
+            if (!mounted) return;
+            _setMenuOpen(false);
+            unawaited(_select(preset));
+          },
+          itemBuilder: (_) => [
+            for (final preset in _presets)
+              PopupMenuItem(value: preset, child: Text(names[preset]!)),
+          ],
+        ),
+        if (_galleryAvailable)
+          IconButton.filledTonal(
+            tooltip: labsMilkDropGalleryLabel(context),
+            onPressed: _preparingOriginals
+                ? null
+                : () => unawaited(_chooseFromPack(context)),
+            icon: const Icon(Icons.collections_outlined),
+          ),
+        if (_packPreset == null || labsOriginalMotion)
+          PopupMenuButton<int>(
+            tooltip: words.labsPresetRotation,
+            initialValue: _packPreset == null ? _seconds : _packSeconds,
+            icon: const Icon(Icons.timer_outlined),
+            style: menuStyle,
+            onOpened: () => _setMenuOpen(true),
+            onCanceled: () => _setMenuOpen(false),
+            onSelected: (seconds) {
+              if (!mounted) return;
+              _setMenuOpen(false);
+              if (_packPreset == null) {
+                _seconds = seconds;
+              } else {
+                _packSeconds = seconds;
+                unawaited(rememberLabsOriginalRotation(seconds));
+              }
+              _armRotation();
+              _changed();
+            },
+            itemBuilder: (_) => [
+              for (final seconds in labsOriginalRotationIntervals)
+                PopupMenuItem(
+                  value: seconds,
+                  child: Text(
+                    seconds == 0
+                        ? words.labsRotationOff
+                        : words.labsRotationSeconds(seconds),
+                  ),
+                ),
+            ],
+          ),
+        if (!full) ...[
+          Text(_packPreset ?? names[_preset]!),
+          IconButton(
+            tooltip: words.labsCloseVisual,
+            onPressed: () {
+              _close();
+              _changed();
+            },
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final words = ocfStrings(context);
+    if (_texture == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: _opening ? null : _open,
+            icon: const Icon(Icons.visibility),
+            label: Text(words.labsOpenEyesOpen),
+          ),
+          if (_failed) Text(words.labsVisualFailed),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          key: _inlineBounds,
+          height: 148,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ColoredBox(
+              color: const Color(0xff0e1320),
+              child: _fullScreen == null
+                  ? (_preparingOriginals || _originalSetupFailed
+                        ? _surface(context)
+                        : ExcludeSemantics(child: _surface(context)))
+                  : const SizedBox.expand(),
+            ),
+          ),
+        ),
+        _controls(context, full: false),
+      ],
+    );
+  }
+}

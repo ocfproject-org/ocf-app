@@ -4826,4 +4826,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pfBlockPremixedPreparation => 'Premixed preparation';
+
+  @override
+  String get labsOpenEyesOpen => 'Open Eyes Open';
+
+  @override
+  String get labsQuickPlayHint =>
+      'After playback starts, open Eyes Open in Now playing.';
+
+  @override
+  String get labsExitFullScreen => 'Exit full screen';
+
+  @override
+  String get labsPauseVisuals => 'Pause visuals';
+
+  @override
+  String get labsResumeVisuals => 'Resume visuals';
+
+  @override
+  String get labsReduceMotion => 'Reduce Motion is on';
+
+  @override
+  String get labsVisualFailed =>
+      'Eyes Open could not start. Your audio was not changed.';
+
+  @override
+  String get labsShowVisualControls => 'Show visual controls';
+
+  @override
+  String get labsEnterFullScreen => 'Open full screen';
+
+  @override
+  String get labsCloseVisual => 'Close Eyes Open';
+
+  @override
+  String get labsSelectPreset => 'Choose a visual preset';
+
+  @override
+  String get labsPresetSquares => 'Drifting squares';
+
+  @override
+  String get labsPresetOrbit => 'Orbital glow';
+
+  @override
+  String get labsPresetRibbons => 'Flowing ribbons';
+
+  @override
+  String get labsPresetRotation => 'Automatic preset rotation';
+
+  @override
+  String get labsRotationOff => 'Off';
+
+  @override
+  String labsRotationSeconds(int seconds) {
+    return 'Every $seconds seconds';
+  }
 }
