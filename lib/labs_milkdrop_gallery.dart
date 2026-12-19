@@ -8,6 +8,49 @@ import 'listening_help.dart';
 
 const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 const labsOriginalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
+const _motionChoice = MethodChannel('org.ocfproject.ocf.labs/original-motion');
+
+/// An installed cache or previous preset choice does not imply consent.
+Future<bool> labsOriginalMotionAccepted() async {
+  try {
+    return await _motionChoice.invokeMethod<bool>('accepted') == true;
+  } on Object {
+    return false;
+  }
+}
+
+Future<void> rememberLabsOriginalMotionChoice() async {
+  try {
+    await _motionChoice.invokeMethod<void>('accept');
+  } on Object {
+    // The person explicitly chose to start this viewer. Ask again after
+    // recreation if the device could not retain that choice.
+  }
+}
+
+Future<bool> askLabsOriginalMotion(BuildContext context) async {
+  final copy = _Copy.of(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(copy.motionTitle),
+          content: Text(copy.motionDisclosure),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(copy.motionNotNow),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(copy.motionStart),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+}
 
 Future<List<String>> labsOriginalPresetNames() async {
   try {
@@ -410,6 +453,19 @@ class _Copy {
     _ => en,
   };
 
+  String get motionTitle => _text(
+    'Original visuals can flash rapidly',
+    'Las imágenes originales pueden parpadear rápidamente',
+    'Os visuais originais podem piscar rapidamente',
+  );
+  String get motionDisclosure => _text(
+    'Eyes Open is optional. If the presets are missing, starting downloads about 5 MB from projectM on GitHub for offline use.',
+    'Eyes Open es opcional. Si faltan los ajustes, al iniciar se descargan unos 5 MB de projectM en GitHub para usarlos sin conexión.',
+    'O Eyes Open é opcional. Se as predefinições estiverem faltando, iniciar baixa cerca de 5 MB do projectM no GitHub para uso offline.',
+  );
+  String get motionNotNow => _text('Not now', 'Ahora no', 'Agora não');
+  String get motionStart =>
+      _text('Start visuals', 'Iniciar imágenes', 'Iniciar visuais');
   String get title => _text(
     'Original MilkDrop presets',
     'Ajustes originales de MilkDrop',

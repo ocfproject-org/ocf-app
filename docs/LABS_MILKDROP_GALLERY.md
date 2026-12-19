@@ -5,7 +5,12 @@ and choose **Open Eyes Open** from **Now Playing**. Listening does not
 require the visualizer. Closing Eyes Open leaves your audio playing. This
 guide does not announce a Google Play release or support on other platforms.
 
-On first open, OCF downloads about 5 MB directly from projectM on GitHub:
+Before original motion starts the first time, OCF explains that some presets
+flash rapidly. Choose **Not now** to keep listening without visuals or a
+download, or **Start visuals** to enable Eyes Open. OCF remembers the
+decision to start on that device, independently of the preset cache.
+
+After you start, OCF downloads about 5 MB directly from projectM on GitHub:
 **552 standard MilkDrop presets plus 67 textures**, not every projectM
 collection. The app verifies and caches the catalog for offline use. If it
 cannot download on first use, retry once connected. The installer does not
