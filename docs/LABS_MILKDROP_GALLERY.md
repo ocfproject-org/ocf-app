@@ -125,3 +125,8 @@ until installed audio, lifecycle, graphics and store checks are complete.
 Original motion is a separate compile switch for the trial; the stock preset
 archives are not included in the package. Desktop and Apple renderer
 adapters are not enabled by this change.
+
+## Linux Preview (opt-in)
+The Linux Now Playing viewer uses the same upstream pack and existing local
+history semantics. See [the Linux Eyes Open build and packaging guide](LINUX_EYES_OPEN.md)
+for the optional DEB path and its scope.
