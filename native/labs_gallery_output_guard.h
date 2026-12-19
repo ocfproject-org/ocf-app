@@ -8,6 +8,13 @@
 
 namespace ocf::labs {
 
+inline constexpr int kGalleryBufferLongEdgePixels = 640;
+
+inline constexpr bool fitsGalleryBuffer(int width, int height) {
+  return width > 0 && height > 0 && width <= kGalleryBufferLongEdgePixels &&
+         height <= kGalleryBufferLongEdgePixels;
+}
+
 // Prototype, not a safety certification. It must be the only presenter of
 // Gallery pixels. Caller keeps raw projectM output on a non-window surface.
 class GalleryOutputGuard final {

@@ -21,6 +21,11 @@
 
 namespace {
 constexpr int stages = 120;
+static_assert(ocf::labs::fitsGalleryBuffer(640, 360));
+static_assert(ocf::labs::fitsGalleryBuffer(360, 640));
+static_assert(!ocf::labs::fitsGalleryBuffer(1080, 1080));
+static_assert(!ocf::labs::fitsGalleryBuffer(641, 240));
+static_assert(!ocf::labs::fitsGalleryBuffer(0, 640));
 
 struct Egl {
   EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);

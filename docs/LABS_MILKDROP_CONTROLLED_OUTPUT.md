@@ -19,6 +19,14 @@ edge, makes a GPU-only texture copy, filters into two ping-pong targets
 whose longest edge is 64 pixels, and presents only that history texture to
 the real window. There is no raw swap. Playback PCM is not changed.
 
+The native candidate now rejects Gallery presentation buffers larger than
+640 pixels on either side, both before accepting a preset and on every draw.
+The Android host must size the Gallery texture producer to that aspect-fit
+limit and let Flutter enlarge the already controlled image for full-screen.
+It must restore the original producer size for curated mode. This limit
+does not change curated renderer dimensions. The older 1080 timing below
+is an experimental benchmark, not a proposed Gallery texture size.
+
 The app's curated renderer stays separate. Returning to curated artwork
 does not blend any original feedback into the window. Gallery-to-gallery
 switches keep the guarded history instead of resetting it, and a newly

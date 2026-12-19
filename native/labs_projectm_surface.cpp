@@ -104,7 +104,11 @@ class ProjectMSurface final {
     std::error_code error;
     if (!fs::is_regular_file(preset, error) || !fs::is_directory(textures, error)) return false;
 
-    if (!startGallery() || !select(raw_surface_)) return false;
+    EGLint outputWidth = 0, outputHeight = 0;
+    if (!eglQuerySurface(display_, surface_, EGL_WIDTH, &outputWidth) ||
+        !eglQuerySurface(display_, surface_, EGL_HEIGHT, &outputHeight) ||
+        !ocf::labs::fitsGalleryBuffer(outputWidth, outputHeight) ||
+        !startGallery(outputWidth, outputHeight) || !select(raw_surface_)) return false;
     const auto previousTextures = texture_directory_;
     const bool textureChange = previousTextures != textureDirectory;
     bool loaded = false;
@@ -179,16 +183,12 @@ class ProjectMSurface final {
     return instance;
   }
 
-  bool startGallery() {
+  bool startGallery(EGLint width, EGLint height) {
     if (gallery_error_) return false;
     if (gallery_) return true;
     // Set pessimistically: on partial initialization, never attempt to use
     // any raw surface or release these context-owned resources concurrently.
     gallery_error_ = true;
-    EGLint width = 0, height = 0;
-    if (!eglQuerySurface(display_, surface_, EGL_WIDTH, &width) ||
-        !eglQuerySurface(display_, surface_, EGL_HEIGHT, &height) ||
-        width < 1 || height < 1) return false;
     raw_width_ = width >= height ? 192 : (192 * width + height - 1) / height;
     raw_height_ = height >= width ? 192 : (192 * height + width - 1) / width;
     const EGLint pbuffer_attributes[] = {
@@ -229,7 +229,8 @@ class ProjectMSurface final {
     // projectM's GLES renderer binds framebuffer zero internally. For
     // gallery presets zero always means an offscreen pbuffer, never the
     // Android Flutter-visible Surface. Only the guard may draw there.
-    if (!gallery_ || gallery_error_ || !guard_ || !select(raw_surface_)) return false;
+    if (!gallery_ || gallery_error_ || !guard_ ||
+        !ocf::labs::fitsGalleryBuffer(width, height) || !select(raw_surface_)) return false;
     if (frames) projectm_pcm_add_float(gallery_, pcm, frames, PROJECTM_STEREO);
     projectm_opengl_render_frame(gallery_);
     if (failed_preset_ || glGetError() != GL_NO_ERROR) return false;
