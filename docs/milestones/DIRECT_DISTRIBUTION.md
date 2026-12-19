@@ -140,3 +140,31 @@ or authority to run a package. The resulting notice opens only the exact
 human-readable GitHub release page, not its archive URL or an installer. No
 network caller, packaging marker, reminder, UI, download, elevation, extraction,
 or install is enabled by this foundation.
+
+A separate internal `checkNow` reads only the public pinned GitHub releases
+list (up to four pages of five releases) and small platform checksums within
+one 18-second network budget, with at most one release-asset CDN hop per
+checksum. It never requests either installable asset. If a candidate's
+checksum returns a transient server error or unclassified 403, a lower
+candidate may be offered only if its own checksum and exact release notes
+verify. With no verified candidate after such an outage, the check reports
+unavailable rather than up to date. A list failure or true rate limit is not
+treated as a missing asset.
+It checks the positive opt-in and reserved compile-time
+`OCF_DESKTOP_GITHUB_PACKAGE` marker before identification and network use, and
+never derives local identity from GitHub. The Linux marker is accepted only
+for the official path, Ubuntu/Pop!_OS 24.04, x64, and an exact installed
+`dpkg-query` package/version record. The portable Windows marker requires the
+official executable name, matching build/alpha, Windows workstation build
+22000 or newer, and native x64, not x64 emulation or Windows Server.
+
+**The marker is not set by any build in this draft.** Before exposing a desktop
+check, bind that marker only in the respective exact signed-out GitHub
+packaging workflows, then test both actual distributables and negative
+source/default/store/unknown variants. For Linux, verify the post-install
+dpkg record and exact launcher using an isolated test system. For Windows,
+verify the Win32 runtime probe in an extracted, package-marked portable ZIP on
+Windows 11 x64; native runtime execution is not covered by Pop!_OS tests.
+Settings/preferences, periodic checks, UI/notifications, opening the verified
+release link and installs remain separate. There is no desktop auto-install,
+privilege change or new package format.
