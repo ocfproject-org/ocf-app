@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "apple_cgl_projectm.h"
+#include "apple_original_paths.hpp"
+#include "labs_milkdrop_original_compat.h"
 #include "labs_projectm_presets.h"
 
 #include <OpenGL/OpenGL.h>
@@ -94,6 +96,30 @@ class Renderer final {
     return active && engine_ && selectLocal(preset, false);
   }
 
+  bool original(const char* preset, const char* textureDirectory) {
+    if (!preset || !textureDirectory || !ocf::apple::originalPaths(preset, textureDirectory)) return false;
+    Current active(context_);
+    if (!active || !engine_) return false;
+    const std::string previous = textureDirectory_;
+    const bool change = previous != textureDirectory;
+    if (change) setTextureDirectory(textureDirectory);
+    rejected_ = false;
+    projectm_load_preset_file(engine_, preset, false);
+    if (rejected_) {
+      auto original = ocf::labs::milkdrop_original::readPreset(preset);
+      auto fixed = original ? ocf::labs::milkdrop_original::restoreEquationContinuations(*original)
+                            : std::nullopt;
+      if (fixed) {
+        rejected_ = false;
+        projectm_load_preset_data(engine_, fixed->c_str(), false);
+      }
+    }
+    const bool success = !rejected_ && glGetError() == GL_NO_ERROR;
+    rejected_ = false;
+    if (!success && change) setTextureDirectory(previous);
+    return success;
+  }
+
   bool frame(const float* stereo, unsigned frames, uint8_t* rgba, std::size_t capacity) {
     if (!rgba || capacity != static_cast<std::size_t>(width_) * height_ * 4 ||
         frames > 512 || (frames != 0 && !stereo)) return false;
@@ -120,6 +146,16 @@ class Renderer final {
     return success;
   }
 
+  void setTextureDirectory(const std::string& directory) {
+    if (directory.empty()) {
+      projectm_set_texture_search_paths(engine_, nullptr, 0);
+    } else {
+      const char* paths[]{directory.c_str()};
+      projectm_set_texture_search_paths(engine_, paths, 1);
+    }
+    textureDirectory_ = directory;
+  }
+
   static bool supportsCore() {
     GLint major = 0, minor = 0, profile = 0;
     glGetIntegerv(GL_MAJOR_VERSION, &major);
@@ -139,6 +175,7 @@ class Renderer final {
   projectm_handle engine_{nullptr};
   GLuint framebuffer_{0}, image_{0};
   bool rejected_{false};
+  std::string textureDirectory_;
 };
 }  // namespace
 
@@ -155,6 +192,15 @@ extern "C" void* ocf_macos_projectm_open(uint32_t width, uint32_t height, const 
 extern "C" int ocf_macos_projectm_select(void* renderer, const char* preset) {
   try { return renderer && static_cast<Renderer*>(renderer)->select(preset); }
   catch (...) { return 0; }
+}
+
+extern "C" int ocf_macos_projectm_original(void* renderer, const char* preset,
+                                          const char* texture_directory) {
+  try {
+    return renderer && static_cast<Renderer*>(renderer)->original(preset, texture_directory);
+  } catch (...) {
+    return 0;
+  }
 }
 
 extern "C" int ocf_macos_projectm_frame(void* renderer, const float* stereo, uint32_t frames,

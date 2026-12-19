@@ -22,7 +22,8 @@ constexpr std::size_t byteCount = width * height * 4u;
 using Pixels = std::array<std::uint8_t, byteCount>;
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  check(argc == 1 || argc == 3, "usage: app-worker [verified-preset textures]");
   check(!ocf_macos_projectm_open(0, height, "square"), "zero width accepted");
   check(!ocf_macos_projectm_open(width, 1081, "square"), "unbounded height accepted");
   void* renderer = nullptr;
@@ -66,6 +67,32 @@ int main() {
     check(ocf_macos_projectm_select(renderer, "orbit"), "built-in switch failed");
     check(ocf_macos_projectm_frame(renderer, nullptr, 0, rgba.data(), byteCount),
           "paused preset preview failed");
+    if (argc == 3) {
+      check(!ocf_macos_projectm_original(renderer, "../invalid.milk", argv[2]),
+            "arbitrary Original path accepted");
+      check(ocf_macos_projectm_original(renderer, argv[1], argv[2]),
+            "exact Original in verified catalog did not load");
+      std::set<std::uint64_t> originalHashes;
+      unsigned originalLit = 0;
+      for (int i = 0; i < 48; ++i) {
+        check(ocf_macos_projectm_frame(renderer, pcm.data(), 512, rgba.data(), byteCount),
+              "Original frame did not composite");
+        std::uint64_t hash = 14695981039346656037ull;
+        unsigned lit = 0;
+        for (std::size_t channel = 0; channel < rgba.size(); channel += 4) {
+          lit += rgba[channel] || rgba[channel + 1] || rgba[channel + 2];
+          for (int rgb = 0; rgb < 3; ++rgb)
+            hash = (hash ^ rgba[channel + rgb]) * 1099511628211ull;
+        }
+        originalLit += lit >= 80;
+        originalHashes.insert(hash);
+      }
+      check(originalLit >= 32 && originalHashes.size() >= 24,
+            "Original rendered blank or repeated frames");
+      std::printf("MACOS ORIGINAL: %u/48 lit frames, %zu distinct final composites\n",
+                  originalLit, originalHashes.size());
+      check(ocf_macos_projectm_select(renderer, "square"), "could not return to built-in");
+    }
   });
   painter.join();
   std::thread closer([&] { ocf_macos_projectm_close(renderer); });

@@ -42,3 +42,13 @@ track/position after exit. Verify with a known stereo FLAC and an actual
 audio sink. Treat the built-in preset result as a limited acceptance
 stage: the full Original catalog, offline caching and preset preferences,
 packaged app verification, and Apple store review remain separate.
+
+The hosted Original fixture retrieves only the two fixed upstream archives,
+requires their exact lengths and digests, rejects malformed/aliased files
+and oversized expansion, and stages the complete 552-preset/67-texture
+catalog inside the smoke job's temporary directory. The actual macOS app
+worker must render one known Original and return to a built-in. No stock
+assets are bundled or transferred out of that scratch directory. This is
+a driver probe, **not** an app first-use download, installed cache, consent
+or gallery claim. The actual macOS UI continues to offer only the tested
+built-in path until its verified-cache/consent channels are implemented.

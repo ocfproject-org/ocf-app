@@ -9,6 +9,7 @@ on:
       - 'macos/Runner/EyesOpenProbe-Bridging-Header.h'
       - 'native/apple_visual_frame.*'
       - 'native/apple_cgl_projectm.*'
+      - 'native/apple_original_paths.hpp'
       - 'native/tests/apple_projectm_app_worker_probe.cpp'
       - 'native/CMakeLists.txt'
       - 'native/tests/apple_projectm_cgl_probe.cpp'

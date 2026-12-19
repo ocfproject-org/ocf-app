@@ -37,6 +37,10 @@ xcrun --sdk macosx clang++ -std=c++17 -O2 -Wall -Wextra -Werror \
   "$root/native/apple_cgl_projectm.cpp" "$root/native/apple_visual_frame.cpp" \
   -L "$tmp/install/lib" -Wl,-rpath,"$tmp/install/lib" -lprojectM-4 \
   -framework OpenGL -o "$tmp/app-worker"
+pack="$tmp/.milkdrop-hosted-probe"
+python3 "$root/packaging/apple/visualizer/stage-original-probe.py" "$pack"
 env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH -u DYLD_INSERT_LIBRARIES \
-  "$tmp/app-worker" | tee "$tmp/app-worker.log"
+  "$tmp/app-worker" "$pack/Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk" \
+  "$pack/textures" | tee "$tmp/app-worker.log"
 grep -Fq 'serial thread handoff and close passed' "$tmp/app-worker.log"
+grep -Fq 'MACOS ORIGINAL:' "$tmp/app-worker.log"
