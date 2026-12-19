@@ -90,11 +90,28 @@ void main() {
       (m) => m.method == 'progressOfficialPackDownloadService' &&
           m.arguments['percent'] == 50,
     ), isTrue);
+    final spanish = lookupAppLocalizations(const Locale('es'));
+    download.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(messages.last.method, 'progressOfficialPackDownloadService');
+    expect(messages.last.arguments['token'], 'token');
+    expect(messages.last.arguments['status'], spanish.officialStatusDownloading('FLAC'));
+    expect(messages.last.arguments['percent'], 50);
+    expect(messages.where((m) => m.method == 'startOfficialPackDownloadService'), hasLength(1));
+    final sent = messages.length;
+    download.updateNotificationCopy(spanish);
+    await tester.pump();
+    expect(messages.length, sent);
+    expect(transfer.cancelled, isFalse);
     transfer.gate.complete();
     await tester.pump();
     expect(await task, isTrue);
     expect(messages.last.method, 'stopOfficialPackDownloadService');
     expect(transfer.closed, isTrue);
     expect(officialCacheAccess.busy, isFalse);
+    final completed = messages.length;
+    download.updateNotificationCopy(lookupAppLocalizations(const Locale('pt', 'BR')));
+    await tester.pump();
+    expect(messages.length, completed);
   });
 }

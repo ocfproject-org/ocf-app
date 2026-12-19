@@ -14,8 +14,14 @@ fun main() {
         OfficialDownloadLeases.Progress("Quick Play", "Focus 10 MSS", 73),
         OfficialDownloadLeases.Progress("Whole edition", "Recording 1 of 60", 100),
     ))
+    check(leases.update("focus", "Preparando", 73, "Reproducción rápida"))
+    check(leases.progress().first() ==
+        OfficialDownloadLeases.Progress("Reproducción rápida", "Preparando", 73))
+    check(leases.update("focus", "Progreso", 75))
+    check(leases.progress().first().title == "Reproducción rápida")
+    check(leases.generation == "focus" && leases.progress().last().percent == 100)
     check(leases.remove("focus"))
-    check(!leases.update("focus", "Late progress", 90))
+    check(!leases.update("focus", "Late progress", 90, "Stale title"))
     check(!leases.remove("focus"))
     check(leases.generation == "focus" && leases.contains("edition"))
     check(leases.progress().single().status == "Recording 1 of 60")

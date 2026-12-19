@@ -17,6 +17,15 @@ class OfficialSaveDownload extends ChangeNotifier {
   final bool _android;
   OfficialTransfer? _transfer;
   bool _disposed = false;
+  AppLocalizations? _notificationCopy;
+  VoidCallback? _refreshAndroidCopy;
+
+  void updateNotificationCopy(AppLocalizations copy) {
+    if (_disposed || _notificationCopy?.localeName == copy.localeName) return;
+    _notificationCopy = copy;
+    _refreshAndroidCopy?.call();
+  }
+
   String? title;
   double? progress;
   String Function(AppLocalizations)? status;
@@ -49,6 +58,7 @@ class OfficialSaveDownload extends ChangeNotifier {
     progress = null;
     status = (copy) => copy.officialStatusCheckRelease(format.label);
     _changed();
+    final initialCopy = copy;
     String? token;
     Timer? monitor;
     bool interrupted = false, checking = false;
@@ -58,7 +68,8 @@ class OfficialSaveDownload extends ChangeNotifier {
         ) ?? false;
     Future<void> publish() async {
       final value = token;
-      if (value == null || transfer.cancelled) return;
+      if (value == null || transfer.cancelled || _disposed) return;
+      final copy = _notificationCopy ?? initialCopy;
       try {
         await ManagedLibrary.channel.invokeMethod<void>(
           'progressOfficialPackDownloadService',
@@ -74,14 +85,19 @@ class OfficialSaveDownload extends ChangeNotifier {
       }
     }
 
+    _refreshAndroidCopy = () => unawaited(publish());
     try {
       await officialCacheAccess.use(() async {
         if (_android) {
           try {
+            final startingLocale = (_notificationCopy ?? initialCopy).localeName;
             token = await ManagedLibrary.channel.invokeMethod<String>(
               'startOfficialPackDownloadService',
-              {'title': offer.title, 'status': status?.call(copy)},
+              {'title': offer.title, 'status': status?.call(_notificationCopy ?? initialCopy)},
             );
+            if ((_notificationCopy ?? initialCopy).localeName != startingLocale) {
+              unawaited(publish());
+            }
             final value = token;
             if (value != null) {
               // The foreground service starts asynchronously; don't interrupt
@@ -132,6 +148,7 @@ class OfficialSaveDownload extends ChangeNotifier {
               : copy.officialStatusReleaseFailed;
       return false;
     } finally {
+      _refreshAndroidCopy = null;
       monitor?.cancel();
       final value = token;
       if (value != null) {
