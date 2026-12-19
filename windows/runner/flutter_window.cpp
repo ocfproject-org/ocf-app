@@ -25,6 +25,11 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+#ifdef OCF_MAIN_PROJECTM_WINDOWS
+  eyes_open_ = std::make_unique<EyesOpenWindows>(flutter_controller_->engine());
+  motion_choice_ = std::make_unique<EyesOpenMotionChoiceChannel>(
+      flutter_controller_->engine()->messenger());
+#endif
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -40,6 +45,10 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+#ifdef OCF_MAIN_PROJECTM_WINDOWS
+  motion_choice_.reset();
+  eyes_open_.reset();
+#endif
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

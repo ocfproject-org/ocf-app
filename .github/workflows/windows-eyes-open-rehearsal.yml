@@ -1,0 +1,49 @@
+name: Windows Eyes Open native rehearsal
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-eyes-open-rehearsal.yml'
+      - 'windows/runner/**'
+      - 'windows/tests/**'
+      - 'native/labs_projectm_presets.h'
+      - 'lib/labs_projectm_session.dart'
+      - 'lib/labs_milkdrop_gallery.dart'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-eyes-open-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  windows:
+    name: Windows x64 runner, registry and WGL probes (no publish)
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Compile both Flutter variants and run scoped native probes
+        shell: pwsh
+        run: .\windows\tests\run-eyes-open-hosted-rehearsal.ps1

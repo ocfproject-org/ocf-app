@@ -3052,6 +3052,7 @@ class _ListeningPageState extends State<ListeningPage>
         details: _playingCustom?.layers ?? const [],
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
+          isWindows: Platform.isWindows,
           hasAudioEngine: _engine != null,
           hasPlayback: _hasPlayback(_state),
         )

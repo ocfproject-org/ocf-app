@@ -36,5 +36,25 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
+set(OCF_WINDOWS_EYES_OPEN_DEFAULT OFF)
+if("$ENV{OCF_MAIN_PROJECTM_WINDOWS}" STREQUAL "1")
+  set(OCF_WINDOWS_EYES_OPEN_DEFAULT ON)
+endif()
+option(OCF_MAIN_PROJECTM_WINDOWS "Stage private Windows Eyes Open renderer"
+  ${OCF_WINDOWS_EYES_OPEN_DEFAULT})
+if(OCF_MAIN_PROJECTM_WINDOWS)
+  find_package(GLEW CONFIG REQUIRED)
+  find_package(projectM4 4.1.8 EXACT CONFIG REQUIRED)
+  if(NOT TARGET GLEW::glew)
+    message(FATAL_ERROR "Windows Eyes Open requires the shared GLEW target")
+  endif()
+  target_sources(${BINARY_NAME} PRIVATE
+    eyes_open_windows.cpp eyes_open_motion_choice_channel.cpp)
+  target_compile_definitions(${BINARY_NAME} PRIVATE OCF_MAIN_PROJECTM_WINDOWS)
+  target_link_libraries(${BINARY_NAME} PRIVATE libprojectM::projectM GLEW::glew opengl32 gdi32 advapi32)
+  install(FILES "$<TARGET_FILE:libprojectM::projectM>" "$<TARGET_FILE:GLEW::glew>"
+    DESTINATION "." COMPONENT Runtime)
+endif()
+
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
