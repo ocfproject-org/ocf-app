@@ -1,0 +1,39 @@
+name: macOS Eyes Open installed rehearsal (no publishing)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/macos-eyes-open-installed-rehearsal.yml'
+      - 'packaging/apple/visualizer/acceptance/**'
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-acceptance:
+    name: Launch real private macOS app, play, render and cold-reopen
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify Apple SDK and pin Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version | grep -Fx 'Xcode 26.5'
+          xcodebuild -version | grep -Fx 'Build version 17F42'
+          sdk="$RUNNER_TEMP/ocf-macos-acceptance-flutter"
+          git clone -q --depth=1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Exercise actual Mac application and its native texture
+        run: bash packaging/apple/visualizer/acceptance/run.sh
+      - name: Remove temporary Flutter SDK
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/ocf-macos-acceptance-flutter"
