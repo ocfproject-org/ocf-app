@@ -51,10 +51,22 @@ jobs:
       - name: Read the canonical public release by numeric ID and verify its freeze
         id: freeze
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           json="$RUNNER_TEMP/ocf-apple-frozen-release.json"
-          curl -fsSL --max-time 30 "https://api.github.com/repos/ocfproject-org/ocf-app/releases/$OCF_EXACT_RELEASE_ID" -o "$json"
+          error="$RUNNER_TEMP/ocf-apple-frozen-release.err"
+          trap 'rm -f -- "$json" "$error"' EXIT
+          if ! gh api --hostname github.com --method GET             "repos/ocfproject-org/ocf-app/releases/$OCF_EXACT_RELEASE_ID" >"$json" 2>"$error"; then
+            if grep -Eq 'HTTP 403|rate limit' "$error"; then
+              echo 'Frozen release GET was refused (403/rate limit). Check the existing read-only Actions token and request limits; no build will start.' >&2
+            else
+              echo 'Failed to read the exact canonical frozen release with the read-only Actions token; no build will start.' >&2
+            fi
+            exit 1
+          fi
+          unset GH_TOKEN
           PYTHONPATH=packaging python3 - "$json" >> "$GITHUB_OUTPUT" <<'PYFREEZE'
           import json, os, sys
           from pathlib import Path
