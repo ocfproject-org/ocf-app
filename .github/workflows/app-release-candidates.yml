@@ -244,18 +244,41 @@ jobs:
             git tag "$TAG" "$SOURCE"
           fi
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
+          # Infer renderer requirements from the planned release mode, not from
+          # successful transport of the renderer path between workflow steps.
+          renderer_required=true
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] &&
+             [[ "$OCF_LINUX_DIAGNOSTIC" == true || ! -f packaging/prepare-linux-projectm.sh ]]; then
+            renderer_required=false
+          fi
+          prefix=${OCF_LINUX_VISUALIZER_PREFIX:-}
+          if [[ "$renderer_required" == true ]]; then
+            if [[ "$prefix" != "$RUNNER_TEMP"/ocf-projectm.* ||
+                  ! -f "$prefix/build/src/libprojectM/libprojectM-4.so.4.1.8" ]]; then
+              echo 'Linux candidate requires the prepared projectM renderer; refusing a renderer-free release.' >&2
+              exit 1
+            fi
+          elif [[ -n "$prefix" ]]; then
+            echo 'Renderer-free Linux rehearsal unexpectedly has a projectM prefix.' >&2
+            exit 1
+          fi
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
           bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
           candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
           test -f "$candidate"
           listing=$(dpkg-deb --contents "$candidate")
-          if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
+          if [[ "$renderer_required" == true ]]; then
             [[ "$listing" == *'/lib/libprojectM-4.so.4'* &&
                "$listing" == *'LICENSE.projectM'* &&
                "$listing" == *'projectM-4.1.8-source.tar.gz'* ]]
             depends=$(dpkg-deb --field "$candidate" Depends)
             [[ "$depends" == *'libegl1, libgles2, libcurl4t64, libarchive13t64, ca-certificates'* ]]
+            unpacked=$(mktemp -d "$RUNNER_TEMP/ocf-linux-renderer-check.XXXXXX")
+            trap 'rm -rf -- "$unpacked"' EXIT
+            dpkg-deb -x "$candidate" "$unpacked"
+            linkage=$(readelf -d "$unpacked/usr/lib/ocf-preview/ocf_preview")
+            [[ "$linkage" == *'(NEEDED)'*'[libprojectM-4.so.4]'* ]]
           else
             [[ "$listing" != *'/lib/libprojectM-4.so.4'* ]]
           fi
