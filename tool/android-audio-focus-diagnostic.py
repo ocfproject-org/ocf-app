@@ -95,10 +95,13 @@ def clock(prefer=None):
 
 
 def player_status():
-    info = adb("shell", "dumpsys", "media_session")
+    return media_session_state(adb("shell", "dumpsys", "media_session"))
+
+
+def media_session_state(info):
     blocks = re.split(r"\n\s+Sessions Stack[^\n]*\n", info)
     for b in reversed(blocks):
-        hit = re.search(r"package=org\.ocfproject\.ocf\.preview[^\n]*\n(?:[^\n]*\n){0,12}?.*?state=PlaybackState \{state=(\d+)",b)
+        hit = re.search(r"package=org\.ocfproject\.ocf\.preview[^\n]*\n(?:[^\n]*\n){0,12}?.*?state=PlaybackState \{state=(?:[A-Z_]+\()?(\d+)\b",b)
         if hit: return int(hit[1])
     return None
 
