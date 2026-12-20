@@ -36,7 +36,41 @@ class DenyHttp extends HttpOverrides {
   }
 }
 
+class InvalidBundle extends CachingAssetBundle {
+  InvalidBundle(this.invalidAsset, {this.missing = false});
+  final String invalidAsset;
+  int invalidReads = 0;
+  final bool missing;
+  int reads = 0;
+
+  @override
+  Future<ByteData> load(String key) async {
+    reads++;
+    if (key != invalidAsset) return rootBundle.load(key);
+    invalidReads++;
+    if (missing) throw StateError('missing fixture');
+    return ByteData(1);
+  }
+}
+
 void main() {
+  test('draft assets cannot change default or admit an incomplete edition', () async {
+    final disabled = InvalidBundle('assets/personal/en-US.json');
+    final public = await resolvePrivateLocalePreview(enabled: false, bundle: disabled);
+    expect(public.choices, [OcfLanguage.device, OcfLanguage.english]);
+    expect(public.loader, isNull);
+    expect(disabled.reads, 0);
+    for (final fixture in [
+      InvalidBundle('assets/personal/provisional/es.json', missing: true),
+      InvalidBundle('assets/practice/affirmations-pt-BR.json'),
+    ]) {
+      final refused = await resolvePrivateLocalePreview(enabled: true, bundle: fixture);
+      expect(refused.choices, public.choices);
+      expect(refused.loader, isNull);
+      expect(fixture.invalidReads, 1);
+    }
+  });
+
   testWidgets('App Settings routes actual offline Personal Function assets, then unchanged English', (t) async {
     final enFile=File('assets/personal/en-US.json');
     final enBytes=enFile.readAsBytesSync();

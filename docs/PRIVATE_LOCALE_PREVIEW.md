@@ -35,3 +35,23 @@ directories, build the repository's native debug `ocf_engine` with CMake, and
 point `LD_LIBRARY_PATH` to the build output. Run the two tests with the same
 explicit private Dart flag. They exercise real Settings, Personal Functions,
 shared cues, guides, affirmations, and the Morning Cue snapshot contract.
+
+## One-command source-only CI verification
+
+On Linux, run `tool/verify-private-locale-preview.sh APP_GIT CORE_GIT AUDIO_GIT`
+with local read-only Git mirrors containing the exact commits in the two
+checked-in pin files. Install the pinned Flutter SDK, Node, Core Python
+requirements, CMake and Ninja first. `OCF_FLUTTER` and `OCF_PYTHON` may point
+to the prepared executables. This runner reuses the repository projection,
+staging and native Settings test entry points. It verifies the ordinary pinned
+App does not package any private payloads, verifies exact English asset bytes,
+runs both locale gates against the isolated native profile, and produces no
+installer. All projected data and raw logs are discarded.
+
+If used in hosted CI, run as an explicit source-only, read-only test job with
+no signing secrets, release trigger or artifact upload. Do not call the
+normal App release workflows on its scratch tree. Promoting either locale
+to an installable edition is separate: require dedicated edition identity
+and visible Preview labeling, a package-bound allowlist of exact locale
+receipts, store/stable/default rejection, and installed-device upgrade/data
+retention checks. An ordinary Flutter Dart define is not a package identity.
