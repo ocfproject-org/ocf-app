@@ -2,6 +2,11 @@ name: Windows Eyes Open native rehearsal
 
 on:
   workflow_dispatch:
+    inputs:
+      mesa_software_probe:
+        description: Require a second, isolated Mesa llvmpipe WGL frame test
+        type: boolean
+        default: false
   pull_request:
     paths:
       - '.github/workflows/windows-eyes-open-rehearsal.yml'
@@ -46,4 +51,6 @@ jobs:
           Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Compile both Flutter variants and run scoped native probes
         shell: pwsh
-        run: .\windows\tests\run-eyes-open-hosted-rehearsal.ps1
+        env:
+          OCF_CI_MESA: ${{ github.event_name == 'workflow_dispatch' && inputs.mesa_software_probe }}
+        run: .\windows\tests\run-eyes-open-hosted-rehearsal.ps1 -MesaSoftwareProbe:($env:OCF_CI_MESA -ceq 'true')

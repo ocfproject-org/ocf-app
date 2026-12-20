@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Hosted runner only. Builds local CI outputs; never releases, signs, or installs.
+param([switch] $MesaSoftwareProbe)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP)) {
     throw 'This rehearsal is only for the disposable hosted Windows runner.'
@@ -160,6 +161,9 @@ try {
         Write-Output 'Synthetic native WGL probe passed. Full Flutter playback, Original catalog and real-device QA were not exercised.'
     } else {
         throw "Unexpected WGL native probe result (exit $($probe.ExitCode))."
+    }
+    if ($MesaSoftwareProbe) {
+        & (Join-Path $PSScriptRoot 'run-eyes-open-mesa-probe.ps1') -ProbeRun $probeRun -Scratch $scratch
     }
     Invoke-Checked git @('diff', '--exit-code', '--', 'pubspec.yaml', 'pubspec.lock', 'CHANGELOG.md')
 } finally {

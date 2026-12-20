@@ -34,7 +34,20 @@ class WindowsEyesOpenWglSurface final {
     if (window_) DestroyWindow(window_);
   }
 
+  struct BootstrapPixelFormat {
+    decltype(&::ChoosePixelFormat) choose = ::ChoosePixelFormat;
+    decltype(&::DescribePixelFormat) describe = ::DescribePixelFormat;
+    decltype(&::SetPixelFormat) set = ::SetPixelFormat;
+  };
+
   bool Open(int width, int height, const std::string& preset) {
+    return Open(width, height, preset, BootstrapPixelFormat{});
+  }
+
+  // A test-only caller can explicitly supply the app-local Mesa WGL shims.
+  // Regular app and driver probes continue to use the Windows GDI functions.
+  bool Open(int width, int height, const std::string& preset,
+            const BootstrapPixelFormat& bootstrap) {
     HINSTANCE instance = GetModuleHandleW(nullptr);
     static const bool registered = [instance] {
       constexpr wchar_t kWindowClass[] = L"OcfEyesOpenFrameProducer";
@@ -58,16 +71,16 @@ class WindowsEyesOpenWglSurface final {
     format.iPixelType = PFD_TYPE_RGBA;
     format.cColorBits = 32;
     format.cAlphaBits = 8;
-    const int pixel_format = ChoosePixelFormat(dc_, &format);
+    const int pixel_format = bootstrap.choose(dc_, &format);
     if (!pixel_format) return false;
     PIXELFORMATDESCRIPTOR selected{};
-    if (!DescribePixelFormat(dc_, pixel_format, sizeof(selected), &selected)) return false;
+    if (!bootstrap.describe(dc_, pixel_format, sizeof(selected), &selected)) return false;
     if ((selected.dwFlags & PFD_GENERIC_FORMAT) &&
         !(selected.dwFlags & PFD_GENERIC_ACCELERATED)) {
       unavailable_ = "Microsoft generic software OpenGL pixel format";
       return false;
     }
-    if (!SetPixelFormat(dc_, pixel_format, &selected)) return false;
+    if (!bootstrap.set(dc_, pixel_format, &selected)) return false;
     legacy_ = wglCreateContext(dc_);
     if (!legacy_ || !wglMakeCurrent(dc_, legacy_)) return false;
     glewExperimental = GL_TRUE;
