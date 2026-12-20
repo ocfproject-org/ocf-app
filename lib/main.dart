@@ -144,10 +144,12 @@ class OcfPreview extends StatefulWidget {
 }
 
 class _OcfPreviewState extends State<OcfPreview> {
+  static const _languageStartupTimeout = Duration(seconds: 2);
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
   String? _appearanceError;
   OcfLanguage _language = OcfLanguage.device;
+  bool _languageReady = false;
   bool _languageBusy = true;
   bool _languageError = false;
   bool _languageReadFailed = false;
@@ -197,21 +199,24 @@ class _OcfPreviewState extends State<OcfPreview> {
   }
 
   Future<void> _loadLanguage() async {
+    var choice = OcfLanguage.device;
+    var readFailed = false;
     try {
-      final choice = await widget.language.load();
-      if (mounted) setState(() => _language = widget.languageChoices.contains(choice)
-          ? choice : OcfLanguage.device);
+      final saved = await widget.language.load().timeout(_languageStartupTimeout);
+      if (widget.languageChoices.contains(saved)) choice = saved;
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
-      if (mounted)
-        setState(() {
-          _languageError = true;
-          _languageReadFailed = true;
-        });
-    } finally {
-      if (mounted) setState(() => _languageBusy = false);
+      readFailed = true;
     }
+    if (!mounted) return;
+    setState(() {
+      _language = choice;
+      _languageError = readFailed;
+      _languageReadFailed = readFailed;
+      _languageBusy = false;
+      _languageReady = true;
+    });
   }
 
   Future<void> _chooseLanguage(OcfLanguage? value) async {
@@ -265,20 +270,26 @@ class _OcfPreviewState extends State<OcfPreview> {
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
-    home: ListeningPage(
-      createEngine: widget.createEngine,
-      themeMode: _themeMode,
-      onThemeChanged: _appearanceBusy ? null : _chooseTheme,
-      appearanceError: _appearanceError,
-      reloadAppearance: _loadAppearance,
-      welcome: widget.welcome,
-      language: _language,
-      languageChoices: widget.languageChoices,
-      personalDraftLoader: widget.personalDraftLoader,
-      onLanguageChanged: _languageBusy ? null : _chooseLanguage,
-      languageError: _languageError,
-      languageReadFailed: _languageReadFailed,
-    ),
+    // Do not expose an interactive surface in the device locale before a
+    // saved override is known. Keep the initial surface language-neutral.
+    home: !_languageReady
+        ? const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          )
+        : ListeningPage(
+            createEngine: widget.createEngine,
+            themeMode: _themeMode,
+            onThemeChanged: _appearanceBusy ? null : _chooseTheme,
+            appearanceError: _appearanceError,
+            reloadAppearance: _loadAppearance,
+            welcome: widget.welcome,
+            language: _language,
+            languageChoices: widget.languageChoices,
+            personalDraftLoader: widget.personalDraftLoader,
+            onLanguageChanged: _languageBusy ? null : _chooseLanguage,
+            languageError: _languageError,
+            languageReadFailed: _languageReadFailed,
+          ),
   );
 }
 
