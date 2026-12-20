@@ -47,6 +47,9 @@ struct AppleAudioObserver {
 };
 void observe_apple_audio(ocf_engine& e);
 void stop_observing_apple_audio(ocf_engine& e) noexcept;
+std::mutex apple_alert_preference_lock;
+unsigned apple_alert_preference_leases = 0;
+BOOL apple_previous_alert_preference = NO;
 }
 #endif
 
@@ -108,6 +111,7 @@ struct ocf_engine {
   bool focus_interrupted = false;
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   std::shared_ptr<AppleAudioObserver> apple_audio_observer;
+  bool apple_alert_preference_lease = false;
 #endif
 };
 
@@ -262,8 +266,34 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   }
 }
 
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+void request_apple_alert_preference(ocf_engine& e) {
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  if (apple_alert_preference_leases == 0) {
+    auto* session = [AVAudioSession sharedInstance];
+    apple_previous_alert_preference = session.prefersNoInterruptionsFromSystemAlerts;
+    if (![session setPrefersNoInterruptionsFromSystemAlerts:YES error:nullptr]) return;
+  }
+  ++apple_alert_preference_leases;
+  e.apple_alert_preference_lease = true;
+}
+
+void release_apple_alert_preference(ocf_engine& e) {
+  if (!e.apple_alert_preference_lease) return;
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  e.apple_alert_preference_lease = false;
+  if (--apple_alert_preference_leases == 0) {
+    [[AVAudioSession sharedInstance]
+        setPrefersNoInterruptionsFromSystemAlerts:apple_previous_alert_preference error:nullptr];
+  }
+}
+#endif
+
 void close_device(ocf_engine& e) noexcept {
   if (e.initialized) ma_device_uninit(&e.device);
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  release_apple_alert_preference(e);
+#endif
   e.wall_deadline_ms.store(0, std::memory_order_relaxed);
   e.wall_fade_frames = 0;
   e.wall_playback_limit = ocf::SessionClock::no_deadline;
@@ -301,10 +331,13 @@ int open_device(ocf_engine& e) noexcept {
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   // Ask before miniaudio activates its playback session. The OS can still
   // interrupt for an accepted call or full-screen incoming-call presentation.
-  [[AVAudioSession sharedInstance] setPrefersNoInterruptionsFromSystemAlerts:YES error:nullptr];
+  request_apple_alert_preference(e);
 #endif
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
   e.initialized = result == MA_SUCCESS;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  if (!e.initialized) release_apple_alert_preference(e);
+#endif
   return result;
 }
 
