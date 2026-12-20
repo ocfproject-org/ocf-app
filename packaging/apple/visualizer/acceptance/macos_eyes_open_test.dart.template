@@ -296,7 +296,15 @@ void main() {
         'Original gallery search missing',
       );
       await t.enterText(search.first, _selected);
-      await _tap(t, find.text(_selected));
+      // The editable search field also contains this text. Tap the result
+      // tile, not the field, and prove the selection actually closed the route.
+      final result = find.widgetWithText(ListTile, _selected);
+      await _tap(t, result);
+      await _until(
+        t,
+        () => result.evaluate().isEmpty,
+        'selecting the filtered preset did not close the gallery',
+      );
       await _until(
         t,
         () =>
