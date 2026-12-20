@@ -59,6 +59,13 @@ jobs:
           cd "$tmp/source"
           flutter pub get --enforce-lockfile
           flutter build macos --release --config-only --no-pub
+          # Build the same standard Release product as the sandbox rehearsal
+          # before creating the test target. Xcode's testing build can change
+          # app entitlements even when the app target itself was not edited.
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/standard-derived" \
+            "CONFIGURATION_BUILD_DIR=$tmp/standard-products" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
           # Only the disposable copy gets a UI test target. The Release
           # app target, application sources, and signing flags are unchanged.
           cp packaging/apple/macos_release_ui_probe.swift macos/RunnerTests/RunnerTests.swift
@@ -82,7 +89,14 @@ jobs:
           shopt -s nullglob
           # build-for-testing also creates RunnerTests-Runner.app.
           app="$tmp/products/ocf_preview.app"
+          standard="$tmp/standard-products/ocf_preview.app"
           test -d "$app"
+          test -d "$standard"
+          # Put the original signed bundle at the test plan's app path.
+          # Never re-sign it or substitute the testing build.
+          mv "$app" "$tmp/test-build-only.app"
+          ditto "$standard" "$app"
+          diff -qr "$standard" "$app"
           plist="$app/Contents/Info.plist"
           name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
           id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
@@ -114,4 +128,5 @@ jobs:
             -test-timeouts-enabled YES -default-test-execution-time-allowance 90 \
             -maximum-test-execution-time-allowance 120
           codesign --verify --deep --strict "$app"
+          diff -qr "$standard" "$app"
           printf '%s\n' 'Verified actual standard sandboxed Release macOS UI window and official browse row. No audio, notarization or distribution claim.' >> "$GITHUB_STEP_SUMMARY"
