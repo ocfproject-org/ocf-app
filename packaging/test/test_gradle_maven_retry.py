@@ -39,6 +39,17 @@ class GradleMavenRetryTest(unittest.TestCase):
         self.assertEqual(self.run_fixture(MAVEN, 2), (0, 2))
         self.assertEqual(self.run_fixture(MAVEN, 4), (23, 3))
 
+    def test_preview_plugin_portal_redirect_to_maven_central(self):
+        preview = (
+            "Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/"
+            "kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'.\n"
+            "Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/"
+            "kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'. "
+            "Received status code 429 from server: Too Many Requests"
+        )
+        self.assertEqual(self.run_fixture(preview, 2), (0, 2))
+        self.assertEqual(self.run_fixture(preview.replace("429", "500"), 2), (23, 1))
+
     def test_integrity_unrecognized_repository_and_other_failures_are_terminal(self):
         for message in ("NDK 27.1.12297006: Error on ZipFile unknown archive",
                         MAVEN + "\nDependency verification failed: hash mismatch",
