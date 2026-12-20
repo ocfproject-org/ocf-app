@@ -39,6 +39,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
           test "$(xcodebuild -version | tail -1)" = "Build version 17F42"
+          # The release guard tests read HEAD; the later build intentionally has no .git.
+          python3 -m unittest discover -s packaging/apple/tests
           tmp=$(mktemp -d "$RUNNER_TEMP/ocf-macos-release-sandbox.XXXXXX")
           pid=
           cleanup() {
@@ -55,7 +57,6 @@ jobs:
           mkdir "$tmp/source"
           git archive --format=tar HEAD | tar -xf - -C "$tmp/source"
           cd "$tmp/source"
-          python3 -m unittest discover -s packaging/apple/tests
           flutter pub get --enforce-lockfile
           flutter build macos --release --config-only --no-pub
           xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
