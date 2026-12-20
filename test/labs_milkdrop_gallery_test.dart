@@ -113,6 +113,70 @@ void main() {
     expect(find.text('Verified original.milk'), findsOneWidget);
   });
 
+  for (final terminal in ['ready', 'error', 'malformed']) {
+    testWidgets('dismissed gallery observes one accepted download: $terminal', (
+      tester,
+    ) async {
+      var phase = 'missing';
+      var requests = 0;
+      final selection = ValueNotifier<String?>(null);
+      addTearDown(selection.dispose);
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        if (call.method == 'downloadOriginal') {
+          requests++;
+          phase = 'working';
+          return true;
+        }
+        return <String, Object>{
+          'state': phase == 'malformed' ? 'ready' : phase,
+          'names': phase == 'malformed' ? [] : ['Verified.milk'],
+          'completedBytes': 5,
+          'totalBytes': 10,
+        };
+      });
+      await launch(tester, selection);
+      await tester.tap(find.text('Download original pack'));
+      await tester.pumpAndSettle();
+      expect(requests, 0, reason: 'confirmation must not itself fetch yet');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, 'Download original pack'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(requests, 1);
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Gallery'), findsOneWidget);
+      expect(selection.value, isNull);
+      phase = terminal;
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 400));
+      const notice = 'Original MilkDrop presets are ready to use offline.';
+      expect(
+        find.text(notice),
+        terminal == 'ready' ? findsOneWidget : findsNothing,
+      );
+      expect(requests, 1, reason: 'detached observation never downloads');
+      if (terminal == 'ready') {
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text(notice), findsNothing);
+        await tester.tap(find.text('Gallery'));
+        await tester.pumpAndSettle();
+        expect(find.text('Verified.milk'), findsOneWidget);
+        expect(
+          find.text(notice),
+          findsNothing,
+          reason: 'cache reopening is silent',
+        );
+        expect(requests, 1);
+      }
+    });
+  }
+
   testWidgets('remove is capability-gated and requires explicit consent', (
     tester,
   ) async {

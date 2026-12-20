@@ -61,10 +61,10 @@ struct Store : std::enable_shared_from_this<Store> {
   bool HasLocked(const std::string& name) const {
     return state=="ready" && std::binary_search(names.begin(),names.end(),name);
   }
-  void Download() {
+  bool Download() {
     {
       std::lock_guard guard(mutex);
-      if (state=="working" || state=="ready") return;
+      if (state=="working" || state=="ready") return false;
       state="working"; bytes=0;
     }
     auto self=shared_from_this();
@@ -92,6 +92,7 @@ struct Store : std::enable_shared_from_this<Store> {
         store.state="error";
       }
     }).detach();
+    return true;
   }
   void PersistLocked() {
     // Tiny bounded local metadata only. Pack files never move with prefs.
@@ -116,7 +117,7 @@ void Method(FlMethodChannel*,FlMethodCall* call,gpointer userdata) {
   auto& store=**static_cast<std::shared_ptr<Store>*>(userdata);
   const std::string method=fl_method_call_get_name(call);
   auto reply=[&](FlValue* value=nullptr){fl_method_call_respond_success(call,value,nullptr);if(value)fl_value_unref(value);};
-  if (method=="downloadOriginal") { store.Download();return reply(); }
+  if (method=="downloadOriginal") return reply(fl_value_new_bool(store.Download()));
   std::lock_guard guard(store.mutex);
   if(method=="status"){
     auto* result=fl_value_new_map();
