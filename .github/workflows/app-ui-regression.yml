@@ -48,6 +48,15 @@ jobs:
         run: |
           cmake -S native -B "$RUNNER_TEMP/ocf-engine" -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/ocf-engine" --target ocf_engine --parallel 2
+      - name: Verify native playback recovery after transient audio focus loss
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ocf-engine"
+          printf 'pcm.!default { type null }\nctl.!default { type hw card 0 }\n' > "$out/alsa.conf"
+          python3 -c 'import struct, sys, wave; w = wave.open(sys.argv[1], "wb"); w.setparams((2, 2, 48000, 0, "NONE", "")); w.writeframes(struct.pack("<hh", 1000, -1000) * 48000); w.close()' "$out/focus.wav"
+          g++ -std=c++17 -O2 -pthread native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
+          ulimit -c 0
+          ALSA_CONFIG_PATH="$out/alsa.conf" timeout 25 "$out/track-test" "$out/focus.wav"
       - name: Run shared unit and widget tests
         env:
           OCF_TEST_NATIVE_LAYOUT: '1'

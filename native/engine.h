@@ -164,6 +164,9 @@ OCF_API double ocf_file_duration(const char* path);
 OCF_API double ocf_inspect_file(const char* path);
 OCF_API int ocf_pause(ocf_engine* e);
 OCF_API int ocf_resume(ocf_engine* e);
+// Paired OS focus transitions, never an explicit user play/pause.
+OCF_API int ocf_pause_for_audio_focus(ocf_engine* e);
+OCF_API int ocf_resume_from_audio_focus(ocf_engine* e);
 OCF_API int ocf_stop(ocf_engine* e);
 OCF_API void ocf_master(ocf_engine* e, float gain);
 OCF_API int ocf_state(const ocf_engine* e);

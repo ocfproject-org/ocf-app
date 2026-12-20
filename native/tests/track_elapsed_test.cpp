@@ -74,6 +74,39 @@ int main(int argc, char** argv) {
   assert(ocf_play_noise(engine, 1, 1, 0) == 0);
   assert(ocf_remaining(engine) > 0 && ocf_track_elapsed(engine) < 0);
   assert(ocf_stop(engine) == 0);
+  // Android focus callbacks share the same engine as manual app controls.
+  assert(ocf_play_file(engine, argv[1], 0, 5, 0) == 0);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));
+  assert(ocf_pause_for_audio_focus(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_pause_for_audio_focus(engine) == 0); // overlapping transient signals
+  const auto interrupted_at = ocf_track_elapsed(engine);
+  const auto interrupted_remaining = ocf_remaining(engine);
+  std::this_thread::sleep_for(100ms);
+  assert(ocf_track_elapsed(engine) == interrupted_at);
+  assert(ocf_remaining(engine) == interrupted_remaining);
+  assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_PLAYING);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > interrupted_at; }));
+  assert(ocf_pause_for_audio_focus(engine) == 0);
+  assert(ocf_pause(engine) == 0); // explicit pause or route loss while interrupted
+  assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_resume(engine) == 0 && ocf_state(engine) == OCF_PLAYING);
+  assert(ocf_pause_for_audio_focus(engine) == 0);
+  assert(ocf_stop(engine) == 0);
+  assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_IDLE);
+  assert(ocf_play_file(engine, argv[1], 0, 5, 0) == 0);
+  assert(ocf_pause(engine) == 0);
+  assert(ocf_pause_for_audio_focus(engine) == 0);
+  assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_stop(engine) == 0);
+  ocf_mix_config wall_mix{};
+  wall_mix.noise_color = 1;
+  wall_mix.gains[3] = .25f;
+  const auto wall_end = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch() + 400ms).count();
+  assert(ocf_play_mix_until(engine, &wall_mix, wall_end) == 0);
+  assert(ocf_pause_for_audio_focus(engine) == 0);
+  assert(wait_until([&] { return ocf_state(engine) == OCF_EXPIRED; }));
+  assert(ocf_resume_from_audio_focus(engine) == 0 && ocf_state(engine) == OCF_EXPIRED);
   for (int repetition = 0; repetition < 2; ++repetition) {
     assert(ocf_play_file(engine, argv[1], 0, 0, 0) == 0);
     assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));
