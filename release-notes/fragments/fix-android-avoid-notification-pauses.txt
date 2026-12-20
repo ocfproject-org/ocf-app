@@ -1,0 +1,1 @@
+Ordinary Android notifications no longer stop an active session when Android allows playback to continue. The volume may briefly lower instead. Calls that take audio focus are handled separately.
