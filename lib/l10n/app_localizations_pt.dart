@@ -4963,6 +4963,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String labsRotationSeconds(int seconds) {
     return 'A cada $seconds segundos';
   }
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Adicionar download à fila';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

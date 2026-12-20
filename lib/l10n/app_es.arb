@@ -1360,5 +1360,7 @@
   "labsPresetRibbons": "Cintas ondulantes",
   "labsPresetRotation": "Rotación automática de estilos",
   "labsRotationOff": "Desactivada",
-  "labsRotationSeconds": "Cada {seconds} segundos"
+  "labsRotationSeconds": "Cada {seconds} segundos",
+  "offlineEditionQueueSession": "Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.",
+  "offlineEditionQueueAdd": "Poner descarga en cola"
 }

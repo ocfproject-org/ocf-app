@@ -4894,4 +4894,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String labsRotationSeconds(int seconds) {
     return 'Every $seconds seconds';
   }
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Queue download';
 }

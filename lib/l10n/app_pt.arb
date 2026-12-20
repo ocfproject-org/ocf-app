@@ -1348,5 +1348,7 @@
   "labsPresetRibbons": "Fitas ondulantes",
   "labsPresetRotation": "Alternância automática de estilos",
   "labsRotationOff": "Desativada",
-  "labsRotationSeconds": "A cada {seconds} segundos"
+  "labsRotationSeconds": "A cada {seconds} segundos",
+  "offlineEditionQueueSession": "Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.",
+  "offlineEditionQueueAdd": "Adicionar download à fila"
 }

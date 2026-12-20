@@ -4991,4 +4991,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String labsRotationSeconds(int seconds) {
     return 'Cada $seconds segundos';
   }
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Poner descarga en cola';
 }

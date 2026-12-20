@@ -32,5 +32,13 @@
       "docs/screenshots/labs-milkdrop-gallery-android.png"
     ],
     "capture": "Shared Gallery interface reference captured from the earlier signed Android Labs build (9c06e1d, API 36); not a Linux screenshot. The opt-in Linux Preview uses the same searchable Gallery. Linux build scope and test limits are documented in docs/LINUX_EYES_OPEN.md."
+  },
+  "feature-edition-download-queue.txt": {
+    "name": "Take recordings offline",
+    "help_id": "app-offline",
+    "screenshots": [
+      "docs/screenshots/official-library-linux.png"
+    ],
+    "capture": "Existing Linux Browse official recordings screenshot, showing the entry screen for Offline editions. This is a navigation reference, not a capture of the queue controls."
   }
 }

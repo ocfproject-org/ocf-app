@@ -181,6 +181,7 @@ final _appGuides = [
     _nativeSection('offline-edition', 'Download an edition', [
       'Open Play → Browse official recordings → Offline editions. Choose a recording format. Keep shared Focus beds if you want to build custom sessions offline, or turn them off for a smaller playback-only download. Smart Play is optional.',
       'You can leave the screen and return to the same running download. To stop for now, tap Pause download. Reopen the same edition and format and choose Resume or repair edition; OCF keeps files it has already verified.',
+      'Choose another edition or format and tap Queue download to wait behind the current request. Resolve any error and retry the current request before the queue continues. Restarting OCF clears waiting requests, but keeps verified files and its current edition checkpoint.',
     ]),
   ]),
   _nativeGuide('app-create', 'Make a custom session', [

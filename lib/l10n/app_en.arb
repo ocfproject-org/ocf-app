@@ -2780,5 +2780,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "offlineEditionQueueSession": "Waiting downloads stay queued while the app is open. After restart only the active edition can resume.",
+  "offlineEditionQueueAdd": "Queue download"
 }
