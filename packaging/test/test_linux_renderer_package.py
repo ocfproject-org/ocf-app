@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Fail-closed Debian projectM provenance checks, without Flutter or network."""
+"""Fail-closed Debian payload and projectM provenance checks, without Flutter or network."""
 import os
 from pathlib import Path
 import subprocess
@@ -12,6 +12,43 @@ EVALUATOR = "e8c311e86f4d8c082e96e02b6a33525034eee6d4"
 
 
 class LinuxRendererPackageTest(unittest.TestCase):
+    def test_finished_deb_only_allows_usr_payload(self):
+        for unexpected in (None, "projectm-source.tar", "opt/unrelated", "usr"):
+            with self.subTest(unexpected=unexpected), tempfile.TemporaryDirectory() as scratch:
+                root = Path(scratch)
+                stage = root / "stage"
+                control = stage / "DEBIAN/control"
+                control.parent.mkdir(parents=True)
+                control.write_text(
+                    "Package: ocf-preview\nVersion: 1.0\nArchitecture: all\n"
+                    "Maintainer: OCF\nDescription: layout test\n",
+                    encoding="utf-8",
+                )
+                if unexpected == "usr":
+                    (stage / "usr").write_bytes(b"not a directory")
+                else:
+                    docs = stage / "usr/share/doc/ocf-preview"
+                    docs.mkdir(parents=True)
+                    (docs / "projectM-4.1.8-source.tar.gz").touch()
+                    if unexpected:
+                        bad_path = stage / unexpected
+                        bad_path.parent.mkdir(parents=True, exist_ok=True)
+                        bad_path.write_bytes(b"unintended payload")
+                deb = root / "test.deb"
+                subprocess.run(
+                    ["dpkg-deb", "--root-owner-group", "--build", stage, deb],
+                    check=True, capture_output=True,
+                )
+                result = subprocess.run(
+                    ["bash", SCRIPT.with_name("check-deb-layout.sh"), deb],
+                    check=False, text=True, capture_output=True,
+                )
+                if unexpected:
+                    self.assertNotEqual(0, result.returncode, result)
+                    self.assertIn("Unexpected Debian payload member", result.stderr)
+                else:
+                    self.assertEqual(0, result.returncode, result)
+
     def test_invalid_renderer_preserves_release_boundary(self):
         cases = {
             "cmp": "differs byte-for-byte",
