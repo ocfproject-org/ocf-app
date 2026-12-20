@@ -1017,7 +1017,7 @@
   "settingsCopyFormatRetry": "Volver a cargar la preferencia de formato",
   "settingsCopyPracticeTitle": "Historial de práctica",
   "settingsCopyPracticeCount": "Contar reproducciones completas",
-  "settingsCopyPracticeHelp": "Los recuentos son opcionales y se quedan en este dispositivo, a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.",
+  "settingsCopyPracticeHelp": "El conteo está activado en las bibliotecas locales nuevas. Los recuentos se quedan en este dispositivo a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.",
   "settingsCopyPracticeClear": "Borrar los recuentos de reproducciones completas",
   "settingsCopyPracticeConfirm": "¿Borrar los recuentos de reproducciones completas?",
   "settingsCopyPracticeClearAction": "Borrar recuentos",
