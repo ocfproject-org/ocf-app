@@ -117,7 +117,7 @@ void macOSDeclineWidget() {
       expect(scratch.listSync(), isEmpty);
     },
     skip:
-        !bool.fromEnvironment('OCF_MAIN_PROJECTM_MACOS') ||
-        !bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION'),
+        !(const bool.fromEnvironment('OCF_MAIN_PROJECTM_MACOS')) ||
+        !(const bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION')),
   );
 }
