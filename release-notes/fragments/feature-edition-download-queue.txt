@@ -1,0 +1,1 @@
+Queue more editions while a download is running. Waiting requests stay queued while the app is open; after a restart, resume the edition saved on this device.

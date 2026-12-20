@@ -8205,6 +8205,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every {seconds} seconds'**
   String labsRotationSeconds(int seconds);
+
+  /// No description provided for @offlineEditionQueueSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.'**
+  String get offlineEditionQueueSession;
+
+  /// No description provided for @offlineEditionQueueAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue download'**
+  String get offlineEditionQueueAdd;
 }
 
 class _AppLocalizationsDelegate
