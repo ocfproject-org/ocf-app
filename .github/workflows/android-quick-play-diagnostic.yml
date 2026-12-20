@@ -21,19 +21,20 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 4
       - name: Build scope and pinned Flutter
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD^)" = 048d85e7209d859b6fdaa1314fc585b129ac8db7
-          git diff --name-only HEAD^ HEAD
+          base=048d85e7209d859b6fdaa1314fc585b129ac8db7
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --exit-code "$base" HEAD -- . ":!.github/workflows/android-quick-play-diagnostic.yml" ":!tool/android-quick-play-diagnostic.py"
           git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Build same-source debug APK
         run: |
           set -euxo pipefail
-          sdkmanager 'platforms;android-36' 'ndk;27.1.12297006' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'ndk;27.1.12297006' 'system-images;android-35;google_apis;x86_64'
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
           flutter build apk --debug --no-pub --target-platform android-x64
@@ -45,7 +46,7 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           test -c /dev/kvm
           sudo chown "$USER" /dev/kvm
-          printf 'no\n' | avdmanager create avd -n ocf_stock_35 -k 'system-images;android-35;google_apis;x86_64' --device pixel_7
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n ocf_stock_35 -k 'system-images;android-35;google_apis;x86_64' --device pixel_7
           "$adb" start-server
           "$ANDROID_HOME/emulator/emulator" @ocf_stock_35 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 >"$RUNNER_TEMP/ocf-emulator.log" 2>&1 &
           pid=$!
