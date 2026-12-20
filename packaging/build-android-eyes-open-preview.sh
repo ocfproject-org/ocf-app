@@ -47,12 +47,19 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
+gradle=(
+  "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
+  -Pocf-preview-unsigned=true -Pocf-main-projectm=true
+  -Pdisable-abi-filtering=true "-Ptarget-platform=$platform"
+  "-Pdart-defines=$defines" :app:assembleRelease
+)
 (
   cd android
-  "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
-    -Pocf-preview-unsigned=true -Pocf-main-projectm=true \
-    -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" \
-    "-Pdart-defines=$defines" :app:assembleRelease
+  if [[ ${#offline[@]} -ne 0 ]]; then
+    "${gradle[@]}"
+  else
+    bash "$root/packaging/retry-gradle-maven-429.sh" "${gradle[@]}"
+  fi
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
   "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$5"

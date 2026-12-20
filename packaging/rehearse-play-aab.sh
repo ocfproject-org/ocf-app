@@ -16,6 +16,7 @@ for path in "$FLUTTER_SDK" "$ANDROID_HOME" "$GRADLE_BIN"; do
 done
 [[ "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" == ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
 [[ "$("$GRADLE_BIN" --version)" == *'Gradle 9.5.0'* ]]
+packaging=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 cd "$(realpath -e -- "$1")"
 [[ ! -e .git && ! -e build && ! -L build && ! -e android/local.properties && ! -L android/local.properties ]]
 export SOURCE_DATE_EPOCH ANDROID_HOME CI=true FLUTTER_SUPPRESS_ANALYTICS=true
@@ -29,10 +30,18 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   "$FLUTTER_SDK" "$ANDROID_HOME" "$version_name" "$version_code" > android/local.properties
 (
   cd android
-  "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
-    -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
-    -Ptarget-platform=android-arm64,android-x64 \
-    -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+  if [[ ${#offline[@]} -ne 0 ]]; then
+    "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
+      -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
+      -Ptarget-platform=android-arm64,android-x64 \
+      -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+  else
+    bash "$packaging/retry-gradle-maven-429.sh" \
+      "$GRADLE_BIN" --no-daemon --no-build-cache \
+      -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
+      -Ptarget-platform=android-arm64,android-x64 \
+      -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+  fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
 python3 - "$bundle" <<'PY'
