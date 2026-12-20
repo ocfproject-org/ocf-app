@@ -14,9 +14,17 @@ on:
         type: boolean
         default: false
       android_eyes_open_preview:
-        description: 'Also retain a separate unsigned ARM64 OCF Preview with Eyes Open'
+        description: 'Retain an unsigned ARM64 Eyes Open Preview for an existing frozen release'
         type: boolean
         default: false
+      android_frozen_release_id:
+        description: 'Optional existing draft ID from the freeze job (requires matching body SHA below)'
+        type: string
+        required: false
+      android_frozen_body_sha256:
+        description: 'Optional whole release-body SHA-256 from that exact freeze job'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -373,6 +381,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
+      TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
       OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
@@ -389,6 +398,51 @@ jobs:
       - name: Install pinned release-note parser
         shell: bash
         run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Read the existing frozen Preview release
+        if: matrix.format == 'preview-apk'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROZEN_RELEASE_ID: ${{ inputs.android_frozen_release_id }}
+          FROZEN_BODY_SHA256: ${{ inputs.android_frozen_body_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$TAG" =~ ^v0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && "$TAG" == "v$VERSION" ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          scratch=$(mktemp -d "$RUNNER_TEMP/ocf-frozen-preview.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          api="repos/$GITHUB_REPOSITORY"
+          if ! gh api --method GET "$api/git/ref/tags/$TAG" > "$scratch/tag.json"; then
+            echo "::error::No existing readable Preview tag; dispatch does not reserve releases."
+            exit 1
+          fi
+          receipt_args=()
+          if [[ -n "$FROZEN_RELEASE_ID$FROZEN_BODY_SHA256" ]]; then
+            if ! [[ "$FROZEN_RELEASE_ID" =~ ^[1-9][0-9]{0,17}$ &&
+                    "$FROZEN_BODY_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Draft replay needs both exact freeze-job release ID and body SHA-256."
+              exit 1
+            fi
+            if ! gh api --method GET "$api/releases/$FROZEN_RELEASE_ID" |
+              jq -c . > "$scratch/release.jsonl"; then
+              echo "::error::Frozen draft not readable with this workflow token; use an authorized read-only local replay."
+              exit 1
+            fi
+            receipt_args=(--release-id "$FROZEN_RELEASE_ID" --body-sha256 "$FROZEN_BODY_SHA256")
+          else
+            gh api --method GET --paginate "$api/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\")" > "$scratch/release.jsonl"
+          fi
+          # Historical source checkouts predate this verifier. Use this workflow's
+          # exact version of the verifier, with the tagged source's notes tools.
+          git --no-replace-objects show "$GITHUB_WORKFLOW_SHA:packaging/replay-preview-release.py" \
+            > "$scratch/replay-preview-release.py"
+          PYTHONPATH="$PWD/packaging" python3 "$scratch/replay-preview-release.py" \
+            --tag "$TAG" --source "$SOURCE" --tag-json "$scratch/tag.json" \
+            --release-jsonl "$scratch/release.jsonl" --output "$RUNNER_TEMP/ocf-frozen-preview" \
+            "${receipt_args[@]}"
       - name: Provision pinned build inputs
         shell: bash
         run: |
@@ -436,13 +490,19 @@ jobs:
           out="$RUNNER_TEMP/ocf-android-output"
           mkdir "$work" "$out"
           git archive "$SOURCE" | tar -xf - -C "$work"
-          python3 packaging/render-github-prerelease-notes.py \
-            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
-            > "$out/bundled-changelog.md"
+          if [[ "$FORMAT" == preview-apk ]]; then
+            frozen="$RUNNER_TEMP/ocf-frozen-preview"
+            cp -- "$frozen/bundled-changelog.md" "$out/bundled-changelog.md"
+            cp -- "$frozen/release-notes.md" "$out/release-notes.md"
+          else
+            python3 packaging/render-github-prerelease-notes.py \
+              --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
+              > "$out/bundled-changelog.md"
+            python3 packaging/render-github-prerelease-notes.py \
+              --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
+              > "$out/release-notes.md"
+          fi
           cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
-          python3 packaging/render-github-prerelease-notes.py \
-            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
-            > "$out/release-notes.md"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
           case "$FORMAT" in
             apk)
