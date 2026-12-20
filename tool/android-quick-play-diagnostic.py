@@ -38,7 +38,7 @@ def match(label, package=None, prefix=False):
     for n in nodes():
         if package and not n.get("package", "").endswith(package):
             continue
-        if any((v.startswith(label) if prefix else v == label) for v in labels(n)):
+        if any((v.startswith(label) if prefix else label in v.splitlines()) for v in labels(n)):
             return n
     return None
 
@@ -96,11 +96,10 @@ try:
     sha = hashlib.sha256(local.read_bytes()).hexdigest()
     adb("push", str(local), REMOTE)
     adb("shell", "am", "start", "-n", APP + "/.MainActivity")
-    wait(lambda: match("Play"))
+    wait(lambda: match("Quick Play", package=APP))
     before = manifest()
     assert not any("/quick-play-intake/" in p for p in before)
-    press("Play")
-    press("Quick Play")
+    press("Quick Play", package=APP)
     press("Audio file")
     press("Open an audio file")
     wait(lambda: match(NAME, package=".documentsui") or match("Show roots", package=".documentsui"))
