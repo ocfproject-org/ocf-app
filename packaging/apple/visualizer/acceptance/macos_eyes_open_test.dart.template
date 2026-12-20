@@ -47,6 +47,12 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
+Finder _destination(String label) => find.descendant(
+  of: find.byWidgetPredicate((widget) =>
+      widget is NavigationRail || widget is NavigationBar),
+  matching: find.text(label),
+);
+
 Future<void> _waitForPlaying(WidgetTester t) async {
   final panel = find.byType(NowPlayingPanel);
   final mini = find.byType(MiniPlayer);
@@ -173,14 +179,14 @@ void main() {
         isFalse,
         reason: 'hosted synthetic profile must be clean',
       );
-      await _tap(t, find.text('Library'));
+      await _tap(t, _destination('Library'));
       await _tap(t, find.text('Add synthetic stereo reference'));
-      await _tap(t, find.text('Play'));
     } else {
       expect(approval.readAsStringSync(), 'yes\n');
       expect(settings.readAsStringSync().trim(), '60');
       expect(selected.readAsStringSync().trim(), _selected);
     }
+    await _tap(t, _destination('Play'));
     await _tap(t, find.text('Quick Play'));
     await _tap(t, find.text('Audio file'));
     final entry = find.text(_track);
