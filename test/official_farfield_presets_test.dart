@@ -16,11 +16,12 @@ void main() {
       final quick = await loadQuickPlayFocusBeds();
       expect(standard.map((bed) => bed.level), [10, 11, 12, 15, 21]);
       expect(
-        quick.take(5).map((bed) => bed.sha),
+        quick.where((bed) => bed.preset == null).map((bed) => bed.sha),
         standard.map((bed) => bed.sha),
       );
       expect(quick.length, 17);
-      final named = quick.skip(5);
+      final named = quick.where((bed) => bed.preset != null);
+      expect(named.length, 12);
       final concentration = named.singleWhere(
         (bed) => bed.preset?.id == 'concentration',
       );
