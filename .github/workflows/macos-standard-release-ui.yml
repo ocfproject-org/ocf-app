@@ -1,0 +1,117 @@
+name: macOS standard Release UI proof (no publishing)
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/macos-standard-release-ui.yml
+      - packaging/apple/macos_release_ui_probe.swift
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-standard-release-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+
+jobs:
+  sandbox:
+    name: Inspect and drive standard sandboxed macOS Release
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build and verify the standard Release bundle with local ad hoc signing
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          test "$(xcodebuild -version | tail -1)" = "Build version 17F42"
+          # The release guard tests read HEAD; the later build intentionally has no .git.
+          python3 -m unittest discover -s packaging/apple/tests
+          tmp=$(mktemp -d "$RUNNER_TEMP/ocf-macos-release-sandbox.XXXXXX")
+          pid=
+          cleanup() {
+            if [[ -n "$pid" ]]; then
+              kill "$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+            fi
+            rm -rf -- "$tmp"
+          }
+          trap cleanup EXIT
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$tmp/flutter"
+          test "$(git -C "$tmp/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$tmp/flutter/bin:$PATH"
+          mkdir "$tmp/source"
+          git archive --format=tar HEAD | tar -xf - -C "$tmp/source"
+          cd "$tmp/source"
+          flutter pub get --enforce-lockfile
+          flutter build macos --release --config-only --no-pub
+          # Only the disposable copy gets a UI test target. The Release
+          # app target, application sources, and signing flags are unchanged.
+          cp packaging/apple/macos_release_ui_probe.swift macos/RunnerTests/RunnerTests.swift
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import re
+          project = Path("macos/Runner.xcodeproj/project.pbxproj")
+          s = project.read_text()
+          assert s.count("com.apple.product-type.bundle.unit-test") == 1
+          s = s.replace("com.apple.product-type.bundle.unit-test", "com.apple.product-type.bundle.ui-testing")
+          s, count = re.subn(r'^([ \t]*)TEST_HOST = .*?;$', r'\1TEST_TARGET_NAME = Runner;', s, flags=re.M)
+          assert count == 3
+          s, count = re.subn(r'^[ \t]*BUNDLE_LOADER = .*?;\n', '', s, flags=re.M)
+          assert count == 3
+          project.write_text(s)
+          PYCODE
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/derived" \
+            "CONFIGURATION_BUILD_DIR=$tmp/products" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build-for-testing
+          shopt -s nullglob
+          apps=("$tmp/products"/*.app)
+          test "${#apps[@]}" -eq 1
+          app=${apps[0]}
+          plist="$app/Contents/Info.plist"
+          name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
+          test "$id" = org.ocfproject.ocfPreview
+          test -f "$app/Contents/Frameworks/App.framework/App"
+          codesign --verify --deep --strict "$app"
+          codesign --display --verbose=4 "$app" 2>"$tmp/signature.txt"
+          grep -Fx 'Signature=adhoc' "$tmp/signature.txt"
+          codesign --display --entitlements - --xml "$app" \
+            | plutil -convert xml1 -o "$tmp/actual.entitlements" -
+          python3 - "$tmp/actual.entitlements" <<'PY'
+          import plistlib, sys
+          from pathlib import Path
+          expected = {
+              "com.apple.security.app-sandbox": True,
+              "com.apple.security.network.client": True,
+          }
+          for file in ("macos/Runner/Release.entitlements", sys.argv[1]):
+              if plistlib.loads(Path(file).read_bytes()) != expected:
+                  raise SystemExit("Standard signed Release has unexpected entitlements")
+          PY
+          printf '%s\n' 'Verified credential-free ad hoc Release: App Sandbox on, outbound client only.'
+          test -x "$app/Contents/MacOS/$name"
+          plans=("$tmp/derived"/Build/Products/*.xctestrun)
+          test "${#plans[@]}" -eq 1
+          xcodebuild test-without-building -xctestrun "${plans[0]}" \
+            -destination "platform=macOS,arch=$(uname -m)" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 90 \
+            -maximum-test-execution-time-allowance 120
+          codesign --verify --deep --strict "$app"
+          printf '%s\n' 'Verified actual standard sandboxed Release macOS UI window and official browse row. No audio, notarization or distribution claim.' >> "$GITHUB_STEP_SUMMARY"
