@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/mix.dart';
 import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_page.dart';
@@ -553,6 +554,7 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       final original = File('${root.path}/appearance-v1.txt')
         ..writeAsStringSync('light\n');
+      await tester.runAsync(() => MixDraft().save(root));
       var saves = 0;
       String? suggested;
       File? prepared;
@@ -570,7 +572,16 @@ void main() {
             );
             suggested ??= name;
             expect(name, suggested);
-            return ++saves == 1 ? null : 'OCF-backup (1).ocfbackup';
+            if (++saves == 1) {
+              final check = await NativeBackupArchive.read(
+                archive: backup.file,
+                workParent: root,
+              );
+              expect(check.inventory.entries, contains('saved-mix.json'));
+              await check.stage.delete(recursive: true);
+              return null;
+            }
+            return 'OCF-backup (1).ocfbackup';
           },
         ),
       );
