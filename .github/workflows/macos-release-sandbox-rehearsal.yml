@@ -75,7 +75,8 @@ jobs:
           codesign --verify --deep --strict "$app"
           codesign --display --verbose=4 "$app" 2>"$tmp/signature.txt"
           grep -Fx 'Signature=adhoc' "$tmp/signature.txt"
-          codesign --display --entitlements - "$app" >"$tmp/actual.entitlements"
+          codesign --display --entitlements - --xml "$app" \
+            | plutil -convert xml1 -o "$tmp/actual.entitlements" -
           python3 - "$tmp/actual.entitlements" <<'PY'
           import plistlib, sys
           from pathlib import Path
