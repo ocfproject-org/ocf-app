@@ -1,0 +1,51 @@
+name: Android public frozen receipt rehearsal (read only)
+
+on:
+  push:
+    branches: [diagnostic/android-public-receipt-alpha228]
+    paths: [.github/workflows/android-public-receipt-rehearsal.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/diagnostic/android-public-receipt-alpha228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: v0.1.0-alpha.228
+      SOURCE: 416d183b82b34a637130402514dffdcd2b0ff5cd
+      OCF_CONVENTIONAL_NOTES: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Verify exact already public receipt without packaging or updating any release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d "$RUNNER_TEMP/android-receipt-rehearsal.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git --no-replace-objects show "$GITHUB_SHA:packaging/replay-preview-release.py" > "$scratch/replay-preview-release.py"
+          git checkout --quiet --detach "$SOURCE"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+          api="repos/$GITHUB_REPOSITORY"
+          gh api --method GET "$api/git/ref/tags/$TAG" > "$scratch/tag.json"
+          gh api --method GET --paginate "$api/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\")" > "$scratch/release.jsonl"
+          PYTHONPATH="$PWD/packaging" python3 "$scratch/replay-preview-release.py" \
+            --tag "$TAG" --source "$SOURCE" --tag-json "$scratch/tag.json" \
+            --release-jsonl "$scratch/release.jsonl" --output "$scratch/verified"
+          cd "$scratch/verified"
+          sha256sum --check <<'CHECKSUMS'
+          22cd09fe3f56b72461d73036f77665e08c64d633b5f57e1b0701530533e7e794  bundled-changelog.md
+          7b8831e8f64900e1ec2c0cc6263f134b46053f6e01854f5bde6c1faab99d824c  release-notes.md
+          CHECKSUMS
