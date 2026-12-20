@@ -196,7 +196,9 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
                 .setAudioAttributes(AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setWillPauseWhenDucked(true)
+                // Android 8+ can briefly lower this media stream for a
+                // notification without putting the session into Paused.
+                .setWillPauseWhenDucked(false)
                 .setOnAudioFocusChangeListener(this, handler)
                 .build()
             focus = request
