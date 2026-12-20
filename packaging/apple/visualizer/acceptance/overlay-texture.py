@@ -103,3 +103,26 @@ span("macos_original_pack_store.dart", "final request = await client.getUrl(uri)
      "        if (response.statusCode", """        print('OCF_MAC_ACCEPTANCE archive_response status=${response.statusCode} '
             'length=${response.contentLength} expected=${source.bytes}');
         if (response.statusCode""")
+
+# A verified catalog can still fail to activate its first random preset.
+# Report only its index in the pinned catalog and the stage of rejection.
+span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _showFullScreen",
+     "    _presetBusy = true;", """    final probeIndex = _packNames.indexOf(name);
+    print('OCF_MAC_ACCEPTANCE preset_attempt index=$probeIndex');
+    _presetBusy = true;""")
+span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _showFullScreen",
+     "        return false;\n      }\n      final accepted", """        print('OCF_MAC_ACCEPTANCE preset_verification_rejected index=$probeIndex '
+            'active=${mounted && _texture == id}');
+        return false;
+      }
+      final accepted""")
+span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _showFullScreen",
+     "      if (accepted != true || !mounted || _texture != id) return false;",
+     """      if (accepted != true || !mounted || _texture != id) {
+        print('OCF_MAC_ACCEPTANCE preset_native_rejected index=$probeIndex '
+            'accepted=$accepted active=${mounted && _texture == id}');
+        return false;
+      }""")
+span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _showFullScreen",
+     "    } catch (_) {", """    } catch (error) {
+      print('OCF_MAC_ACCEPTANCE preset_exception index=$probeIndex type=${error.runtimeType}');""")
