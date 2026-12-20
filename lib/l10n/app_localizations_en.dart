@@ -4590,7 +4590,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.';
+      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4631,10 +4631,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickLibrary => 'Choose from Library';
 
   @override
-  String get quickImport => 'Import an audio file';
+  String get quickImport => 'Open an audio file';
 
   @override
-  String get quickImportFailed => 'Couldn’t import that audio file.';
+  String get quickImportFailed => 'Couldn’t open that audio file.';
 
   @override
   String get quickNoBackground => 'No background';

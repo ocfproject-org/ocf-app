@@ -4656,7 +4656,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou um arquivo da Biblioteca. Você também pode importar um WAV, FLAC ou MP3. A Reprodução rápida não cria uma sessão salva.';
+      'Abra Reproduzir → Reprodução rápida. Escolha uma base de Focus, uma predefinição Farfield ou uma faixa salva na Biblioteca. No Android, Linux e Windows, Abrir um arquivo de áudio permite reproduzir WAV, FLAC ou MP3 sem adicioná-lo à Biblioteca. A Reprodução rápida não cria uma sessão salva.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4697,11 +4697,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get quickLibrary => 'Escolher da biblioteca';
 
   @override
-  String get quickImport => 'Importar um arquivo de áudio';
+  String get quickImport => 'Abrir um arquivo de áudio';
 
   @override
   String get quickImportFailed =>
-      'Não foi possível importar esse arquivo de áudio.';
+      'Não foi possível abrir esse arquivo de áudio.';
 
   @override
   String get quickNoBackground => 'Sem som de fundo';
