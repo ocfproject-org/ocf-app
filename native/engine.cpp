@@ -14,6 +14,11 @@
 #include "stream.hpp"
 #include "timeline_render.hpp"
 
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+#import <AVFoundation/AVFoundation.h>
+#import <dispatch/dispatch.h>
+#endif
+
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -31,6 +36,19 @@ static_assert(std::atomic<int>::is_always_lock_free);
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
 static_assert(std::atomic<std::int64_t>::is_always_lock_free);
 }
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+struct AppleAudioObserver {
+  std::mutex lifetime;
+  ocf_engine* engine = nullptr;
+  id interruption = nil;
+  id route = nil;
+};
+void observe_apple_audio(ocf_engine& e);
+void stop_observing_apple_audio(ocf_engine& e) noexcept;
+}
+#endif
 
 struct ocf_engine {
   // Dart and OS controls share this serial control domain; the callback never
@@ -88,6 +106,9 @@ struct ocf_engine {
   bool started = false;
   // Guarded by control: only a pause owned by transient audio focus may auto-resume.
   bool focus_interrupted = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  std::shared_ptr<AppleAudioObserver> apple_audio_observer;
+#endif
 };
 
 namespace {
@@ -277,6 +298,11 @@ int open_device(ocf_engine& e) noexcept {
   cfg.dataCallback = output;
   cfg.notificationCallback = on_device_notification;
   cfg.pUserData = &e;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  // Ask before miniaudio activates its playback session. The OS can still
+  // interrupt for an accepted call or full-screen incoming-call presentation.
+  [[AVAudioSession sharedInstance] setPrefersNoInterruptionsFromSystemAlerts:YES error:nullptr];
+#endif
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
   e.initialized = result == MA_SUCCESS;
   return result;
@@ -432,11 +458,18 @@ ocf_engine* ocf_engine_new() {
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
       }
     });
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    observe_apple_audio(*e);
+#endif
   } catch (...) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    stop_observing_apple_audio(*e);
+#endif
     { std::lock_guard<std::mutex> lock(e->control);
       e->done.store(true, std::memory_order_release); }
     e->track_work.notify_one();
     if (e->track_worker.joinable()) e->track_worker.join();
+    if (e->cleanup.joinable()) e->cleanup.join();
     delete e;
     return nullptr;
   }
@@ -445,6 +478,9 @@ ocf_engine* ocf_engine_new() {
 
 void ocf_engine_free(ocf_engine* e) {
   if (!e) return;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  stop_observing_apple_audio(*e);
+#endif
   { std::lock_guard<std::mutex> lock(e->control);
     e->done.store(true, std::memory_order_release); }
   e->track_work.notify_one();
@@ -755,10 +791,71 @@ int resume_locked(ocf_engine& e) {
   e.focus_interrupted = false;
   if (e.state.load(std::memory_order_acquire) != OCF_PAUSED || !e.initialized) return 0;
   if (expire_wall_timer(e)) return 0;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) return MA_ERROR;
+#endif
   e.mixer.transport().resume();
   return start_device(e);
 }
 }
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+void observe_apple_audio(ocf_engine& e) {
+  auto observer = std::make_shared<AppleAudioObserver>();
+  observer->engine = &e;
+  e.apple_audio_observer = observer;
+  auto* center = [NSNotificationCenter defaultCenter];
+  auto* session = [AVAudioSession sharedInstance];
+  observer->interruption = [center addObserverForName:AVAudioSessionInterruptionNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* type = note.userInfo[AVAudioSessionInterruptionTypeKey];
+    if (!type) return;
+    const auto kind = type.unsignedIntegerValue;
+    NSNumber* options = note.userInfo[AVAudioSessionInterruptionOptionKey];
+    const bool should_resume =
+        (options.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) != 0;
+    // Avoid taking the engine lock synchronously inside a Core Audio call.
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      auto* engine = observer->engine;
+      if (!engine) return;
+      std::lock_guard<std::mutex> lock(engine->control);
+      if (kind == AVAudioSessionInterruptionTypeBegan) {
+        pause_locked(*engine, true);
+      } else if (kind == AVAudioSessionInterruptionTypeEnded && engine->focus_interrupted) {
+        if (!should_resume || engine->rerouted.load(std::memory_order_acquire))
+          engine->focus_interrupted = false;
+        else
+          resume_locked(*engine);
+      }
+    });
+  }];
+  observer->route = [center addObserverForName:AVAudioSessionRouteChangeNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* reason = note.userInfo[AVAudioSessionRouteChangeReasonKey];
+    if (reason.unsignedIntegerValue != AVAudioSessionRouteChangeReasonOldDeviceUnavailable)
+      return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      if (observer->engine) ocf_pause(observer->engine);
+    });
+  }];
+}
+
+void stop_observing_apple_audio(ocf_engine& e) noexcept {
+  auto observer = std::move(e.apple_audio_observer);
+  if (!observer) return;
+  {
+    std::lock_guard<std::mutex> lifetime(observer->lifetime);
+    observer->engine = nullptr;
+  }
+  auto* center = [NSNotificationCenter defaultCenter];
+  if (observer->interruption) [center removeObserver:observer->interruption];
+  if (observer->route) [center removeObserver:observer->route];
+}
+}
+#endif
 
 int ocf_pause(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
