@@ -460,6 +460,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _loadingPackStill = true;
     _sync();
     try {
+      if (!await verifyLabsOriginalSelection(name) ||
+          !mounted ||
+          _texture != id) {
+        return false;
+      }
       final accepted = await _renderer.invokeMethod<bool>('setPackPreset', {
         'textureId': id,
         'name': name,

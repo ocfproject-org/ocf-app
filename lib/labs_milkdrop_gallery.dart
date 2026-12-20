@@ -1,18 +1,58 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'listening_help.dart';
+import 'macos_original_gallery_backend.dart';
 
 const _bridge = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
 const labsOriginalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
 const _motionChoice = MethodChannel('org.ocfproject.ocf.labs/original-motion');
 
+const _macOSMainProjectM = bool.fromEnvironment('OCF_MAIN_PROJECTM_MACOS');
+bool get _usesMacOSOriginalGallery =>
+    _macOSMainProjectM &&
+    labsOriginalMotion &&
+    defaultTargetPlatform == TargetPlatform.macOS;
+Future<MacOSOriginalGalleryBackend>? _macOSOriginalBackend;
+Future<MacOSOriginalGalleryBackend> _macOSBackend() =>
+    _macOSOriginalBackend ??= MacOSOriginalGalleryBackend.fromAppData();
+
+Future<T?> _invokePackBackend<T>(
+  String method, [
+  Map<String, Object?>? args,
+]) async {
+  if (!_usesMacOSOriginalGallery) return _bridge.invokeMethod<T>(method, args);
+  final value = await (await _macOSBackend()).invoke(method, args);
+  return value as T?;
+}
+
+Future<Map<Object?, Object?>?> _catalogStatus() async {
+  if (!_usesMacOSOriginalGallery) {
+    return _bridge.invokeMapMethod<Object?, Object?>('status');
+  }
+  return _invokePackBackend<Map<Object?, Object?>>('status');
+}
+
+Future<bool> verifyLabsOriginalSelection(String name) async {
+  if (!_usesMacOSOriginalGallery) return true;
+  try {
+    return await _invokePackBackend<bool>('verifySelection', {'name': name}) ==
+        true;
+  } on Object {
+    return false;
+  }
+}
+
 /// An installed cache or previous preset choice does not imply consent.
 Future<bool> labsOriginalMotionAccepted() async {
   try {
+    if (_usesMacOSOriginalGallery)
+      return await _invokePackBackend<bool>('accepted') == true;
     return await _motionChoice.invokeMethod<bool>('accepted') == true;
   } on Object {
     return false;
@@ -21,7 +61,11 @@ Future<bool> labsOriginalMotionAccepted() async {
 
 Future<void> rememberLabsOriginalMotionChoice() async {
   try {
-    await _motionChoice.invokeMethod<void>('accept');
+    if (_usesMacOSOriginalGallery) {
+      await _invokePackBackend<void>('accept');
+    } else {
+      await _motionChoice.invokeMethod<void>('accept');
+    }
   } on Object {
     // The person explicitly chose to start this viewer. Ask again after
     // recreation if the device could not retain that choice.
@@ -54,9 +98,7 @@ Future<bool> askLabsOriginalMotion(BuildContext context) async {
 
 Future<List<String>> labsOriginalPresetNames() async {
   try {
-    final state = _Status.parse(
-      await _bridge.invokeMapMethod<Object?, Object?>('status'),
-    );
+    final state = _Status.parse(await _catalogStatus());
     return state.names;
   } on Object {
     return const [];
@@ -75,7 +117,7 @@ Future<String?> showLabsMilkDropGallery(BuildContext context) =>
 /// True only when the private native pack backend responds.
 Future<bool> labsMilkDropGalleryAvailable() async {
   try {
-    final state = await _bridge.invokeMapMethod<Object?, Object?>('status');
+    final state = await _catalogStatus();
     _Status.parse(state);
     return state != null;
   } on Object {
@@ -94,20 +136,18 @@ prepareLabsOriginals({
   var requested = false;
   try {
     for (var tick = 0; tick < 250 && active(); tick++) {
-      final status = _Status.parse(
-        await _bridge.invokeMapMethod<Object?, Object?>('status'),
-      );
+      final status = _Status.parse(await _catalogStatus());
       if (!active()) return null;
       if (status.phase == _Phase.ready) {
         String? last;
         try {
-          last = await _bridge.invokeMethod<String>('lastOriginal');
+          last = await _invokePackBackend<String>('lastOriginal');
         } on Object {
           // History is optional; opening the local pack still works.
         }
         int? seconds;
         try {
-          seconds = await _bridge.invokeMethod<int>('originalRotation');
+          seconds = await _invokePackBackend<int>('originalRotation');
         } on Object {
           // Retain the default when the saved preference cannot be read.
         }
@@ -126,7 +166,7 @@ prepareLabsOriginals({
       if (status.phase == _Phase.missing || status.phase == _Phase.error) {
         if (requested) return null;
         requested = true;
-        await _bridge.invokeMethod<void>('downloadOriginal');
+        await _invokePackBackend<void>('downloadOriginal');
       }
       if (!active()) return null;
       progress(status.total > 0 ? status.bytes / status.total : null);
@@ -140,7 +180,7 @@ prepareLabsOriginals({
 
 Future<void> rememberLabsOriginal(String name) async {
   try {
-    await _bridge.invokeMethod<void>('rememberOriginal', {'name': name});
+    await _invokePackBackend<void>('rememberOriginal', {'name': name});
   } on Object {
     // A preference write is not a rendering prerequisite.
   }
@@ -149,7 +189,7 @@ Future<void> rememberLabsOriginal(String name) async {
 Future<void> rememberLabsOriginalRotation(int seconds) async {
   if (!labsOriginalRotationIntervals.contains(seconds)) return;
   try {
-    await _bridge.invokeMethod<void>('rememberOriginalRotation', {
+    await _invokePackBackend<void>('rememberOriginalRotation', {
       'seconds': seconds,
     });
   } on Object {
@@ -266,9 +306,7 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
     _poll?.cancel();
     _Status next;
     try {
-      next = _Status.parse(
-        await _bridge.invokeMapMethod<Object?, Object?>('status'),
-      );
+      next = _Status.parse(await _catalogStatus());
     } on MissingPluginException {
       next = const _Status(_Phase.unavailable);
     } on Object {
@@ -307,7 +345,7 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      await _bridge.invokeMethod<void>(
+      await _invokePackBackend<void>(
         remove ? 'removeOriginal' : 'downloadOriginal',
       );
       if (mounted) await _refresh();

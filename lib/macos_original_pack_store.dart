@@ -129,6 +129,47 @@ class MacOSOriginalPackStore {
     }
   }
 
+  Future<String?> readPreference(String kind) async {
+    final key = _preferenceFilename(kind);
+    if (!await motionAccepted()) return null;
+    try {
+      return utf8.decode(_readFile(_join(root.path, key), 255));
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> writePreference(String kind, String value) async {
+    final key = _preferenceFilename(kind);
+    final bytes = utf8.encode(value);
+    if (!await motionAccepted() || bytes.length > 255) return;
+    final scratch = await root.createTemp('.original-pref-');
+    try {
+      final tmp = await File(_join(scratch.path, 'value'))
+          .writeAsBytes(bytes, flush: true);
+      await tmp.rename(_join(root.path, key));
+    } finally {
+      await scratch.delete(recursive: true);
+    }
+  }
+
+  // User-triggered retry after verification found a corrupted cache. Never
+  // follow an alias or remove unrelated app data or the consent/preferences.
+  Future<void> discardCorruptedPackForRetry() async {
+    if (!await motionAccepted() || _active != null) {
+      throw StateError('Original pack cannot be repaired now');
+    }
+    final path = _join(root.path, _packName);
+    final type = await FileSystemEntity.type(path, followLinks: false);
+    if (type == FileSystemEntityType.directory) {
+      await Directory(path).delete(recursive: true);
+    } else if (type != FileSystemEntityType.notFound) {
+      throw const FormatException(
+        'Invalid Original cache root is not a directory',
+      );
+    }
+  }
+
   Future<VerifiedMacOSOriginalPack?> openCached() async {
     final parent = root.absolute.path;
     final pack = _join(parent, _packName);
@@ -201,6 +242,11 @@ class MacOSOriginalPackStore {
 
 String _join(String parent, String name) =>
     '$parent${Platform.pathSeparator}$name';
+String _preferenceFilename(String kind) => switch (kind) {
+  'last' => '.original-last-v1',
+  'rotation' => '.original-rotation-v1',
+  _ => throw ArgumentError.value(kind, 'Original preference'),
+};
 String _archiveName(int slot) => 'archive-$slot.zip';
 Digest _sha(Uint8List bytes) => sha256.convert(bytes);
 

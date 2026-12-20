@@ -42,7 +42,8 @@ mkdir "$tmp/projectm-stage"
 source "$root/packaging/apple/visualizer/build-projectm.sh"
 ocf_build_private_macos_projectm "$root" "$tmp/projectm-stage"
 stage="$tmp/projectm-stage/install"
-flutter build macos --debug --config-only --no-pub --dart-define=OCF_MAIN_PROJECTM_MACOS=true
+flutter build macos --debug --config-only --no-pub --dart-define=OCF_MAIN_PROJECTM_MACOS=true \
+  --dart-define=OCF_LABS_ORIGINAL_MOTION=true
 xcodebuild "${args[@]}" -derivedDataPath "$tmp/worker" \
   "CONFIGURATION_BUILD_DIR=$tmp/worker-products" \
   OCF_MACOS_VISUAL_FRAME_PROBE=YES \

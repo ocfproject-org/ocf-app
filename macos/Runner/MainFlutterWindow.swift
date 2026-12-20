@@ -217,6 +217,16 @@ private final class EyesOpenMacWorker {
     return preset.withCString { ocf_macos_projectm_select(renderer, $0) } != 0 && frame([])
   }
 
+  func original(_ preset: String, textures: String) -> Bool {
+    guard let renderer else { return false }
+    let accepted = preset.withCString { presetPath in
+      textures.withCString { texturePath in
+        ocf_macos_projectm_original(renderer, presetPath, texturePath) != 0
+      }
+    }
+    return accepted && frame([])
+  }
+
   func frame(_ pcm: [Float]) -> Bool {
     guard let renderer else { return false }
     let count = UInt32(pcm.count / 2)
@@ -274,6 +284,41 @@ private final class EyesOpenMacChannel {
                  message: "Could not render the optional Eyes Open visualizer.", details: nil)
   }
 
+  private func originalPaths(_ name: String) -> (String, String)? {
+    // Selection receives a catalog key, never a native path. Dart has just
+    // reverified the selected digest. Derive paths independently from our
+    // actual private Application Support root and enforce durable consent.
+    guard !name.isEmpty, name.utf8.count <= 255, name.hasSuffix(".milk"),
+          name.rangeOfCharacter(from: .controlCharacters) == nil,
+          !name.contains("/"), !name.contains("\\"), !name.contains(":"),
+          let bundleID = Bundle.main.bundleIdentifier,
+          bundleID.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#,
+                         options: .regularExpression) != nil,
+          let support = try? FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask,
+            appropriateFor: nil, create: false
+          )
+    else { return nil }
+    let appData = support.appendingPathComponent(bundleID, isDirectory: true)
+    let gallery = appData.appendingPathComponent(".eyes-open-macos", isDirectory: true)
+    for folder in [appData, gallery] {
+      guard let values = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+            values.isDirectory == true, values.isSymbolicLink == false
+      else { return nil }
+    }
+    let approval = gallery.appendingPathComponent(".original-motion-consent-v1")
+    guard let values = try? approval.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+          values.isRegularFile == true, values.isSymbolicLink == false, values.fileSize == 4,
+          (try? Data(contentsOf: approval)) == Data("yes\n".utf8)
+    else { return nil }
+    let pack = gallery.appendingPathComponent(".milkdrop-ocf-original-v1", isDirectory: true)
+    return (
+      pack.appendingPathComponent("Milkdrop-Original", isDirectory: true)
+        .appendingPathComponent(name).path,
+      pack.appendingPathComponent("textures", isDirectory: true).path
+    )
+  }
+
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     if call.method == "open" {
@@ -301,9 +346,7 @@ private final class EyesOpenMacChannel {
       }
       return
     }
-    // No Original gallery channel on macOS until its acquisition, stored
-    // preferences, selector and rendering are independently verified.
-    guard ["state", "pcm", "setPreset", "close"].contains(call.method) else {
+    guard ["state", "pcm", "setPreset", "setPackPreset", "close"].contains(call.method) else {
       result(FlutterMethodNotImplemented); return
     }
     guard let active = worker, !opening,
@@ -323,6 +366,13 @@ private final class EyesOpenMacChannel {
       else { result(false); return }
       active.queue.async { [weak self] in
         let changed = active.change(preset)
+        DispatchQueue.main.async { result(self?.worker === active && changed) }
+      }
+    case "setPackPreset":
+      guard let name = args["name"] as? String, let (preset, textures) = originalPaths(name)
+      else { result(false); return }
+      active.queue.async { [weak self] in
+        let changed = active.original(preset, textures: textures)
         DispatchQueue.main.async { result(self?.worker === active && changed) }
       }
     case "pcm":

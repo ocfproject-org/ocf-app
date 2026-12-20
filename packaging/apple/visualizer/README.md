@@ -52,3 +52,22 @@ assets are bundled or transferred out of that scratch directory. This is
 a driver probe, **not** an app first-use download, installed cache, consent
 or gallery claim. The actual macOS UI continues to offer only the tested
 built-in path until its verified-cache/consent channels are implemented.
+
+The private gallery build now defines both `OCF_MAIN_PROJECTM_MACOS` and
+`OCF_LABS_ORIGINAL_MOTION`. The existing shared Start/Not now dialog is
+the only route that saves consent; the cache lives below the app-private
+macOS Application Support path. Dart verifies selected bytes, handing only
+an exact catalog key through the existing native channel. Swift rechecks
+consent and derives the paths locally. Fullscreen continues to reuse the
+same registered Flutter texture and post-mix audio tap.
+
+The no-sign hosted check compiles this candidate; it is not a first-use UI
+test. If a separate authorized sandboxed Debug launch needs outbound
+access, use `macos/Runner/EyesOpenPrivateDebug.entitlements` for that
+candidate only; do not change default Release/DebugProfile entitlements
+or upload anything. First test a fresh profile: Not now performs no
+download; Start shows progress and a real Original; disabling egress
+then reopening uses the cache with no re-prompt. Switch full screen and
+return to the same playing FLAC; also test Reduced Motion, select
+different preset, quit/relaunch, and no audio plumbing when the feature
+flag is off. Close all test jobs and delete disposable assets/profiles.
