@@ -1355,8 +1355,17 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
 
-  late final _quickPresetDownloads = QuickPresetDownloads()
-    ..addListener(_refreshAfterQuickDownload);
+  void _showDownloadCompleted(String Function(AppLocalizations) message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message(ocfStrings(context)))),
+      );
+    }
+  }
+
+  late final _quickPresetDownloads = QuickPresetDownloads(
+    onCompleted: _showDownloadCompleted,
+  )..addListener(_refreshAfterQuickDownload);
   bool _quickPresetWasBusy = false;
 
   void _refreshAfterQuickDownload() {
@@ -1987,7 +1996,9 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) setState(() => _media = media);
   }
 
-  final _officialSaveDownload = OfficialSaveDownload();
+  late final _officialSaveDownload = OfficialSaveDownload(
+    onCompleted: _showDownloadCompleted,
+  );
   void _official({String? from}) {
     final library = _library;
     final engine = _engine;

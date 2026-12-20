@@ -101,6 +101,117 @@ void main() {
     expect(find.text('Saved for offline use: ${bed.title}'), findsOneWidget);
   });
 
+  testWidgets('an active queued download does not block searching or using a verified saved bed',
+      (tester) async {
+    final root = Directory.systemTemp.createTempSync('ocf-focus-active-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final bytes = [0x66, 0x4c, 0x61, 0x43, 1, 2, 3];
+    final beds = OfficialFocusBed.decode(_catalog([
+      {..._row(10), 'sha256': sha256.convert(bytes).toString(), 'bytes': bytes.length},
+      _row(11),
+    ]));
+    final saved = beds.first;
+    final missing = beds.last;
+    final library = ManagedLibrary(root);
+    final media = Directory('${root.path}/media')..createSync();
+    final item = LocalAudio(saved.sha, 'flac', saved.title, MediaRole.signalBed, 1200);
+    final audio = File('${media.path}/${saved.key}')..writeAsBytesSync(bytes);
+    File('${audio.path}.json').writeAsStringSync(jsonEncode(item.toJson()));
+    final queue = QuickPresetDownloads(android: false);
+    addTearDown(queue.dispose);
+    final gate = Completer<void>();
+    OfficialFocusBed? selected;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [
+        QuickPresetDownloadStatus(downloads: queue, showResult: true),
+        OfficialFocusBedButton(
+          library: library, quickDownloads: queue, searchable: true,
+          load: () async => beds,
+          onSelected: (bed, _) => selected = bed,
+          save: (bed, transfer, progress) async {
+            progress(1, 2);
+            await gate.future;
+            expect(transfer.cancelled, isFalse);
+            return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+          },
+        ),
+      ]))));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Choose an official Focus bed'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(missing.title));
+    await tester.pump();
+    expect(queue.busy, isTrue);
+    final search = find.byType(TextField);
+    expect(tester.widget<TextField>(search).enabled, isTrue);
+    await tester.enterText(search, saved.title);
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.widgetWithText(ListTile, saved.title));
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    });
+    await tester.pumpAndSettle();
+    expect(selected, saved);
+    expect(queue.busy, isTrue);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(selected, saved, reason: 'download completion must not replace the selection');
+    expect(find.text('Saved for offline use: ${missing.title}'), findsOneWidget);
+  });
+
+  testWidgets('completion is announced once over a different route', (tester) async {
+    late BuildContext home;
+    final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
+    final copy = lookupAppLocalizations(const Locale('en'));
+    final queue = QuickPresetDownloads(
+      android: false,
+      onCompleted: (notice) => ScaffoldMessenger.of(home)
+          .showSnackBar(SnackBar(content: Text(notice(copy)))),
+    );
+    addTearDown(queue.dispose);
+    final gate = Completer<void>();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
+      builder: (context) {
+        home = context;
+        return QuickPresetDownloadStatus(downloads: queue, showResult: true);
+      },
+    ))));
+    final task = queue.download([bed], (bed, _, progress) async {
+      progress(1, 2);
+      await gate.future;
+      return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+    }, copy, batch: false);
+    await tester.pump();
+    unawaited(Navigator.of(home).push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Different screen')),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Different screen'), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    await task;
+    expect(queue.result, isNull, reason: 'do not duplicate the global cue inline');
+    expect(find.text('Saved for offline use: ${bed.title}'), findsOneWidget);
+  });
+
+  test('a cache hit alone does not advertise a new download', () async {
+    final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
+    final queue = QuickPresetDownloads(android: false);
+    addTearDown(queue.dispose);
+    final item = LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+    expect(await queue.download(
+      [bed], (_, _, _) async => item,
+      lookupAppLocalizations(const Locale('en')), batch: false,
+    ), item);
+    expect(queue.result, isNull);
+  });
+
   testWidgets('bulk confirmation skips saved and duplicate presets',
       (tester) async {
     final beds = OfficialFocusBed.decode(_catalog([
@@ -119,6 +230,7 @@ void main() {
       onSelected: (_, _) => fail('Bulk should not choose playback'),
       save: (bed, transfer, progress) async {
         seen.add(bed.level);
+        progress(1, 1);
         final item = LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
         saved.add(item);
         return item;

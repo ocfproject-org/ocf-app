@@ -7969,7 +7969,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayDownloads.
   ///
   /// In en, this message translates to:
-  /// **'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
+  /// **'Use Download missing presets to see how much data remains before starting. While it downloads, you can keep browsing, play a saved preset, or leave the picker. A brief message appears when the download finishes. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
   String get helpQuickPlayDownloads;
 
   /// No description provided for @quickPresetStorageBusy.

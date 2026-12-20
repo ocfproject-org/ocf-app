@@ -12,7 +12,10 @@ import 'official.dart';
 
 /// Explicit offline saves belong to the app, not the page that requested them.
 class OfficialSaveDownload extends ChangeNotifier {
-  OfficialSaveDownload({bool? android}) : _android = android ?? Platform.isAndroid;
+  OfficialSaveDownload({bool? android, this.onCompleted})
+    : _android = android ?? Platform.isAndroid;
+
+  final void Function(String Function(AppLocalizations))? onCompleted;
 
   final bool _android;
   OfficialTransfer? _transfer;
@@ -52,6 +55,8 @@ class OfficialSaveDownload extends ChangeNotifier {
     String? token;
     Timer? monitor;
     bool interrupted = false, checking = false;
+    bool transferred = false;
+    String Function(AppLocalizations)? completion;
     Future<bool> running(String token) async =>
         await ManagedLibrary.channel.invokeMethod<bool>(
           'officialPackDownloadServiceRunning', {'token': token},
@@ -109,6 +114,7 @@ class OfficialSaveDownload extends ChangeNotifier {
         }
         await transfer.pin(root, offer, format: format, progress: (done, total) {
           if (total <= 0) return;
+          if (done > 0) transferred = true;
           final next = (done * 100 ~/ total) / 100;
           if (next == progress) return;
           progress = next;
@@ -119,7 +125,14 @@ class OfficialSaveDownload extends ChangeNotifier {
           unawaited(publish());
         });
       });
-      status = (copy) => copy.officialStatusSaved(format.label);
+      status = null;
+      if (transferred) {
+        completion = (copy) =>
+            '${offer.title}: ${copy.officialStatusSaved(format.label)}';
+        if (onCompleted == null) {
+          status = (copy) => copy.officialStatusSaved(format.label);
+        }
+      }
       return true;
     } on FormatException {
       status = (copy) => copy.officialStatusReleaseInvalid;
@@ -147,6 +160,7 @@ class OfficialSaveDownload extends ChangeNotifier {
       _transfer = null;
       progress = null;
       _changed();
+      if (!_disposed && completion != null) onCompleted?.call(completion);
     }
   }
 
