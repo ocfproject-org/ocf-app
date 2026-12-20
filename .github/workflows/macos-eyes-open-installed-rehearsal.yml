@@ -34,6 +34,8 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - name: Exercise actual Mac application and its native texture
         run: bash packaging/apple/visualizer/acceptance/run.sh
+      - name: Build and launch the sandboxed Release app
+        run: bash packaging/apple/visualizer/acceptance/release-smoke.sh
       - name: Remove temporary Flutter SDK
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/ocf-macos-acceptance-flutter"
