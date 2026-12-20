@@ -1,18 +1,37 @@
-# Private Spanish and Brazilian Portuguese Personal Function test
+# Private App locale preview: Personal Functions, affirmations, guides, and Morning Cues
 
-This source-only staging workflow is for internal recorder and settings testing against App revision `f0807fad466ef0100a4ddea42ca9a9441770a628`. It is not a language rollout, an app installer, an official localized audio edition, or a website translation.
+This source-only tooling is for isolated acceptance on App `660b07bdba11a86eaafdfb57fa81f1448438b443`. It is not a public locale rollout. Applying the patch does not change the ordinary startup, assets, approved choices, reviewed-guide loaders, or store/release paths.
 
-Use authorized, exact previously validated `es.json` and `pt-BR.json` inputs only. They contain provisional texts for the same 59 timed plans and 2,556 narration events per locale, not audio. Do not regenerate or normalize their bytes. Their canonical Core revisions and hashes are fixed in the stage tool and the bootstrap template. The engine retains unchanged session timing, stable IDs, and existing local source and take identity boundaries. Artwork, media, export format, public locale choices, and public package definitions do not change.
+1. Extract the pinned source into `mktemp -d /tmp/ocf-private-locale.XXXXXXXX`. Apply this tooling patch in the disposable archive. Do not use your main Git checkout or actual App storage.
+2. Use the previously verified exact `es.json` and `pt-BR.json` Personal Function assets, 59 plans and 2,556 events each. Regenerate the separate 783-ID affirmation projections from existing Audio translations at `ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe`. Fetch `site/assets/js/affirmations-data.js` as `canonical.js` and `docs/localization/affirmations-drafts/{es,pt-BR}.json`, then use the existing `node tool/pack_practice_affirmations_locale.cjs INPUT/canonical.js assets/practice/affirmations.json INPUT/LOCALE.json LOCALE PRACTICE/packed-LOCALE.json`. No new translation happens in this step.
+3. From the archive run `python3 tool/stage-private-locale-preview.py --private-provisional "$PWD" PERSONAL_RECEIPTS PRACTICE_RECEIPTS MORNING_RECEIPTS`. It checks the exact App source, both canonical English catalogs, canonical guide sources, both script and practice receipt digests, all six checked-in guide draft digests, and both exact Morning Cue projections before changing the scratch archive.
+4. Only for that disposable preview, pass `--dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true` and use a separate scratch app profile. On Linux put `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_RUNTIME_DIR` under the disposable archive. Startup verifies all exact assets again and keeps normal Settings disabled if anything is missing or changed. The explicit unavailable screen offers Continue in English. Without the flag, normal startup and reviewed guide loading remain unchanged. Production workflows must never build directly from the staged archive, regardless of flag.
+5. Test the normal Settings selector, Create/Personal Function/Shared Voice Setup, Affirmations, My Morning, and Official Browse/Function Guide. The guide index and detail show the raw pinned draft title, description, command prose and supplemental context with a clearly provisional badge. This does not translate or change official audio, canonical spoken cue strings, status, timing, or related/chain destinations. It does not promote any guide resource to reviewed. Switch back to English and confirm the same profile then delete the isolated archive, outputs and profile.
 
-1. Extract a fresh source archive into `mktemp -d /tmp/ocf-private-locale.XXXXXXXX`. If using an unmodified archive of the pinned revision, apply this source-only tooling patch inside it first. Do not use a Git checkout.
-2. From that archive, run `python3 tool/stage-private-locale-preview.py --private-provisional "$PWD" /path/to/verified-receipts`. Output is only inside that archive. The tool refuses a Git worktree, modified pinned inputs, partial receipt sets, and symlinked project targets.
-3. Keep the profile/build private and separate from any real installation or library. For a known isolated Linux test environment, direct `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_RUNTIME_DIR` to scratch folders under the archive before using Flutter. Use the explicit flag `--dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true` only for that private test build. Normal builds must always start from the clean unmodified public checkout, not this staged archive.
-4. Use the normal Settings language selector, then Create → Personal Function or Shared Voice Setup. The bootstrap exposes only the built-in Spanish and Brazilian Portuguese choices when both exact bundled scripts, the frozen English asset, and every timing match pass. Without the flag or if any required asset is bad or absent, only the existing public device/English choices appear. Portuguese (Portugal) does not automatically select the Brazilian locale.
-5. After testing, discard the archive and its disposable test profile.
+The staged draft files cover 59 titles/descriptions, 73 commands and 264 supplements per locale. Their canonical documentation index and guide payload hashes match the current App. Shared preparation explanatory copy, canonical history and spoken cues attached to English audio do not become localized official content through this overlay. The stable My Morning or offline labels are not a claim of whole-app locale parity. See [first canary gates](FIRST_PUBLIC_LOCALE_CANARY.md) before considering any public release.
 
-## Current limits
+Morning Cue projections use source-current modern OCF commands only: 62 eligible activation/mode commands across 59 subjects per locale. Keep historic English guide snapshots and 65 distinct Original Human Plus entries unchanged; the latter are identified as English in the Spanish or Brazilian Portuguese cue picker. The spoken-cue records intentionally do not translate app chrome, historical claims, or official audio. The English picker and stored backups use their current shape, and PLUS FOCUS remains the existing English-only special case.
 
-- App UI ARB inventory is 1,351 English messages. Spanish defines all 1,351; Brazilian Portuguese uses 1,339 generic Portuguese entries and 13 Brazil-specific entries, one overlapping, for all 1,351. This checks message keys, not all rendered screens, hard-coded native/UI wording, or translation quality.
-- Each locale has 59 guide records, 73 cue-prose commands and 264 guide supplement draft fields in source. Those are explicitly draft and the ordinary packaged guide path does not declare them as localized assets; this private Personal Function stage does not ship or enable them.
-- The live bundled affirmations catalog has 783 stable IDs. This source snapshot declares neither `affirmations-es.json` nor `affirmations-pt-BR.json`. The localized practice loader needs a complete, source-matching projection and rejects missing/mismatched inputs rather than silently substituting English in that locale. Do not treat localized Affirmations or My Morning as ready. This staging tool intentionally changes neither the practice loader nor English content.
-- Two intentionally held optional affirmations stay excluded from both timed script projections. No localized official audio or device/store tests are implied. Public selector, official website, and release jobs remain unchanged.
+The checked-in private registry pins scripts and Morning Cues to [Core #82](https://github.com/ocfproject-org/open-consciousness-functions/pull/82) at \`cd221c5d39d21a071419607753f546948287b13e\`, not to unpublished authoring branches. Run both projection helpers against the exact source checkout before staging. Guide and affirmation assets retain their own source and digest pins; they are not represented as reviewed Core releases. Add an exact locale registry entry only after its native prefix, full verified script, Morning cues and affirmation assets exist. Registry choices are generated only into the disposable App and are never the public language list.
+
+## Regenerate private script and Morning inputs
+
+Use a disposable generation root with directories `app/`, `core/`, `deliver/`,
+and `out/`. Extract the exact registry App revision into `app/` and the exact
+registry Core revision into `core/`. Copy
+`app/assets/practice/morning-cues.json` to the generation root as
+`morning-cues.json`. With Core's Python dependencies installed, set
+`PYTHONPATH` to the generation root's `core/scripts`, run both
+`tool/project-private-personal-receipts.py GENERATION_ROOT` and
+`tool/project-private-morning-receipts.py GENERATION_ROOT`, in that order.
+Use `deliver/` as PERSONAL_RECEIPTS and `out/` as MORNING_RECEIPTS for
+the stager. Keep generated provider JSON and packs private and temporary.
+
+To reproduce the Linux route check, copy the two `tool/private_locale_*_test.dart.in`
+files into the staged App's `test/` directory with the `.in` extension removed.
+Copy the projection's `deliver/receipt.json` to
+`private-locale-proof/receipt.json` in the staged App. Set the isolated XDG
+directories, build the repository's native debug `ocf_engine` with CMake, and
+point `LD_LIBRARY_PATH` to the build output. Run the two tests with the same
+explicit private Dart flag. They exercise real Settings, Personal Functions,
+shared cues, guides, affirmations, and the Morning Cue snapshot contract.

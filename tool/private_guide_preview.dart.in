@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: Apache-2.0
+// Private tooling template; never imported by an unstaged App checkout.
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+
+import 'cue_prose_locales.dart';
+import 'official_guides.dart';
+
+const privateGuideIndexSha =
+    '7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0';
+const _detailSha =
+    '8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10';
+const _source = '22e65458a575e0a876a46f5d76b779521f758dc4';
+const _index = 'assets/catalog/documentation-index.json';
+const _prefix = 'assets/catalog/function-locales-draft/';
+const _pins = {
+  'es': (
+    index: '8f162e2412a13fc034c799ccfbc69ab958bc94f254c49ec916e60972b8a1b6f1',
+    prose: '6fa5106d42beb3cd555a9b5dba83ae7ed40dad5a8c35dc181772a2b740e4aeb9',
+    extra: '72e872c62a964a134d831e08bcddeff731625fc3312ec51d9749fbecd657c344',
+  ),
+  'pt-BR': (
+    index: '77ffb70ab6dcd784dc8ecce0b473a4b83afa7dbf0b473f1a35594b134032b2ad',
+    prose: 'd8d26793b1e0367e298ecc6fbbacfb95ecfd1d8d80e77f6d3763fc78b11a1ac2',
+    extra: '5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79',
+  ),
+};
+final _unsafe = RegExp(r'[\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]');
+typedef _Pack = ({
+  Map<String, OfficialGuide> guides,
+  Map<String, LocalizedCueProse> commands,
+  Map<String, String> supplemental,
+});
+
+Never _reject() => throw const FormatException('Invalid pinned private guide draft.');
+String _sha(String s) => sha256.convert(utf8.encode(s)).toString();
+String _text(Object? text, int max) {
+  if (text is! String || text.trim().isEmpty || text.length > max || _unsafe.hasMatch(text)) _reject();
+  return text;
+}
+Map<String, dynamic> _map(Object? x) => x is Map<String, dynamic> ? x : _reject();
+List<dynamic> _rows(Object? x, int n) => x is List && x.length == n ? x : _reject();
+bool _keys(Map<String,dynamic> x, Set<String> keys) => x.length==keys.length && x.keys.toSet().containsAll(keys);
+Map<String, dynamic> _get(String raw) => _map(jsonDecode(raw));
+
+/// Draft-only overlay; reviewed production resolvers are not called or modified.
+/// No official cue, guide link target, recording identity, or status originates here.
+class PrivateGuidePreview {
+  PrivateGuidePreview._(this._packs);
+  final Map<String, _Pack> _packs;
+  OfficialGuide? guide(String id,String locale) => _packs[locale]?.guides[id];
+  LocalizedCueProse? prose(String? id,String locale) => id == null ? null : _packs[locale]?.commands[id];
+  Map<String,String>? supplemental(String locale) => _packs[locale]?.supplemental;
+  String? badge(String locale) => !_packs.containsKey(locale) ? null : switch(locale) {
+    'es' => 'Traducción provisional',
+    'pt-BR' => 'Tradução provisória',
+    _ => null,
+  };
+
+  static Future<PrivateGuidePreview> load(AssetBundle assets, String canonicalDetail) async {
+    final indexText = await assets.loadString(_index);
+    if (_sha(indexText) != privateGuideIndexSha || _sha(canonicalDetail) != _detailSha) _reject();
+    final metadata = _get(indexText);
+    final detail = _get(canonicalDetail);
+    if (metadata['source_commit'] != _source || detail['source'] != _source) _reject();
+    final canonical = OfficialGuide.read(utf8.encode(indexText));
+    final guidesRaw = _map(detail['guides']);
+    if (canonical.length != 59 || !_keys(guidesRaw,canonical.keys.toSet())) _reject();
+    final commands = <String, ({String function, Map<String,dynamic> cmd})>{};
+    final supplements = <String, ({String source,String? function})>{};
+    void reasons(String prefix, Object? input) {
+      if (input is! List) _reject();
+      for (final (i, item) in input.indexed) {
+        final row = _map(item);
+        supplements['$prefix/$i/reason'] = (source:row['reason'] as String,function:row['id'] as String);
+      }
+    }
+    for (final item in guidesRaw.entries) {
+      final g = _map(item.value);
+      final path = '/guides/${item.key}';
+      if (g['tip'] case final String tip when tip.isNotEmpty) {
+        supplements['$path/tip']=(source:tip,function:null);
+      }
+      for (final (i, text) in (g['duration'] as List).indexed) {
+        supplements['$path/duration/$i']=(source:text as String,function:null);
+      }
+      reasons('$path/related',g['related']);
+      for (final r in g['commands'] as List) {
+        final cmd = _map(r);
+        final id = cmd['command_id'] as String;
+        if (commands.containsKey(id)) _reject();
+        commands[id]=(function:item.key,cmd:cmd);
+      }
+    }
+    for(final (i,item) in (detail['chains'] as List).indexed) {
+      final row=_map(item);
+      final path='/chains/$i';
+      supplements['$path/title']=(source:row['title'] as String,function:null);
+      reasons('$path/steps',row['steps']);
+      reasons('$path/variations',row['variations']);
+    }
+    if(commands.length!=73||supplements.length!=264) _reject();
+    final packs=<String,_Pack>{};
+    for(final entry in _pins.entries) {
+      final locale=entry.key;
+      final pin=entry.value;
+      Future<Map<String,dynamic>> exact(String file,String digest) async {
+        final text=await assets.loadString('$_prefix$file.json');
+        if (_sha(text)!=digest) _reject();
+        final data=_get(text);
+        if(data['schema_version']!=1||data['status']!='translation-draft'||data['locale']!=locale) _reject();
+        return data;
+      }
+      final titles=await exact(locale,pin.index);
+      final prose=await exact('cue-prose-$locale',pin.prose);
+      final extra=await exact('guide-supplement-$locale',pin.extra);
+      final titleSource=_map(titles['source']);
+      if(titleSource['path']!=_index||titleSource['sha256']!=privateGuideIndexSha||
+         titleSource['catalog_source_commit']!=_source) _reject();
+      for(final m in [prose,extra]) {
+        if(m['source_locale']!='en-US'||m['source_commit']!=_source||m['guide_sha256']!=_detailSha) _reject();
+      }
+      final localized=<String,OfficialGuide>{};
+      for(final item in _rows(titles['functions'],canonical.length)) {
+        final row=_map(item);
+        final id=row['function_id'];
+        if(id is! String||localized.containsKey(id)||!_keys(row,{'function_id','title','description'})) _reject();
+        final original=canonical[id]??_reject();
+        localized[id]=OfficialGuide(title:_text(row['title'],512),description:_text(row['description'],2000),
+          category:original.category,cues:original.cues,examples:original.examples);
+      }
+      final translatedProse=<String,LocalizedCueProse>{};
+      for(final item in _rows(prose['commands'],commands.length)) {
+        final row=_map(item);
+        final id=row['command_id'];
+        if(id is! String||translatedProse.containsKey(id)) _reject();
+        final base=commands[id]??_reject();
+        final cmd=base.cmd;
+        if(row['function_id']!=base.function||row['spoken_cue_do_not_translate']!=cmd['cue']||
+          row['status_do_not_change']!=cmd['status']) _reject();
+        final steps=cmd['steps'] as List;
+        final expected={
+          for(final k in ['usage','explanation'])
+            if((cmd[k] as String).isNotEmpty) k:cmd[k] as String,
+          for(final (i,s) in steps.indexed) 'step_${i+1}':s as String,
+        };
+        final data=_map(row['text']);
+        if(!_keys(data,expected.keys.toSet())) _reject();
+        final words=<String,String>{};
+        for(final e in expected.entries) {
+          final pair=_map(data[e.key]);
+          if(!_keys(pair,{'source','translation'})||pair['source']!=e.value) _reject();
+          words[e.key]=_text(pair['translation'],4000);
+        }
+        translatedProse[id]=(usage:words['usage']??'',explanation:words['explanation']??'',
+          steps:List.unmodifiable([for(var i=1;i<=steps.length;i++) words['step_$i']!]));
+      }
+      final fields=<String,String>{};
+      for(final item in _rows(extra['fields'],supplements.length)) {
+        final row=_map(item);
+        final path=row['address'];
+        if(path is! String||fields.containsKey(path)) _reject();
+        final expected=supplements[path]??_reject();
+        if(row['source']!=expected.source||row['function_id_do_not_change']!=expected.function) _reject();
+        fields[path]=_text(row['translation'],2000);
+      }
+      packs[locale]=(guides:Map.unmodifiable(localized),commands:Map.unmodifiable(translatedProse),supplemental:Map.unmodifiable(fields));
+    }
+    return PrivateGuidePreview._(Map.unmodifiable(packs));
+  }
+}
