@@ -22,3 +22,6 @@ OTHER_SWIFT_FLAGS = $(inherited) $(OCF_MACOS_VISUAL_FRAME_PROBE_SWIFT_FLAGS)
 
 // Supplied only by the private full-renderer host probe.
 OCF_MACOS_PROJECTM_LDFLAGS = $(OCF_MACOS_PROJECTM_PROBE_LINK_FLAGS)
+
+// Override only for the opt-in macOS Eyes Open Release build.
+OCF_MACOS_RELEASE_ENTITLEMENTS = Runner/Release.entitlements
