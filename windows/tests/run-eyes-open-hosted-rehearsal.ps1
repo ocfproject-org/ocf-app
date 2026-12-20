@@ -53,6 +53,7 @@ try {
     }
     $generator = @('-G', $generatorName, '-A', 'x64', "-DCMAKE_GENERATOR_INSTANCE=$vs")
     Write-Output "Using $generatorName from the hosted runner image."
+    & (Join-Path $PSScriptRoot 'run-eyes-open-original-cache.ps1')
     & (Join-Path $PSScriptRoot 'run-eyes-open-motion-choice.ps1')
     Write-Output 'MSVC registry probe passed: separate process reopen and disposable key cleanup.'
 
