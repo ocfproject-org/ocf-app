@@ -4839,6 +4839,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String quickPresetQueued(String name) {
+    return 'En cola: $name';
+  }
+
+  @override
   String get quickPresetPaused =>
       'Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.';
 

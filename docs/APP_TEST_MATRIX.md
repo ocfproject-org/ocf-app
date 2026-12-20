@@ -43,3 +43,7 @@ The offline guide is available from **Play → Quick Play → Help** and from **
 ### Eyes Open preset download
 
 On builds with Original presets enabled, consent and start a first download, then leave the gallery or close Eyes Open while audio continues. Expect one silent in-app ready notice only when the verified pack is usable. Confirm neither leaving nor completion starts the visuals, and that reopening uses the cached pack without another download or notice. Decline before fetching and keep ordinary playback available; failed or invalid pack status must not produce a ready notice. Run the focused gallery and viewer widget tests with Original presets enabled and disabled; native acceptance remains platform-specific.
+
+### Quick Play queued Focus presets
+
+While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.

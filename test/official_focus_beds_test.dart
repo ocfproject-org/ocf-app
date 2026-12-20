@@ -165,6 +165,57 @@ void main() {
     expect(find.text('Saved for offline use: ${missing.title}'), findsOneWidget);
   });
 
+  for (final cancelA in [false, true]) {
+    test('explicit Focus queue deduplicates and drains FIFO; cancel active: $cancelA', () async {
+      final [a, b, d] = OfficialFocusBed.decode(_catalog([
+        _row(10),
+        {..._row(11), 'sha256': 'b' * 64},
+        {..._row(12), 'sha256': 'd' * 64},
+      ]));
+      final copy = lookupAppLocalizations(const Locale('en'));
+      final starts = <OfficialFocusBed>[];
+      final completions = <String>[];
+      final aStarted = Completer<void>();
+      final releaseA = Completer<void>();
+      final drained = Completer<void>();
+      final queue = QuickPresetDownloads(android: false,
+          onCompleted: (message) => completions.add(message(copy)));
+      addTearDown(queue.dispose);
+      queue.addListener(() {
+        if (!queue.busy && starts.contains(d) && !drained.isCompleted) drained.complete();
+      });
+      Future<LocalAudio> save(OfficialFocusBed bed, OfficialTransfer transfer,
+          void Function(int, int) progress) async {
+        starts.add(bed);
+        progress(1, 2);
+        if (bed == a) {
+          aStarted.complete();
+          await releaseA.future;
+          if (transfer.cancelled) throw const TransferCancelled();
+        }
+        progress(2, 2);
+        return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
+      }
+      queue.enqueue(a, save, copy);
+      await aStarted.future;
+      queue.enqueue(b, save, copy);
+      queue.enqueue(b, save, copy);
+      queue.enqueue(d, save, copy);
+      expect(queue.pendingBeds, [b, d]);
+      expect(starts, [a]);
+      if (cancelA) queue.cancel();
+      releaseA.complete();
+      await drained.future;
+      expect(starts, [a, b, d]);
+      expect(queue.pendingBeds, isEmpty);
+      expect(completions, [
+        if (!cancelA) 'Saved for offline use: ${a.title}',
+        'Saved for offline use: ${b.title}',
+        'Saved for offline use: ${d.title}',
+      ]);
+    });
+  }
+
   testWidgets('completion is announced once over a different route', (tester) async {
     late BuildContext home;
     final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
