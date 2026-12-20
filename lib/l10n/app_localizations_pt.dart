@@ -4827,6 +4827,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'Aguarde o fim da limpeza do armazenamento e tente novamente.';
 
   @override
+  String get officialSaveQueued => 'Na fila para uso offline';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'Na fila: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'Este download ficará na fila. Quando terminar, escolha Copiar para uma pasta novamente.';
+
+  @override
   String get officialSavePause => 'Pausar download';
 
   @override

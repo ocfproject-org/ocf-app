@@ -203,7 +203,8 @@ class _OfficialPageState extends State<OfficialPage> {
   void initState() {
     super.initState();
     unawaited(_restore());
-    _wasDownloading = widget.offlineDownload?.busy ?? false;
+    _downloadRevision = widget.offlineDownload?.completedRevision ?? 0;
+    _queueState = (widget.offlineDownload?.busy ?? false, widget.offlineDownload?.waitingCount ?? 0);
     widget.offlineDownload?.addListener(_downloadChanged);
     unawaited(_restoreFormat());
     widget.practiceChanges?.addListener(_practiceChanged);
@@ -212,17 +213,20 @@ class _OfficialPageState extends State<OfficialPage> {
     unawaited(_loadFullGuides());
   }
 
-  bool _wasDownloading = false;
+  int _downloadRevision = 0;
+  (bool, int) _queueState = (false, 0);
 
   void _downloadChanged() {
-    final busy = widget.offlineDownload?.busy ?? false;
-    if (busy == _wasDownloading) return;
-    _wasDownloading = busy;
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final job = widget.offlineDownload;
+    final next = (job?.busy ?? false, job?.waitingCount ?? 0);
+    final revision = job?.completedRevision ?? 0;
+    if (next == _queueState && revision == _downloadRevision) return;
+    setState(() => _queueState = next);
+    if (revision == _downloadRevision) return;
+    _downloadRevision = revision;
     final offer = _offer;
-    if (!busy && offer != null) {
-      unawaited(_refreshAfterSave(offer));
-    }
+    if (offer != null) unawaited(_refreshAfterSave(offer));
   }
 
   Future<void> _refreshAfterSave(OfficialAudio offer) async {
@@ -466,7 +470,7 @@ class _OfficialPageState extends State<OfficialPage> {
     if (download && job != null) {
       if (_transfer != null || offer == null || format == null ||
           !_canUse(offer, format) || _checkingOffline ||
-          _savedFormats.contains(format) || job.busy) return;
+          _savedFormats.contains(format)) return;
       final selection = _selection;
       final saved = await job.save(
         widget.library.root, offer, format, widget.createTransfer, ocfStrings(context),
@@ -655,12 +659,14 @@ class _OfficialPageState extends State<OfficialPage> {
     } finally {
       if (mounted) setState(() => _working = false);
     }
+    final offeredDeferred = widget.offlineDownload?.busy ?? false;
     final format = await showDialog<OfficialRecordingFormat>(
       context: context,
       builder: (_) => _CopyRecordingFormatDialog(
         offer: offer,
         preferred: preferred,
         saved: _savedFormats,
+        deferCopy: offeredDeferred,
       ),
     );
     if (!mounted ||
@@ -670,8 +676,13 @@ class _OfficialPageState extends State<OfficialPage> {
         _transfer != null)
       return;
     if (!_savedFormats.contains(format)) {
+      final requestedSelection = _selection;
+      // A queued save is not a later grant to open an OS dialog, even if
+      // the same recording is opened again before the transfer finishes.
+      final deferred = offeredDeferred || widget.offlineDownload?.busy == true;
       await _run(download: true, format: format);
-      if (!mounted || _offer != offer || !_savedFormats.contains(format) ||
+      if (deferred || !mounted || requestedSelection != _selection ||
+          _offer != offer || !_savedFormats.contains(format) ||
           ModalRoute.of(context)?.isCurrent != true)
         return;
     }
@@ -1008,6 +1019,10 @@ class _OfficialPageState extends State<OfficialPage> {
     );
     final preferredIsSaved =
         preferred != null && _savedFormats.contains(preferred);
+    final requested = offer != null && preferred != null &&
+        widget.offlineDownload?.isRequested(widget.library.root, offer, preferred) == true;
+    final queued = offer != null && preferred != null &&
+        widget.offlineDownload?.isWaiting(widget.library.root, offer, preferred) == true;
     Widget keepAction() => preferredIsSaved
         ? Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1017,10 +1032,10 @@ class _OfficialPageState extends State<OfficialPage> {
             ),
           )
         : OutlinedButton(
-            onPressed: busy || selectedFormat == null || (widget.offlineDownload?.busy ?? false)
+            onPressed: busy || selectedFormat == null || requested
                 ? null
                 : () => _run(download: true, format: preferred),
-            child: Text(l10n.detailKeepOffline),
+            child: Text(queued ? l10n.officialSaveQueued : l10n.detailKeepOffline),
           );
     return PopScope(
       canPop: offer == null,
@@ -1641,10 +1656,12 @@ class _CopyRecordingFormatDialog extends StatefulWidget {
     required this.offer,
     required this.preferred,
     required this.saved,
+    required this.deferCopy,
   });
   final OfficialAudio offer;
   final OfficialRecordingFormat preferred;
   final Set<OfficialRecordingFormat> saved;
+  final bool deferCopy;
 
   @override
   State<_CopyRecordingFormatDialog> createState() =>
@@ -1681,7 +1698,7 @@ class _CopyRecordingFormatDialogState
           if (widget.offer.encoding(_selected) == null)
             Text(l10n.detailCopyNotPublished(_selected.label))
           else if (!widget.saved.contains(_selected))
-            Text(l10n.detailCopyDownloadFirst(_selected.label))
+            Text(widget.deferCopy ? l10n.officialSaveQueuedCopy : l10n.detailCopyDownloadFirst(_selected.label))
           else
             Text(l10n.detailCopyWithoutConversion(_selected.label)),
         ],
@@ -1698,7 +1715,7 @@ class _CopyRecordingFormatDialogState
           child: Text(
             widget.saved.contains(_selected)
                 ? l10n.detailCopyChooseFolder
-                : l10n.detailCopyDownloadAndCopy,
+                : widget.deferCopy ? l10n.detailKeepOffline : l10n.detailCopyDownloadAndCopy,
           ),
         ),
       ],

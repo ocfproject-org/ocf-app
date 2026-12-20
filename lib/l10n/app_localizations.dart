@@ -7978,6 +7978,24 @@ abstract class AppLocalizations {
   /// **'Wait for storage cleanup to finish, then try again.'**
   String get quickPresetStorageBusy;
 
+  /// No description provided for @officialSaveQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for offline'**
+  String get officialSaveQueued;
+
+  /// No description provided for @officialSaveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting in queue: {count}'**
+  String officialSaveWaiting(int count);
+
+  /// No description provided for @officialSaveQueuedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'This download will wait in the queue. Once it is saved, choose Copy to folder again.'**
+  String get officialSaveQueuedCopy;
+
   /// No description provided for @officialSavePause.
   ///
   /// In en, this message translates to:
