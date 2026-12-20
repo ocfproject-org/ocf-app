@@ -18,6 +18,13 @@ class OfficialFarfieldPreset {
   final int bytes;
 
   static const seconds = 1200;
+  static final _numberedFocus = RegExp(r'^focus-([1-9][0-9]?)(?:-|$)');
+
+  /// Group a derivative with its numbered bed without using its display title.
+  int? get relatedFocusLevel {
+    final match = _numberedFocus.firstMatch(id);
+    return match == null ? null : int.parse(match.group(1)!);
+  }
 
   static List<OfficialFarfieldPreset> decode(String raw) {
     if (raw.length > 65536) {

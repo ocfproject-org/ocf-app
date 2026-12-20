@@ -342,7 +342,10 @@ class WebBackupStore {
       WebBackup.fromNativeLibrary(current);
       final learned = nativePersonalLearnedIds(current).toSet();
       if (learned.length < 500) learned.add(id);
-      final next = {...current, 'nativePersonalLearned': learned.toList()..sort()};
+      final next = {
+        ...current,
+        'nativePersonalLearned': learned.toList()..sort(),
+      };
       WebBackup.fromNativeLibrary(next);
       return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
     });
@@ -396,18 +399,47 @@ class WebBackupStore {
     );
   }
 
+  /// Apply the shipped default only before this installation has a library.
+  /// Older versions removed the token on opt-out and did not distinguish an
+  /// explicit opt-out from their old default off in an existing library.
+  Future<void> initializePracticeCountingDefault() async {
+    if (await FileSystemEntity.type(_file.path, followLinks: false) !=
+        FileSystemEntityType.notFound)
+      return;
+    await PortableStoreAccess.write(
+      root,
+      () => _write(
+        null,
+        (current) => (
+          state: {...current, 'nativePracticeConsent': newPracticeToken()},
+          counts: (added: 0, duplicates: 0, conflicts: 0),
+        ),
+        onlyIfNew: true,
+      ),
+    );
+  }
+
   Future<void> setPracticeCounting(bool enabled) async {
-    await _apply(null, (current) {
-      WebBackup.fromNativeLibrary(current);
-      final next = <String, Object?>{...current};
-      if (enabled) {
-        next['nativePracticeConsent'] =
-            nativePracticeConsent(current) ?? newPracticeToken();
-      } else {
-        next.remove('nativePracticeConsent');
-      }
-      return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
-    });
+    await PortableStoreAccess.write(
+      root,
+      () => _write(
+        null,
+        (current) {
+          WebBackup.fromNativeLibrary(current);
+          final next = <String, Object?>{...current};
+          if (enabled) {
+            next['nativePracticeConsent'] =
+                nativePracticeConsent(current) ?? newPracticeToken();
+          } else {
+            next.remove('nativePracticeConsent');
+          }
+          return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
+        },
+        // An explicit Off choice on an otherwise pristine profile must still
+        // create the empty library, so a later default can't turn it back on.
+        persistMissing: !enabled,
+      ),
+    );
   }
 
   Future<void> clearPracticeCounts() async {
@@ -437,7 +469,7 @@ class WebBackupStore {
     markLearned: true,
   );
 
-  /// Practice-count-only updates keep their existing opt-in contract.
+  /// Practice-count-only updates require the current local generation token.
   Future<void> recordPracticeCompletion(
     OfficialAudio offer, {
     required String eventId,
@@ -487,11 +519,16 @@ class WebBackupStore {
   Future<List<String>> morningPins() async => nativeMorningPins(await load());
 
   Future<void> replaceMorningPin(String oldId, String newId) async {
-    nativeMorningPins({'nativeMorningPins': [newId]});
+    nativeMorningPins({
+      'nativeMorningPins': [newId],
+    });
     await _apply(null, (current) {
       final original = nativeMorningPins(current);
       if (!original.contains(oldId)) {
-        return (state: current, counts: (added: 0, duplicates: 0, conflicts: 0));
+        return (
+          state: current,
+          counts: (added: 0, duplicates: 0, conflicts: 0),
+        );
       }
       final ids = {
         for (final id in original)
@@ -567,6 +604,7 @@ class WebBackupStore {
       if (ids.isNotEmpty) next['nativeMorningPins'] = ids.toList();
       return (state: next, counts: (added: 0, duplicates: 0, conflicts: 0));
     }
+
     if (exclusive) {
       await PortableStoreAccess.writeWithExclusiveLease(
         root,
@@ -584,18 +622,27 @@ class WebBackupStore {
 
   Future<ImportCounts> _write(
     String? baseline,
-    ({JsonObject state, ImportCounts counts}) Function(JsonObject) merge,
-  ) async {
+    ({JsonObject state, ImportCounts counts}) Function(JsonObject) merge, {
+    bool onlyIfNew = false,
+    bool persistMissing = false,
+  }) async {
     final key = await root.resolveSymbolicLinks();
     final previous = _writes[key];
     final done = Completer<void>();
     _writes[key] = done.future;
     try {
       if (previous != null) await previous;
-      final current = await load();
+      final snapshot = onlyIfNew || persistMissing ? await _snapshot() : null;
+      if (onlyIfNew && snapshot?.bytes != null) {
+        return (added: 0, duplicates: 0, conflicts: 0);
+      }
+      final current = snapshot?.state ?? await load();
       if (baseline != null) _requireReviewed(baseline, current);
       final result = merge(current);
-      if (canonical(current) == canonical(result.state)) return result.counts;
+      if ((!persistMissing || snapshot?.bytes != null) &&
+          canonical(current) == canonical(result.state)) {
+        return result.counts;
+      }
       final bytes = _serialize(result.state);
       final stage = await root.createTemp('.website-import-');
       try {

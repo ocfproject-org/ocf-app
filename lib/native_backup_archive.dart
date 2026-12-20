@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 
 import 'native_backup_inventory.dart';
 
+typedef NativeBackupByteProgress = void Function(int completed, int total);
+
 /// A bounded stream of progress events for one archive validation pass.
 /// [verified] is true only after all payload hashes and the archive end match.
 /// Intermediate counts describe archive bytes consumed, not an approved
@@ -37,6 +39,7 @@ final class NativeBackupArchive {
     required NativeBackupInventory inventory,
     required Directory workParent,
     bool Function()? cancelled,
+    NativeBackupByteProgress? onProgress,
   }) async {
     _checkCancel(cancelled);
     await inventory.verifyStageLayout(payload);
@@ -66,11 +69,28 @@ final class NativeBackupArchive {
         await output.writeFrom(_magic);
         await output.writeFrom(length.buffer.asUint8List());
         await output.writeFrom(manifest);
+        final total = inventory.entries.values.fold(
+          0,
+          (n, item) => n + item.size,
+        );
+        var copied = 0;
+        onProgress?.call(copied, total);
         for (final item in inventory.entries.entries) {
           _checkCancel(cancelled);
           final input = await File('${payload.path}/${item.key}').open();
           try {
-            await _transfer(input.read, output, item.value, cancelled);
+            await _transfer(
+              input.read,
+              output,
+              item.value,
+              cancelled,
+              onBytesCopied: onProgress == null
+                  ? null
+                  : (bytes) {
+                      copied += bytes;
+                      onProgress(copied, total);
+                    },
+            );
             if ((await input.read(1)).isNotEmpty) _bad();
           } finally {
             await input.close();
@@ -85,6 +105,58 @@ final class NativeBackupArchive {
     } catch (_) {
       await work.delete(recursive: true);
       rethrow;
+    }
+  }
+
+  /// Validate every byte of an owned export and produce the whole-file digest
+  /// in the same pass. Compare the full manifest before discarding all payload
+  /// output; the caller still owns the byte-identical snapshot for review.
+  static Future<({int bytes, String sha256Hex})> verifyWritten({
+    required File archive,
+    required NativeBackupInventory expected,
+    required Directory workParent,
+    bool Function()? cancelled,
+    NativeBackupByteProgress? onProgress,
+  }) async {
+    _checkCancel(cancelled);
+    if (await FileSystemEntity.type(archive.path, followLinks: false) !=
+        FileSystemEntityType.file)
+      _bad();
+    final input = await archive.open();
+    try {
+      final length = await input.length();
+      final result = _DigestResult();
+      final hash = sha256.startChunkedConversion(result);
+      final readback = await readForward(
+        readNext: (maximum) async {
+          final chunk = await input.read(maximum);
+          hash.add(chunk);
+          return chunk;
+        },
+        exactLength: length,
+        workParent: workParent,
+        cancelled: cancelled,
+        onProgress: onProgress == null
+            ? null
+            : (event) => onProgress(event.copiedBytes, event.totalBytes),
+        selectPaths: (actual) {
+          if (actual.entries.length != expected.entries.length ||
+              expected.entries.entries.any(
+                (entry) => actual.entries[entry.key] != entry.value,
+              )) {
+            throw const FormatException(
+              'The backup did not match the captured data.',
+            );
+          }
+          return const <String>{};
+        },
+      );
+      await readback.stage.delete();
+      _checkCancel(cancelled);
+      hash.close();
+      return (bytes: length, sha256Hex: result.value.toString());
+    } finally {
+      await input.close();
     }
   }
 

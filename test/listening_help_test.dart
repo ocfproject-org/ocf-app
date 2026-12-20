@@ -19,7 +19,7 @@ void main() {
         home: QuickPlayPage(
           media: const [],
           focusPicker: (_) => const SizedBox.shrink(),
-          importAudio: () async => null,
+          pickExternalAudio: () async => null,
         ),
       ),
     );

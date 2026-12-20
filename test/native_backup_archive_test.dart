@@ -89,6 +89,33 @@ void main() {
   }
 
   test(
+    'written backup verifies and hashes without extracting a payload copy',
+    () async {
+      final file = await write();
+      final bytes = await file.readAsBytes();
+      final before = await work.list().map((e) => e.path).toList();
+      final checked = await NativeBackupArchive.verifyWritten(
+        archive: file,
+        expected: inventory,
+        workParent: work,
+      );
+      expect(checked.bytes, bytes.length);
+      expect(checked.sha256Hex, sha256.convert(bytes).toString());
+      expect(await work.list().map((e) => e.path).toList(), before);
+      await file.writeAsBytes(Uint8List.fromList(bytes)..last ^= 1);
+      await expectLater(
+        NativeBackupArchive.verifyWritten(
+          archive: file,
+          expected: inventory,
+          workParent: work,
+        ),
+        throwsFormatException,
+      );
+      expect(await work.list().map((e) => e.path).toList(), before);
+    },
+  );
+
+  test(
     'non-seekable input verifies without knowing its length beforehand',
     () async {
       final file = await write();

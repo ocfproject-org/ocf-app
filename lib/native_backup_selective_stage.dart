@@ -136,7 +136,7 @@ Future<SelectiveBackupStage> _stageSelected({
     return (scan) => report((phase: phase, scan: scan));
   }
 
-  if (!needsVoice && !needsSessions) {
+  if (selectsFullPortableBackup(selected) || (!needsVoice && !needsSessions)) {
     return readPass(paths, progressFor(SelectiveBackupPhase.checkingBackup));
   }
 

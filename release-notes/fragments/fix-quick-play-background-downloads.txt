@@ -1,0 +1,1 @@
+Quick Play keeps browsing, saved presets, and Back available during preset downloads. A brief in-app message shows when preset or individual recording downloads finish, without interrupting playback.

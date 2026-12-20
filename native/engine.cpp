@@ -8,11 +8,20 @@
 #define MA_NO_ENGINE
 #define MA_NO_RESOURCE_MANAGER
 #define MA_NO_NODE_GRAPH
+// The normal engine must not silently play to a null device. A separate
+// regression binary can explicitly use miniaudio's clock-paced test backend.
+#if !defined(OCF_TEST_PACED_NULL_AUDIO)
 #define MA_NO_NULL
+#endif
 #define MINIAUDIO_IMPLEMENTATION
 #include "third_party/miniaudio.h"
 #include "stream.hpp"
 #include "timeline_render.hpp"
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+#import <AVFoundation/AVFoundation.h>
+#import <dispatch/dispatch.h>
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -31,6 +40,22 @@ static_assert(std::atomic<int>::is_always_lock_free);
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
 static_assert(std::atomic<std::int64_t>::is_always_lock_free);
 }
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+struct AppleAudioObserver {
+  std::mutex lifetime;
+  ocf_engine* engine = nullptr;
+  id interruption = nil;
+  id route = nil;
+};
+void observe_apple_audio(ocf_engine& e);
+void stop_observing_apple_audio(ocf_engine& e) noexcept;
+std::mutex apple_alert_preference_lock;
+unsigned apple_alert_preference_leases = 0;
+BOOL apple_previous_alert_preference = NO;
+}
+#endif
 
 struct ocf_engine {
   // Dart and OS controls share this serial control domain; the callback never
@@ -68,6 +93,9 @@ struct ocf_engine {
   std::uint64_t practice_id = 0;
   std::atomic<std::uint64_t> practice_receipt{0};
   std::atomic<float> master{.5f};
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  std::atomic<bool> temporary_duck{false};
+#endif
   float applied_master = -1.0f;
   ocf::Mixer mixer;
   std::unique_ptr<ocf::TimelineStream> timeline;
@@ -86,6 +114,12 @@ struct ocf_engine {
   ma_device device{};
   bool initialized = false;
   bool started = false;
+  // Guarded by control: only a pause owned by transient audio focus may auto-resume.
+  bool focus_interrupted = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  std::shared_ptr<AppleAudioObserver> apple_audio_observer;
+  bool apple_alert_preference_lease = false;
+#endif
 };
 
 namespace {
@@ -120,7 +154,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     std::memset(dest, 0, sizeof(float) * 2 * count);
     return;
   }
-  const auto gain = e.master.load(std::memory_order_relaxed);
+  auto gain = e.master.load(std::memory_order_relaxed);
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (e.temporary_duck.load(std::memory_order_relaxed)) gain *= .32f;
+#endif
   if (gain != e.applied_master) {
     e.mixer.master(gain, ramp);
     e.applied_master = gain;
@@ -239,14 +276,42 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   }
 }
 
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+void request_apple_alert_preference(ocf_engine& e) {
+  if (e.apple_alert_preference_lease) return;
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  if (apple_alert_preference_leases == 0) {
+    auto* session = [AVAudioSession sharedInstance];
+    apple_previous_alert_preference = session.prefersNoInterruptionsFromSystemAlerts;
+    if (![session setPrefersNoInterruptionsFromSystemAlerts:YES error:nullptr]) return;
+  }
+  ++apple_alert_preference_leases;
+  e.apple_alert_preference_lease = true;
+}
+
+void release_apple_alert_preference(ocf_engine& e) {
+  if (!e.apple_alert_preference_lease) return;
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  e.apple_alert_preference_lease = false;
+  if (--apple_alert_preference_leases == 0) {
+    [[AVAudioSession sharedInstance]
+        setPrefersNoInterruptionsFromSystemAlerts:apple_previous_alert_preference error:nullptr];
+  }
+}
+#endif
+
 void close_device(ocf_engine& e) noexcept {
   if (e.initialized) ma_device_uninit(&e.device);
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  release_apple_alert_preference(e);
+#endif
   e.wall_deadline_ms.store(0, std::memory_order_relaxed);
   e.wall_fade_frames = 0;
   e.wall_playback_limit = ocf::SessionClock::no_deadline;
   e.wall_playback_remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.initialized = false;
   e.started = false;
+  e.focus_interrupted = false;
   e.rerouted.store(false, std::memory_order_release);
   for (auto& file : e.files) file.reset();
   if (e.track_path || e.timeline) ++e.track_revision;
@@ -274,8 +339,21 @@ int open_device(ocf_engine& e) noexcept {
   cfg.dataCallback = output;
   cfg.notificationCallback = on_device_notification;
   cfg.pUserData = &e;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  // Ask before miniaudio activates its playback session. The OS can still
+  // interrupt for an accepted call or full-screen incoming-call presentation.
+  request_apple_alert_preference(e);
+#endif
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const ma_backend backend = ma_backend_null;
+  const auto result = ma_device_init_ex(&backend, 1, nullptr, &cfg, &e.device);
+#else
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
+#endif
   e.initialized = result == MA_SUCCESS;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  if (!e.initialized) release_apple_alert_preference(e);
+#endif
   return result;
 }
 
@@ -429,11 +507,18 @@ ocf_engine* ocf_engine_new() {
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
       }
     });
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    observe_apple_audio(*e);
+#endif
   } catch (...) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    stop_observing_apple_audio(*e);
+#endif
     { std::lock_guard<std::mutex> lock(e->control);
       e->done.store(true, std::memory_order_release); }
     e->track_work.notify_one();
     if (e->track_worker.joinable()) e->track_worker.join();
+    if (e->cleanup.joinable()) e->cleanup.join();
     delete e;
     return nullptr;
   }
@@ -442,6 +527,9 @@ ocf_engine* ocf_engine_new() {
 
 void ocf_engine_free(ocf_engine* e) {
   if (!e) return;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  stop_observing_apple_audio(*e);
+#endif
   { std::lock_guard<std::mutex> lock(e->control);
     e->done.store(true, std::memory_order_release); }
   e->track_work.notify_one();
@@ -730,27 +818,132 @@ double ocf_inspect_file(const char* path) {
   return static_cast<double>(total) / rate;
 }
 
+namespace {
+int pause_locked(ocf_engine& e, bool transient_focus) {
+  // An explicit pause, route-loss pause, or permanent loss revokes ownership
+  // even when the engine is already paused. Repeated transient losses do not.
+  if (!transient_focus) e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PLAYING || !e.started) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
+    return 0;
+  }
+  const auto code = ma_device_stop(&e.device);
+  if (!code) {
+    e.started = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
+    e.mixer.transport().pause();
+    if (e.mixer.transport().state() == ocf::SessionClock::State::paused) {
+      e.focus_interrupted = transient_focus;
+      e.state.store(OCF_PAUSED, std::memory_order_release);
+    }
+  }
+  return code;
+}
+
+int resume_locked(ocf_engine& e) {
+  e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PAUSED || !e.initialized) return 0;
+  if (expire_wall_timer(e)) return 0;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  request_apple_alert_preference(e);
+  if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) {
+    release_apple_alert_preference(e);
+    return MA_ERROR;
+  }
+#endif
+  e.mixer.transport().resume();
+  return start_device(e);
+}
+}
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+void observe_apple_audio(ocf_engine& e) {
+  auto observer = std::make_shared<AppleAudioObserver>();
+  observer->engine = &e;
+  e.apple_audio_observer = observer;
+  auto* center = [NSNotificationCenter defaultCenter];
+  auto* session = [AVAudioSession sharedInstance];
+  observer->interruption = [center addObserverForName:AVAudioSessionInterruptionNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* type = note.userInfo[AVAudioSessionInterruptionTypeKey];
+    if (!type) return;
+    const auto kind = type.unsignedIntegerValue;
+    NSNumber* options = note.userInfo[AVAudioSessionInterruptionOptionKey];
+    const bool should_resume =
+        (options.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) != 0;
+    // Avoid taking the engine lock synchronously inside a Core Audio call.
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      auto* engine = observer->engine;
+      if (!engine) return;
+      std::lock_guard<std::mutex> lock(engine->control);
+      if (kind == AVAudioSessionInterruptionTypeBegan) {
+        pause_locked(*engine, true);
+      } else if (kind == AVAudioSessionInterruptionTypeEnded && engine->focus_interrupted) {
+        if (!should_resume || engine->rerouted.load(std::memory_order_acquire)) {
+          engine->focus_interrupted = false;
+          release_apple_alert_preference(*engine);
+        } else {
+          resume_locked(*engine);
+        }
+      }
+    });
+  }];
+  observer->route = [center addObserverForName:AVAudioSessionRouteChangeNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* reason = note.userInfo[AVAudioSessionRouteChangeReasonKey];
+    if (reason.unsignedIntegerValue != AVAudioSessionRouteChangeReasonOldDeviceUnavailable)
+      return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      if (observer->engine) ocf_pause(observer->engine);
+    });
+  }];
+}
+
+void stop_observing_apple_audio(ocf_engine& e) noexcept {
+  auto observer = std::move(e.apple_audio_observer);
+  if (!observer) return;
+  {
+    std::lock_guard<std::mutex> lifetime(observer->lifetime);
+    observer->engine = nullptr;
+  }
+  auto* center = [NSNotificationCenter defaultCenter];
+  if (observer->interruption) [center removeObserver:observer->interruption];
+  if (observer->route) [center removeObserver:observer->route];
+}
+}
+#endif
+
 int ocf_pause(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PLAYING || !e->started) return 0;
-  const auto code = ma_device_stop(&e->device);
-  if (!code) {
-    e->started = false;
-    e->mixer.transport().pause();
-    if (e->mixer.transport().state() == ocf::SessionClock::State::paused)
-      e->state.store(OCF_PAUSED, std::memory_order_release);
-  }
-  return code;
+  return pause_locked(*e, false);
 }
 
 int ocf_resume(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PAUSED || !e->initialized) return 0;
-  if (expire_wall_timer(*e)) return 0;
-  e->mixer.transport().resume();
-  return start_device(*e);
+  return resume_locked(*e);
+}
+
+int ocf_pause_for_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  return pause_locked(*e, true);
+}
+
+int ocf_resume_from_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  // Do not start a stream on a rerouted device while cleanup handles the route.
+  if (e->rerouted.load(std::memory_order_acquire)) e->focus_interrupted = false;
+  return e->focus_interrupted ? resume_locked(*e) : 0;
 }
 
 int ocf_stop(ocf_engine* e) {
@@ -764,6 +957,12 @@ int ocf_stop(ocf_engine* e) {
   e->state.store(OCF_IDLE, std::memory_order_release);
   return 0;
 }
+
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+void ocf_temporary_duck(ocf_engine* e, int ducked) {
+  if (e) e->temporary_duck.store(ducked != 0, std::memory_order_relaxed);
+}
+#endif
 
 void ocf_master(ocf_engine* e, float gain) {
   if (e && std::isfinite(gain)) e->master.store(std::clamp(gain, 0.0f, 1.0f));
