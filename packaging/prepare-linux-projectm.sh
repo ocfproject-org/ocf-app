@@ -22,7 +22,10 @@ check_sources() {
     [[ $dirty == 0 ]]
 }
 check_sources 'after checkout'
+# The evaluator ships generated scanner/parser sources at its pinned commit.
+# Finding Flex or Bison would regenerate those tracked files in the source tree.
 cmake -S "$prefix/src" -B "$prefix/build" -G Ninja \
+    -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE \
     -DCMAKE_BUILD_TYPE=Release -DENABLE_GLES=ON \
     -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DENABLE_PLAYLIST=OFF \
     -DENABLE_INSTALL=OFF -DBUILD_TESTING=OFF

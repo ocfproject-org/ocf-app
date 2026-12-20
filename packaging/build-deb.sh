@@ -116,7 +116,7 @@ the projectM commit is $projectm_pin and the evaluator commit is $projectm_eval_
 Upstream test fixtures and the test directory are not part of this renderer build.
 
 Build the replaceable shared library from that archive on Ubuntu/Pop!_OS 24.04:
-\`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_GLES=ON -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DENABLE_PLAYLIST=OFF -DENABLE_INSTALL=OFF -DBUILD_TESTING=OFF\`
+\`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENABLE_GLES=ON -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DCMAKE_DISABLE_FIND_PACKAGE_FLEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_BISON=TRUE -DENABLE_PLAYLIST=OFF -DENABLE_INSTALL=OFF -DBUILD_TESTING=OFF\`
 then \`cmake --build build\`. A user can substitute an ABI-compatible
 \`libprojectM-4.so.4\` in an extracted bundle's \`usr/lib/ocf-preview/lib/\` directory.
 No downloaded Original/MilkDrop presets or textures are included. The optional
