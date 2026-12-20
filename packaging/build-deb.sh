@@ -65,8 +65,11 @@ if test -n "$(find "$bundle" \( -iname '*.milk' -o -iname 'Milkdrop-Original' -o
   echo "Original preset assets must not be bundled." >&2
   exit 1
 fi
-temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+temp="$work/package"
+scratch="$work/projectm-source"
+mkdir "$scratch"
 install -d "$temp"/{DEBIAN,usr/bin,usr/lib/ocf-preview,usr/share/applications,usr/share/icons/hicolor/scalable/apps,usr/share/doc/ocf-preview}
 cp -a -- "$bundle"/. "$temp/usr/lib/ocf-preview/"
 cat > "$temp/usr/bin/ocf-preview" <<'LAUNCHER'
@@ -97,16 +100,16 @@ if [[ -n $visualizer_dependencies ]]; then
   install -m 644 "$projectm_src/LICENSE.txt" "$docs/LICENSE.projectM"
   install -m 644 "$projectm_src/AUTHORS.txt" "$docs/AUTHORS.projectM"
   # These are the exact versioned renderer source trees, not downloaded preset packs.
-  git -C "$projectm_src" archive "$projectm_pin" -- . ':(exclude)presets/tests' ':(exclude)tests' > "$temp/projectm-source.tar"
-  git -C "$projectm_eval_src" archive --prefix=vendor/projectm-eval/ "$projectm_eval_pin" > "$temp/projectm-eval-source.tar"
-  tar --concatenate --file="$temp/projectm-source.tar" "$temp/projectm-eval-source.tar"
+  git -C "$projectm_src" archive "$projectm_pin" -- . ':(exclude)presets/tests' ':(exclude)tests' > "$scratch/projectm-source.tar"
+  git -C "$projectm_eval_src" archive --prefix=vendor/projectm-eval/ "$projectm_eval_pin" > "$scratch/projectm-eval-source.tar"
+  tar --concatenate --file="$scratch/projectm-source.tar" "$scratch/projectm-eval-source.tar"
   # Refuse unexpected preset/media archives in bundled source as well.
-  tar -tf "$temp/projectm-source.tar" > "$temp/projectm-source-members"
-  if grep -Eiq '(^|/)(Milkdrop-Original|presets-milkdrop-[^/]+)(/|$)|\.(milk|zip)$' "$temp/projectm-source-members"; then
+  tar -tf "$scratch/projectm-source.tar" > "$scratch/projectm-source-members"
+  if grep -Eiq '(^|/)(Milkdrop-Original|presets-milkdrop-[^/]+)(/|$)|\.(milk|zip)$' "$scratch/projectm-source-members"; then
     echo "Unexpected preset assets in projectM source archive." >&2
     exit 1
   fi
-  gzip -n -c "$temp/projectm-source.tar" > "$docs/projectM-4.1.8-source.tar.gz"
+  gzip -n -c "$scratch/projectm-source.tar" > "$docs/projectM-4.1.8-source.tar.gz"
   cat > "$docs/projectM-visualizer.md" <<NOTICE
 # Optional Eyes Open: projectM renderer
 This build uses projectM 4.1.8 under the GNU Lesser General Public License 2.1.
@@ -137,4 +140,7 @@ Description: Open Consciousness Functions native preview
  Early test version of the local, offline OCF listening application.
 CONTROL
 mkdir -p "$(dirname "$output")"
-dpkg-deb --root-owner-group --build "$temp" "$output"
+candidate="$work/candidate.deb"
+dpkg-deb --root-owner-group --build "$temp" "$candidate"
+bash "$here/packaging/check-deb-layout.sh" "$candidate"
+mv -- "$candidate" "$output"

@@ -6,6 +6,7 @@ on:
       - .github/workflows/linux-renderer-package-rehearsal.yml
       - .github/workflows/app-release-candidates.yml
       - packaging/build-deb.sh
+      - packaging/check-deb-layout.sh
       - packaging/build-linux-preview.sh
       - packaging/prepare-linux-projectm.sh
       - packaging/linux-projectm-source-status.sh
