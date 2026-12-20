@@ -75,6 +75,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   bool _canCancel = false;
   bool _cancelled = false;
   bool _notifyWhenReady = false;
+  BackupExportProgress? _exportProgress;
 
   AndroidNativeBackupDocuments get _android =>
       AndroidNativeBackupDocuments(widget.root);
@@ -109,6 +110,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = null;
       _canCancel = canCancel;
       _cancelled = false;
+      _exportProgress = null;
     });
     try {
       await action();
@@ -128,6 +130,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = (messages) => messages.backupOperationFailed;
     } finally {
       _busy = null;
+      _exportProgress = null;
       if (mounted) setState(() {});
     }
   }
@@ -191,6 +194,9 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           categories: categories,
           captureReminders: Platform.isAndroid ? _captureReminders : null,
           cancelled: () => _cancelled || !mounted,
+          onProgress: (event) {
+            if (mounted && !_cancelled) setState(() => _exportProgress = event);
+          },
         );
         if (!mounted || _cancelled) {
           await prepared.dispose();
@@ -232,7 +238,9 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       builder: (_) => const _BackupCategoryDialog(export: true),
     );
     if (!mounted || choice == null) return;
-    await _prepare(categories: choice);
+    await _prepare(
+      categories: choice.length == BackupCategory.values.length ? null : choice,
+    );
   }
 
   Future<void> _openSelection() async {
@@ -414,13 +422,24 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                   ? messages.backupReviewingLocalChanges
                   : messages.backupCheckingChanges,
           }
-        : _busy?.call(messages);
+        : switch (_exportProgress?.phase) {
+            BackupExportPhase.capturing => messages.backupExportCopying,
+            BackupExportPhase.writing => messages.backupExportBuilding,
+            BackupExportPhase.verifying => messages.backupExportVerifying,
+            BackupExportPhase.reviewing => messages.backupExportReviewing,
+            null => _busy?.call(messages),
+          };
     final restore = _job.review;
     // Verified archive bytes are not the same as a completed restore review.
-    final fraction =
-        progress != null && !progress.verified && progress.totalBytes > 0
-        ? progress.copiedBytes / progress.totalBytes
-        : null;
+    final exportProgress = _exportProgress;
+    final fraction = exportProgress != null
+        ? (exportProgress.total > 0 &&
+                  exportProgress.completed < exportProgress.total
+              ? exportProgress.completed / exportProgress.total
+              : null)
+        : (progress != null && !progress.verified && progress.totalBytes > 0
+              ? progress.copiedBytes / progress.totalBytes
+              : null);
     return PopScope(
       canPop: busy == null || (_job.running && widget.preparation != null),
       child: Scaffold(
@@ -434,15 +453,20 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
             children: [
               Text(messages.backupCareNote),
               const SizedBox(height: 12),
-              FilledButton(
-                onPressed: busy == null && restore == null ? _prepare : null,
-                child: Text(messages.backupPrepare),
+              Semantics(
+                header: true,
+                child: Text(messages.backupExportSection),
               ),
-              OutlinedButton(
+              FilledButton(
                 onPressed: busy == null && restore == null
                     ? _prepareSelection
                     : null,
-                child: Text(messages.backupSelectExport),
+                child: Text(messages.backupPrepare),
+              ),
+              const SizedBox(height: 14),
+              Semantics(
+                header: true,
+                child: Text(messages.backupRestoreSection),
               ),
               OutlinedButton(
                 onPressed: busy == null && restore == null && !_job.pending
@@ -513,17 +537,45 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                     backup.reusableTakes,
                   ),
                 ),
-                if (_exportCategories case final categories?)
-                  Text(
-                    messages.backupIncludedCategories(
-                      categories
-                          .map(
-                            (category) =>
-                                _backupCategoryLabel(messages, category),
-                          )
-                          .join(', '),
-                    ),
+                Text(
+                  messages.backupSelectedCategories(
+                    BackupCategory.values
+                        .where(
+                          (_exportCategories ?? BackupCategory.values.toSet())
+                              .contains,
+                        )
+                        .map(
+                          (category) =>
+                              _backupCategoryLabel(messages, category),
+                        )
+                        .join(', '),
                   ),
+                ),
+                if (_exportCategories == null) Text(messages.backupFullScope),
+                if (_exportCategories == null ||
+                    _exportCategories!.contains(BackupCategory.settings))
+                  Text(
+                    backup.settings.isEmpty
+                        ? messages.backupSettingsEmpty
+                        : messages.backupSettingsSavedScope(
+                            backup.settings
+                                .map(
+                                  (setting) => switch (setting) {
+                                    BackupPortableSetting.appearance =>
+                                      messages.backupPortableAppearance,
+                                    BackupPortableSetting.smartPlay =>
+                                      messages.backupPortableSmartPlay,
+                                    BackupPortableSetting.website =>
+                                      messages.backupPortableWebsite,
+                                    BackupPortableSetting.welcome =>
+                                      messages.backupPortableWelcome,
+                                  },
+                                )
+                                .join(', '),
+                          ),
+                  )
+                else
+                  Text(messages.backupSettingsNotSelected),
                 if (_exportCategories?.contains(BackupCategory.sessions) ==
                     true)
                   Text(messages.backupSessionsAudio),
@@ -639,7 +691,9 @@ class _BackupCategoryDialog extends StatefulWidget {
 }
 
 class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
-  final _selected = <BackupCategory>{};
+  late final _selected = <BackupCategory>{
+    if (widget.export) ...BackupCategory.values,
+  };
   AppLocalizations get _messages => ocfStrings(context);
 
   @override
@@ -659,11 +713,25 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
               : _messages.backupRestoreSelectionHelp,
         ),
 
+        if (widget.export)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _selected.length == BackupCategory.values.length,
+            title: Text(_messages.backupAllPortable),
+            subtitle: Text(_messages.backupFullScope),
+            onChanged: (checked) => setState(() {
+              _selected.clear();
+              if (checked == true) _selected.addAll(BackupCategory.values);
+            }),
+          ),
         for (final category in BackupCategory.values)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _selected.contains(category),
             title: Text(_backupCategoryLabel(_messages, category)),
+            subtitle: widget.export && category == BackupCategory.settings
+                ? Text(_messages.backupSettingsScope)
+                : null,
             onChanged: (checked) => setState(() {
               if (checked == true) {
                 _selected.add(category);

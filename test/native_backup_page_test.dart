@@ -190,7 +190,7 @@ void main() {
   );
 
   testWidgets(
-    'backup reuses existing heading and cancel labels without changing the English flow',
+    'backup opens choices in the current language and cancel makes no archive',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('ocf-backup-labels-');
       addTearDown(() => root.deleteSync(recursive: true));
@@ -218,10 +218,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, title), findsOneWidget);
-        final choose = locale.languageCode == 'es'
-            ? 'Elegir qué incluir en la copia'
-            : 'Choose what to back up';
-        await tester.tap(find.text(choose));
+        final messages = await AppLocalizations.delegate.load(locale);
+        await tester.tap(find.text(messages.backupPrepare));
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsOneWidget);
         await tester.tap(find.widgetWithText(TextButton, cancel));
@@ -267,12 +265,17 @@ void main() {
           onRestored: () async => fail('Export must not change the library'),
         ),
       );
-      await _press(tester, 'Choose what to back up');
+      await _press(tester, 'Prepare an app backup');
       await tester.pumpAndSettle();
       final choose = find.widgetWithText(
         FilledButton,
         'Prepare selected backup',
       );
+      expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
+      final all = find.text('All portable data');
+      await tester.ensureVisible(all);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(choose).onPressed, isNull);
       final label = find.text('Affirmations and favorites');
       final scroll = find.descendant(
@@ -287,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved, 0);
       final summary = find.text(
-        'Included categories: Affirmations and favorites.',
+        'Selected categories: Affirmations and favorites.',
       );
       await tester.scrollUntilVisible(
         summary,
@@ -565,6 +568,24 @@ void main() {
         ),
       );
       await _press(tester, 'Prepare an app backup');
+      await tester.pumpAndSettle();
+      expect(find.text('All portable data'), findsOneWidget);
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.widgetWithText(CheckboxListTile, 'All portable data'),
+            )
+            .value,
+        isTrue,
+      );
+      expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
+      await _press(tester, 'Prepare selected backup');
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Settings included: Appearance.'),
+        100,
+      );
+      expect(find.text('Settings included: Appearance.'), findsOneWidget);
       await _press(tester, 'Save backup as…');
       expect(prepared?.existsSync(), isTrue);
       expect(find.textContaining('Save cancelled'), findsOneWidget);

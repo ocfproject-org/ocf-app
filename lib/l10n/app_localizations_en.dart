@@ -1901,6 +1901,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not complete the backup operation. Check available storage and try again.';
 
   @override
+  String get backupExportCopying => 'Copying data for the backup';
+
+  @override
+  String get backupExportBuilding => 'Building the backup file';
+
+  @override
+  String get backupExportVerifying => 'Verifying the backup file';
+
+  @override
+  String get backupExportReviewing => 'Checking recordings and sessions';
+
+  @override
   String get backupPreparing => 'Preparing and verifying your backup';
 
   @override
@@ -1995,6 +2007,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupCareNote =>
       'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+
+  @override
+  String get backupExportSection => 'Back up';
+
+  @override
+  String get backupRestoreSection => 'Restore from a backup';
+
+  @override
+  String get backupAllPortable => 'All portable data';
+
+  @override
+  String get backupFullScope =>
+      'Selecting everything also includes your working mix, timeline, and imported audio.';
+
+  @override
+  String backupSelectedCategories(String categories) {
+    return 'Selected categories: $categories.';
+  }
+
+  @override
+  String get backupSettingsScope =>
+      'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.';
+
+  @override
+  String backupSettingsSavedScope(String settings) {
+    return 'Settings included: $settings.';
+  }
+
+  @override
+  String get backupPortableAppearance => 'Appearance';
+
+  @override
+  String get backupPortableSmartPlay => 'Smart Play';
+
+  @override
+  String get backupPortableWebsite => 'Compatible website preferences';
+
+  @override
+  String get backupPortableWelcome => 'Welcome prompt';
+
+  @override
+  String get backupSettingsEmpty =>
+      'No saved appearance or Smart Play preferences were found to include.';
+
+  @override
+  String get backupSettingsNotSelected =>
+      'Appearance and Smart Play settings were not selected.';
 
   @override
   String get backupPrepare => 'Prepare an app backup';

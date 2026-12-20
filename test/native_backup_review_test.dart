@@ -84,6 +84,63 @@ void main() {
     return item;
   }
 
+  test(
+    'backup checks identical audio only once but reviews every copy',
+    () async {
+      final original = await voice(sample: 1000);
+      final package = Directory('${source.path}/session-packs/${'d' * 64}');
+      final packaged = await voice(root: package, sample: 1000);
+      expect(packaged.key, original.key);
+      final mix = MixDraft()..files[0] = original.key;
+      final recipe = PackRecipe(
+        'Uses bundled audio',
+        mix,
+        [original],
+        {original.key},
+      );
+      await File('${package.path}/session.json')
+          .writeAsString(jsonEncode(recipe.encode()));
+      var decodes = 0;
+      final progress = <BackupExportProgress>[];
+      final backup = await prepareNativeBackup(
+        source: source,
+        workParent: work,
+        onProgress: progress.add,
+        inspectAudio: (_) async {
+          decodes++;
+          return 1;
+        },
+      );
+      expect(decodes, 1);
+      expect(progress.last.completed, 2);
+      expect(progress.last.total, 2);
+      expect(backup.sessions, 1);
+      final read = await NativeBackupArchive.read(
+        archive: backup.file,
+        workParent: work,
+      );
+      expect(
+        read.inventory.entries['media/${original.key}'],
+        read
+            .inventory
+            .entries['session-packs/${'d' * 64}/media/${original.key}'],
+      );
+      await read.stage.delete(recursive: true);
+      await backup.dispose();
+
+      await voice(root: package, sample: 1000, duration: 2);
+      await expectLater(
+        prepareNativeBackup(
+          source: source,
+          workParent: work,
+          inspectAudio: (_) async => 1,
+        ),
+        throwsFormatException,
+      );
+      expect(await work.list().toList(), isEmpty);
+    },
+  );
+
   test('session-only round trip carries its WAV but no unrelated reusable take or index', () async {
     final used = await voice(sample: 1000);
     final unrelated = await voice(sample: 2000);
