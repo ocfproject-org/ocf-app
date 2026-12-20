@@ -373,6 +373,21 @@ class ManagedLibrary {
       if (picked == null) return null;
       return withAndroidIntakeAudio(picked, use);
     }
+    if (Platform.isMacOS) {
+      const picker = MethodChannel('org.ocfproject.ocf.preview/macos-audio-import');
+      final picked = await picker.invokeMapMethod<String, String>('pickAudio');
+      if (picked == null) return null;
+      try {
+        final path = picked['path'];
+        final name = picked['name'];
+        if (path == null || !path.startsWith('/') || name == null || name.isEmpty) {
+          throw const FormatException('The selected audio file could not be opened.');
+        }
+        return await use(File(path), name);
+      } finally {
+        await picker.invokeMethod<void>('releaseAudio');
+      }
+    }
     final picked = await desktopFileSelector().openFile(
       acceptedTypeGroups: [
         XTypeGroup(label: 'Audio', extensions: formats.toList()),

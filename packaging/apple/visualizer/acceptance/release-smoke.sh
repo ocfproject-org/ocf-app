@@ -66,6 +66,7 @@ with open(sys.argv[1], "rb") as file:
 assert actual == {
     "com.apple.security.app-sandbox": True,
     "com.apple.security.network.client": True,
+    "com.apple.security.files.user-selected.read-only": True,
 }, actual
 PY
 # Launch the sealed bundle without a development library-path override.

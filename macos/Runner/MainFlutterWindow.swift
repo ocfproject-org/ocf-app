@@ -3,8 +3,13 @@ import Cocoa
 import CoreVideo
 #endif
 import FlutterMacOS
+import UniformTypeIdentifiers
 
 class MainFlutterWindow: NSWindow {
+  private var audioPickerOpen = false
+  private var selectedAudio: URL?
+  private var selectedAudioScope = false
+
   #if OCF_MAIN_PROJECTM_MACOS_WORKER
   private var eyesOpen: EyesOpenMacChannel?
 
@@ -21,6 +26,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
+    registerAudioImportChannel(messenger: flutterViewController.engine.binaryMessenger)
     #if OCF_MAIN_PROJECTM_MACOS_WORKER
     eyesOpen = EyesOpenMacChannel(
       registrar: flutterViewController.registrar(forPlugin: "OCFEyesOpenMacOS")
@@ -28,6 +34,53 @@ class MainFlutterWindow: NSWindow {
     #endif
 
     super.awakeFromNib()
+  }
+
+  // The system picker grants access only to the file the listener selects.
+  // The Dart caller consumes it immediately; no bookmark is saved.
+  private func registerAudioImportChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "org.ocfproject.ocf.preview/macos-audio-import", binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(FlutterError(code: "picker_unavailable", message: nil, details: nil))
+        return
+      }
+      switch call.method {
+      case "pickAudio":
+        guard !self.audioPickerOpen, self.selectedAudio == nil else {
+          result(FlutterError(code: "picker_busy", message: nil, details: nil))
+          return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.resolvesAliases = false
+        panel.allowedContentTypes = ["wav", "flac", "mp3"].compactMap { UTType(filenameExtension: $0) }
+        self.audioPickerOpen = true
+        panel.beginSheetModal(for: self) { response in
+          self.audioPickerOpen = false
+          guard response == .OK, let url = panel.url, url.isFileURL else {
+            result(nil)
+            return
+          }
+          self.selectedAudio = url
+          self.selectedAudioScope = url.startAccessingSecurityScopedResource()
+          result(["path": url.path, "name": url.lastPathComponent])
+        }
+      case "releaseAudio":
+        if self.selectedAudioScope {
+          self.selectedAudio?.stopAccessingSecurityScopedResource()
+        }
+        self.selectedAudioScope = false
+        self.selectedAudio = nil
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   // Keep this channel aligned with the Android/Dart appData contract. Do not
