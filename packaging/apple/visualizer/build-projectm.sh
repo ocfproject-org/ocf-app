@@ -18,7 +18,7 @@ ocf_build_private_macos_projectm() {
   test "$(git -C "$tmp/projectm/vendor/projectm-eval" rev-parse HEAD)" = e8c311e86f4d8c082e96e02b6a33525034eee6d4
   git -C "$tmp/projectm" apply --check "$patch"
   git -C "$tmp/projectm" apply "$patch"
-  cmake -S "$tmp/projectm" -B "$tmp/build" -DCMAKE_BUILD_TYPE=Release "${cmake_target[@]}" \
+  cmake -S "$tmp/projectm" -B "$tmp/build" -DCMAKE_BUILD_TYPE=Release ${cmake_target[@]+"${cmake_target[@]}"} \
     -DENABLE_GLES=OFF -DENABLE_PLAYLIST=OFF -DENABLE_SYSTEM_PROJECTM_EVAL=OFF \
     -DBUILD_SHARED_LIBS=ON -DENABLE_INSTALL=ON -DCMAKE_INSTALL_PREFIX="$tmp/install" \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_NAME_DIR=@rpath
