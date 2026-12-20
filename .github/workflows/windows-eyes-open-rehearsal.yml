@@ -1,6 +1,9 @@
 name: Windows Eyes Open native rehearsal
 
 on:
+  push:
+    branches:
+      - diagnostic/windows-mesa-wgl
   workflow_dispatch:
     inputs:
       mesa_software_probe:
@@ -31,6 +34,8 @@ env:
 
 jobs:
   windows:
+    # Only creation of the exact diagnostic branch starts the one-shot probe.
+    if: github.event_name != 'push' || (github.ref == 'refs/heads/diagnostic/windows-mesa-wgl' && github.event.created && !github.event.deleted)
     name: Windows x64 runner, registry and WGL probes (no publish)
     runs-on: windows-2025
     timeout-minutes: 40
@@ -52,5 +57,5 @@ jobs:
       - name: Compile both Flutter variants and run scoped native probes
         shell: pwsh
         env:
-          OCF_CI_MESA: ${{ github.event_name == 'workflow_dispatch' && inputs.mesa_software_probe }}
+          OCF_CI_MESA: ${{ (github.event_name == 'workflow_dispatch' && inputs.mesa_software_probe) || (github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/windows-mesa-wgl' && github.event.created && !github.event.deleted) }}
         run: .\windows\tests\run-eyes-open-hosted-rehearsal.ps1 -MesaSoftwareProbe:($env:OCF_CI_MESA -ceq 'true')
