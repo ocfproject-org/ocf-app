@@ -322,6 +322,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       _attach(active);
       return;
     }
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final transfer = widget.createTransfer?.call() ?? OfficialTransfer();
     final job = _OfflineEditionJob(
       root: widget.root,
@@ -338,6 +339,15 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     _editionJobs[key] = job;
     _attach(job);
     await job.run(transfer, supplement);
+    // A foreground route already renders the verified status. After Back,
+    // announce it once on the app's still-mounted messenger instead.
+    final notice = job.completionNotice;
+    if (notice != null &&
+        messenger != null &&
+        messenger.mounted &&
+        (!mounted || ModalRoute.isCurrentOf(context) != true)) {
+      messenger.showSnackBar(SnackBar(content: Text(notice)));
+    }
   }
 
   _OfflineEditionJob? _job;
@@ -887,6 +897,10 @@ class _OfflineEditionJob extends ChangeNotifier {
   OfficialTransfer? _transfer;
   OfflineEditionSupplement? _activeSupplement;
   String? _backgroundToken;
+  bool _verified = false;
+
+  String? get completionNotice =>
+      _verified && !_cancelled ? _status?.call(l10n) : null;
 
   void _update(void Function() change) {
     change();
@@ -1179,6 +1193,7 @@ class _OfflineEditionJob extends ChangeNotifier {
         await _store.forgetDownload(selection);
       });
       diagnosticsLog.record(DiagnosticEvent.offlineEditionReady);
+      _verified = true;
       _update(
         () => _status = (l10n) => transcriptsOnly
             ? l10n.offlineEditionTranscriptsReady
