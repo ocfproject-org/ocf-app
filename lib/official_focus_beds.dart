@@ -96,13 +96,31 @@ Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
   try {
     final raw = await rootBundle.loadString('assets/focus/farfield-presets.json');
     final presets = OfficialFarfieldPreset.decode(raw);
+    final numbered = <int, List<OfficialFocusBed>>{
+      for (final bed in focus) bed.level: [bed],
+    };
+    final named = <OfficialFocusBed>[];
+    for (final preset in presets) {
+      // Keep the variant's own asset identity; this grouping is Quick Play only.
+      final bed = OfficialFocusBed._(
+        0,
+        officialPresetReleaseTag,
+        preset.bytes,
+        preset.sha,
+        OfficialFarfieldPreset.seconds,
+        preset,
+      );
+      final level = preset.relatedFocusLevel;
+      if (level == null) {
+        named.add(bed);
+      } else {
+        numbered.putIfAbsent(level, () => []).add(bed);
+      }
+    }
+    final levels = numbered.keys.toList()..sort();
     return List.unmodifiable([
-      ...focus,
-      for (final preset in presets)
-        OfficialFocusBed._(
-          0, officialPresetReleaseTag, preset.bytes, preset.sha,
-          OfficialFarfieldPreset.seconds, preset,
-        ),
+      for (final level in levels) ...numbered[level]!,
+      ...named,
     ]);
   } on FormatException {
     return focus;
