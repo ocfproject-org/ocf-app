@@ -8,7 +8,11 @@
 #define MA_NO_ENGINE
 #define MA_NO_RESOURCE_MANAGER
 #define MA_NO_NODE_GRAPH
+// The normal engine must not silently play to a null device. A separate
+// regression binary can explicitly use miniaudio's clock-paced test backend.
+#if !defined(OCF_TEST_PACED_NULL_AUDIO)
 #define MA_NO_NULL
+#endif
 #define MINIAUDIO_IMPLEMENTATION
 #include "third_party/miniaudio.h"
 #include "stream.hpp"
@@ -86,6 +90,8 @@ struct ocf_engine {
   ma_device device{};
   bool initialized = false;
   bool started = false;
+  // Guarded by control: only a pause owned by transient audio focus may auto-resume.
+  bool focus_interrupted = false;
 };
 
 namespace {
@@ -247,6 +253,7 @@ void close_device(ocf_engine& e) noexcept {
   e.wall_playback_remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
   e.initialized = false;
   e.started = false;
+  e.focus_interrupted = false;
   e.rerouted.store(false, std::memory_order_release);
   for (auto& file : e.files) file.reset();
   if (e.track_path || e.timeline) ++e.track_revision;
@@ -274,7 +281,12 @@ int open_device(ocf_engine& e) noexcept {
   cfg.dataCallback = output;
   cfg.notificationCallback = on_device_notification;
   cfg.pUserData = &e;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const ma_backend backend = ma_backend_null;
+  const auto result = ma_device_init_ex(&backend, 1, nullptr, &cfg, &e.device);
+#else
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
+#endif
   e.initialized = result == MA_SUCCESS;
   return result;
 }
@@ -730,27 +742,57 @@ double ocf_inspect_file(const char* path) {
   return static_cast<double>(total) / rate;
 }
 
+namespace {
+int pause_locked(ocf_engine& e, bool transient_focus) {
+  // An explicit pause, route-loss pause, or permanent loss revokes ownership
+  // even when the engine is already paused. Repeated transient losses do not.
+  if (!transient_focus) e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PLAYING || !e.started) return 0;
+  const auto code = ma_device_stop(&e.device);
+  if (!code) {
+    e.started = false;
+    e.mixer.transport().pause();
+    if (e.mixer.transport().state() == ocf::SessionClock::State::paused) {
+      e.focus_interrupted = transient_focus;
+      e.state.store(OCF_PAUSED, std::memory_order_release);
+    }
+  }
+  return code;
+}
+
+int resume_locked(ocf_engine& e) {
+  e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PAUSED || !e.initialized) return 0;
+  if (expire_wall_timer(e)) return 0;
+  e.mixer.transport().resume();
+  return start_device(e);
+}
+}
+
 int ocf_pause(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PLAYING || !e->started) return 0;
-  const auto code = ma_device_stop(&e->device);
-  if (!code) {
-    e->started = false;
-    e->mixer.transport().pause();
-    if (e->mixer.transport().state() == ocf::SessionClock::State::paused)
-      e->state.store(OCF_PAUSED, std::memory_order_release);
-  }
-  return code;
+  return pause_locked(*e, false);
 }
 
 int ocf_resume(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PAUSED || !e->initialized) return 0;
-  if (expire_wall_timer(*e)) return 0;
-  e->mixer.transport().resume();
-  return start_device(*e);
+  return resume_locked(*e);
+}
+
+int ocf_pause_for_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  return pause_locked(*e, true);
+}
+
+int ocf_resume_from_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  // Do not start a stream on a rerouted device while cleanup handles the route.
+  if (e->rerouted.load(std::memory_order_acquire)) e->focus_interrupted = false;
+  return e->focus_interrupted ? resume_locked(*e) : 0;
 }
 
 int ocf_stop(ocf_engine* e) {

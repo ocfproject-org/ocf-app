@@ -1,0 +1,1 @@
+Android resumes the same meditation where it paused after a temporary audio interruption. It stays stopped if you stopped it, your headphones disconnected, or the sleep timer ended.

@@ -51,6 +51,8 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     private external fun nativeState(): Int
     private external fun nativePause(): Int
     private external fun nativeResume(): Int
+    private external fun nativePauseForFocus(): Int
+    private external fun nativeResumeFromFocus(): Int
     private external fun nativeStop(): Int
 
     private val receiver = object : BroadcastReceiver() {
@@ -167,16 +169,22 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
 
     override fun onAudioFocusChange(change: Int) {
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS,
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                nativePause()
+                abandonFocus()
+                update()
+            }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 hasFocus = false
-                nativePause()
-                if (change == AudioManager.AUDIOFOCUS_LOSS) abandonFocus()
+                // Protect spoken guidance rather than letting it advance inaudibly.
+                nativePauseForFocus()
                 update()
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
-                hasFocus = true // Resume is an explicit choice.
+                hasFocus = true
+                nativeResumeFromFocus()
+                update()
             }
         }
     }
