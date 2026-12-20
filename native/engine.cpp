@@ -8,7 +8,11 @@
 #define MA_NO_ENGINE
 #define MA_NO_RESOURCE_MANAGER
 #define MA_NO_NODE_GRAPH
+// The normal engine must not silently play to a null device. A separate
+// regression binary can explicitly use miniaudio's clock-paced test backend.
+#if !defined(OCF_TEST_PACED_NULL_AUDIO)
 #define MA_NO_NULL
+#endif
 #define MINIAUDIO_IMPLEMENTATION
 #include "third_party/miniaudio.h"
 #include "stream.hpp"
@@ -334,7 +338,12 @@ int open_device(ocf_engine& e) noexcept {
   // interrupt for an accepted call or full-screen incoming-call presentation.
   request_apple_alert_preference(e);
 #endif
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const ma_backend backend = ma_backend_null;
+  const auto result = ma_device_init_ex(&backend, 1, nullptr, &cfg, &e.device);
+#else
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
+#endif
   e.initialized = result == MA_SUCCESS;
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   if (!e.initialized) release_apple_alert_preference(e);
