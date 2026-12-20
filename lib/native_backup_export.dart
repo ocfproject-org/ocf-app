@@ -19,6 +19,19 @@ typedef BackupExportProgress = ({
   int total,
 });
 
+/// Filename-safe local capture time, independent of when Save As is opened.
+String nativeBackupFilename(DateTime capturedAt, {required bool selective}) {
+  final timestamp = capturedAt
+      .toLocal()
+      .toIso8601String()
+      .split('.')
+      .first
+      .replaceFirst('T', '_')
+      .replaceAll(':', '-');
+  final prefix = selective ? 'OCF-selected-backup' : 'OCF-backup';
+  return '$prefix-$timestamp.ocfbackup';
+}
+
 /// A verified private artifact, not a saved user document. The caller owns the
 /// lifetime and must dispose it after the external save succeeds or is cancelled.
 final class PreparedNativeBackup {
@@ -27,6 +40,7 @@ final class PreparedNativeBackup {
     this.file,
     this.bytes,
     this.sha256Hex,
+    this.capturedAt,
     this.sessions,
     this.reusableTakes,
     this.unresolvedMedia,
@@ -37,6 +51,7 @@ final class PreparedNativeBackup {
   final File file;
   final int bytes;
   final String sha256Hex;
+  final DateTime capturedAt;
   final int sessions;
   final int reusableTakes;
   final int unresolvedMedia;
@@ -85,6 +100,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
   }
 
   check();
+  final capturedAt = DateTime.now();
   final work = await workParent.createTemp('ocf-backup-export-');
   try {
     begin(BackupExportPhase.capturing);
@@ -166,6 +182,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
       archive,
       checked.bytes,
       checked.sha256Hex,
+      capturedAt,
       review.sessions,
       review.takes.unchanged,
       review.unresolvedMedia.length,

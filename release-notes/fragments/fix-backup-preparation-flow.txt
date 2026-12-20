@@ -1,1 +1,1 @@
-Choose what to back up before preparation starts. OCF shows progress, avoids an extra copy of the audio, and lists the settings that were actually included before you save.
+Choose what to back up before preparation starts. OCF shows progress, avoids an extra copy of the audio, and lists the settings that were actually included before you save. Suggested filenames include the local date and time.

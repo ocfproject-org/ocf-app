@@ -150,10 +150,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
 
   Future<String?> _save(PreparedNativeBackup backup) async {
     final type = _fileType;
-    final date = DateTime.now().toIso8601String().substring(0, 10);
-    final name = _exportCategories == null
-        ? 'OCF-backup-$date.ocfbackup'
-        : 'OCF-selected-backup-$date.ocfbackup';
+    final name = nativeBackupFilename(
+      backup.capturedAt,
+      selective: _exportCategories != null,
+    );
     if (Platform.isAndroid) return _android.save(backup, name: name);
     final initial = await ExportLocation(widget.root)
         .desktopInitial(createDefault: true);

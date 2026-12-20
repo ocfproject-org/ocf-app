@@ -554,6 +554,7 @@ void main() {
       final original = File('${root.path}/appearance-v1.txt')
         ..writeAsStringSync('light\n');
       var saves = 0;
+      String? suggested;
       File? prepared;
       await _show(
         tester,
@@ -563,6 +564,12 @@ void main() {
           save: (backup) async {
             expect(backup.file.lengthSync(), backup.bytes);
             prepared = backup.file;
+            final name = nativeBackupFilename(
+              backup.capturedAt,
+              selective: false,
+            );
+            suggested ??= name;
+            expect(name, suggested);
             return ++saves == 1 ? null : 'OCF-backup (1).ocfbackup';
           },
         ),
