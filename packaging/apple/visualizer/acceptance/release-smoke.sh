@@ -54,7 +54,9 @@ for item in "$frameworks"/libprojectM-4*.dylib; do
 done
 codesign --force --sign - --entitlements "$tmp/src/macos/$entitlements" "$bundle"
 codesign --verify --deep --strict "$bundle"
-codesign -d --entitlements - "$bundle" > "$tmp/entitlements.plist"
+# Request XML explicitly; the default display may be DER-derived text.
+codesign -d --entitlements - --xml "$bundle" |
+  plutil -convert xml1 -o "$tmp/entitlements.plist" -
 python3 - "$tmp/entitlements.plist" <<'PY'
 import plistlib
 import sys
