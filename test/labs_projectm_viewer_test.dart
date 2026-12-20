@@ -146,7 +146,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, {bool full = false}) async {
-    await tap(tester, find.text('Open Eyes Open'));
+    await tap(tester, find.text('Visualizer'));
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
 
@@ -197,7 +197,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Open Eyes Open'), findsOneWidget);
+    expect(find.text('Visualizer'), findsOneWidget);
     expect(motionCalls, ['accepted']);
     expect(calls, isEmpty);
     expect(packCalls, isEmpty);

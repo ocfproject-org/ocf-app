@@ -1,7 +1,7 @@
 # Eyes Open: original MilkDrop presets
 
 In an Android Preview build that includes Eyes Open, start any audio in OCF
-and choose **Open Eyes Open** from **Now Playing**. Listening does not
+and choose **Visualizer** from **Now Playing**. Listening does not
 require the visualizer. Closing Eyes Open leaves your audio playing. This
 guide does not announce a Google Play release or support on other platforms.
 

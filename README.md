@@ -13,7 +13,7 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
-- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Open Eyes Open** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below are from Android Labs.
+- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below are from Android Labs.
 
 ## Screenshots
 

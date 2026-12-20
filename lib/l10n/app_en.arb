@@ -2210,9 +2210,9 @@
       }
     }
   },
-  "playerVolume": "OCF volume",
-  "playerMuted": "OCF volume: Muted (0%)",
-  "playerLevel": "OCF volume: {percent}",
+  "playerVolume": "Volume",
+  "playerMuted": "Volume: Muted (0%)",
+  "playerLevel": "Volume: {percent}",
   "@playerLevel": {
     "placeholders": {
       "percent": {
@@ -2752,8 +2752,7 @@
   "pfBlockCloser": "Closer",
   "pfBlockFinish": "Finish",
   "pfBlockPremixedPreparation": "Premixed preparation",
-  "labsOpenEyesOpen": "Open Eyes Open",
-  "labsQuickPlayHint": "After playback starts, open Eyes Open in Now playing.",
+  "labsOpenEyesOpen": "Visualizer",
   "labsExitFullScreen": "Exit full screen",
   "labsPauseVisuals": "Pause visuals",
   "labsResumeVisuals": "Resume visuals",

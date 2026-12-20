@@ -3866,14 +3866,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get playerVolume => 'Volume do OCF';
+  String get playerVolume => 'Volume';
 
   @override
-  String get playerMuted => 'Volume do OCF: mudo (0%)';
+  String get playerMuted => 'Volume: mudo (0%)';
 
   @override
   String playerLevel(String percent) {
-    return 'Volume do OCF: $percent';
+    return 'Volume: $percent';
   }
 
   @override
@@ -4897,11 +4897,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pfBlockPremixedPreparation => 'Preparação pré-mixada';
 
   @override
-  String get labsOpenEyesOpen => 'Abrir Eyes Open';
-
-  @override
-  String get labsQuickPlayHint =>
-      'Depois de iniciar a reprodução, abra Eyes Open em Reproduzindo.';
+  String get labsOpenEyesOpen => 'Visualizador';
 
   @override
   String get labsExitFullScreen => 'Sair da tela cheia';

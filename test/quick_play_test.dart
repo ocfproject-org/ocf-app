@@ -124,6 +124,7 @@ void main() {
       );
       await tester.tap(find.text('Open Quick Play'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Eyes Open'), findsNothing);
       await tester.tap(find.text('Start playback'));
       await tester.pumpAndSettle();
       expect(
