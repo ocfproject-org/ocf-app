@@ -51,29 +51,13 @@ jobs:
       - name: Verify native playback recovery after transient audio focus loss
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/ocf-engine"
-          # An ALSA null PCM can consume the whole fixture faster than wall time.
-          # Use a private PulseAudio null sink, which clocks samples in real time.
-          if ! command -v pulseaudio >/dev/null; then
-            sudo apt-get -qq update
-            sudo apt-get -qq install --no-install-recommends pulseaudio
-          fi
-          socket="$out/test-pulse"
-          pulseaudio -n --exit-idle-time=-1 --daemonize=no --use-pid-file=false \
-            --log-target=stderr -L "module-native-protocol-unix socket=$socket" \
-            -L "module-null-sink sink_name=ocf_test rate=48000" > "$out/pulse.log" 2>&1 &
-          audio_pid=$!
-          cleanup() { kill "$audio_pid" 2>/dev/null || true; wait "$audio_pid" || true; }
-          trap cleanup EXIT
-          export PULSE_SERVER="unix:$socket" PULSE_SINK=ocf_test
-          for i in {1..40}; do
-            if pactl get-default-sink 2>/dev/null | grep -qx ocf_test; then break; fi
-            kill -0 "$audio_pid" || { cat "$out/pulse.log"; exit 1; }
-            sleep .25
-          done
-          pactl get-default-sink | grep -qx ocf_test
+          # Compile this test separately. Normal layout tests still use the real engine above.
+          out="$RUNNER_TEMP/ocf-engine-paced-test"
+          cmake -S native -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+          cmake --build "$out" --target ocf_engine --parallel 2
           python3 -c 'import struct, sys, wave; w = wave.open(sys.argv[1], "wb"); w.setparams((2, 2, 48000, 0, "NONE", "")); w.writeframes(struct.pack("<hh", 1000, -1000) * 48000); w.close()' "$out/focus.wav"
-          g++ -std=c++17 -O2 -pthread native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
+          g++ -std=c++17 -O2 -pthread -DOCF_TEST_PACED_NULL_AUDIO native/tests/track_elapsed_test.cpp -L"$out" -locf_engine -Wl,-rpath,"$out" -o "$out/track-test"
           ulimit -c 0
           timeout 25 "$out/track-test" "$out/focus.wav"
       - name: Run shared unit and widget tests

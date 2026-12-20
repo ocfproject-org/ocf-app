@@ -74,6 +74,17 @@ int main(int argc, char** argv) {
   assert(ocf_play_noise(engine, 1, 1, 0) == 0);
   assert(ocf_remaining(engine) > 0 && ocf_track_elapsed(engine) < 0);
   assert(ocf_stop(engine) == 0);
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  assert(ocf_play_file(engine, argv[1], 0, 5, 0) == 0);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));
+  const auto before_duck = ocf_track_elapsed(engine);
+  ocf_temporary_duck(engine, true);
+  assert(ocf_state(engine) == OCF_PLAYING);
+  assert(wait_until([&] { return ocf_track_elapsed(engine) > before_duck; }));
+  ocf_temporary_duck(engine, false);
+  assert(ocf_state(engine) == OCF_PLAYING);
+  assert(ocf_stop(engine) == 0);
+#endif
   // Android focus callbacks share the same engine as manual app controls.
   assert(ocf_play_file(engine, argv[1], 0, 5, 0) == 0);
   assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));

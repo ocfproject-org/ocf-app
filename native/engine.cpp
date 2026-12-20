@@ -8,7 +8,11 @@
 #define MA_NO_ENGINE
 #define MA_NO_RESOURCE_MANAGER
 #define MA_NO_NODE_GRAPH
+// The normal engine must not silently play to a null device. A separate
+// regression binary can explicitly use miniaudio's clock-paced test backend.
+#if !defined(OCF_TEST_PACED_NULL_AUDIO)
 #define MA_NO_NULL
+#endif
 #define MINIAUDIO_IMPLEMENTATION
 #include "third_party/miniaudio.h"
 #include "stream.hpp"
@@ -68,6 +72,9 @@ struct ocf_engine {
   std::uint64_t practice_id = 0;
   std::atomic<std::uint64_t> practice_receipt{0};
   std::atomic<float> master{.5f};
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  std::atomic<bool> temporary_duck{false};
+#endif
   float applied_master = -1.0f;
   ocf::Mixer mixer;
   std::unique_ptr<ocf::TimelineStream> timeline;
@@ -122,7 +129,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     std::memset(dest, 0, sizeof(float) * 2 * count);
     return;
   }
-  const auto gain = e.master.load(std::memory_order_relaxed);
+  auto gain = e.master.load(std::memory_order_relaxed);
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (e.temporary_duck.load(std::memory_order_relaxed)) gain *= .32f;
+#endif
   if (gain != e.applied_master) {
     e.mixer.master(gain, ramp);
     e.applied_master = gain;
@@ -277,7 +287,12 @@ int open_device(ocf_engine& e) noexcept {
   cfg.dataCallback = output;
   cfg.notificationCallback = on_device_notification;
   cfg.pUserData = &e;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const ma_backend backend = ma_backend_null;
+  const auto result = ma_device_init_ex(&backend, 1, nullptr, &cfg, &e.device);
+#else
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
+#endif
   e.initialized = result == MA_SUCCESS;
   return result;
 }
@@ -797,6 +812,12 @@ int ocf_stop(ocf_engine* e) {
   e->state.store(OCF_IDLE, std::memory_order_release);
   return 0;
 }
+
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+void ocf_temporary_duck(ocf_engine* e, int ducked) {
+  if (e) e->temporary_duck.store(ducked != 0, std::memory_order_relaxed);
+}
+#endif
 
 void ocf_master(ocf_engine* e, float gain) {
   if (e && std::isfinite(gain)) e->master.store(std::clamp(gain, 0.0f, 1.0f));

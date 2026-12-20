@@ -53,6 +53,7 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     private external fun nativeResume(): Int
     private external fun nativePauseForFocus(): Int
     private external fun nativeResumeFromFocus(): Int
+    private external fun nativeSetTemporaryDucking(ducked: Boolean)
     private external fun nativeStop(): Int
 
     private val receiver = object : BroadcastReceiver() {
@@ -174,15 +175,20 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
                 abandonFocus()
                 update()
             }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasFocus = false
-                // Protect spoken guidance rather than letting it advance inaudibly.
                 nativePauseForFocus()
                 update()
             }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                // A device can delegate attenuation to the app even when
+                // system ducking is preferred (for example a native stream).
+                // Lower only this stream, without advancing inaudibly or pausing.
+                nativeSetTemporaryDucking(true)
+            }
             AudioManager.AUDIOFOCUS_GAIN -> {
                 hasFocus = true
+                nativeSetTemporaryDucking(false)
                 nativeResumeFromFocus()
                 update()
             }
@@ -212,6 +218,7 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     }
 
     private fun abandonFocus() {
+        nativeSetTemporaryDucking(false)
         if (Build.VERSION.SDK_INT >= 26) focus?.let { audio.abandonAudioFocusRequest(it) }
         else {
             @Suppress("DEPRECATION")

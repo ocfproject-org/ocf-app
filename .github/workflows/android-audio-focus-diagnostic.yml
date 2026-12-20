@@ -25,9 +25,9 @@ jobs:
       - name: Build scope and pinned Flutter
         run: |
           set -euxo pipefail
-          base=fcc050032179ca8728ae67d9d1490e9ff5c3f67b
-          git merge-base --is-ancestor "$base" HEAD
-          git diff --exit-code "$base" HEAD -- . ":!.github/workflows/android-audio-focus-diagnostic.yml" ":!tool/android-audio-focus-diagnostic.py" ":!tool/android-focus-fixture/" ":!.github/workflows/app-ui-regression.yml"
+          base=04a3e845e6fdb7417d5526458345757c73a72ee7
+          git fetch --no-tags --depth=1 origin "$base"
+          git diff --exit-code "$base" HEAD -- . ":!.github/workflows/android-audio-focus-diagnostic.yml" ":!tool/android-audio-focus-diagnostic.py" ":!tool/android-focus-fixture/"
           git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
