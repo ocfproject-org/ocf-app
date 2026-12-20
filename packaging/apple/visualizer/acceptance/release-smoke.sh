@@ -19,15 +19,19 @@ mkdir "$tmp/src" "$tmp/projectm"
 git -C "$root" archive --format=tar HEAD | tar -xf - -C "$tmp/src"
 cd "$tmp/src"
 source packaging/apple/visualizer/build-projectm.sh
-ocf_build_private_macos_projectm "$tmp/src" "$tmp/projectm"
+arch=$(uname -m)
+[[ $arch == arm64 ]]
+minimum=12.0
+ocf_build_private_macos_projectm "$tmp/src" "$tmp/projectm" "$minimum"
 stage="$tmp/projectm/install"
 entitlements=Runner/EyesOpenRelease.entitlements
 flutter pub get --enforce-lockfile
 flutter build macos --release --config-only --no-pub --target=lib/main.dart \
   --dart-define=OCF_MAIN_PROJECTM_MACOS=true --dart-define=OCF_LABS_ORIGINAL_MOTION=true
 xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
-  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$tmp/derived" \
-  "CONFIGURATION_BUILD_DIR=$tmp/products" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+  -destination "platform=macOS,arch=$arch" -derivedDataPath "$tmp/derived" \
+  "CONFIGURATION_BUILD_DIR=$tmp/products" "ARCHS=$arch" ONLY_ACTIVE_ARCH=YES \
+  "MACOSX_DEPLOYMENT_TARGET=$minimum" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
   "OCF_MACOS_RELEASE_ENTITLEMENTS=$entitlements" \
   OCF_MACOS_VISUAL_FRAME_PROBE=YES "OCF_MACOS_PROJECTM_STAGE=$stage" \
   'OCF_MACOS_VISUAL_FRAME_PROBE_SWIFT_FLAGS=-DOCF_MAIN_PROJECTM_MACOS -DOCF_MAIN_PROJECTM_MACOS_WORKER' \
@@ -37,13 +41,15 @@ bundle="$tmp/products/ocf_preview.app"
 binary="$bundle/Contents/MacOS/ocf_preview"
 frameworks="$bundle/Contents/Frameworks"
 test -x "$binary"
+[[ $(xcrun lipo -archs "$binary") == "$arch" ]]
 for item in "$stage"/lib/libprojectM-4*.dylib; do cp -P "$item" "$frameworks/"; done
 link=$(otool -L "$binary" | awk '/@rpath\/libprojectM-4.*\.dylib/ {print $1}')
 [[ $link == @rpath/libprojectM-4*.dylib ]]
 test -f "$frameworks/${link#@rpath/}"
 for item in "$frameworks"/libprojectM-4*.dylib; do
   [[ -L $item ]] && continue
-  xcrun lipo -verify_arch "$(uname -m)" "$item"
+  [[ $(xcrun lipo -archs "$item") == "$arch" ]]
+  xcrun vtool -show-build "$item" | awk -v expected="$minimum" '$1 == "minos" && $2 == expected {found=1} END {exit !found}'
   codesign --force --sign - "$item"
 done
 codesign --force --sign - --entitlements "$tmp/src/macos/$entitlements" "$bundle"
@@ -71,4 +77,4 @@ for ((second=0; second<10; second++)); do
   fi
   sleep 1
 done
-printf '%s\n' 'Release app launched with verified sandbox and outbound-client entitlements. First-use download and offline UI are not tested by this step.'
+printf '%s\n' 'Apple Silicon Release app launched with verified sandbox and outbound-client entitlements. First-use download and offline UI are not tested by this step.'
