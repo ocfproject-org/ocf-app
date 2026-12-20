@@ -120,13 +120,22 @@ try:
     press("Quick Play", package=APP)
     press("Audio file")
     press("Open an audio file")
-    wait(lambda: first_match(
-        lambda: match(NAME, package=".documentsui"),
-        lambda: match("Show roots", package=".documentsui"),
-    ))
-    if match(NAME, package=".documentsui") is None:
-        press("Show roots", package=".documentsui")
-        press("Downloads", package=".documentsui")
+    # ACTION_OPEN_DOCUMENT can initially show Audio, a virtual MediaStore
+    # category that may not have indexed this just-created Downloads fixture.
+    # Navigate physically through stock DocumentsUI, not through the virtual root.
+    press("Show roots", package=".documentsui")
+    roots = [label for n in nodes()
+             if n.get("package", "").endswith(".documentsui")
+             for label in labels(n) if label]
+    try:
+        download_root = wait(lambda: match("Downloads", package=".documentsui"), 8)
+    except AssertionError:
+        print("Stock DocumentsUI roots:", roots)
+        adb("shell", "input", "keyevent", "4")
+        press("Search", package=".documentsui")
+        adb("shell", "input", "text", "OCF%ssynthetic%sexternal")
+    else:
+        tap(download_root)
     press(NAME, package=".documentsui")
     press("Start playback")
     player = wait(lambda: first_match(
@@ -155,5 +164,9 @@ try:
     assert adb("shell", f"sha256sum '{REMOTE}'").split()[0] == sha
     print(f"PASS: real Documents picker, {kind} {first}s -> {later}s with track Playing, no managed import, intake reclaimed, source unchanged")
 except BaseException:
+    try:
+        print("Synthetic fixture metadata:", adb("shell", f"ls -ln '{REMOTE}'; sha256sum '{REMOTE}'"))
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        pass
     print("Last stock-emulator UI:", [(n.get("package"), *labels(n), n.get("bounds")) for n in LAST if any(labels(n))])
     raise
