@@ -85,11 +85,72 @@ Future<bool> labsMilkDropGalleryAvailable() async {
 
 const labsOriginalRotationIntervals = [0, 30, 60, 120];
 
+bool _startingOriginalDownload = false;
+Object? _originalDownloadObserver;
+
+/// Capture the app messenger, not a viewer/gallery context that can disappear.
+VoidCallback labsOriginalDownloadNotice(BuildContext context) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final message = _Copy.of(context).readyOffline;
+  return () {
+    if (messenger?.mounted ?? false) {
+      messenger!.showSnackBar(SnackBar(content: Text(message)));
+    }
+  };
+}
+
+Future<void> _requestOriginalDownload(VoidCallback onCompleted) async {
+  if (_startingOriginalDownload) return;
+  _startingOriginalDownload = true;
+  try {
+    final accepted = await _bridge
+        .invokeMethod<Object?>('downloadOriginal')
+        .timeout(const Duration(seconds: 4));
+    // An older backend can still prepare the pack, but without an explicit
+    // start acknowledgement there is no proof this press caused a transfer.
+    if (accepted != true) return;
+    final observer = Object();
+    _originalDownloadObserver = observer;
+    unawaited(_observeOriginalDownload(observer, onCompleted));
+  } finally {
+    _startingOriginalDownload = false;
+  }
+}
+
+Future<void> _observeOriginalDownload(
+  Object observer,
+  VoidCallback onCompleted,
+) async {
+  try {
+    // Native install is app-owned. Observe only, even if every requesting
+    // page has left. Never reopen a viewer or retry a terminal state here.
+    for (var tick = 0; tick < 160; tick++) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!identical(_originalDownloadObserver, observer)) return;
+      final status = _Status.parse(
+        await _bridge
+            .invokeMapMethod<Object?, Object?>('status')
+            .timeout(const Duration(seconds: 4)),
+      );
+      if (!identical(_originalDownloadObserver, observer)) return;
+      if (status.phase == _Phase.ready) onCompleted();
+      if (status.phase != _Phase.working) return;
+    }
+  } on Object {
+    // A failed or unavailable status must not look like a completed download.
+  } finally {
+    if (identical(_originalDownloadObserver, observer)) {
+      _originalDownloadObserver = null;
+    }
+  }
+}
+
 Future<({List<String> names, String? last, int? rotationSeconds})?>
 prepareLabsOriginals({
   required bool Function() active,
   required void Function(double?) progress,
   required bool retry,
+  required VoidCallback onDownloadCompleted,
 }) async {
   var requested = false;
   try {
@@ -126,7 +187,7 @@ prepareLabsOriginals({
       if (status.phase == _Phase.missing || status.phase == _Phase.error) {
         if (requested) return null;
         requested = true;
-        await _bridge.invokeMethod<void>('downloadOriginal');
+        await _requestOriginalDownload(onDownloadCompleted);
       }
       if (!active()) return null;
       progress(status.total > 0 ? status.bytes / status.total : null);
@@ -307,9 +368,11 @@ class _MilkDropGalleryState extends State<_MilkDropGallery> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      await _bridge.invokeMethod<void>(
-        remove ? 'removeOriginal' : 'downloadOriginal',
-      );
+      if (remove) {
+        await _bridge.invokeMethod<void>('removeOriginal');
+      } else {
+        await _requestOriginalDownload(labsOriginalDownloadNotice(context));
+      }
       if (mounted) await _refresh();
     } on MissingPluginException {
       if (mounted) setState(() => _status = const _Status(_Phase.unavailable));
@@ -492,9 +555,9 @@ class _Copy {
           'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
         );
   String get setupHelp => _text(
-    'Start any audio in OCF, then open Eyes Open from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. Closing Eyes Open leaves your audio playing.',
-    'Reproduce cualquier audio en OCF y abre Eyes Open desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Cerrar Eyes Open no interrumpe el audio.',
-    'Reproduza qualquer áudio no OCF e abra o Eyes Open pela tela Reproduzindo. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Fechar o Eyes Open não interrompe o áudio.',
+    'Start any audio in OCF, then open Eyes Open from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. You can close Eyes Open while it downloads. Your audio keeps playing, and OCF shows a brief message when the presets are verified and ready.',
+    'Reproduce cualquier audio en OCF y abre Eyes Open desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Puedes cerrar Eyes Open durante la descarga. El audio sigue sonando y OCF muestra un aviso breve cuando los ajustes están verificados y listos.',
+    'Reproduza qualquer áudio no OCF e abra o Eyes Open pela tela Reproduzindo. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Você pode fechar o Eyes Open durante o download. O áudio continua tocando e o OCF mostra um aviso breve quando as predefinições estão verificadas e prontas.',
   );
   String get fullscreenHelp => _text(
     'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',
@@ -517,6 +580,11 @@ class _Copy {
     'Downloading and verifying the preset pack…',
     'Descargando y verificando el paquete…',
     'Baixando e verificando o pacote…',
+  );
+  String get readyOffline => _text(
+    'Original MilkDrop presets are ready to use offline.',
+    'Los ajustes originales de MilkDrop están listos para usar sin conexión.',
+    'As predefinições originais do MilkDrop estão prontas para uso offline.',
   );
   String get unavailable => _text(
     'Preset packs are not available in this build.',

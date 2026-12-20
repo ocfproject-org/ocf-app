@@ -416,6 +416,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     final pack = await prepareLabsOriginals(
       active: active,
       retry: retry,
+      onDownloadCompleted: labsOriginalDownloadNotice(context),
       progress: (value) {
         if (!active() || value == _originalProgress) return;
         _originalProgress = value;

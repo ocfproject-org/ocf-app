@@ -150,6 +150,53 @@ void main() {
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
 
+  testWidgets(
+    'closing during accepted pack download does not resume rendering',
+    (tester) async {
+      const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var phase = 'missing';
+      var requested = 0;
+      messenger.setMockMethodCallHandler(pack, (call) async {
+        if (call.method == 'downloadOriginal') {
+          requested++;
+          phase = 'working';
+          return true;
+        }
+        if (call.method == 'status')
+          return {
+            'state': phase,
+            'names': ['Verified.milk'],
+            'completedBytes': 1,
+            'totalBytes': 2,
+          };
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+      motionPreviouslyAccepted = true;
+      await tester.pumpWidget(app());
+      await tester.tap(find.text('Visualizer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(requested, 1);
+      await tester.tap(find.byTooltip('Close Eyes Open'));
+      await tester.pump();
+      phase = 'ready';
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text('Original MilkDrop presets are ready to use offline.'),
+        findsOneWidget,
+      );
+      expect(find.byType(Texture), findsNothing);
+      expect(last('setPackPreset'), isNull);
+      expect(requested, 1);
+      expect(disposals, 1);
+    },
+    skip: !originalMotion,
+  );
+
   testWidgets('cold and cached motion need an explicit accessible choice', (
     tester,
   ) async {
