@@ -622,7 +622,14 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         FilledButton(
                           onPressed: _queue.resume,
                           child: Text(
-                            _pending == null
+                            pack != null &&
+                                    _queue.head?.identity ==
+                                        (_selection(pack), false) &&
+                                    _originalsReady &&
+                                    _wantsFocusBeds &&
+                                    _smartReady
+                                ? l10n.offlineEditionAddFocusBeds
+                                : _pending == null
                                 ? l10n.offlineEditionDownload
                                 : l10n.offlineEditionResume,
                           ),
