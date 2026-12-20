@@ -4763,6 +4763,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Wait for storage cleanup to finish, then try again.';
 
   @override
+  String get officialSaveQueued => 'Queued for offline';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'Waiting in queue: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'This download will wait in the queue. Once it is saved, choose Copy to folder again.';
+
+  @override
   String get officialSavePause => 'Pause download';
 
   @override

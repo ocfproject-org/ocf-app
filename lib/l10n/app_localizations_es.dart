@@ -4860,6 +4860,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
 
   @override
+  String get officialSaveQueued => 'En cola para uso sin conexión';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'En espera: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'Esta descarga quedará en cola. Cuando se guarde, vuelve a elegir Copiar a una carpeta.';
+
+  @override
   String get officialSavePause => 'Pausar descarga';
 
   @override
