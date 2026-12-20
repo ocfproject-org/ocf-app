@@ -1,0 +1,408 @@
+name: Apple Alpha.232 frozen rehearsal (no publishing)
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/apple-frozen-alpha232-rehearsal.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-frozen-alpha232-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  OCF_EXACT_SOURCE: 61652af53ce608e66c2d1a0189c50f356e354c24
+  OCF_EXACT_TAG: v0.1.0-alpha.232
+  OCF_EXACT_RELEASE_ID: '489575455'
+  OCF_EXACT_PREVIOUS: 4800808dd4d49dcafdd5600e732103ccda7729df
+  OCF_EXACT_HISTORY_SHA: 3ef812d473227fb20cb91c14ddcbaa715e9e9b424c5e843b462a2d3a0b57dd82
+
+jobs:
+  identity:
+    name: Resolve one Apple build identity
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.identity.outputs.app_version }}
+      native_version: ${{ steps.identity.outputs.native_version }}
+      build: ${{ steps.identity.outputs.build }}
+      frozen_plan: ${{ steps.freeze.outputs.plan }}
+      frozen_snapshot: ${{ steps.freeze.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.OCF_EXACT_SOURCE }}
+          persist-credentials: false
+      - id: identity
+        env:
+          CANDIDATE_VERSION: 0.1.0-alpha.232
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OCF_EXACT_SOURCE"
+          remote=$(git ls-remote --refs https://github.com/ocfproject-org/ocf-app.git "refs/tags/$OCF_EXACT_TAG")
+          test "$remote" = "$(printf '%s\trefs/tags/%s' "$OCF_EXACT_SOURCE" "$OCF_EXACT_TAG")"
+          python3 packaging/apple-build-identity.py >> "$GITHUB_OUTPUT"
+      - name: Read the canonical public release by numeric ID and verify its freeze
+        id: freeze
+        shell: bash
+        run: |
+          set -euo pipefail
+          json="$RUNNER_TEMP/ocf-apple-frozen-release.json"
+          curl -fsSL --max-time 30 "https://api.github.com/repos/ocfproject-org/ocf-app/releases/$OCF_EXACT_RELEASE_ID" -o "$json"
+          PYTHONPATH=packaging python3 - "$json" >> "$GITHUB_OUTPUT" <<'PYFREEZE'
+          import json, os, sys
+          from pathlib import Path
+          from bundled_history_snapshot import PREFIX as SNAP_PREFIX, replay_bundled_changelog
+          from release_plan_receipt import LINE, PREFIX
+          record = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+          if (record['id'], record['tag_name'], record['draft']) != (
+              int(os.environ['OCF_EXACT_RELEASE_ID']), os.environ['OCF_EXACT_TAG'], False
+          ):
+              raise SystemExit('Wrong or unpublished release')
+          body = record['body']
+          plans = [line for line in body.splitlines() if line.startswith(PREFIX)]
+          snapshots = [line for line in body.splitlines() if line.startswith(SNAP_PREFIX)]
+          plan = LINE.fullmatch(plans[0]) if len(plans) == 1 else None
+          if not plan or plan.group(1, 2, 3, 5) != (
+              os.environ['OCF_EXACT_TAG'], os.environ['OCF_EXACT_SOURCE'],
+              os.environ['OCF_EXACT_PREVIOUS'], os.environ['OCF_EXACT_HISTORY_SHA'],
+          ) or len(snapshots) != 1:
+              raise SystemExit('Frozen release identity mismatch')
+          replay_bundled_changelog(snapshots[0], plans[0])
+          print(f'plan={plans[0]}\nsnapshot={snapshots[0]}')
+          PYFREEZE
+  archives:
+    needs: identity
+    env:
+      OCF_APP_VERSION: ${{ needs.identity.outputs.app_version }}
+      OCF_APPLE_NATIVE_VERSION: ${{ needs.identity.outputs.native_version }}
+      OCF_APP_BUILD: ${{ needs.identity.outputs.build }}
+      OCF_BUNDLED_PLAN: ${{ needs.identity.outputs.frozen_plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.identity.outputs.frozen_snapshot }}
+    name: Archive and launch unsigned Apple previews
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.OCF_EXACT_SOURCE }}
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcodebuild -version | grep -Fx 'Build version 17F42'
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+
+      - name: Replay frozen history before building
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OCF_EXACT_SOURCE"
+          test "$OCF_APP_VERSION:$OCF_APPLE_NATIVE_VERSION:$OCF_APP_BUILD" = "0.1.0-alpha.232:0.1.0:232"
+          git diff --exit-code -- CHANGELOG.md
+          PYTHONPATH=packaging python3 - <<'PYOVERLAY'
+          import hashlib, os
+          from pathlib import Path
+          from bundled_history_snapshot import replay_bundled_changelog
+          payload = replay_bundled_changelog(os.environ['OCF_BUNDLED_SNAPSHOT'], os.environ['OCF_BUNDLED_PLAN'])
+          if hashlib.sha256(payload).hexdigest() != os.environ['OCF_EXACT_HISTORY_SHA']:
+              raise SystemExit('Wrong frozen bytes before compilation')
+          Path('CHANGELOG.md').write_bytes(payload)
+          PYOVERLAY
+          printf 'OCF_FROZEN_BUILD_DATE=%s\n' "$(date -u -r "$(git show -s --format=%ct "$OCF_EXACT_SOURCE")" +%F)" >> "$GITHUB_ENV"
+
+      - name: Compile regular iPhone device app without signing
+        run: >-
+          flutter build ios --release --no-codesign --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" --dart-define="OCF_APP_BUILD_DATE_UTC=$OCF_FROZEN_BUILD_DATE"
+      - name: Compile regular iPhone Simulator app
+        run: >-
+          flutter build ios --debug --simulator --no-codesign --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" --dart-define="OCF_APP_BUILD_DATE_UTC=$OCF_FROZEN_BUILD_DATE"
+      - name: Compile regular macOS app
+        run: >-
+          flutter build macos --debug --no-pub
+          --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD"
+          --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" --dart-define="OCF_APP_BUILD_DATE_UTC=$OCF_FROZEN_BUILD_DATE"
+      - name: Package and checksum all three unsigned .app archives
+        id: package
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: env GITHUB_SHA="$OCF_EXACT_SOURCE" bash packaging/apple-preview-evidence.sh package
+      - name: Verify frozen Flutter assets in the actual device and Simulator archives
+        id: frozen
+        shell: bash
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: |
+          set -euo pipefail
+          cd "$APPLE_EVIDENCE"
+          shasum -a 256 -c SHA256SUMS.txt
+          PYTHONPATH="$GITHUB_WORKSPACE/packaging" python3 - <<'PYZIP' | tee frozen-assets.txt
+          import hashlib, os, plistlib, struct, zipfile
+          source = os.environ['OCF_EXACT_SOURCE']
+          sha = os.environ['OCF_EXACT_HISTORY_SHA']
+          suffix = '/flutter_assets/CHANGELOG.md'
+          for target in ('iphoneos-unsigned', 'ios-simulator-debug', 'macos-debug'):
+              with zipfile.ZipFile(f'ocf-{target}-{source}.zip') as z:
+                  names = z.namelist()
+                  members = [p for p in names if p.endswith(suffix) and not p.startswith('__MACOSX/')]
+                  if len(members) != 1 or hashlib.sha256(z.read(members[0])).hexdigest() != sha:
+                      raise SystemExit(f'{target}: wrong embedded frozen Flutter changelog')
+                  if target != 'macos-debug':
+                      info = plistlib.loads(z.read('Runner.app/Info.plist'))
+                      platform = 'iPhoneOS' if target == 'iphoneos-unsigned' else 'iPhoneSimulator'
+                      if (info['CFBundleIdentifier'], info['CFBundleShortVersionString'], info['CFBundleVersion'],
+                          info['CFBundleSupportedPlatforms']) != ('org.ocfproject.ocfPreview','0.1.0','232',[platform]):
+                          raise SystemExit(f'{target}: wrong embedded application identity')
+                      if target == 'iphoneos-unsigned':
+                          if info['MinimumOSVersion'] != '15.0' or any(
+                              p.endswith('embedded.mobileprovision') for p in names
+                          ):
+                              raise SystemExit('Unexpected device OS floor or embedded provisioning profile')
+                          exe = z.read('Runner.app/' + info['CFBundleExecutable'])
+                          magic, cpu, _, _, count, _, _, _ = struct.unpack_from('<8I', exe)
+                          if (magic, cpu) != (0xfeedfacf, 0x0100000c):
+                              raise SystemExit('Device executable is not thin ARM64')
+                          platforms = []
+                          pos = 32
+                          for _ in range(count):
+                              command, size = struct.unpack_from('<2I', exe, pos)
+                              if size < 8 or pos + size > len(exe):
+                                  raise SystemExit('Invalid device load command')
+                              if command == 0x32:
+                                  platforms.append(struct.unpack_from('<I', exe, pos+8)[0])
+                              pos += size
+                          if platforms != [2]:
+                              raise SystemExit('Device executable is not Mach-O iPhoneOS platform')
+                  print(f'{target} source={source} frozen_flutter_asset_sha256={sha}')
+          PYZIP
+
+      - name: Install and launch the exact Simulator archive
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: env GITHUB_SHA="$OCF_EXACT_SOURCE" bash packaging/apple-preview-evidence.sh simulator
+      - name: Launch the exact macOS archive
+        if: ${{ always() && steps.frozen.outcome == 'success' }}
+        env:
+          APPLE_EVIDENCE: ${{ runner.temp }}/ocf-apple-evidence
+        run: env GITHUB_SHA="$OCF_EXACT_SOURCE" bash packaging/apple-preview-evidence.sh macos
+      - name: Retain only unsigned archives and public-safe verification receipts
+        if: ${{ always() && steps.frozen.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-frozen-unsigned-${{ env.OCF_EXACT_SOURCE }}
+          path: |
+            ${{ runner.temp }}/ocf-apple-evidence/ocf-*.zip
+            ${{ runner.temp }}/ocf-apple-evidence/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-apple-evidence/build-info.txt
+            ${{ runner.temp }}/ocf-apple-evidence/frozen-assets.txt
+            ${{ runner.temp }}/ocf-apple-evidence/simulator-launch.txt
+            ${{ runner.temp }}/ocf-apple-evidence/macos-launch.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Restore tagged changelog after verification
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f CHANGELOG.md ]]; then
+            git restore --worktree -- CHANGELOG.md
+            git diff --exit-code -- CHANGELOG.md
+          fi
+
+  offline:
+    needs: identity
+    env:
+      OCF_APP_VERSION: ${{ needs.identity.outputs.app_version }}
+      OCF_APPLE_NATIVE_VERSION: ${{ needs.identity.outputs.native_version }}
+      OCF_APP_BUILD: ${{ needs.identity.outputs.build }}
+      OCF_BUNDLED_PLAN: ${{ needs.identity.outputs.frozen_plan }}
+      OCF_BUNDLED_SNAPSHOT: ${{ needs.identity.outputs.frozen_snapshot }}
+    name: Exercise exact official FLAC offline on iPhone Simulator
+    runs-on: macos-26
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.OCF_EXACT_SOURCE }}
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify SDK and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cmake >/dev/null
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          xcodebuild -version | grep -Fx 'Build version 17F42'
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          version=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${version%%.*}" -ge 26
+          flutter --version
+          # The instrumented Simulator needs a dev-only plugin. Keep it
+          # out of normal pub get and the direct-Gradle release wrappers.
+          git apply --check packaging/apple/integration-test-dependencies.patch
+          git apply packaging/apple/integration-test-dependencies.patch
+          lock_before=$(shasum -a 256 pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+      - name: Replay frozen history before building
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OCF_EXACT_SOURCE"
+          test "$OCF_APP_VERSION:$OCF_APPLE_NATIVE_VERSION:$OCF_APP_BUILD" = "0.1.0-alpha.232:0.1.0:232"
+          git diff --exit-code -- CHANGELOG.md
+          PYTHONPATH=packaging python3 - <<'PYOVERLAY'
+          import hashlib, os
+          from pathlib import Path
+          from bundled_history_snapshot import replay_bundled_changelog
+          payload = replay_bundled_changelog(os.environ['OCF_BUNDLED_SNAPSHOT'], os.environ['OCF_BUNDLED_PLAN'])
+          if hashlib.sha256(payload).hexdigest() != os.environ['OCF_EXACT_HISTORY_SHA']:
+              raise SystemExit('Wrong frozen bytes before compilation')
+          Path('CHANGELOG.md').write_bytes(payload)
+          PYOVERLAY
+          printf 'OCF_FROZEN_BUILD_DATE=%s\n' "$(date -u -r "$(git show -s --format=%ct "$OCF_EXACT_SOURCE")" +%F)" >> "$GITHUB_ENV"
+
+      - name: Pin official FLAC in UI, terminate, and replay cold with HTTP blocked
+        id: parity
+        timeout-minutes: 29
+        run: |
+          set -euo pipefail
+          trace="$RUNNER_TEMP/ocf-parity-stages.txt"
+          mark() { printf 'OCF_APPLE_PARITY stage=%s\n' "$1" | tee -a "$trace"; }
+          mark simulator_boot
+          udid=$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)
+          capture_pin_evidence() {
+            local status=$? data=''
+            trap - EXIT
+            data=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data 2>/dev/null) || true
+            if [[ -n "$data" ]]; then
+              local pin_trace="$data/Library/Application Support/org.ocfproject.ocfPreview/.ocf-parity-pin-stages"
+              if [[ -f "$pin_trace" && ! -L "$pin_trace" ]]; then
+                head -c 8192 "$pin_trace" | awk '
+                  /^OCF_APPLE_PIN_STAGE (started|installed|tapping_keep_offline)$/ ||
+                  /^OCF_APPLE_PIN_BYTES received=[0-9]+ expected=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FAILURE kind=[a-z]+ received=[0-9]+$/ ||
+                  /^OCF_APPLE_PIN_FINAL stage=[a-z_]+ received=[0-9]+$/ { print }
+                ' > "$RUNNER_TEMP/ocf-parity-pin-stages.txt" || true
+              fi
+            fi
+            exit "$status"
+          }
+          trap capture_pin_evidence EXIT
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          encoded=$(tr -d '\n' <tool/fixtures/apple-stereo-2s.flac.b64)
+          mkdir -p integration_test
+          for source in packaging/apple/apple_official_offline_*.dart.template; do
+            name=${source##*/}
+            cp -- "$source" "integration_test/${name%.template}"
+          done
+          target=integration_test/apple_official_offline_test.dart
+          mark simulator_build
+          flutter build ios --debug --simulator --no-codesign --no-pub --target="$target" \
+            --build-name="$OCF_APPLE_NATIVE_VERSION" --build-number="$OCF_APP_BUILD" \
+            --dart-define="OCF_APP_VERSION=$OCF_APP_VERSION" --dart-define="OCF_APP_BUILD=$OCF_APP_BUILD" --dart-define="OCF_APP_BUILD_DATE_UTC=$OCF_FROZEN_BUILD_DATE" \
+            --dart-define=OCF_APPLE_HOSTED_PARITY=true --dart-define="OCF_APPLE_PROBE_FLAC=$encoded"
+          binary="$PWD/build/ios/iphonesimulator/Runner.app"
+          bundled="$binary/Frameworks/App.framework/flutter_assets/CHANGELOG.md"
+          test -f "$bundled"
+          test "$(shasum -a 256 "$bundled" | cut -d ' ' -f 1)" = "$OCF_EXACT_HISTORY_SHA"
+          mark frozen_integration_bundle_verified
+          driver=integration_test/apple_official_offline_driver.dart
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-pin.json"
+          python3 packaging/apple/run-parity-drive.py pin flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-application-binary="$binary" \
+            2>&1 | awk '/^([^[:alnum:]]*flutter: )?OCF_APPLE_[A-Z_]+([[:space:]][a-zA-Z0-9_.= -]+)?$/ { print; fflush() }' | tee -a "$trace"
+          jq -e '.phase == "pin" and .syntheticClockAndEof and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          jq . "$OCF_PARITY_RECEIPT"
+          mark pin_verified
+          container=$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          test -f "$container/Library/Application Support/org.ocfproject.ocfPreview/.ocf-simulator-offline-parity"
+          export OCF_PARITY_RECEIPT="$RUNNER_TEMP/ocf-parity-relaunch.json"
+          # A second drive with --use-application-binary reinstalls the bundle.
+          # Relaunch the existing install, then attach without running install.
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          mark cold_launch
+          xcrun simctl launch "$udid" org.ocfproject.ocfPreview \
+            --start-paused --enable-checked-mode --verify-entry-points \
+            --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+          ready=false
+          for _ in {1..90}; do
+            if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          python3 packaging/apple/run-parity-drive.py cold flutter drive --debug --no-pub --keep-app-running -d "$udid" --driver="$driver" \
+            --target="$target" --use-existing-app="http://127.0.0.1:$port/" \
+            2>&1 | awk '/^([^[:alnum:]]*flutter: )?OCF_APPLE_[A-Z_]+([[:space:]][a-zA-Z0-9_.= -]+)?$/ { print; fflush() }' | tee -a "$trace"
+          jq . "$OCF_PARITY_RECEIPT"
+          test "$container" = "$(xcrun simctl get_app_container "$udid" org.ocfproject.ocfPreview data)"
+          jq -e '.phase == "cold-offline" and .networkDenied and .playbackClockAdvanced and .bytes == 89811714 and .sha256 == "413a958e494a601e4e3a7602cb875c7fdf79d4cf06b7ada1a97aae060e499da6"' "$OCF_PARITY_RECEIPT"
+          xcrun simctl terminate "$udid" org.ocfproject.ocfPreview
+          mark cold_verified
+          # The expected test overlay is not a lockfile mutation. Undo just
+          # that patch and reject any other change to the dependency inputs.
+          git apply --reverse packaging/apple/integration-test-dependencies.patch
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+
+      - name: Retain only public-safe official offline receipts
+        if: ${{ always() && steps.parity.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-apple-frozen-offline-receipts-${{ env.OCF_EXACT_SOURCE }}
+          path: |
+            ${{ runner.temp }}/ocf-parity-pin.json
+            ${{ runner.temp }}/ocf-parity-relaunch.json
+            ${{ runner.temp }}/ocf-parity-stages.txt
+            ${{ runner.temp }}/ocf-parity-pin-stages.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Restore tagged changelog after verification
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f CHANGELOG.md ]]; then
+            git restore --worktree -- CHANGELOG.md
+            git diff --exit-code -- CHANGELOG.md
+          fi
