@@ -13,11 +13,11 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 
-- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below are from Android Labs.
+- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below distinguish Android Preview from the older Labs gallery reference.
 
 ## Screenshots
 
-The Linux examples below are from Alpha.147. Quick Play is shown on Android from Alpha.218. All captures use clean profiles.
+The Linux examples below are from Alpha.147. Quick Play and the Visualizer are shown on Android Preview Alpha.237 with a sample recording on a clean API 35 emulator. Older captures are labeled separately.
 
 ### Official recordings
 <img src="docs/screenshots/official-library-linux.png" alt="The OCF official recording library with search, filters, and function cue previews" width="760">
@@ -29,7 +29,7 @@ The Linux examples below are from Alpha.147. Quick Play is shown on Android from
 <img src="docs/screenshots/create-linux.png" alt="Create tab with options to build a mix or timeline, record audio, and open saved sessions" width="760">
 
 ### Quick Play
-<img src="docs/screenshots/quick-play-android.png" alt="Quick Play in Android with Ocean surf selected and the loop set to Until stopped" width="370">
+<img src="docs/screenshots/quick-play-android.png" alt="Quick Play with an external WAV selected, Ocean surf added, and the loop set to Until stopped" width="300"> <img src="docs/screenshots/quick-play-presets-android.png" alt="The Focus picker places MSS variants beside Focus 10 and Focus 12 and has a Download missing presets action" width="300">
 
 Focus downloads show the active preset and progress. The bulk picker displays the download size before starting.
 
@@ -37,12 +37,13 @@ Focus downloads show the active preset and progress. The bulk picker displays th
 
 Download screenshots: clean API 36 emulator, development build from Focus download source 848e17f.
 
-### Eyes Open visuals (Android Preview)
-<img src="docs/screenshots/labs-eyes-open-fullscreen-android.png" alt="OCF Labs built-in Eyes Open squares in Android fullscreen without app, status, or navigation controls" width="300">
+### Visualizer (Android Preview)
 
-<img src="docs/screenshots/labs-milkdrop-gallery-android.png" alt="Searchable original MilkDrop gallery showing author and preset names after downloading the verified pack" width="300">
+<img src="docs/screenshots/visualizer-player-android.png" alt="Now Playing shows the sample WAV, Ocean surf, the Volume slider and the Visualizer button" width="300"> <img src="docs/screenshots/visualizer-inline-android.png" alt="Now Playing with the Orbital Glow visualizer inline and fullscreen, pause, preset and rotation controls underneath" width="300">
 
-Screenshots are from an earlier signed Labs build (`9c06e1d`) on an API 36 emulator. The fullscreen image shows an OCF built-in preset; the gallery shows the Original catalog. Tap in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
+<img src="docs/screenshots/visualizer-fullscreen-android.png" alt="OCF Orbital Glow fills the Android screen with the app controls and system bars hidden" width="300">
+
+Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily. The [searchable Original MilkDrop gallery](docs/screenshots/labs-milkdrop-gallery-android.png) is shown in an earlier Labs capture (API 36, `9c06e1d`).
 
 ## Download
 
