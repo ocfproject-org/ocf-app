@@ -268,6 +268,7 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
 
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
 void request_apple_alert_preference(ocf_engine& e) {
+  if (e.apple_alert_preference_lease) return;
   std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
   if (apple_alert_preference_leases == 0) {
     auto* session = [AVAudioSession sharedInstance];
@@ -807,10 +808,18 @@ int pause_locked(ocf_engine& e, bool transient_focus) {
   // An explicit pause, route-loss pause, or permanent loss revokes ownership
   // even when the engine is already paused. Repeated transient losses do not.
   if (!transient_focus) e.focus_interrupted = false;
-  if (e.state.load(std::memory_order_acquire) != OCF_PLAYING || !e.started) return 0;
+  if (e.state.load(std::memory_order_acquire) != OCF_PLAYING || !e.started) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
+    return 0;
+  }
   const auto code = ma_device_stop(&e.device);
   if (!code) {
     e.started = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
     e.mixer.transport().pause();
     if (e.mixer.transport().state() == ocf::SessionClock::State::paused) {
       e.focus_interrupted = transient_focus;
@@ -825,7 +834,11 @@ int resume_locked(ocf_engine& e) {
   if (e.state.load(std::memory_order_acquire) != OCF_PAUSED || !e.initialized) return 0;
   if (expire_wall_timer(e)) return 0;
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
-  if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) return MA_ERROR;
+  request_apple_alert_preference(e);
+  if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) {
+    release_apple_alert_preference(e);
+    return MA_ERROR;
+  }
 #endif
   e.mixer.transport().resume();
   return start_device(e);
@@ -857,10 +870,12 @@ void observe_apple_audio(ocf_engine& e) {
       if (kind == AVAudioSessionInterruptionTypeBegan) {
         pause_locked(*engine, true);
       } else if (kind == AVAudioSessionInterruptionTypeEnded && engine->focus_interrupted) {
-        if (!should_resume || engine->rerouted.load(std::memory_order_acquire))
+        if (!should_resume || engine->rerouted.load(std::memory_order_acquire)) {
           engine->focus_interrupted = false;
-        else
+          release_apple_alert_preference(*engine);
+        } else {
           resume_locked(*engine);
+        }
       }
     });
   }];
