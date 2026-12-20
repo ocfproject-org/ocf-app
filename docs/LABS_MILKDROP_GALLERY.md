@@ -3,7 +3,7 @@
 In an Android Preview build that includes Eyes Open, start any audio in OCF
 and choose **Visualizer** from **Now Playing**. Listening does not
 require the visualizer. Closing Eyes Open leaves your audio playing. This
-guide does not announce a Google Play release or support on other platforms.
+guide does not announce a Google Play rollout. See the [Linux Preview guide](LINUX_EYES_OPEN.md) for the opt-in Linux build. The presence of a Visualizer control is the way to tell whether your particular installer includes it.
 
 Before original motion starts the first time, OCF explains that some presets
 flash rapidly. Choose **Not now** to keep listening without visuals or a
@@ -13,7 +13,7 @@ decision to start on that device, independently of the preset cache.
 After you start, OCF downloads about 5 MB directly from projectM on GitHub:
 **552 standard MilkDrop presets plus 67 textures**, not every projectM
 collection. The app verifies and caches the catalog for offline use. If it
-cannot download on first use, retry once connected. The installer does not
+cannot download on first use, retry once connected. You can leave the gallery or keep listening while the pack downloads. A brief on-screen message confirms when it is ready; it does not start visuals on its own. The installer does not
 contain these third-party presets or textures.
 
 Use **Original MilkDrop presets** to search by name or let shuffle play the
@@ -92,7 +92,7 @@ gates. Do not enable third-party
 motion or put the stock presets into automatic rotation on headless load
 evidence alone. Preserve the Labs signing identity and users’ saved data.
 
-See [the captured fullscreen example](screenshots/labs-eyes-open-fullscreen-android.png).
+See the current Android Preview examples: [inline controls](screenshots/visualizer-inline-android.png) and [immersive fullscreen](screenshots/visualizer-fullscreen-android.png). Both use the OCF-authored Orbital Glow preset.
 
 ## Private Labs.6: automatic setup and shuffle
 

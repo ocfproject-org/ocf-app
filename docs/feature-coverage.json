@@ -3,10 +3,11 @@
     "name": "Quick Play",
     "help_id": "app-quick-play",
     "screenshots": [
-      "docs/screenshots/quick-play-android.png"
+      "docs/screenshots/quick-play-android.png",
+      "docs/screenshots/quick-play-presets-android.png"
     ],
     "in_app_screenshot": "docs/screenshots/quick-play-android.png",
-    "capture": "Android Preview Alpha.218, clean API 35 emulator, source 3f3bcf2cc21e4cd78272c11d1cd27b841d2d22a9"
+    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. Quick Play shows a synthetic WAV, Ocean surf and Until stopped; the picker shows standard Focus beds next to MSS variants."
   },
   "feature-quick-play-open-external.txt": {
     "name": "Quick Play",
@@ -14,16 +15,18 @@
     "screenshots": [
       "docs/screenshots/quick-play-android.png"
     ],
-    "capture": "The earlier Android Alpha.218 screenshot illustrates Quick Play timer and background controls, not the external picker."
+    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. A sample WAV selected through the Android system picker is shown without importing it."
   },
   "feature-labs-milkdrop-original.txt": {
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",
     "screenshots": [
-      "docs/screenshots/labs-eyes-open-fullscreen-android.png",
+      "docs/screenshots/visualizer-player-android.png",
+      "docs/screenshots/visualizer-inline-android.png",
+      "docs/screenshots/visualizer-fullscreen-android.png",
       "docs/screenshots/labs-milkdrop-gallery-android.png"
     ],
-    "capture": "Earlier signed Labs build from 9c06e1d9613d70643de9414277da8c33b5c416a8 on API 36; the fullscreen image shows a built-in preset and hidden Android system bars; the gallery shows the verified Original catalog. These are not captures of the signed Android Preview release."
+    "capture": "Signed Android Preview Alpha.237, clean API 35 emulator; combined source tree cb1ea043f18fb0cc98cba8f7c80b194babacdcc0. Shows the current Visualizer button and the OCF-authored Orbital Glow preset inline and in immersive fullscreen. The Original gallery is an earlier Labs capture from 9c06e1d9613d70643de9414277da8c33b5c416a8 on API 36."
   },
   "feature-linux-eyes-open-preview.txt": {
     "name": "Eyes Open visuals",

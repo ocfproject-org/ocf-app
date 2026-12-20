@@ -195,6 +195,10 @@ final _appGuides = [
       'Now playing shows the current audio. Pause keeps your position; Resume continues. Stop ends the session. Where a recording has a single seekable timeline, drag the position slider to move within it.',
       'In Create → Play local audio or noise, choose a Sleep timer before you start. A paused timer does not count down; it continues after Resume. The mini-player keeps basic controls available while browsing.',
     ]),
+    _nativeSection('visualizer', 'Use the optional Visualizer', [
+      'If your build shows Visualizer in Now Playing, you can open it while any audio is playing. Visuals are optional. Before the first use, read the flashing-motion notice and choose whether to start. Closing the Visualizer leaves the current audio playing.',
+      'After you choose to start, Original MilkDrop downloads once and can be used offline when the pack is ready. Choose a preset or set a rotation interval in the gallery. Tap the full-screen visual to reveal controls again, or go back to return to Now Playing.',
+    ]),
   ]),
   _nativeGuide('app-stereo', 'Check your headphones', [
     _nativeSection('left-right', 'Test both channels before listening', [
