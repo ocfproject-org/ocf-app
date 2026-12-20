@@ -262,8 +262,8 @@ final _appGuides = [
   ]),
   _nativeGuide('app-backup', 'Back up or restore app data', [
     _nativeSection('safe-restore', 'Review before restoring', [
-      'Create an app backup and save a copy somewhere you can find again. Keep this file private because it can contain your own settings and recordings.',
-      'When restoring, choose a backup and let the app check it. Review what will enter your Library before you confirm. Opening a review does not restore anything.',
+      'Tap Prepare an app backup and choose what to include before preparation starts. Watch the current step, review the settings and categories, and use Save backup as… to keep a copy outside the app. Keep the file private because it can contain your own settings and recordings.',
+      'Choose All portable data when you want to restore My Morning pins from a full backup. Review what will enter your Library before you confirm. If an older backup only brought back the audio, choose that voice recording in Record affirmations and save it with the My Morning pin enabled.',
     ]),
   ]),
   _nativeGuide(

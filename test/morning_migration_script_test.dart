@@ -48,7 +48,7 @@ void main() {
       final snapshot = await source.load();
       final shared = selectBackupLibrary(
         snapshot,
-        BackupCategory.values.toSet(),
+        {BackupCategory.affirmations},
       );
       final expected = [
         personalText,

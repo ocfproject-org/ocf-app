@@ -95,6 +95,69 @@ void main() {
     expect(find.text('Track saved and pinned to My Morning.'), findsOneWidget);
   });
 
+  testWidgets(
+    'restored narration can be picked and pinned without recording again',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 820));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final restored = LocalAudio(
+        'c' * 64,
+        'wav',
+        'Restored Morning voice',
+        MediaRole.narration,
+        12,
+      );
+      final saved = <(SessionTimeline, bool)>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AffirmationTrackPage(
+            loadMedia: () async => [restored, bed],
+            loadMorningScript: () async => null,
+            useMorningByDefault: true,
+            recordVoice: (_) async =>
+                fail('A restored recording must not open the microphone'),
+            importBed: () async => null,
+            preview: (_) async => fail('No implicit playback'),
+            save: (track, pin) async => saved.add((track, pin)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final selector = find.widgetWithText(
+        InputDecorator,
+        'Affirmation recording',
+      );
+      await tester.ensureVisible(selector);
+      await tester.tap(selector);
+      await tester.pumpAndSettle();
+      expect(find.text('Soft stereo bed'), findsNothing);
+      await tester.tap(find.text('Restored Morning voice').last);
+      await tester.pumpAndSettle();
+      final pin = find.widgetWithText(
+        CheckboxListTile,
+        'Pin this track to My Morning when saved',
+      );
+      await tester.scrollUntilVisible(
+        pin,
+        175,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<CheckboxListTile>(pin).value, isTrue);
+      final save = find.text('Save affirmation track');
+      await tester.scrollUntilVisible(
+        save,
+        175,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(saved.single.$1.sources, {restored.key});
+      expect(saved.single.$2, isTrue);
+    },
+  );
+
   test(
     'morning recording script uses only selected, resolvable lines in order',
     () {

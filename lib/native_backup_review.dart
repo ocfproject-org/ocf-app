@@ -32,6 +32,7 @@ reviewNativeBackup({
   required NativeBackupInventory inventory,
   required PersonalTakeIndex destinationTakes,
   BackupAudioProbe inspectAudio = probeBackupAudio,
+  void Function(int completed, int total)? onAudioProgress,
 }) async {
   final files = inventory.entries;
   File file(String path) => File('${stage.path}/$path');
@@ -86,9 +87,12 @@ reviewNativeBackup({
 
   final audio = <String, LocalAudio>{};
   final byPath = <String, LocalAudio>{};
-  for (final path in files.keys.where(
-    (path) => path.contains('media/') && path.endsWith('.json'),
-  )) {
+  final audioMetadata = files.keys
+      .where((path) => path.contains('media/') && path.endsWith('.json'))
+      .toList();
+  var reviewedAudio = 0;
+  onAudioProgress?.call(reviewedAudio, audioMetadata.length);
+  for (final path in audioMetadata) {
     final item = LocalAudio.fromJson(await json(path));
     final media = path.substring(0, path.length - 5);
     if (media.split('/').last != item.key) invalid('recording identity');
@@ -110,6 +114,7 @@ reviewNativeBackup({
     );
     audio.putIfAbsent(item.key, () => measured);
     byPath[media] = measured;
+    onAudioProgress?.call(++reviewedAudio, audioMetadata.length);
   }
 
   final references = <String>{

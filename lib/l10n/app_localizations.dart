@@ -3106,6 +3106,30 @@ abstract class AppLocalizations {
   /// **'Could not complete the backup operation. Check available storage and try again.'**
   String get backupOperationFailed;
 
+  /// No description provided for @backupExportCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying data for the backup'**
+  String get backupExportCopying;
+
+  /// No description provided for @backupExportBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Building the backup file'**
+  String get backupExportBuilding;
+
+  /// No description provided for @backupExportVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the backup file'**
+  String get backupExportVerifying;
+
+  /// No description provided for @backupExportReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking recordings and sessions'**
+  String get backupExportReviewing;
+
   /// No description provided for @backupPreparing.
   ///
   /// In en, this message translates to:
@@ -3231,6 +3255,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.'**
   String get backupCareNote;
+
+  /// No description provided for @backupExportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get backupExportSection;
+
+  /// No description provided for @backupRestoreSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a backup'**
+  String get backupRestoreSection;
+
+  /// No description provided for @backupAllPortable.
+  ///
+  /// In en, this message translates to:
+  /// **'All portable data'**
+  String get backupAllPortable;
+
+  /// No description provided for @backupFullScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Selecting everything also includes your working mix, timeline, and imported audio.'**
+  String get backupFullScope;
+
+  /// No description provided for @backupSelectedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected categories: {categories}.'**
+  String backupSelectedCategories(String categories);
+
+  /// No description provided for @backupSettingsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.'**
+  String get backupSettingsScope;
+
+  /// No description provided for @backupSettingsSavedScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings included: {settings}.'**
+  String backupSettingsSavedScope(String settings);
+
+  /// No description provided for @backupPortableAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get backupPortableAppearance;
+
+  /// No description provided for @backupPortableSmartPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play'**
+  String get backupPortableSmartPlay;
+
+  /// No description provided for @backupPortableWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible website preferences'**
+  String get backupPortableWebsite;
+
+  /// No description provided for @backupPortableWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome prompt'**
+  String get backupPortableWelcome;
+
+  /// No description provided for @backupSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved appearance or Smart Play preferences were found to include.'**
+  String get backupSettingsEmpty;
+
+  /// No description provided for @backupSettingsNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and Smart Play settings were not selected.'**
+  String get backupSettingsNotSelected;
+
+  /// No description provided for @backupRestoreFullScope.
+  ///
+  /// In en, this message translates to:
+  /// **'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.'**
+  String get backupRestoreFullScope;
+
+  /// No description provided for @atReuseVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a voice recording already in your Library, import a file, or record a new one.'**
+  String get atReuseVoice;
+
+  /// No description provided for @atImportVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a voice recording'**
+  String get atImportVoice;
 
   /// No description provided for @backupPrepare.
   ///

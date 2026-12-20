@@ -11,6 +11,11 @@ enum BackupCategory {
   reminders,
 }
 
+/// Selecting all portable categories must mean the same as a full backup,
+/// not six filtered shares that discard routine links and working data.
+bool selectsFullPortableBackup(Set<BackupCategory>? selected) =>
+    selected == null || selected.containsAll(BackupCategory.values);
+
 /// The native website-library record aggregates several unrelated data sets.
 /// Keep the legacy wire shape, but carry only categories chosen for restore
 /// or export. Empty lists are intentional absence, not deletion instructions.
@@ -19,6 +24,9 @@ JsonObject selectBackupLibrary(
   Set<BackupCategory> selected,
 ) {
   WebBackup.fromNativeLibrary(source);
+  if (selectsFullPortableBackup(selected)) {
+    return {...source}..remove('nativePracticeConsent');
+  }
   bool includes(BackupCategory category) => selected.contains(category);
   final affirmations = includes(BackupCategory.affirmations);
   final learned = includes(BackupCategory.learned);
@@ -54,6 +62,13 @@ Set<String> selectNativeBackupPaths(
   required Set<String> sessionMedia,
   required Set<String> voiceMedia,
 }) {
+  if (selectsFullPortableBackup(selected)) {
+    return Set.unmodifiable(
+      available.where(
+        (path) => NativeBackupInventory.maxFileSize(path) != null,
+      ),
+    );
+  }
   final media = <String>{
     if (selected.contains(BackupCategory.sessions)) ...sessionMedia,
     if (selected.contains(BackupCategory.voice)) ...voiceMedia,

@@ -1928,6 +1928,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 
   @override
+  String get backupExportCopying =>
+      'Copiando los datos para la copia de seguridad';
+
+  @override
+  String get backupExportBuilding => 'Creando el archivo de copia de seguridad';
+
+  @override
+  String get backupExportVerifying =>
+      'Verificando el archivo de copia de seguridad';
+
+  @override
+  String get backupExportReviewing => 'Comprobando las grabaciones y sesiones';
+
+  @override
   String get backupPreparing =>
       'Preparando y verificando la copia de seguridad';
 
@@ -2027,6 +2041,64 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get backupCareNote =>
       'Guarda una copia de seguridad fuera de la aplicación antes de desinstalarla o cambiar entre la versión preliminar y la de la tienda. La copia puede contener grabaciones de voz personales, sesiones, ajustes y datos de práctica. No incluye el audio oficial descargado.';
+
+  @override
+  String get backupExportSection => 'Hacer una copia';
+
+  @override
+  String get backupRestoreSection => 'Restaurar desde una copia';
+
+  @override
+  String get backupAllPortable => 'Todos los datos transferibles';
+
+  @override
+  String get backupFullScope =>
+      'Si seleccionas todo, también se incluyen la mezcla en curso, la línea de tiempo y el audio importado.';
+
+  @override
+  String backupSelectedCategories(String categories) {
+    return 'Categorías seleccionadas: $categories.';
+  }
+
+  @override
+  String get backupSettingsScope =>
+      'Incluye la apariencia guardada, Smart Play y las preferencias web compatibles. No incluye el idioma de la aplicación, las preferencias del visualizador ni los ajustes del sistema Android.';
+
+  @override
+  String backupSettingsSavedScope(String settings) {
+    return 'Ajustes incluidos: $settings.';
+  }
+
+  @override
+  String get backupPortableAppearance => 'Apariencia';
+
+  @override
+  String get backupPortableSmartPlay => 'Smart Play';
+
+  @override
+  String get backupPortableWebsite => 'Preferencias web compatibles';
+
+  @override
+  String get backupPortableWelcome => 'Pantalla de bienvenida';
+
+  @override
+  String get backupSettingsEmpty =>
+      'No se encontraron preferencias guardadas de apariencia o Smart Play para incluir.';
+
+  @override
+  String get backupSettingsNotSelected =>
+      'No seleccionaste los ajustes de apariencia y Smart Play.';
+
+  @override
+  String get backupRestoreFullScope =>
+      'Si están disponibles, restaura las sesiones fijadas de Mi mañana, la mezcla en curso y la línea de tiempo junto con el resto de la copia.';
+
+  @override
+  String get atReuseVoice =>
+      'Usa una grabación de voz de tu biblioteca, importa un archivo o graba uno nuevo.';
+
+  @override
+  String get atImportVoice => 'Importar una grabación de voz';
 
   @override
   String get backupPrepare =>
