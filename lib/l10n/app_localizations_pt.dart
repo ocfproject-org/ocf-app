@@ -4820,7 +4820,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpQuickPlayDownloads =>
-      'Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Você pode sair do seletor durante o download. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.';
+      'Use Baixar predefinições que faltam para ver quantos dados ainda serão transferidos. Durante o download, você pode continuar explorando, reproduzir uma predefinição salva ou sair do seletor. Um aviso breve aparece quando o download termina. No Android, confira a notificação de download, se disponível. Se houver uma interrupção, selecione a predefinição ou Baixar predefinições que faltam novamente para reaproveitar arquivos salvos e downloads parciais.';
 
   @override
   String get quickPresetStorageBusy =>

@@ -12,6 +12,8 @@ import 'package:ocf_preview/official.dart';
 import 'package:ocf_preview/official_save_download.dart';
 
 class _HeldTransfer extends OfficialTransfer {
+  _HeldTransfer({this.cacheHit = false});
+  final bool cacheHit;
   final gate = Completer<void>();
   bool closed = false;
 
@@ -22,7 +24,7 @@ class _HeldTransfer extends OfficialTransfer {
     OfficialRecordingFormat format = OfficialRecordingFormat.mp3,
     void Function(int, int)? progress,
   }) async {
-    progress?.call(1, 2);
+    if (!cacheHit) progress?.call(1, 2);
     await gate.future;
     if (cancelled) throw const TransferCancelled();
     return File('${root.path}/recording.flac');
@@ -49,7 +51,11 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       ManagedLibrary.channel, null,
     ));
-    final download = OfficialSaveDownload(android: true);
+    final completed = <String>[];
+    final download = OfficialSaveDownload(
+      android: true,
+      onCompleted: (msg) => completed.add(msg(lookupAppLocalizations(const Locale('en')))),
+    );
     addTearDown(download.dispose);
     final transfer = _HeldTransfer();
     final recording = OfficialAudio(
@@ -96,5 +102,16 @@ void main() {
     expect(messages.last.method, 'stopOfficialPackDownloadService');
     expect(transfer.closed, isTrue);
     expect(officialCacheAccess.busy, isFalse);
+    expect(completed.single, contains('Synthetic original'));
+    expect(download.status, isNull);
+    final cached = _HeldTransfer(cacheHit: true)..gate.complete();
+    final cacheTask = download.save(
+      Directory.systemTemp, recording, OfficialRecordingFormat.flac,
+      () => cached, lookupAppLocalizations(const Locale('en')),
+    );
+    await tester.pump();
+    expect(await cacheTask, isTrue);
+    expect(completed, hasLength(1));
+    expect(download.status, isNull);
   });
 }

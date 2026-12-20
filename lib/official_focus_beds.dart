@@ -319,7 +319,10 @@ Future<LocalAudio> _installOfficialFocusBed(
 
 /// App-owned transfer state: leaving a route never owns or cancels the job.
 class QuickPresetDownloads extends ChangeNotifier {
-  QuickPresetDownloads({bool? android}) : _android = android ?? Platform.isAndroid;
+  QuickPresetDownloads({bool? android, this.onCompleted})
+    : _android = android ?? Platform.isAndroid;
+
+  final void Function(String Function(AppLocalizations))? onCompleted;
 
   final bool _android;
   OfficialTransfer? _transfer;
@@ -329,6 +332,7 @@ class QuickPresetDownloads extends ChangeNotifier {
   OfficialFocusBed? current;
   double? progress;
   int position = 0, count = 0;
+  int _savedRevision = 0;
   String Function(AppLocalizations)? result;
 
   String label(AppLocalizations copy) {
@@ -411,6 +415,8 @@ class QuickPresetDownloads extends ChangeNotifier {
 
     LocalAudio? last;
     var saved = 0;
+    var transferred = 0;
+    String Function(AppLocalizations)? completion;
     try {
       if (_android) {
         try {
@@ -463,8 +469,10 @@ class QuickPresetDownloads extends ChangeNotifier {
         progress = null;
         _changed();
         unawaited(notifyAndroid());
+        var hadTransfer = false;
         last = await save(bed, transfer, (received, total) {
           if (total <= 0 || !identical(current, bed)) return;
+          if (received > 0) hadTransfer = true;
           final value = (received / total).clamp(0.0, 1.0);
           if (progress == null || value == 1 || (value - progress!) >= .01) {
             progress = value;
@@ -473,11 +481,19 @@ class QuickPresetDownloads extends ChangeNotifier {
           }
         });
         saved++;
+        if (hadTransfer) {
+          transferred++;
+          _savedRevision++;
+          _changed();
+        }
       }
-      final title = beds.last.title;
-      result = batch
-          ? (copy) => copy.quickPresetBatchSaved(saved)
-          : (copy) => copy.quickPresetSaved(title);
+      if (transferred > 0) {
+        final title = beds.last.title;
+        completion = batch
+            ? (copy) => copy.quickPresetBatchSaved(transferred)
+            : (copy) => copy.quickPresetSaved(title);
+        if (onCompleted == null) result = completion;
+      }
       return last;
     } on TransferCancelled {
       result = interrupted
@@ -514,6 +530,7 @@ class QuickPresetDownloads extends ChangeNotifier {
       progress = null;
       backgroundUnavailable = false;
       _changed();
+      if (!_disposed && completion != null) onCompleted?.call(completion);
     }
   }
 
@@ -688,22 +705,30 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   String _query = '';
   late Future<List<LocalAudio>> _libraryItems = widget.library.list();
   bool get _busy => _transfer != null || (widget.quickDownloads?.busy ?? false);
+  bool get _canUseCached => !_checking && _transfer == null && !_bulkPlanning;
   bool _bulkPlanning = false;
   bool _observedBusy = false;
+  int _observedSavedRevision = 0;
 
   @override
   void initState() {
     super.initState();
     _observedBusy = widget.quickDownloads?.busy ?? false;
+    _observedSavedRevision = widget.quickDownloads?._savedRevision ?? 0;
     widget.quickDownloads?.addListener(_queueChanged);
   }
 
   void _queueChanged() {
-    final active = widget.quickDownloads?.busy ?? false;
-    if (active == _observedBusy) return;
+    final queue = widget.quickDownloads;
+    final active = queue?.busy ?? false;
+    final revision = queue?._savedRevision ?? 0;
+    if (active == _observedBusy && revision == _observedSavedRevision) return;
     setState(() {
-      if (!active) _libraryItems = widget.library.list();
+      if (!active || revision != _observedSavedRevision) {
+        _libraryItems = widget.library.list();
+      }
       _observedBusy = active;
+      _observedSavedRevision = revision;
     });
   }
 
@@ -761,7 +786,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
 
 
   Future<void> _useSaved(OfficialFocusBed bed) async {
-    if (_checking || _busy || _bulkPlanning) return;
+    if (!_canUseCached) return;
     setState(() {
       _checking = true;
       _error = null;
@@ -793,11 +818,17 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final queue = widget.quickDownloads;
     if (queue != null) {
       setState(() => _error = null);
-      final item = await queue.download(
+      // Downloading is not selection: leave the picker and its current
+      // choice alone, even if this finishes while the route is visible.
+      final task = queue.download(
         [bed], widget.save, ocfStrings(context), batch: false,
       );
-      if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true) {
-        Navigator.of(context).pop((bed, item));
+      if (!widget.searchable) {
+        final item = await task;
+        if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true)
+          Navigator.of(context).pop((bed, item));
+      } else {
+        unawaited(task);
       }
       return;
     }
@@ -865,7 +896,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
               Text(copy.ofbedHelp),
               if (widget.searchable)
                 TextField(
-                  enabled: !_checking && !_busy,
+                  enabled: !_checking && _transfer == null,
                   decoration: InputDecoration(labelText: copy.quickPresetSearch),
                   onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
                 ),
@@ -939,7 +970,8 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final duration = bed.seconds ~/ 60;
     final saved = existing != null && _canUseAsFocusBed(existing.role);
     final conflict = existing != null && !saved;
-    final enabled = !_checking && !_busy && !_bulkPlanning && !conflict;
+    final enabled = !conflict &&
+        (saved ? _canUseCached : !_checking && !_busy && !_bulkPlanning);
     return ListTile(
       title: Text(bed.title),
       subtitle: Text(
