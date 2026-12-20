@@ -6,7 +6,7 @@ ocf_build_private_macos_projectm() {
   patch="$tmp/projectm-fbo.diff"
   base64 -D -i "$root/packaging/apple/visualizer/projectm-4.1.8-explicit-fbo.diff.b64" > "$patch"
   test "$(shasum -a 256 "$patch" | cut -d' ' -f1)" = \
-    7eb0302ea70a08f6ae8f3293f71307b16a79780a59f658384dec077d7723ce35
+    9770939a75e4e70e725b8e1525b910963699d49831d6d997785ef8e61ea9d5db
   git -c advice.detachedHead=false clone -q --branch v4.1.8 --depth=1 \
     --recurse-submodules --shallow-submodules \
     https://github.com/projectM-visualizer/projectm "$tmp/projectm"
