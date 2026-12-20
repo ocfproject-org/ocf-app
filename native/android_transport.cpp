@@ -29,6 +29,11 @@ extern "C" JNIEXPORT jint JNICALL
 Java_org_ocfproject_ocf_preview_OcfPlaybackService_nativeResumeFromFocus(JNIEnv*, jobject) {
   return ocf_resume_from_audio_focus(ocf_android_shared_engine());
 }
+extern "C" JNIEXPORT void JNICALL
+Java_org_ocfproject_ocf_preview_OcfPlaybackService_nativeSetTemporaryDucking(
+    JNIEnv*, jobject, jboolean ducked) {
+  ocf_temporary_duck(ocf_android_shared_engine(), ducked == JNI_TRUE);
+}
 extern "C" JNIEXPORT jint JNICALL
 Java_org_ocfproject_ocf_preview_OcfPlaybackService_nativeStop(JNIEnv*, jobject) {
   return ocf_stop(ocf_android_shared_engine());

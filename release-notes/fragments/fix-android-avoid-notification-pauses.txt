@@ -1,1 +1,1 @@
-On Android 8 and later, ordinary notification sounds no longer ask OCF to pause your session. Android may briefly lower the volume instead. Calls and other interruptions that take over audio are handled separately.
+Ordinary Android notifications no longer stop an active session when Android allows playback to continue. The volume may briefly lower instead. Calls that take audio focus are handled separately.
