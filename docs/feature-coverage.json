@@ -8,6 +8,14 @@
     "in_app_screenshot": "docs/screenshots/quick-play-android.png",
     "capture": "Android Preview Alpha.218, clean API 35 emulator, source 3f3bcf2cc21e4cd78272c11d1cd27b841d2d22a9"
   },
+  "feature-quick-play-open-external.txt": {
+    "name": "Quick Play",
+    "help_id": "app-quick-play",
+    "screenshots": [
+      "docs/screenshots/quick-play-android.png"
+    ],
+    "capture": "The earlier Android Alpha.218 screenshot illustrates Quick Play timer and background controls, not the external picker."
+  },
   "feature-labs-milkdrop-original.txt": {
     "name": "Eyes Open visuals",
     "help_id": "app-labs-milkdrop-original",

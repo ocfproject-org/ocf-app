@@ -7693,7 +7693,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7765,13 +7765,13 @@ abstract class AppLocalizations {
   /// No description provided for @quickImport.
   ///
   /// In en, this message translates to:
-  /// **'Import an audio file'**
+  /// **'Open an audio file'**
   String get quickImport;
 
   /// No description provided for @quickImportFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t import that audio file.'**
+  /// **'Couldn’t open that audio file.'**
   String get quickImportFailed;
 
   /// No description provided for @quickNoBackground.
