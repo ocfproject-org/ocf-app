@@ -7,6 +7,10 @@
 #include <memory>
 
 #include "win32_window.h"
+#ifdef OCF_MAIN_PROJECTM_WINDOWS
+#include "eyes_open_motion_choice_channel.h"
+#include "eyes_open_windows.h"
+#endif
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -28,6 +32,10 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+#ifdef OCF_MAIN_PROJECTM_WINDOWS
+  std::unique_ptr<EyesOpenWindows> eyes_open_;
+  std::unique_ptr<EyesOpenMotionChoiceChannel> motion_choice_;
+#endif
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

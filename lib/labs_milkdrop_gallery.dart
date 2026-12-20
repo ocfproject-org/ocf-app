@@ -19,12 +19,13 @@ Future<bool> labsOriginalMotionAccepted() async {
   }
 }
 
-Future<void> rememberLabsOriginalMotionChoice() async {
+Future<bool> rememberLabsOriginalMotionChoice() async {
   try {
     await _motionChoice.invokeMethod<void>('accept');
+    return true;
   } on Object {
-    // The person explicitly chose to start this viewer. Ask again after
-    // recreation if the device could not retain that choice.
+    // Hosts decide whether the explicit choice can apply to this view only.
+    return false;
   }
 }
 

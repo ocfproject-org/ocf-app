@@ -36,5 +36,14 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
+if(OCF_MAIN_PROJECTM_WINDOWS)
+  target_sources(${BINARY_NAME} PRIVATE
+    eyes_open_windows.cpp eyes_open_motion_choice_channel.cpp)
+  target_compile_definitions(${BINARY_NAME} PRIVATE OCF_MAIN_PROJECTM_WINDOWS)
+  # The runner wrapper omits plugin_registrar.cc; Eyes Open registers a texture.
+  target_link_libraries(${BINARY_NAME} PRIVATE
+    flutter_wrapper_plugin libprojectM::projectM GLEW::glew opengl32 gdi32 advapi32)
+endif()
+
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)

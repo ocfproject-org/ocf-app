@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/strings.dart';
 import 'labs_milkdrop_gallery.dart';
 import 'labs_projectm_viewer.dart';
+
+const mainProjectMWindows = bool.fromEnvironment('OCF_MAIN_PROJECTM_WINDOWS');
 
 const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
@@ -20,12 +23,16 @@ const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
 /// the listening entry point. Audio and rendering never depend on each other.
 bool canShowEyesOpen({
   required bool isAndroid,
+  bool isWindows = false,
+  bool windowsEnabled = mainProjectMWindows,
   required bool hasAudioEngine,
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
   bool hasLinuxBackend = false,
-}) => ((enabled && isAndroid) || hasLinuxBackend) &&
-    hasAudioEngine && hasPlayback;
+}) =>
+    ((enabled && isAndroid) || hasLinuxBackend || (windowsEnabled && isWindows)) &&
+    hasAudioEngine &&
+    hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const _presets = ['square', 'orbit', 'ribbons'];
 Object? _rendererHandlerOwner;
@@ -209,9 +216,16 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         if (!mounted) return;
         if (!stored && !await askLabsOriginalMotion(context)) return;
         if (!mounted) return;
-        _originalMotionAccepted = true;
-        if (!stored) await rememberLabsOriginalMotionChoice();
+        final persisted = stored || await rememberLabsOriginalMotionChoice();
         if (!mounted) return;
+        if (!persisted &&
+            mainProjectMWindows &&
+            defaultTargetPlatform == TargetPlatform.windows) {
+          // No native acknowledgement: no texture, pack access or motion.
+          _failed = true;
+          return;
+        }
+        _originalMotionAccepted = true;
         await _checkGallery();
         if (!mounted) return;
       }

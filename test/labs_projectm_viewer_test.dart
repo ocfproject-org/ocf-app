@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +53,43 @@ void main() {
       ),
       false,
     );
+  });
+
+  test('Linux backend stays independent of the Windows opt-in', () {
+    for (final hasPlayback in [false, true]) {
+      for (final hasAudioEngine in [false, true]) {
+        expect(
+          canShowEyesOpen(
+            isAndroid: false,
+            isWindows: false,
+            windowsEnabled: false,
+            hasLinuxBackend: true,
+            hasAudioEngine: hasAudioEngine,
+            hasPlayback: hasPlayback,
+          ),
+          hasPlayback && hasAudioEngine,
+        );
+      }
+    }
+  });
+
+  test('Windows renderer needs its own opt-in and active app audio', () {
+    for (final enabled in [false, true]) {
+      for (final playback in [false, true]) {
+        for (final engine in [false, true]) {
+          expect(
+            canShowEyesOpen(
+              isAndroid: false,
+              isWindows: true,
+              hasAudioEngine: engine,
+              hasPlayback: playback,
+              windowsEnabled: enabled,
+            ),
+            enabled && playback && engine,
+          );
+        }
+      }
+    }
   });
 
   late List<MethodCall> calls;
@@ -149,6 +187,37 @@ void main() {
     await tap(tester, find.text('Open Eyes Open'));
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
+
+  testWidgets('Windows does not open motion when native choice was not saved', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final packCalls = <String>[];
+    messenger.setMockMethodCallHandler(optionalPack, (call) async {
+      packCalls.add(call.method);
+      return {
+        'state': 'ready',
+        'names': ['AlreadyCached.milk'],
+      };
+    });
+    messenger.setMockMethodCallHandler(motionChoice, (call) async {
+      motionCalls.add(call.method);
+      if (call.method == 'accepted') return false;
+      throw PlatformException(code: 'motion_choice_not_saved');
+    });
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
+    await tap(tester, find.text('Start visuals'));
+    expect(motionCalls, ['accepted', 'accept']);
+    expect(packCalls, isEmpty);
+    expect(last('open'), isNull);
+    expect(taps, 0);
+    expect(find.byType(Texture), findsNothing);
+  }, skip: !originalMotion || !mainProjectMWindows);
 
   testWidgets('cold and cached motion need an explicit accessible choice', (
     tester,
