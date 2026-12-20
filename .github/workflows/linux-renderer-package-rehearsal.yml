@@ -11,6 +11,8 @@ on:
       - packaging/prepare-linux-projectm.sh
       - packaging/linux-projectm-source-status.sh
       - packaging/test/test_linux_renderer_package.py
+      - lib/now_playing.dart
+      - lib/quick_play.dart
       - 'linux/**'
 
 permissions:

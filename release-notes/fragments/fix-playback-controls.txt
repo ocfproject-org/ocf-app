@@ -1,0 +1,1 @@
+Now Playing shows the Volume slider directly below transport controls and calls the optional button Visualizer. Quick Play no longer shows visualizer setup hints.

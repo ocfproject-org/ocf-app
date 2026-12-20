@@ -112,10 +112,11 @@ void main() {
 
           await tap(find.byTooltip(copy.playerResume));
           await tap(find.byTooltip(copy.stop));
-          await tap(find.text(copy.playerLevel('40%')));
-          final volume = tester.getSemantics(
-            find.bySemanticsLabel(copy.playerVolume),
-          );
+          final volumeControl = find.bySemanticsLabel(copy.playerVolume);
+          await tester.ensureVisible(volumeControl);
+          await tester.pumpAndSettle();
+          expect(volumeControl.hitTestable(), findsOneWidget);
+          final volume = tester.getSemantics(volumeControl);
           expect(
             volume.getSemanticsData().hasAction(SemanticsAction.increase),
             isTrue,

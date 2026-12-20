@@ -6373,19 +6373,19 @@ abstract class AppLocalizations {
   /// No description provided for @playerVolume.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume'**
+  /// **'Volume'**
   String get playerVolume;
 
   /// No description provided for @playerMuted.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume: Muted (0%)'**
+  /// **'Volume: Muted (0%)'**
   String get playerMuted;
 
   /// No description provided for @playerLevel.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume: {percent}'**
+  /// **'Volume: {percent}'**
   String playerLevel(String percent);
 
   /// No description provided for @playerVolumeHelp.
@@ -8113,14 +8113,8 @@ abstract class AppLocalizations {
   /// No description provided for @labsOpenEyesOpen.
   ///
   /// In en, this message translates to:
-  /// **'Open Eyes Open'**
+  /// **'Visualizer'**
   String get labsOpenEyesOpen;
-
-  /// No description provided for @labsQuickPlayHint.
-  ///
-  /// In en, this message translates to:
-  /// **'After playback starts, open Eyes Open in Now playing.'**
-  String get labsQuickPlayHint;
 
   /// No description provided for @labsExitFullScreen.
   ///
