@@ -1928,6 +1928,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 
   @override
+  String get backupExportCopying =>
+      'Copiando los datos para la copia de seguridad';
+
+  @override
+  String get backupExportBuilding => 'Creando el archivo de copia de seguridad';
+
+  @override
+  String get backupExportVerifying =>
+      'Verificando el archivo de copia de seguridad';
+
+  @override
+  String get backupExportReviewing => 'Comprobando las grabaciones y sesiones';
+
+  @override
   String get backupPreparing =>
       'Preparando y verificando la copia de seguridad';
 
@@ -2027,6 +2041,64 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get backupCareNote =>
       'Guarda una copia de seguridad fuera de la aplicación antes de desinstalarla o cambiar entre la versión preliminar y la de la tienda. La copia puede contener grabaciones de voz personales, sesiones, ajustes y datos de práctica. No incluye el audio oficial descargado.';
+
+  @override
+  String get backupExportSection => 'Hacer una copia';
+
+  @override
+  String get backupRestoreSection => 'Restaurar desde una copia';
+
+  @override
+  String get backupAllPortable => 'Todos los datos transferibles';
+
+  @override
+  String get backupFullScope =>
+      'Si seleccionas todo, también se incluyen la mezcla en curso, la línea de tiempo y el audio importado.';
+
+  @override
+  String backupSelectedCategories(String categories) {
+    return 'Categorías seleccionadas: $categories.';
+  }
+
+  @override
+  String get backupSettingsScope =>
+      'Incluye la apariencia guardada, Smart Play y las preferencias web compatibles. No incluye el idioma de la aplicación, las preferencias del visualizador ni los ajustes del sistema Android.';
+
+  @override
+  String backupSettingsSavedScope(String settings) {
+    return 'Ajustes incluidos: $settings.';
+  }
+
+  @override
+  String get backupPortableAppearance => 'Apariencia';
+
+  @override
+  String get backupPortableSmartPlay => 'Smart Play';
+
+  @override
+  String get backupPortableWebsite => 'Preferencias web compatibles';
+
+  @override
+  String get backupPortableWelcome => 'Pantalla de bienvenida';
+
+  @override
+  String get backupSettingsEmpty =>
+      'No se encontraron preferencias guardadas de apariencia o Smart Play para incluir.';
+
+  @override
+  String get backupSettingsNotSelected =>
+      'No seleccionaste los ajustes de apariencia y Smart Play.';
+
+  @override
+  String get backupRestoreFullScope =>
+      'Si están disponibles, restaura las sesiones fijadas de Mi mañana, la mezcla en curso y la línea de tiempo junto con el resto de la copia.';
+
+  @override
+  String get atReuseVoice =>
+      'Usa una grabación de voz de tu biblioteca, importa un archivo o graba uno nuevo.';
+
+  @override
+  String get atImportVoice => 'Importar una grabación de voz';
 
   @override
   String get backupPrepare =>
@@ -3786,7 +3858,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsCopyPracticeHelp =>
-      'Los recuentos son opcionales y se quedan en este dispositivo, a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.';
+      'El conteo está activado en las bibliotecas locales nuevas. Los recuentos se quedan en este dispositivo a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.';
 
   @override
   String get settingsCopyPracticeClear =>
@@ -4682,7 +4754,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Abre Reproducir → Reproducción rápida. Elige una base de Focus o un ajuste de Farfield, o selecciona un archivo de la Biblioteca. También puedes importar un WAV, FLAC o MP3. La reproducción rápida no crea una sesión guardada.';
+      'Abre Reproducir → Reproducción rápida. Elige una base de Focus, un ajuste de Farfield o una pista guardada en la Biblioteca. En Android, Linux y Windows, Abrir un archivo de audio permite reproducir WAV, FLAC o MP3 sin añadirlo a la Biblioteca. La reproducción rápida no crea una sesión guardada.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4724,10 +4796,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quickLibrary => 'Elegir de la biblioteca';
 
   @override
-  String get quickImport => 'Importar un archivo de audio';
+  String get quickImport => 'Abrir un archivo de audio';
 
   @override
-  String get quickImportFailed => 'No se pudo importar ese archivo de audio.';
+  String get quickImportFailed => 'No se pudo abrir ese archivo de audio.';
 
   @override
   String get quickNoBackground => 'Sin fondo';
@@ -4839,6 +4911,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String quickPresetQueued(String name) {
+    return 'En cola: $name';
+  }
+
+  @override
   String get quickPresetPaused =>
       'Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.';
 
@@ -4848,11 +4925,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayDownloads =>
-      'Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Puedes salir de la lista durante la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.';
+      'Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Durante la descarga puedes seguir explorando, reproducir un ajuste guardado o salir de la lista. Aparece un aviso breve cuando termina la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.';
 
   @override
   String get quickPresetStorageBusy =>
       'Espera a que termine la limpieza del almacenamiento y vuelve a intentarlo.';
+
+  @override
+  String get officialSaveQueued => 'En cola para uso sin conexión';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'En espera: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'Esta descarga quedará en cola. Cuando se guarde, vuelve a elegir Copiar a una carpeta.';
 
   @override
   String get officialSavePause => 'Pausar descarga';
@@ -4974,4 +5063,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String labsRotationSeconds(int seconds) {
     return 'Cada $seconds segundos';
   }
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Poner descarga en cola';
 }

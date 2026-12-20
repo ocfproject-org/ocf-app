@@ -1,0 +1,1 @@
+Whole-edition downloads now show a silent confirmation when verification finishes, even if you leave the download screen.

@@ -1,0 +1,1 @@
+Quick Play can open WAV, FLAC, and MP3 files without importing them on Android, Linux, and Windows. Saved Library tracks are still available.

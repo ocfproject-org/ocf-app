@@ -1,0 +1,1 @@
+Completed-listen counts are on by default in new local libraries. You can still turn them off in Settings. Updates keep existing choices, and the counts stay on your device unless you export a backup.

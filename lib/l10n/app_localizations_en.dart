@@ -1901,6 +1901,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not complete the backup operation. Check available storage and try again.';
 
   @override
+  String get backupExportCopying => 'Copying data for the backup';
+
+  @override
+  String get backupExportBuilding => 'Building the backup file';
+
+  @override
+  String get backupExportVerifying => 'Verifying the backup file';
+
+  @override
+  String get backupExportReviewing => 'Checking recordings and sessions';
+
+  @override
   String get backupPreparing => 'Preparing and verifying your backup';
 
   @override
@@ -1995,6 +2007,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupCareNote =>
       'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+
+  @override
+  String get backupExportSection => 'Back up';
+
+  @override
+  String get backupRestoreSection => 'Restore from a backup';
+
+  @override
+  String get backupAllPortable => 'All portable data';
+
+  @override
+  String get backupFullScope =>
+      'Selecting everything also includes your working mix, timeline, and imported audio.';
+
+  @override
+  String backupSelectedCategories(String categories) {
+    return 'Selected categories: $categories.';
+  }
+
+  @override
+  String get backupSettingsScope =>
+      'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.';
+
+  @override
+  String backupSettingsSavedScope(String settings) {
+    return 'Settings included: $settings.';
+  }
+
+  @override
+  String get backupPortableAppearance => 'Appearance';
+
+  @override
+  String get backupPortableSmartPlay => 'Smart Play';
+
+  @override
+  String get backupPortableWebsite => 'Compatible website preferences';
+
+  @override
+  String get backupPortableWelcome => 'Welcome prompt';
+
+  @override
+  String get backupSettingsEmpty =>
+      'No saved appearance or Smart Play preferences were found to include.';
+
+  @override
+  String get backupSettingsNotSelected =>
+      'Appearance and Smart Play settings were not selected.';
+
+  @override
+  String get backupRestoreFullScope =>
+      'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.';
+
+  @override
+  String get atReuseVoice =>
+      'Use a voice recording already in your Library, import a file, or record a new one.';
+
+  @override
+  String get atImportVoice => 'Import a voice recording';
 
   @override
   String get backupPrepare => 'Prepare an app backup';
@@ -3708,7 +3778,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCopyPracticeHelp =>
-      'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
+      'Counts start on for new local libraries. They stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
 
   @override
   String get settingsCopyPracticeClear => 'Clear completed listen counts';
@@ -4590,7 +4660,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.';
+      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4631,10 +4701,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickLibrary => 'Choose from Library';
 
   @override
-  String get quickImport => 'Import an audio file';
+  String get quickImport => 'Open an audio file';
 
   @override
-  String get quickImportFailed => 'Couldn’t import that audio file.';
+  String get quickImportFailed => 'Couldn’t open that audio file.';
 
   @override
   String get quickNoBackground => 'No background';
@@ -4742,6 +4812,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String quickPresetQueued(String name) {
+    return 'Queued: $name';
+  }
+
+  @override
   String get quickPresetPaused =>
       'Download paused. Start it again to resume the remaining data.';
 
@@ -4751,11 +4826,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayDownloads =>
-      'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
+      'Use Download missing presets to see how much data remains before starting. While it downloads, you can keep browsing, play a saved preset, or leave the picker. A brief message appears when the download finishes. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
 
   @override
   String get quickPresetStorageBusy =>
       'Wait for storage cleanup to finish, then try again.';
+
+  @override
+  String get officialSaveQueued => 'Queued for offline';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'Waiting in queue: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'This download will wait in the queue. Once it is saved, choose Copy to folder again.';
 
   @override
   String get officialSavePause => 'Pause download';
@@ -4877,4 +4964,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String labsRotationSeconds(int seconds) {
     return 'Every $seconds seconds';
   }
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Queue download';
 }

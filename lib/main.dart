@@ -693,6 +693,11 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _loadLibrary() async {
     try {
       final library = await ManagedLibrary.open();
+      try {
+        await WebBackupStore(library.root).initializePracticeCountingDefault();
+      } on Exception {
+        // Optional local counts must not make audio or the Library unavailable.
+      }
       final existing = await library.list();
       final templateKeys = await _readTemplateKeys(library);
       if (_engine?.state != PlaybackState.playing &&
@@ -1355,8 +1360,17 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
 
-  late final _quickPresetDownloads = QuickPresetDownloads()
-    ..addListener(_refreshAfterQuickDownload);
+  void _showDownloadCompleted(String Function(AppLocalizations) message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message(ocfStrings(context)))),
+      );
+    }
+  }
+
+  late final _quickPresetDownloads = QuickPresetDownloads(
+    onCompleted: _showDownloadCompleted,
+  )..addListener(_refreshAfterQuickDownload);
   bool _quickPresetWasBusy = false;
 
   void _refreshAfterQuickDownload() {
@@ -1377,6 +1391,8 @@ class _ListeningPageState extends State<ListeningPage>
       // The user can retry opening the Library.
     }
   }
+
+  QuickPlayFileLease? _quickPlaybackFile;
 
   Future<void> _openQuickPlay() async {
     final library = _library;
@@ -1406,23 +1422,19 @@ class _ListeningPageState extends State<ListeningPage>
             searchable: true,
             onSelected: (_, item) => choose(item),
           ),
-          importAudio: () => library.pickAndImport(MediaRole.completeRecording),
+          pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
+              ? library.pickQuickPlayFile
+              : null,
         ),
       ),
     );
-    if (!mounted) return;
-    if (selection == null) {
-      // A selected/imported item may have been saved to Library even if
-      // the listener decided not to start playback.
-      try {
-        final media = await library.list();
-        if (mounted) setState(() => _media = media);
-      } catch (_) {
-        // Closing Quick Play must not change the current player.
-      }
+    if (selection == null) return;
+    final external = selection.externalFile;
+    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+      await external?.close();
       return;
     }
-    if (_preparing || _importing || _hasPlayback(engine.state)) return;
+    var playingExternal = false;
     setState(() {
       _preparing = true;
       _error = null;
@@ -1430,7 +1442,7 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
-      final selected = media
+      final selected = external?.audio ?? media
           .where((item) => item.key == selection.source.key)
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
@@ -1458,7 +1470,7 @@ class _ListeningPageState extends State<ListeningPage>
       _pendingPersonalFunction = null;
       final limit = selection.audioTimeLimit;
       engine.playMix(
-        files: [library.pathOf(selected), ambience, null],
+        files: [external?.path ?? library.pathOf(selected), ambience, null],
         gains: [
           1,
           ambience == null ? 0 : selection.backgroundGain,
@@ -1475,6 +1487,10 @@ class _ListeningPageState extends State<ListeningPage>
         speechGap: 0,
         ambienceCrossfade: 0,
       );
+      final previousExternal = _quickPlaybackFile;
+      _quickPlaybackFile = external;
+      playingExternal = external != null;
+      if (previousExternal != null) unawaited(previousExternal.close());
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
@@ -1490,6 +1506,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) setState(() => _error = l10n.quickStartFailed);
     } finally {
+      if (!playingExternal) await external?.close();
       if (mounted) {
         setState(() => _preparing = false);
         _signalPlayer();
@@ -1797,6 +1814,7 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'practice/affirmation-track'),
         builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
+          importVoice: () => library.pickAndImport(MediaRole.affirmation),
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
@@ -1987,7 +2005,9 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) setState(() => _media = media);
   }
 
-  final _officialSaveDownload = OfficialSaveDownload();
+  late final _officialSaveDownload = OfficialSaveDownload(
+    onCompleted: _showDownloadCompleted,
+  );
   void _official({String? from}) {
     final library = _library;
     final engine = _engine;
@@ -2955,6 +2975,9 @@ class _ListeningPageState extends State<ListeningPage>
     final seekStatus = engine.seekStatus;
     if (state != PlaybackState.playing && state != PlaybackState.paused) {
       _clearArtwork();
+      final quickFile = _quickPlaybackFile;
+      _quickPlaybackFile = null;
+      if (quickFile != null) unawaited(quickFile.close());
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
       if (temporary != null) {
@@ -3014,6 +3037,7 @@ class _ListeningPageState extends State<ListeningPage>
     _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
+    unawaited(_quickPlaybackFile?.close());
     super.dispose();
   }
 

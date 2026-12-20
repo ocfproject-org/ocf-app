@@ -1,0 +1,1 @@
+On iPhone and iPad, OCF asks iOS not to interrupt playback for call banners. If iOS must interrupt, OCF resumes from the same spot when allowed. Disconnecting headphones, stopping or pausing the session, or reaching the sleep deadline prevents automatic resume.

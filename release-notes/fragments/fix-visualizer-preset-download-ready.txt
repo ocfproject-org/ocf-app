@@ -1,0 +1,1 @@
+Eyes Open tells you quietly when the Original preset pack is ready, even if you leave while it downloads. Cached presets do not trigger another notice.
