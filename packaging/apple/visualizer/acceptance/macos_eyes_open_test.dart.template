@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/mini_player.dart';
 import 'package:ocf_preview/now_playing.dart';
 
 const _files = MethodChannel('org.ocfproject.ocf.preview/files');
@@ -44,19 +45,54 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 }
 
 Future<void> _waitForPlaying(WidgetTester t) async {
-  await _until(
-    t,
-    () => find.text('Playing').evaluate().isNotEmpty,
-    'native player not playing',
-  );
   final panel = find.byType(NowPlayingPanel);
-  double clock() => t.widget<NowPlayingPanel>(panel).position;
-  final before = clock();
+  final mini = find.byType(MiniPlayer);
+  NowPlayingPanel? focused() {
+    final nodes = panel.evaluate();
+    return nodes.length == 1 ? nodes.single.widget as NowPlayingPanel : null;
+  }
+
+  final open = find
+      .descendant(of: mini, matching: find.byTooltip('Open Now Playing'))
+      .hitTestable();
   await _until(
     t,
-    () => clock() >= 0 && clock() != before,
-    'playback clock did not advance',
+    () =>
+        focused() != null ||
+        (open.evaluate().length == 1 &&
+            mini.evaluate().where((node) {
+                  final player = node.widget as MiniPlayer;
+                  return player.title == _track && player.status == 'Playing';
+                }).length ==
+                1),
+    'ordinary Quick Play did not open a focused panel or expose the playing test track in its mini-player',
   );
+  if (focused() == null) {
+    // A ready mini-player is an ordinary user route into the visualizer, not
+    // proof that the focused view or native clock is present yet.
+    print('OCF_MAC_ACCEPTANCE expanding_real_mini_player');
+    await _tap(t, open);
+  }
+  bool valid(NowPlayingPanel? player) =>
+      player != null &&
+      player.title == _track &&
+      !player.preparing &&
+      !player.paused &&
+      player.error == null &&
+      player.position.isFinite &&
+      player.position >= 0;
+  await _until(
+    t,
+    () => valid(focused()),
+    'unique focused Now Playing did not present the expected track with a valid running native clock',
+  );
+  final before = focused()!.position;
+  await _until(t, () {
+    final player = focused();
+    // A short WAV may loop back to zero; a stationary position is not a pass.
+    return valid(player) && (player!.position - before).abs() > 0.01;
+  }, 'focused native playback clock stalled or playback stopped');
+  print('OCF_MAC_ACCEPTANCE focused_player_clock_changed');
 }
 
 Future<List<String>> _actualFrames(WidgetTester t) async {
