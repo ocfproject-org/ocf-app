@@ -102,14 +102,35 @@ try {
 
     $env:CMAKE_PREFIX_PATH = $prefix
     $env:OCF_MAIN_PROJECTM_WINDOWS = '1'
-    Invoke-Checked flutter @('build', 'windows', '--debug', '--no-pub', '--dart-define=OCF_MAIN_PROJECTM_WINDOWS=true')
+    $flagOnLog = Join-Path $scratch 'flutter-eyes-open-build.log'
+    $previousNativeErrorPreference = $PSNativeCommandUseErrorActionPreference
+    try {
+        $PSNativeCommandUseErrorActionPreference = $false
+        & flutter --verbose build windows --debug --no-pub --dart-define=OCF_MAIN_PROJECTM_WINDOWS=true *> $flagOnLog
+        $flagOnExit = $LASTEXITCODE
+    } finally {
+        $PSNativeCommandUseErrorActionPreference = $previousNativeErrorPreference
+    }
+    if ($flagOnExit -ne 0) {
+        # Flutter's usual summary filters the underlying cmake_install error.
+        Select-String -LiteralPath $flagOnLog -Pattern 'CMake Error|file INSTALL|cmake_install\.cmake' -Context 1,5 |
+            ForEach-Object { Write-Output $_.ToString() }
+        Get-Content -LiteralPath $flagOnLog -Tail 160
+        throw "Flag-on Flutter Runner build failed (exit $flagOnExit)."
+    }
     if (-not (Test-Path -LiteralPath (Join-Path $bundle 'ocf_preview.exe')) -or
         -not (Select-String -LiteralPath $cache -Pattern '^OCF_MAIN_PROJECTM_WINDOWS:BOOL=ON$')) {
         throw 'Flag-on actual Flutter runner build was not confirmed.'
     }
     foreach ($name in @('^(lib)?projectM-4.*\.dll$', '^(lib)?glew32.*\.dll$')) {
-        if (-not (Get-ChildItem -LiteralPath $bundle -File | Where-Object { $_.Name -match $name })) {
-            throw 'Verified Flutter bundle did not stage both renderer DLLs.'
+        $inputs = @(Get-ChildItem -LiteralPath (Join-Path $prefix 'bin') -File | Where-Object { $_.Name -match $name })
+        $packaged = @(Get-ChildItem -LiteralPath $bundle -File | Where-Object { $_.Name -match $name })
+        if ($inputs.Count -ne 1 -or $packaged.Count -ne 1 -or $inputs[0].Name -cne $packaged[0].Name) {
+            throw 'Verified Flutter bundle did not stage each exact renderer DLL name once.'
+        }
+        if ((Get-FileHash -LiteralPath $inputs[0].FullName -Algorithm SHA256).Hash -cne
+            (Get-FileHash -LiteralPath $packaged[0].FullName -Algorithm SHA256).Hash) {
+            throw "Renderer library bytes changed during bundle install: $($inputs[0].Name)."
         }
     }
     Write-Output 'Flag-on actual Flutter Runner compiled with bundled renderer. No app launched.'

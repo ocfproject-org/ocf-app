@@ -49,6 +49,21 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
+# Resolve optional renderer dependencies in the bundle-install scope.
+set(OCF_WINDOWS_EYES_OPEN_DEFAULT OFF)
+if("$ENV{OCF_MAIN_PROJECTM_WINDOWS}" STREQUAL "1")
+  set(OCF_WINDOWS_EYES_OPEN_DEFAULT ON)
+endif()
+option(OCF_MAIN_PROJECTM_WINDOWS "Stage private Windows Eyes Open renderer"
+  ${OCF_WINDOWS_EYES_OPEN_DEFAULT})
+if(OCF_MAIN_PROJECTM_WINDOWS)
+  find_package(GLEW CONFIG REQUIRED)
+  find_package(projectM4 4.1.8 EXACT CONFIG REQUIRED)
+  if(NOT TARGET GLEW::glew)
+    message(FATAL_ERROR "Windows Eyes Open requires the shared GLEW target")
+  endif()
+endif()
+
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/ocf_engine")
@@ -82,6 +97,13 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
+
+if(OCF_MAIN_PROJECTM_WINDOWS)
+  # Use Flutter's resolved absolute bundle path, not the literal default
+  # CMAKE_INSTALL_PREFIX generator expression in a child install script.
+  install(FILES "$<TARGET_FILE:libprojectM::projectM>" "$<TARGET_FILE:GLEW::glew>"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
 
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
