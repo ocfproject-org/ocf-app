@@ -6,6 +6,13 @@ import 'media.dart';
 import 'navigation_path.dart';
 import 'timeline.dart';
 
+bool _canUseAsVoice(LocalAudio clip) => switch (clip.role) {
+  MediaRole.affirmation ||
+  MediaRole.narration ||
+  MediaRole.completeRecording => true,
+  MediaRole.signalBed || MediaRole.ambience => false,
+};
+
 SessionTimeline buildAffirmationTrack({
   required String title,
   required LocalAudio voice,
@@ -13,7 +20,7 @@ SessionTimeline buildAffirmationTrack({
   double voiceGain = .85,
   double bedGain = .35,
 }) {
-  if (voice.role != MediaRole.affirmation) {
+  if (!_canUseAsVoice(voice)) {
     throw const FormatException('Choose an affirmation recording.');
   }
   if (bed != null &&
@@ -47,6 +54,7 @@ class AffirmationTrackPage extends StatefulWidget {
     required this.loadMorningScript,
     this.initialScript,
     this.useMorningByDefault = false,
+    this.importVoice,
     required this.importBed,
     required this.preview,
     required this.save,
@@ -57,6 +65,7 @@ class AffirmationTrackPage extends StatefulWidget {
   final Future<String?> Function() loadMorningScript;
   final String? initialScript;
   final bool useMorningByDefault;
+  final Future<LocalAudio?> Function()? importVoice;
   final Future<LocalAudio?> Function() importBed;
   final Future<void> Function(SessionTimeline timeline) preview;
   final Future<void> Function(SessionTimeline timeline, bool pin) save;
@@ -78,7 +87,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   String? _voice;
   String? _bed;
   bool _busy = false;
-  bool _pin = false;
+  late bool _pin = widget.useMorningByDefault;
   double _voiceGain = .85, _bedGain = .35;
   String? _status;
 
@@ -109,9 +118,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     if (!mounted) return;
     setState(() {
       _media = media;
-      if (!media.any(
-        (row) => row.key == _voice && row.role == MediaRole.affirmation,
-      )) {
+      if (!media.any((row) => row.key == _voice && _canUseAsVoice(row))) {
         _voice = null;
       }
       if (!media.any((row) => row.key == _bed && _isBed(row))) _bed = null;
@@ -171,7 +178,7 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
-    final voices = _media.where((row) => row.role == MediaRole.affirmation);
+    final voices = _media.where(_canUseAsVoice);
     final beds = _media.where(_isBed);
     return Scaffold(
       appBar: AppBar(
@@ -198,6 +205,44 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                 labelText: ocfStrings(context).atTrackName,
               ),
             ),
+            Text(copy.atReuseVoice),
+            DropdownButtonFormField<String>(
+              key: ValueKey(('voice', _voice)),
+              initialValue: _voice,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: ocfStrings(context).atVoiceClip,
+              ),
+              items: [
+                for (final voice in voices)
+                  DropdownMenuItem(
+                    value: voice.key,
+                    child: Text(voice.title, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _voice = value),
+            ),
+            if (widget.importVoice case final importVoice?)
+              OutlinedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _perform(() async {
+                        final clip = await importVoice();
+                        if (clip == null || !mounted) return;
+                        await _reload();
+                        if (mounted &&
+                            _media.any(
+                              (row) =>
+                                  row.key == clip.key && _canUseAsVoice(row),
+                            )) {
+                          setState(() => _voice = clip.key);
+                        }
+                      }),
+                icon: const Icon(Icons.audio_file_outlined),
+                label: Text(copy.atImportVoice),
+              ),
             DropdownButtonFormField<_ScriptSource>(
               initialValue: _scriptSource,
               isExpanded: true,
@@ -258,33 +303,13 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
                       await _reload();
                       if (mounted &&
                           _media.any(
-                            (x) =>
-                                x.key == clip.key &&
-                                x.role == MediaRole.affirmation,
+                            (x) => x.key == clip.key && _canUseAsVoice(x),
                           )) {
                         setState(() => _voice = clip.key);
                       }
                     }),
               icon: const Icon(Icons.mic_none),
               label: Text(ocfStrings(context).atRecordVoice),
-            ),
-            DropdownButtonFormField<String>(
-              key: ValueKey(('voice', _voice)),
-              initialValue: _voice,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: ocfStrings(context).atVoiceClip,
-              ),
-              items: [
-                for (final voice in voices)
-                  DropdownMenuItem(
-                    value: voice.key,
-                    child: Text(voice.title, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _voice = value),
             ),
             if (_voice != null)
               _level(

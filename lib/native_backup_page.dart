@@ -239,7 +239,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     );
     if (!mounted || choice == null) return;
     await _prepare(
-      categories: choice.length == BackupCategory.values.length ? null : choice,
+      categories: selectsFullPortableBackup(choice) ? null : choice,
     );
   }
 
@@ -249,7 +249,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       builder: (_) => const _BackupCategoryDialog(),
     );
     if (!mounted || choice == null) return;
-    await _open(categories: choice);
+    await _open(categories: selectsFullPortableBackup(choice) ? null : choice);
   }
 
   Future<void> _open({Set<BackupCategory>? categories}) => _run(
@@ -713,17 +713,20 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
               : _messages.backupRestoreSelectionHelp,
         ),
 
-        if (widget.export)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _selected.length == BackupCategory.values.length,
-            title: Text(_messages.backupAllPortable),
-            subtitle: Text(_messages.backupFullScope),
-            onChanged: (checked) => setState(() {
-              _selected.clear();
-              if (checked == true) _selected.addAll(BackupCategory.values);
-            }),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: selectsFullPortableBackup(_selected),
+          title: Text(_messages.backupAllPortable),
+          subtitle: Text(
+            widget.export
+                ? _messages.backupFullScope
+                : _messages.backupRestoreFullScope,
           ),
+          onChanged: (checked) => setState(() {
+            _selected.clear();
+            if (checked == true) _selected.addAll(BackupCategory.values);
+          }),
+        ),
         for (final category in BackupCategory.values)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

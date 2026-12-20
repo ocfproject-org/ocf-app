@@ -2076,6 +2076,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'As configurações de aparência e Smart Play não foram selecionadas.';
 
   @override
+  String get backupRestoreFullScope =>
+      'Quando disponíveis, restaure as sessões fixadas da Minha manhã, a mixagem em andamento e a linha do tempo junto com o restante do backup.';
+
+  @override
+  String get atReuseVoice =>
+      'Use uma gravação de voz da sua Biblioteca, importe um arquivo ou grave uma nova.';
+
+  @override
+  String get atImportVoice => 'Importar uma gravação de voz';
+
+  @override
   String get backupPrepare => 'Preparar um backup do aplicativo';
 
   @override

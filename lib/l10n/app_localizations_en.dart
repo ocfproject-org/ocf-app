@@ -2056,6 +2056,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Appearance and Smart Play settings were not selected.';
 
   @override
+  String get backupRestoreFullScope =>
+      'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.';
+
+  @override
+  String get atReuseVoice =>
+      'Use a voice recording already in your Library, import a file, or record a new one.';
+
+  @override
+  String get atImportVoice => 'Import a voice recording';
+
+  @override
   String get backupPrepare => 'Prepare an app backup';
 
   @override

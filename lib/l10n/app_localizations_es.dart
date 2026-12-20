@@ -2090,6 +2090,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'No seleccionaste los ajustes de apariencia y Smart Play.';
 
   @override
+  String get backupRestoreFullScope =>
+      'Si están disponibles, restaura las sesiones fijadas de Mi mañana, la mezcla en curso y la línea de tiempo junto con el resto de la copia.';
+
+  @override
+  String get atReuseVoice =>
+      'Usa una grabación de voz de tu biblioteca, importa un archivo o graba uno nuevo.';
+
+  @override
+  String get atImportVoice => 'Importar una grabación de voz';
+
+  @override
   String get backupPrepare =>
       'Preparar una copia de seguridad de la aplicación';
 

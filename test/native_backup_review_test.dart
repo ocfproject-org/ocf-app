@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ocf_preview/affirmation_track.dart';
+import 'package:ocf_preview/morning_sessions.dart';
 import 'package:ocf_preview/imported_learning.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
@@ -140,6 +142,52 @@ void main() {
       expect(await work.list().toList(), isEmpty);
     },
   );
+
+  test('all categories restore a playable My Morning affirmation pin and its original WAV', () async {
+    final clip = await voice(sample: 701, role: MediaRole.affirmation);
+    final before = await File('${source.path}/media/${clip.key}').readAsBytes();
+    final shelf = MorningSessionStore(ManagedLibrary(source));
+    final saved = await shelf.saveTimeline(
+      buildAffirmationTrack(title: 'Morning voice', voice: clip),
+    );
+    await shelf.pin(saved.id);
+    final store = WebBackupStore(source);
+    final id = await store.saveCustomAffirmation(
+      text: 'My restored script',
+      category: 'letting-go',
+    );
+    await store.saveRoutine([], [], affirmationDraft: [id]);
+    final everything = BackupCategory.values.toSet();
+    final backup = await prepareNativeBackup(
+      source: source,
+      workParent: work,
+      categories: everything,
+      inspectAudio: (_) async => 1,
+    );
+    final restored = await prepareSelectedNativeRestore(
+      archive: backup.file,
+      target: target,
+      workParent: work,
+      categories: everything,
+      inspectAudio: (_) async => 1,
+    );
+    final newShelf = MorningSessionStore(ManagedLibrary(target));
+    expect(await newShelf.pinned(), isEmpty);
+    await restored.apply();
+    final pin = (await newShelf.pinned()).single;
+    expect(pin.id, saved.id);
+    expect(pin.playable, isTrue);
+    expect(pin.recipe!.timeline!.sources, {clip.key});
+    expect(
+      await File('${target.path}/media/${clip.key}').readAsBytes(),
+      before,
+    );
+    final imported = await WebBackupStore(target).load();
+    expect(nativeMorningAffirmations(imported), [id]);
+    expect(nativePracticeConsent(imported), isNull);
+    await restored.dispose();
+    await backup.dispose();
+  });
 
   test('session-only round trip carries its WAV but no unrelated reusable take or index', () async {
     final used = await voice(sample: 1000);

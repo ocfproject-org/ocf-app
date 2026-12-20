@@ -29,9 +29,9 @@ final class NativeBackupSnapshot {
     Future<ReminderBackupPayload?> Function()? captureReminders,
     NativeBackupByteProgress? onProgress,
   }) {
-    final selected = categories == null
+    final selected = selectsFullPortableBackup(categories)
         ? null
-        : Set<BackupCategory>.unmodifiable(categories);
+        : Set<BackupCategory>.unmodifiable(categories!);
     if (selected?.isEmpty ?? false) {
       throw ArgumentError('Select at least one backup category.');
     }

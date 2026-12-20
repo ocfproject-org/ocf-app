@@ -1797,6 +1797,7 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'practice/affirmation-track'),
         builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
+          importVoice: () => library.pickAndImport(MediaRole.affirmation),
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),

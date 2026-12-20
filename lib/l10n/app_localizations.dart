@@ -3334,6 +3334,24 @@ abstract class AppLocalizations {
   /// **'Appearance and Smart Play settings were not selected.'**
   String get backupSettingsNotSelected;
 
+  /// No description provided for @backupRestoreFullScope.
+  ///
+  /// In en, this message translates to:
+  /// **'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.'**
+  String get backupRestoreFullScope;
+
+  /// No description provided for @atReuseVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a voice recording already in your Library, import a file, or record a new one.'**
+  String get atReuseVoice;
+
+  /// No description provided for @atImportVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a voice recording'**
+  String get atImportVoice;
+
   /// No description provided for @backupPrepare.
   ///
   /// In en, this message translates to:
