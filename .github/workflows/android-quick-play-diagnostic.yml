@@ -21,7 +21,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 32
       - name: Build scope and pinned Flutter
         run: |
           set -euxo pipefail
