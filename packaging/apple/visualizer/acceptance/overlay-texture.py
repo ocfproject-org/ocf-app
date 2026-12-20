@@ -126,3 +126,39 @@ span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _sh
 span("labs_projectm_session.dart", "Future<bool> _selectPack", "Future<void> _showFullScreen",
      "    } catch (_) {", """    } catch (error) {
       print('OCF_MAC_ACCEPTANCE preset_exception index=$probeIndex type=${error.runtimeType}');""")
+
+# Reproduce the exact fresh-install rejection from run 50592631593 rather
+# than hoping the shuffled deck picks index 337 again. Keep cold reopen random.
+span("labs_projectm_session.dart", "Future<void> _startOriginals(", "Future<bool> _selectPack",
+     "      final first = _packDeck.removeLast();", """      final shuffledFirst = _packDeck.removeLast();
+      final first = pack.last == null && _packNames.length == 552
+          ? _packNames[337]
+          : shuffledFirst;""")
+
+path = Path("native/apple_cgl_projectm.cpp")
+text = path.read_text(encoding="utf-8")
+a = text.index("  bool original(")
+b = text.index(" private:", a)
+section = text[a:b]
+for original, instrumented in [
+    ("    if (!preset || !textureDirectory || !ocf::apple::originalPaths(preset, textureDirectory)) return false;", """    if (!preset || !textureDirectory || !ocf::apple::originalPaths(preset, textureDirectory)) {
+      std::fprintf(stderr, "OCF_MAC_ACCEPTANCE native_path_rejected\\n");
+      return false;
+    }"""),
+    ("    const bool success = !rejected_ && glGetError() == GL_NO_ERROR;", """    // Preserve production error evaluation order, including the short circuit.
+    unsigned loadError = 0;
+    const bool success = !rejected_ && (loadError = glGetError()) == GL_NO_ERROR;
+    std::fprintf(stderr, "OCF_MAC_ACCEPTANCE native_original_load rejected=%u gl=0x%x\\n",
+                 static_cast<unsigned>(rejected_), loadError);"""),
+    ("    return !rejected_ && glGetError() == GL_NO_ERROR;", """    unsigned frameError = 0;
+    const bool ok = !rejected_ && (frameError = glGetError()) == GL_NO_ERROR;
+    if (!ok) {
+      std::fprintf(stderr, "OCF_MAC_ACCEPTANCE native_frame_failed rejected=%u gl=0x%x\\n",
+                   static_cast<unsigned>(rejected_), frameError);
+    }
+    return ok;"""),
+]:
+    assert section.count(original) == 1, original
+    section = section.replace(original, instrumented)
+assert "#include <cstdio>" in text
+path.write_text(text[:a] + section + text[b:], encoding="utf-8")
