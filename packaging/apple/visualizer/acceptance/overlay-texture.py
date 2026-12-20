@@ -59,3 +59,47 @@ text = text.replace(marker, marker + """#if OCF_MACOS_EYES_OPEN_ACCEPTANCE
 """)
 assert "private let texture: EyesOpenMacTexture" in text
 path.write_text(text, encoding="utf-8")
+
+# Several production catch blocks intentionally keep ordinary audio playing
+# and do not print errors. Add bounded, sanitized phase evidence to QA only.
+def span(file, start, end, old, new):
+    path = Path("lib") / file
+    text = path.read_text(encoding="utf-8")
+    a = text.index(start)
+    b = text.index(end, a + len(start))
+    section = text[a:b]
+    assert section.count(old) == 1, (file, old)
+    path.write_text(text[:a] + section.replace(old, new) + text[b:], encoding="utf-8")
+
+
+span("labs_projectm_session.dart", "Future<void> _open()", "Future<void> _closeTexture",
+     "    } catch (_) {", """    } catch (error) {
+      print('OCF_MAC_ACCEPTANCE open_failure type=${error.runtimeType} '
+          'nativeOpen=${id != null} blockedGallery=${!_galleryAvailable}');""")
+span("labs_projectm_session.dart", "Future<void> _open()", "Future<void> _closeTexture",
+     "      _audio = widget.openAudio();", """      print('OCF_MAC_ACCEPTANCE native_registered gallery=$_galleryAvailable');
+      _audio = widget.openAudio();""")
+span("labs_projectm_session.dart", "Future<void> _startOriginals(", "Future<bool> _selectPack",
+     "    _originalSetupFailed = !selected;", """    _originalSetupFailed = !selected;
+    print('OCF_MAC_ACCEPTANCE setup_complete catalog=${pack?.names.length ?? 0} '
+        'selected=$selected');""")
+span("macos_original_gallery_backend.dart", "Future<void> _download()", "Future<Object?> invoke",
+     "    } on FormatException {", """    } on FormatException catch (error) {
+      const safe = {
+        'Unexpected Original archive response',
+        'Original archive SHA-256/size mismatch',
+        'Invalid Original archive directory bounds',
+        'Invalid Original asset entry',
+        'Incomplete Original archive',
+      };
+      final label = safe.contains(error.message) ? error.message : 'other_format';
+      print('OCF_MAC_ACCEPTANCE download_failure format=$label bytes=$_progress');""")
+span("macos_original_gallery_backend.dart", "Future<void> _download()", "Future<Object?> invoke",
+     "    } on Object {", """    } on Object catch (error) {
+      final code = error is SocketException ? error.osError?.errorCode : null;
+      print('OCF_MAC_ACCEPTANCE download_failure type=${error.runtimeType} '
+          'errno=$code bytes=$_progress');""")
+span("macos_original_pack_store.dart", "final request = await client.getUrl(uri)", "final input = _BoundedBytes",
+     "        if (response.statusCode", """        print('OCF_MAC_ACCEPTANCE archive_response status=${response.statusCode} '
+            'length=${response.contentLength} expected=${source.bytes}');
+        if (response.statusCode""")

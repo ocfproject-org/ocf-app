@@ -226,6 +226,16 @@ void main() {
           originals.existsSync(),
       'real Original did not load',
       seconds: 110,
+      diagnostics: () {
+        int count(String label) => find.text(label).evaluate().length;
+        bool exists(Directory dir) => dir.existsSync();
+        return 'consent=${approval.existsSync()} '
+            'presets=${exists(originals)} textures=${exists(textures)} '
+            'registeredWidgets=${find.byType(Texture).evaluate().length} '
+            'retry=${count('Retry MilkDrop setup')} '
+            'openFailed=${count('Eyes Open could not start. Your audio was not changed.')} '
+            'warning=${warning.evaluate().length}';
+      },
     );
     expect(
       originals
