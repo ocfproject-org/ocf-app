@@ -39,3 +39,7 @@ Record total wall time, the slowest test groups and opt-in skips before setting 
 `official_focus_beds_test.dart` verifies that Back, search and checksum-verified saved presets stay usable during a background download, that completion follows navigation without a duplicate inline success message, and that a cache hit does not advertise a new download. `official_save_download_test.dart` checks the same completion rule for individual Keep Offline and preserves the cleanup interlock. The existing Quick Play screenshot still shows the unchanged setup controls; installed notification and concurrent-playback checks remain part of the platform runs.
 
 The offline guide is available from **Play → Quick Play → Help** and from **Settings → Listening help**. The branch check verifies opening help from an active setup, its bundled screenshot and return without changing the timer. See [feature documentation coverage](FEATURE_COVERAGE.md) for the README and screenshot checks.
+
+### Quick Play queued Focus presets
+
+While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.

@@ -4742,6 +4742,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String quickPresetQueued(String name) {
+    return 'Queued: $name';
+  }
+
+  @override
   String get quickPresetPaused =>
       'Download paused. Start it again to resume the remaining data.';
 

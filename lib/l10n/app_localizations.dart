@@ -7954,6 +7954,12 @@ abstract class AppLocalizations {
   /// **'Saved for offline use: {name}'**
   String quickPresetSaved(String name);
 
+  /// No description provided for @quickPresetQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued: {name}'**
+  String quickPresetQueued(String name);
+
   /// No description provided for @quickPresetPaused.
   ///
   /// In en, this message translates to:

@@ -309,7 +309,26 @@ class QuickPresetDownloads extends ChangeNotifier {
   final bool _android;
   OfficialTransfer? _transfer;
   bool _disposed = false;
-  bool get busy => _transfer != null;
+  bool get busy => _activeKeys.isNotEmpty;
+  final _activeKeys = <String>{};
+  final _pending = <({OfficialFocusBed bed, SaveOfficialFocusBed save, AppLocalizations copy})>[];
+
+  List<OfficialFocusBed> get pendingBeds =>
+      List.unmodifiable(_pending.map((request) => request.bed));
+
+  bool contains(OfficialFocusBed bed) =>
+      _activeKeys.contains(bed.key) ||
+      _pending.any((request) => request.bed.key == bed.key);
+
+  void enqueue(OfficialFocusBed bed, SaveOfficialFocusBed save, AppLocalizations copy) {
+    if (_disposed || contains(bed)) return;
+    if (busy) {
+      _pending.add((bed: bed, save: save, copy: copy));
+      _changed();
+      return;
+    }
+    unawaited(download([bed], save, copy, batch: false));
+  }
   bool backgroundUnavailable = false;
   OfficialFocusBed? current;
   double? progress;
@@ -343,6 +362,7 @@ class QuickPresetDownloads extends ChangeNotifier {
     required bool batch,
   }) async {
     if (_disposed || busy || beds.isEmpty) return null;
+    _activeKeys.addAll(beds.map((bed) => bed.key));
     try {
       return await officialCacheAccess.use(
         () => _run(beds, save, copy, batch: batch),
@@ -351,6 +371,13 @@ class QuickPresetDownloads extends ChangeNotifier {
       result = (copy) => copy.quickPresetStorageBusy;
       _changed();
       return null;
+    } finally {
+      _activeKeys.clear();
+      if (!_disposed && _pending.isNotEmpty) {
+        final request = _pending.removeAt(0);
+        unawaited(download([request.bed], request.save, request.copy, batch: false));
+      }
+      _changed();
     }
   }
 
@@ -360,7 +387,7 @@ class QuickPresetDownloads extends ChangeNotifier {
     AppLocalizations copy, {
     required bool batch,
   }) async {
-    if (_disposed || busy || beds.isEmpty) return null;
+    if (_disposed || _transfer != null || beds.isEmpty) return null;
     final transfer = OfficialTransfer();
     _transfer = transfer;
     current = beds.first;
@@ -519,6 +546,7 @@ class QuickPresetDownloads extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _pending.clear();
     cancel();
     super.dispose();
   }
@@ -562,6 +590,8 @@ class QuickPresetDownloadStatus extends StatelessWidget {
               value: downloads.progress,
               semanticsLabel: label,
             ),
+            for (final bed in downloads.pendingBeds)
+              Text(copy.quickPresetQueued(bed.title)),
             if (downloads.backgroundUnavailable)
               Text(copy.quickPresetForegroundOnly),
             Align(
@@ -691,6 +721,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   bool _bulkPlanning = false;
   bool _observedBusy = false;
   int _observedSavedRevision = 0;
+  int _observedPending = 0;
 
   @override
   void initState() {
@@ -704,13 +735,16 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final queue = widget.quickDownloads;
     final active = queue?.busy ?? false;
     final revision = queue?._savedRevision ?? 0;
-    if (active == _observedBusy && revision == _observedSavedRevision) return;
+    final inQueue = queue?.pendingBeds.length ?? 0;
+    if (active == _observedBusy && revision == _observedSavedRevision &&
+        inQueue == _observedPending) return;
     setState(() {
       if (!active || revision != _observedSavedRevision) {
         _libraryItems = widget.library.list();
       }
       _observedBusy = active;
       _observedSavedRevision = revision;
+      _observedPending = inQueue;
     });
   }
 
@@ -795,23 +829,30 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     }
   }
 
+  bool _canDownload(OfficialFocusBed bed) {
+    if (_checking || _bulkPlanning) return false;
+    final queue = widget.quickDownloads;
+    return widget.searchable && queue != null
+        ? !queue.contains(bed)
+        : !_busy;
+  }
+
   Future<void> _get(OfficialFocusBed bed) async {
-    if (_checking || _busy || _bulkPlanning) return;
+    if (!_canDownload(bed)) return;
     final queue = widget.quickDownloads;
     if (queue != null) {
       setState(() => _error = null);
       // Downloading is not selection: leave the picker and its current
       // choice alone, even if this finishes while the route is visible.
-      final task = queue.download(
+      if (widget.searchable) {
+        queue.enqueue(bed, widget.save, ocfStrings(context));
+        return;
+      }
+      final item = await queue.download(
         [bed], widget.save, ocfStrings(context), batch: false,
       );
-      if (!widget.searchable) {
-        final item = await task;
-        if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true)
-          Navigator.of(context).pop((bed, item));
-      } else {
-        unawaited(task);
-      }
+      if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true)
+        Navigator.of(context).pop((bed, item));
       return;
     }
     final transfer = OfficialTransfer();
@@ -953,7 +994,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final saved = existing != null && _canUseAsFocusBed(existing.role);
     final conflict = existing != null && !saved;
     final enabled = !conflict &&
-        (saved ? _canUseCached : !_checking && !_busy && !_bulkPlanning);
+        (saved ? _canUseCached : _canDownload(bed));
     return ListTile(
       title: Text(bed.title),
       subtitle: Text(

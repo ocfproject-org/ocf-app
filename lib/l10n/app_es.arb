@@ -1315,6 +1315,7 @@
   "quickPresetBatchConfirm": "¿Descargar {count} ajustes predefinidos faltantes? Quedan unos {size} por transferir. Se omitirán los ajustes ya guardados.",
   "quickPresetBatchSaved": "Se guardaron {count} ajustes predefinidos para usarlos sin conexión.",
   "quickPresetSaved": "Guardado para usar sin conexión: {name}",
+  "quickPresetQueued": "En cola: {name}",
   "quickPresetPaused": "Descarga en pausa. Iníciala de nuevo para descargar los datos restantes.",
   "quickPresetForegroundOnly": "Las descargas en segundo plano no están disponibles en Android. Mantén OCF abierto para continuar.",
   "helpQuickPlayDownloads": "Usa Descargar ajustes predefinidos faltantes para ver cuántos datos faltan antes de empezar. Durante la descarga puedes seguir explorando, reproducir un ajuste guardado o salir de la lista. Aparece un aviso breve cuando termina la descarga. En Android, consulta la notificación de descarga si está disponible. Si se interrumpe, elige el ajuste o Descargar ajustes predefinidos faltantes de nuevo para reutilizar los archivos guardados y las descargas parciales.",
