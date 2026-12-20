@@ -109,6 +109,107 @@ void main() {
     },
   );
 
+  test(
+    'OS cancel/retry revalidates one app-owned path on each explicit press',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-repeat-');
+      addTearDown(() => root.delete(recursive: true));
+      var fetches = 0;
+      final checks = <(String, DirectReleaseAsset)>[];
+      var source = 'ready';
+      var nativeResult = 'handedOff';
+      final preparation = PreviewApkPreparation(
+        installed: _preview,
+        stagingRoot: () async => root.listSync().length < 2 ? root : null,
+        verifyArchive: (_, _) async => true,
+        open: (_, _) async {
+          fetches++;
+          return (
+            status: 200,
+            location: null,
+            length: _bytes.length,
+            bytes: Stream.value(_bytes),
+            close: () {},
+          );
+        },
+      );
+      final flow = LocalPreviewInstaller.withOperations(
+        _preview,
+        sourceStatus: () async => source,
+        prepare: (_, asset, {cancel, onProgress}) =>
+            preparation.prepare(asset, cancel: cancel, onProgress: onProgress),
+        handoff: (stage, asset) async {
+          checks.add((stage, asset));
+          expect(
+            File('${root.path}/$stage/payload.apk').readAsBytesSync(),
+            _bytes,
+          );
+          return nativeResult;
+        },
+        cancelHandoff: (_) async {},
+      );
+
+      for (var attempt = 0; attempt < 3; attempt++) {
+        expect(
+          await flow.prepareAndHandoff(_offer),
+          PreviewInstallOutcome.handedOff,
+        );
+      }
+      expect(fetches, 1);
+      expect(checks.length, 3);
+      expect(checks.toSet().length, 1);
+      expect(root.listSync().length, 1);
+
+      source = 'sourceNotAllowed';
+      expect(
+        await flow.prepareAndHandoff(_offer),
+        PreviewInstallOutcome.sourceNotAllowed,
+      );
+      source = 'unavailable';
+      expect(
+        await flow.prepareAndHandoff(_offer),
+        PreviewInstallOutcome.unavailable,
+      );
+      expect(checks.length, 3);
+      expect(fetches, 1);
+      source = 'ready';
+
+      const tag = 'v0.1.0-alpha.225';
+      final DirectReleaseAsset other = (
+        tag: tag,
+        file: 'ocf-preview_0.1.0-alpha.225_android_arm64.apk',
+        platform: _offer.platform,
+        architecture: _offer.architecture,
+        identity: _offer.identity,
+        signerSha256: _offer.signerSha256,
+        sha256: _offer.sha256,
+        bytes: _offer.bytes,
+        build: 2225,
+        minimumSystem: _offer.minimumSystem,
+        prerelease: _offer.prerelease,
+      );
+      expect(
+        await flow.prepareAndHandoff(other),
+        PreviewInstallOutcome.handedOff,
+      );
+      expect(fetches, 2);
+      expect(checks.last.$1, isNot(checks.first.$1));
+      expect(checks.last.$2, other);
+      expect(root.listSync().length, 2);
+      nativeResult = 'invalidPackage';
+      expect(
+        await flow.prepareAndHandoff(other),
+        PreviewInstallOutcome.invalidPackage,
+      );
+      expect(checks.length, 5);
+      expect(checks.last.$1, checks[3].$1);
+      expect(
+        root.listSync().length,
+        2,
+      ); // Never delete an already handed-off URI.
+    },
+  );
+
   test('Play and Labs fail before any source probe or transfer', () async {
     for (final identity in ['org.ocfproject.ocf', 'org.ocfproject.ocf.labs']) {
       final InstalledDirectChannel other = (

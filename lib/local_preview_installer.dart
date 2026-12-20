@@ -28,14 +28,14 @@ typedef _Prepare = Future<PreparedPreviewApk> Function(
 
 /// This endpoint is reserved for an explicit user action in an opted-in build.
 final class LocalPreviewInstaller {
-  const LocalPreviewInstaller(this.installed)
+  LocalPreviewInstaller(this.installed)
     : _sourceStatus = _nativeSourceStatus,
       _prepare = _nativePrepare,
       _handoff = _nativeHandoff,
       _cancel = _cancelHandoff;
 
   @visibleForTesting
-  const LocalPreviewInstaller.withOperations(
+  LocalPreviewInstaller.withOperations(
     this.installed, {
     required Future<String?> Function() sourceStatus,
     required _Prepare prepare,
@@ -53,6 +53,11 @@ final class LocalPreviewInstaller {
   final Future<String?> Function(String stage, DirectReleaseAsset asset)
   _handoff;
   final Future<void> Function(String stage) _cancel;
+
+  // Only the live installer remembers a read-only stage already handed to
+  // Android. It never owns cleanup of a stage the system may still be reading.
+  ({DirectReleaseAsset asset, String stage})? _retained;
+  bool _busy = false;
 
   static const _channel = MethodChannel('org.ocfproject.ocf.preview/files');
 
@@ -75,9 +80,10 @@ final class LocalPreviewInstaller {
     Future<void>? cancel,
     void Function(int received, int total)? onProgress,
   }) async {
-    if (androidPreviewReleaseApkUri(asset, installed) == null) {
+    if (_busy || androidPreviewReleaseApkUri(asset, installed) == null) {
       return PreviewInstallOutcome.unavailable;
     }
+    _busy = true;
     PreparedPreviewApk? prepared;
     var retainedForAndroid = false;
     var cancelled = false;
@@ -93,16 +99,33 @@ final class LocalPreviewInstaller {
       if (initial == 'sourceNotAllowed')
         return PreviewInstallOutcome.sourceNotAllowed;
       if (initial != 'ready') return PreviewInstallOutcome.unavailable;
-      prepared = await _prepare(
-        installed,
-        asset,
-        cancel: cancel,
-        onProgress: onProgress,
-      );
-      if (cancelled) return PreviewInstallOutcome.cancelled;
-      handingOff = prepared.stage;
-      final status = await _handoff(prepared.stage, asset);
+      final cached = _retained;
+      final reused = cached != null && cached.asset == asset;
+      final String stage;
+      if (reused) {
+        stage = cached.stage;
+      } else {
+        prepared = await _prepare(
+          installed,
+          asset,
+          cancel: cancel,
+          onProgress: onProgress,
+        );
+        if (cancelled) return PreviewInstallOutcome.cancelled;
+        stage = prepared.stage;
+      }
+      handingOff = stage;
+      // Even a reused path must pass the native verifier for this exact
+      // receipt before the OS may open a fresh confirmation.
+      final status = await _handoff(stage, asset);
       retainedForAndroid = status == 'handedOff';
+      if (retainedForAndroid) {
+        _retained = (asset: asset, stage: stage);
+      } else if (reused && status == 'invalidPackage') {
+        // Drop only our reference. Never delete a URI previously granted
+        // to the installer. Another explicit retry may prepare a fresh APK.
+        _retained = null;
+      }
       return switch (status) {
         'handedOff' => PreviewInstallOutcome.handedOff,
         'sourceNotAllowed' => PreviewInstallOutcome.sourceNotAllowed,
@@ -123,12 +146,14 @@ final class LocalPreviewInstaller {
       return PreviewInstallOutcome.unavailable;
     } finally {
       handingOff = null;
-      if (!retainedForAndroid && prepared != null) {
-        try {
+      try {
+        if (!retainedForAndroid && prepared != null) {
           await prepared.discard();
-        } on IOException {
-          // App-private cleanup will retry when the stage expires.
         }
+      } on IOException {
+        // App-private cleanup will retry when the stage expires.
+      } finally {
+        _busy = false;
       }
     }
   }
