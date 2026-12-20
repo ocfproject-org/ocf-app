@@ -1,0 +1,335 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/mini_player.dart';
+import 'package:ocf_preview/now_playing.dart';
+
+const _files = MethodChannel('org.ocfproject.ocf.preview/files');
+const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const _track = 'Synthetic stereo reference.wav';
+const _selected = 'Unchained - Hard Science.milk';
+
+class _DenyHttp extends HttpOverrides {
+  int attempts = 0;
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    attempts++;
+    throw const SocketException('Private offline acceptance: HTTP denied');
+  }
+}
+
+Future<void> _until(
+  WidgetTester tester,
+  bool Function() okay,
+  String why, {
+  int seconds = 20,
+  String Function()? diagnostics,
+}) async {
+  final overall = Stopwatch()..start();
+  while (!okay() && overall.elapsed < Duration(seconds: seconds)) {
+    await tester.pump(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  if (!okay()) {
+    fail(diagnostics == null ? why : "$why; " + diagnostics());
+  }
+}
+
+Future<void> _tap(WidgetTester t, Finder f) async {
+  await _until(t, () => f.evaluate().isNotEmpty, 'missing control $f');
+  await t.ensureVisible(f.first);
+  await t.tap(f.first);
+  await t.pump(const Duration(milliseconds: 400));
+}
+
+Finder _destination(String label) => find.descendant(
+  of: find.byWidgetPredicate((widget) =>
+      widget is NavigationRail || widget is NavigationBar),
+  matching: find.text(label),
+);
+
+Future<void> _waitForPlaying(WidgetTester t) async {
+  final panel = find.byType(NowPlayingPanel);
+  final mini = find.byType(MiniPlayer);
+  NowPlayingPanel? focused() {
+    final nodes = panel.evaluate();
+    return nodes.length == 1 ? nodes.single.widget as NowPlayingPanel : null;
+  }
+
+  final open = find
+      .descendant(of: mini, matching: find.byTooltip('Open Now Playing'))
+      .hitTestable();
+  await _until(
+    t,
+    () =>
+        focused() != null ||
+        (open.evaluate().length == 1 &&
+            mini.evaluate().where((node) {
+                  final player = node.widget as MiniPlayer;
+                  return player.title == _track && player.status == 'Playing';
+                }).length ==
+                1),
+    'ordinary Quick Play did not open a focused panel or expose the playing test track in its mini-player',
+  );
+  if (focused() == null) {
+    // A ready mini-player is an ordinary user route into the visualizer, not
+    // proof that the focused view or native clock is present yet.
+    print('OCF_MAC_ACCEPTANCE expanding_real_mini_player');
+    await _tap(t, open);
+  }
+  String snapshot() {
+    final player = focused();
+    final panels = panel.evaluate().length;
+    final miniPanels = mini.evaluate().length;
+    if (player == null) return 'focusedPanels=$panels miniPanels=$miniPanels';
+    // Report only bounded booleans/sample timings; never arbitrary text,
+    // filenames, app-private paths or media.
+    return 'focusedPanels=$panels miniPanels=$miniPanels '
+        'expectedTrack=${player.title == _track} preparing=${player.preparing} '
+        'paused=${player.paused} errorPresent=${player.error != null} '
+        'remaining=${player.remaining} position=${player.position}';
+  }
+
+  // Quick Play uses ocf_play_mix, not the single-recording seek API;
+  // its track position is intentionally -1. A bounded playback duration
+  // instead exposes the sample-driven mixer callback countdown. No wall
+  // deadline is configured, so a stationary native audio callback cannot pass.
+  bool valid(NowPlayingPanel? player) =>
+      player != null &&
+      player.title == _track &&
+      !player.preparing &&
+      !player.paused &&
+      player.error == null &&
+      player.remaining > 0 &&
+      player.remaining <= 3600;
+  await _until(
+    t,
+    () => valid(focused()),
+    'unique focused Now Playing did not present the expected track with a valid native mixer countdown',
+    diagnostics: snapshot,
+  );
+  final before = focused()!.remaining;
+  await _until(
+    t,
+    () {
+      final player = focused();
+      return valid(player) && player!.remaining <= before - 2;
+    },
+    'native mixer did not consume two displayed playback seconds or playback stopped',
+    diagnostics: snapshot,
+  );
+  print(
+    'OCF_MAC_ACCEPTANCE focused_native_mixer_countdown $before -> ${focused()!.remaining}',
+  );
+}
+
+Future<List<String>> _actualFrames(WidgetTester t) async {
+  final seen = <String>{};
+  final end = Stopwatch()..start();
+  while (seen.length < 3 && end.elapsed < const Duration(seconds: 12)) {
+    final report = await _renderer.invokeMapMethod<String, Object?>(
+      'acceptanceFrames',
+    );
+    final hashes = report?['hashes'];
+    if (hashes is List && hashes.isNotEmpty) seen.add(hashes.last as String);
+    await t.pump(const Duration(milliseconds: 180));
+    await Future<void>.delayed(const Duration(milliseconds: 130));
+  }
+  expect(
+    seen.length,
+    greaterThanOrEqualTo(3),
+    reason: 'registered raster texture did not return changing actual pixels',
+  );
+  return seen.toList();
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('hosted macOS installed Eyes Open route', (t) async {
+    final phase = Platform.environment['OCF_MACOS_QA_PHASE'];
+    expect(
+      Platform.isMacOS && Platform.environment['GITHUB_ACTIONS'] == 'true',
+      isTrue,
+    );
+    expect(phase, anyOf('fresh', 'offline'));
+    final deny = _DenyHttp();
+    if (phase == 'offline') HttpOverrides.global = deny;
+    app.main();
+    await t.pump();
+    final root = await _files.invokeMethod<String>('appData');
+    expect(root, isNotNull);
+    final cache = Directory('$root/.eyes-open-macos');
+    final approval = File('${cache.path}/.original-motion-consent-v1');
+    final settings = File('${cache.path}/.original-rotation-v1');
+    final selected = File('${cache.path}/.original-last-v1');
+    final originals = Directory(
+      '${cache.path}/.milkdrop-ocf-original-v1/Milkdrop-Original',
+    );
+    final textures = Directory(
+      '${cache.path}/.milkdrop-ocf-original-v1/textures',
+    );
+    if (phase == 'fresh') {
+      expect(
+        cache.existsSync(),
+        isFalse,
+        reason: 'hosted synthetic profile must be clean',
+      );
+      await _tap(t, _destination('Library'));
+      await _tap(t, find.text('Add synthetic stereo reference'));
+    } else {
+      expect(approval.readAsStringSync(), 'yes\n');
+      expect(settings.readAsStringSync().trim(), '60');
+      expect(selected.readAsStringSync().trim(), _selected);
+    }
+    await _tap(t, _destination('Play'));
+    await _tap(t, find.text('Quick Play'));
+    await _tap(t, find.text('Audio file'));
+    final entry = find.text(_track);
+    if (entry.evaluate().isEmpty) {
+      final label = find.text('Choose from Library');
+      await _tap(t, label);
+      await _tap(t, entry);
+    }
+    final loopTile = find.ancestor(
+      of: find.text('Loop audio'),
+      matching: find.byType(SwitchListTile),
+    );
+    expect(loopTile, findsOneWidget);
+    if (!t.widget<SwitchListTile>(loopTile).value) {
+      await _tap(t, loopTile);
+    }
+    await _tap(t, find.text('Play for a duration'));
+    await _tap(t, find.text('Start playback'));
+    await _waitForPlaying(t);
+    await _tap(t, find.text('Open Eyes Open'));
+    final warning = find.text('Original visuals can flash rapidly');
+    if (phase == 'fresh') {
+      await _until(
+        t,
+        () => warning.evaluate().isNotEmpty,
+        'fresh consent guard did not appear',
+      );
+      await _tap(t, find.text('Not now'));
+      expect(approval.existsSync(), isFalse);
+      expect(originals.existsSync(), isFalse);
+      expect(find.byType(Texture), findsNothing);
+      await _waitForPlaying(t);
+      print('OCF_MAC_ACCEPTANCE fresh_decline_kept_audio_no_cache_or_consent');
+      await _tap(t, find.text('Open Eyes Open'));
+      await _tap(t, find.text('Start visuals'));
+    } else {
+      expect(warning, findsNothing);
+    }
+    await _until(
+      t,
+      () =>
+          find.textContaining('.milk').evaluate().isNotEmpty &&
+          originals.existsSync(),
+      'real Original did not load',
+      seconds: 110,
+      diagnostics: () {
+        int count(String label) => find.text(label).evaluate().length;
+        bool exists(Directory dir) => dir.existsSync();
+        return 'consent=${approval.existsSync()} '
+            'presets=${exists(originals)} textures=${exists(textures)} '
+            'registeredWidgets=${find.byType(Texture).evaluate().length} '
+            'retry=${count('Retry MilkDrop setup')} '
+            'openFailed=${count('Eyes Open could not start. Your audio was not changed.')} '
+            'warning=${warning.evaluate().length}';
+      },
+    );
+    expect(
+      originals
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.milk'))
+          .length,
+      552,
+    );
+    expect(textures.listSync().whereType<File>().length, 67);
+    expect(approval.readAsStringSync(), 'yes\n');
+    final texture = find.byType(Texture);
+    await _until(
+      t,
+      () => texture.evaluate().isNotEmpty,
+      'inline registered Flutter Texture missing',
+    );
+    final id = t.widget<Texture>(texture.first).textureId;
+    final inline = await _actualFrames(t);
+    await _tap(t, find.byTooltip('Open full screen'));
+    final full = find.byTooltip('Exit full screen');
+    await _until(
+      t,
+      () => full.evaluate().isNotEmpty,
+      'fullscreen route did not open',
+    );
+    expect(t.widget<Texture>(texture.first).textureId, id);
+    final fullFrames = await _actualFrames(t);
+    // Controls auto-hide. Tap the stage to reveal them without touching audio.
+    if (full.evaluate().isEmpty) {
+      await t.tap(texture.first);
+      await t.pump(const Duration(milliseconds: 120));
+    }
+    await _tap(t, full);
+    await _waitForPlaying(t);
+    print(
+      'OCF_MAC_ACCEPTANCE $phase 552_originals 67_textures same_texture_inline_fullscreen playback_return inline=${inline.join(",")} fullscreen=${fullFrames.join(",")}',
+    );
+    // Use the actual inline PopupMenuButton rather than a Tooltip descendant.
+    final rotation = find.byWidgetPredicate(
+      (widget) =>
+          widget is PopupMenuButton<int> &&
+          widget.tooltip == 'Automatic preset rotation',
+      description: 'inline Original preset rotation popup',
+    );
+    if (phase == 'fresh') {
+      await _tap(t, find.byTooltip('Original MilkDrop presets'));
+      final search = find.byType(TextField);
+      await _until(
+        t,
+        () => search.evaluate().isNotEmpty,
+        'Original gallery search missing',
+      );
+      await t.enterText(search.first, _selected);
+      // The editable search field also contains this text. Tap the result
+      // tile, not the field, and prove the selection actually closed the route.
+      final result = find.widgetWithText(ListTile, _selected);
+      await _tap(t, result);
+      await _until(
+        t,
+        () => result.evaluate().isEmpty,
+        'selecting the filtered preset did not close the gallery',
+      );
+      await _until(
+        t,
+        () =>
+            selected.existsSync() &&
+            selected.readAsStringSync().trim() == _selected,
+        'gallery selection did not activate and persist the chosen Original',
+      );
+      await _tap(t, rotation);
+      await _tap(t, find.text('Every 60 seconds'));
+      await _until(
+        t,
+        () =>
+            settings.existsSync() &&
+            selected.existsSync() &&
+            settings.readAsStringSync().trim() == '60' &&
+            selected.readAsStringSync().trim() == _selected,
+        'non-default rotation and chosen Original were not persisted',
+      );
+    } else {
+      expect(settings.readAsStringSync().trim(), '60');
+      expect(rotation, findsOneWidget);
+      expect(t.widget<PopupMenuButton<int>>(rotation).initialValue, 60);
+      print(
+        'OCF_MAC_ACCEPTANCE offline_cache_and_preferences_retained http_attempts=${deny.attempts}',
+      );
+    }
+  });
+}

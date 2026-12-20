@@ -15,17 +15,22 @@ const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID');
 const mainLinuxEyesOpen = bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX');
+const macOSProjectMEnabled = bool.fromEnvironment('OCF_MAIN_PROJECTM_MACOS');
 
 /// Availability is tied to a packaged backend and active OCF playback, not
 /// the listening entry point. Audio and rendering never depend on each other.
 bool canShowEyesOpen({
   required bool isAndroid,
+  bool isMacOS = false,
   required bool hasAudioEngine,
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
   bool hasLinuxBackend = false,
-}) => ((enabled && isAndroid) || hasLinuxBackend) &&
-    hasAudioEngine && hasPlayback;
+  bool macOSEnabled = macOSProjectMEnabled,
+}) =>
+    ((enabled && isAndroid) || hasLinuxBackend || (macOSEnabled && isMacOS)) &&
+    hasAudioEngine &&
+    hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const _presets = ['square', 'orbit', 'ribbons'];
 Object? _rendererHandlerOwner;
@@ -455,6 +460,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     _loadingPackStill = true;
     _sync();
     try {
+      if (!await verifyLabsOriginalSelection(name) ||
+          !mounted ||
+          _texture != id) {
+        return false;
+      }
       final accepted = await _renderer.invokeMethod<bool>('setPackPreset', {
         'textureId': id,
         'name': name,

@@ -3064,6 +3064,7 @@ class _ListeningPageState extends State<ListeningPage>
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
+          isMacOS: Platform.isMacOS,
           hasAudioEngine: _engine != null,
           hasPlayback: _hasPlayback(_state),
         )
