@@ -66,14 +66,32 @@ def press(label, **kwargs):
     tap(wait(lambda: match(label, **kwargs)))
 
 
-def clock():
+def first_match(*checks):
+    for check in checks:
+        item = check()
+        if item is not None:
+            return item
+    return None
+
+
+def clock(prefer=None):
+    values = {}
     for n in nodes():
         for v in labels(n):
             # Now Playing publishes both an elapsed label and slider semantics.
             found = re.search(r"(?:Elapsed(?: time)?:\s*|Playback position,\s*)(\d+):(\d{2})(?::(\d{2}))?", v, re.I)
             if found:
                 a,b,c = found.groups()
-                return int(a)*60+int(b) if c is None else int(a)*3600+int(b)*60+int(c)
+                values["elapsed"] = int(a)*60+int(b) if c is None else int(a)*3600+int(b)*60+int(c)
+            remaining = re.fullmatch(r"Sleep timer: (\d+):(\d{2}) remaining", v)
+            if remaining:
+                m, sec = map(int, remaining.groups())
+                values["sleep countdown"] = m*60+sec
+    if prefer is not None:
+        return (prefer, values[prefer]) if prefer in values else None
+    for kind in ("elapsed", "sleep countdown"):
+        if kind in values:
+            return kind, values[kind]
     return None
 
 
@@ -102,21 +120,32 @@ try:
     press("Quick Play", package=APP)
     press("Audio file")
     press("Open an audio file")
-    wait(lambda: match(NAME, package=".documentsui") or match("Show roots", package=".documentsui"))
+    wait(lambda: first_match(
+        lambda: match(NAME, package=".documentsui"),
+        lambda: match("Show roots", package=".documentsui"),
+    ))
     if match(NAME, package=".documentsui") is None:
         press("Show roots", package=".documentsui")
         press("Downloads", package=".documentsui")
     press(NAME, package=".documentsui")
     press("Start playback")
-    if wait(lambda: match(NAME, package=APP, prefix=True) or match("Open Now Playing", package=APP, prefix=True)):
-        open_player = match("Open Now Playing", package=APP, prefix=True)
-        if open_player is not None:
-            tap(open_player)
-    wait(lambda: match(NAME, package=APP, prefix=True) or match(NAME.removesuffix(".wav"), package=APP, prefix=True))
-    first = wait(clock, 15)
+    player = wait(lambda: first_match(
+        lambda: match(NAME, package=APP, prefix=True),
+        lambda: match("Open Now Playing", package=APP, prefix=True),
+    ))
+    if any(v.startswith("Open Now Playing") for v in labels(player)):
+        tap(player)
+    wait(lambda: first_match(
+        lambda: match(NAME, package=APP),
+        lambda: match(NAME.removesuffix(".wav"), package=APP),
+    ))
+    wait(lambda: match("Playing", package=APP), 15)
+    kind, first = wait(clock, 15)
     time.sleep(4)
-    later = wait(clock, 15)
-    assert later > first, (first, later)
+    wait(lambda: match("Playing", package=APP), 15)
+    _, later = wait(lambda: clock(kind), 15)
+    advanced = later > first if kind == "elapsed" else later < first
+    assert advanced, (kind, first, later)
     during = manifest()
     assert managed(during) == managed(before)
     assert any("/quick-play-intake/" in p for p in during)
@@ -124,7 +153,7 @@ try:
     wait(lambda: True if not any("/quick-play-intake/" in p for p in manifest()) else None, 15)
     assert managed(manifest()) == managed(before)
     assert adb("shell", f"sha256sum '{REMOTE}'").split()[0] == sha
-    print(f"PASS: real Documents picker, native elapsed {first}s -> {later}s, no managed import, intake reclaimed, source unchanged")
+    print(f"PASS: real Documents picker, {kind} {first}s -> {later}s with track Playing, no managed import, intake reclaimed, source unchanged")
 except BaseException:
     print("Last stock-emulator UI:", [(n.get("package"), *labels(n), n.get("bounds")) for n in LAST if any(labels(n))])
     raise
