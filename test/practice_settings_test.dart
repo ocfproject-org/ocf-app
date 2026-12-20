@@ -11,6 +11,69 @@ import 'package:ocf_preview/web_backup_store.dart';
 
 void main() {
   const locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+  test(
+    'new library defaults on but an existing or explicit Off is preserved',
+    () async {
+      final root = await Directory.systemTemp.createTemp('ocf-count-default-');
+      addTearDown(() => root.delete(recursive: true));
+      final fresh = WebBackupStore(
+        await Directory('${root.path}/fresh').create(),
+      );
+      final legacy = WebBackupStore(
+        await Directory('${root.path}/legacy').create(),
+      );
+      final explicitOff = WebBackupStore(
+        await Directory('${root.path}/explicit').create(),
+      );
+      final offer = OfficialAudio.browse(
+        File('assets/catalog/catalog.json').readAsBytesSync(),
+      ).first;
+
+      await Future.wait([
+        fresh.initializePracticeCountingDefault(),
+        fresh.initializePracticeCountingDefault(),
+      ]);
+      final generation = nativePracticeConsent(await fresh.load());
+      expect(generation, isNotNull);
+      await fresh.initializePracticeCountingDefault();
+      expect(nativePracticeConsent(await fresh.load()), generation);
+      for (var i = 1; i <= 2; i++) {
+        await fresh.completeOfficialPlayback(
+          offer,
+          eventId: i.toRadixString(16).padLeft(32, '0'),
+          consent: generation,
+        );
+      }
+      expect(nativePracticeEvents(await fresh.load()), hasLength(2));
+
+      // Old versions encoded Off by removing the token from an existing file.
+      await legacy.setRecordingLearned(offer, true);
+      expect(nativePracticeConsent(await legacy.load()), isNull);
+      await legacy.initializePracticeCountingDefault();
+      expect(nativePracticeConsent(await legacy.load()), isNull);
+      expect(nativeLearnedRows(await legacy.load()), hasLength(1));
+
+      await explicitOff.setPracticeCounting(false);
+      expect(
+        File('${explicitOff.root.path}/website-library.json').existsSync(),
+        isTrue,
+      );
+      await explicitOff.initializePracticeCountingDefault();
+      expect(nativePracticeConsent(await explicitOff.load()), isNull);
+
+      await fresh.setPracticeCounting(false);
+      final reopened = WebBackupStore(fresh.root);
+      await reopened.initializePracticeCountingDefault();
+      expect(nativePracticeConsent(await reopened.load()), isNull);
+      await reopened.completeOfficialPlayback(
+        offer,
+        eventId: '3'.padLeft(32, '0'),
+        consent: generation,
+      );
+      expect(nativePracticeEvents(await reopened.load()), hasLength(2));
+    },
+  );
+
   for (final locale in locales) {
     testWidgets(
       'practice controls fit at 200% and clearing preserves Learned: $locale',
@@ -21,6 +84,7 @@ void main() {
         );
         addTearDown(() => root.deleteSync(recursive: true));
         final store = WebBackupStore(root);
+        await tester.runAsync(store.initializePracticeCountingDefault);
         final offer = OfficialAudio.browse(
           File('assets/catalog/catalog.json').readAsBytesSync(),
         ).first;
@@ -69,9 +133,7 @@ void main() {
         await waitFor(
           () => tester.widget<SwitchListTile>(control).onChanged != null,
         );
-        expect(tester.widget<SwitchListTile>(control).value, isFalse);
-        await tester.tap(control);
-        await waitFor(() => tester.widget<SwitchListTile>(control).value);
+        expect(tester.widget<SwitchListTile>(control).value, isTrue);
         late String consent;
         await tester.runAsync(() async {
           consent = nativePracticeConsent(await store.load())!;
@@ -112,6 +174,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(control);
         await waitFor(() => !tester.widget<SwitchListTile>(control).value);
+        await tester.runAsync(() async {
+          await WebBackupStore(root).initializePracticeCountingDefault();
+          expect(nativePracticeConsent(await store.load()), isNull);
+        });
         await tester.pumpWidget(const SizedBox.shrink());
       },
     );

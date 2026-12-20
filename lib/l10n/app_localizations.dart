@@ -6211,7 +6211,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCopyPracticeHelp.
   ///
   /// In en, this message translates to:
-  /// **'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
+  /// **'Counts start on for new local libraries. They stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
   String get settingsCopyPracticeHelp;
 
   /// No description provided for @settingsCopyPracticeClear.

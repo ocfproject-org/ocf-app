@@ -62,6 +62,8 @@ In **Settings → App backup and restore**, use **Choose what to back up** to ex
 
 The **Settings** backup category includes the app’s Smart Play default and choices saved for individual recordings. Update the receiving app first when restoring a backup with the new Smart Play default; older builds do not recognize that setting.
 
+Completed-listen counts start on in new local libraries. They count complete original recordings and stay on the device unless you export a backup. Turn them off in **Settings → Practice history**. Updating does not turn counts on for an existing library that had them off.
+
 **iPhone and iPad:** This preview does not have portable OCF backup. To update in place, use the same Apple account, signing tool, and app identity. If the tool cannot update the existing app in place, stop rather than uninstalling or replacing it. Data retention across signing identities or distribution channels is unverified.
 
 ## Privacy and licenses

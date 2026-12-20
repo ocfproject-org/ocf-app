@@ -3786,7 +3786,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsCopyPracticeHelp =>
-      'Los recuentos son opcionales y se quedan en este dispositivo, a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.';
+      'El conteo está activado en las bibliotecas locales nuevas. Los recuentos se quedan en este dispositivo a menos que exportes una copia de seguridad. Termina una grabación oficial original para contar una reproducción de esa edición. Smart Play, detenerse antes del final y saltarse partes aún no escuchadas no cuentan. Esto no cambia qué funciones has marcado como aprendidas.';
 
   @override
   String get settingsCopyPracticeClear =>

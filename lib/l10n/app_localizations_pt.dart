@@ -3760,7 +3760,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsCopyPracticeHelp =>
-      'As contagens são opcionais e ficam neste dispositivo, a menos que você exporte um backup. Termine uma gravação oficial original para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera quais funções você marcou como aprendidas.';
+      'A contagem vem ativada em bibliotecas locais novas. As contagens ficam neste dispositivo, a menos que você exporte um backup. Termine uma gravação oficial original para contar uma reprodução daquela edição. Smart Play, parar antes do fim e pular trechos ainda não ouvidos não contam. Isso não altera quais funções você marcou como aprendidas.';
 
   @override
   String get settingsCopyPracticeClear =>

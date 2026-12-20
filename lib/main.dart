@@ -693,6 +693,11 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _loadLibrary() async {
     try {
       final library = await ManagedLibrary.open();
+      try {
+        await WebBackupStore(library.root).initializePracticeCountingDefault();
+      } on Exception {
+        // Optional local counts must not make audio or the Library unavailable.
+      }
       final existing = await library.list();
       final templateKeys = await _readTemplateKeys(library);
       if (_engine?.state != PlaybackState.playing &&
