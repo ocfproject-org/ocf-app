@@ -64,24 +64,60 @@ try {
     if (!$child.WaitForExit(180000)) { throw 'Standard-user smoke exceeded its bounded test time.' }
     Get-Content -LiteralPath $stdout | Write-Output
     if ($child.ExitCode -ne 0) {
-        # Avoid repeating machine paths or unrelated shell diagnostics.
+        # Report only audited fixed categories, not raw credentials,
+        # user paths, stderr content or tracebacks.
+        $failure = Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue
+        foreach ($phase in @(
+            'Standard user token was not proven before launch',
+            'Administrators group is in the token',
+            'The standard user token must have medium integrity',
+            'The disposable Windows user did not load a normal profile',
+            'Windows profile did not select',
+            'The exact extracted ZIP did not open its Preview window',
+            'The opened app window is not owned by the proven disposable standard account',
+            'Mounted accessibility evidence did not verify'
+        )) {
+            if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
+        }
         throw 'Standard-user child did not complete the window+locale checks.'
     }
 } finally {
-    if ($child -and !$child.HasExited) {
-        # Terminate only the owned probe process and its test descendants.
-        & "$env:SystemRoot/System32/taskkill.exe" /pid $child.Id /t /f | Out-Null
-    }
-    if ($localAccount) {
-        $profile = Get-CimInstance -ClassName Win32_UserProfile -Filter "SID = '$($localAccount.SID.Value)'"
-        try {
-            if ($profile -and !$profile.Loaded -and !$profile.Special) {
-                $profile | Remove-CimInstance
-            }
-        } finally {
-            Remove-LocalUser -SID $localAccount.SID
+    try {
+        if ($child -and !$child.HasExited) {
+            # Terminate only the owned probe process and its test descendants.
+            & "$env:SystemRoot/System32/taskkill.exe" /pid $child.Id /t /f | Out-Null
+            $null = $child.WaitForExit(5000)
         }
+        if ($localAccount) {
+            $sidValue = $localAccount.SID.Value
+            $program = Join-Path $root 'app/ocf_preview.exe'
+            try {
+                Get-CimInstance -ClassName Win32_Process -Filter "Name = 'ocf_preview.exe'" |
+                    Where-Object { $_.ExecutablePath -ieq $program } |
+                    ForEach-Object {
+                        $owner = Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid
+                        if ($owner.ReturnValue -eq 0 -and $owner.Sid -ceq $sidValue) {
+                            Stop-Process -Id $_.ProcessId -Force
+                        }
+                    }
+                $deadline = [DateTime]::UtcNow.AddSeconds(8)
+                do {
+                    $profile = Get-CimInstance -ClassName Win32_UserProfile -Filter "SID = '$sidValue'"
+                    if (!$profile -or !$profile.Loaded) { break }
+                    Start-Sleep -Milliseconds 300
+                } until ([DateTime]::UtcNow -ge $deadline)
+                if ($profile -and !$profile.Special) {
+                    if ($profile.Loaded) {
+                        throw 'The owned temporary profile is still loaded; the disposable runner will be destroyed.'
+                    }
+                    $profile | Remove-CimInstance
+                }
+            } finally {
+                Remove-LocalUser -SID $localAccount.SID
+            }
+        }
+    } finally {
+        if ($password) { $password.Dispose() }
+        Remove-Item -LiteralPath $root -Recurse -Force
     }
-    if ($password) { $password.Dispose() }
-    Remove-Item -LiteralPath $root -Recurse -Force
 }
