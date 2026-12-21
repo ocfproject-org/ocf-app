@@ -163,14 +163,24 @@ HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
   final locale = _helpLocale(copy);
   if (locale == null) return english;
   final localized = nativeHelpCopy[locale]![english.id]!;
+  final terms = {
+    'preparationTitle': copy.guidePreparationTitle,
+    'playTab': copy.tabPlay,
+    'browseOfficial': copy.browseOfficial,
+    'settingsTab': copy.tabSettings,
+    'realityChecks': copy.realityChecks,
+    'sharedVoice': copy.sharedVoice,
+    'buildPersonalFunction': copy.buildPersonalFunction,
+  };
+  String resolve(String text) => text.replaceAllMapped(
+    RegExp(r'\{\{([a-zA-Z]+)\}\}'),
+    (match) => terms[match[1]]!,
+  );
   return _nativeGuide(english.id, localized.title, [
     for (final section in english.sections)
       _nativeSection(section.id, localized.sections[section.id]!.title, [
         for (final paragraph in localized.sections[section.id]!.paragraphs)
-          paragraph.replaceAll(
-            '{{preparationTitle}}',
-            copy.guidePreparationTitle,
-          ),
+          resolve(paragraph),
       ]),
   ]);
 }

@@ -24,3 +24,31 @@ Command examples match the corresponding localized function guides. Do not
 republish the English snapshot or substitute current website copy in the native
 guide just to update a translation. The explicit website reference and its
 original links stay distinct from the app workflow.
+
+`release-notes-es.json` and `release-notes-pt-BR.json` are editable
+release-note overlays on the original English changelog, not replacement release
+histories. They preserve each version and date, and keep one translated block
+per original block. Each record is bound to the SHA-256 of compact JSON UTF-8
+`[original title, ...original rendered blocks]`, including rendered bullet and
+emphasis markers. Read the package's actual English changelog after any release
+notes have been generated. The tooling's `parse_release_notes` and
+`fingerprint` functions produce this same receipt for a new release.
+
+Add the exact new version's translated title, blocks and source receipt to
+both packs before declaring localized notes available. In the final package
+workspace, verify both full packs and explicitly admit the actual installed
+version; for each tag use:
+
+```sh
+python3 packaging/check-localized-release-notes.py \
+  --changelog CHANGELOG.md --locale "$tag" \
+  --pack "assets/help/release-notes-$tag.json"
+python3 packaging/check-localized-release-notes.py \
+  --changelog CHANGELOG.md --locale "$tag" \
+  --pack "assets/help/release-notes-$tag.json" --require-version "$version"
+```
+
+A missing, invalid or stale translation must not take the place of authentic
+release information. Only that entry shows the exact English text with an
+explicit language notice at runtime; the untranslated condition fails the
+target-version verifier above. English reads its existing bundle unchanged.

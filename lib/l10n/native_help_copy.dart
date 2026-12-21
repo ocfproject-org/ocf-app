@@ -16,9 +16,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'first-listen': (
           title: 'Elige tu primera grabación',
           paragraphs: [
-            'Abre Reproducir → Explorar grabaciones oficiales. Busca {{preparationTitle}}, abre los detalles de la grabación y toca Reproducir. Empieza por ahí antes de aprender una función, salvo que su guía indique lo contrario.',
+            'Abre {{playTab}} → {{browseOfficial}}. Busca {{preparationTitle}}, abre los detalles de la grabación y toca Reproducir. Empieza por ahí antes de aprender una función, salvo que su guía indique lo contrario.',
             'Abre los detalles de una función para consultar su descripción, sus claves y cómo practicarla. Pendiente y Favorita te ayudan a encontrarla de nuevo. Escuchar por completo una grabación oficial marca esa edición concreta como aprendida, también con Smart Play. Empezar, detenerte antes del final o saltarte partes que no has escuchado no la marca. También puedes marcarla o desmarcarla manualmente.',
-            'Antes de reproducir, usa la Prueba estéreo en Ajustes o el aviso de estéreo de Reproducir si aún aparece. Usa auriculares estéreo, mantén el volumen a un nivel cómodo y escucha en un lugar donde puedas prestar atención a la grabación.',
+            'Antes de reproducir, usa la Prueba estéreo en {{settingsTab}} o el aviso de estéreo de Reproducir si aún aparece. Usa auriculares estéreo, mantén el volumen a un nivel cómodo y escucha en un lugar donde puedas prestar atención a la grabación.',
           ],
         ),
       },
@@ -29,16 +29,16 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'choose-guidance': (
           title: 'Cambia la guía de una sesión',
           paragraphs: [
-            'Abre Reproducir → Explorar grabaciones oficiales, elige una sesión y abre los ajustes de Smart Play en los detalles de la grabación. Si no aparecen, consulta Edición de la grabación. Solo las grabaciones compatibles ofrecen Smart Play. {{preparationTitle}} y las ediciones anteriores usan la grabación original.',
+            'Abre {{playTab}} → {{browseOfficial}}, elige una sesión y abre los ajustes de Smart Play en los detalles de la grabación. Si no aparecen, consulta Edición de la grabación. Solo las grabaciones compatibles ofrecen Smart Play. {{preparationTitle}} y las ediciones anteriores usan la grabación original.',
             'Cambia una o varias secciones disponibles y toca Reproducir con estas opciones. Deja una sección en Original para mantenerla sin cambios. Antes de reproducir, activa Recordar estas opciones para esta sesión si quieres que la app las conserve.',
-            'Usar como opción predeterminada de la app inicia las próximas sesiones de Smart Play con esas mismas opciones cuando estén disponibles. Las opciones guardadas para una grabación específica tienen prioridad. Revisa o borra la configuración en Ajustes → Smart Play predeterminado. Esto no cambia el botón Reproducir original ni descarga nada por sí solo.',
+            'Usar como opción predeterminada de la app inicia las próximas sesiones de Smart Play con esas mismas opciones cuando estén disponibles. Las opciones guardadas para una grabación específica tienen prioridad. Revisa o borra la configuración en {{settingsTab}} → Smart Play predeterminado. Esto no cambia el botón Reproducir original ni descarga nada por sí solo.',
             'La app prepara la edición en tu dispositivo y descarga el audio necesario la primera vez que la reproduces. Para escuchar la grabación sin editar, vuelve a los detalles y toca Reproducir. Guardar para escuchar sin conexión guarda la grabación original, no una edición completa de Smart Play.',
           ],
         ),
         'website-choices': (
           title: 'Usa las opciones guardadas en el sitio web',
           paragraphs: [
-            'En la app, ve a Ajustes → Importar copia del sitio web y revisa el archivo antes de importarlo. En la pantalla de Smart Play de la grabación correspondiente, elige Usar opciones importadas para esta sesión o Usar configuración predeterminada importada del sitio web, si aparecen. Revisa las opciones y toca Reproducir con estas opciones.',
+            'En la app, ve a {{settingsTab}} → Importar copia del sitio web y revisa el archivo antes de importarlo. En la pantalla de Smart Play de la grabación correspondiente, elige Usar opciones importadas para esta sesión o Usar configuración predeterminada importada del sitio web, si aparecen. Revisa las opciones y toca Reproducir con estas opciones.',
           ],
         ),
       },
@@ -57,7 +57,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'offline-edition': (
           title: 'Descarga una edición',
           paragraphs: [
-            'Abre Reproducir → Explorar grabaciones oficiales → Ediciones sin conexión. Elige un formato de grabación. Conserva las bases de Enfoque compartidas si quieres crear sesiones personalizadas sin conexión. Desactívalas si prefieres una descarga más pequeña, solo para reproducir. Smart Play es opcional.',
+            'Abre {{playTab}} → {{browseOfficial}} → Ediciones sin conexión. Elige un formato de grabación. Conserva las bases de Enfoque compartidas si quieres crear sesiones personalizadas sin conexión. Desactívalas si prefieres una descarga más pequeña, solo para reproducir. Smart Play es opcional.',
             'Puedes salir y volver a la misma descarga en curso. Para detenerla por ahora, toca Pausar descarga. Vuelve a abrir la misma edición y formato y elige Reanudar o reparar edición. OCF conserva los archivos que ya ha verificado.',
           ],
         ),
@@ -106,7 +106,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Añade audio que ya tienes',
           paragraphs: [
             'Usa Añadir WAV, FLAC o MP3 para copiar un archivo a la Biblioteca de la app. Abrir audio para recortar permite crear un fragmento sin guardar todo el archivo original en la Biblioteca.',
-            'Usa tu audio en una mezcla o línea de tiempo en Crear. Para guardar una copia completa de tus datos de práctica locales, ve a Ajustes → Copia de seguridad y restauración de la app.',
+            'Usa tu audio en una mezcla o línea de tiempo en Crear. Para guardar una copia completa de tus datos de práctica locales, ve a {{settingsTab}} → Copia de seguridad y restauración de la app.',
           ],
         ),
       },
@@ -130,8 +130,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Graba una vez y reutiliza lo que te sirva',
           paragraphs: [
             'Abre Crear → Grabar un fragmento hablado para preparar audio para una mezcla. Detén la grabación y escucha el borrador antes de guardarlo. Descártalo si prefieres grabar otra toma.',
-            'Abre Crear → Configurar voz compartida para grabar las indicaciones comunes con antelación o retomar donde lo dejaste. Puedes parar en cualquier momento y las tomas aceptadas seguirán disponibles. Crear una Función personal también te guía por las indicaciones. Las tomas compartidas aceptadas se pueden reutilizar cuando se ofrece la misma indicación. El texto específico de cada función se guarda aparte.',
-            'Tras grabar una toma guiada, abre Ajustes de voz opcionales. Reducir el ruido grave y Nivelar el volumen de la toma funcionan por separado. Escucha hasta el final la versión que elijas antes de aceptarla. Si aceptas una copia ajustada, la app conserva el original en la Biblioteca.',
+            'Abre Crear → {{sharedVoice}} para grabar las indicaciones comunes con antelación o retomar donde lo dejaste. Puedes parar en cualquier momento y las tomas aceptadas seguirán disponibles. {{buildPersonalFunction}} también te guía por las indicaciones. Las tomas compartidas aceptadas se pueden reutilizar cuando se ofrece la misma indicación. El texto específico de cada función se guarda aparte.',
+            'Tras grabar una toma guiada, abre {{settingsTab}} de voz opcionales. Reducir el ruido grave y Nivelar el volumen de la toma funcionan por separado. Escucha hasta el final la versión que elijas antes de aceptarla. Si aceptas una copia ajustada, la app conserva el original en la Biblioteca.',
           ],
         ),
       },
@@ -142,7 +142,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'morning-routine': (
           title: 'Elige lo que quieres tener a mano',
           paragraphs: [
-            'Abre Reproducir → Afirmaciones para buscar una frase, marcarla como favorita o crear una propia. Mi mañana puede mostrar las afirmaciones y claves que elijas en el orden que prefieras.',
+            'Abre {{playTab}} → Afirmaciones para buscar una frase, marcarla como favorita o crear una propia. Mi mañana puede mostrar las afirmaciones y claves que elijas en el orden que prefieras.',
             'Fija solo las pistas guardadas que quieras tener en Mi mañana. Cada pista se reproduce al tocarla. La app no reproduce automáticamente toda la lista. Desfijar una pista no borra la sesión guardada.',
           ],
         ),
@@ -154,14 +154,14 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'reminder-controls': (
           title: 'Elige cuándo te sirven los recordatorios',
           paragraphs: [
-            'En Android, abre Ajustes → Recordatorios de práctica. Activa solo los recordatorios que quieras y permite las notificaciones si Android lo solicita. Usa los controles de horario para elegir cuándo pueden llegar.',
+            'En Android, abre {{settingsTab}} → Recordatorios de práctica. Activa solo los recordatorios que quieras y permite las notificaciones si Android lo solicita. Usa los controles de horario para elegir cuándo pueden llegar.',
             'Un recordatorio no inicia audio. Desactiva los recordatorios que ya no quieras. La configuración y los horarios se guardan en el dispositivo.',
           ],
         ),
         'bedtime-cues': (
           title: 'Usa un aviso suave a la hora de dormir',
           paragraphs: [
-            'En Android, abre Ajustes → Recordatorios de práctica → Sinais noturnos. Actívalos solo si quieres recibir notificaciones en el horario que elijas. Selecciona un intervalo, un máximo por noche y Campanilla suave o Campana suave. Usa primero Escuchar tono de prueba.',
+            'En Android, abre {{settingsTab}} → Recordatorios de práctica → Sinais noturnos. Actívalos solo si quieres recibir notificaciones en el horario que elijas. Selecciona un intervalo, un máximo por noche y Campanilla suave o Campana suave. Usa primero Escuchar tono de prueba.',
             'Puedes combinar el tono con una comprobación como Tótem personal. El primer aviso no llega antes de que transcurra un intervalo desde el inicio del horario. Android puede retrasarlo u omitirlo. Se respetan el volumen de notificaciones y No molestar. El horario se basa en el reloj, no detecta el sueño ni la fase REM.',
             'Para dejar de recibir avisos, desactiva Sinais noturnos y guarda. Son distintos de las comprobaciones de realidad diurnas y del tono de sueño de una sola vez.',
           ],
@@ -176,13 +176,13 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Una comprobación de realidad es una breve pausa para considerar si podrías estar soñando. Detente, mira a tu alrededor y haz una comprobación en vez de descartar el recordatorio sin más.',
             'Por ejemplo, lee una línea breve, aparta la mirada y vuelve a leerla, o recuerda cómo llegaste al lugar en el que estás. Hazlo solo si puedes detenerte sin peligro.',
-            'En Android, abre Reproducir → Comprobaciones de realidad → Elegir comprobación y recordatorios. Elige un tipo de comprobación, lee la vista previa de la notificación y configura y guarda el horario. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales. Las tarjetas de práctica funcionan sin ellas.',
+            'En Android, abre {{playTab}} → {{realityChecks}} → Elegir comprobación y recordatorios. Elige un tipo de comprobación, lee la vista previa de la notificación y configura y guarda el horario. El recordatorio mostrará la instrucción elegida. Las notificaciones son opcionales. Las tarjetas de práctica funcionan sin ellas.',
           ],
         ),
         'check-combinations': (
           title: 'Combina comprobaciones en un solo recordatorio',
           paragraphs: [
-            'En Android, ve a Reproducir → Comprobaciones de realidad → Elegir comprobación y recordatorios. Elige varias para mostrarlas juntas o escoge al azar dos o tres de tu selección en cada recordatorio. Despliega la notificación para ver la lista.',
+            'En Android, ve a {{playTab}} → {{realityChecks}} → Elegir comprobación y recordatorios. Elige varias para mostrarlas juntas o escoge al azar dos o tres de tu selección en cada recordatorio. Despliega la notificación para ver la lista.',
             'Usa Añadir comprobación personalizada para escribir tu propio nombre e instrucción. Después, guarda los recordatorios. El texto se queda en este dispositivo. Si Android oculta los detalles de las notificaciones en la pantalla de bloqueo, solo aparece Comprobación de realidad.',
           ],
         ),
@@ -236,7 +236,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'website-import': (
           title: 'Importa sin sustituir los datos de la app',
           paragraphs: [
-            'Exporta desde Preferencias → Copia de seguridad del sitio en el sitio web. En la app, abre Ajustes → Importar copia del sitio web, elige el archivo y revisa su contenido antes de confirmar.',
+            'Exporta desde Preferencias → Copia de seguridad del sitio en el sitio web. En la app, abre {{settingsTab}} → Importar copia del sitio web, elige el archivo y revisa su contenido antes de confirmar.',
             'Esto sirve para ajustes y elementos guardados del sitio web, no para grabaciones de la app ni audio de sesiones personalizadas. Usa Copia de seguridad y restauración de la app para mover sus datos.',
           ],
         ),
@@ -250,9 +250,9 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'first-listen': (
           title: 'Escolha sua primeira gravação',
           paragraphs: [
-            'Abra Reproduzir → Explorar gravações oficiais. Busque {{preparationTitle}}, abra os detalhes da gravação e toque em Reproduzir. Comece por ela antes de aprender uma função, a menos que o guia indique outra coisa.',
+            'Abra {{playTab}} → {{browseOfficial}}. Busque {{preparationTitle}}, abra os detalhes da gravação e toque em Reproduzir. Comece por ela antes de aprender uma função, a menos que o guia indique outra coisa.',
             'Abra os detalhes de uma função para ver a descrição, os comandos e as formas de praticar. Para fazer e Favorita ajudam você a encontrá-la de novo. Ouvir uma gravação oficial inteira marca aquela edição como aprendida, inclusive com Smart Play. Iniciar, parar antes do fim ou pular partes que você não ouviu não marca a edição. Você também pode marcar ou desmarcar manualmente.',
-            'Antes de reproduzir, use o Teste estéreo nos Ajustes ou a dica de áudio estéreo em Reproduzir, se ainda aparecer. Use fones de ouvido estéreo, mantenha o volume confortável e escolha um lugar onde possa dar atenção à gravação.',
+            'Antes de reproduzir, use o Teste estéreo nas {{settingsTab}} ou a dica de áudio estéreo em {{playTab}}, se ainda aparecer. Use fones de ouvido estéreo, mantenha o volume confortável e escolha um lugar onde possa dar atenção à gravação.',
           ],
         ),
       },
@@ -263,7 +263,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'choose-guidance': (
           title: 'Mude a orientação de uma sessão',
           paragraphs: [
-            'Abra Reproduzir → Explorar gravações oficiais, escolha uma sessão e abra os ajustes do Smart Play nos detalhes da gravação. Se não aparecerem, confira a Edição da gravação. Apenas gravações compatíveis oferecem Smart Play. {{preparationTitle}} e as edições anteriores usam a gravação original.',
+            'Abra {{playTab}} → {{browseOfficial}}, escolha uma sessão e abra os ajustes do Smart Play nos detalhes da gravação. Se não aparecerem, confira a Edição da gravação. Apenas gravações compatíveis oferecem Smart Play. {{preparationTitle}} e as edições anteriores usam a gravação original.',
             'Altere uma ou mais seções disponíveis e toque em Reproduzir com estas opções. Deixe uma seção em Original para mantê-la como está. Se quiser guardar as opções, ative Lembrar estas opções para esta sessão antes de reproduzir.',
             'Usar como padrão do app inicia as próximas sessões de Smart Play com as mesmas opções quando estiverem disponíveis. As opções salvas para uma gravação específica têm prioridade. Revise ou apague o padrão em Ajustes → Padrão do Smart Play. Isso não muda o botão Reproduzir original nem baixa nada por conta própria.',
             'O app prepara a edição no seu dispositivo e baixa o áudio necessário na primeira reprodução. Para ouvir a gravação sem alterações, volte aos detalhes e toque em Reproduzir. Salvar para ouvir offline guarda a gravação original, não uma edição completa do Smart Play.',
@@ -272,7 +272,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'website-choices': (
           title: 'Use as opções salvas no site',
           paragraphs: [
-            'No app, acesse Ajustes → Importar backup do site e confira o arquivo antes de importá-lo. Na tela do Smart Play da gravação correspondente, escolha Usar opções importadas nesta sessão ou Usar padrão importado do site, se aparecerem. Confira as opções e toque em Reproduzir com estas opções.',
+            'No app, acesse {{settingsTab}} → Importar backup do site e confira o arquivo antes de importá-lo. Na tela do Smart Play da gravação correspondente, escolha Usar opções importadas nesta sessão ou Usar padrão importado do site, se aparecerem. Confira as opções e toque em Reproduzir com estas opções.',
           ],
         ),
       },
@@ -291,7 +291,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'offline-edition': (
           title: 'Baixe uma edição',
           paragraphs: [
-            'Abra Reproduzir → Explorar gravações oficiais → Edições offline. Escolha um formato de gravação. Mantenha as bases compartilhadas de Foco se quiser montar sessões personalizadas offline ou desative-as para baixar menos arquivos, só para reprodução. O Smart Play é opcional.',
+            'Abra {{playTab}} → {{browseOfficial}} → Edições offline. Escolha um formato de gravação. Mantenha as bases compartilhadas de Foco se quiser montar sessões personalizadas offline ou desative-as para baixar menos arquivos, só para reprodução. O Smart Play é opcional.',
             'Você pode sair da tela e voltar ao mesmo download em andamento. Para parar por enquanto, toque em Pausar download. Reabra a mesma edição e o mesmo formato e escolha Retomar ou reparar edição. O OCF mantém os arquivos que já verificou.',
           ],
         ),
@@ -340,7 +340,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Adicione áudio que você já tem',
           paragraphs: [
             'Use Adicionar WAV, FLAC ou MP3 para copiar um arquivo para a Biblioteca do app. Abrir áudio para recortar permite criar um trecho sem guardar o arquivo original inteiro na Biblioteca.',
-            'Use seu áudio em uma mixagem ou linha do tempo em Criar. Para guardar uma cópia completa dos dados locais de prática, vá a Ajustes → Backup e restauração do app.',
+            'Use seu áudio em uma mixagem ou linha do tempo em Criar. Para guardar uma cópia completa dos dados locais de prática, vá a {{settingsTab}} → Backup e restauração do app.',
           ],
         ),
       },
@@ -364,8 +364,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           title: 'Grave uma vez e reaproveite o que servir',
           paragraphs: [
             'Abra Criar → Gravar um trecho falado para preparar áudio para uma mixagem. Pare a gravação e ouça o rascunho antes de salvar. Descarte-o se preferir gravar outra tomada.',
-            'Abra Criar → Configurar voz compartilhada para gravar as orientações comuns com antecedência ou retomar de onde parou. Você pode parar a qualquer momento; as tomadas aceitas continuam disponíveis. Montar uma Função pessoal também orienta você durante a gravação. As tomadas compartilhadas aceitas podem ser reaproveitadas onde aparece a mesma orientação. O texto específico de cada função fica separado.',
-            'Depois de gravar uma tomada guiada, abra Ajustes opcionais de voz. Reduzir ruído grave e Uniformizar o volume da tomada funcionam separadamente. Ouça a versão escolhida até o final antes de aceitar. O app mantém o original na Biblioteca quando você aceita uma cópia ajustada.',
+            'Abra Criar → {{sharedVoice}} para gravar as orientações comuns com antecedência ou retomar de onde parou. Você pode parar a qualquer momento; as tomadas aceitas continuam disponíveis. {{buildPersonalFunction}} também orienta você durante a gravação. As tomadas compartilhadas aceitas podem ser reaproveitadas onde aparece a mesma orientação. O texto específico de cada função fica separado.',
+            'Depois de gravar uma tomada guiada, abra {{settingsTab}} opcionais de voz. Reduzir ruído grave e Uniformizar o volume da tomada funcionam separadamente. Ouça a versão escolhida até o final antes de aceitar. O app mantém o original na Biblioteca quando você aceita uma cópia ajustada.',
           ],
         ),
       },
@@ -376,7 +376,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'morning-routine': (
           title: 'Escolha o que quer ter à mão',
           paragraphs: [
-            'Abra Reproduzir → Afirmações para encontrar uma frase, marcá-la como favorita ou criar uma sua. Minha manhã mostra as afirmações e os comandos escolhidos na ordem que você preferir.',
+            'Abra {{playTab}} → Afirmações para encontrar uma frase, marcá-la como favorita ou criar uma sua. Minha manhã mostra as afirmações e os comandos escolhidos na ordem que você preferir.',
             'Fixe apenas as faixas salvas que quiser em Minha manhã. Cada faixa toca quando você a seleciona. O app não reproduz a lista toda automaticamente. Desafixar não apaga a sessão salva.',
           ],
         ),
@@ -388,14 +388,14 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'reminder-controls': (
           title: 'Escolha quando os lembretes são úteis',
           paragraphs: [
-            'No Android, abra Ajustes → Lembretes de prática. Ative apenas os lembretes que quiser e permita as notificações se o Android pedir. Use os controles de horário para definir quando eles podem chegar.',
+            'No Android, abra {{settingsTab}} → Lembretes de prática. Ative apenas os lembretes que quiser e permita as notificações se o Android pedir. Use os controles de horário para definir quando eles podem chegar.',
             'Um lembrete não inicia a reprodução de áudio. Desative os lembretes que não quiser mais. Os ajustes e horários ficam no dispositivo.',
           ],
         ),
         'bedtime-cues': (
           title: 'Use um aviso suave no horário de dormir',
           paragraphs: [
-            'No Android, abra Ajustes → Lembretes de prática → Sinais noturnos. Ative-os só se quiser receber notificações no período escolhido. Defina um intervalo, um máximo por noite e escolha Carrilhão suave ou Sino suave. Use Ouvir tom de teste primeiro.',
+            'No Android, abra {{settingsTab}} → Lembretes de prática → Sinais noturnos. Ative-os só se quiser receber notificações no período escolhido. Defina um intervalo, um máximo por noite e escolha Carrilhão suave ou Sino suave. Use Ouvir tom de teste primeiro.',
             'Você pode combinar o tom com uma verificação, como Totem pessoal. O primeiro aviso só pode chegar após um intervalo inteiro desde o início do período. O Android pode atrasar ou pular o aviso. O volume das notificações e o modo Não perturbe continuam valendo. O período segue o relógio e não detecta o sono nem a fase REM.',
             'Para interromper os avisos futuros, desative Sinais noturnos e salve. Eles são independentes das Verificações de realidade diurnas e do tom de sonho avulso.',
           ],
@@ -410,13 +410,13 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Uma verificação de realidade é uma pausa curta para pensar se você pode estar sonhando. Pare, observe ao redor e faça uma verificação em vez de apenas dispensar o lembrete.',
             'Por exemplo, leia uma linha curta, desvie o olhar e leia de novo. Ou pense em como chegou ao lugar onde está. Faça isso apenas quando for seguro parar.',
-            'No Android, abra Reproduzir → Verificações de realidade → Escolher verificação e lembretes. Escolha o tipo de verificação, leia a prévia da notificação, defina o horário e salve. O lembrete mostra a instrução que você escolheu. As notificações são opcionais. Os cartões de prática funcionam sem elas.',
+            'No Android, abra {{playTab}} → {{realityChecks}} → Escolher verificação e lembretes. Escolha o tipo de verificação, leia a prévia da notificação, defina o horário e salve. O lembrete mostra a instrução que você escolheu. As notificações são opcionais. Os cartões de prática funcionam sem elas.',
           ],
         ),
         'check-combinations': (
           title: 'Combine verificações em um só lembrete',
           paragraphs: [
-            'No Android, acesse Reproduzir → Verificações de realidade → Escolher verificação e lembretes. Escolha várias verificações para mostrar juntas ou sorteie duas ou três por lembrete entre as selecionadas. Expanda a notificação para ver a lista.',
+            'No Android, acesse {{playTab}} → {{realityChecks}} → Escolher verificação e lembretes. Escolha várias verificações para mostrar juntas ou sorteie duas ou três por lembrete entre as selecionadas. Expanda a notificação para ver a lista.',
             'Use Adicionar verificação personalizada para escrever um nome e uma instrução e depois salve os lembretes. O texto fica neste dispositivo. Se o Android ocultar os detalhes na tela bloqueada, aparecerá apenas Verificação de realidade.',
           ],
         ),
@@ -470,7 +470,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'website-import': (
           title: 'Importe sem trocar os dados do app',
           paragraphs: [
-            'No site, exporte em Preferências → Backup do site. No app, abra Ajustes → Importar backup do site, escolha o arquivo e revise o conteúdo antes de confirmar.',
+            'No site, exporte em Preferências → Backup do site. No app, abra {{settingsTab}} → Importar backup do site, escolha o arquivo e revise o conteúdo antes de confirmar.',
             'Isso serve para ajustes e itens salvos no site, não para gravações feitas no app nem áudio de sessões personalizadas. Use Backup e restauração do app para transferir os dados do app.',
           ],
         ),
