@@ -13,6 +13,8 @@ import 'package:ocf_preview/private_locale_preview_gate.dart';
 import 'package:ocf_preview/personal_function_page.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/recording.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/official_page.dart';
 import 'package:ocf_preview/practice_reader.dart';
@@ -213,7 +215,32 @@ void main() {
       expect(recorder.guided!.prompt.locale,locale);
       expect(recorder.guided!.name, '${plan.title}: ${copy.pfOpener}');
       expect(recorder.guided!.prompt==wanted.identity(),true,reason:'guided identity '+locale);
-      await exitRoute(RecordingPage);
+      if(locale=='en-US'||Platform.environment['OCF_TEST_LOCALE_CAPTURE']!='1') {
+        await exitRoute(RecordingPage);
+      } else {
+        final library = recorder.library;
+        await tap(find.text(copy.recRecord).first);
+        await until('native capture began '+locale,()=>find.text(copy.recRecordingLive).evaluate().isNotEmpty);
+        await t.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:450)));
+        await tap(find.text(copy.recStop).first);
+        await until('native capture finalized '+locale,()=>find.text(copy.recAudition).evaluate().isNotEmpty);
+        await tap(find.text(copy.recAudition).first);
+        await until('native audition reached end '+locale,()=>find.text(copy.recAuditionComplete).evaluate().isNotEmpty);
+        await tap(find.text(copy.recAccept).first);
+        await until('take accepted '+locale,()=>find.byType(RecordingPage).evaluate().isEmpty);
+        final accepted = (await t.runAsync(PersonalTakeIndex(library.root).read))!;
+        final items = (await t.runAsync(ManagedLibrary(library.root).list))!;
+        final item = items.singleWhere((item)=>item.key==accepted[wanted.identity()]);
+        expect(item.title, recorder.guided!.name+'.wav');
+        expect(item.managedPath,isNotNull);
+        expect(await t.runAsync(()=>File(item.managedPath!).exists()),isTrue);
+        await t.runAsync(() async => recorder.engine.playFile(item.managedPath!,false,0,0));
+        await until('accepted Library recording replay completed '+locale,
+            ()=>recorder.engine.state==PlaybackState.stopped&&recorder.engine.trackCompleted);
+        expect(accepted.keys.where((key)=>key.resource==wanted.key).map((key)=>key.locale),
+            unorderedEquals(locale=='es'?['es']:['es','pt-BR']));
+        print('Verified durable accepted recording '+locale);
+      }
       await until('recorder returned to Personal Function '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
       await exitRoute(PersonalFunctionPage);
 

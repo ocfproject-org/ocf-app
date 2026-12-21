@@ -17,7 +17,12 @@ flutter="${OCF_FLUTTER:-flutter}"
 export TMPDIR=/tmp FLUTTER_SUPPRESS_ANALYTICS=true
 scratch="$(mktemp -d /tmp/ocf-locale-verification.XXXXXXXX)"
 stage=""
+feed_pid=""
 cleanup() {
+  if [[ -n "$feed_pid" ]]; then
+    kill "$feed_pid" 2>/dev/null || true
+    wait "$feed_pid" 2>/dev/null || true
+  fi
   rm -rf -- "$scratch"
   if [[ -n "$stage" ]]; then rm -rf -- "$stage"; fi
 }
@@ -95,6 +100,31 @@ mkdir -- "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
 printf '%s\n' 'pcm.!default { type null }' >"$scratch/asound.conf"
 export PULSE_SERVER="unix:$stage/no-pulse"
 export ALSA_CONFIG_PATH="$scratch/asound.conf" LD_LIBRARY_PATH="$stage/native-test-build"
+if [[ ${OCF_TEST_LOCALE_CAPTURE:-0} == 1 ]]; then
+  [[ "$(uname -s)" == Linux ]]
+  for source in personal_function_page.dart shared_voice_setup.dart; do
+    cp -- "$here/../lib/$source" "$stage/lib/$source"
+  done
+  mkfifo "$scratch/synthetic.raw"
+  cat >"$scratch/asound.conf" <<EOF
+pcm.null { type null }
+pcm.synthetic_mic {
+ type file
+ slave.pcm "null"
+ file "/dev/null"
+ infile "$scratch/synthetic.raw"
+ format "raw"
+}
+pcm.!default {
+ type asym
+ playback.pcm "null"
+ capture.pcm { type plug slave.pcm "synthetic_mic" }
+}
+EOF
+  export PIPEWIRE_REMOTE="ocf-synthetic-$$" JACK_DEFAULT_SERVER="ocf-synthetic-$$" JACK_NO_START_SERVER=1
+  "$python" "$here/feed-virtual-locale-capture.py" "$scratch/synthetic.raw" &
+  feed_pid=$!
+fi
 cd -- "$stage"
 run_gate "locked dependencies" "$flutter" pub get --enforce-lockfile
 cmp -- "$scratch/app/pubspec.lock" pubspec.lock
