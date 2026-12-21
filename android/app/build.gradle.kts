@@ -83,15 +83,18 @@ android {
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
         if (previewUnsigned) {
-            check(providers.gradleProperty("target-platform").orNull == "android-arm64" ||
-                providers.gradleProperty("target-platform").orNull == "android-arm64,android-x64") {
-                "Eyes Open Preview requires explicitly selected supported Flutter ABIs."
+            val targets = providers.gradleProperty("target-platform").orNull
+            val abis = when (targets) {
+                "android-arm64" -> listOf("arm64-v8a")
+                "android-x64" -> listOf("x86_64")
+                "android-arm64,android-x64" -> listOf("arm64-v8a", "x86_64")
+                else -> error("Eyes Open Preview requires explicitly selected supported Flutter ABIs.")
+            }
+            check(!githubPreviewInstaller || abis.size == 1) {
+                "GitHub Preview installer output requires one ABI."
             }
             check(providers.gradleProperty("disable-abi-filtering").orNull == "true")
-            val targets = providers.gradleProperty("target-platform").orNull
-            ndk { abiFilters += if (targets == "android-arm64") {
-                listOf("arm64-v8a")
-            } else { listOf("arm64-v8a", "x86_64") } }
+            ndk { abiFilters += abis }
         }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
