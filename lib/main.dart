@@ -2374,7 +2374,9 @@ class _ListeningPageState extends State<ListeningPage>
     MorningTrackCard card(MorningSession item) => (
       id: item.id,
       title: item.title,
-      kind: item.recipe?.timeline != null ? 'Custom timeline' : 'Custom mix',
+      kind: item.recipe?.timeline != null
+          ? MorningTrackKind.timeline
+          : MorningTrackKind.mix,
       unavailable: item.unavailableReason,
     );
     final route = MaterialPageRoute<void>(

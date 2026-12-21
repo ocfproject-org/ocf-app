@@ -43,11 +43,20 @@ class _RecordingPageState extends State<RecordingPage> {
   AppLocalizations get _copy => ocfStrings(context);
 
   late final NativeRecorder _recorder = NativeRecorder();
-  late final _title = TextEditingController(
-    text:
-        widget.guided?.name ??
-        (widget.affirmationTrack ? 'My affirmations' : null),
-  );
+  final _title = TextEditingController();
+  bool _titleInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_titleInitialized) {
+      _titleInitialized = true;
+      _title.text =
+          widget.guided?.name ??
+          (widget.affirmationTrack ? _copy.prPersonal : '');
+    }
+  }
+
   final _note = TextEditingController();
   Directory? _folder;
   File? _take;

@@ -96,8 +96,8 @@ Future<List<MorningCueChoice>> loadPrivateMorningCues(
   );
 }
 
-/// Display current wording only for source snapshots verified against a pinned
-/// pack. Stored cues, learned facts, and recordings are never modified.
+/// Display equivalent official cues matched against the pinned language
+/// packs. Keep the saved cue, full guide, learned facts and recordings intact.
 Future<MorningCuePresentation? Function(JsonObject)> loadPrivateMorningPresentation(
   Locale locale, {
   AssetBundle? bundle,
