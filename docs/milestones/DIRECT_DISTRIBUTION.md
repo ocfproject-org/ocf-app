@@ -104,6 +104,11 @@ The check reads the first-party release inventory and receipt, showing only
 the offered version's exact notes. After explicit download approval, the app
 stages the exact downloaded package in a private temporary directory and
 checks its size, SHA-256, Debian identity, target version, and architecture.
+Opening Settings after an app restart within the same login recovers only
+a completed, reverified package. It is not downloaded again. Reopening the
+installer rechecks the exact GitHub release and checksum receipt, the local
+file’s size, SHA-256, Debian metadata, and installed channel; older or already installed builds cannot be reopened. Signing out
+still clears the session's temporary files.
 The installed distribution is checked again before handoff. The normal
 operating-system handler decides whether it can show the package and request
 authorization; the app never runs an elevated command. A GitHub receipt is

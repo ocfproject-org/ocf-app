@@ -18,6 +18,11 @@ Future<DesktopUpdateNotice?> _checkGitHub() =>
 Future<StagedLinuxDeb> _stageDeb(DesktopUpdateNotice notice) =>
     stageConfirmedLinuxDeb(notice, confirmed: true, probe: _probe);
 
+Future<StagedLinuxDeb?> _recoverDeb() => recoverLinuxDebStaging(probe: _probe);
+
+Future<StagedLinuxDeb?> _reverifyDeb() =>
+    recoverLinuxDebStaging(probe: _probe, reverifyPublisher: true);
+
 Future<bool> _openInstaller(StagedLinuxDeb staged) =>
     staged.requestSystemInstaller();
 
@@ -27,12 +32,16 @@ class LinuxUpdateSettings extends StatefulWidget {
     this.probe = _probe,
     this.check = _checkGitHub,
     this.stage = _stageDeb,
+    this.recover = _recoverDeb,
+    this.reverify = _reverifyDeb,
     this.openInstaller = _openInstaller,
   });
 
   final ProbeLinuxUpdate probe;
   final Future<DesktopUpdateNotice?> Function() check;
   final Future<StagedLinuxDeb> Function(DesktopUpdateNotice notice) stage;
+  final Future<StagedLinuxDeb?> Function() recover;
+  final Future<StagedLinuxDeb?> Function() reverify;
   final Future<bool> Function(StagedLinuxDeb staged) openInstaller;
 
   @override
@@ -40,11 +49,24 @@ class LinuxUpdateSettings extends StatefulWidget {
 }
 
 class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
-  late final _installed = widget.probe();
+  late final _installed = _load();
   bool _busy = false;
+  bool _stagedNeedsVerification = false;
   String Function(BuildContext)? _status;
   DesktopUpdateNotice? _notice;
   StagedLinuxDeb? _staged;
+
+  Future<InstalledDesktopPreview?> _load() async {
+    final installed = await widget.probe();
+    if (installed?.packaging == DesktopPackaging.githubLinuxDeb) {
+      final staged = await widget.recover();
+      if (mounted) {
+        _staged = staged;
+        _stagedNeedsVerification = staged != null;
+      }
+    }
+    return installed;
+  }
 
   Future<void> _check() async {
     setState(() {
@@ -96,19 +118,9 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
     setState(() => _busy = true);
     try {
       final staged = await widget.stage(notice);
-      if (!mounted) {
-        await staged.discard();
-        return;
-      }
+      if (!mounted) return;
       setState(() => _staged = staged);
-      final opened = await widget.openInstaller(staged);
-      if (mounted) {
-        setState(
-          () => _status = (context) => opened
-              ? ocfStrings(context).linuxUpdateSent
-              : ocfStrings(context).linuxUpdateFallback,
-        );
-      }
+      await _requestInstaller(staged);
     } on LinuxDebStagingProblem {
       if (mounted)
         setState(
@@ -119,6 +131,53 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
         setState(
           () => _status = (context) => ocfStrings(context).linuxUpdateFailed,
         );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _requestInstaller(StagedLinuxDeb staged) async {
+    final opened = await widget.openInstaller(staged);
+    if (mounted) {
+      setState(
+        () => _status = (context) => opened
+            ? ocfStrings(context).linuxUpdateSent
+            : ocfStrings(context).linuxUpdateFallback,
+      );
+    }
+  }
+
+  Future<void> _reopen(StagedLinuxDeb previouslyStaged) async {
+    setState(() {
+      _busy = true;
+      _stagedNeedsVerification = true;
+    });
+    try {
+      final verified = await widget.reverify();
+      if (!mounted) return;
+      if (verified == null ||
+          !verified.canReopen ||
+          verified.file.path != previouslyStaged.file.path) {
+        setState(
+          () =>
+              _status = (context) =>
+                  ocfStrings(context).linuxUpdateReopenFailed,
+        );
+        return;
+      }
+      setState(() {
+        _staged = verified;
+        _stagedNeedsVerification = false;
+      });
+      await _requestInstaller(verified);
+    } on Exception {
+      if (mounted) {
+        setState(
+          () =>
+              _status = (context) =>
+                  ocfStrings(context).linuxUpdateReopenFailed,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -162,6 +221,7 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
       if (mounted)
         setState(() {
           _staged = null;
+          _stagedNeedsVerification = false;
           _status = null;
         });
     } on Exception {
@@ -219,13 +279,29 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
             ),
           ],
           if (staged != null) ...[
-            SelectableText(staged.file.path),
-            TextButton(
-              onPressed: () =>
-                  Clipboard.setData(ClipboardData(text: staged.file.path)),
-              child: Text(copy.linuxUpdateCopy),
-            ),
-            Text(copy.linuxUpdateUseFile),
+            if (staged.canReopen) ...[
+              if (!_stagedNeedsVerification) SelectableText(staged.file.path),
+              TextButton(
+                onPressed: _busy ? null : () => _reopen(staged),
+                child: Text(copy.linuxUpdateReopen),
+              ),
+              if (!_stagedNeedsVerification) ...[
+                TextButton(
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: staged.file.path)),
+                  child: Text(copy.linuxUpdateCopy),
+                ),
+                Text(copy.linuxUpdateUseFile),
+              ],
+              if (notice == null)
+                TextButton(
+                  onPressed: () => launchUrl(
+                    staged.releasePage,
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text(copy.linuxUpdateGitHub),
+                ),
+            ],
             TextButton(
               onPressed: _busy ? null : () => _remove(staged),
               child: Text(copy.linuxUpdateRemove),

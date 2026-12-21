@@ -5179,6 +5179,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linuxUpdateRemove => 'Remover pacote temporário';
 
   @override
+  String get linuxUpdateReopen => 'Abrir novamente o pacote verificado';
+
+  @override
+  String get linuxUpdateReopenFailed =>
+      'Não foi possível verificar novamente este pacote para a versão de prévia instalada. Nada foi enviado ao instalador.';
+
+  @override
   String get linuxUpdateRemoveFailure =>
       'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
 }

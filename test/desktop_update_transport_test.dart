@@ -95,6 +95,50 @@ DesktopPublicResponse _reply({
 final _inventory = utf8.encode(jsonEncode([_releaseBody()]));
 
 void main() {
+  test('exact restart check requests only the stored tag and verifies its receipt', () async {
+    final seen = <String>[];
+    var build = 224;
+    var validReceipt = true;
+    final checker = DesktopPreviewNoticeChecker(
+      readInstalled: ({required optedIn}) async => _installed(optedIn: optedIn),
+      get: (uri, limit, timeout) async {
+        seen.add(uri.toString());
+        if (uri.host == 'api.github.com') {
+          return _reply(bytes: utf8.encode(jsonEncode(_releaseBody(build))));
+        }
+        return _reply(bytes: validReceipt ? _checksum : [1, 2, 3]);
+      },
+    );
+    const api =
+        'https://api.github.com/repos/ocfproject-org/ocf-app/releases/tags/$_desktopTag';
+    expect(
+      await checker.checkNow(optedIn: true, exactLinuxTag: _desktopTag),
+      isNotNull,
+    );
+    expect(seen, [api, _receipt]);
+    seen.clear();
+    build = 225;
+    expect(
+      await checker.checkNow(optedIn: true, exactLinuxTag: _desktopTag),
+      isNull,
+    );
+    expect(seen, [api]);
+    seen.clear();
+    build = 224;
+    validReceipt = false;
+    expect(
+      await checker.checkNow(optedIn: true, exactLinuxTag: _desktopTag),
+      isNull,
+    );
+    expect(seen, [api, _receipt]);
+    seen.clear();
+    expect(
+      await checker.checkNow(optedIn: true, exactLinuxTag: 'force/path'),
+      isNull,
+    );
+    expect(seen, isEmpty);
+  });
+
   test('Linux requires marked build, dpkg identity/path, matching alpha and OS floor', () {
     expect(_installed()?.packaging, DesktopPackaging.githubLinuxDeb);
     expect(_installed()?.host, DesktopHost.popOs);

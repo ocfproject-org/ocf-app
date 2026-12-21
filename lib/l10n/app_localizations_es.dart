@@ -5209,6 +5209,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get linuxUpdateRemove => 'Eliminar el paquete temporal';
 
   @override
+  String get linuxUpdateReopen => 'Volver a abrir el paquete verificado';
+
+  @override
+  String get linuxUpdateReopenFailed =>
+      'No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.';
+
+  @override
   String get linuxUpdateRemoveFailure =>
       'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
 }

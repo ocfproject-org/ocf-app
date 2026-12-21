@@ -5108,6 +5108,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linuxUpdateRemove => 'Remove temporary package';
 
   @override
+  String get linuxUpdateReopen => 'Open verified package again';
+
+  @override
+  String get linuxUpdateReopenFailed =>
+      'Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.';
+
+  @override
   String get linuxUpdateRemoveFailure =>
       'Couldn\'t remove the temporary package. It remains available for this login.';
 }

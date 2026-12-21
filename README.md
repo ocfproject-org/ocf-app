@@ -12,8 +12,9 @@ preview. Read that exact version's release notes and confirm the download
 before OCF verifies the file and hands it to your system installer.
 If it does not open, use the verified file path or the exact GitHub release
 link. Use the installer or package manager for authorization. OCF does not
-authorize or perform the install itself. Remove the temporary copy only
-after closing the installer. Older unmarked packages must first update from
+authorize or perform the install itself. After restarting OCF during the same
+login, use Settings to recheck the original release and reopen the same package
+without downloading it again. Remove the temporary copy only after closing the installer. Older unmarked packages must first update from
 the appropriate GitHub release manually; use your normal package source if
 you installed outside this channel.
 

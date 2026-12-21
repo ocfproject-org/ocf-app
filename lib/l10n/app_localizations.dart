@@ -8566,6 +8566,18 @@ abstract class AppLocalizations {
   /// **'Remove temporary package'**
   String get linuxUpdateRemove;
 
+  /// No description provided for @linuxUpdateReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open verified package again'**
+  String get linuxUpdateReopen;
+
+  /// No description provided for @linuxUpdateReopenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.'**
+  String get linuxUpdateReopenFailed;
+
   /// No description provided for @linuxUpdateRemoveFailure.
   ///
   /// In en, this message translates to:

@@ -35,6 +35,8 @@ const _maxPages = 4;
 const _timeout = Duration(seconds: 18);
 const _redirects = {301, 302, 303, 307, 308};
 final _page = RegExp(r'^[1-4]$');
+final _exactLinuxTag = RegExp(r'^v0\.1\.0-alpha\.[1-9][0-9]{0,8}$');
+const _releaseTagPath = '/repos/ocfproject-org/ocf-app/releases/tags/';
 final _receiptPath = RegExp(
   r'^/ocfproject-org/ocf-app/releases/download/v0\.1\.0-alpha\.[1-9][0-9]{0,8}'
   r'/SHA256SUMS-(?:linux|windows)\.txt$',
@@ -48,10 +50,18 @@ bool _permitted(Uri uri) {
     return false;
   return switch (uri.host) {
     'api.github.com' =>
-      uri.path == '/repos/ocfproject-org/ocf-app/releases' &&
-          uri.queryParametersAll.length == 2 &&
-          uri.queryParametersAll['per_page']?.singleOrNull == '$_pageSize' &&
-          _page.hasMatch(uri.queryParametersAll['page']?.singleOrNull ?? ''),
+      (uri.path == '/repos/ocfproject-org/ocf-app/releases' &&
+              uri.queryParametersAll.length == 2 &&
+              uri.queryParametersAll['per_page']?.singleOrNull ==
+                  '$_pageSize' &&
+              _page.hasMatch(
+                uri.queryParametersAll['page']?.singleOrNull ?? '',
+              )) ||
+          (!uri.hasQuery &&
+              uri.path.startsWith(_releaseTagPath) &&
+              _exactLinuxTag.hasMatch(
+                uri.path.substring(_releaseTagPath.length),
+              )),
     'github.com' => _receiptPath.hasMatch(uri.path) && !uri.hasQuery,
     _cdn => true,
     _ => false,
@@ -120,12 +130,19 @@ final class DesktopPreviewNoticeChecker {
   /// A caller may invoke this only from an explicit manual check. It reads
   /// metadata and tiny checksums exclusively, without reporting local system
   /// information or attempting to download, extract or execute packages.
-  Future<DesktopUpdateNotice?> checkNow({required bool optedIn}) async {
+  Future<DesktopUpdateNotice?> checkNow({
+    required bool optedIn,
+    String? exactLinuxTag,
+  }) async {
     if (!optedIn) return null;
     final installed = await readInstalled(optedIn: optedIn);
     if (installed == null || !supportsDesktopPreviewNotices(installed)) {
       return null;
     }
+    if (exactLinuxTag != null &&
+        (installed.packaging != DesktopPackaging.githubLinuxDeb ||
+            !_exactLinuxTag.hasMatch(exactLinuxTag)))
+      return null;
     final watch = Stopwatch()..start();
     Future<DesktopPublicResponse> fetch(Uri endpoint, int size) async {
       if (!_permitted(endpoint))
@@ -149,25 +166,44 @@ final class DesktopPreviewNoticeChecker {
       final inventory = <DesktopUpdateCandidate>[];
       final seen = <String>{};
       final duplicates = <String>{};
-      for (var page = 1; page <= _maxPages; page++) {
-        final uri = Uri.parse(
-          desktopPreviewReleaseList,
-        ).replace(queryParameters: {'per_page': '$_pageSize', 'page': '$page'});
-        final response = await fetch(uri, desktopPreviewInventoryMaxBytes);
-        if (response.status != 200)
-          throw const FormatException('No release list');
-        final json = jsonDecode(utf8.decode(response.bytes));
-        if (json is! List<Object?> || json.length > _pageSize) {
-          throw const FormatException('Invalid release list');
-        }
-        for (final release in json.whereType<Map<String, dynamic>>()) {
-          final tag = release['tag_name'];
-          if (tag is String && !seen.add(tag)) duplicates.add(tag);
+      if (exactLinuxTag != null) {
+        final response = await fetch(
+          Uri.https('api.github.com', '$_releaseTagPath$exactLinuxTag'),
+          desktopPreviewInventoryMaxBytes,
+        );
+        if (response.status != 200) return null;
+        final release = jsonDecode(utf8.decode(response.bytes));
+        if (release is! Map<String, dynamic> ||
+            release['tag_name'] != exactLinuxTag) {
+          return null;
         }
         inventory.addAll(
-          parseDesktopPreviewReleases(response.bytes, installed),
+          parseDesktopPreviewReleases(
+            utf8.encode(jsonEncode([release])),
+            installed,
+          ),
         );
-        if (json.length < _pageSize) break;
+      } else {
+        for (var page = 1; page <= _maxPages; page++) {
+          final uri = Uri.parse(desktopPreviewReleaseList).replace(
+            queryParameters: {'per_page': '$_pageSize', 'page': '$page'},
+          );
+          final response = await fetch(uri, desktopPreviewInventoryMaxBytes);
+          if (response.status != 200)
+            throw const FormatException('No release list');
+          final json = jsonDecode(utf8.decode(response.bytes));
+          if (json is! List<Object?> || json.length > _pageSize) {
+            throw const FormatException('Invalid release list');
+          }
+          for (final release in json.whereType<Map<String, dynamic>>()) {
+            final tag = release['tag_name'];
+            if (tag is String && !seen.add(tag)) duplicates.add(tag);
+          }
+          inventory.addAll(
+            parseDesktopPreviewReleases(response.bytes, installed),
+          );
+          if (json.length < _pageSize) break;
+        }
       }
       inventory.removeWhere((item) => duplicates.contains(item.tag));
       inventory.sort((a, b) => b.build.compareTo(a.build));
