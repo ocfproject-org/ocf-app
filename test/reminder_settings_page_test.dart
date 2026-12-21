@@ -975,6 +975,49 @@ void main() {
           ),
           findsOneWidget,
         );
+        final copy = await AppLocalizations.delegate.load(draft.locale);
+        final checks = find.text(copy.reminderChooseChecks);
+        await tester.ensureVisible(checks);
+        await tester.tap(checks);
+        await tester.pumpAndSettle();
+        final add = find.text(copy.reminderAddCheck);
+        await tester.ensureVisible(add);
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog).last;
+        expect(
+          find.descendant(
+            of: dialog,
+            matching: find.text(copy.reminderCustomNameLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: dialog,
+            matching: find.text(copy.reminderCustomPromptLabel),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dialog, matching: find.text('Check name')),
+          findsNothing,
+        );
+        await tester.tap(
+          find.descendant(
+            of: dialog,
+            matching: find.text(copy.reminderCustomUse),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(copy.reminderCustomInvalid), findsOneWidget);
+        expect(await store.load(), isEmpty);
+        await tester.tap(
+          find.descendant(of: dialog, matching: find.text(copy.cancel)),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(copy.reminderUseChecks));
+        await tester.pumpAndSettle();
         final control = find.byKey(const ValueKey('bedtime-tone'));
         await tester.scrollUntilVisible(control, 250);
         await tester.ensureVisible(control);
