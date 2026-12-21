@@ -93,6 +93,32 @@ for relative in lib/private_{function_transcript,guide_preview,locale_preview_ga
     [[ ! -e "$work/replay/$relative" ]]
     cp -- "$stage/$relative" "$work/replay/$relative"
 done
+# Trace fixed validation phases only; never print app content or exceptions.
+python3 - "$work/replay/lib/private_locale_preview_gate.dart" <<'PYTHON'
+from pathlib import Path
+import sys
+gate = Path(sys.argv[1])
+source = gate.read_text()
+steps = {
+    "    final english = await assets.loadString": "english-personal",
+    "    final practiceEnglish = await assets.loadString": "english-affirmations",
+    "    final canonicalPractice = await loadPracticeCatalog": "canonical-affirmations",
+    "    final canonicalGuide = await assets.loadString": "canonical-guide",
+    "    final timing = PersonalFunctionCatalog.decode": "canonical-function-timing",
+    "      await loadPrivateMorningCues": "localized-morning",
+    "      final practiceText = await assets.loadString": "localized-affirmations",
+    "      final projectedPractice = await loadPracticeCatalog": "localized-affirmations-ids",
+    "      final provisional = await loader.load": "localized-function-timing",
+    "      if (provisional.unavailable.isNotEmpty": "localized-function-parity",
+}
+trace = "if (const bool.fromEnvironment('OCF_HOSTED_PORTABLE_LOCALE_TRACE'))"
+for fragment, phase in steps.items():
+    assert source.count(fragment) == 1, phase
+    indent = len(fragment) - len(fragment.lstrip())
+    line = ' ' * indent + trace + " print('Portable Linux catalog phase: " + phase + "');\n"
+    source = source.replace(fragment, line + fragment, 1)
+gate.write_text(source)
+PYTHON
 for locale in es pt-BR; do
   for relative in "assets/personal/provisional/$locale.json" \
     "assets/practice/affirmations-$locale.json" "assets/practice/morning-cues-$locale.json" \
