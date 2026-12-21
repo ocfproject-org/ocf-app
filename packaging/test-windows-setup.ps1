@@ -5,11 +5,24 @@ param(
     [Parameter(Mandatory)][string]$CandidateSetup,
     [Parameter(Mandatory)][string]$CandidateZip,
     [Parameter(Mandatory)][string]$BaselineVersion,
-    [Parameter(Mandatory)][string]$CandidateVersion
+    [Parameter(Mandatory)][string]$CandidateVersion,
+    [string]$ExpectedStandardSid
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-if (!$env:GITHUB_ACTIONS -or !$env:RUNNER_TEMP) { throw 'Run only on a disposable GitHub-hosted Windows runner.' }
+if ($ExpectedStandardSid) {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $adminSid = 'S-1-5-32-544'
+    $integrity = whoami /groups /fo csv /nh
+    if ($identity.User.Value -cne $ExpectedStandardSid -or
+        $identity.Groups.Value -contains $adminSid -or
+        !($integrity -match 'S-1-16-8192')) {
+        throw 'A non-administrator, medium-integrity Windows token is required.'
+    }
+    Write-Host 'Verified standard-user token and medium integrity before Setup.'
+} elseif (!$env:GITHUB_ACTIONS -or !$env:RUNNER_TEMP) {
+    throw 'Run only on a disposable GitHub-hosted Windows runner.'
+}
 $location = Join-Path $env:LOCALAPPDATA 'Programs\OCF'
 $data = Join-Path $env:LOCALAPPDATA 'OCF Preview'
 $exe = Join-Path $location 'ocf_preview.exe'
@@ -18,7 +31,7 @@ $registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OCFProjec
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'OCF Preview.lnk'
 $marker = Join-Path $location 'ocf-install-channel.json'
 $sentinel = Join-Path $data 'qa-synthetic.txt'
-$extract = Join-Path $env:RUNNER_TEMP ('ocf-installed-comparison-' + [Guid]::NewGuid().ToString('N'))
+$extract = Join-Path ([IO.Path]::GetTempPath()) ('ocf-installed-comparison-' + [Guid]::NewGuid().ToString('N'))
 foreach ($path in @($location, $data, $registry, $shortcut)) {
     if (Test-Path -LiteralPath $path) { throw "Existing fixture at $path; refusing to touch it." }
 }

@@ -1,0 +1,48 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$BaselineSetup,
+    [Parameter(Mandatory)][string]$CandidateSetup,
+    [Parameter(Mandatory)][string]$CandidateZip
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
+    $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
+    $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/feat/windows-per-user-installer') {
+    throw 'Create a standard account only on the dedicated ephemeral hosted job.'
+}
+$unique = [Guid]::NewGuid().ToString('N')
+$name = 'OCFQA' + $unique.Substring(0, 10)
+$root = Join-Path $env:PUBLIC ('ocf-setup-qa-' + $unique)
+$a = $null
+$child = $null
+try {
+    $null = New-Item -ItemType Directory -Path $root
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'test-windows-setup.ps1') -Destination (Join-Path $root 'qa.ps1')
+    Copy-Item -LiteralPath $BaselineSetup -Destination (Join-Path $root 'baseline.exe')
+    Copy-Item -LiteralPath $CandidateSetup -Destination (Join-Path $root 'candidate.exe')
+    Copy-Item -LiteralPath $CandidateZip -Destination (Join-Path $root 'candidate.zip')
+    $pass = ConvertTo-SecureString ('Ocf!' + [Guid]::NewGuid().ToString('N') + '6x') -AsPlainText -Force
+    $a = New-LocalUser -Name $name -Password $pass -Description 'OCF disposable hosted Setup QA'
+    $users = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
+    if (!(Get-LocalGroupMember -SID $users | Where-Object SID -eq $a.SID)) {
+        Add-LocalGroupMember -SID $users -Member $a
+    }
+    $acl = Get-Acl -LiteralPath $root
+    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+        $a.SID, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
+    Set-Acl -LiteralPath $root -AclObject $acl
+    $creds = [PSCredential]::new("$env:COMPUTERNAME\$name", $pass)
+    $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\qa.ps1" -BaselineSetup "{0}\baseline.exe" -CandidateSetup "{0}\candidate.exe" -CandidateZip "{0}\candidate.zip" -BaselineVersion 0.1.0-alpha.238+238 -CandidateVersion 0.1.0-alpha.245+245 -ExpectedStandardSid {1}' -f $root, $a.SID.Value
+    $stdout = Join-Path $root 'standard.log'
+    $stderr = Join-Path $root 'standard.err'
+    $child = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $argsLine -Credential $creds -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    if (!$child.WaitForExit(180000)) { throw 'Standard-user smoke did not complete within three minutes.' }
+    Get-Content -LiteralPath $stdout, $stderr | Write-Host
+    if ($child.ExitCode -ne 0) { throw "Standard-user smoke failed with code $($child.ExitCode)." }
+} finally {
+    if ($child -and !$child.HasExited) { Stop-Process -Id $child.Id -Force }
+    if ($a) { Remove-LocalUser -SID $a.SID }
+    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+}
