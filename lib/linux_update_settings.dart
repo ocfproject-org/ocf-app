@@ -11,15 +11,35 @@ import 'linux_deb_update.dart';
 Future<InstalledDesktopPreview?> _probe() =>
     readInstalledDesktopPreview(optedIn: true);
 
+Future<DesktopUpdateNotice?> _checkGitHub() =>
+    const DesktopPreviewNoticeChecker().checkNow(optedIn: true);
+
+Future<StagedLinuxDeb> _stageDeb(DesktopUpdateNotice notice) =>
+    stageConfirmedLinuxDeb(notice, confirmed: true, probe: _probe);
+
+Future<bool> _openInstaller(StagedLinuxDeb staged) =>
+    staged.requestSystemInstaller();
+
 class LinuxUpdateSettings extends StatefulWidget {
-  const LinuxUpdateSettings({super.key});
+  const LinuxUpdateSettings({
+    super.key,
+    this.probe = _probe,
+    this.check = _checkGitHub,
+    this.stage = _stageDeb,
+    this.openInstaller = _openInstaller,
+  });
+
+  final ProbeLinuxUpdate probe;
+  final Future<DesktopUpdateNotice?> Function() check;
+  final Future<StagedLinuxDeb> Function(DesktopUpdateNotice notice) stage;
+  final Future<bool> Function(StagedLinuxDeb staged) openInstaller;
 
   @override
   State<LinuxUpdateSettings> createState() => _LinuxUpdateSettingsState();
 }
 
 class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
-  late final _installed = _probe();
+  late final _installed = widget.probe();
   bool _busy = false;
   String? _status;
   DesktopUpdateNotice? _notice;
@@ -32,9 +52,7 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
       _notice = null;
     });
     try {
-      final notice = await const DesktopPreviewNoticeChecker().checkNow(
-        optedIn: true,
-      );
+      final notice = await widget.check();
       if (mounted) {
         setState(() {
           _notice = notice;
@@ -61,7 +79,7 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
           'OCF will download ${notice.packageBytes} bytes from GitHub, verify the Debian '
           'package, and ask your system installer to open it. GitHub checksums are '
           'not independent signatures. Your operating system controls authorization. '
-          'No installation starts automatically.',
+          'OCF does not authorize or install the update.',
         ),
         actions: [
           TextButton(
@@ -78,17 +96,13 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
     if (!mounted || yes != true) return;
     setState(() => _busy = true);
     try {
-      final staged = await stageConfirmedLinuxDeb(
-        notice,
-        confirmed: true,
-        probe: _probe,
-      );
+      final staged = await widget.stage(notice);
       if (!mounted) {
         await staged.discard();
         return;
       }
       setState(() => _staged = staged);
-      final opened = await staged.requestSystemInstaller();
+      final opened = await widget.openInstaller(staged);
       if (mounted) {
         setState(
           () => _status = opened
