@@ -29,6 +29,10 @@ The Linux examples below are from Alpha.147. Quick Play and the Visualizer are s
 ### Create
 <img src="docs/screenshots/create-linux.png" alt="Create tab with options to build a mix or timeline, record audio, and open saved sessions" width="760">
 
+Timeline’s four-second bed transition, shown in a Flutter test with a synthetic session.
+
+<img src="docs/screenshots/timeline-bed-transition.png" alt="Timeline with a four-second bed transition selected" width="420">
+
 ### Quick Play
 <img src="docs/screenshots/quick-play-android.png" alt="Quick Play with an external WAV selected, Ocean surf added, and the loop set to Until stopped" width="300"> <img src="docs/screenshots/quick-play-presets-android.png" alt="The Focus picker places MSS variants beside Focus 10 and Focus 12 and has a Download missing presets action" width="300">
 
