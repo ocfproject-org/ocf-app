@@ -3,7 +3,7 @@
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
 [[ $# -ge 5 && $# -le 7 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|arm64-x64 [--offline] [--github-direct-signing-input]" >&2
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -20,6 +20,7 @@ version=$3
 build=$((2000 + 10#$4))
 case "$5" in
   arm64) platform=android-arm64 ;;
+  x64) platform=android-x64 ;;
   arm64-x64) platform=android-arm64,android-x64 ;;
   *) exit 2 ;;
 esac
@@ -30,7 +31,10 @@ for option in "${@:6}"; do
   case "$option" in
     --offline) [[ ${#offline[@]} == 0 ]]; offline=(--offline) ;;
     --github-direct-signing-input)
-      [[ $5 == arm64 && ${#direct[@]} == 0 ]]
+      [[ ( $5 == arm64 || $5 == x64 ) && ${#direct[@]} == 0 ]] || {
+        echo 'GitHub direct updater signing requires a separate single-ABI input.' >&2
+        exit 2
+      }
       direct=(-Pocf-github-preview-installer=true)
       manifest_channel=github-preview
       ;;

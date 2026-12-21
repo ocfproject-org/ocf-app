@@ -3,7 +3,7 @@
 # Independently verify the exact unsigned OCF Preview APK before any signing.
 set -euo pipefail
 [[ $# == 5 || $# == 6 ]] || {
-  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64 [preview|github-preview]" >&2
+  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|x64|arm64-x64 [preview|github-preview]" >&2
   exit 2
 }
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -15,6 +15,7 @@ build=$4
 [[ $build == "$((2000 + 10#${version##*.}))" ]]
 case "$5" in
   arm64) abis=(arm64-v8a) ;;
+  x64) abis=(x86_64) ;;
   arm64-x64) abis=(arm64-v8a x86_64) ;;
   *) exit 2 ;;
 esac
@@ -35,7 +36,7 @@ case "$channel" in
     fi
     ;;
   github-preview)
-    [[ $5 == arm64 ]]
+    [[ $5 == arm64 || $5 == x64 ]]
     analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
     manifest=$(mktemp)
     trap 'rm -f -- "$manifest"' EXIT

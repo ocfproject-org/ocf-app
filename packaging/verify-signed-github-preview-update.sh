@@ -10,6 +10,10 @@ set -euo pipefail
 tag=$1
 [[ $tag =~ ^v0\.1\.0-alpha\.([1-9][0-9]{0,8})$ ]]
 build=$((2000 + 10#${BASH_REMATCH[1]}))
+case "${3##*/}" in
+  "ocf-preview_${tag#v}_android_arm64.apk"|"ocf-preview_${tag#v}_android_x64.apk") ;;
+  *) echo 'Expected an exact single-ABI GitHub Preview release APK filename.' >&2; exit 2 ;;
+esac
 script=$(dirname "$0")
 tools="$ANDROID_HOME/build-tools/36.0.0"
 analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}

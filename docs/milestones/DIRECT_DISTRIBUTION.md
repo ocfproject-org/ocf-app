@@ -231,13 +231,14 @@ Disposable Android acceptance before enabling any public opt-in:
    and Settings survived, and no update is offered at the installed build.
    The real package installer (not an injected state) must make the decision.
 
-### Explicit ARM64 GitHub updater signing input
+### Explicit single-ABI GitHub updater signing input
 
 The hosted unsigned candidate, ordinary Preview, Labs, Google Play and F-Droid
-recipes remain unchanged by default. Only the separately selected ARM64 Preview
+recipes remain unchanged by default. Only the separately selected ARM64 or x64 Preview
 recipe option `--github-direct-signing-input` adds the Android installer
-capability, and only the installed authorized Preview signer and package can
-use it. Do not use this option to replace an already published build number.
+capability. Build each ABI separately; the combined manual APK remains
+available without updater capability. Only the installed authorized Preview
+signer and package can use the updater. Do not use this option to replace an already published build number.
 
 After an authorized signing step, run
 `bash packaging/verify-signed-github-preview-update.sh <tag> <verified-unsigned-apk> <signed-release-apk>`.
