@@ -77,7 +77,8 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
               );
             }
             final notes = snapshot.data;
-            if (notes == null) {
+            if (notes == null ||
+                snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: copy.clOpening,

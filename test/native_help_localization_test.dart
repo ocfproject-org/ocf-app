@@ -28,6 +28,8 @@ void main() {
       faqQuery: 'por donde empiezo',
       faqHeading: '¿Por dónde empiezo?',
       firstCue: 'Activa la relajación',
+      visualizer: 'Usa el Visualizador opcional',
+      queue: 'Poner descarga en cola',
     ),
     (
       locale: const Locale('pt', 'BR'),
@@ -39,6 +41,8 @@ void main() {
       faqQuery: 'por onde comeco',
       faqHeading: 'Por onde começo?',
       firstCue: 'Ative o relaxamento',
+      visualizer: 'Use o Visualizador opcional',
+      queue: 'Colocar download na fila',
     ),
   ];
   for (final variant in variants) {
@@ -142,6 +146,58 @@ void main() {
         }
       }
     });
+
+    test(
+      'true-main Visualizer and whole-edition queue are fully translated in ${variant.locale}',
+      () {
+        final guides = appHelpGuides(variant.copy);
+        final player = guides.singleWhere(
+          (guide) => guide.id == AppHelpTopic.player.id,
+        );
+        final visualizer = player.sections.singleWhere(
+          (section) => section.id == 'visualizer',
+        );
+        expect(visualizer.title, variant.visualizer);
+        expect(visualizer.blocks.length, 2);
+        expect(visualizer.blocks.last.text, contains('Original MilkDrop'));
+        final offline = guides.singleWhere(
+          (guide) => guide.id == AppHelpTopic.offline.id,
+        );
+        final edition = offline.sections.singleWhere(
+          (section) => section.id == 'offline-edition',
+        );
+        expect(edition.blocks.length, 3);
+        expect(edition.blocks.last.text, contains(variant.queue));
+      },
+    );
+
+    testWidgets(
+      'a rejected reference pack leaves the native ${variant.locale} guide usable',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: variant.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: ListeningHelpPage(
+              load: () async => ListeningHelp.parse(bundled),
+              loadReference: (_) async => '{"schema":1,"articles":{}}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(variant.title), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'energy invisible');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Energy Ball'));
+        await tester.pumpAndSettle();
+        expect(find.text(variant.copy.helpEnglishGuideNotice), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets(
       'native guide directory and context button use ${variant.locale}',

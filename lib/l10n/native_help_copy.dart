@@ -59,6 +59,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abre {{playTab}} → {{browseOfficial}} → Ediciones sin conexión. Elige un formato de grabación. Conserva las bases de Enfoque compartidas si quieres crear sesiones personalizadas sin conexión. Desactívalas si prefieres una descarga más pequeña, solo para reproducir. Smart Play es opcional.',
             'Puedes salir y volver a la misma descarga en curso. Para detenerla por ahora, toca Pausar descarga. Vuelve a abrir la misma edición y formato y elige Reanudar o reparar edición. OCF conserva los archivos que ya ha verificado.',
+            'Elige otra edición o formato y toca Poner descarga en cola para que espere a la descarga en curso. Si aparece un error, resuélvelo y reintenta la descarga en curso antes de continuar con la cola. Reiniciar OCF borra las peticiones en espera, pero conserva los archivos verificados y el punto de reanudación de la edición actual.',
           ],
         ),
       },
@@ -83,6 +84,13 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'En reproducción muestra el audio actual. Pausar conserva tu posición y Reanudar continúa desde ahí. Detener termina la sesión. Si la grabación tiene una sola línea de tiempo que permite desplazarte, arrastra el control de posición.',
             'En Crear → Reproducir audio local o ruido, elige un Temporizador de sueño antes de empezar. El tiempo no transcurre mientras está en pausa. Continúa cuando tocas Reanudar. El minirreproductor mantiene disponibles los controles básicos mientras navegas por la app.',
+          ],
+        ),
+        'visualizer': (
+          title: 'Usa el Visualizador opcional',
+          paragraphs: [
+            'Si tu versión muestra Visualizador en En reproducción, puedes abrirlo mientras suena cualquier audio. Las imágenes son opcionales. Antes de usarlo por primera vez, lee el aviso de destellos y movimiento y decide si quieres iniciarlo. Al cerrar el Visualizador, el audio continúa.',
+            'Una vez que elijas iniciarlo, Original MilkDrop se descarga una sola vez y funciona sin conexión cuando el paquete está listo. Elige un patrón visual o define un intervalo de rotación en la galería. Toca la imagen en pantalla completa para volver a ver los controles o pulsa Atrás para volver a En reproducción.',
           ],
         ),
       },
@@ -293,6 +301,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abra {{playTab}} → {{browseOfficial}} → Edições offline. Escolha um formato de gravação. Mantenha as bases compartilhadas de Foco se quiser montar sessões personalizadas offline ou desative-as para baixar menos arquivos, só para reprodução. O Smart Play é opcional.',
             'Você pode sair da tela e voltar ao mesmo download em andamento. Para parar por enquanto, toque em Pausar download. Reabra a mesma edição e o mesmo formato e escolha Retomar ou reparar edição. O OCF mantém os arquivos que já verificou.',
+            'Escolha outra edição ou formato e toque em Colocar download na fila para aguardar o pedido em andamento. Resolva qualquer erro e tente novamente o pedido atual antes de continuar a fila. Reiniciar o OCF limpa os pedidos em espera, mas mantém os arquivos verificados e o ponto de retomada da edição atual.',
           ],
         ),
       },
@@ -317,6 +326,13 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Em reprodução mostra o áudio atual. Pausar mantém a posição. Continuar retoma de onde você parou. Parar encerra a sessão. Se a gravação tiver uma única linha do tempo que permita avançar ou voltar, arraste o controle de posição.',
             'Em Criar → Reproduzir áudio local ou ruído, escolha um Temporizador de sono antes de começar. O tempo não corre enquanto está pausado. A contagem continua após tocar em Continuar. O minirreprodutor mantém os controles básicos disponíveis enquanto você navega.',
+          ],
+        ),
+        'visualizer': (
+          title: 'Use o Visualizador opcional',
+          paragraphs: [
+            'Se a sua versão mostrar Visualizador em Em reprodução, você pode abri-lo enquanto qualquer áudio estiver tocando. As imagens são opcionais. Antes de usar pela primeira vez, leia o aviso sobre luzes piscantes e movimento e escolha se quer iniciar. Fechar o Visualizador não interrompe o áudio.',
+            'Depois de escolher iniciar, o Original MilkDrop é baixado uma única vez. Quando o pacote estiver pronto, ele também funciona offline. Escolha um padrão visual ou defina um intervalo de rotação na galeria. Toque na imagem em tela cheia para mostrar os controles novamente ou volte para a tela Em reprodução.',
           ],
         ),
       },
