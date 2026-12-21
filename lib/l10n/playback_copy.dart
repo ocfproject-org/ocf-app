@@ -15,6 +15,29 @@ class PlaybackCopy {
     return en;
   }
 
+  String get localPlay => _pick('Play', 'Reproducir', 'Reproduzir');
+  String get localSleepTimer =>
+      _pick('Sleep timer', 'Temporizador de sueño', 'Temporizador de sono');
+  String get localNoiseColor =>
+      _pick('Noise color', 'Color del ruido', 'Cor do ruído');
+
+  /// Preserve the setup's exact timer choices and any imported durations.
+  String localTimerChoice(int seconds) => switch (seconds) {
+    0 => core.mixUiOff,
+    10 => _pick(
+      '10 seconds (test)',
+      '10 segundos (prueba)',
+      '10 segundos (teste)',
+    ),
+    60 || 300 || 900 || 1800 => core.playerMinutes(seconds ~/ 60),
+    3600 || 10800 || 28800 => core.playerHours(seconds ~/ 3600),
+    _ => _pick(
+      '$seconds seconds',
+      core.playerSeconds(seconds),
+      core.playerSeconds(seconds),
+    ),
+  };
+
   String smartTitle(String title) =>
       _pick('Smart Play: $title', 'Smart Play: $title', 'Smart Play: $title');
 

@@ -71,3 +71,9 @@ filter and editor state, an empty and a selected recording script, and the
 partial success message when a track is saved but cannot be pinned. Stable
 category and audio IDs, personal wording, and existing English remain unchanged.
 An installed microphone, file-picker, and pin/restore pass is a separate gate.
+
+`local_playback_locales_test.dart` opens the same setup from a retained WAV
+in Library and the Create menu at 200% text in English, Spanish, and
+Brazilian Portuguese. It verifies timer and noise menus, the stored timer
+choice across entry points, the app-only volume help, and localized slider
+semantics. This suite uses the native engine without starting audio.
