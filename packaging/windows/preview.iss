@@ -20,6 +20,7 @@ OutputBaseFilename=ocf-preview_{#VersionText}_windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\ocf_preview.exe
+AppMutex=Local\OCFProject.OCF.Windows.User.Update
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes

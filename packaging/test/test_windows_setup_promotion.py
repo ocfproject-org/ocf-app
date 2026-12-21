@@ -29,6 +29,15 @@ class WindowsSetupPromotionTest(unittest.TestCase):
                 archive.writestr(self.basename + ".zip", b"unapproved")
         return path
 
+    def test_setup_update_mutex_is_cooperative_and_installation_is_per_user(self):
+        iss = (Path(__file__).resolve().parents[1] / "windows" / "preview.iss").read_text()
+        fields = {key: value for key, value in
+                  (line.split("=", 1) for line in iss.splitlines() if "=" in line)}
+        self.assertEqual(fields["AppMutex"], r"Local\OCFProject.OCF.Windows.User.Update")
+        self.assertEqual(fields["CloseApplications"], "no")
+        self.assertEqual(fields["RestartApplications"], "no")
+        self.assertEqual(fields["PrivilegesRequired"], "lowest")
+
     def test_stage_exact_pair(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -4,7 +4,10 @@ When available, the Windows x64 **Setup EXE** installs OCF Preview for the
 current Windows user. It does not request administrator rights. The Start menu
 and Settings → Apps → Installed apps list **OCF Preview**. Uninstalling Setup
 removes the program files and shortcuts; it does not remove your recordings,
-sessions, or settings. Close OCF Preview before running Setup or uninstalling.
+sessions, or settings. Save and close OCF Preview before running Setup or
+uninstalling, particularly with Alpha.245 and other versions predating the
+update guard. With compatible newer versions, Setup asks you to close OCF
+normally or cancel. Setup never closes it or restarts it for you.
 
 - Setup files: `%LOCALAPPDATA%\Programs\OCF`.
 - Existing and new app data: `%LOCALAPPDATA%\OCF Preview`. The ZIP and Setup
