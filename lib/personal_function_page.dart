@@ -222,8 +222,8 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     PersonalFunctionPlan plan,
     PersonalPromptRow prompt,
   ) async {
-    final label = _englishLabel(plan, prompt.key);
     final displayLabel = _displayLabel(ocfStrings(context), plan, prompt.key);
+    final label = widget.locale == null ? _englishLabel(plan, prompt.key) : displayLabel;
     final variants = {
       for (final e in _accepted.entries)
         if (e.key.resource == prompt.key &&

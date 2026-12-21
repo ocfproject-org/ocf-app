@@ -102,20 +102,23 @@ Future<void> openSharedVoiceSetup(
         record: (context, prompt) async {
           await Navigator.of(context).push<LocalAudio>(
             MaterialPageRoute(
-              builder: (_) => RecordingPage(
-                library: library,
-                engine: engine,
-                guidedDisplayName: sharedVoiceDisplayLabel(
+              builder: (_) {
+                final displayName = sharedVoiceDisplayLabel(
                   context,
                   prompt,
                   reusableVoicePrompts(catalog!).indexOf(prompt) + 1,
-                ),
-                guided: (
-                  name: sharedVoiceLabel(prompt),
-                  wording: prompt.text,
-                  prompt: prompt.identity(),
-                ),
-              ),
+                );
+                return RecordingPage(
+                  library: library,
+                  engine: engine,
+                  guidedDisplayName: displayName,
+                  guided: (
+                    name: prompt.locale == 'en-US' ? sharedVoiceLabel(prompt) : displayName,
+                    wording: prompt.text,
+                    prompt: prompt.identity(),
+                  ),
+                );
+              },
             ),
           );
         },
