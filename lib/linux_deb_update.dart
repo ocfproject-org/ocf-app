@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'desktop_update_notice.dart';
-import 'installed_desktop_preview.dart';
 
 typedef ProbeLinuxUpdate = Future<InstalledDesktopPreview?> Function();
 

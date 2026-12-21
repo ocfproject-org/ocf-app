@@ -92,6 +92,30 @@ and [Internal app sharing certificates](https://support.google.com/googleplay/an
 
 ## In-app notice
 
+### GitHub Debian preview handoff
+
+Settings → About OCF shows the manual GitHub check only for the marked,
+installed Ubuntu/Pop!_OS 24.04 amd64 preview package. Older or unmarked builds
+must first download the compatible preview from GitHub manually. Other Linux
+stores and distributions keep their normal update path. No preferences or
+metadata checks are scheduled in the background by this action.
+
+The check reads the first-party release inventory and receipt, showing only
+the offered version's exact notes. After explicit download approval, the app
+stages the exact downloaded package in a private temporary directory and
+checks its size, SHA-256, Debian identity, target version, and architecture.
+The installed distribution is checked again before handoff. The normal
+operating-system handler decides whether it can show the package and request
+authorization; the app never runs an elevated command. A GitHub receipt is
+not an independent package signature. Installation success is not inferred
+from the handler's exit status. Use the visible verified path with your system
+installer, or use the exact GitHub release link, if the handler fails.
+
+The release candidate workflow alone supplies the marker through the
+canonical build script. The marker is not a reason to bypass the local
+installed-package and OS checks. The update path does not remove app data.
+
+
 - Settings → About → Check for updates is available for direct builds; a
   dismissible notification can link to the exact compatible GitHub Release.
   Never silently download or install. A check uses only public release metadata,

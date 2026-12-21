@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/desktop_update_notice.dart';
+import 'package:ocf_preview/linux_deb_update.dart';
 
 const _source = 'ad2640ce31aa6d05d3f2d8b5d935634b2e4847de';
 const _prior = '7ff20935521d40107b7708ad2035f7935bc295cf';
@@ -125,6 +126,69 @@ Map<String, Object?> release(int build, {List<Object?>? assets}) {
 List<int> feed(List<Object?> releases) => utf8.encode(jsonEncode(releases));
 
 void main() {
+  test(
+    'Debian staging requires a newer exact installed channel and consent',
+    () async {
+      final device = installed();
+      final row = parseDesktopPreviewReleases(
+        feed([release(224)]),
+        device,
+      ).single;
+      final offer = selectDesktopPreviewNotice(
+        device,
+        [row],
+        {row.checksum: linuxChecksum(224)},
+      )!;
+      expect(linuxDebNoticeMatches(device, offer), isTrue);
+      for (final wrong in [
+        null,
+        installed(build: 224),
+        installed(build: 225),
+        installed(optIn: false),
+        installed(arch: 'arm64'),
+        installed(identity: 'ocf'),
+        installed(packaging: DesktopPackaging.store),
+      ]) {
+        expect(linuxDebNoticeMatches(wrong, offer), isFalse);
+      }
+      var probed = false;
+      await expectLater(
+        stageConfirmedLinuxDeb(
+          offer,
+          confirmed: false,
+          probe: () async {
+            probed = true;
+            return device;
+          },
+        ),
+        throwsStateError,
+      );
+      expect(probed, isFalse);
+      await expectLater(
+        stageConfirmedLinuxDeb(offer, confirmed: true, probe: () async => null),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'Debian binary metadata must exactly match identity, version and ABI',
+    () {
+      expect(
+        linuxDebMetadataMatches('ocf-preview\t0.1.0~alpha.224-1\tamd64\n', 224),
+        isTrue,
+      );
+      for (final invalid in [
+        'ocf\t0.1.0~alpha.224-1\tamd64\n',
+        'ocf-preview\t0.1.0~alpha.223-1\tamd64\n',
+        'ocf-preview\t0.1.0~alpha.224-1\tarm64\n',
+        'ocf-preview\t0.1.0~alpha.224-1\tamd64\ntrailing',
+      ]) {
+        expect(linuxDebMetadataMatches(invalid, 224), isFalse);
+      }
+    },
+  );
+
   test('Alpha.224 desktop package fixtures produce distinct unsigned link-only offers', () {
     final inventory = feed([release(224)]);
     for (final (device, receipt, filename, size) in [
