@@ -54,6 +54,20 @@ jobs:
           Expand-Archive -LiteralPath $archive -DestinationPath $work
           git show "$env:ACCESS`:packaging/windows-portable-standard-accessibility.cs" | Set-Content -LiteralPath (Join-Path $work 'accessibility.cs') -Encoding utf8NoBOM
           if ($LASTEXITCODE -ne 0) { throw 'Could not extract verified accessibility source.' }
+          $sourceFile = Join-Path $work 'accessibility.cs'
+          $accessSource = Get-Content -LiteralPath $sourceFile -Raw
+          $accessSource = $accessSource.Replace('key != 0x26 && key != 0x1B', 'key != 0x26 && key != 0x1B && key != 0x20')
+          $accessSource = $accessSource.Replace('    private static bool MatchFocus', @'
+              public static bool SpaceIfFocused(IntPtr hwnd, uint pid, string name) {
+                  return IsForeground(hwnd, pid) && OwnFocusMatches(hwnd, pid, name) &&
+                         SendForegroundKey(hwnd, pid, 0x20);
+              }
+            private static bool MatchFocus
+          '@
+          )
+          if (!$accessSource.Contains('SpaceIfFocused')) { throw 'Could not add fixture keyboard fallback.' }
+          Set-Content -LiteralPath $sourceFile -Encoding utf8NoBOM -Value $accessSource
+
           git checkout --detach $env:UPDATER
           if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -cne $env:UPDATER) { throw 'Wrong updater source.' }
           Copy-Item (Join-Path $work 'synthetic_a.dart') lib/windows_setup_fixture_a.dart
@@ -66,7 +80,7 @@ jobs:
               python (Join-Path $work 'instrument_fixture.py')
               if ($LASTEXITCODE -ne 0) { throw 'Private fixture instrumentation did not match exact source.' }
             } else {
-              git restore --source "$env:UPDATER" -- lib/windows_setup_update.dart windows/runner/flutter_window.cpp
+              git restore --source "$env:UPDATER" -- lib/windows_setup_update.dart lib/windows_setup_update_action.dart windows/runner/flutter_window.cpp
               if ($LASTEXITCODE -ne 0) { throw 'Could not restore unchanged product source for B.' }
             }
             flutter build windows --release --no-pub "--target=$target" "--build-name=$version" "--build-number=$n" "--dart-define=OCF_APP_VERSION=$version" "--dart-define=OCF_APP_BUILD=$n"

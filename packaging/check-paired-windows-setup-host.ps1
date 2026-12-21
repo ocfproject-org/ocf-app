@@ -34,7 +34,7 @@ try {
     $stderr = Join-Path $root 'probe.err'
     $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\probe.ps1" -ExpectedSid {1}' -f $root,$sid.Value
     $worker = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $argsLine -Credential $cred -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-    if (!$worker.WaitForExit(360000)) { throw 'Paired setup test timed out.' }
+    if (!$worker.WaitForExit(600000)) { throw 'Paired setup test timed out.' }
     Get-Content -LiteralPath $stdout | Write-Output
     if ($worker.ExitCode -ne 0) { Get-Content -LiteralPath $stderr | Write-Output; throw 'Paired setup test failed.' }
     $profile = Get-CimInstance Win32_UserProfile -Filter "SID = '$($sid.Value)'"

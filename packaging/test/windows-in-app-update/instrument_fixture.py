@@ -52,3 +52,34 @@ trace = r'''
         }
 '''
 native.write_text(source.replace(anchor, trace + "\n" + anchor, 1))
+
+action = Path("lib/windows_setup_update_action.dart")
+text = action.read_text()
+anchor = "    final copy = ocfStrings(context);\n    return await showDialog<bool>("
+if text.count(anchor) != 1:
+    raise ValueError("Exact dialog trace anchor changed")
+text = text.replace(anchor, '''    final copy = ocfStrings(context);
+    _traceUpdateAction(action == copy.winUpdateDownload ? 'dialog-download-shown' : 'dialog-open-shown');
+    return await showDialog<bool>(''')
+needle = "onPressed: () => Navigator.pop(dialog, true),"
+if text.count(needle) != 1:
+    raise ValueError("Exact action callback anchor changed")
+text = text.replace(needle, '''onPressed: () {
+                  _traceUpdateAction(action == copy.winUpdateDownload ? 'download-activated' : 'open-activated');
+                  Navigator.pop(dialog, true);
+                },''')
+text = text.replace("      setup = await widget.stage(offer, widget.version);", """      _traceUpdateAction('stage-entered');
+      setup = await widget.stage(offer, widget.version);""")
+text = text.replace("    } catch (_) {\n      if (mounted) {", """    } catch (_) {
+      _traceUpdateAction('app-catch');
+      if (mounted) {""")
+text += r'''
+
+void _traceUpdateAction(String phase) {
+  final path = Platform.environment['OCF_PRIVATE_UPDATER_QA_TRACE'];
+  if (path != null) File(path).writeAsStringSync(
+    '$phase\n', mode: FileMode.append, flush: true,
+  );
+}
+'''
+action.write_text(text)

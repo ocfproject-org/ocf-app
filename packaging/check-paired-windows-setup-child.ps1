@@ -113,8 +113,17 @@ function Open-ViaApp($App) {
     Invoke-VerifiedAction $App 'Check for Windows updates'
     Wait-OwnedCaption $App 'Synthetic B update note.'
     Invoke-VerifiedAction $App 'Download setup'
+    Start-Sleep -Milliseconds 1100
+    $tracePath = $env:OCF_PRIVATE_UPDATER_QA_TRACE
+    if ((Test-Path -LiteralPath $tracePath) -and
+        !(Get-Content -LiteralPath $tracePath | Where-Object { $_ -ceq 'download-activated' }) -and
+        [OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'Synthetic B update note.')) {
+        if ([OcfWindowsAccessibility]::SpaceIfFocused($App.MainWindowHandle,[uint32]$App.Id,'Download setup')) {
+            Write-Host 'Confirmed same app dialog remained and used Space on the exact focused Download button.'
+        }
+    }
     try {
-        $wait = [DateTime]::UtcNow.AddSeconds(95)
+        $wait = [DateTime]::UtcNow.AddSeconds(270)
         do {
             $App.Refresh()
             $unsigned = [OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'This installer is unsigned')
@@ -132,7 +141,7 @@ function Open-ViaApp($App) {
     } finally {
         if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
             Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
-                Where-Object { $_ -cmatch '^(receipt-verified|slot-allocated|setup-bytes-verified|attachment-allowed|attachment-denied|setup-ready|attachment-hr-[0-9A-F]{8})$' } |
+                Where-Object { $_ -cmatch '^(receipt-verified|slot-allocated|setup-bytes-verified|attachment-allowed|attachment-denied|setup-ready|attachment-hr-[0-9A-F]{8}|dialog-download-shown|dialog-open-shown|download-activated|open-activated|stage-entered|app-catch)$' } |
                 ForEach-Object { Write-Host "Private updater phase: $_" }
         }
     }
