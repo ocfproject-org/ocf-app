@@ -1,0 +1,90 @@
+name: Linux localized Debian rehearsal (no publication)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/linux-portable-locale-rehearsal.yml'
+      - 'packaging/*linux-portable*'
+      - 'packaging/test/test_linux_portable_rehearsal.py'
+  workflow_dispatch:
+    inputs:
+      runtime_sha:
+        description: 'Independently approved exact App runtime SHA (not a test head)'
+        required: true
+      source_run:
+        description: 'Same-repository run containing the reviewed linux-portable-locale-input'
+        required: true
+      source_archive_sha256:
+        description: 'Independently reviewed SHA-256 of staged-source.tar.gz'
+        required: true
+      plan_sha256:
+        description: 'Independently reviewed SHA-256 of the portable target plan'
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  source-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Static rehearsal safety checks (no installs)
+        run: |
+          bash -n packaging/rehearse-linux-portable-locale.sh
+          python3 -m unittest discover -s packaging/test -p test_linux_portable_rehearsal.py
+  installed-rehearsal:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch'
+    needs: source-policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      GIT_LFS_SKIP_SMUDGE: '1'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install bounded hosted build and accessibility dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev \
+            xvfb xauth libgl1-mesa-dri dbus-x11 at-spi2-core python3-pyatspi locales
+          sudo localedef -i en_US -f UTF-8 en_US.UTF-8
+          sudo localedef -i es_MX -f UTF-8 es_MX.UTF-8
+          sudo localedef -i pt_BR -f UTF-8 pt_BR.UTF-8
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Fetch and rehearse exactly the reviewed staged input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNTIME_SHA: ${{ inputs.runtime_sha }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          ARCHIVE_SHA: ${{ inputs.source_archive_sha256 }}
+          PLAN_SHA: ${{ inputs.plan_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$RUNTIME_SHA" =~ ^[a-f0-9]{40}$ && "$SOURCE_RUN" =~ ^[1-9][0-9]{0,17}$ &&
+             "$ARCHIVE_SHA" =~ ^[a-f0-9]{64}$ && "$PLAN_SHA" =~ ^[a-f0-9]{64}$ ]]
+          work="$(mktemp -d "$RUNNER_TEMP/ocf-portable-input.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(gh run view --repo ocfproject-org/ocf-app "$SOURCE_RUN" --json conclusion --jq .conclusion)" = success
+          gh run download --repo ocfproject-org/ocf-app "$SOURCE_RUN" \
+            --name linux-portable-locale-input --dir "$work/input"
+          test "$(find "$work/input" -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
+          test -f "$work/input/staged-source.tar.gz"
+          test -f "$work/input/locale-plan.json"
+          git init -q "$work/ordinary"
+          git -C "$work/ordinary" fetch --depth 1 https://github.com/ocfproject-org/ocf-app.git "$RUNTIME_SHA"
+          git -C "$work/ordinary" checkout --detach FETCH_HEAD
+          test "$(git -C "$work/ordinary" rev-parse HEAD)" = "$RUNTIME_SHA"
+          unset GH_TOKEN
+          bash packaging/rehearse-linux-portable-locale.sh "$RUNTIME_SHA" \
+            "$work/input/staged-source.tar.gz" "$ARCHIVE_SHA" \
+            "$work/input/locale-plan.json" "$PLAN_SHA" "$work/ordinary"

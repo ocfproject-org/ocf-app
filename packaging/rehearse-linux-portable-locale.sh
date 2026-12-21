@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Only the reviewed GitHub-hosted runner flow may install this synthetic package.
+set -euo pipefail
+umask 077
+[[ $# == 6 ]] || { echo 'usage: rehearse-linux-portable-locale.sh RUNTIME_SHA ARCHIVE ARCHIVE_SHA PLAN PLAN_SHA ORDINARY_CHECKOUT' >&2; exit 2; }
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && ${RUNNER_OS:-} == Linux &&
+   ${GITHUB_REPOSITORY:-} == ocfproject-org/ocf-app && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
+[[ $(dpkg --print-architecture) == amd64 ]]
+grep -Fqx 'VERSION_ID="24.04"' /etc/os-release
+[[ ! $(dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null || true) ]] ||
+  { echo 'Refusing to replace any pre-existing package' >&2; exit 1; }
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+opt() { realpath -e -- "$1"; }
+runtime=$1 archive=$(opt "$2") archive_sha=$3 plan=$(opt "$4") plan_sha=$5 ordinary=$(opt "$6")
+[[ $runtime =~ ^[a-f0-9]{40}$ && $archive_sha =~ ^[a-f0-9]{64}$ && $plan_sha =~ ^[a-f0-9]{64}$ ]]
+scratch=$(mktemp -d "${RUNNER_TEMP:?}/ocf-linux-portable.XXXXXXXX")
+installed=no
+cleanup() {
+  local status=$?
+  if [[ "$installed" == yes ]]; then sudo -n dpkg --purge ocf-preview >/dev/null || status=1; fi
+  rm -rf -- "$scratch" || status=1
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -- "$scratch"/{staging,extracted,profiles}
+python3 "$root/packaging/prepare-linux-portable-rehearsal.py" \
+  --runtime-sha "$runtime" --staged-archive "$archive" --archive-sha256 "$archive_sha" \
+  --plan "$plan" --plan-sha256 "$plan_sha" --ordinary "$ordinary" --stage "$scratch/staging" \
+  --policy "$root" | tee "$scratch/staged.json"
+version=$(jq -er .version "$scratch/staged.json")
+receipt=$(jq -er .receipt_sha256 "$scratch/staged.json")
+[[ $version =~ ^0\.1\.0-alpha\.([1-9][0-9]{0,8})$ ]]
+build=${BASH_REMATCH[1]}
+export SOURCE_DATE_EPOCH=$(git -C "$ordinary" show -s --format=%ct "$runtime")
+build_date=$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)
+deb_version="0.1.0~alpha.$build-1"
+cd -- "$scratch/staging"
+flutter pub get --enforce-lockfile
+cmp -- pubspec.lock "$ordinary/pubspec.lock"
+flutter build linux --release --no-pub \
+  --dart-define="OCF_PORTABLE_LOCALE_RECEIPT_SHA256=$receipt" \
+  --dart-define="OCF_PORTABLE_LOCALE_APP_COMMIT=$runtime" \
+  --dart-define="OCF_PORTABLE_LOCALE_VERSION=$version" \
+  --dart-define="OCF_APP_VERSION=$version" --dart-define="OCF_APP_BUILD=$build" \
+  --dart-define="OCF_APP_BUILD_DATE_UTC=$build_date"
+package="$scratch/ocf-preview_${version}_linux_amd64.deb"
+bash "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$package"
+test "$(dpkg-deb -f "$package" Package)" = ocf-preview
+test "$(dpkg-deb -f "$package" Version)" = "$deb_version"
+test "$(dpkg-deb -f "$package" Architecture)" = amd64
+dpkg-deb --ctrl-tarfile "$package" | tar -tf - | tee "$scratch/control-files"
+if grep -Eq '(^|/)(preinst|postinst|prerm|postrm|config|triggers)$' "$scratch/control-files"; then
+  echo 'Unexpected maintainer scripts; refusing to install.' >&2
+  exit 1
+fi
+dpkg-deb -x "$package" "$scratch/extracted"
+relative=usr/lib/ocf-preview/data/flutter_assets
+export PYTHONPATH="$root/packaging"
+cat >"$scratch/check-assets.py" <<'PY'
+import sys
+from pathlib import Path
+from portable_locale_admission import RECEIPT, candidate_receipt, confined_file, read_plan, verify_assets
+plan_path, plan_sha, assets = sys.argv[1:]
+plan = read_plan(Path(plan_path), plan_sha)
+verify_assets(plan, Path(assets))
+if confined_file(Path(assets), RECEIPT).read_bytes() != candidate_receipt(plan, plan_sha):
+    raise SystemExit("Package receipt differs from the verified staged input")
+PY
+python3 "$scratch/check-assets.py" "$plan" "$plan_sha" "$scratch/extracted/$relative"
+installed=yes
+sudo -n dpkg -i "$package"
+test "$(dpkg-query -W -f='${db:Status-Status}' ocf-preview)" = installed
+test "$(dpkg-query -W -f='${Version}' ocf-preview)" = "$deb_version"
+cmp -- "$scratch/extracted/usr/bin/ocf-preview" /usr/bin/ocf-preview
+cmp -- "$scratch/extracted/usr/lib/ocf-preview/ocf_preview" /usr/lib/ocf-preview/ocf_preview
+python3 "$scratch/check-assets.py" "$plan" "$plan_sha" "/$relative"
+printf '%s\n' 'pcm.!default { type null }' >"$scratch/asound.conf"
+for tag in en es pt-BR; do
+    case "$tag" in en) lang=en_US.utf8;; es) lang=es_MX.utf8;; pt-BR) lang=pt_BR.utf8;; esac
+    profile="$scratch/profiles/$tag"
+    mkdir -p -- "$profile"/{home,data,config,cache,runtime}
+    chmod 700 "$profile/runtime"
+    timeout 45 dbus-run-session -- xvfb-run -a env -u LD_LIBRARY_PATH -u LANGUAGE -u LC_ALL \
+      LANG="$lang" LC_MESSAGES="$lang" HOME="$profile/home" \
+      XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" \
+      XDG_RUNTIME_DIR="$profile/runtime" ALSA_CONFIG_PATH="$scratch/asound.conf" \
+      PULSE_SERVER="unix:$scratch/no-pulse" NO_AT_BRIDGE=0 GTK_MODULES=atk-bridge \
+      bash -e -c '
+        /usr/bin/ocf-preview --safe-graphics >"$1" 2>&1 & pid=$!
+        trap "kill $pid 2>/dev/null || true" EXIT
+        /usr/bin/python3 "$2" "$3"
+      ' _ "$profile/output.log" "$root/packaging/linux-portable-installed-smoke.py" "$tag"
+done
+printf 'Linux rehearsal only: runtime=%s installer_sha256=%s receipt_sha256=%s; installed Home/Settings EN/ES/PT-BR checked. Not full #248 acceptance.\n' \
+  "$runtime" "$(sha256sum "$package" | cut -d' ' -f1)" "$receipt"

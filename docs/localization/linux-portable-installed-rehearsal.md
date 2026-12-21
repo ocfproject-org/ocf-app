@@ -1,0 +1,40 @@
+# Linux locale installer rehearsal
+
+[Run 50753809623](https://github.com/ocfproject-org/ocf-app/actions/runs/50753809623)
+proved Linux widget routes and that an **uninstalled debug bundle** ran on an
+isolated Xvfb display. The checkout used test head 97a5ec5. The staging script
+archived the App source pinned by its registry, ed8075928a30f72289451d0f4186a82ea1b9e443,
+and overlaid reviewed staging tools, fixtures and recorder source. That is
+not installed-package evidence or permission to publish.
+
+This draft adds a separate Linux x64 Actions rehearsal. It does not itself
+activate any language or build a distributable package. Run it against an
+exact reviewed App runtime containing the title fix from App #273, a staged
+Linux launcher using [portable admission](portable-locale-admission.md), and
+a frozen Linux plan. The ca7f82b Android APK, 97a5ec5 test-only head, and older
+debug bundle are not substitutes. Do not claim installed before a manual run.
+
+The same-repository staging run must expose an Actions input named
+linux-portable-locale-input, containing exactly staged-source.tar.gz and
+locale-plan.json. Archive names must be root-relative and canonical (no
+leading ./, absolute paths, .git, symlinks or owner data); keep the archive
+under 96 MiB expanded and omit all downloaded official recordings and
+preset packs. Do not supply a receipt from another build. Supply the full
+App runtime commit and independently confirmed digests for archive and
+plan. The script checks unchanged English inputs, preserved English history,
+the ordinary manifest and lock before generating its private receipt.
+
+On a designated disposable GitHub Ubuntu 24.04 x64 runner, the manual lane
+builds the normal ocf-preview release-mode Debian format, verifies package
+metadata and configured English/translated assets, refuses a pre-existing
+installation, then installs only its own package. It compares installed
+binary, launcher and data against the extracted package and uses isolated
+Home/XDG, synthetic null audio and Xvfb/AT-SPI. The small real-entry smoke
+checks actual Home and Settings in English, Spanish and Brazilian Portuguese.
+It does not claim all #248 user journeys, audible output, other OS, tests
+on the user's Pop!_OS, or physical devices. No test publishes, signs, tags or
+uploads a binary. Cleanup purges the runner's test package and removes scratch.
+
+The PR automatically runs **source policy only**. A registered workflow and
+the exact staged input are required before the manual installer lane. Passing
+a source policy check is not an installed result.
