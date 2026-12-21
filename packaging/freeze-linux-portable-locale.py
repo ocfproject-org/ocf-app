@@ -56,8 +56,15 @@ NEW = """  if (Platform.isLinux &&
 }
 
 Future<void> _runPortableLinuxPreview() async {
+  const trace = bool.fromEnvironment('OCF_HOSTED_PORTABLE_LOCALE_TRACE');
+  if (trace) {
+    final preferred = PlatformDispatcher.instance.locales
+        .map((locale) => locale.toLanguageTag()).join(',');
+    stdout.writeln('Portable Linux preferred locale tags: $preferred');
+  }
   try {
     final admission = await readPortableLocaleAdmission();
+    if (trace) stdout.writeln('Portable Linux receipt admitted: ${admission != null}');
     if (admission != null && admission.target.channel == 'linux-direct') {
       setVerifiedPortableProvisionalLocales(true);
       final preview = await resolvePrivateLocalePreview(enabled: true);
