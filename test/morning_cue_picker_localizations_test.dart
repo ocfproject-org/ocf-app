@@ -28,8 +28,13 @@ void main() {
       tester.view.physicalSize = const Size(412, 915);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      final title = switch (locale.languageCode) {
+        'es' => 'Atención (Plus Focus)',
+        'pt' => 'Atenção (Plus Focus)',
+        _ => 'Original recording',
+      };
       final MorningCueChoice choice = (
-        title: 'Original recording',
+        title: title,
         text: 'Plus Focus',
         group: 'Attention',
         row: {'kind': 'hplus', 'command': 'hplus-attention-booklet'},
@@ -70,16 +75,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Plus Focus'), findsOneWidget);
-      expect(
-        find.text('Original recording · Attention · $added'),
-        findsOneWidget,
-      );
+      expect(find.text('$title · Attention · $added'), findsOneWidget);
       expect(
         tester
             .widget<ListTile>(find.widgetWithText(ListTile, 'Plus Focus'))
             .enabled,
         isFalse,
       );
+      final queries = switch (locale.languageCode) {
+        'es' => ['Atencion', 'Plus Focus'],
+        'pt' => ['Atencao', 'Plus Focus'],
+        _ => ['Plus Focus'],
+      };
+      for (final query in queries) {
+        await tester.enterText(find.byType(TextField), query);
+        await tester.pumpAndSettle();
+        final result = find.widgetWithText(ListTile, 'Plus Focus');
+        expect(result, findsOneWidget, reason: query);
+        expect(tester.widget<ListTile>(result).enabled, isFalse);
+      }
       expect(tester.takeException(), isNull);
     });
   }

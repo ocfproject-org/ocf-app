@@ -184,6 +184,30 @@ void main() {
         expect(find.byType(MorningCuePicker), findsOneWidget);
         await tester.tap(find.text(copy.morningCuePickerHistorical));
         await tester.pumpAndSettle();
+        final search = find.byType(TextField);
+        final attention = historical['hplus-attention-booklet']!;
+        final attentionText = resolve(attention.row)?.text ?? attention.text;
+        final attentionTile = find.widgetWithText(ListTile, attentionText);
+        final queries = switch (locale.languageCode) {
+          'es' => ['Atención', 'Atencion', 'Atención', 'Plus Focus'],
+          'pt' => ['Atenção', 'Atencao', 'Atenção', 'Plus Focus'],
+          _ => ['Plus Focus'],
+        };
+        for (final query in queries) {
+          await tester.enterText(search, query);
+          await tester.pumpAndSettle();
+          expect(attentionTile, findsOneWidget, reason: query);
+          if (locale.languageCode != 'en') {
+            expect(
+              find.descendant(
+                of: attentionTile,
+                matching: find.textContaining(attention.text),
+              ),
+              findsOneWidget,
+              reason: query,
+            );
+          }
+        }
         await tester.enterText(find.byType(TextField), 'Plus Fade Fade');
         await tester.pumpAndSettle();
         final sample = historical['hplus-off-loading-1988']!;
