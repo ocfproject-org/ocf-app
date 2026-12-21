@@ -84,12 +84,12 @@ function Close-OwnedWindow ($App) {
     }
 }
 
-function Read-Captions ($App, [string]$Home, [string]$Settings) {
+function Read-Captions ($App, [string]$HomeCaption, [string]$SettingsCaption) {
     $deadline = [DateTime]::UtcNow.AddSeconds(15)
     do {
         $App.Refresh()
         $names = [OcfWindowsAccessibility]::ReadNames(
-            $App.MainWindowHandle, [uint32]$App.Id, $Home, $Settings
+            $App.MainWindowHandle, [uint32]$App.Id, $HomeCaption, $SettingsCaption
         )
         if ($names -eq 3) { return $names }
         Start-Sleep -Milliseconds 400

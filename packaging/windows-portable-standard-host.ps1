@@ -84,6 +84,7 @@ try {
                     'The exact extracted ZIP did not open its Preview window',
                     'The opened app window is not owned by the proven disposable standard account',
                     'Mounted accessibility evidence did not verify',
+                    'Cannot overwrite variable HOME',
                     'Normal Settings picker control was unavailable',
                     'Normal Settings picker did not render',
                     'Normal process restart did not preserve'
