@@ -97,14 +97,15 @@ git -C "$stage" apply --check "$scratch/local-playback.patch"
 git -C "$stage" apply "$scratch/local-playback.patch"
 
 # No broad overlay from current HEAD onto the pinned app or Android manifests.
-# This allowlist is the complete platform bridge and the separately verified
-# recorder-title fix; ordinary App entry source and catalogs are not copied.
+# This allowlist is the complete platform bridge and separately verified
+# recorder and Help fixes; ordinary App entry source and catalogs are not copied.
 paths=(
   android/app/build.gradle.kts
   android/app/src/main/kotlin/org/ocfproject/ocf/preview/AndroidLocaleCanary.kt
   android/app/src/main/kotlin/org/ocfproject/ocf/preview/MainActivity.kt
   lib/personal_function_page.dart
   lib/shared_voice_setup.dart
+  lib/listening_help.dart
 )
 for path in "${paths[@]}"; do
   git -C "$root" show "$app:$path" >"$stage/$path"

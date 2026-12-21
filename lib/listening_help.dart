@@ -753,9 +753,16 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
                     !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
-                TextField(
-                  decoration: InputDecoration(labelText: l10n.helpSearch),
-                  onChanged: (value) => setState(() => query = value),
+                Semantics(
+                  label: l10n.helpSearch,
+                  child: TextField(
+                    decoration: InputDecoration(
+                      // Give the editable node the name once, rather than
+                      // exposing separately announced decorative text.
+                      label: ExcludeSemantics(child: Text(l10n.helpSearch)),
+                    ),
+                    onChanged: (value) => setState(() => query = value),
+                  ),
                 ),
                 if (!searching) ...[
                   for (final article in appGuides)
