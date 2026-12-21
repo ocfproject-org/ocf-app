@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Install Ubuntu Noble emulator audio runtime
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libpulse0
       - name: Use stock AOSP API 36 and real installer dialogs
         shell: bash
         run: bash packaging/test/android-aosp-installer/run.sh

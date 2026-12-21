@@ -19,6 +19,18 @@ image='system-images;android-36;default;x86_64'
 grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*2$' "$ANDROID_HOME/system-images/android-36/default/x86_64/source.properties"
 printf 'no\n' | "$tools/avdmanager" create avd -n ocf-disposable-aosp -k "$image" --device pixel_6
 emulator="$ANDROID_HOME/emulator/emulator"
+# Check the launcher and its selected QEMU runtime before attempting to boot.
+for executable in "$emulator" "${emulator%/*}/qemu/linux-x86_64/qemu-system-x86_64"; do
+  [[ -x $executable ]] || { echo "Missing emulator binary: $executable" >&2; exit 1; }
+  if ! dependencies=$(LD_LIBRARY_PATH="${emulator%/*}/lib64:${emulator%/*}/lib64/qt/lib" ldd "$executable" 2>&1); then
+    printf 'Cannot inspect %s:\n%s\n' "$executable" "$dependencies" >&2
+    exit 1
+  fi
+  if grep -q '=> not found' <<<"$dependencies"; then
+    printf 'Unresolved runtime dependencies for %s:\n%s\n' "$executable" "$dependencies" >&2
+    exit 1
+  fi
+done
 "$emulator" -version
 sudo chmod a+rw /dev/kvm
 "$emulator" -avd ocf-disposable-aosp -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -port 5560 > "$scratch/emulator.log" 2>&1 &
