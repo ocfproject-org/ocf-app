@@ -8,7 +8,19 @@
     "reader": "Leer el guion en español",
     "opening": "En esta preparación, te familiarizarás con Enfoque Diez y Enfoque Once.",
     "guide": "Guías y secuencias de funciones",
-    "openPreparation": "Abrir Aprendizaje de preparación"
+    "openPreparation": "Abrir Aprendizaje de preparación",
+    "info": {
+      "tour": "Abrir el recorrido breve",
+      "help": "Ayuda para escuchar",
+      "helpSearch": "Buscar en la ayuda",
+      "about": "Acerca de OCF",
+      "changelog": "Historial de cambios de la aplicación",
+      "latest": "Versión incluida más reciente",
+      "privacy": "Política de privacidad de la aplicación para Android",
+      "tourTitle": "Recorrido breve",
+      "tourOpening": "Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.",
+      "privacyWebsite": "Sitio web: https://ocfproject.org/privacy/"
+    }
   },
   "pt-BR": {
     "listen": "Ouvir",
@@ -19,6 +31,32 @@
     "reader": "Ler o roteiro em português",
     "opening": "Nesta preparação, você vai se familiarizar com o Foco Dez e o Foco Onze.",
     "guide": "Guias e sequências de funções",
-    "openPreparation": "Abrir Aprendizado de preparação"
+    "openPreparation": "Abrir Aprendizado de preparação",
+    "info": {
+      "tour": "Abrir o tour rápido",
+      "help": "Ajuda para ouvir",
+      "helpSearch": "Pesquisar na ajuda",
+      "about": "Sobre o OCF",
+      "changelog": "Histórico de alterações do aplicativo",
+      "latest": "Versão incluída mais recente",
+      "privacy": "Política de privacidade do aplicativo para Android",
+      "tourTitle": "Tour rápido",
+      "tourOpening": "Comece com uma gravação oficial ou monte sua própria sessão. Não é preciso criar uma conta.",
+      "privacyWebsite": "Site: https://ocfproject.org/privacy/"
+    }
+  },
+  "en": {
+    "info": {
+      "tour": "Open quick tour",
+      "help": "Listening help",
+      "helpSearch": "Search listening help",
+      "about": "About OCF",
+      "changelog": "App changelog",
+      "latest": "Latest bundled release",
+      "privacy": "Android app privacy policy",
+      "tourTitle": "Quick tour",
+      "tourOpening": "Start with an official recording or make a session of your own. There’s no account to create.",
+      "privacyWebsite": "Website: https://ocfproject.org/privacy/"
+    }
   }
 }

@@ -8,7 +8,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $catalog = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-catalog-route' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-keyboard'
-$keyboard = $catalog -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
+$info = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-info-route' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-catalog-route'
+$keyboard = $catalog -or $info -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user')
 $standard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-locale-frozen'
@@ -32,7 +34,7 @@ try {
     $harness = Join-Path $root 'locale-smoke.ps1'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-child.ps1') -Destination $harness
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -Destination $root
-    if ($catalog) {
+    if ($catalog -or $info) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Destination $root
     }
     $password = ConvertTo-SecureString ('Ocf!' + [Guid]::NewGuid().ToString('N') + 'z5') -Force -AsPlainText
@@ -65,6 +67,7 @@ try {
                 $argsLine += ' -VerifyPicker'
                 if ($keyboard) { $argsLine += ' -KeyboardPicker' }
                 if ($catalog) { $argsLine += ' -CatalogReader' }
+                if ($info) { $argsLine += ' -InfoReader' }
             }
             # Each child is a genuine profile-loaded local logon with no
             # inherited build environment or external credentials.
@@ -80,7 +83,7 @@ try {
                 RedirectStandardError = $stderr
             }
             $child = Start-Process @childArgs
-            $timeoutMs = if ($case -ceq 'settings-picker' -and $mode -ceq 'launch') { 210000 } else { 75000 }
+            $timeoutMs = if ($case -ceq 'settings-picker' -and $mode -ceq 'launch') { 570000 } else { 75000 }
             if (!$child.WaitForExit($timeoutMs)) {
                 throw "The $case $mode standard-user probe exceeded its bounded time."
             }
