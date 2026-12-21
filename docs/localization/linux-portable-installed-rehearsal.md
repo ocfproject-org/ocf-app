@@ -38,3 +38,38 @@ uploads a binary. Cleanup purges the runner's test package and removes scratch.
 The PR automatically runs **source policy only**. A registered workflow and
 the exact staged input are required before the manual installer lane. Passing
 a source policy check is not an installed result.
+
+### Freeze the Linux packet without building or installing
+
+Use `packaging/freeze-linux-portable-locale.py` only on an independently
+reviewed, non-Android staged archive for the exact intended runtime. For the
+first post-title rehearsal this is App #273
+`328cb95d48cec20ff4501b7e4db325f546269698`, not the older locale registry App
+pin, Android archive, or its tests-only successor. The source registry still
+identifies the canonical locale content; the generated Dart registry must
+already identify the reviewed staged App. Do not just change that marker on
+older inputs. The old private stager deliberately pins older App source
+bytes; those pins are not loosened by this tool.
+
+```sh
+python3 packaging/freeze-linux-portable-locale.py \
+  --repository /path/to/local/git/object-database-or-checkout \
+  --runtime-sha "$reviewed_app_commit" \
+  --input /path/to/reviewed-input.tar.gz --input-sha256 "$reviewed_input_digest" \
+  --inventory-sha256 "$exact_route_inventory_digest" \
+  --audio-sha "$reviewed_audio_commit" --website-sha "$reviewed_website_commit" \
+  --version "$candidate_version" --output /path/to/empty-output
+```
+
+The output contains only the local staged archive and plan. The adapter compares
+the exact Git archive’s English catalogs, language strings, dependency lock,
+Timeline sources, and locale registry, checks the pinned content/assets, and
+replaces the test launcher with Linux x64 direct receipt admission. It does
+not consume an Android receipt or enable an ordinary release. On any receipt
+or catalog failure, the staged app retains only ordinary language choices;
+it does not rewrite the saved preference. The hosted preparation step
+generates the receipt and independently rechecks the packet.
+
+Making the archive still requires a reconciled non-Android source stage and
+independently reviewed input/output digests. The synthetic tests exercise the
+hosted preparation entry, not an installed package or locale acceptance.
