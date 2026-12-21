@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "status": "candidate-only-unreserved",
+  "version_name": "0.1.0-alpha.240",
+  "version_code": 2240,
+  "base": {
+    "version_name": "0.1.0-alpha.238",
+    "asset": "ocf-preview_0.1.0-alpha.238_android_arm64.apk",
+    "asset_sha256": "ca948a10d386ae1b6a276e5bd144f078217e18d534d87593395c2a8d413fcad0",
+    "asset_member": "assets/flutter_assets/CHANGELOG.md",
+    "bundled_changelog_sha256": "682c5263305324292ff57b71581060f47806f3c6fd5841eec81f31560769d5dc",
+    "preserved_entries": 143,
+    "previous_exact_translations_per_locale": 49,
+    "previous_entries_without_localized_record_per_locale": 94
+  },
+  "changelog_sha256": "a5aafcb3c0ceb57e0ddc2e8130d1d535e6fb9b58ee95e1fcdb542fdbf4e283de",
+  "entry": {
+    "byte_offset": 242,
+    "byte_length": 646,
+    "sha256": "0bd7dff868b64122a423d02871abf0551f8267ab38877c9f7789e5999e918bb1",
+    "rendered_source_sha256": "3a8f5fc9bd17941fd534fc0ea53489cda4c89dd9369ea4e82d4a43f3974d8e36"
+  },
+  "locale_records": {
+    "es": {
+      "source_sha256": "3a8f5fc9bd17941fd534fc0ea53489cda4c89dd9369ea4e82d4a43f3974d8e36",
+      "title": "0.1.0-alpha.240 — Vista previa para Android",
+      "blocks": [
+        "• Elige español o portugués de Brasil en Ajustes → Idioma de la aplicación, o usa el idioma del dispositivo si es compatible. La app recuerda tu elección.",
+        "• Explora los títulos y comandos de activación traducidos de las grabaciones. Lee sin conexión los guiones completos de Aprendizaje de preparación y de las funciones, y úsalos para grabar tus propias sesiones de Función personal.",
+        "• Usa la ayuda y la búsqueda en la app, el recorrido breve, la línea de tiempo y las pantallas de práctica, copias de seguridad y reproducción en el idioma seleccionado. Se incluyen los recordatorios compatibles de Android.",
+        "• Las grabaciones oficiales y las transcripciones originales correspondientes siguen en inglés y no han cambiado. Los guiones traducidos son independientes del audio publicado."
+      ]
+    },
+    "pt-BR": {
+      "source_sha256": "3a8f5fc9bd17941fd534fc0ea53489cda4c89dd9369ea4e82d4a43f3974d8e36",
+      "title": "0.1.0-alpha.240 — Prévia para Android",
+      "blocks": [
+        "• Escolha espanhol ou português do Brasil em Configurações → Idioma do aplicativo ou siga o idioma do dispositivo, quando compatível. O app lembra sua escolha.",
+        "• Explore os títulos e comandos de ativação traduzidos das gravações. Leia offline os roteiros completos do Aprendizado de preparação e das funções. Use-os para gravar suas próprias sessões de Função pessoal.",
+        "• Use a ajuda e a busca do app, o tour rápido, a linha do tempo e as telas de prática, backup e reprodução no idioma escolhido. Os lembretes compatíveis do Android também seguem sua escolha.",
+        "• As gravações oficiais e as transcrições originais correspondentes continuam em inglês e não foram alteradas. Os roteiros traduzidos são separados dos áudios publicados."
+      ]
+    }
+  }
+}
