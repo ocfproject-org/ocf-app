@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'desktop_update_notice.dart';
+import 'desktop_update_transport.dart';
+import 'installed_desktop_preview.dart';
+import 'linux_deb_update.dart';
+
+Future<InstalledDesktopPreview?> _probe() =>
+    readInstalledDesktopPreview(optedIn: true);
+
+Future<DesktopUpdateNotice?> _checkGitHub() =>
+    const DesktopPreviewNoticeChecker().checkNow(optedIn: true);
+
+Future<StagedLinuxDeb> _stageDeb(DesktopUpdateNotice notice) =>
+    stageConfirmedLinuxDeb(notice, confirmed: true, probe: _probe);
+
+Future<bool> _openInstaller(StagedLinuxDeb staged) =>
+    staged.requestSystemInstaller();
+
+class LinuxUpdateSettings extends StatefulWidget {
+  const LinuxUpdateSettings({
+    super.key,
+    this.probe = _probe,
+    this.check = _checkGitHub,
+    this.stage = _stageDeb,
+    this.openInstaller = _openInstaller,
+  });
+
+  final ProbeLinuxUpdate probe;
+  final Future<DesktopUpdateNotice?> Function() check;
+  final Future<StagedLinuxDeb> Function(DesktopUpdateNotice notice) stage;
+  final Future<bool> Function(StagedLinuxDeb staged) openInstaller;
+
+  @override
+  State<LinuxUpdateSettings> createState() => _LinuxUpdateSettingsState();
+}
+
+class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
+  late final _installed = widget.probe();
+  bool _busy = false;
+  String? _status;
+  DesktopUpdateNotice? _notice;
+  StagedLinuxDeb? _staged;
+
+  Future<void> _check() async {
+    setState(() {
+      _busy = true;
+      _status = null;
+      _notice = null;
+    });
+    try {
+      final notice = await widget.check();
+      if (mounted) {
+        setState(() {
+          _notice = notice;
+          if (notice == null)
+            _status = 'No newer compatible GitHub Debian preview was found.';
+        });
+      }
+    } on DesktopNoticeCheckException {
+      if (mounted)
+        setState(
+          () => _status = 'GitHub update check unavailable. Try again later.',
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _download(DesktopUpdateNotice notice) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('Download ${notice.tag}?'),
+        content: Text(
+          'OCF will download ${notice.packageBytes} bytes from GitHub, verify the Debian '
+          'package, and ask your system installer to open it. GitHub checksums are '
+          'not independent signatures. Your operating system controls authorization. '
+          'OCF does not authorize or install the update.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Download and open installer'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || yes != true) return;
+    setState(() => _busy = true);
+    try {
+      final staged = await widget.stage(notice);
+      if (!mounted) {
+        await staged.discard();
+        return;
+      }
+      setState(() => _staged = staged);
+      final opened = await widget.openInstaller(staged);
+      if (mounted) {
+        setState(
+          () => _status = opened
+              ? 'Sent to the system handler. Finish in your package installer; OCF has not verified installation.'
+              : 'Could not open a system handler. The verified file can be opened manually.',
+        );
+      }
+    } on Exception {
+      if (mounted)
+        setState(
+          () => _status = 'Could not verify the download. Nothing was handed to an installer. Open the exact GitHub release for manual download.',
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _showNotes(DesktopUpdateNotice notice) => showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text('${notice.tag} release notes'),
+      content: SingleChildScrollView(child: SelectableText(notice.exactNotes)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<InstalledDesktopPreview?>(
+    future: _installed,
+    builder: (context, state) {
+      if (state.data?.packaging != DesktopPackaging.githubLinuxDeb)
+        return const SizedBox.shrink();
+      final notice = _notice;
+      final staged = _staged;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextButton(
+            onPressed: _busy || staged != null ? null : _check,
+            child: const Text('Check for GitHub preview updates'),
+          ),
+          if (_busy) const LinearProgressIndicator(),
+          if (_status != null)
+            Semantics(liveRegion: true, child: Text(_status!)),
+          if (notice != null) ...[
+            Text('${notice.tag} • ${notice.packageBytes} bytes'),
+            TextButton(
+              onPressed: () => _showNotes(notice),
+              child: const Text('Read exact release notes'),
+            ),
+            TextButton(
+              onPressed: _busy || staged != null
+                  ? null
+                  : () => _download(notice),
+              child: const Text('Install this GitHub preview'),
+            ),
+            TextButton(
+              onPressed: () => launchUrl(
+                notice.releasePage,
+                mode: LaunchMode.externalApplication,
+              ),
+              child: const Text('Open exact release on GitHub'),
+            ),
+          ],
+          if (staged != null) ...[
+            SelectableText(staged.file.path),
+            TextButton(
+              onPressed: () =>
+                  Clipboard.setData(ClipboardData(text: staged.file.path)),
+              child: const Text('Copy verified package path'),
+            ),
+            const Text(
+              'If your package installer did not open, use this file with your system package manager or download it manually from GitHub.',
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}

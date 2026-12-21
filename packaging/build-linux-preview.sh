@@ -17,6 +17,10 @@ else
 fi
 visualizer_args=()
 visualizer_pack_args=()
+channel_args=()
+if [[ ${OCF_OFFICIAL_GITHUB_LINUX_DEB:-0} == 1 ]]; then
+    channel_args+=(--dart-define=OCF_DESKTOP_GITHUB_PACKAGE=ocf-github-linux-deb-v1)
+fi
 if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
     visualizer_args+=(
         --dart-define=OCF_MAIN_PROJECTM_LINUX=true
@@ -24,7 +28,7 @@ if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
     )
     visualizer_pack_args+=("$OCF_LINUX_VISUALIZER_PREFIX")
 fi
-"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" \
+"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" \
     --dart-define="OCF_APP_VERSION=${version%+*}" \
     --dart-define="OCF_APP_BUILD=$build" \
     --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"

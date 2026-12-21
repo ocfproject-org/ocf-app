@@ -92,6 +92,30 @@ and [Internal app sharing certificates](https://support.google.com/googleplay/an
 
 ## In-app notice
 
+### GitHub Debian preview handoff
+
+Settings → About OCF shows the manual GitHub check only for the marked,
+installed Ubuntu/Pop!_OS 24.04 amd64 preview package. Older or unmarked builds
+must first download the compatible preview from GitHub manually. Other Linux
+stores and distributions keep their normal update path. No preferences or
+metadata checks are scheduled in the background by this action.
+
+The check reads the first-party release inventory and receipt, showing only
+the offered version's exact notes. After explicit download approval, the app
+stages the exact downloaded package in a private temporary directory and
+checks its size, SHA-256, Debian identity, target version, and architecture.
+The installed distribution is checked again before handoff. The normal
+operating-system handler decides whether it can show the package and request
+authorization; the app never runs an elevated command. A GitHub receipt is
+not an independent package signature. Installation success is not inferred
+from the handler's exit status. Use the visible verified path with your system
+installer, or use the exact GitHub release link, if the handler fails.
+
+The release candidate workflow alone supplies the marker through the
+canonical build script. The marker is not a reason to bypass the local
+installed-package and OS checks. The update path does not remove app data.
+
+
 - Settings → About → Check for updates is available for direct builds; a
   dismissible notification can link to the exact compatible GitHub Release.
   Never silently download or install. A check uses only public release metadata,
@@ -245,3 +269,51 @@ The verifier checks the exact package, installer manifest, app payload,
 version, established signing certificate and ABI; it prints the release's
 `OCF-ANDROID-PREVIEW-UPDATE.json` inventory. Keep stdout as that inventory only
 after verification succeeds. This command does not sign or publish anything.
+
+### Shared desktop GitHub notice foundation
+
+Desktop notices use a separate unsigned trust model. The scoped targets are the
+official x64 Ubuntu/Pop!_OS 24.04 `.deb` (`ocf-preview`) and Windows 11
+x64 portable ZIP (`ocf_preview.exe`). A future caller must prove its channel
+with a release packaging marker and positively identify a supported running OS
+and architecture. A source build, store build, unsupported desktop, or
+unrecognized/disabled channel must never check by default. Notarized macOS
+or other package formats are not included.
+
+The selector accepts only the fixed project's published GitHub archive metadata
+and exact per-platform checksum asset. It checks the v1 frozen plan against the
+tag, source and digest of the exact version's note prefix, uses the plan's
+defined alpha/build ordinal, and ignores wrong-channel/missing assets. The
+package digest advertised by GitHub must agree with the verified bytes of the
+published `SHA256SUMS-<platform>.txt`. GitHub metadata and SHA256SUMS are
+the **same first-party publication**, not independent signatures, code signing,
+or authority to run a package. The resulting notice opens only the exact
+human-readable GitHub release page, not its archive URL or an installer. No
+network caller, packaging marker, reminder, UI, download, elevation, extraction,
+or install is enabled by this foundation.
+
+A separate internal `checkNow` reads only the public pinned GitHub releases
+list (up to four pages of five releases) and small platform checksums within
+one 18-second network budget, with at most one release-asset CDN hop per
+checksum. It never requests either installable asset. If a candidate's
+checksum returns a transient server error or unclassified 403, a lower
+candidate may be offered only if its own checksum and exact release notes
+verify. With no verified candidate after such an outage, the check reports
+unavailable rather than up to date. A list failure or true rate limit is not
+treated as a missing asset.
+It checks the positive opt-in and reserved compile-time
+`OCF_DESKTOP_GITHUB_PACKAGE` marker before identification and network use, and
+never derives local identity from GitHub. The Linux marker is accepted only
+for the official path, Ubuntu/Pop!_OS 24.04, x64, and an exact installed
+`dpkg-query` package/version record. The portable Windows marker requires the
+official executable name, matching build/alpha, Windows workstation build
+22000 or newer, and native x64, not x64 emulation or Windows Server.
+
+Only the explicit GitHub amd64 Debian release recipe can set the Linux
+marker. The manual Settings action still rechecks the running path,
+architecture, OS, and installed dpkg version. See the GitHub Debian preview
+handoff above. A portable Windows ZIP cannot acquire the Setup updater
+capability from this notice foundation; it remains a manual download.
+For the separate per-user Windows Setup channel, see
+[Windows Setup updates](WINDOWS_SETUP_UPDATES.md). Store-managed updates remain
+under the store's control. No package is started without user action.
