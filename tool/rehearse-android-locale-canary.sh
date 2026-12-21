@@ -87,8 +87,14 @@ PY
 
 # Apply only the audited #270 Local Playback delta to the projected app.
 # Refuse context drift instead of replacing the generated entry point.
-git -C "$stage" apply --check "$here/paired-local-playback.patch"
-git -C "$stage" apply "$here/paired-local-playback.patch"
+"$python" - "$here/paired-local-playback.patch.json" > "$scratch/local-playback.patch" <<'PY2'
+import json, sys
+from pathlib import Path
+
+print("\n".join(json.loads(Path(sys.argv[1]).read_bytes())))
+PY2
+git -C "$stage" apply --check "$scratch/local-playback.patch"
+git -C "$stage" apply "$scratch/local-playback.patch"
 
 # No broad overlay from current HEAD onto the pinned app or Android manifests.
 # This allowlist is the complete platform bridge and the separately verified
