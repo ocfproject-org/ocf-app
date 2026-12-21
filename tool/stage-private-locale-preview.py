@@ -251,6 +251,43 @@ def render_private_browse_source(raw: str) -> str:
 
 
     changes = (
+        ("    required this.onStarted,\n    this.parentLabel",
+         "    required this.onStarted,\n    this.onLocalizedPlaybackTitle,\n    this.parentLabel"),
+        ("  final OfficialPlaybackStarted onStarted;",
+         "  final OfficialPlaybackStarted onStarted;\n  final void Function(OfficialAudio asset, String title)? onLocalizedPlaybackTitle;"),
+        ("  Future<void> _playLeased(OfficialRecordingFormat format) async {", """  String? _localizedPlaybackTitle(OfficialAudio offer) {
+    if (!mounted || offer.locale != 'en-US') return null;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final guides = _fullGuides?.privateGuides;
+    if (guides?.badge(locale) == null) return null;
+    if (offer.isPreparation) return guides?.preparation(locale)?.title;
+    return _reviewedBrowseGuide(offer, locale)?.title;
+  }
+
+  void _handoffPlayback(OfficialAudio offer, String mode, {File? temporary, int? metadataToken}) {
+    final title = _localizedPlaybackTitle(offer);
+    if (title != null) widget.onLocalizedPlaybackTitle?.call(offer, title);
+    widget.onStarted(offer, mode, temporary: temporary, metadataToken: metadataToken);
+  }
+
+  Future<void> _playLeased(OfficialRecordingFormat format) async {"""),
+        ("    diagnosticsLog.record(DiagnosticEvent.officialPlaybackRequested);\n    final transfer",
+         "    final localizedTitle = _localizedPlaybackTitle(offer);\n"
+         "    final playbackTitle = localizedTitle ?? offer.title;\n"
+         "    diagnosticsLog.record(DiagnosticEvent.officialPlaybackRequested);\n    final transfer"),
+        ("'${offer.title}: ${l10n.officialStatusPreparing(format.label)}'", "'$playbackTitle: ${l10n.officialStatusPreparing(format.label)}'"),
+        ("'title': offer.title,\n                'status': copy.officialStatusDownloadingTemporary",
+         "'title': playbackTitle,\n                'status': copy.officialStatusDownloadingTemporary"),
+        ("'${offer.title}: ${phase(l10n)}'", "'$playbackTitle: ${phase(l10n)}'"),
+        ("title: offer.title,\n        subtitle: '${offer.voice} · ${format.label} original recording',",
+         "title: playbackTitle,\n"
+         "        subtitle: localizedTitle == null\n"
+         "          ? '${offer.voice} · ${format.label} original recording'\n"
+         "          : '${offer.voice} · ${format.label} · ${copy.playerOriginal}',"),
+        ("      widget.onStarted(\n        offer,\n        'Original recording',",
+         "      _handoffPlayback(\n        offer,\n        'Original recording',"),
+        ("                                    onStarted: widget.onStarted,",
+         "                                    onStarted: _handoffPlayback,"),
         ("import 'official_transcript.dart';",
          "import 'official_transcript.dart';\nimport 'private_function_transcript.dart';"),
         ("label: Text(l10n.detailReadTranscript(offer.edition)),",
@@ -526,6 +563,20 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         "        destination: destination,\n"
         "        loadLibrary: store.load,\n"
         "        loadCueChoices: (saved) => loadPrivateMorningCues(saved, Localizations.localeOf(routeContext)),")
+    new_main = once(new_main, "  String _playingTitle = 'Session';",
+                    "  String _playingTitle = 'Session';\n"
+                    "  ({String assetId, String title})? _officialDisplayTitle;")
+    new_main = once(new_main, "    _temporaryOfficialAudio = temporary;\n    if (!mounted) return;",
+                    "    final localized = _officialDisplayTitle;\n"
+                    "    _officialDisplayTitle = null;\n"
+                    "    _temporaryOfficialAudio = temporary;\n    if (!mounted) return;")
+    new_main = once(new_main, "      _playingTitle = asset.title;",
+                    "      _playingTitle = localized?.assetId == asset.assetId ? localized!.title : asset.title;")
+    new_main = once(new_main, "        onStarted: _officialStarted,",
+                    "        onStarted: _officialStarted,\n"
+                    "        onLocalizedPlaybackTitle: (asset, title) {\n"
+                    "          _officialDisplayTitle = (assetId: asset.assetId, title: title);\n"
+                    "        },")
     declarations = "".join(f"    - assets/personal/provisional/{loc}.json\n" for loc in locales)
     new_pubspec = once(pubspec.decode(), ASSET_LINE, ASSET_LINE + declarations)
     practice_declarations = "".join(f"    - assets/practice/affirmations-{loc}.json\n" for loc in locales)
