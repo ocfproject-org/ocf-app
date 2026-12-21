@@ -12,13 +12,28 @@ class PrivacyPolicyPage extends StatefulWidget {
 }
 
 class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
-  static const _asset = 'assets/legal/android-privacy.md';
-  late Future<String> _policy = rootBundle.loadString(_asset);
+  String? _currentAsset;
+  late Future<String> _policy;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final asset = switch (ocfStrings(context).localeName.replaceAll('_', '-')) {
+      'es' => 'assets/legal/android-privacy-es.md',
+      'pt-BR' => 'assets/legal/android-privacy-pt-BR.md',
+      _ => 'assets/legal/android-privacy.md',
+    };
+    if (_currentAsset != asset) {
+      _currentAsset = asset;
+      _policy = rootBundle.loadString(asset);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
     final showEnglishLabel =
+        _currentAsset == 'assets/legal/android-privacy.md' &&
         Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(title: Text(copy.settingsCopyAndroidPrivacy)),
@@ -30,7 +45,10 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
               return Center(
                 child: TextButton(
                   onPressed: () => setState(
-                    () => _policy = rootBundle.loadString(_asset, cache: false),
+                    () => _policy = rootBundle.loadString(
+                      _currentAsset!,
+                      cache: false,
+                    ),
                   ),
                   child: Text(copy.privacyOpenError),
                 ),

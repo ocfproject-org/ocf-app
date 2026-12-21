@@ -306,8 +306,9 @@ final _appGuides = [
 ];
 
 final class ListeningHelp {
-  ListeningHelp._(this.source, this.articles);
+  ListeningHelp._(this.source, this.articles, {this.locale});
   final String source;
+  final String? locale;
   final List<HelpArticle> articles;
   static const _asset = 'assets/help/listening-help.json';
 
@@ -404,20 +405,149 @@ final class ListeningHelp {
     return ListeningHelp._(raw['source'] as String, articles);
   }
 
+  /// Overlays only rendered text. Canonical section identities/import origins
+  /// and all vetted URLs come from the English snapshot, never translated data.
+  ListeningHelp localized(
+    String value, {
+    required String tag,
+    required String preparationTitle,
+  }) {
+    const bad = FormatException('Invalid bundled guide translation.');
+    if (value.length > 128 * 1024) throw bad;
+    final data = jsonDecode(value);
+    if (data is! Map<String, dynamic> ||
+        data['schema'] != 1 ||
+        data['source'] != source ||
+        data['locale'] != tag) {
+      throw bad;
+    }
+
+    Map<String, dynamic> exactMap(Object? input, Iterable<String> keys) {
+      if (input is! Map<String, dynamic> ||
+          input.length != keys.length ||
+          !keys.every(input.containsKey)) {
+        throw bad;
+      }
+      return input;
+    }
+
+    String copy(Object? input, {bool empty = false}) {
+      if (input is! String ||
+          input.length > 10000 ||
+          (!empty && input.trim().isEmpty)) {
+        throw bad;
+      }
+      final result = input.replaceAll('{{preparationTitle}}', preparationTitle);
+      if (result.contains('{{')) throw bad;
+      return result;
+    }
+
+    final translations = exactMap(data['articles'], articles.map((a) => a.id));
+    return ListeningHelp._(source, [
+      for (final article in articles)
+        () {
+          final localized = exactMap(translations[article.id], [
+            'title',
+            'sections',
+          ]);
+          final sections = exactMap(
+            localized['sections'],
+            article.sections.map((section) => section.id),
+          );
+          return (
+            id: article.id,
+            title: copy(localized['title']),
+            uri: article.uri,
+            sections: List<HelpSection>.unmodifiable([
+              for (final section in article.sections)
+                () {
+                  final entry = exactMap(sections[section.id], [
+                    'title',
+                    'blocks',
+                  ]);
+                  final blocks = entry['blocks'];
+                  if (blocks is! List ||
+                      blocks.length != section.blocks.length) {
+                    throw bad;
+                  }
+                  return (
+                    id: section.id,
+                    title: copy(entry['title'], empty: section.title.isEmpty),
+                    blocks: List<HelpBlock>.unmodifiable([
+                      for (final (index, english) in section.blocks.indexed)
+                        () {
+                          final block = blocks[index];
+                          if (block is! List ||
+                              block.length != english.links.length + 1) {
+                            throw bad;
+                          }
+                          return (
+                            text: copy(block.first),
+                            links: List<HelpLink>.unmodifiable([
+                              for (final (i, link) in english.links.indexed)
+                                (label: copy(block[i + 1]), uri: link.uri),
+                            ]),
+                          );
+                        }(),
+                    ]),
+                  );
+                }(),
+            ]),
+          );
+        }(),
+    ], locale: tag);
+  }
+
   List<({HelpArticle article, HelpSection section})> search(
     String query, {
     Iterable<HelpArticle>? within,
   }) {
-    final terms = query.toLowerCase().trim().split(RegExp(r'\s+'));
+    String normalize(String input) {
+      final lower = input.toLowerCase();
+      if (locale == null) return lower;
+      return lower
+          .replaceAllMapped(
+            RegExp('[áàâãäéèêëíìîïóòôõöúùûü]'),
+            (match) => const {
+              'á': 'a',
+              'à': 'a',
+              'â': 'a',
+              'ã': 'a',
+              'ä': 'a',
+              'é': 'e',
+              'è': 'e',
+              'ê': 'e',
+              'ë': 'e',
+              'í': 'i',
+              'ì': 'i',
+              'î': 'i',
+              'ï': 'i',
+              'ó': 'o',
+              'ò': 'o',
+              'ô': 'o',
+              'õ': 'o',
+              'ö': 'o',
+              'ú': 'u',
+              'ù': 'u',
+              'û': 'u',
+              'ü': 'u',
+            }[match[0]]!,
+          )
+          .replaceAll('ç', 'c');
+    }
+
+    final terms = normalize(query).trim().split(RegExp(r'\s+'));
     return [
       for (final article in within ?? articles)
         for (final section in article.sections)
           if (terms.every(
-            (term) => [
-              article.title,
-              section.title,
-              ...section.blocks.map((block) => block.text),
-            ].join(' ').toLowerCase().contains(term),
+            (term) => normalize(
+              [
+                article.title,
+                section.title,
+                ...section.blocks.map((block) => block.text),
+              ].join(' '),
+            ).contains(term),
           ))
             (article: article, section: section),
     ];
@@ -438,6 +568,9 @@ final class ListeningHelp {
   }
 }
 
+Future<String> _loadReference(String tag) =>
+    rootBundle.loadString('assets/help/listening-help-$tag.json');
+
 Future<bool> _external(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
@@ -445,12 +578,14 @@ class ListeningHelpPage extends StatefulWidget {
   const ListeningHelpPage({
     super.key,
     this.load = ListeningHelp.load,
+    this.loadReference = _loadReference,
     this.open = _external,
     this.openOfficial,
     this.openCreate,
     this.openStereo,
   });
   final Future<ListeningHelp> Function() load;
+  final Future<String> Function(String) loadReference;
   final Future<bool> Function(Uri) open;
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
@@ -461,8 +596,36 @@ class ListeningHelpPage extends StatefulWidget {
 }
 
 class _ListeningHelpPageState extends State<ListeningHelpPage> {
-  late final snapshot = widget.load();
+  late final _english = widget.load();
+  Future<ListeningHelp>? _snapshot;
+  String? _activeLocale;
   String query = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final copy = ocfStrings(context);
+    final next = _helpLocale(copy);
+    if (_snapshot == null || next != _activeLocale) {
+      _activeLocale = next;
+      _snapshot = next == null ? _english : _translated(next, copy);
+    }
+  }
+
+  Future<ListeningHelp> _translated(String tag, AppLocalizations copy) async {
+    final english = await _english;
+    try {
+      return english.localized(
+        await widget.loadReference(tag),
+        tag: tag,
+        preparationTitle: copy.guidePreparationTitle,
+      );
+    } on FormatException {
+      return english;
+    } on FlutterError {
+      return english;
+    }
+  }
 
   void _read(ListeningHelp help, HelpArticle article, [String? fragment]) {
     Navigator.of(context).push<void>(
@@ -470,6 +633,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         builder: (_) => _ArticlePage(
           article: article,
           fragment: fragment,
+          localizedReference: help.locale != null,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
           openRelated: switch (article.id) {
@@ -527,7 +691,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
       ),
       body: SafeArea(
         child: FutureBuilder(
-          future: snapshot,
+          future: _snapshot,
           builder: (context, result) {
             final help = result.data;
             if (result.hasError) {
@@ -603,6 +767,7 @@ class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
     this.fragment,
+    this.localizedReference = false,
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
@@ -611,6 +776,7 @@ class _ArticlePage extends StatelessWidget {
   });
   final HelpArticle article;
   final String? fragment;
+  final bool localizedReference;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
@@ -655,7 +821,7 @@ class _ArticlePage extends StatelessWidget {
               ),
             if (((_helpLocale(l10n) == null &&
                         article.id != AppHelpTopic.quickPlay.id) ||
-                    article.uri != null) &&
+                    (article.uri != null && !localizedReference)) &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[

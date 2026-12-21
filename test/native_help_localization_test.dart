@@ -13,6 +13,10 @@ import 'package:ocf_preview/listening_help.dart';
 void main() {
   final bundled = File('assets/help/listening-help.json').readAsStringSync();
   final english = appHelpGuides(AppLocalizationsEn());
+  final referenceFiles = {
+    for (final tag in ['es', 'pt-BR'])
+      tag: File('assets/help/listening-help-$tag.json').readAsStringSync(),
+  };
   final variants = [
     (
       locale: const Locale('es'),
@@ -20,6 +24,10 @@ void main() {
       heading: 'Elige tu primera grabación',
       title: 'Empieza aquí en la app',
       search: 'Aprendizaje de preparación',
+      glossary: 'Glosario y preguntas frecuentes',
+      faqQuery: 'por donde empiezo',
+      faqHeading: '¿Por dónde empiezo?',
+      firstCue: 'Activa la relajación',
     ),
     (
       locale: const Locale('pt', 'BR'),
@@ -27,9 +35,73 @@ void main() {
       heading: 'Escolha sua primeira gravação',
       title: 'Comece aqui no app',
       search: 'Aprendizado de preparação',
+      glossary: 'Glossário e perguntas frequentes',
+      faqQuery: 'por onde comeco',
+      faqHeading: 'Por onde começo?',
+      firstCue: 'Ative o relaxamento',
     ),
   ];
   for (final variant in variants) {
+    final tag = variant.copy.localeName.replaceAll('_', '-');
+    final raw = referenceFiles[tag]!;
+    test(
+      'full exact reference overlays only rendered ${variant.locale} copy',
+      () {
+        final englishReference = ListeningHelp.parse(bundled);
+        final reference = englishReference.localized(
+          raw,
+          tag: tag,
+          preparationTitle: variant.search,
+        );
+        expect(reference.locale, tag);
+        expect(reference.articles.length, 4);
+        for (final (index, original) in englishReference.articles.indexed) {
+          final localized = reference.articles[index];
+          expect(localized.id, original.id);
+          expect(localized.uri, original.uri);
+          expect(localized.sections.length, original.sections.length);
+          for (final (i, section) in original.sections.indexed) {
+            final copy = localized.sections[i];
+            expect(copy.id, section.id);
+            expect(copy.blocks.length, section.blocks.length);
+            for (final (b, block) in section.blocks.indexed) {
+              final translated = copy.blocks[b];
+              expect(translated.text, isNot(block.text));
+              expect(translated.text, isNot(contains('{{')));
+              expect(
+                translated.links.map((link) => link.uri),
+                block.links.map((link) => link.uri),
+              );
+            }
+          }
+        }
+        final glossary = reference.articles.singleWhere(
+          (article) => article.id == 'glossary',
+        );
+        expect(glossary.title, variant.glossary);
+        expect(
+          reference.search(variant.faqQuery).single.section.title,
+          variant.faqHeading,
+        );
+        expect(reference.search(variant.firstCue), isNotEmpty);
+        expect(
+          () => englishReference.localized(
+            raw.replaceFirst('5c609991', '00000000'),
+            tag: tag,
+            preparationTitle: variant.search,
+          ),
+          throwsFormatException,
+        );
+        expect(
+          () => englishReference.localized(
+            raw.replaceFirst('"what-ocf-is"', '"unsafe-new-section"'),
+            tag: tag,
+            preparationTitle: variant.search,
+          ),
+          throwsFormatException,
+        );
+      },
+    );
     test('all native guide sections have full ${variant.locale} copy', () {
       final translated = appHelpGuides(variant.copy);
       final registry =
@@ -93,6 +165,7 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => ListeningHelpPage(
                         load: () async => ListeningHelp.parse(bundled),
+                        loadReference: (tag) async => referenceFiles[tag]!,
                       ),
                     ),
                   ),
@@ -119,6 +192,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(variant.title), findsOneWidget);
         expect(find.text('Choose your first recording'), findsNothing);
+        await tester.tap(find.byTooltip(l10n.helpBackArticle));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), variant.faqQuery);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(variant.faqHeading));
+        await tester.pumpAndSettle();
+        expect(find.text(variant.glossary), findsOneWidget);
+        expect(find.text(l10n.helpEnglishGuideNotice), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
