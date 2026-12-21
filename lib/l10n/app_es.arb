@@ -1403,5 +1403,8 @@
   "winUpdateOpen": "Abrir el instalador de Windows",
   "winUpdateUnsigned": "Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.",
   "winUpdateNotes": "Novedades de {version}",
-  "winUpdateVersion": "Actualización de Windows {version}"
+  "winUpdateVersion": "Actualización de Windows {version}",
+  "winUpdateHelpTitle": "Actualizaciones del instalador de Windows",
+  "winUpdateHelpCheck": "En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.",
+  "winUpdateHelpConsent": "Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual."
 }

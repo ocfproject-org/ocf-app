@@ -5128,6 +5128,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String winUpdateVersion(String version) {
     return 'Atualização do Windows $version';
   }
+
+  @override
+  String get winUpdateHelpTitle => 'Atualizações do instalador do Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'Na edição instalada para seu usuário do Windows, abra Configurações → Sobre o OCF → Verificar atualizações para Windows. Você decide se quer baixar uma versão mais recente. Não há verificações nem downloads automáticos. As edições portáteis e da loja são atualizadas pelos próprios canais.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Depois de verificar o download, decida se quer abrir o instalador. Ele não é assinado e o Windows pode mostrar um aviso. Salve seu trabalho e feche o OCF normalmente se o instalador pedir. Cancele para continuar usando sua versão atual.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

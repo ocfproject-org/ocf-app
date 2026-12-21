@@ -21,7 +21,6 @@ domain. Declining or failing to open a staged installer removes the
 temporary copy. On successful shell handoff the staged copy remains in
 the system temporary directory for Windows Setup to use.
 
-The intended final rehearsal is a standard-user in-place install, checking
-the same installed app and retained Settings/data before and after. The
-no-publish Windows source workflow compiles the native handler and runs
-synthetic consent tests, not a real install of an official package.
+In the [paired hosted rehearsal](https://github.com/ocfproject-org/ocf-app/actions/runs/50910377041), a standard user opened Settings → About in a real Setup-installed app. Setup B was blocked while A ran. Clicking Cancel left A, its executable and synthetic data intact. Closing A normally allowed B to install and reopen with the same synthetic data.
+
+[Windows Settings captured in that fixture](../screenshots/windows-setup-updates-settings.png). These private test builds do not establish that a public setup is available or that the live GitHub transfer and device-specific Windows security dialogs have been verified.

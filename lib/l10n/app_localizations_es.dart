@@ -5157,4 +5157,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String winUpdateVersion(String version) {
     return 'Actualización de Windows $version';
   }
+
+  @override
+  String get winUpdateHelpTitle => 'Actualizaciones del instalador de Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.';
 }
