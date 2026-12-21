@@ -222,8 +222,10 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
     PersonalFunctionPlan plan,
     PersonalPromptRow prompt,
   ) async {
-    final label = _englishLabel(plan, prompt.key);
     final displayLabel = _displayLabel(ocfStrings(context), plan, prompt.key);
+    final label = widget.locale == null
+        ? _englishLabel(plan, prompt.key)
+        : displayLabel;
     final variants = {
       for (final e in _accepted.entries)
         if (e.key.resource == prompt.key &&
@@ -256,11 +258,6 @@ class _PersonalFunctionPageState extends State<_PersonalFunctionEditor> {
         builder: (_) => RecordingPage(
           library: widget.library,
           engine: widget.engine,
-          guidedDisplayName: widget.locale == null
-              ? null
-              : plan.isFunctionPrompt(prompt.key)
-              ? '${plan.title}: $displayLabel'
-              : displayLabel,
           guided: (
             name: plan.isFunctionPrompt(prompt.key)
                 ? '${plan.title}: $label'

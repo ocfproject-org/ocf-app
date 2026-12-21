@@ -211,6 +211,7 @@ void main() {
       await tap(find.widgetWithText(FilledButton,copy.pfOpenRecorder));
       final recorder=t.widget<RecordingPage>(find.byType(RecordingPage));
       expect(recorder.guided!.prompt.locale,locale);
+      expect(recorder.guided!.name, '${plan.title}: ${copy.pfOpener}');
       expect(recorder.guided!.prompt==wanted.identity(),true,reason:'guided identity '+locale);
       await exitRoute(RecordingPage);
       await until('recorder returned to Personal Function '+locale,()=>find.byType(PersonalFunctionPage).evaluate().isNotEmpty);
@@ -236,6 +237,7 @@ void main() {
         await tap(find.widgetWithText(ListTile,display));
         final shared=t.widget<RecordingPage>(find.byType(RecordingPage));
         expect(shared.guided!.prompt==p.identity(),true,reason:'shared state recorder '+locale);
+        expect(shared.guided!.name, display, reason: 'localized saved take seed '+locale);
         await exitRoute(RecordingPage);
         await exitRoute(SharedVoiceSetupPage);
       }
