@@ -928,6 +928,7 @@
   "ofbedExceededSize": "O áudio ultrapassou o tamanho da versão publicada.",
   "ofbedBadDigest": "A soma de verificação do download não correspondeu. Nada foi instalado.",
   "segName": "Bloco de montagem",
+  "segDefaultBlockName": "Bloco {number}",
   "segBlockName": "Nome do bloco",
   "segBed": "Base sonora",
   "segNone": "Nenhuma",

@@ -1930,6 +1930,8 @@
   "ofbedExceededSize": "The audio exceeded the release size.",
   "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
+  "segDefaultBlockName": "Block {number}",
+  "@segDefaultBlockName": {"placeholders": {"number": {"type": "int"}}},
   "segBlockName": "Block name",
   "segBed": "Sound bed",
   "segNone": "None",

@@ -1,0 +1,1 @@
+Timeline sweep help now lists eligible Focus levels and explains how the sweep differs from the fade between beds.

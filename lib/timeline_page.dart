@@ -348,6 +348,15 @@ class _TimelinePageState extends State<TimelinePage> {
         : inLibrary != null
         ? _presets[inLibrary]
         : null;
+    final copy = ocfStrings(context);
+    final usedNames = {
+      for (final block in [..._blocks, ..._presets]) block.title.toLowerCase(),
+    };
+    var number = 1;
+    while (usedNames.contains(copy.segDefaultBlockName(number).toLowerCase())) {
+      number++;
+    }
+    final blankName = initial?.title ?? copy.segDefaultBlockName(number);
     final result = await Navigator.of(context).push<_BlockEditResult>(
       MaterialPageRoute(
         builder: (_) => _SegmentEditor(
@@ -357,6 +366,7 @@ class _TimelinePageState extends State<TimelinePage> {
           saveFocusBed: widget.saveFocusBed,
           media: _media,
           initial: initial,
+          blankName: blankName,
           canAddToOrder: initial == null && _blocks.length < timelineMaxBlocks,
         ),
       ),
@@ -952,6 +962,7 @@ class _SegmentEditor extends StatefulWidget {
     required this.library,
     required this.media,
     required this.canAddToOrder,
+    required this.blankName,
     required this.loadFocusBeds,
     required this.saveFocusBed,
     this.initial,
@@ -962,6 +973,7 @@ class _SegmentEditor extends StatefulWidget {
   final SessionSegment? initial;
   final QuickPresetDownloads? focusDownloads;
   final bool canAddToOrder;
+  final String blankName;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
 
@@ -1024,9 +1036,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   }
 
   void _finish({bool addToOrder = false}) {
+    final title = _name.text.trim().isEmpty ? widget.blankName : _name.text;
     try {
       final block = SessionSegment(
-        title: _name.text,
+        title: title,
         focusLevel: _focus == 0 ? null : _focus,
         sweepToNext: _sweep,
         exitSignalFrames: _exit ? _parseTime(_exitDuration.text) : null,
@@ -1060,7 +1073,6 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       block.resolveFrames(widget.media);
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
-      final title = _name.text.trim();
       setState(() => _error = (copy) => _editorError(copy, e.message, title));
     }
   }
@@ -1094,7 +1106,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
             TextField(
               controller: _name,
               maxLength: 120,
-              decoration: InputDecoration(labelText: copy.segBlockName),
+              decoration: InputDecoration(
+                labelText: copy.segBlockName,
+                hintText: widget.initial == null ? widget.blankName : null,
+              ),
             ),
             _picker(
               copy.segBed,
