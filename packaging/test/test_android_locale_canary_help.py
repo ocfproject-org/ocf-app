@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import runpy
+import tempfile
 import unittest
 
 
@@ -38,6 +39,13 @@ class AndroidLocaleCanaryHelpTest(unittest.TestCase):
         cap = HELP.__globals__['CANARY_ARB_MAX_BYTES']
         content = HELP.__globals__['read_regular'](source, cap)
         self.assertEqual(content.decode(), self.copy('en'))
+        with tempfile.TemporaryDirectory() as scratch:
+            specimen = Path(scratch) / 'bounded.arb'
+            specimen.write_bytes(b'x' * cap)
+            self.assertEqual(len(HELP.__globals__['read_regular'](specimen, cap)), cap)
+            specimen.write_bytes(b'x' * (cap + 1))
+            with self.assertRaisesRegex(ValueError, 'file exceeds size guard'):
+                HELP.__globals__['read_regular'](specimen, cap)
 
     def test_conflicting_copy_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "unexpected existing Preview"):
