@@ -3191,21 +3191,13 @@ class _ListeningPageState extends State<ListeningPage>
       PlaybackState.expired => l10n.timerEnded,
       PlaybackState.failed => l10n.decodeFailed,
     };
-    final timers = <int, String>{
-      0: 'Off',
-      10: '10 seconds (test)',
-      60: '1 minute',
-      300: '5 minutes',
-      900: '15 minutes',
-      1800: '30 minutes',
-      3600: '1 hour',
-      10800: '3 hours',
-      28800: '8 hours',
-    };
-    timers.putIfAbsent(_seconds, () => '$_seconds seconds');
+    final playbackWords = PlaybackCopy(l10n);
+    final timers = <int>{0, 10, 60, 300, 900, 1800, 3600, 10800, 28800, _seconds};
     final time = _remaining < 0
-        ? ''
-        : ' · ${_remaining ~/ 60}:${(_remaining % 60).toString().padLeft(2, '0')} remaining';
+        ? null
+        : l10n.playerRemaining(
+            '${_remaining ~/ 60}:${(_remaining % 60).toString().padLeft(2, '0')}',
+          );
 
     final enabled = _engine != null;
     final source = _source;
@@ -3406,16 +3398,18 @@ class _ListeningPageState extends State<ListeningPage>
                             DropdownButtonFormField<NoiseColor>(
                               isExpanded: true,
                               initialValue: _noise,
-                              decoration: const InputDecoration(
-                                labelText: 'Noise color',
+                              decoration: InputDecoration(
+                                labelText: playbackWords.localNoiseColor,
                               ),
                               items: NoiseColor.values
                                   .map(
                                     (n) => DropdownMenuItem(
                                       value: n,
-                                      child: Text(
-                                        '${n.name[0].toUpperCase()}${n.name.substring(1)} noise',
-                                      ),
+                                      child: Text(switch (n) {
+                                        NoiseColor.white => l10n.quickWhiteNoise,
+                                        NoiseColor.pink => l10n.quickPinkNoise,
+                                        NoiseColor.brown => l10n.quickBrownNoise,
+                                      }),
                                     ),
                                   )
                                   .toList(),
@@ -3427,22 +3421,21 @@ class _ListeningPageState extends State<ListeningPage>
                           DropdownButtonFormField<int>(
                             isExpanded: true,
                             initialValue: _seconds,
-                            decoration: const InputDecoration(
-                              labelText: 'Sleep timer',
+                            decoration: InputDecoration(
+                              labelText: playbackWords.localSleepTimer,
                             ),
-                            items: timers.entries
-                                .map(
-                                  (e) => DropdownMenuItem(
-                                    value: e.key,
-                                    child: Text(e.value),
-                                  ),
-                                )
-                                .toList(),
+                            items: [
+                              for (final seconds in timers)
+                                DropdownMenuItem(
+                                  value: seconds,
+                                  child: Text(playbackWords.localTimerChoice(seconds)),
+                                ),
+                            ],
                             onChanged: enabled && !active
                                 ? (s) => setState(() => _seconds = s!)
                                 : null,
                           ),
-                          if (_seconds > 0) const Text(sleepTimerHelp),
+                          if (_seconds > 0) Text(l10n.playerTimerHelp),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(l10n.fadeSleep),
@@ -3451,9 +3444,10 @@ class _ListeningPageState extends State<ListeningPage>
                                 ? (v) => setState(() => _fade = v)
                                 : null,
                           ),
-                          Text('$ocfVolumeLabel: ${levelDisplay(_volume)}'),
+                          Text(l10n.playerLevel(levelDisplay(_volume))),
                           LevelSlider(
-                            label: ocfVolumeLabel,
+                            label: l10n.playerVolume,
+                            semanticPercent: l10n.playerPercentSpoken,
                             value: _volume,
                             onChanged: enabled
                                 ? (v) {
@@ -3463,7 +3457,7 @@ class _ListeningPageState extends State<ListeningPage>
                                   }
                                 : null,
                           ),
-                          const Text(ocfVolumeHelp),
+                          Text(l10n.playerVolumeHelp),
                           if (!_hasPlayback(_state))
                             Wrap(
                               spacing: 12,
@@ -3474,9 +3468,9 @@ class _ListeningPageState extends State<ListeningPage>
                                       ? () => _playButton(source)
                                       : null,
                                   child: Text(switch (_state) {
-                                    PlaybackState.playing => 'Pause',
-                                    PlaybackState.paused => 'Resume',
-                                    _ => 'Play',
+                                    PlaybackState.playing => l10n.clipPause,
+                                    PlaybackState.paused => l10n.playerResume,
+                                    _ => playbackWords.localPlay,
                                   }),
                                 ),
                                 OutlinedButton(
@@ -3492,11 +3486,11 @@ class _ListeningPageState extends State<ListeningPage>
                           Semantics(
                             liveRegion: true,
                             child: Text(
-                              _preparing ? 'Preparing playback' : status,
+                              _preparing ? l10n.preparingPlayback : status,
                             ),
                           ),
-                          if (time.isNotEmpty && !_hasPlayback(_state))
-                            Text(time.substring(3)),
+                          if (time != null && !_hasPlayback(_state))
+                            Text(time),
                           if (appShellFeedback(l10n, _error) case final message?)
                             Semantics(liveRegion: true, child: Text(message)),
                         ],
