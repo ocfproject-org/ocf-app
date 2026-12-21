@@ -7,6 +7,7 @@ on:
       - 'packaging/freeze_windows_locale_plan.py'
       - 'packaging/replay-windows-portable-projection.sh'
       - 'packaging/rehearse-windows-portable-locale.ps1'
+      - 'packaging/windows-portable-standard-*'
       - 'packaging/stage_windows_portable_locale.py'
       - 'docs/localization/windows-alpha-240-plan.json'
 
@@ -18,8 +19,10 @@ jobs:
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.head_ref == 'qa/windows-portable-locale-frozen' &&
-      github.base_ref == 'qa/windows-portable-locale-launcher'
+      ((github.head_ref == 'qa/windows-portable-locale-frozen' &&
+        github.base_ref == 'qa/windows-portable-locale-launcher') ||
+       (github.head_ref == 'qa/windows-portable-standard-user' &&
+        github.base_ref == 'qa/windows-portable-locale-frozen'))
     name: Exact standard ZIP, native decoder and non-elevated launch when available
     runs-on: windows-2025
     timeout-minutes: 28
@@ -78,8 +81,21 @@ jobs:
               [Security.Principal.WindowsIdentity]::GetCurrent()
           )
           $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-          if ($elevated) {
+          $standardProbe = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user'
+          if ($elevated -and !$standardProbe) {
               Write-Warning 'Runner token is elevated; non-elevated launch not attempted.'
+          }
+          if ($standardProbe -and !$elevated) {
+              throw 'Dedicated account setup requires a hosted administrator; package launch does not.'
+          }
+          foreach ($name in @('windows-portable-standard-host.ps1', 'windows-portable-standard-child.ps1')) {
+              if (!$standardProbe) { break }
+              $tokens = $null
+              $errors = $null
+              $null = [Management.Automation.Language.Parser]::ParseFile(
+                  (Join-Path $PWD "packaging/$name"), [ref]$tokens, [ref]$errors
+              )
+              if ($errors.Count) { throw "Syntax check failed for $name." }
           }
           $parameters = @{
               Repository = (Join-Path $env:OCF_WINDOWS_WORK 'appgit')
@@ -90,6 +106,7 @@ jobs:
               ProjectionSha256 = $env:EXPECTED_PROJECTION
               Build = [int]$env:WINDOWS_BUILD
               BuildOnly = $elevated
+              HostedStandardUser = $standardProbe
           }
           & './packaging/rehearse-windows-portable-locale.ps1' @parameters
       - name: Remove only the job-owned workspace
