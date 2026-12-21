@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_identity.dart';
+import 'app_shell_issue.dart';
 
 import 'about.dart';
 import 'diagnostics.dart';
@@ -22,6 +23,7 @@ import 'diagnostics_page.dart';
 import 'linux_stall_pulse.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/app_shell_issue_strings.dart';
 import 'l10n/language_store.dart';
 import 'l10n/library_copy.dart';
 import 'l10n/strings.dart';
@@ -297,6 +299,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary = ManagedLibrary.open,
     required this.themeMode,
     required this.onThemeChanged,
     this.appearanceError,
@@ -311,6 +314,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function() openLibrary;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
   final String? appearanceError;
@@ -442,13 +446,13 @@ class _ListeningPageState extends State<ListeningPage>
   bool _showWelcome = false;
   bool _welcomeBusy = false;
   bool _tourOpen = false;
-  String? _welcomeError;
+  AppShellIssue? _welcomeError;
   String _packTitle = 'My OCF session';
   Uint8List? _packArtwork;
   Map<String, Object?> _packExtensions = {};
   MixDraft _mix = MixDraft();
   Timer? _refresh;
-  String? _error;
+  Object? _error;
   NoiseColor _noise = NoiseColor.pink;
   double _volume = .4;
   int _seconds = 0;
@@ -514,13 +518,15 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   Future<void> _savePersonalFunction(WebBackupStore store, String id) async {
-    try {
-      await store.completePersonalFunction(id);
-      if (mounted) _practiceChanges.value++;
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Could not save learned progress for this function.');
-      }
+    final problem = await writeAppShellLearning(
+      () => store.completePersonalFunction(id),
+      AppShellIssueKind.personalLearnedWriteFailed,
+    );
+    if (!mounted) return;
+    if (problem == null) {
+      _practiceChanges.value++;
+    } else {
+      setState(() => _error = problem);
     }
   }
 
@@ -573,20 +579,21 @@ class _ListeningPageState extends State<ListeningPage>
     String eventId,
     String? consent,
   ) async {
-    try {
-      await store.completeOfficialPlayback(
-        offer,
-        eventId: eventId,
-        consent: consent,
-      );
-      if (mounted) _practiceChanges.value++;
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error =
-              'Could not mark the completed recording learned locally.',
+    final problem = await writeAppShellLearning(
+      () async {
+        await store.completeOfficialPlayback(
+          offer,
+          eventId: eventId,
+          consent: consent,
         );
-      }
+      },
+      AppShellIssueKind.officialLearnedWriteFailed,
+    );
+    if (!mounted) return;
+    if (problem == null) {
+      _practiceChanges.value++;
+    } else {
+      setState(() => _error = problem);
     }
   }
 
@@ -645,7 +652,7 @@ class _ListeningPageState extends State<ListeningPage>
         (_) => _read(),
       );
     } catch (error) {
-      _error = 'Native audio is unavailable on this build.';
+      _error = const AppShellIssue(AppShellIssueKind.nativeAudioUnavailable);
     }
   }
 
@@ -670,7 +677,9 @@ class _ListeningPageState extends State<ListeningPage>
     } on Exception {
       if (mounted) {
         setState(
-          () => _welcomeError = 'Could not save your choice. Try again.',
+          () => _welcomeError = const AppShellIssue(
+            AppShellIssueKind.welcomeChoiceNotSaved,
+          ),
         );
       }
     } finally {
@@ -692,7 +701,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await widget.openLibrary();
       try {
         await WebBackupStore(library.root).initializePracticeCountingDefault();
       } on Exception {
@@ -717,7 +726,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted)
         setState(() {
           _library = library;
-          _error ??= ManagedLibrary.desktopDataRoot?.startupNotice;
+          _error ??= ManagedLibrary.desktopDataRoot?.startupFeedback;
           _media = existing;
           _templateKeys = templateKeys;
           if (saved != null) {
@@ -739,13 +748,25 @@ class _ListeningPageState extends State<ListeningPage>
     } on ManagedStorageInUse {
       if (mounted)
         setState(() {
-          _error = 'OCF storage is already open in another window. Use that window or close it first.';
+          _error = const AppShellIssue(AppShellIssueKind.storageInUse);
         });
+    } on AppShellFormatException catch (error) {
+      if (mounted) setState(() => _error = error.issue);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = AppShellIssue(
+            AppShellIssueKind.storageOpenFailed,
+            originalEnglish: error.message,
+          );
+        });
+      }
     } catch (_) {
-      if (mounted)
-        setState(() => _error = 'Local audio storage could not be opened.');
+      if (mounted) {
+        setState(() {
+          _error = const AppShellIssue(AppShellIssueKind.storageOpenFailed);
+        });
+      }
     }
   }
 
@@ -2572,7 +2593,7 @@ class _ListeningPageState extends State<ListeningPage>
                         ),
                       ],
                     ),
-                    if (_welcomeError case final error?)
+                    if (appShellFeedback(l10n, _welcomeError) case final error?)
                       Semantics(liveRegion: true, child: Text(error)),
                   ],
                 ),
@@ -2876,7 +2897,8 @@ class _ListeningPageState extends State<ListeningPage>
           LinearProgressIndicator(
             semanticsLabel: l10n.settingsCopyCopyingAudio,
           ),
-        if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
+        if (appShellFeedback(l10n, _error) case final message?)
+          Semantics(liveRegion: true, child: Text(message)),
       ],
     );
   }
@@ -3134,7 +3156,7 @@ class _ListeningPageState extends State<ListeningPage>
         onNewSession: _preparing ? null : _newSession,
         error: _error == 'Could not seek. Playback position was not changed.'
             ? l10n.playerSeekFailed
-            : _error,
+            : appShellFeedback(l10n, _error),
       ),
     );
   }
@@ -3460,8 +3482,8 @@ class _ListeningPageState extends State<ListeningPage>
                           ),
                           if (time.isNotEmpty && !_hasPlayback(_state))
                             Text(time.substring(3)),
-                          if (_error != null)
-                            Semantics(liveRegion: true, child: Text(_error!)),
+                          if (appShellFeedback(l10n, _error) case final message?)
+                            Semantics(liveRegion: true, child: Text(message)),
                         ],
                       ),
                     ),
