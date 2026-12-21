@@ -80,7 +80,11 @@ click('Install this GitHub preview')
 click('Download and open installer')
 if sys.argv[2] == 'witness':
     capture = work / 'handler.log'
-    poll(capture.exists)
+    try:
+        poll(capture.exists)
+    except AssertionError:
+        print('Available UI:', [name for _, name in walk(pyatspi.Registry.getDesktop(0)) if name])
+        raise
     print(capture.read_text(), flush=True)
 elif sys.argv[2] == 'gdebi':
     expected_staging_path = sys.argv[3].encode()

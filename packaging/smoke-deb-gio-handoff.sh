@@ -46,13 +46,12 @@ sudo apt-get install -y -- "$old"
 [[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/config" XDG_DATA_HOME="$work/home/data" XDG_CACHE_HOME="$work/home/cache"
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/applications" "$XDG_CACHE_HOME"
-export OCF_CI_WORK="$work"
-cat > "$work/record-deb" <<'RECORD'
-#!/usr/bin/env bash
+printf '#!/usr/bin/env bash\nwork=%q\n' "$work" > "$work/record-deb"
+cat >> "$work/record-deb" <<'RECORD'
 set -euo pipefail
 [[ $(id -u) != 0 && $# == 1 && -f $1 ]]
-{ printf '%s\n' "$1"; sha256sum "$1" | cut -d' ' -f1; } > "$OCF_CI_WORK/handler.partial"
-mv "$OCF_CI_WORK/handler.partial" "$OCF_CI_WORK/handler.log"
+{ printf '%s\n' "$1"; sha256sum "$1" | cut -d' ' -f1; } > "$work/handler.partial"
+mv "$work/handler.partial" "$work/handler.log"
 RECORD
 chmod 700 "$work/record-deb"
 cat > "$XDG_DATA_HOME/applications/ocf-ci-deb-witness.desktop" <<DESKTOP
@@ -78,12 +77,28 @@ rehearse() {
   timeout 240 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
     set -euo pipefail
     /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
-    /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
+    if [[ $3 == witness ]]; then
+      gio info -a standard::content-type,standard::fast-content-type "$5"
+      gio open "$5"
+      for i in {1..40}; do
+        [[ -s "$1/handler.log" ]] && break
+        sleep .25
+      done
+      [[ -s "$1/handler.log" ]]
+      grep -Fx "$5" "$1/handler.log"
+      mv "$1/handler.log" "$1/gio-preflight.log"
+    fi
+    /usr/bin/strace -f -qq -e trace=execve,wait4 -o "$1/app-$3.trace" /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
     child=$!
     trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
     /usr/bin/python3 "$2" "$1" "$3" "$4"
-  ' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" "$handler" "$staged" || {
+  ' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" "$handler" "$staged" "$new" || {
     find "${staged%/*}" -maxdepth 1 -printf '%f %s bytes\n' >&2 || true
+    if [[ -f "$staged" ]]; then
+      sha256sum -- "$staged" "$new" >&2
+      dpkg-deb --show "$staged" >&2 || true
+    fi
+    tail -80 "$work/app-$handler.trace" >&2 || true
     cat "$work/app-$handler.log" "$work/proxy.log" >&2; return 1;
   }
   cmp -- "$new" "$staged"
