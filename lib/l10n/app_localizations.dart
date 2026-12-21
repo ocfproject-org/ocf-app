@@ -8361,6 +8361,600 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @timelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session timeline'**
+  String get timelineTitle;
+
+  /// No description provided for @timelineDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'My timeline'**
+  String get timelineDefaultName;
+
+  /// No description provided for @timelineChangedBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'This block changed. Go back to Library and check the recording again.'**
+  String get timelineChangedBlock;
+
+  /// No description provided for @timelineOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the saved timeline. The existing file was not changed.'**
+  String get timelineOpenFailed;
+
+  /// No description provided for @timelineNeedBlockNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a block before saving a session.'**
+  String get timelineNeedBlockNamed;
+
+  /// No description provided for @timelineUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session updated.'**
+  String get timelineUpdated;
+
+  /// No description provided for @timelineNamedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Named session saved. Add it in My Morning when you want.'**
+  String get timelineNamedSaved;
+
+  /// No description provided for @timelineSaveNamedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the named session. Your draft was kept.'**
+  String get timelineSaveNamedFailed;
+
+  /// No description provided for @timelineNeedBlockPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a building block before playing.'**
+  String get timelineNeedBlockPlay;
+
+  /// No description provided for @timelineBlocksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Building blocks saved. Add them to Play order to listen.'**
+  String get timelineBlocksSaved;
+
+  /// No description provided for @timelineDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline and reusable blocks saved on this device.'**
+  String get timelineDraftSaved;
+
+  /// No description provided for @timelineSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the timeline.'**
+  String get timelineSaveFailed;
+
+  /// No description provided for @timelineNeedBlockExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a building block before exporting.'**
+  String get timelineNeedBlockExport;
+
+  /// No description provided for @timelineCoverNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover and name updated. Use Save changes to keep them.'**
+  String get timelineCoverNamed;
+
+  /// No description provided for @timelineCoverWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover and name updated. Save timeline to keep them on this device.'**
+  String get timelineCoverWorking;
+
+  /// No description provided for @timelineBlockKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Block kept in your library. Add it to Play order to listen.'**
+  String get timelineBlockKept;
+
+  /// No description provided for @timelineBrowseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse saved blocks'**
+  String get timelineBrowseSaved;
+
+  /// No description provided for @timelineVoiceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} voice clips'**
+  String timelineVoiceCount(int count);
+
+  /// No description provided for @timelineBlockAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {title} to play order.'**
+  String timelineBlockAdded(String title);
+
+  /// No description provided for @timelineSetLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Set timeline levels'**
+  String get timelineSetLevels;
+
+  /// No description provided for @timelineSetLevelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.'**
+  String get timelineSetLevelsHelp;
+
+  /// No description provided for @timelineSetBedLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Set background bed level'**
+  String get timelineSetBedLevel;
+
+  /// No description provided for @timelineBedLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Background bed: {number}%'**
+  String timelineBedLevel(int number);
+
+  /// No description provided for @timelineSetVoiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Set voice clip level'**
+  String get timelineSetVoiceLevel;
+
+  /// No description provided for @timelineVoiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice clips: {number}%'**
+  String timelineVoiceLevel(int number);
+
+  /// No description provided for @timelineApplyLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply levels'**
+  String get timelineApplyLevels;
+
+  /// No description provided for @timelineLevelsNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Play order levels updated. Use Save changes to keep them.'**
+  String get timelineLevelsNamed;
+
+  /// No description provided for @timelineLevelsWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Play order levels updated. Save timeline to keep them.'**
+  String get timelineLevelsWorking;
+
+  /// No description provided for @timelineBlockTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {start} · {duration} long'**
+  String timelineBlockTiming(String start, String duration);
+
+  /// No description provided for @timelineBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String timelineBlockDuration(String duration);
+
+  /// No description provided for @timelineAddSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a saved block to Play order to enable playback.'**
+  String get timelineAddSavedHint;
+
+  /// No description provided for @timelineKeepCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as current timeline'**
+  String get timelineKeepCurrent;
+
+  /// No description provided for @timelineSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save timeline'**
+  String get timelineSave;
+
+  /// No description provided for @timelineSaveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as named session'**
+  String get timelineSaveNamed;
+
+  /// No description provided for @timelinePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play timeline'**
+  String get timelinePlay;
+
+  /// No description provided for @timelineTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom based on {title}'**
+  String timelineTemplate(String title);
+
+  /// No description provided for @timelineIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.'**
+  String get timelineIntro;
+
+  /// No description provided for @timelineImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported timeline. Play it without replacing your current draft.'**
+  String get timelineImported;
+
+  /// No description provided for @timelineCustomCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.'**
+  String get timelineCustomCopy;
+
+  /// No description provided for @timelineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline name'**
+  String get timelineName;
+
+  /// No description provided for @timelineLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall time limit (optional)'**
+  String get timelineLimit;
+
+  /// No description provided for @timelineLimitExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 15:00'**
+  String get timelineLimitExample;
+
+  /// No description provided for @timelineLimitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to play every block in full.'**
+  String get timelineLimitHelp;
+
+  /// No description provided for @timelineEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get timelineEnding;
+
+  /// No description provided for @timelineNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra signal'**
+  String get timelineNoSignal;
+
+  /// No description provided for @timelineLeaveAsleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave asleep'**
+  String get timelineLeaveAsleep;
+
+  /// No description provided for @timelineWakingSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking C1 signal'**
+  String get timelineWakingSignal;
+
+  /// No description provided for @timelineWakingTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Play waking signal for the last'**
+  String get timelineWakingTail;
+
+  /// No description provided for @timelineTimeFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds or minutes:seconds'**
+  String get timelineTimeFormat;
+
+  /// No description provided for @timelineWakingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.'**
+  String get timelineWakingHelp;
+
+  /// No description provided for @timelineLegacyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This timeline already has exact timing markers. Keep them or switch to a duration from the end.'**
+  String get timelineLegacyHelp;
+
+  /// No description provided for @timelineUseLastDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Use last-block duration instead'**
+  String get timelineUseLastDuration;
+
+  /// No description provided for @timelineWakingReturnComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking return complete'**
+  String get timelineWakingReturnComplete;
+
+  /// No description provided for @timelineCloserStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'First closer word starts'**
+  String get timelineCloserStarts;
+
+  /// No description provided for @timelineCloserEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Last closer word ends'**
+  String get timelineCloserEnds;
+
+  /// No description provided for @timelineMarkerExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1:35'**
+  String get timelineMarkerExample;
+
+  /// No description provided for @timelinePortability.
+  ///
+  /// In en, this message translates to:
+  /// **'Export timeline or choose cover'**
+  String get timelinePortability;
+
+  /// No description provided for @timelineOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Play order'**
+  String get timelineOrder;
+
+  /// No description provided for @timelineNoBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is queued. Create a block or choose one from your library.'**
+  String get timelineNoBlocks;
+
+  /// No description provided for @timelineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total before time limit: {duration}'**
+  String timelineTotal(String duration);
+
+  /// No description provided for @timelineNumberedBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {title}'**
+  String timelineNumberedBlock(int number, String title);
+
+  /// No description provided for @timelineFocusSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus {number} · Stereo sweep into next block'**
+  String timelineFocusSweep(int number);
+
+  /// No description provided for @timelineMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move block {number} up'**
+  String timelineMoveUp(int number);
+
+  /// No description provided for @timelineMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move block {number} down'**
+  String timelineMoveDown(int number);
+
+  /// No description provided for @timelineEditBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block {number}'**
+  String timelineEditBlock(int number);
+
+  /// No description provided for @timelineRemoveBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove block {number}'**
+  String timelineRemoveBlock(int number);
+
+  /// No description provided for @timelineReusable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reusable building blocks'**
+  String get timelineReusable;
+
+  /// No description provided for @timelineSavedStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved blocks stay in your library until you choose one.'**
+  String get timelineSavedStay;
+
+  /// No description provided for @timelineEditsLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edits here do not change blocks already added to your timeline.'**
+  String get timelineEditsLocal;
+
+  /// No description provided for @timelineNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'New building block'**
+  String get timelineNewBlock;
+
+  /// No description provided for @timelineNoMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an official Focus bed in a new block, or add local audio to your Library.'**
+  String get timelineNoMedia;
+
+  /// No description provided for @timelineEditSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit saved block {title}'**
+  String timelineEditSaved(String title);
+
+  /// No description provided for @timelineAddedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {title} as block {number}.'**
+  String timelineAddedNumber(String title, int number);
+
+  /// No description provided for @timelineAddSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {title} to play order'**
+  String timelineAddSaved(String title);
+
+  /// No description provided for @timelineRemoveSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved {title}'**
+  String timelineRemoveSaved(String title);
+
+  /// No description provided for @timelineErrorTimingMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one Waking C1 timing method.'**
+  String get timelineErrorTimingMethod;
+
+  /// No description provided for @timelineErrorMarkerOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the closer after the waking return, and its last word after the closer starts.'**
+  String get timelineErrorMarkerOrder;
+
+  /// No description provided for @timelineErrorIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The timeline timing is incomplete.'**
+  String get timelineErrorIncomplete;
+
+  /// No description provided for @timelineErrorNeedAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” needs a different awake Focus level in the next block for its sweep.'**
+  String timelineErrorNeedAwake(String title);
+
+  /// No description provided for @timelineErrorSweepLength.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” needs 30 seconds before the join and 4 seconds in the next block for its sweep.'**
+  String timelineErrorSweepLength(String title);
+
+  /// No description provided for @timelineErrorSweepOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The sweep after “{title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.'**
+  String timelineErrorSweepOverlap(String title);
+
+  /// No description provided for @timelineErrorFinalExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the last block’s exit signal to leave the session asleep.'**
+  String get timelineErrorFinalExit;
+
+  /// No description provided for @timelineErrorExitSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'The exit signal in “{title}” overlaps a stereo sweep.'**
+  String timelineErrorExitSweep(String title);
+
+  /// No description provided for @timelineErrorExitWaking.
+  ///
+  /// In en, this message translates to:
+  /// **'The exit signal in “{title}” overlaps the session’s waking return.'**
+  String timelineErrorExitWaking(String title);
+
+  /// No description provided for @timelineErrorSleepBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.'**
+  String get timelineErrorSleepBlock;
+
+  /// No description provided for @timelineErrorWakingSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.'**
+  String get timelineErrorWakingSweep;
+
+  /// No description provided for @timelineErrorFinalBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a final block for the Waking C1 signal.'**
+  String get timelineErrorFinalBlock;
+
+  /// No description provided for @timelineErrorNeedTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {duration} more seconds, or turn the signal off.'**
+  String timelineErrorNeedTail(String duration);
+
+  /// No description provided for @timelineErrorC1Sleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.'**
+  String get timelineErrorC1Sleep;
+
+  /// No description provided for @timelineErrorC1Sweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.'**
+  String get timelineErrorC1Sweep;
+
+  /// No description provided for @timelineErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The timeline library is too large.'**
+  String get timelineErrorTooLarge;
+
+  /// No description provided for @timelineErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This timeline item has an invalid format.'**
+  String get timelineErrorInvalid;
+
+  /// No description provided for @timelineErrorIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Personal Function identity.'**
+  String get timelineErrorIdentity;
+
+  /// No description provided for @timelinePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}%'**
+  String timelinePercent(int number);
+
+  /// No description provided for @timelineLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: {area}, {page}'**
+  String timelineLocation(String area, String page);
+
+  /// No description provided for @timelineErrorNamedAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing audio before saving this session.'**
+  String get timelineErrorNamedAudio;
+
+  /// No description provided for @timelineErrorNamedCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the saved cover artwork before editing this session.'**
+  String get timelineErrorNamedCover;
+
+  /// No description provided for @timelineErrorNamedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'This session recipe is too large.'**
+  String get timelineErrorNamedSize;
+
+  /// No description provided for @timelineErrorNamedIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session does not match its ID.'**
+  String get timelineErrorNamedIdentity;
 }
 
 class _AppLocalizationsDelegate
