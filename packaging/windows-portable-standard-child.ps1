@@ -9,7 +9,8 @@ param(
     [switch]$VerifyPicker,
     [switch]$KeyboardPicker,
     [switch]$CatalogReader,
-    [switch]$InfoReader
+    [switch]$InfoReader,
+    [switch]$SettingsReader
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -106,7 +107,7 @@ function Invoke-Named ($App, [string[]]$Names, [string]$Phase) {
         if (![OcfWindowsAccessibility]::RequestForeground($App.MainWindowHandle, [uint32]$App.Id)) {
             throw 'Keyboard probe could not activate the verified own OCF window; no input sent.'
         }
-        $menu = $Phase.EndsWith(' language option', [StringComparison]::Ordinal)
+        $menu = $Phase.EndsWith(' option', [StringComparison]::Ordinal)
         for ($step = 0; $step -lt 48; $step++) {
             $App.Refresh()
             foreach ($name in $Names) {
@@ -235,6 +236,87 @@ function Verify-InfoRoutes ([string]$Tag, [string]$SettingsCaption) {
     return [string]::Join(',', $failures)
 }
 
+function Read-ProbePreference ([string]$Name) {
+    $path = Join-Path $env:LOCALAPPDATA "OCF Preview\$Name"
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) { return 'absent' }
+    $item = Get-Item -LiteralPath $path
+    if ($item.Length -gt 16 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Unexpected temporary-profile preference file.'
+    }
+    $value = (Get-Content -LiteralPath $path -Raw -Encoding UTF8).Trim()
+    if ($value -cnotin @('system','light','dark','flac','mp3')) {
+        throw 'Unexpected temporary-profile preference value.'
+    }
+    return $value
+}
+
+function Require-ProbePreference ([string]$FileName, [string]$Expected) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        if ((Read-ProbePreference $FileName) -ceq $Expected) { return }
+        Start-Sleep -Milliseconds 130
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw 'Preference did not preserve the expected on-disk value.'
+}
+
+function Verify-SettingsMenus ($App, [string]$Tag, [string]$SettingsCaption, [switch]$Cancelled) {
+    $markers = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Raw -Encoding UTF8 |
+        ConvertFrom-Json
+    $expected = $markers.PSObject.Properties[$Tag].Value.settings
+    Invoke-Named $App @($SettingsCaption) "$Tag Settings tab"
+    Require-PackagedCaption $App $expected.appearance "$Tag Appearance heading"
+    Require-PackagedCaption $App $expected.settingsCopyFormatTitle "$Tag Format heading"
+    $wantedTheme = if ($Tag -ceq 'es') { 'light' } else { 'dark' }
+    $wantedFormat = if ($Tag -ceq 'es') { 'flac' } else { 'mp3' }
+    foreach ($case in @(
+        [pscustomobject]@{Name='theme'; Label=$expected.appTheme; File='appearance-v1.txt'; IsTheme=$true;
+            Choices=@($expected.systemTheme,$expected.lightTheme,$expected.darkTheme); Wanted=$wantedTheme;
+            WantedText=$(if ($wantedTheme -ceq 'light') { $expected.lightTheme } else { $expected.darkTheme });
+            Alternate=$expected.systemTheme},
+        [pscustomobject]@{Name='format'; Label=$expected.settingsCopyPreferredFormat; File='official-audio-format-v1.txt'; IsTheme=$false;
+            Choices=@('FLAC','MP3'); Wanted=$wantedFormat; WantedText=$wantedFormat.ToUpperInvariant();
+            Alternate=$(if ($wantedFormat -ceq 'mp3') { 'FLAC' } else { 'MP3' })}
+    )) {
+        $before = Read-ProbePreference $case.File
+        if ($Cancelled) {
+            if ($before -cne $case.Wanted) { throw 'Fresh process did not retain the previously chosen preference.' }
+            Require-PackagedCaption $App $case.WantedText "$Tag retained $($case.Name) selection"
+        }
+        $default = if ($case.IsTheme) { $expected.systemTheme } else { 'FLAC' }
+        $selected = switch ($before) {
+            'dark' { $expected.darkTheme }; 'light' { $expected.lightTheme }
+            'mp3' { 'MP3' }; default { $default }
+        }
+        Invoke-Named $App @($case.Label,$selected) "$Tag $($case.Name) dropdown"
+        foreach ($choice in $case.Choices) {
+            Require-PackagedCaption $App $choice "$Tag $($case.Name) option label"
+        }
+        if ($Cancelled) {
+            $App.Refresh()
+            if (![OcfWindowsAccessibility]::DismissOwnedMenu($App.MainWindowHandle, [uint32]$App.Id, $case.Alternate)) {
+                throw 'Owned preference menu could not be dismissed, no unverified input sent.'
+            }
+            Start-Sleep -Milliseconds 450
+            Require-ProbePreference $case.File $before
+            Write-Host "Verified $Tag $($case.Name) options and dismissal without changing the saved choice after restart."
+        } else {
+            Invoke-Named $App @($case.WantedText) "$Tag $($case.Name) option"
+            Require-ProbePreference $case.File $case.Wanted
+            Write-Host "Verified $Tag $($case.Name) options and saved selection."
+        }
+    }
+}
+
+function Verify-SettingsPair ($App, [string]$Tag, [string]$SettingsCaption) {
+    Verify-SettingsMenus $App $Tag $SettingsCaption
+    Close-OwnedWindow $App
+    $reopened = $null
+    try {
+        $reopened = Open-OwnedWindow
+        Verify-SettingsMenus $reopened $Tag $SettingsCaption -Cancelled
+    } finally { Close-OwnedWindow $reopened }
+}
+
 function Verify-Picker {
     if ($Locale -cne 'en-US') { throw 'Picker smoke expects the separate English OS profile input.' }
     # OS is kept at English throughout. All language changes use the real app
@@ -250,6 +332,10 @@ function Verify-Picker {
         $ptSettings = "Configura$([char]0xE7)$([char]0xF5)es"
         $catalogFailures = @()
         $infoFailures = @()
+        if ($SettingsReader) {
+            Verify-SettingsPair $app 'en' 'Settings'
+            $app = Open-OwnedWindow
+        }
         if ($InfoReader) {
             Close-OwnedWindow $app
             $app = $null
@@ -269,6 +355,13 @@ function Verify-Picker {
                 throw "Normal Settings picker did not render $($target.Tag) captions."
             }
             Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
+            if ($SettingsReader) {
+                Verify-SettingsPair $app $target.Tag $target.Settings
+                $app = $null
+                if ($target.Tag -ceq 'pt-BR') { return }
+                $app = Open-OwnedWindow
+                continue
+            }
             if ($InfoReader) {
                 Close-OwnedWindow $app
                 $app = $null

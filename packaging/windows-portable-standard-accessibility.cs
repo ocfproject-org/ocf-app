@@ -77,7 +77,7 @@ public static class OcfWindowsAccessibility {
 
     private static bool SendForegroundKey(IntPtr hwnd, uint pid, ushort key) {
         if (!IsForeground(hwnd, pid)) return false;
-        if (key != 0x09 && key != 0x0D && key != 0x28) return false; // Tab, Enter, Down
+        if (key != 0x09 && key != 0x0D && key != 0x28 && key != 0x1B) return false; // Tab, Enter, Down, Escape
         Input[] events = new Input[2];
         uint extended = key == 0x28 ? 1u : 0u;
         for (int index = 0; index < events.Length; index++) {
@@ -90,6 +90,11 @@ public static class OcfWindowsAccessibility {
 
     public static bool AdvanceFocus(IntPtr hwnd, uint pid, bool menu) {
         return SendForegroundKey(hwnd, pid, (ushort)(menu ? 0x28 : 0x09));
+    }
+
+    public static bool DismissOwnedMenu(IntPtr hwnd, uint pid, string alternate) {
+        return IsForeground(hwnd, pid) && ContainsOwnedText(hwnd, pid, alternate) &&
+               SendForegroundKey(hwnd, pid, 0x1B);
     }
 
     public static bool EnterIfFocused(IntPtr hwnd, uint pid, string name) {

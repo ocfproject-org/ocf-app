@@ -10,7 +10,9 @@ $catalog = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-catalog-route' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-keyboard'
 $info = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-info-route' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-catalog-route'
-$keyboard = $catalog -or $info -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
+$settings = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-settings-route' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-info-route'
+$keyboard = $catalog -or $info -or $settings -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user')
 $standard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-locale-frozen'
@@ -34,7 +36,7 @@ try {
     $harness = Join-Path $root 'locale-smoke.ps1'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-child.ps1') -Destination $harness
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -Destination $root
-    if ($catalog -or $info) {
+    if ($catalog -or $info -or $settings) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Destination $root
     }
     $password = ConvertTo-SecureString ('Ocf!' + [Guid]::NewGuid().ToString('N') + 'z5') -Force -AsPlainText
@@ -68,6 +70,7 @@ try {
                 if ($keyboard) { $argsLine += ' -KeyboardPicker' }
                 if ($catalog) { $argsLine += ' -CatalogReader' }
                 if ($info) { $argsLine += ' -InfoReader' }
+                if ($settings) { $argsLine += ' -SettingsReader' }
             }
             # Each child is a genuine profile-loaded local logon with no
             # inherited build environment or external credentials.

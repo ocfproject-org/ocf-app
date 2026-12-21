@@ -29,7 +29,9 @@ jobs:
        (github.head_ref == 'qa/windows-portable-catalog-route' &&
         github.base_ref == 'qa/windows-portable-keyboard') ||
        (github.head_ref == 'qa/windows-portable-info-route' &&
-        github.base_ref == 'qa/windows-portable-catalog-route'))
+        github.base_ref == 'qa/windows-portable-catalog-route') ||
+       (github.head_ref == 'qa/windows-portable-settings-route' &&
+        github.base_ref == 'qa/windows-portable-info-route'))
     name: Exact standard ZIP, native decoder and non-elevated launch when available
     runs-on: windows-2025
     timeout-minutes: 28
@@ -88,7 +90,7 @@ jobs:
               [Security.Principal.WindowsIdentity]::GetCurrent()
           )
           $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-          $standardProbe = $env:GITHUB_HEAD_REF -cin @('qa/windows-portable-standard-user', 'qa/windows-portable-keyboard', 'qa/windows-portable-catalog-route', 'qa/windows-portable-info-route')
+          $standardProbe = $env:GITHUB_HEAD_REF -cin @('qa/windows-portable-standard-user', 'qa/windows-portable-keyboard', 'qa/windows-portable-catalog-route', 'qa/windows-portable-info-route', 'qa/windows-portable-settings-route')
           if ($elevated -and !$standardProbe) {
               Write-Warning 'Runner token is elevated; non-elevated launch not attempted.'
           }

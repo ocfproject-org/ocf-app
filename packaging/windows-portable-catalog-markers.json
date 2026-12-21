@@ -20,6 +20,15 @@
       "tourTitle": "Recorrido breve",
       "tourOpening": "Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.",
       "privacyWebsite": "Sitio web: https://ocfproject.org/privacy/"
+    },
+    "settings": {
+      "appearance": "Apariencia",
+      "appTheme": "Tema de la aplicación",
+      "systemTheme": "Sistema",
+      "lightTheme": "Claro",
+      "darkTheme": "Oscuro",
+      "settingsCopyFormatTitle": "Formato de las grabaciones oficiales",
+      "settingsCopyPreferredFormat": "Formato preferido para las grabaciones oficiales"
     }
   },
   "pt-BR": {
@@ -43,6 +52,15 @@
       "tourTitle": "Tour rápido",
       "tourOpening": "Comece com uma gravação oficial ou monte sua própria sessão. Não é preciso criar uma conta.",
       "privacyWebsite": "Site: https://ocfproject.org/privacy/"
+    },
+    "settings": {
+      "appearance": "Aparência",
+      "appTheme": "Tema do aplicativo",
+      "systemTheme": "Sistema",
+      "lightTheme": "Claro",
+      "darkTheme": "Escuro",
+      "settingsCopyFormatTitle": "Formato das gravações oficiais",
+      "settingsCopyPreferredFormat": "Formato preferido para gravações oficiais"
     }
   },
   "en": {
@@ -57,6 +75,15 @@
       "tourTitle": "Quick tour",
       "tourOpening": "Start with an official recording or make a session of your own. There’s no account to create.",
       "privacyWebsite": "Website: https://ocfproject.org/privacy/"
+    },
+    "settings": {
+      "appearance": "Appearance",
+      "appTheme": "App theme",
+      "systemTheme": "System",
+      "lightTheme": "Light",
+      "darkTheme": "Dark",
+      "settingsCopyFormatTitle": "Official recording format",
+      "settingsCopyPreferredFormat": "Preferred official recording format"
     }
   }
 }

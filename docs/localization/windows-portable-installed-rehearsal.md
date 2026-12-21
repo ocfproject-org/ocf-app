@@ -184,3 +184,11 @@ route markers (not exhaustive text coverage), uses the real application
 language picker for the two non-English cases, and never opens external
 pages or uploads the package. Regional Windows auto-detection is not
 covered by this probe.
+
+The separate Windows Settings-menu rehearsal opens native appearance and
+official recording format dropdowns in English, Spanish, and Brazilian
+Portuguese, chooses options with normal keyboard input, restarts the
+program, and closes each reopened menu with Escape. Only two known
+preference records in the disposable profile are read to independently
+verify saved choices. This samples interaction and localization; it
+does not test dark-mode contrast, real-device rendering, or playback.
