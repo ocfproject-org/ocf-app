@@ -131,12 +131,37 @@ for file in tool/{stage-private-locale-preview.py,private-locale-registry.json,p
   cp -- "$file" "$stage/tool/"
 done
 run_projection '783 affirmations and stale negatives per locale' bash "$stage/tool/verify_practice_affirmation_preview.sh" "$work/audio" "$work/practice"
-run_projection 'unmodified canonical private source checks' "$project_python" "$stage/tool/stage-private-locale-preview.py" \
+# Four reviewed generated Dart/YAML text writes must produce LF, which is
+# Python's default on the measurement host but not on Windows. Pin newline
+# behavior in this scratch projector only; no lookup, validator or text is
+# touched and all canonical outputs still must match the frozen digests.
+"$project_python" -B - "$stage/tool/stage-private-locale-preview.py" <<'PYTHON'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_bytes()
+targets = (
+    b'(lib / "official_function_guide.dart").write_text(new_renderer',
+    b'(lib / "official_page.dart").write_text(new_browse',
+    b'(lib / "main.dart").write_text(new_main',
+    b'(root / "pubspec.yaml").write_text(new_pubspec',
+)
+for target in targets:
+    previous = target + b', encoding="utf-8")'
+    assert source.count(previous) == 1, "staged text write anchor changed"
+    source = source.replace(previous, target + b', encoding="utf-8", newline="\\n")')
+path.write_bytes(source)
+PYTHON
+run_projection 'canonical private source checks with explicit LF output' "$project_python" "$stage/tool/stage-private-locale-preview.py" \
   --private-provisional "$stage" "$work/deliver" "$work/practice" "$work/out"
 # Replay only the audited generated changes over the exact product export.
 cp -a -- "$work/ordinary/." "$work/replay/"
 for relative in pubspec.yaml lib/main.dart lib/official_page.dart lib/official_function_guide.dart; do
-    git merge-file -p "$work/ordinary/$relative" "$work/app/$relative" "$stage/$relative" > "$work/replay/$relative"
+    if ! git -c core.autocrlf=false merge-file -p "$work/ordinary/$relative" "$work/app/$relative" "$stage/$relative" > "$work/replay/$relative"; then
+        printf 'Exact canonical replay conflicted at %s; no rewritten source admitted.\n' "$relative" >&2
+        exit 1
+    fi
 done
 for relative in lib/private_{function_transcript,guide_preview,locale_preview_gate,locale_registry,morning_cues}.dart; do
     [[ ! -e "$work/replay/$relative" ]]
