@@ -362,7 +362,10 @@ void main() {
     final save = find.widgetWithText(FilledButton, 'Save block');
     expect(find.text('Building block'), findsOneWidget);
     expect(tester.getRect(vertical).bottom, lessThanOrEqualTo(672));
-    for (var i = 0; i < 28 && save.hitTestable().evaluate().isEmpty; i++) {
+    bool saveFullyVisible() =>
+        save.hitTestable().evaluate().isNotEmpty &&
+        tester.getRect(save).bottom <= 672;
+    for (var i = 0; i < 28 && !saveFullyVisible(); i++) {
       await tester.dragFrom(const Offset(20, 575), const Offset(0, -200));
       await tester.pumpAndSettle();
     }

@@ -116,9 +116,13 @@ void main() {
       );
       final selector = find.byType(DropdownButtonFormField<OfflineEdition>);
       await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => tester.tap(find.text('0.4.0').last));
-      await tester.pumpAndSettle();
+      final nextOption = find.text(next.version).last;
+      // The live transfer can animate continuously. Wait for the dropdown
+      // route we need rather than waiting for the entire UI to go idle.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(nextOption.hitTestable(), findsOneWidget);
+      await tester.runAsync(() => tester.tap(nextOption));
+      await tester.pump(const Duration(milliseconds: 400));
       final queue = find.widgetWithText(OutlinedButton, 'Queue download');
       bool enabled() =>
           queue.evaluate().isNotEmpty &&
@@ -139,8 +143,11 @@ void main() {
       await until(() => resume.evaluate().isNotEmpty);
       expect(tester.widget<FilledButton>(resume).onPressed, isNull);
       await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => tester.tap(find.text(first.version).last));
+      final firstOption = find.text(first.version).last;
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(firstOption.hitTestable(), findsOneWidget);
+      await tester.runAsync(() => tester.tap(firstOption));
+      await tester.pump(const Duration(milliseconds: 400));
       await until(() => resume.evaluate().isNotEmpty &&
           tester.widget<FilledButton>(resume).onPressed != null);
       final metered = find.widgetWithText(
@@ -924,7 +931,8 @@ void main() {
       );
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(FilledButton, 'Remove edition'));
-        for (var i = 0; i < 20; i++) {
+        for (var i = 0; i < 300 && (old.existsSync() ||
+            remove.evaluate().isNotEmpty); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 16));
         }
