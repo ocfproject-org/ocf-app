@@ -11,10 +11,20 @@ import pyatspi
 work = Path(sys.argv[1])
 
 def walk(node):
-    yield node
-    for child in node:
-        if child is not None:
-            yield from walk(child)
+    pending = [node]
+    for _ in range(600):
+        if not pending:
+            return
+        node = pending.pop()
+        try:
+            yield node, node.name or ""
+            pending.extend(
+                child for child in (node.getChildAtIndex(i)
+                                    for i in reversed(range(node.childCount)))
+                if child is not None
+            )
+        except (AttributeError, LookupError, RuntimeError):
+            continue
 
 def poll(func, seconds=45):
     deadline = time.monotonic() + seconds
@@ -26,13 +36,13 @@ def poll(func, seconds=45):
 
 def find(label):
     def query():
-        for item in walk(pyatspi.Registry.getDesktop(0)):
-            if item.name == label:
+        for item, name in walk(pyatspi.Registry.getDesktop(0)):
+            if name.partition("\n")[0] == label:
                 return item
     try:
         return poll(query)
     except AssertionError as e:
-        print('Visible tree:', [(i.name, i.getRoleName()) for i in walk(pyatspi.Registry.getDesktop(0))])
+        print('Visible tree:', [name for _, name in walk(pyatspi.Registry.getDesktop(0)) if name])
         raise AssertionError(label) from e
 
 def click(label):
@@ -54,8 +64,7 @@ def requests():
     log = work / 'requests'
     return log.read_text() if log.exists() else ''
 
-if not find('Settings'):
-    raise AssertionError('Settings not visible')
+find('Listen')
 click('Settings')
 find('Check for GitHub preview updates')
 assert not requests(), requests()

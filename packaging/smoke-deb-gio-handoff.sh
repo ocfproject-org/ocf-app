@@ -35,6 +35,12 @@ for attempt in {1..20}; do
   [[ -s "$work/port" ]] && break
   sleep .2
 done
+# Check the local server's verified CONNECT/TLS path before testing the app.
+curl --fail --silent --show-error --noproxy "" --proxy "http://127.0.0.1:$(cat "$work/port")" \
+  --cacert "$work/root.crt" \
+  "https://api.github.com/repos/ocfproject-org/ocf-app/releases?per_page=5&page=1" > "$work/feed.json"
+python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))[0]["tag_name"] == "v0.1.0-alpha.900002"' "$work/feed.json"
+: > "$work/requests"
 # CI runner sets up A as an operator. The app and harmless handler run non-root.
 sudo apt-get install -y -- "$old"
 [[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
@@ -62,11 +68,13 @@ for mime in application/vnd.debian.binary-package application/x-deb; do
   gio mime "$mime" | grep 'Default application.*ocf-ci-deb-witness.desktop'
 done
 export https_proxy="http://127.0.0.1:$(cat "$work/port")" HTTPS_PROXY="http://127.0.0.1:$(cat "$work/port")"
-export NO_PROXY='' no_proxy='' LC_ALL=C.UTF-8
-export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 GTK_MODULES=gail:atk-bridge ACCESSIBILITY_ENABLED=1
+unset LC_ALL LANGUAGE
+export NO_PROXY='' no_proxy='' LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8
+export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
   set -euo pipefail
-  /usr/bin/ocf-preview --enable-software-rendering > "$1/app.log" 2>&1 &
+  /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
+  /usr/bin/ocf-preview --safe-graphics > "$1/app.log" 2>&1 &
   child=$!
   trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
   /usr/bin/python3 "$2" "$1"
