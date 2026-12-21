@@ -1464,5 +1464,6 @@
   "linuxUpdateHeld": "Ya hay una descarga reservada para esta sesión. Usa el archivo si aún tienes su ruta o descarga la versión manualmente desde GitHub. Al cerrar sesión, se borra la descarga temporal.",
   "linuxUpdateCleanup": "Elimina el paquete temporal solo después de cerrar el instalador del sistema. Si no lo eliminas, la copia permanece en el almacenamiento temporal de sesión hasta que cierres la sesión.",
   "linuxUpdateRemove": "Eliminar el paquete temporal",
-  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión."
+  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.",
+  "helpPreviewUpdatesScreenshot": "Cuadro de actualización de Android Preview con las notas de la versión exacta, el historial de versiones y el botón Abrir versión en GitHub."
 }

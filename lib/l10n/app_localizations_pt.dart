@@ -5443,6 +5443,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Janela de atualização do Android Preview com as notas da versão exata, o histórico de versões e o botão Abrir versão no GitHub.';
+
+  @override
   String get directUpdateTitle => 'Atualizações do app';
 
   @override

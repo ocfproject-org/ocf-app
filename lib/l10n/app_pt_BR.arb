@@ -47,5 +47,6 @@
   "directInstallFailed": "Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.",
   "directInstallNotAllowed": "O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.",
   "directInstallInvalid": "O pacote não passou na verificação. Nada foi instalado.",
-  "directInstallCancelled": "Download da atualização cancelado."
+  "directInstallCancelled": "Download da atualização cancelado.",
+  "helpPreviewUpdatesScreenshot": "Janela de atualização do Android Preview com as notas da versão exata, o histórico de versões e o botão Abrir versão no GitHub."
 }
