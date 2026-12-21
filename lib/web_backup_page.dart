@@ -12,6 +12,7 @@ import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/practice_surface_copy.dart';
 import 'l10n/strings.dart';
 
 Future<WebBackup?> pickWebBackup({
@@ -105,6 +106,11 @@ class _WebBackupPageState extends State<WebBackupPage> {
         'preparation:ocf' => copy.webBackupOcfPrep,
         _ => subject?.toString() ?? copy.webBackupUnknown,
       };
+
+  static String _affirmationCategory(AppLocalizations copy, JsonObject row) {
+    final id = row['category'] as String;
+    return PracticeSurfaceCopy(copy).category(id, id);
+  }
 
   static ThemeMode? _mode(Object? name) => switch (name) {
     'system' => ThemeMode.system,
@@ -348,7 +354,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
                     ListTile(
                       title: SelectableText(row['text'] as String),
                       subtitle: Text(
-                        '${row['category']}${favorites.contains(row['id']) ? ' · ${copy.webBackupFavorite}' : ''}',
+                        '${_affirmationCategory(copy, row)}${favorites.contains(row['id']) ? ' · ${copy.webBackupFavorite}' : ''}',
                       ),
                     ),
                   for (final id in favorites.difference(customIds))

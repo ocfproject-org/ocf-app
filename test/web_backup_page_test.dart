@@ -10,8 +10,19 @@ import 'package:ocf_preview/web_backup_page.dart';
 import 'package:ocf_preview/web_backup_store.dart';
 
 void main() {
-  for (final (locale, title, choose, review, counts, confirm, invalid)
+  for (final (locale, title, choose, review, counts, confirm, invalid, show, category)
       in const [
+        (
+          Locale('en'),
+          'Website backups',
+          'Choose website backup',
+          'Private library',
+          '6 new · 0 already saved · 0 conflicts',
+          'Confirm import',
+          'Saved data was not replaced.',
+          'Show affirmations (1)',
+          'letting-go · Favorite',
+        ),
         (
           Locale('es'),
           'Copias de seguridad del sitio web',
@@ -20,6 +31,8 @@ void main() {
           '6 nuevos · 0 ya guardados · 0 conflictos',
           'Confirmar importación',
           'Los datos guardados no se reemplazaron.',
+          'Mostrar afirmaciones (1)',
+          'Soltar y creencias · Favorito',
         ),
         (
           Locale('pt', 'BR'),
@@ -29,6 +42,8 @@ void main() {
           '6 novos · 0 já salvos · 0 conflitos',
           'Confirmar importação',
           'Os dados salvos não foram substituídos.',
+          'Mostrar afirmações (1)',
+          'Desapego e crenças · Favorito',
         ),
       ]) {
     testWidgets('website backup review and invalid-file feedback use $locale', (
@@ -92,6 +107,18 @@ void main() {
       expect(find.text(counts), findsOneWidget);
       expect(find.text(confirm), findsOneWidget);
       expect(File('${dir.path}/website-library.json').existsSync(), isFalse);
+      await tester.ensureVisible(find.text(confirm));
+      await tester.tap(find.text(confirm));
+      await done();
+      await tester.ensureVisible(find.text(show));
+      await tester.tap(find.text(show));
+      await tester.pumpAndSettle();
+      expect(find.text(category), findsOneWidget);
+      expect(find.text('Café 漢字 🧠 é'), findsOneWidget);
+      final saved = await tester.runAsync(() => WebBackupStore(dir).load());
+      final stored = (saved!['custom'] as List).single as Map;
+      expect(stored['category'], 'letting-go');
+      expect(stored['text'], 'Café 漢字 🧠 é');
       expect(tester.takeException(), isNull);
     });
   }
