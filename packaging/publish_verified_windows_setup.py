@@ -59,6 +59,27 @@ def require_public_zip(release, version, zip_sha):
         raise ValueError("Exact upstream Windows ZIP is not on the public release")
 
 
+
+def require_same_run_artifact(artifact, env, source, expected):
+    run_id = env["GITHUB_RUN_ID"]
+    current = env["GITHUB_RUN_ATTEMPT"]
+    prefix = f"ocf-windows-setup-x64-{source}-{run_id}-"
+    name = artifact.get("name")
+    attempt = re.fullmatch(re.escape(prefix) + r"([1-9][0-9]{0,8})", name or "")
+    workflow = artifact.get("workflow_run") or {}
+    if not (
+        artifact.get("expired") is False
+        and attempt
+        and re.fullmatch(r"[1-9][0-9]{0,8}", current)
+        and int(attempt[1]) <= int(current)
+        and artifact.get("digest") == expected
+        and str(workflow.get("id")) == run_id
+        and workflow.get("head_sha") == source
+        and 0 < artifact["size_in_bytes"] <= MAX_PACKAGE + 1024**2
+    ):
+        raise ValueError("Setup artifact is not the exact same-run tested output")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for field in ("source", "version", "body-sha256", "release-id", "artifact-id",
@@ -87,16 +108,8 @@ def main():
 
         endpoint = f"{api}/actions/artifacts/{args.artifact_id}"
         artifact = json.loads(gh(endpoint))
-        exact_name = f"ocf-windows-setup-x64-{args.source}-{env['GITHUB_RUN_ID']}-{env['GITHUB_RUN_ATTEMPT']}"
         expected = "sha256:" + args.artifact_digest
-        if not (
-            artifact.get("expired") is False
-            and artifact.get("name") == exact_name
-            and artifact.get("digest") == expected
-            and str(artifact["workflow_run"]["id"]) == env["GITHUB_RUN_ID"]
-            and 0 < artifact["size_in_bytes"] <= MAX_PACKAGE + 1024**2
-        ):
-            raise ValueError("Setup artifact is not the exact same-run tested output")
+        require_same_run_artifact(artifact, env, args.source, expected)
 
         with tempfile.TemporaryDirectory(prefix="ocf-publish-windows-setup-") as tmp:
             work = Path(tmp)

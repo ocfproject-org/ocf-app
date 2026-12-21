@@ -308,6 +308,7 @@ jobs:
     needs: [plan, tag, freeze-plan, rehearsal-notes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     outputs:
+      producing-attempt: ${{ steps.windows-attempt.outputs.value }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: windows-2025
@@ -353,6 +354,9 @@ jobs:
           "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
+      - id: windows-attempt
+        shell: bash
+        run: echo "value=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -383,7 +387,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ needs.windows.outputs.producing-attempt }}
           path: ${{ runner.temp }}/ocf-portable-input
       - id: exercise
         name: Build and exercise Setup without changing release promotion

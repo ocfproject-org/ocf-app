@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from desktop_promotion import missing_assets, ownership_marker
-from publish_verified_windows_setup import digest, require_public_zip, stage
+from publish_verified_windows_setup import digest, require_public_zip, require_same_run_artifact, stage
 
 
 class WindowsSetupPromotionTest(unittest.TestCase):
@@ -66,6 +66,26 @@ class WindowsSetupPromotionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "artifact digest"):
                 stage(archive, "sha256:" + "0" * 64, self.version, root)
             self.assertFalse((root / self.name).exists())
+
+    def test_same_run_retry_accepts_only_verified_prior_attempt(self):
+        env = {"GITHUB_RUN_ID": "610", "GITHUB_RUN_ATTEMPT": "3"}
+        expected = "sha256:" + "b" * 64
+        name = f"ocf-windows-setup-x64-{self.source}-610-"
+        row = {"name": name + "1", "expired": False, "digest": expected,
+               "workflow_run": {"id": 610, "head_sha": self.source}, "size_in_bytes": 500}
+        require_same_run_artifact(row, env, self.source, expected)
+        require_same_run_artifact(dict(row, name=name + "3"), env, self.source, expected)
+        for change in (
+            {"name": name + "4"}, {"name": name + "0"}, {"name": name + "03"},
+            {"name": name.replace("-610-", "-.610-") + "2"},
+            {"name": name.replace(self.source, "4" * 40) + "2"},
+            {"digest": "sha256:" + "a" * 64},
+            {"workflow_run": {"id": 611, "head_sha": self.source}},
+            {"workflow_run": {"id": 610, "head_sha": "4" * 40}},
+            {"workflow_run": {"id": 610}},
+        ):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "same-run"):
+                require_same_run_artifact(dict(row, **change), env, self.source, expected)
 
     def test_requires_public_exact_windows_zip(self):
         matching = {"name": self.basename + ".zip", "digest": "sha256:" + self.zip_hash,
