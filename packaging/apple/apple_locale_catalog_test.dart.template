@@ -50,17 +50,50 @@ void main() {
     final guides = await OfficialFunctionGuides.load();
     final routes = <String>[];
 
+    var step = 'launch';
     Finder tab(String label) => find.byWidgetPredicate(
       (widget) => widget is NavigationDestination && widget.label == label,
     );
-    Future<void> tap(Finder finder) async {
+    Finder rootTab(int index) => find.byKey(PageStorageKey('root-tab-$index'));
+    Future<void> selectTab(String label, int index) async {
+      final node = tab(label);
+      expect(node, findsOneWidget, reason: '$step: visible destination $label');
+      await t.tap(node, warnIfMissed: true);
       await t.pumpAndSettle();
-      if (finder.evaluate().isEmpty) {
-        await t.scrollUntilVisible(finder.first, 100,
-          scrollable: find.byType(Scrollable).first, maxScrolls: 35);
+      final nav = find.byType(NavigationBar);
+      expect(t.widget<NavigationBar>(nav).selectedIndex, index,
+          reason: '$step: destination actually selected');
+      expect(rootTab(index), findsOneWidget, reason: '$step: selected tab body mounted');
+    }
+    Future<void> reveal(Finder finder, {Finder? within}) async {
+      await t.pumpAndSettle();
+      final scroll = within == null ? find.byType(Scrollable) :
+        find.descendant(of: within, matching: find.byType(Scrollable));
+      // Don't call finder.first before a lazy ListView actually builds its row.
+      // Start at the top if a prior visit preserved this list's scroll offset.
+      if (finder.evaluate().isEmpty && scroll.evaluate().isNotEmpty) {
+        final viewport = scroll.first;
+        final controller = t.state<ScrollableState>(viewport).position;
+        if (controller.hasContentDimensions && controller.pixels != controller.minScrollExtent) {
+          controller.jumpTo(controller.minScrollExtent);
+          await t.pumpAndSettle();
+        }
+        for (var i = 0; i < 35 && finder.evaluate().isEmpty; i++) {
+          final before = controller.pixels;
+          await t.drag(viewport, const Offset(0, -100));
+          await t.pumpAndSettle();
+          if (controller.pixels == before) break;
+        }
       }
+      expect(finder, findsWidgets, reason: '$step: $finder');
       await t.ensureVisible(finder.first);
-      await t.tap(finder.first.hitTestable());
+      await t.pumpAndSettle();
+    }
+    Future<void> tap(Finder finder, {Finder? within}) async {
+      await reveal(finder, within: within);
+      final visible = finder.hitTestable();
+      expect(visible, findsWidgets, reason: '$step: $finder must accept a tap');
+      await t.tap(visible.first);
       await t.pumpAndSettle();
     }
     Future<void> pop(Finder currentPage) async {
@@ -68,7 +101,8 @@ void main() {
       await t.pumpAndSettle();
     }
     Future<void> choose(AppLocalizations previous, String item, OcfLanguage expected) async {
-      await tap(tab(previous.tabSettings));
+      step = "change language from ${previous.localeName}";
+      await selectTab(previous.tabSettings, 3);
       final dropdown = find.byType(SettingsDropdown<OcfLanguage>);
       await tap(find.descendant(
         of: dropdown, matching: find.byType(DropdownButton<OcfLanguage>),
@@ -84,18 +118,36 @@ void main() {
       ('pt-BR', const Locale('pt', 'BR')),
     ]) {
       final copy = await AppLocalizations.delegate.load(loc);
-      await tap(tab(copy.tabSettings));
-      await tap(find.text(copy.listeningHelp));
+      step = '$tag Settings / Listening help';
+      await selectTab(copy.tabSettings, 3);
+      final helpEntry = find.descendant(
+        of: rootTab(3), matching: find.widgetWithText(TextButton, copy.listeningHelp),
+      );
+      await tap(helpEntry, within: rootTab(3));
+      expect(find.byType(ListeningHelpPage), findsOneWidget, reason: step);
       final article = appHelpGuides(copy).singleWhere((a) => a.id == 'app-start');
-      await tap(find.widgetWithText(ListTile, article.title));
-      expect(find.text(article.title), findsWidgets);
+      step = '$tag Start Here article';
+      await tap(find.widgetWithText(ListTile, article.title), within: find.byType(ListeningHelpPage));
+      expect(find.text(article.title), findsWidgets, reason: step);
+      await reveal(find.text(article.sections.first.blocks.first.text));
+      if (tag != 'en-US') {
+        final en = await AppLocalizations.delegate.load(const Locale('en'));
+        final original = appHelpGuides(en).singleWhere((a) => a.id == 'app-start');
+        expect(article.sections.first.blocks.first.text,
+          isNot(original.sections.first.blocks.first.text), reason: step);
+        expect(find.text(copy.helpEnglishGuideNotice), findsNothing, reason: step);
+      }
       expect(find.byType(ListeningHelpPage), findsNothing);
       await pop(find.text(article.title));
       await pop(find.byType(ListeningHelpPage));
       routes.add('$tag:help');
 
-      await tap(tab(copy.tabPlay));
-      await tap(find.widgetWithText(FilledButton, copy.browseOfficial));
+      step = '$tag Clear Zone Browse';
+      await selectTab(copy.tabPlay, 0);
+      final browseEntry = find.descendant(
+        of: rootTab(0), matching: find.widgetWithText(FilledButton, copy.browseOfficial),
+      );
+      await tap(browseEntry, within: rootTab(0));
       final browse = find.byType(OfficialPage);
       expect(browse, findsOneWidget);
       final search = find.byType(TextFormField);
@@ -111,8 +163,9 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
       final row = find.widgetWithText(ListTile, title);
+      await reveal(row, within: browse);
       expect(find.text(cues.join(' · ')), findsOneWidget);
-      await tap(row);
+      await tap(row, within: browse);
       expect(find.text(cues.join(' · ')), findsOneWidget);
       if (guide != null) {
         expect(find.text(tag == 'es'
@@ -133,6 +186,7 @@ void main() {
       routes.add('$tag:browse');
       await tap(find.byTooltip(copy.browseBack));
 
+      step = "$tag standalone Preparation reader";
       final prep = guides.privateGuides?.preparation(tag);
       expect(prep != null, localized);
       final prepName = prep?.title ?? 'Preparation Learning';
