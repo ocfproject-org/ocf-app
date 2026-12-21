@@ -1,10 +1,98 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/listening_help.dart';
+import 'package:ocf_preview/private_locale_registry.dart';
 import 'package:ocf_preview/private_translation_report.dart';
 
 void main() {
+  test('general Help scope requires the admitted matching resolved locale', () {
+    for (final (locale, resolved, allowed) in [
+      ('es', 'es', false),
+      ('es', null, true),
+      ('es', 'pt-BR', true),
+      ('pt-BR', 'pt', true),
+      ('en', 'en', true),
+      ('pt-PT', 'pt-PT', true),
+    ]) {
+      expect(
+        TranslationReviewScope.forHelpView(
+          locale: locale,
+          resolvedLocale: resolved,
+          provisional: allowed,
+        ),
+        isNull,
+      );
+    }
+  });
+
+  for (final (tag, locale, expectedTitle, reportTitle) in [
+    (
+      'es',
+      const Locale('es'),
+      'Ayuda para escuchar',
+      'Informar de un problema de traducción',
+    ),
+    (
+      'pt-BR',
+      const Locale('pt', 'BR'),
+      'Ajuda para ouvir',
+      'Relatar um problema de tradução',
+    ),
+    ('en', const Locale('en'), 'Listening help', ''),
+  ]) {
+    testWidgets(
+      'general route names the exact Help page only in supported localized content: $tag',
+      (t) async {
+        final raw = File('assets/help/listening-help.json').readAsStringSync();
+        final translation = tag == 'en'
+            ? ''
+            : File('assets/help/listening-help-$tag.json').readAsStringSync();
+        Future<void> show({required bool rejected}) async {
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              home: ListeningHelpPage(
+                load: () async => ListeningHelp.parse(raw),
+                loadReference: (_) async => rejected ? '{}' : translation,
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(find.text(expectedTitle), findsOneWidget);
+        }
+
+        await show(rejected: false);
+        if (tag == 'en' || !privateProvisionalLocalesAvailable) {
+          expect(find.byType(TranslationReportEntry), findsNothing);
+          return;
+        }
+        await t.tap(find.text(reportTitle));
+        await t.pumpAndSettle();
+        expect(
+          find.textContaining('listening-help', findRichText: true),
+          findsWidgets,
+        );
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        expect(find.text(expectedTitle), findsOneWidget);
+
+        await show(rejected: true);
+        expect(find.byType(TranslationReportEntry), findsNothing);
+        expect(find.text(reportTitle), findsNothing);
+      },
+    );
+  }
   testWidgets(
     'English, reviewed content and unknown contexts expose no action',
     (t) async {

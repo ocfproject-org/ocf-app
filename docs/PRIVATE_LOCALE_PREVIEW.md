@@ -94,7 +94,10 @@ published by this check.
 
 ### Translation corrections in staged Preview
 
-A provisional guide or recording detail shows a brief community translation
+Open **Settings → Listening help** for a general correction, or open a
+function’s recording details or guide to send a correction tied to that
+function. The general action appears only after the matching provisional
+Help translation loads. A provisional guide or recording detail shows a brief community translation
 label with a **Report a translation problem** action in Spanish or Brazilian
 Portuguese. This only appears when the displayed content has an admitted
 provisional pack. English, reviewed content and failed pack lookups do not

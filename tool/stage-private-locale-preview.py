@@ -294,6 +294,28 @@ def render_private_guide_source(raw: str) -> str:
     return raw
 
 
+def render_private_help_source(raw: str) -> str:
+    """Expose the general report only after the selected Help overlay loaded."""
+    raw = once(raw, "import 'reality_practice.dart';",
+               "import 'reality_practice.dart';\n"
+               "import 'private_locale_registry.dart';\n"
+               "import 'private_translation_report.dart';")
+    raw = once(raw, "            final appGuides = appHelpGuides(l10n);",
+               """            final appGuides = appHelpGuides(l10n);
+            final translationReport = TranslationReviewScope.forHelpView(
+              locale: _helpLocale(l10n),
+              resolvedLocale: help.locale,
+              provisional: privateProvisionalLocalesAvailable &&
+                  privateLocaleRegistry.containsKey(_helpLocale(l10n)),
+            );""")
+    return once(raw, """                if (!searching) ...[
+                  for (final article in appGuides)""",
+                """                if (!searching) ...[
+                  if (translationReport != null)
+                    TranslationReportEntry(scope: translationReport),
+                  for (final article in appGuides)""")
+
+
 def render_private_browse_source(raw: str) -> str:
     localized = once(raw, """        snapshot == null ||
         full.locales?.sourceSha256 != snapshot.sha256Hex)
@@ -602,6 +624,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     translation_report_source = read_regular(HERE / "private_translation_report.dart.in", 32 << 10)
     new_renderer = render_private_guide_source(rendered_guide.decode())
     new_browse = render_private_browse_source(browse.decode())
+    help_path = lib / "listening_help.dart"
+    new_help = render_private_help_source(read_regular(help_path, 128 << 10).decode())
     data = read_regular(HERE / "private_locale_preview_gate.dart.in", 64 << 10)
     new_main = once(main.decode(), IMPORT_LINE, IMPORT_LINE + "import 'private_locale_preview_gate.dart';\n")
     if canary is None:
@@ -714,6 +738,7 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         dst.write(read_regular(HERE / "private_function_transcript.dart.in", 64 << 10))
     (lib / "official_function_guide.dart").write_text(new_renderer, encoding="utf-8")
     (lib / "official_page.dart").write_text(new_browse, encoding="utf-8")
+    help_path.write_text(new_help, encoding="utf-8")
     (lib / "main.dart").write_text(new_main, encoding="utf-8")
     (root / "pubspec.yaml").write_text(new_pubspec, encoding="utf-8")
     print(f"Provisional locale assets staged: {', '.join(locales)}. Ordinary Settings stay English until the verified Preview admission path enables regional choices.")

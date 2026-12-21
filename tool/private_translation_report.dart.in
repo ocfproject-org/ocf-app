@@ -33,11 +33,24 @@ class TranslationReviewScope {
   }) {
     if (!provisional || (locale != 'es' && locale != 'pt-BR')) return null;
     if (contextId != 'function-guide-index' &&
+        contextId != 'listening-help' &&
         contextId != 'preparation-learning' &&
         !_functionId.hasMatch(contextId))
       return null;
     return TranslationReviewScope._(locale, contextId);
   }
+
+  static TranslationReviewScope? forHelpView({
+    required String? locale,
+    required String? resolvedLocale,
+    required bool provisional,
+  }) => locale != null && locale == resolvedLocale
+      ? forView(
+          locale: locale,
+          provisional: provisional,
+          contextId: 'listening-help',
+        )
+      : null;
 
   bool get spanish => locale == 'es';
   String get label => spanish
