@@ -92,7 +92,7 @@ void main() {
             ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português');
         await visible(transcriptAction);
         await tester.tap(transcriptAction);
-        await tester.pumpAndSettle();
+        await tester.pump();
         final functionReader = find.byType(SelectableText);
         await visible(functionReader);
         final verified = (await tester.runAsync(() => loadPrivateTranscriptCatalog(tag)))!;
