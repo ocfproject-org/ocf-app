@@ -3497,7 +3497,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Para alternar entre níveis de Foco em vigília. Mistura as bases na transição, e a varredura desaparece nos 4 segundos seguintes.';
+      'Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. O ajuste de transição do áudio de fundo é separado.';
 
   @override
   String get segExit => 'Sinal de saída';
@@ -3574,7 +3574,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Escolha um nível compatível de Foco em vigília para a varredura de saída.';
+      'Escolha Foco 10, 11, 12, 15 ou 21 para a varredura estéreo deste bloco.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'Para a varredura estéreo depois de “$block”, escolha um nível de Foco diferente para o próximo bloco: 10, 11, 12, 15 ou 21.';
+  }
 
   @override
   String get segSweepOrExit =>
