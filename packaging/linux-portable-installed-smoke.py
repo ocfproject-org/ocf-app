@@ -52,7 +52,10 @@ def main():
     args = parser.parse_args()
     listen, settings, language = WORDS[args.locale]
     find(listen, lambda name: name == listen)
-    tab = find(settings, lambda name: name == settings or name.startswith(settings + " "))
+    # GTK exposes Flutter tab captions and localized ordinal metadata on
+    # separate lines, e.g. "Settings\nTab 4 of 4". Match the exact caption;
+    # do not require an English ordinal or accept an English fallback.
+    tab = find(settings, lambda name: name.partition("\n")[0] == settings)
     action = tab.queryAction()
     if not any(action.doAction(i) for i in range(action.nActions)
                if action.getName(i).casefold() in {"click", "activate", "press", "tap"}):
