@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+#Requires -Version 5.1
 param([Parameter(Mandatory)][string]$ExpectedSid)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
@@ -20,14 +20,8 @@ if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $data)) {
     throw 'Unexpected existing fixture; refusing to touch profile.'
 }
 Add-Type -AssemblyName Accessibility
-$references = @(
-    [Accessibility.IAccessible].Assembly.Location
-    (Join-Path $PSHOME 'ref/System.Collections.dll')
-)
-if ($references.Where({ !(Test-Path -LiteralPath $_ -PathType Leaf) }).Count) {
-    throw 'Expected native accessibility compile references are unavailable.'
-}
-Add-Type -Path (Join-Path $PSScriptRoot 'accessibility.cs') -ReferencedAssemblies $references
+# Identical .NET Framework / Accessibility pairing to the verified #297 host.
+Add-Type -Path (Join-Path $PSScriptRoot 'accessibility.cs') -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location)
 function Launch-App([int]$Build) {
     if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -cne "0.1.0-alpha.$Build+$Build") {
         throw 'Installed executable version did not match the exact fixture.'
