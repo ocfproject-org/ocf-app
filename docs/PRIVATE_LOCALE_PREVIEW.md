@@ -55,3 +55,14 @@ to an installable edition is separate: require dedicated edition identity
 and visible Preview labeling, a package-bound allowlist of exact locale
 receipts, store/stable/default rejection, and installed-device upgrade/data
 retention checks. An ordinary Flutter Dart define is not a package identity.
+
+### Alpha.238 replay
+
+Replayed the private Spanish and Brazilian Portuguese source-only harness on
+Alpha.238 (`829e9ca00a898f56bb7781dfd5947aedf99ecf3e`). Both exact script
+projections, regional My Morning choices and stale-affirmation controls passed.
+Canonical English assets stayed byte-for-byte unchanged; the ordinary app
+manifest still contains no provisional packs. Locked Flutter dependencies,
+native engine build, default/invalid locale gates, and the real Settings and
+Personal Function text routes passed. This does not publish an installer or
+prove on-device microphone capture, rendered personal sessions or updates.

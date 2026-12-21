@@ -1,22 +1,22 @@
 {
-  "app_revision": "660b07bdba11a86eaafdfb57fa81f1448438b443",
+  "app_revision": "829e9ca00a898f56bb7781dfd5947aedf99ecf3e",
   "core_revision": "cd221c5d39d21a071419607753f546948287b13e",
   "locales": {
     "es": {
       "affirmations": "06fd96e85008b1d26561a3e2db02e171fa4d148e1ca1c7ae22a50a2955064c8f",
       "language": "spanish",
-      "morning": "661c3571124fad8e2aa837e11c2f8560af8379d9a0f0918fb6595e5eb141ec8a",
+      "morning": "59960ef248f3ac0725e99faccb0a635426f4a179c7d429ccc1a533bbfbf1588b",
       "personal": "226804ccf1533dc7b7bfce2c1514a7c7b8b3092bebda9a6ebd54843b3cbe11af",
       "prefix": "Activa"
     },
     "pt-BR": {
       "affirmations": "c8e8b9bc1707df023c9aa27784fa576db0c032974f04970bc8e21b5e373096f6",
       "language": "brazilianPortuguese",
-      "morning": "1609d656ae8e9bb3ca149a7884659c90261a1c043ee163f3e8f03c6db1e56820",
+      "morning": "2baef460deb7efef090f1b81b721c86578b2814457f0a5d76f852ee16734e942",
       "personal": "8c1acffbe9c549af78a1ab8047bc539e67716534cd6057e1cba103df007ce920",
       "prefix": "Ative"
     }
   },
-  "main_sha256": "69f24adaa4e45c74e101113069b3b156f0d1ba9117040a37a0e391be86601df0",
+  "main_sha256": "cb46cb9ee06fe2017314817010c43d9e316d172e8ebaa1b77f74cebc82edc001",
   "schema": 1
 }
