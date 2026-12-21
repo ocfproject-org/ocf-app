@@ -17,6 +17,13 @@ import 'package:material_ui/material_ui.dart';
 import 'app_identity.dart';
 
 import 'about.dart';
+import 'android_update_transport.dart';
+import 'direct_update_foreground.dart';
+import 'direct_update_preferences.dart';
+import 'direct_update_settings.dart';
+import 'installed_android_preview.dart';
+import 'local_preview_installer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
 import 'linux_stall_pulse.dart';
@@ -335,6 +342,8 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
+  ForegroundDirectUpdates? _directUpdates;
+  LocalPreviewInstaller? _previewInstaller;
   NativeEngine? _engine;
   ManagedLibrary? _library;
   bool _backupRecoveryBlocked = false;
@@ -639,6 +648,7 @@ class _ListeningPageState extends State<ListeningPage>
         }
       });
       unawaited(_takeReminderAction());
+      unawaited(_loadDirectUpdates());
     }
     unawaited(_loadLibrary());
     unawaited(_loadWelcome());
@@ -653,6 +663,80 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (error) {
       _error = 'Native audio is unavailable on this build.';
     }
+  }
+
+  Future<void> _loadDirectUpdates() async {
+    final installed = await readInstalledAndroidPreview();
+    if (!mounted || installed == null) return;
+    const store = LocalDirectUpdatePreferenceStore();
+    final updates = ForegroundDirectUpdates(
+      installed: installed.channel,
+      preferences: store,
+      history: store,
+      check: ({cancel}) => const AndroidPreviewUpdateChecker()
+          .check(installed.channel, cancel: cancel),
+    );
+    final installer = await LocalPreviewInstaller.available();
+    if (!mounted) {
+      updates.dispose();
+      return;
+    }
+    setState(() {
+      _directUpdates = updates..addListener(_onDirectUpdates);
+      _previewInstaller = installer ? LocalPreviewInstaller(installed.channel) : null;
+    });
+    await updates.foreground(
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+    );
+  }
+
+  void _onDirectUpdates() {
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _openDirectRelease(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  DirectUpdateSettings? _directUpdateSettings() {
+    final updates = _directUpdates;
+    return updates == null ? null : DirectUpdateSettings(
+      installed: updates.installed,
+      preferences: updates,
+      check: updates.manual,
+      openLink: _openDirectRelease,
+      availableOffer: updates.offer,
+      sharedCheckBusy: updates.checking,
+      install: _previewInstaller?.prepareAndHandoff,
+    );
+  }
+
+  Widget _directUpdateNotice() {
+    final updates = _directUpdates;
+    final notice = updates?.notice;
+    if (updates == null || notice == null) return const SizedBox.shrink();
+    final copy = ocfStrings(context);
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.system_update_outlined),
+        title: Semantics(liveRegion: true,
+          child: Text(copy.directUpdateAvailable(notice.asset.tag.substring(1))),
+        ),
+        trailing: IconButton(
+          tooltip: copy.directUpdateClose,
+          icon: const Icon(Icons.close),
+          onPressed: updates.dismissNotice,
+        ),
+        onTap: () async {
+          updates.dismissNotice();
+          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease, install: _previewInstaller?.prepareAndHandoff);
+          if (mounted && !opened) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(copy.directUpdateLinkFailed)),
+            );
+          }
+        },
+      ),
+    );
   }
 
   Future<void> _loadWelcome() async {
@@ -2254,6 +2338,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(_directUpdates?.foreground(state == AppLifecycleState.resumed));
     if (state != AppLifecycleState.resumed) return;
     _read();
     unawaited(_takeReminderAction());
@@ -2726,7 +2811,7 @@ class _ListeningPageState extends State<ListeningPage>
               label: Text(l10n.listeningHelp),
             ),
           ),
-          const AppBuildInfoCard(),
+          AppBuildInfoCard(directUpdates: _directUpdateSettings()),
           Text(
             l10n.languageLabel,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -3035,6 +3120,7 @@ class _ListeningPageState extends State<ListeningPage>
     }
     _refresh?.cancel();
     widget.downloadCompletion?.dismiss();
+    _directUpdates?.dispose();
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
@@ -3233,6 +3319,7 @@ class _ListeningPageState extends State<ListeningPage>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: OfficialSaveDownloadStatus(download: _officialSaveDownload),
               ),
+              _directUpdateNotice(),
               _miniPlayer(),
             ],
           ),

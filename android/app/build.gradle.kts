@@ -21,6 +21,13 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+
+// Explicit opt-in only for public GitHub Preview; never a generic Preview default.
+val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
+    .orNull == "true"
+check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
+    "The GitHub Preview installer cannot be included in a Play or F-Droid build."
+}
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -35,6 +42,17 @@ val buildDateUtc = providers.environmentVariable("SOURCE_DATE_EPOCH").map {
 
 android {
     buildFeatures { buildConfig = true }
+    sourceSets {
+        getByName("main").java.srcDir(
+            if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
+        )
+        if (githubPreviewInstaller) {
+            getByName("release") {
+                manifest.srcFile("src/githubPreview/AndroidManifest.xml")
+                res.srcDir("src/githubPreview/res")
+            }
+        }
+    }
     namespace = "org.ocfproject.ocf.preview"
     compileSdk = 36
     ndkVersion = "27.1.12297006"
@@ -51,6 +69,7 @@ android {
         manifestPlaceholders["ocfAppLabel"] =
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         minSdk = 24
         targetSdk = 36
@@ -112,6 +131,20 @@ android {
             if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
+    }
+}
+androidComponents {
+    finalizeDsl { config ->
+        if (githubPreviewInstaller) {
+            check(
+                config.defaultConfig.applicationId == "org.ocfproject.ocf.preview" &&
+                    config.productFlavors.isEmpty() &&
+                    config.buildTypes.getByName("release").applicationIdSuffix.isNullOrEmpty()
+            ) { "The GitHub installer requires the exact Preview application ID." }
+        }
+    }
+    beforeVariants(selector().all()) { variant ->
+        if (githubPreviewInstaller && variant.buildType != "release") variant.enable = false
     }
 }
 kotlin {

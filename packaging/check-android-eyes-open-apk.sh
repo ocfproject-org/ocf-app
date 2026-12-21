@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Independently verify the exact unsigned OCF Preview APK before any signing.
 set -euo pipefail
-[[ $# == 5 ]] || {
-  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64" >&2
+[[ $# == 5 || $# == 6 ]] || {
+  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64 [preview|github-preview]" >&2
   exit 2
 }
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -26,10 +26,24 @@ first=${badging%%$'\n'*}
 grep -Ex "(minSdkVersion|sdkVersion):'24'" <<<"$badging"
 grep -Fx "targetSdkVersion:'36'" <<<"$badging"
 grep -Fx "application-label:'OCF Preview'" <<<"$badging"
-if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
-  echo 'Unexpected installer permission on Eyes Open Preview.' >&2
-  exit 1
-fi
+channel=${6-preview}
+case "$channel" in
+  preview)
+    if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
+      echo 'Unexpected installer permission on Eyes Open Preview.' >&2
+      exit 1
+    fi
+    ;;
+  github-preview)
+    [[ $5 == arm64 ]]
+    analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
+    manifest=$(mktemp)
+    trap 'rm -f -- "$manifest"' EXIT
+    "$analyzer" manifest print "$apk" >"$manifest"
+    python3 "$(dirname "$0")/check-android-installer-manifest.py" --channel github-preview "$manifest"
+    ;;
+  *) exit 2 ;;
+esac
 "$tools/zipalign" -c -P 16 4 "$apk"
 if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
   echo 'Unexpected signed APK.' >&2

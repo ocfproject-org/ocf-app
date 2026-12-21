@@ -5097,6 +5097,141 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam.';
+
+  @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'Na versão Preview do Android do GitHub, abra Configurações → Sobre o OCF → Atualizações do app e toque em Verificar agora. Se você instalou o OCF pelo Google Play, verifique se há atualizações por lá.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'A verificação automática e os avisos de atualização são opções separadas, ambas desativadas inicialmente. Se ativada, a verificação ocorre aproximadamente uma vez por dia ao abrir ou voltar ao OCF. Os avisos aparecem apenas no OCF. Você pode verificar manualmente com as duas opções desativadas.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'A janela mostra as notas da versão exata quando disponíveis. O histórico de versões no GitHub é separado. Ao abrir a versão no GitHub, ela é exibida no navegador; o OCF não baixa nem instala a atualização.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Primeiro, faça e verifique um backup dos dados locais. Baixe o APK assinado do Preview daquela versão e atualize o app instalado. Se o Android não permitir a atualização, pare. Não desinstale o app nem apague seus dados.';
+
+  @override
+  String get directUpdateTitle => 'App updates';
+
+  @override
+  String get directUpdateAutomatic => 'Automatically check for updates';
+
+  @override
+  String get directUpdateNotifications => 'Show update notifications';
+
+  @override
+  String get directUpdateCheck => 'Check now';
+
+  @override
+  String get directUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get directUpdateCurrent => 'No compatible update was found.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'Couldn’t check for updates. Try again.';
+
+  @override
+  String get directUpdateLinkFailed => 'Couldn’t open the link.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'Couldn’t load or save update settings.';
+
+  @override
+  String get directUpdateRetry => 'Try again';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'Update $version is available';
+  }
+
+  @override
+  String directUpdateSize(String size) {
+    return 'Download size: $size';
+  }
+
+  @override
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
+  }
+
+  @override
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
+  }
+
+  @override
+  String get directUpdateNotesMissing =>
+      'Release notes for this version aren’t available.';
+
+  @override
+  String directUpdateWhatsNew(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Histórico de versões no GitHub';
+
+  @override
+  String get directUpdateRelease => 'Open GitHub release';
+
+  @override
+  String get directUpdateClose => 'Close';
+
+  @override
+  String get directUpdateOffline =>
+      'Couldn’t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub is limiting update checks right now. Try again later.';
+
+  @override
+  String get directInstallStart => 'Transferir atualização verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar transferência';
+
+  @override
+  String get directInstallCancelling => 'A cancelar…';
+
+  @override
+  String get directInstallVerifying => 'A verificar o APK transferido…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'A transferir atualização… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'O Android vai pedir-lhe que confirme a atualização. Pode cancelá-la nesse ecrã.';
+
+  @override
+  String get directInstallFailed =>
+      'Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'O pacote não passou na verificação. Não foi instalado nada.';
+
+  @override
+  String get directInstallCancelled =>
+      'Transferência da atualização cancelada.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5177,4 +5312,119 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String backupSavedAt(String name, String location) {
     return '$name foi salvo e verificado. Local: $location.';
   }
+
+  @override
+  String get directUpdateTitle => 'Atualizações do app';
+
+  @override
+  String get directUpdateAutomatic => 'Verificar atualizações automaticamente';
+
+  @override
+  String get directUpdateNotifications => 'Mostrar notificações de atualização';
+
+  @override
+  String get directUpdateCheck => 'Verificar agora';
+
+  @override
+  String get directUpdateChecking => 'Verificando atualizações…';
+
+  @override
+  String get directUpdateCurrent =>
+      'Nenhuma atualização compatível foi encontrada.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'Não foi possível verificar atualizações. Tente novamente.';
+
+  @override
+  String get directUpdateLinkFailed => 'Não foi possível abrir o link.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'Não foi possível carregar ou salvar as configurações de atualização.';
+
+  @override
+  String get directUpdateRetry => 'Tentar novamente';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'A versão $version está disponível';
+  }
+
+  @override
+  String directUpdateSize(String size) {
+    return 'Tamanho do download: $size';
+  }
+
+  @override
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
+  }
+
+  @override
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
+  }
+
+  @override
+  String get directUpdateNotesMissing =>
+      'As notas desta versão não estão disponíveis.';
+
+  @override
+  String directUpdateWhatsNew(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Histórico de versões no GitHub';
+
+  @override
+  String get directUpdateRelease => 'Abrir a versão no GitHub';
+
+  @override
+  String get directUpdateClose => 'Fechar';
+
+  @override
+  String get directUpdateOffline =>
+      'Não foi possível acessar o GitHub. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'O GitHub está limitando as verificações de atualização. Tente de novo mais tarde.';
+
+  @override
+  String get directInstallStart => 'Baixar atualização verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar download';
+
+  @override
+  String get directInstallCancelling => 'Cancelando…';
+
+  @override
+  String get directInstallVerifying => 'Verificando o APK baixado…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Baixando atualização… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'O Android vai pedir que você confirme a atualização. Você pode cancelar nessa tela.';
+
+  @override
+  String get directInstallFailed =>
+      'Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'O pacote não passou na verificação. Nada foi instalado.';
+
+  @override
+  String get directInstallCancelled => 'Download da atualização cancelado.';
 }

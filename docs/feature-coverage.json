@@ -51,5 +51,25 @@
       "docs/screenshots/timeline-bed-transition.png"
     ],
     "capture": "Real Timeline widget rendered from 6b2e277e4508fed0ef27c97cafb7499919c78252 in a Linux-hosted Flutter test at 620×925 logical pixels. A synthetic saved timeline has the four-second choice selected. This is not an installed Android capture."
+  },
+  "feature-manual-preview-update-check.txt": {
+    "name": "App updates for Android Preview",
+    "help_id": "app-preview-updates",
+    "screenshots": [
+      "docs/screenshots/android-preview-app-update-settings.png",
+      "docs/screenshots/android-preview-app-update-available.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
+    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
+  },
+  "feature-preview-foreground-update-check.txt": {
+    "name": "App updates for Android Preview",
+    "help_id": "app-preview-updates",
+    "screenshots": [
+      "docs/screenshots/android-preview-app-update-settings.png",
+      "docs/screenshots/android-preview-app-update-available.png"
+    ],
+    "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
+    "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
   }
 }

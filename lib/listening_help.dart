@@ -55,6 +55,7 @@ enum AppHelpTopic {
   listen('app-start'),
   player('app-player'),
   quickPlay('app-quick-play'),
+  previewUpdates('app-preview-updates'),
   smartPlay('app-smart-play'),
   offline('app-offline'),
   stereo('app-stereo'),
@@ -75,6 +76,7 @@ enum AppHelpTopic {
     listen => strings.helpTopicListen,
     player => strings.helpTopicPlayer,
     quickPlay => strings.quickPlay,
+    previewUpdates => strings.directUpdateTitle,
     smartPlay => strings.helpTopicSmartPlay,
     offline => strings.helpTopicOffline,
     stereo => strings.helpTopicStereo,
@@ -148,10 +150,22 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpQuickPlayUntimed,
     ]),
   ]),
+  _nativeGuide(AppHelpTopic.previewUpdates.id, copy.directUpdateTitle, [
+    _nativeSection('check-for-updates', copy.directUpdateCheck, [
+      copy.helpPreviewUpdatesCheck,
+      copy.helpPreviewUpdatesPreferences,
+    ]),
+    _nativeSection('read-and-update', copy.directUpdateRelease, [
+      copy.helpPreviewUpdatesRelease,
+      copy.helpPreviewUpdatesKeepData,
+    ]),
+  ]),
   ..._appGuides.skip(1),
 ];
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
+const _previewUpdateScreenshot =
+    'docs/screenshots/android-preview-app-update-available.png';
 
 final _appGuides = [
   _nativeGuide('app-start', 'Start here in the app', [
@@ -670,6 +684,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickPlayScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickPlayScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.previewUpdates.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _previewUpdateScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpPreviewUpdatesScreenshot,
                 ),
               ),
             if (openWebsiteGuide case final openWebsite?)
