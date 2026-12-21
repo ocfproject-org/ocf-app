@@ -20,7 +20,14 @@ if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $data)) {
     throw 'Unexpected existing fixture; refusing to touch profile.'
 }
 Add-Type -AssemblyName Accessibility
-Add-Type -Path (Join-Path $PSScriptRoot 'accessibility.cs') -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location)
+$references = @(
+    [Accessibility.IAccessible].Assembly.Location
+    (Join-Path $PSHOME 'ref/System.Collections.dll')
+)
+if ($references.Where({ !(Test-Path -LiteralPath $_ -PathType Leaf) }).Count) {
+    throw 'Expected native accessibility compile references are unavailable.'
+}
+Add-Type -Path (Join-Path $PSScriptRoot 'accessibility.cs') -ReferencedAssemblies $references
 function Launch-App([int]$Build) {
     if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -cne "0.1.0-alpha.$Build+$Build") {
         throw 'Installed executable version did not match the exact fixture.'
@@ -110,6 +117,87 @@ public static class OcfFixtureCapture {
         Write-Output 'Client-only screenshot unavailable; no substitute captured.'
     }
 }
+# Inno's documented AppMutex prompt offers Cancel. Inspect only the owned
+# installer window and dispatch only its identified native Cancel control.
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Collections.Generic;
+public static class OcfSetupPrompt {
+  private delegate bool Visit(IntPtr hwnd, IntPtr data);
+  [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr root, Visit visit, IntPtr data);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder text, int max);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hwnd);
+  [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, UIntPtr wp, IntPtr lp, uint flags, uint timeout, out UIntPtr result);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, EntryPoint="SendMessageTimeoutW")]
+  private static extern IntPtr ReadCaption(IntPtr hwnd, uint message, UIntPtr wp, StringBuilder lp, uint flags, uint timeout, out UIntPtr result);
+  private static bool Owned(IntPtr hwnd, uint pid) {
+    uint owner; GetWindowThreadProcessId(hwnd, out owner);
+    return owner == pid && IsWindowVisible(hwnd);
+  }
+  public static bool Cancel(IntPtr hwnd, uint pid, bool accessibleRunning) {
+    if (!Owned(hwnd, pid)) return false;
+    var candidates = new List<IntPtr>();
+    bool running = false;
+    EnumChildWindows(hwnd, (child, ignored) => {
+      if (!Owned(child, pid)) return true;
+      var text = new StringBuilder(1024);
+      var kind = new StringBuilder(128);
+      UIntPtr copied;
+      if (GetWindowText(child, text, text.Capacity) == 0)
+        ReadCaption(child, 0x000D, new UIntPtr((uint)text.Capacity), text, 2, 350, out copied);
+      GetClassName(child, kind, kind.Capacity);
+      string value = text.ToString().Replace("&", "").Trim();
+      if (value.IndexOf("is currently running", StringComparison.OrdinalIgnoreCase) >= 0 &&
+          value.IndexOf("OCF Preview", StringComparison.OrdinalIgnoreCase) >= 0) running = true;
+      if (value == "Cancel" && kind.ToString().EndsWith("Button", StringComparison.Ordinal) &&
+          IsWindowEnabled(child)) candidates.Add(child);
+      return true;
+    }, IntPtr.Zero);
+    if (!(running || accessibleRunning) || candidates.Count != 1 || !Owned(candidates[0], pid)) return false;
+    UIntPtr result;
+    return SendMessageTimeout(candidates[0], 0x00F5, UIntPtr.Zero, IntPtr.Zero, 2, 2000, out result) != IntPtr.Zero;
+  }
+}
+"@
+function Cancel-Running-Upgrade {
+    $starter = Start-Process -FilePath (Join-Path $PSScriptRoot 'b.exe') -ArgumentList @('/NORESTART') -PassThru
+    $until = [DateTime]::UtcNow.AddSeconds(20)
+    $seen = [Collections.Generic.HashSet[uint32]]::new()
+    $null = $seen.Add([uint32]$starter.Id)
+    $clicked = $false
+    do {
+        $rows = Get-CimInstance Win32_Process
+        foreach ($row in $rows) {
+            if ($seen.Contains([uint32]$row.ParentProcessId)) {
+                $null = $seen.Add([uint32]$row.ProcessId)
+            }
+        }
+        foreach ($row in $rows) {
+            if (!$seen.Contains([uint32]$row.ProcessId)) { continue }
+            $owner = Invoke-CimMethod -InputObject $row -MethodName GetOwnerSid -ErrorAction SilentlyContinue
+            if (!$owner -or $owner.ReturnValue -ne 0 -or $owner.Sid -cne $ExpectedSid) { continue }
+            $window = Get-Process -Id $row.ProcessId -ErrorAction SilentlyContinue
+            if (!$window -or $window.MainWindowHandle -eq 0) { continue }
+            $handle = $window.MainWindowHandle
+            $pidValue = [uint32]$window.Id
+            $accessibleRunning = [OcfWindowsAccessibility]::ContainsOwnedText($handle,$pidValue,'is currently running') -and
+                [OcfWindowsAccessibility]::ContainsOwnedText($handle,$pidValue,'OCF Preview')
+            if ([OcfSetupPrompt]::Cancel($handle,$pidValue,$accessibleRunning)) {
+                $clicked = $true
+                break
+            }
+        }
+        if (!$clicked) { Start-Sleep -Milliseconds 250 }
+    } until ($clicked -or $starter.HasExited -or [DateTime]::UtcNow -ge $until)
+    if (!$clicked -or !$starter.WaitForExit(12000) -or $starter.ExitCode -eq 0) {
+        throw 'Did not verify explicit native Cancel on the mutex prompt.'
+    }
+}
 function Is-Locked {
     try {
         $lock = [Threading.Mutex]::OpenExisting('Local\OCFProject.OCF.Windows.User.Update')
@@ -139,6 +227,14 @@ try {
         throw 'Running A was not protected from Setup B.'
     }
     Write-Output 'Setup B was blocked while A ran; A and synthetic data remained unchanged.'
+    Cancel-Running-Upgrade
+    $app.Refresh()
+    if ($app.HasExited -or !(Is-Locked) -or
+        (Get-FileHash -LiteralPath $exe).Hash -cne $aHash -or
+        (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
+        throw 'Cancel disturbed A or its data.'
+    }
+    Write-Output 'Clicked real Cancel on the owned Inno AppMutex prompt; A remained active and its executable/data hashes were unchanged.'
     Close-App $app
     $app = $null
     if (Is-Locked) { throw 'Mutex persisted after normal app exit.' }
