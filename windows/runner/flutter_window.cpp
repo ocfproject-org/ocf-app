@@ -35,6 +35,14 @@ bool FlutterWindow::OnCreate() {
       &flutter::StandardMethodCodec::GetInstance());
   setup_channel.SetMethodCallHandler(
       [](const auto& call, auto result) {
+        if (call.method_name() == "holdInstallMutex") {
+          // Inno Setup checks for this exact session-local object. Keep the
+          // handle until process exit, including any shutdown work.
+          static HANDLE install_mutex =
+              CreateMutexW(nullptr, FALSE, L"Local\\OCFProject.OCF.Windows.User.Update");
+          result->Success(flutter::EncodableValue(install_mutex != nullptr));
+          return;
+        }
         if (call.method_name() != "attachmentSave") {
           result->NotImplemented();
           return;

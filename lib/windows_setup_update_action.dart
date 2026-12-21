@@ -129,7 +129,8 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
   @override
   Widget build(BuildContext context) {
     if (!(widget.eligible ??
-        supportsWindowsSetupCheck(version: widget.version))) {
+        (windowsSetupUpgradeReady &&
+            supportsWindowsSetupCheck(version: widget.version)))) {
       return const SizedBox.shrink();
     }
     return TextButton.icon(

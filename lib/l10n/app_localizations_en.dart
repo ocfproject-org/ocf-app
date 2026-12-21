@@ -5046,7 +5046,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get winUpdateUnsigned =>
-      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.';
+      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.';
 
   @override
   String winUpdateNotes(String version) {

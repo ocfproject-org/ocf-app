@@ -13,7 +13,7 @@ the file under Windows attachment policy. Failure or quarantine stops the
 flow; the official releases page remains available. The user is told the
 setup is unsigned and must confirm opening it separately. Opening uses
 the native Windows shell through the external launcher, not a command
-interpreter, and does not request elevation or bypass Windows UI.
+interpreter, and does not request elevation or bypass Windows UI. Save your work and close OCF normally when setup asks. The setup checks the running app through the session-local OCF installer mutex; neither side force-closes the app or restarts it automatically.
 
 A release checksum detects mismatched downloads, not a publisher
 signature. The metadata, setup and checksum share GitHub as a trust

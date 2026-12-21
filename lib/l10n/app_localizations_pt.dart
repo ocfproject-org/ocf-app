@@ -5117,7 +5117,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get winUpdateUnsigned =>
-      'Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança.';
+      'Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.';
 
   @override
   String winUpdateNotes(String version) {

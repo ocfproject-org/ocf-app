@@ -8473,7 +8473,7 @@ abstract class AppLocalizations {
   /// No description provided for @winUpdateUnsigned.
   ///
   /// In en, this message translates to:
-  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.'**
+  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.'**
   String get winUpdateUnsigned;
 
   /// No description provided for @winUpdateNotes.

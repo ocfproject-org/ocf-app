@@ -1401,7 +1401,7 @@
   "winUpdateError": "No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.",
   "winUpdateDownload": "Descargar instalador",
   "winUpdateOpen": "Abrir el instalador de Windows",
-  "winUpdateUnsigned": "Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad.",
+  "winUpdateUnsigned": "Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.",
   "winUpdateNotes": "Novedades de {version}",
   "winUpdateVersion": "Actualización de Windows {version}"
 }

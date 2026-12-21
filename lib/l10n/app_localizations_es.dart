@@ -5146,7 +5146,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get winUpdateUnsigned =>
-      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad.';
+      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.';
 
   @override
   String winUpdateNotes(String version) {

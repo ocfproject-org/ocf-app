@@ -1389,7 +1389,7 @@
   "winUpdateError": "Não foi possível verificar a atualização do Windows. Tente novamente ou visite a página oficial de versões.",
   "winUpdateDownload": "Baixar instalador",
   "winUpdateOpen": "Abrir o instalador do Windows",
-  "winUpdateUnsigned": "Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança.",
+  "winUpdateUnsigned": "Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.",
   "winUpdateNotes": "Novidades da versão {version}",
   "winUpdateVersion": "Atualização do Windows {version}"
 }

@@ -2853,7 +2853,7 @@
   "winUpdateError": "Could not verify the Windows update. Try again or visit the official releases page.",
   "winUpdateDownload": "Download setup",
   "winUpdateOpen": "Open Windows setup",
-  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.",
+  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
   "winUpdateNotes": "What’s new in {version}",
   "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
   "winUpdateVersion": "Windows update {version}",

@@ -6,6 +6,25 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
+const _attachment = MethodChannel('ocf/windows-setup-update');
+bool _installMutexHeld = false;
+bool get windowsSetupUpgradeReady => _installMutexHeld;
+
+/// Invoked only at direct per-user installer startup, never on portable or
+/// store runs. Failure hides the native update action but does not affect OCF.
+Future<void> initializeWindowsSetupUpgrade() async {
+  if (!supportsWindowsSetupCheck(
+    version: const String.fromEnvironment('OCF_APP_VERSION'),
+  ))
+    return;
+  try {
+    _installMutexHeld =
+        await _attachment.invokeMethod<bool>('holdInstallMutex') == true;
+  } catch (_) {
+    _installMutexHeld = false;
+  }
+}
+
 const windowsSetupChannel = <String, Object>{
   'schema': 1,
   'channel': 'github-install',
@@ -203,7 +222,8 @@ Future<String> _text(Uri url, int limit, {bool asset = false}) =>
     }, asset: asset);
 
 Future<WindowsSetupOffer?> checkWindowsSetup(String version) async {
-  if (!supportsWindowsSetupCheck(version: version)) return null;
+  if (!windowsSetupUpgradeReady || !supportsWindowsSetupCheck(version: version))
+    return null;
   return selectWindowsSetup(
     jsonDecode(await _text(Uri.parse(_api), 1024 * 1024)),
     version,
@@ -227,7 +247,8 @@ Future<StagedWindowsSetup> stageWindowsSetup(
   WindowsSetupOffer offer,
   String installed,
 ) async {
-  if (!supportsWindowsSetupCheck(version: installed))
+  if (!windowsSetupUpgradeReady ||
+      !supportsWindowsSetupCheck(version: installed))
     throw StateError('Not an installer channel');
   final build = _version.firstMatch(offer.version)?.group(1);
   final current = _version.firstMatch(installed)?.group(1);
@@ -274,11 +295,10 @@ Future<StagedWindowsSetup> stageWindowsSetup(
       throw const FormatException('Windows setup checksum mismatch');
     }
     final setup = StagedWindowsSetup(file, expected, offer.size);
-    final saved = await const MethodChannel('ocf/windows-setup-update')
-        .invokeMethod<bool>('attachmentSave', {
-          'path': file.path,
-          'source': offer.url.toString(),
-        });
+    final saved = await _attachment.invokeMethod<bool>('attachmentSave', {
+      'path': file.path,
+      'source': offer.url.toString(),
+    });
     if (saved != true || !await setup.stillVerified()) {
       throw const FormatException('Windows attachment validation failed');
     }
