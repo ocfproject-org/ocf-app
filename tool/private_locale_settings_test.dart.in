@@ -70,7 +70,10 @@ void main() {
       final canonical=OfficialFunctionGuides.read(raw);
       await t.pumpWidget(MaterialApp(
         locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: OfficialFunctionGuidePage(content: canonical, id: 'OCF-FND-001',
           hasRecording: const {}, preparationId: preparationLearningId)));
