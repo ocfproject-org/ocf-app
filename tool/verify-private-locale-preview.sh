@@ -56,7 +56,7 @@ git -C "$app_repo" archive "${pins[0]}" | tar -x -C "$scratch/app"
 GIT_LFS_SKIP_SMUDGE=1 git -C "$core_repo" archive "${pins[1]}" | tar -x -C "$scratch/core"
 # The ordinary pinned App must not include any provisional catalogs, even
 # though the checked-in guide draft source itself is present in the repo.
-if grep -Eq '^[[:space:]]*-[[:space:]]+assets/(personal/provisional|catalog/function-locales-draft|practice/(affirmations|morning-cues)-)' "$scratch/app/pubspec.yaml"; then
+if grep -Eq '^[[:space:]]*-[[:space:]]+assets/(personal/provisional|catalog/(function|preparation)-locales-draft|practice/(affirmations|morning-cues)-)' "$scratch/app/pubspec.yaml"; then
   echo "Provisional asset declared in ordinary App manifest." >&2
   exit 1
 fi
@@ -73,6 +73,7 @@ run_gate() {
 }
 run_gate "exact Personal script projection" "$python" "$here/project-private-personal-receipts.py" "$scratch"
 run_gate "exact Morning Cue projection" "$python" "$here/project-private-morning-receipts.py" "$scratch"
+run_gate "exact standalone Preparation projection" "$python" "$here/project-private-preparation-receipts.py"
 git -C "$audio_repo" show "${pins[2]}:site/assets/js/affirmations-data.js" >"$scratch/audio/canonical.js"
 for locale in es pt-BR; do
   asset="docs/localization/affirmations-drafts/$locale.json"
@@ -81,6 +82,7 @@ for locale in es pt-BR; do
 done
 stage="$(mktemp -d /tmp/ocf-private-locale.XXXXXXXX)"
 cp -a -- "$scratch/app/." "$stage/"
+cp -a -- "$here/../assets/catalog/preparation-locales-draft" "$stage/assets/catalog/"
 for file in "$here"/{stage-private-locale-preview.py,private-locale-registry.json,private_*.dart.in}; do
   cp -- "$file" "$stage/tool/"
 done

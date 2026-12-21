@@ -31,7 +31,7 @@ ENGLISH = {
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 DRAFT_PATH = re.compile(
-    r"(?:assets/(?:personal/provisional|catalog/function-locales-draft|locale-canary)/.+"
+    r"(?:assets/(?:personal/provisional|catalog/(?:function|preparation)-locales-draft|locale-canary)/.+"
     r"|assets/practice/(?:affirmations|morning-cues)-[^/]+\.json)\Z"
 )
 
@@ -47,6 +47,7 @@ def pinned_drafts(locale):
         f"assets/personal/provisional/{locale}.json": row["personal"],
         f"assets/practice/morning-cues-{locale}.json": row["morning"],
         f"assets/practice/affirmations-{locale}.json": row["affirmations"],
+        f'{STAGE["PREPARATION_ASSET_DIRECTORY"]}/{locale}.json': STAGE["PREPARATION_PINS"][locale],
         **{
             f"assets/catalog/function-locales-draft/{name}.json": digest
             for name, digest in STAGE["GUIDE_PINS"].items()

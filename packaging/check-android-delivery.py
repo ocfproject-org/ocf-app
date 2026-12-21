@@ -32,7 +32,7 @@ def run(*args):
 
 PROVISIONAL_LOCALE_ASSET = re.compile(
     r"assets/flutter_assets/assets/"
-    r"(?:(?:personal/provisional|catalog/function-locales-draft|locale-canary)/.+"
+    r"(?:(?:personal/provisional|catalog/(?:function|preparation)-locales-draft|locale-canary)/.+"
     r"|practice/(?:affirmations|morning-cues)-[^/]+\.json)\Z"
 )
 

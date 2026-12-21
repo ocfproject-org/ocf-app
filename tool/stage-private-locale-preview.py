@@ -87,6 +87,26 @@ GUIDE_PINS = {
     "cue-prose-pt-BR": "d8d26793b1e0367e298ecc6fbbacfb95ecfd1d8d80e77f6d3763fc78b11a1ac2",
     "guide-supplement-pt-BR": "5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79",
 }
+PREPARATION_ASSET_DIRECTORY = "assets/catalog/preparation-locales-draft"
+PREPARATION_PINS = {
+    "es": "d57de72d0e5fd91bf8004ad7bbea98f98b9cb1fb4548685931cf475cdf327ee7",
+    "pt-BR": "09e66d2b329b2ea9466546ba5bb4bf700425a646eacf10efaff0c21658507b8e",
+}
+
+
+def read_preparation_packs(locales, source_root=HERE.parent):
+    packs = {}
+    source = source_root / PREPARATION_ASSET_DIRECTORY
+    if source.is_symlink():
+        raise ValueError("refusing symlinked Preparation source directory")
+    for locale in locales:
+        raw = read_regular(source / f"{locale}.json", 64 << 10)
+        if sha256(raw) != PREPARATION_PINS[locale]:
+            raise ValueError("unverified standalone Preparation draft: " + locale)
+        packs[locale] = raw
+    return packs
+
+
 MAIN_SHA = REGISTRY["main_sha256"]
 PINS = {tag: (CORE_REVISION, row["personal"]) for tag, row in LANGUAGES.items()}
 STARTUP = "  runApp(const OcfPreview());\n  startLinuxStallPulse();"
@@ -417,6 +437,14 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             browse_payloads[basename] = source
         if sha256(source) != digest or json.loads(source).get("status") != "translation-draft":
             raise ValueError("unverified guide draft: " + basename)
+    preparation_packs = read_preparation_packs(locales)
+    preparation_target = root / PREPARATION_ASSET_DIRECTORY
+    if preparation_target.is_symlink():
+        raise ValueError("refusing symlinked Preparation target directory")
+    for locale, raw in preparation_packs.items():
+        path = preparation_target / f"{locale}.json"
+        if os.path.lexists(path) and read_regular(path, 64 << 10) != raw:
+            raise ValueError("stale standalone Preparation staging target: " + locale)
     guide_preview_template = read_regular(HERE / "private_guide_preview.dart.in", 64 << 10)
     new_renderer = render_private_guide_source(rendered_guide.decode())
     new_browse = render_private_browse_source(browse.decode())
@@ -458,6 +486,11 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     guide_declarations = "".join(f"    - assets/catalog/function-locales-draft/{name}.json\n" for name in guide_pins)
     new_pubspec = once(new_pubspec, "    - assets/catalog/function-guides.json\n",
                        "    - assets/catalog/function-guides.json\n" + guide_declarations)
+    preparation_declarations = "".join(
+        f"    - {PREPARATION_ASSET_DIRECTORY}/{locale}.json\n" for locale in preparation_packs
+    )
+    new_pubspec = once(new_pubspec, "    - assets/catalog/function-guides.json\n",
+                       "    - assets/catalog/function-guides.json\n" + preparation_declarations)
     morning_line = "    - assets/practice/morning-cues.json\n"
     morning_declarations = "".join(f"    - assets/practice/morning-cues-{loc}.json\n" for loc in locales)
     new_pubspec = once(new_pubspec, morning_line, morning_line + morning_declarations)
@@ -484,6 +517,12 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             dst.write(payload)
     for path, data_with_help in staged_language_help.items():
         path.write_text(data_with_help, encoding="utf-8")
+    preparation_target.mkdir(mode=0o700, exist_ok=True)
+    for locale, raw in preparation_packs.items():
+        path = preparation_target / f"{locale}.json"
+        if not path.exists():
+            with path.open("xb") as dst:
+                dst.write(raw)
     private.mkdir(mode=0o700)
     for loc, raw in morning_prepared.items():
         with morning_paths[loc].open("xb") as dst:

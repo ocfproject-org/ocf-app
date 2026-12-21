@@ -63,6 +63,7 @@ cp "$scratch/app/assets/practice/morning-cues.json" "$scratch/morning-cues.json"
 export PYTHONPATH="$scratch/core/scripts"
 "$python" "$here/project-private-personal-receipts.py" "$scratch"
 "$python" "$here/project-private-morning-receipts.py" "$scratch"
+"$python" "$here/project-private-preparation-receipts.py"
 git -C "$audio" show "${pins[2]}:site/assets/js/affirmations-data.js" >"$scratch/affirmations.js"
 IFS=, read -r -a tags <<< "$locale"
 for tag in "${tags[@]}"; do

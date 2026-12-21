@@ -46,3 +46,23 @@ for a session's audio. An edition added by runtime
 catalog refresh without a matching bundled receipt has no transcript or
 recording release notes until the app's projection is refreshed. There is no
 fallback to another edition, locale, narrator, or to current guide wording.
+
+### Provisional standalone Preparation Learning text
+
+`preparation-locales-draft/` holds the untimed, text-only standalone session in
+Spanish and Brazilian Portuguese, not a transcript synchronized to any audio
+edition. The pack retains the canonical Preparation identity and records the
+exact Core source revision. The official recording and its exact-edition
+transcripts keep their original language, identity and timing.
+
+The private locale workflow admits only exact pinned bytes for the requested
+locale; the normal App manifest and Android delivery guard exclude the drafts.
+To verify the projections from the pinned Core checkout:
+
+```sh
+PYTHONPATH=<pinned Core checkout>/scripts python3 tool/project-private-preparation-receipts.py
+```
+
+This checks the full 52-event order, the three exact open and three close cue
+bindings, and byte parity with the standalone site transcript. It never
+authorizes or renders localized audio.

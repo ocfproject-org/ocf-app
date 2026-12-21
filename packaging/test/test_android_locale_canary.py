@@ -23,7 +23,6 @@ G = GATE["verify_archive"].__globals__
 class TestLocaleCanary(unittest.TestCase):
     def setUp(self):
         self.receipt = GATE["expected_receipt"]("es", "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
-        self.assertEqual(len(self.receipt["assets"]), 7)
         english = {name: f"English {name}".encode() for name in GATE["ENGLISH"]}
         localized = {name: f"Spanish {name}".encode() for name in self.receipt["assets"]}
         self.receipt["assets"] = {name: self.sha(raw) for name, raw in localized.items()}
@@ -58,7 +57,10 @@ class TestLocaleCanary(unittest.TestCase):
         pair = GATE["expected_receipt"]("es,pt-BR", "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
         self.assertEqual(pair["schema"], 2)
         self.assertEqual(pair["locales"], ["es", "pt-BR"])
-        self.assertEqual(len(pair["assets"]), 14)
+        self.assertEqual(set(pair["assets"]), set(GATE["pinned_drafts"]("es")) | set(GATE["pinned_drafts"]("pt-BR")))
+        for locale in pair["locales"]:
+            expected_path = f"assets/catalog/preparation-locales-draft/{locale}.json"
+            self.assertIn(expected_path, pair["assets"])
         for invalid in ["pt-BR,es", "es,es", "es,pt-PT"]:
             with self.assertRaisesRegex(ValueError, "Unexpected Preview locale marker"):
                 GATE["expected_receipt"](invalid, "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
@@ -81,12 +83,23 @@ class TestLocaleCanary(unittest.TestCase):
         del self.files["assets/practice/morning-cues-es.json"]
         self.verify(error="Missing or oversized APK asset")
 
+    def test_missing_or_changed_standalone_preparation_rejected(self):
+        path = "assets/catalog/preparation-locales-draft/es.json"
+        self.files[path] = b"Wrong standalone transcript"
+        self.verify(error="APK asset differs")
+        del self.files[path]
+        self.verify(error="Missing or oversized APK asset")
+
     def test_changed_english_bytes(self):
         self.files["assets/personal/en-US.json"] = b"Different English text"
         self.verify(error="APK asset differs")
 
     def test_other_locale_rejected(self):
         self.verify(extra="assets/personal/provisional/pt-BR.json",
+                    error="Unexpected provisional asset")
+
+    def test_unrequested_standalone_preparation_rejected(self):
+        self.verify(extra="assets/catalog/preparation-locales-draft/pt-BR.json",
                     error="Unexpected provisional asset")
 
     def test_duplicate_asset_and_bad_path_rejected(self):
