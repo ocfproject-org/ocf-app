@@ -191,9 +191,13 @@ function Verify-PackagedCatalog ($App, [string]$Tag) {
     Search-PackagedCatalog $App $expected.search 'OCF-EXP-005'
     Require-PackagedCaption $App $expected.orderedCues "$Tag ordered Clear Zone cues"
     Write-Output "Verified visible $Tag Clear Zone cue order from the bundled catalog."
-    Search-PackagedCatalog $App $expected.search 'preparation'
-    Invoke-Named $App @($expected.preparation) "$Tag standalone Preparation"
-    Invoke-Named $App @($expected.reader) "$Tag packaged Preparation reader"
+    # The normal Guide button opens the first-reader help. Its explicit Open
+    # Preparation button selects standalone details through the official UI,
+    # avoiding the compound search row with a separate trailing Play action.
+    Invoke-Named $App @($expected.guide) "$Tag Function Guide"
+    Invoke-Named $App @($expected.openPreparation) "$Tag Guide Open Preparation"
+    Require-PackagedCaption $App $expected.preparation "$Tag standalone Preparation title"
+    Invoke-Named $App @($expected.reader) "$Tag packaged Preparation reader""
     Require-PackagedCaption $App $expected.opening "$Tag Preparation opening"
     Write-Output "Verified visible $Tag standalone Preparation script from the packaged reader."
 }
@@ -211,6 +215,7 @@ function Verify-Picker {
         $spanishName = "Espa$([char]0xF1)ol"
         $portugueseName = "Portugu$([char]0xEA)s (Brasil)"
         $ptSettings = "Configura$([char]0xE7)$([char]0xF5)es"
+        $catalogFailures = @()
         foreach ($target in @(
             [pscustomobject]@{Tag='es'; Nav='Settings'; Picker=@('App language','Follow device','English');
                 Option=$spanishName; Home='Escuchar'; Settings='Ajustes'},
@@ -225,8 +230,25 @@ function Verify-Picker {
             }
             Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
             if ($CatalogReader) {
-                Verify-PackagedCatalog $app $target.Tag
-                if ($target.Tag -ceq 'pt-BR') { return }
+                try {
+                    Verify-PackagedCatalog $app $target.Tag
+                } catch {
+                    $catalogFailures += $target.Tag
+                    # Fixed phase-only errors from the controller are safe;
+                    # never emit general exceptions or raw window content.
+                    $failure = $_.Exception.Message
+                    if ($failure -cmatch '^(Keyboard probe could not focus the exact required control|Packaged text route could not verify):? [a-zA-Z0-9 -]+[.]$') {
+                        Write-Warning $failure
+                    } else {
+                        Write-Warning "Packaged text route could not complete for $($target.Tag)."
+                    }
+                }
+                if ($target.Tag -ceq 'pt-BR') {
+                    if ($catalogFailures.Count) {
+                        throw "Unverified packaged route cases: $($catalogFailures -join ', ')."
+                    }
+                    return
+                }
             }
             Close-OwnedWindow $app
             $app = $null
