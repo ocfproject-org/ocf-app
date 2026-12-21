@@ -374,7 +374,10 @@ void main() {
         await until('opened contextual translation report '+locale,()=>
           find.text(report.privacy).evaluate().isNotEmpty);
         expect(find.textContaining(id,findRichText:true), findsWidgets);
-        await t.tap(find.byType(BackButton));
+        await t.tap(find.descendant(
+          of: find.widgetWithText(AppBar, report.report),
+          matching: find.byType(BackButton),
+        ).hitTestable());
         await settle();
       } else {
         expect(find.byType(TranslationReportEntry),findsNothing,
@@ -389,7 +392,7 @@ void main() {
       if(usage.isNotEmpty){
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
       }
-      if(badge!=null) expect(find.text(badge),findsOneWidget);
+      if(badge!=null) expect(find.text(report?.label ?? badge),findsOneWidget);
       if (foreign && id == 'OCF-FND-001') {
         final close=content.privateGuides!.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE',locale)!;
         await reveal(find.text(close));
