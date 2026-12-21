@@ -83,6 +83,8 @@ void main() {
       final receiptBytes = receipt.readAsBytesSync();
       final shared = FakeSharedBeds(root);
       var environmentCalls = 0;
+      var online = true;
+      var unmetered = true;
       final checkbox = find.widgetWithText(
         CheckboxListTile,
         'Include Focus beds for offline customization',
@@ -100,7 +102,7 @@ void main() {
             focusBeds: shared,
             environment: () async {
               environmentCalls++;
-              return (available: 1000000000, validated: true, unmetered: true);
+              return (available: 1000000000, validated: online, unmetered: unmetered);
             },
           ),
         ),
@@ -135,7 +137,62 @@ void main() {
       expect(shared.saved, {10});
       expect(audio.readAsBytesSync(), original);
       expect(receipt.readAsBytesSync(), receiptBytes);
+      // Back and reopening the chooser must not hide why the parked request
+      // still says Add Focus beds. Reopening itself cannot fetch anything.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(const ValueKey(2));
+      await tickUntil(tester, find.text('Add Focus beds'));
+      expect(
+        find.textContaining(
+          'Focus 11 · Farfield: This Library recording is marked Narration',
+        ),
+        findsOneWidget,
+      );
+      expect(shared.calls, [11]);
+
+      // The parked FLAC failure is not a failure of the MP3 selection.
+      final format = find.byWidgetPredicate(
+        (widget) => widget is DropdownButton<OfficialRecordingFormat> &&
+            widget.onChanged != null,
+      );
+      await tester.ensureVisible(format);
+      await tester.tap(format);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.text('MP3').last));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tickUntil(tester, format);
+      expect(find.text('Resume or repair edition'), findsOneWidget);
+      expect(find.textContaining('Focus 11 · Farfield:'), findsNothing);
+      expect(shared.calls, [11]);
+
+      await tester.ensureVisible(format);
+      await tester.tap(format);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.text('FLAC').last));
+      await tickUntil(tester, find.text('Add Focus beds'));
+      expect(find.textContaining('Focus 11 · Farfield:'), findsOneWidget);
+
+      // A different unsuccessful condition replaces the previous reason and
+      // never starts a bed fetch. A later allowed retry fetches only Focus 11.
       shared.roleConflict = false;
+      online = false;
+      await tester.tap(find.text('Add Focus beds'));
+      final offline = find.text(
+        'Connect to a network with internet access to continue.',
+      );
+      await tickUntil(tester, offline);
+      expect(find.textContaining('Focus 11 · Farfield:'), findsNothing);
+      expect(shared.calls, [11]);
+      online = true;
+      unmetered = false;
+      await tickUntil(tester, find.text('Add Focus beds'));
+      await tester.tap(find.text('Add Focus beds'));
+      await tickUntil(tester, find.text(
+        'Use an unmetered network or choose Allow a metered download.',
+      ));
+      expect(offline, findsNothing);
+      expect(shared.calls, [11]);
+      unmetered = true;
       await tickUntil(tester, find.text('Add Focus beds'));
       await tester.tap(find.text('Add Focus beds'));
       await tickUntil(
@@ -147,7 +204,7 @@ void main() {
       expect(audio.readAsBytesSync(), original);
       expect(receipt.readAsBytesSync(), receiptBytes);
 
-      await open(const ValueKey(2));
+      await open(const ValueKey(3));
       await tickUntil(
         tester,
         find.text('Focus beds are ready for offline customization.'),

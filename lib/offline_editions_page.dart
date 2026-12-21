@@ -536,13 +536,25 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final focusBytes = _wantsFocusBeds ? _bedBytes(widget.focusBeds!.beds) : 0;
     final total = originals + additional + focusBytes;
     final transferring = _busy && _job?._transfer != null;
+    final parkedSelection = _queue.parked ? _queue.head?.identity.$1 : null;
+    final sameParkedSelection =
+        parkedSelection != null &&
+        parkedSelection.tag == pack?.tag &&
+        parkedSelection.manifest == pack?.manifest &&
+        parkedSelection.format == _format;
+    final parkedFeedback = _queue.parkedFeedback;
+    final (visibleStatus, visibleStatusIsError) = parkedFeedback == null
+        ? (_status, _statusIsError)
+        : sameParkedSelection || !parkedFeedback.$2
+        ? parkedFeedback
+        : (null, false);
     final colors = Theme.of(context).colorScheme;
     final fraction = _transferFraction(_done, _total, _phase);
     return PopScope(
       canPop: !_busy || _job != null,
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.offlineEditionTitle)),
-        bottomNavigationBar: pack == null && _status == null
+        bottomNavigationBar: pack == null && visibleStatus == null
             ? null
             : Material(
                 color: colors.surfaceContainer,
@@ -562,12 +574,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           minHeight: 6,
                           value: fraction,
                         ),
-                      if (_status case final status?)
+                      if (visibleStatus case final status?)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Semantics(
                             liveRegion: true,
-                            child: _statusIsError
+                            child: visibleStatusIsError
                                 ? DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: colors.errorContainer,
@@ -977,6 +989,9 @@ class _EditionQueue extends ChangeNotifier {
   final _requests = <_EditionRequest>[];
   _OfflineEditionJob? job;
   bool parked = false;
+  // A reopened chooser has no active job to supply the pause/failure reason.
+  // Keep only its copy in memory with the existing parked request.
+  (_EditionMessage?, bool)? parkedFeedback;
   bool get hasRequests => _requests.isNotEmpty;
   _EditionRequest? get head => _requests.firstOrNull;
   Iterable<_EditionRequest> get pending => _requests.skip(1);
@@ -999,6 +1014,7 @@ class _EditionQueue extends ChangeNotifier {
   void resume() {
     if (!parked || job != null) return;
     parked = false;
+    parkedFeedback = null;
     unawaited(_run());
   }
 
@@ -1017,6 +1033,9 @@ class _EditionQueue extends ChangeNotifier {
     } catch (_) {
       parked = true;
     } finally {
+      if (parked) {
+        parkedFeedback = (active._status, active._statusIsError);
+      }
       job = null;
       notifyListeners();
     }
