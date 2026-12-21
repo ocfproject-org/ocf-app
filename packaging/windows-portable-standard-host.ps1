@@ -45,13 +45,15 @@ try {
     Set-Acl -LiteralPath $root -AclObject $acl
     $credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $password)
     $missedCases = @()
-    foreach ($tag in @('en-US', 'es-MX', 'pt-BR')) {
+    foreach ($case in @('en-US', 'es-MX', 'pt-BR', 'settings-picker')) {
+        $tag = if ($case -ceq 'settings-picker') { 'en-US' } else { $case }
         foreach ($mode in @('configure', 'launch')) {
             $stdout = Join-Path $root "$tag-$mode.stdout"
             $stderr = Join-Path $root "$tag-$mode.stderr"
             $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}" -ExpectedSid "{1}" -ProgramPath "{2}" -Locale "{3}"' -f
                 $harness, $accountSid.Value, (Join-Path $extract 'ocf_preview.exe'), $tag
             if ($mode -ceq 'configure') { $argsLine += ' -ConfigureOnly' }
+            elseif ($case -ceq 'settings-picker') { $argsLine += ' -VerifyPicker' }
             # Each child is a genuine profile-loaded local logon with no
             # inherited build environment or external credentials.
             $childArgs = @{
@@ -66,8 +68,9 @@ try {
                 RedirectStandardError = $stderr
             }
             $child = Start-Process @childArgs
-            if (!$child.WaitForExit(75000)) {
-                throw "The $tag $mode standard-user probe exceeded its bounded time."
+            $timeoutMs = if ($case -ceq 'settings-picker' -and $mode -ceq 'launch') { 210000 } else { 75000 }
+            if (!$child.WaitForExit($timeoutMs)) {
+                throw "The $case $mode standard-user probe exceeded its bounded time."
             }
             Get-Content -LiteralPath $stdout | Write-Output
             if ($child.ExitCode -ne 0) {
@@ -80,11 +83,14 @@ try {
                     'Windows profile did not select',
                     'The exact extracted ZIP did not open its Preview window',
                     'The opened app window is not owned by the proven disposable standard account',
-                    'Mounted accessibility evidence did not verify'
+                    'Mounted accessibility evidence did not verify',
+                    'Normal Settings picker control was unavailable',
+                    'Normal Settings picker did not render',
+                    'Normal process restart did not preserve'
                 )) {
                     if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
                 }
-                $missedCases += "$tag/$mode"
+                $missedCases += "$case/$mode"
                 break
             }
         }

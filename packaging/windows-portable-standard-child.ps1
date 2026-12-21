@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$ExpectedSid,
     [Parameter(Mandatory)][string]$ProgramPath,
     [Parameter(Mandatory)][ValidateSet('en-US', 'es-MX', 'pt-BR')][string]$Locale,
-    [switch]$ConfigureOnly
+    [switch]$ConfigureOnly,
+    [switch]$VerifyPicker
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -52,10 +53,9 @@ if ($nativeLanguage -cmatch '^[A-Za-z0-9-]{2,20}$') {
 } else {
     Write-Output "Windows thread preferred UI language could not be read for $Locale."
 }
-function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
-    $app = $null
+function Open-OwnedWindow {
+    $app = Start-Process -PassThru -FilePath $ProgramPath -WorkingDirectory (Split-Path -Parent $ProgramPath)
     try {
-        $app = Start-Process -PassThru -FilePath $ProgramPath -WorkingDirectory (Split-Path -Parent $ProgramPath)
         $deadline = [DateTime]::UtcNow.AddSeconds(35)
         do {
             Start-Sleep -Milliseconds 400
@@ -63,27 +63,64 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
         } until ($app.HasExited -or ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -ceq 'OCF Preview') -or
             [DateTime]::UtcNow -ge $deadline)
         if ($app.HasExited -or $app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -cne 'OCF Preview') {
-            throw "The exact extracted ZIP did not open its Preview window for verified $Tag profile."
+            throw "The exact extracted ZIP did not open its Preview window for verified $Locale profile."
         }
         $nativeProcess = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $($app.Id)"
         $owner = Invoke-CimMethod -InputObject $nativeProcess -MethodName GetOwnerSid
         if ($owner.ReturnValue -ne 0 -or $owner.Sid -cne $ExpectedSid) {
             throw 'The opened app window is not owned by the proven disposable standard account.'
         }
-        Write-Output "Observed actual OCF Preview window under the non-elevated $Tag profile."
+        return $app
+    } catch {
+        Close-OwnedWindow $app
+        throw
+    }
+}
 
-        $deadline = [DateTime]::UtcNow.AddSeconds(15)
-        do {
-            $app.Refresh()
-            $names = [OcfWindowsAccessibility]::ReadNames(
-                $app.MainWindowHandle, [uint32]$app.Id, $HomeName, $SettingsName
-            )
-            if ($names -eq 3) {
-                Write-Output "Verified real Home and Settings labels from the $Tag Windows preference."
+function Close-OwnedWindow ($App) {
+    if ($App -and !$App.HasExited) {
+        $null = $App.CloseMainWindow()
+        if (!$App.WaitForExit(5000)) { Stop-Process -Id $App.Id -Force }
+    }
+}
+
+function Read-Captions ($App, [string]$Home, [string]$Settings) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    do {
+        $App.Refresh()
+        $names = [OcfWindowsAccessibility]::ReadNames(
+            $App.MainWindowHandle, [uint32]$App.Id, $Home, $Settings
+        )
+        if ($names -eq 3) { return $names }
+        Start-Sleep -Milliseconds 400
+    } until ([DateTime]::UtcNow -ge $deadline)
+    return $names
+}
+
+function Invoke-Named ($App, [string[]]$Names, [string]$Phase) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(12)
+    do {
+        $App.Refresh()
+        foreach ($name in $Names) {
+            if ([OcfWindowsAccessibility]::Activate($App.MainWindowHandle, [uint32]$App.Id, $name)) {
                 return
             }
-            Start-Sleep -Milliseconds 400
-        } until ([DateTime]::UtcNow -ge $deadline)
+        }
+        Start-Sleep -Milliseconds 380
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw "Normal Settings picker control was unavailable: $Phase."
+}
+
+function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
+    $app = $null
+    try {
+        $app = Open-OwnedWindow
+        Write-Output "Observed actual OCF Preview window under the non-elevated $Tag profile."
+        $names = Read-Captions $app $HomeName $SettingsName
+        if ($names -eq 3) {
+            Write-Output "Verified real Home and Settings labels from the $Tag Windows preference."
+            return
+        }
         Write-Output "MSAA label observations for ${Tag}: Home=$([bool]($names -band 1)); Settings=$([bool]($names -band 2))."
         if ($Tag -cne 'en-US') {
             $fallback = [OcfWindowsAccessibility]::ReadNames(
@@ -92,16 +129,52 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
             Write-Output "MSAA English fallback observations for ${Tag}: Home=$([bool]($fallback -band 1)); Settings=$([bool]($fallback -band 2))."
         }
         throw "Mounted accessibility evidence did not verify localized Home and Settings labels for $Tag."
-    } finally {
-        if ($app -and !$app.HasExited) {
-            $null = $app.CloseMainWindow()
-            if (!$app.WaitForExit(5000)) { Stop-Process -Id $app.Id -Force }
-        }
-    }
+    } finally { Close-OwnedWindow $app }
 }
 
-switch ($Locale) {
-    'en-US' { Test-Locale $Locale 'Listen' 'Settings' }
-    'es-MX' { Test-Locale $Locale 'Escuchar' 'Ajustes' }
-    'pt-BR' { Test-Locale $Locale 'Ouvir' "Configura$([char]0xE7)$([char]0xF5)es" }
+function Verify-Picker {
+    if ($Locale -cne 'en-US') { throw 'Picker smoke expects the separate English OS profile input.' }
+    # OS is kept at English throughout. All language changes use the real app
+    # Settings tab, dropdown, and options via their default accessibility action.
+    $app = $null
+    try {
+        $app = Open-OwnedWindow
+        if ((Read-Captions $app 'Listen' 'Settings') -ne 3) {
+            throw 'Normal Settings picker control was unavailable: English baseline.'
+        }
+        $spanishName = "Espa$([char]0xF1)ol"
+        $portugueseName = "Portugu$([char]0xEA)s (Brasil)"
+        $ptSettings = "Configura$([char]0xE7)$([char]0xF5)es"
+        foreach ($target in @(
+            [pscustomobject]@{Tag='es'; Nav='Settings'; Picker=@('App language','Follow device','English');
+                Option=$spanishName; Home='Escuchar'; Settings='Ajustes'},
+            [pscustomobject]@{Tag='pt-BR'; Nav='Ajustes'; Picker=@("Idioma de la aplicaci$([char]0xF3)n",$spanishName);
+                Option=$portugueseName; Home='Ouvir'; Settings=$ptSettings}
+        )) {
+            Invoke-Named $app @($target.Nav) "$($target.Tag) Settings tab"
+            Invoke-Named $app $target.Picker "$($target.Tag) language dropdown"
+            Invoke-Named $app @($target.Option) "$($target.Tag) language option"
+            if ((Read-Captions $app $target.Home $target.Settings) -ne 3) {
+                throw "Normal Settings picker did not render $($target.Tag) captions."
+            }
+            Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
+            Close-OwnedWindow $app
+            $app = $null
+            $app = Open-OwnedWindow
+            if ((Read-Captions $app $target.Home $target.Settings) -ne 3) {
+                throw "Normal process restart did not preserve $($target.Tag) captions."
+            }
+            Write-Output "Verified a fresh OCF process retained $($target.Tag) Settings selection against English Windows."
+        }
+    } finally { Close-OwnedWindow $app }
+}
+
+if ($VerifyPicker) {
+    Verify-Picker
+} else {
+    switch ($Locale) {
+        'en-US' { Test-Locale $Locale 'Listen' 'Settings' }
+        'es-MX' { Test-Locale $Locale 'Escuchar' 'Ajustes' }
+        'pt-BR' { Test-Locale $Locale 'Ouvir' "Configura$([char]0xE7)$([char]0xF5)es" }
+    }
 }

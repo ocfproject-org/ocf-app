@@ -124,8 +124,12 @@ The Windows runner may not support ordinary alternate local logon into a
 usable desktop, changing the temporary user's language preferences, or the
 accessibility surface. A failed or unavailable probe is not an installed
 success and does not invalidate the independent compiled ZIP/native decode.
-Observed Home and the Settings tab label do not establish deeper navigation,
-saved choices, or audio output.
+The independent Settings picker case uses only the normal accessibility
+default actions on the app's own verified Windows controls to choose Spanish
+and Brazilian Portuguese with Windows kept in English. Each case requires the
+actual captions after selecting, followed by a closed and freshly started
+process with the same standard user's profile. Picker/restart success is
+separate from System auto-detection and from deeper route or playback proof.
 
 Microsoft references:
 [Start-Process](https://learn.microsoft.com/powershell/module/Microsoft.PowerShell.Management/Start-Process),

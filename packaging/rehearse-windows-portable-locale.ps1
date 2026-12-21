@@ -60,7 +60,7 @@ try {
         Write-Output 'Verified non-elevated launch and synthetic decode on this exact ZIP.'
     }
     if ($HostedStandardUser) {
-        Write-Output 'No Settings persistence, deep routes, or physical output tested.'
+        Write-Output 'No deep route coverage or physical output tested.'
     } else {
         Write-Output 'OS locale choice, routes, Settings persistence and physical output were not tested.'
     }
