@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/strings.dart';
 import 'windows_setup_update.dart';
 
-class WindowsSetupUpdateAction extends StatefulWidget {
+class WindowsSetupUpdateAction extends StatelessWidget {
   const WindowsSetupUpdateAction({
     super.key,
     required this.version,
@@ -41,131 +42,175 @@ class WindowsSetupUpdateAction extends StatefulWidget {
   );
 
   @override
-  State<WindowsSetupUpdateAction> createState() =>
-      _WindowsSetupUpdateActionState();
-}
-
-class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
-  bool _busy = false;
-
-  Future<bool> _confirm(
-    String title,
-    String body,
-    String action, {
-    Uri? notes,
-  }) async {
-    final copy = ocfStrings(context);
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(title),
-            content: SingleChildScrollView(child: Text(body)),
-            actions: [
-              if (notes != null)
-                TextButton(
-                  onPressed: () => widget.openNotes(notes),
-                  child: Text(copy.winUpdateOpenNotes),
-                ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(copy.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(action),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-  }
-
-  Future<void> _run() async {
-    StagedWindowsSetup? setup;
-    var handoffAttempted = false;
-    setState(() => _busy = true);
-    final copy = ocfStrings(context);
-    try {
-      final offer = await widget.check(widget.version);
-      if (!mounted) return;
-      if (offer == null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(copy.winUpdateNone)));
-        return;
-      }
-      if (!await _confirm(
-            copy.winUpdateVersion(offer.version),
-            offer.notes.isEmpty
-                ? copy.winUpdateDownload
-                : '${copy.winUpdateNotes(offer.version)}\n\n${offer.notes}',
-            copy.winUpdateDownload,
-            notes: Uri.parse(
-              'https://github.com/ocfproject-org/ocf-app/releases/tag/v${offer.version}',
-            ),
-          ) ||
-          !mounted)
-        return;
-      setup = await widget.stage(offer, widget.version);
-      if (!mounted ||
-          !await _confirm(
-            copy.winUpdateVersion(offer.version),
-            copy.winUpdateUnsigned,
-            copy.winUpdateOpen,
-          ) ||
-          !mounted)
-        return;
-      if (!await setup.stillVerified()) {
-        throw const FormatException('Windows setup no longer verifies');
-      }
-      if (!mounted) return;
-      handoffAttempted = true;
-      if (!await widget.open(setup.file))
-        throw StateError('Windows did not open setup');
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(copy.winUpdateError),
-            action: SnackBarAction(
-              label: 'GitHub',
-              onPressed: widget.openReleasePage,
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (setup != null && !handoffAttempted) {
-        try {
-          if (setup.discard case final discard?) {
-            await discard();
-          } else {
-            await setup.file.delete();
-          }
-        } on FileSystemException {
-          /* Best effort. */
-        }
-      }
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!(widget.eligible ??
+    if (!(eligible ??
         (windowsSetupUpgradeReady &&
-            supportsWindowsSetupCheck(version: widget.version)))) {
+            supportsWindowsSetupCheck(version: version)))) {
       return const SizedBox.shrink();
     }
     return TextButton.icon(
       label: Text(ocfStrings(context).winUpdateCheck),
-      icon: _busy
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.system_update_alt),
-      onPressed: _busy ? null : _run,
+      icon: const Icon(Icons.system_update_alt),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (_) => _WindowsSetupUpdateDialog(action: this),
+      ),
+    );
+  }
+}
+
+enum _UpdatePhase { check, offer, download, verified, opening, none, failure }
+
+class _WindowsSetupUpdateDialog extends StatefulWidget {
+  const _WindowsSetupUpdateDialog({required this.action});
+
+  final WindowsSetupUpdateAction action;
+
+  @override
+  State<_WindowsSetupUpdateDialog> createState() =>
+      _WindowsSetupUpdateDialogState();
+}
+
+/// The route owns the entire flow. The About ListView may recycle its
+/// launcher while focus moves, but that cannot cancel an accepted prompt.
+class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
+  var _phase = _UpdatePhase.check;
+  WindowsSetupOffer? _offer;
+  StagedWindowsSetup? _setup;
+  var _handoffAttempted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    try {
+      final offer = await widget.action.check(widget.action.version);
+      if (!mounted) return;
+      setState(() {
+        _offer = offer;
+        _phase = offer == null ? _UpdatePhase.none : _UpdatePhase.offer;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failure);
+    }
+  }
+
+  Future<void> _discard(StagedWindowsSetup setup) async {
+    try {
+      if (setup.discard case final discard?) {
+        await discard();
+      } else {
+        await setup.file.delete();
+      }
+    } on FileSystemException {
+      // Keep uncertain files in their bounded staging slots.
+    }
+  }
+
+  Future<void> _download() async {
+    if (_phase != _UpdatePhase.offer) return;
+    setState(() => _phase = _UpdatePhase.download);
+    final action = widget.action;
+    try {
+      final setup = await action.stage(_offer!, action.version);
+      if (!mounted) {
+        await _discard(setup);
+        return;
+      }
+      setState(() {
+        _setup = setup;
+        _phase = _UpdatePhase.verified;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failure);
+    }
+  }
+
+  Future<void> _open() async {
+    if (_phase != _UpdatePhase.verified) return;
+    setState(() => _phase = _UpdatePhase.opening);
+    final action = widget.action;
+    try {
+      final setup = _setup!;
+      if (!await setup.stillVerified()) {
+        throw const FormatException('Windows setup no longer verifies');
+      }
+      if (!mounted) return;
+      _handoffAttempted = true;
+      if (!await action.open(setup.file)) {
+        throw StateError('Windows did not open setup');
+      }
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failure);
+    }
+  }
+
+  @override
+  void dispose() {
+    final setup = _setup;
+    if (!_handoffAttempted && setup != null) unawaited(_discard(setup));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    final offer = _offer;
+    final phase = _phase;
+    final busy =
+        phase == _UpdatePhase.check ||
+        phase == _UpdatePhase.download ||
+        phase == _UpdatePhase.opening;
+    final body = switch (phase) {
+      _UpdatePhase.offer =>
+        offer!.notes.isEmpty
+            ? copy.winUpdateDownload
+            : '${copy.winUpdateNotes(offer.version)}\n\n${offer.notes}',
+      _UpdatePhase.verified => copy.winUpdateUnsigned,
+      _UpdatePhase.none => copy.winUpdateNone,
+      _UpdatePhase.failure => copy.winUpdateError,
+      _ => '',
+    };
+    return AlertDialog(
+      title: Text(
+        offer == null
+            ? copy.winUpdateCheck
+            : copy.winUpdateVersion(offer.version),
+      ),
+      content: busy
+          ? const LinearProgressIndicator()
+          : SingleChildScrollView(child: Text(body)),
+      actions: [
+        if (phase == _UpdatePhase.offer)
+          TextButton(
+            onPressed: () => widget.action.openNotes(
+              Uri.parse(
+                'https://github.com/ocfproject-org/ocf-app/releases/tag/v${offer!.version}',
+              ),
+            ),
+            child: Text(copy.winUpdateOpenNotes),
+          ),
+        if (phase == _UpdatePhase.failure)
+          TextButton(
+            onPressed: widget.action.openReleasePage,
+            child: const Text('GitHub'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(copy.cancel),
+        ),
+        if (phase == _UpdatePhase.offer)
+          FilledButton(
+            onPressed: _download,
+            child: Text(copy.winUpdateDownload),
+          ),
+        if (phase == _UpdatePhase.verified)
+          FilledButton(onPressed: _open, child: Text(copy.winUpdateOpen)),
+      ],
     );
   }
 }

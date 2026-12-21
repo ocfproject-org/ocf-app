@@ -225,7 +225,7 @@ void main() {
     expect(checked, 0);
     await mount(true);
     await tester.tap(find.text('Check for Windows updates'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     expect(checked, 1);
     expect(staged, 0);
     expect(opened, 0);
@@ -234,15 +234,15 @@ void main() {
     expect(staged, 0);
     expect(opened, 0);
     await tester.tap(find.text('Check for Windows updates'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     expect(find.textContaining('This installer is unsigned'), findsOneWidget);
     expect(staged, 1);
     expect(opened, 0);
     await tester.runAsync(() async {
       await tester.tap(find.text('Cancel'));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       for (
         var i = 0;
         i < 30 && File('${dir.path}/fixture.exe').existsSync();
@@ -283,6 +283,55 @@ void main() {
   );
 
   testWidgets(
+    'moving focus can dispose About launcher without losing consent',
+    (tester) async {
+      final showLauncher = ValueNotifier(true);
+      addTearDown(showLauncher.dispose);
+      final offer = selectWindowsSetup([release(246)], '0.1.0-alpha.245')!;
+      var staged = false;
+      var opened = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: showLauncher,
+              builder: (_, show, _) => show
+                  ? WindowsSetupUpdateAction(
+                      eligible: true,
+                      version: '0.1.0-alpha.245',
+                      check: (_) async => offer,
+                      stage: (_, _) async {
+                        staged = true;
+                        throw const FormatException('synthetic staged failure');
+                      },
+                      open: (_) async {
+                        opened = true;
+                        return true;
+                      },
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Check for Windows updates'));
+      await tester.pumpAndSettle();
+      showLauncher.value = false;
+      await tester.pumpAndSettle();
+      expect(staged, isFalse);
+      await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
+      await tester.pumpAndSettle();
+      expect(staged, isTrue);
+      expect(
+        find.textContaining('Could not verify the Windows update'),
+        findsOneWidget,
+      );
+      expect(opened, isFalse);
+    },
+  );
+
+  testWidgets(
     'verification failure exposes fallback but never opens it automatically',
     (tester) async {
       var openedSetup = false, openedRelease = false;
@@ -310,7 +359,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('Check for Windows updates'));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
       await tester.pumpAndSettle();
       expect(
