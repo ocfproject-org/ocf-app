@@ -48,7 +48,10 @@ def tap(label, package):
 
 
 def open_app(*extra):
-    adb("shell", "am", "start", "-S", "-W", "-n", ACTIVITY, *extra)
+    launch = adb("shell", "am", "start", "-S", "-W", "-n", ACTIVITY, *extra)
+    print(launch.rstrip(), flush=True)
+    if "Status: ok" not in launch or "Error" in launch:
+        raise RuntimeError("Synthetic app did not cold launch")
 
 
 def logs():
@@ -56,12 +59,24 @@ def logs():
 
 
 def wait_state(version):
+    state = re.compile(rf"version={version} uid=(\d+) saved=(\S+) abi=(\S+)")
+
     def match():
-        found = re.findall(
-            rf"version={version} uid=(\d+) saved=keep-private-marker abi=x86_64", logs()
-        )
+        found = list(state.finditer(logs()))
         return found[-1] if found else None
-    return poll(match, f"app-readable retained marker for version {version}")
+
+    try:
+        found = poll(match, f"cold process state for version {version}")
+    except RuntimeError:
+        print(logs().rstrip(), flush=True)
+        print(adb("logcat", "-d", "-b", "crash", "-t", "40").rstrip(), flush=True)
+        raise
+    print(found.group(), flush=True)
+    uid, saved, abi = found.groups()
+    assert saved == "keep-private-marker", f"App-private marker was {saved}"
+    assert abi == "x86_64", f"Installed Preview identity returned ABI {abi}"
+    poll(lambda: find(found.group(), PACKAGE), "the state displayed by the reopened app")
+    return uid
 
 
 def check_candidate():
@@ -106,7 +121,12 @@ poll(
     lambda: True if "versionCode=992012" in adb("shell", "dumpsys", "package", PACKAGE) else None,
     "new package after explicitly accepting Android Update (no fallback)",
 )
-adb("logcat", "-c")
+# Version publication can precede completion of the installer's foreground
+# activity. Observe and dismiss the stock terminal success screen before restart.
+tap("Done", "com.android.packageinstaller")
+package_uid = adb("shell", "pm", "list", "packages", "-U", PACKAGE).strip()
+print(f"Accepted package: build 992012; {package_uid}", flush=True)
+assert f"package:{PACKAGE} uid:{uid}" in package_uid.splitlines()
 open_app()
 assert wait_state(992012) == uid
 print(f"Update installed build 992012 and retained UID {uid} and the marker.", flush=True)
