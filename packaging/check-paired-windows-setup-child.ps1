@@ -57,7 +57,7 @@ function Setup([string]$Name, [switch]$RequireSetupActive) {
             (Is-Locked 'Local\OCFProject.OCF.Windows.User.SetupActive')) {
             throw 'Could not prove actual Inno SetupActive ownership and release.'
         }
-        Write-Output 'Actual Setup B held the agreed SetupActive mutex and released it on exit.'
+        Write-Host 'Actual Setup B held the agreed SetupActive mutex and released it on exit.'
     } elseif (!$proc.WaitForExit(35000)) { throw 'Installer did not return in bounded time.' }
     return $proc.ExitCode
 }
