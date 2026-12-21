@@ -183,7 +183,7 @@ def once(data: str, old: str, new: str) -> str:
 def render_private_guide_source(raw: str) -> str:
     """Add a separate draft renderer only to the staged scratch source."""
     changes = [
-        ("import 'official_transcript.dart';", "import 'official_transcript.dart';\nimport 'official_guides.dart';\nimport 'private_guide_preview.dart';\nimport 'private_locale_registry.dart';"),
+        ("import 'official_transcript.dart';", "import 'official_transcript.dart';\nimport 'official_guides.dart';\nimport 'private_guide_preview.dart';\nimport 'private_locale_registry.dart';\nimport 'private_translation_report.dart';"),
         ("    this.supplementLocales,\n  );", "    this.supplementLocales,\n    this.privateGuides,\n  );"),
         ("  final GuideSupplementLocales? supplementLocales;", """  final GuideSupplementLocales? supplementLocales;
   final PrivateGuidePreview? privateGuides;
@@ -209,6 +209,10 @@ def render_private_guide_source(raw: str) -> str:
       content"""),
         ("    final commands = [\n      if (stackCue", """    final privateGuide = id == null ? null : content.privateGuide(id!, uiTag);
     final privateBadge = content.privateGuides?.badge(uiTag);
+    final translationReport = TranslationReviewScope.forView(
+      locale: uiTag, provisional: id == null ? privateBadge != null : privateGuide != null,
+      contextId: id ?? 'function-guide-index',
+    );
     final commands = [
       if (stackCue"""),
         ("        command: content.cueLocales?.resolve(command.id, uiTag),",
@@ -223,11 +227,16 @@ def render_private_guide_source(raw: str) -> str:
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
-              child: Text(privateBadge, style: styles.labelSmall),
+              child: Text(translationReport?.label ?? privateBadge, style: styles.labelSmall),
             ),
           ),
         ),
 """),
+        ("""            children: [
+              if (guide != null) ...[""", """            children: [
+              if (translationReport != null)
+                TranslationReportEntry(scope: translationReport, showLabel: false),
+              if (guide != null) ...["""),
         ("                Text(localized?.guide.description ?? guide.description),",
          "                Text(privateGuide?.description ?? localized?.guide.description ?? guide.description),"),
     ]
@@ -339,7 +348,7 @@ def render_private_browse_source(raw: str) -> str:
          "                                    onStarted: _handoffPlayback,\n"
          "                                    displayTitle: (_) => _localizedPlaybackTitle(offer) ?? offer.title,"),
         ("import 'official_transcript.dart';",
-         "import 'official_transcript.dart';\nimport 'private_function_transcript.dart';"),
+         "import 'official_transcript.dart';\nimport 'private_function_transcript.dart';\nimport 'private_translation_report.dart';"),
         ("label: Text(l10n.detailReadTranscript(offer.edition)),",
          """label: Text(localizedBrowse && offer.locale == 'en-US'
                             ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : 'Inglês'}'
@@ -388,6 +397,12 @@ def render_private_browse_source(raw: str) -> str:
         ("    final offerCues = offer == null",
          "    String displayTitle(OfficialAudio row) => (row.isPreparation ? preparation?.title : reviewedFor(row)?.title) ?? row.title;\n"
          "    final localizedBrowse = _fullGuides?.privateGuides?.badge(locale) != null;\n"
+         "    final translationReport = offer == null ? null : TranslationReviewScope.forView(\n"
+         "      locale: locale, contextId: offer.functionId,\n"
+         "      provisional: offer.isPreparation ? preparation != null :\n"
+         "        _fullGuides?.privateGuide(offer.functionId, locale,\n"
+         "          sourceSnapshotSha: _guideSnapshot?.sha256Hex ?? '') != null,\n"
+         "    );\n"
          "    String learnedText(LearnedLabel label) => localizedBrowse\n"
          "        ? _localizedLearnedLabel(locale, label) : label.text;\n"
          "    final offerCues = offer == null"),
@@ -407,7 +422,8 @@ def render_private_browse_source(raw: str) -> str:
          "if (_summary(offer, locale: localizedBrowse ? locale : null, categoryOverride: reviewedFor(offer)?.category).isNotEmpty)\n"
          "                      Text(_summary(offer, locale: localizedBrowse ? locale : null, categoryOverride: reviewedFor(offer)?.category)),\n"
          "                    if (localizedBrowse && offer.locale == 'en-US')\n"
-         "                      Text(locale == 'es' ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'),"),
+         "                      Text(locale == 'es' ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'),\n"
+         "                    if (translationReport != null) TranslationReportEntry(scope: translationReport),"),
         ("String _summary(OfficialAudio offer, {bool showLearned = true}) {\n    final category = _guide(offer)?.category ?? '';",
          "String _summary(OfficialAudio offer, {bool showLearned = true, String? locale, String? categoryOverride}) {\n"
          "    final category = categoryOverride ?? _guide(offer)?.category ?? '';"),
@@ -580,6 +596,10 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         if os.path.lexists(path) and read_regular(path, 64 << 10) != raw:
             raise ValueError("stale standalone Preparation staging target: " + locale)
     guide_preview_template = read_regular(HERE / "private_guide_preview.dart.in", 64 << 10)
+    translation_report_path = lib / "private_translation_report.dart"
+    if os.path.lexists(translation_report_path):
+        raise ValueError("expected unstaged translation reporting source")
+    translation_report_source = read_regular(HERE / "private_translation_report.dart.in", 32 << 10)
     new_renderer = render_private_guide_source(rendered_guide.decode())
     new_browse = render_private_browse_source(browse.decode())
     data = read_regular(HERE / "private_locale_preview_gate.dart.in", 64 << 10)
@@ -688,6 +708,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         dst.write(data)
     with preview_guides.open("xb") as dst:
         dst.write(guide_preview_template)
+    with translation_report_path.open("xb") as dst:
+        dst.write(translation_report_source)
     with (lib / "private_function_transcript.dart").open("xb") as dst:
         dst.write(read_regular(HERE / "private_function_transcript.dart.in", 64 << 10))
     (lib / "official_function_guide.dart").write_text(new_renderer, encoding="utf-8")

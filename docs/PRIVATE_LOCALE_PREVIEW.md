@@ -90,3 +90,18 @@ replacement takes, reopens a complete timeline with its own locale’s clips and
 Focus beds, renders FLAC, and checks native replay and completion. The legacy
 Spanish-only environment override is still supported. No audio or installer is
 published by this check.
+
+
+### Translation corrections in staged Preview
+
+A provisional guide or recording detail shows a brief community translation
+label with a **Report a translation problem** action in Spanish or Brazilian
+Portuguese. This only appears when the displayed content has an admitted
+provisional pack. English, reviewed content and failed pack lookups do not
+get the action. The report screen shows the exact locale, public function
+or page reference, app version and an empty suggestion line before
+opening a mail draft. People can copy the template offline or open the
+official OCF Discord separately. Opening Discord does not fill a post or
+copy the template; the app does not send the email, include logs, read
+personal content or attach account/device identifiers. A missing mail client
+does not block copying the visible template.

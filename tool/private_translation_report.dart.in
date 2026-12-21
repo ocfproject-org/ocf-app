@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'about.dart';
+
+// Public contacts also listed by the app's privacy policy and project links.
+const translationSupportEmail = 'ocf-app@ocfproject.org';
+final translationCommunityDiscord = Uri.https('discord.gg', '/kxW8bKbqr');
+
+typedef LaunchTranslationDestination = Future<bool> Function(Uri);
+typedef CopyTranslationTemplate = Future<void> Function(String);
+
+Future<bool> _launch(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+Future<void> _copy(String text) => Clipboard.setData(ClipboardData(text: text));
+
+/// Construct only when the exact viewed content resolved to a provisional pack.
+class TranslationReviewScope {
+  const TranslationReviewScope._(this.locale, this.contextId);
+  final String locale;
+  final String contextId;
+  static final _functionId = RegExp(r'^OCF-[A-Z]{3}-[0-9]{3}$');
+  static final _appVersion = RegExp(
+    r'^[0-9]+\.[0-9]+\.[0-9]+(?:[+.-][A-Za-z0-9.+-]+)?$',
+  );
+
+  static TranslationReviewScope? forView({
+    required String locale,
+    required bool provisional,
+    required String contextId,
+  }) {
+    if (!provisional || (locale != 'es' && locale != 'pt-BR')) return null;
+    if (contextId != 'function-guide-index' &&
+        contextId != 'preparation-learning' &&
+        !_functionId.hasMatch(contextId))
+      return null;
+    return TranslationReviewScope._(locale, contextId);
+  }
+
+  bool get spanish => locale == 'es';
+  String get label => spanish
+      ? 'Traducción comunitaria (provisional)'
+      : 'Tradução da comunidade (provisória)';
+  String get report => spanish
+      ? 'Informar de un problema de traducción'
+      : 'Relatar um problema de tradução';
+  String get draftButton =>
+      spanish ? 'Abrir borrador de correo' : 'Abrir rascunho de e-mail';
+  String get discordButton =>
+      spanish ? 'Abrir Discord oficial de OCF' : 'Abrir Discord oficial do OCF';
+  String get copyButton => spanish ? 'Copiar plantilla' : 'Copiar modelo';
+  String get privacy => spanish
+      ? 'Revisa la plantilla y añade la corrección en tu correo o en Discord. La app no envía nada.'
+      : 'Revise o modelo e acrescente a correção no seu e-mail ou no Discord. O app não envia nada.';
+  String get emailFailure => spanish
+      ? 'No se pudo abrir el correo. Puedes copiar la plantilla.'
+      : 'Não foi possível abrir o e-mail. Você pode copiar o modelo.';
+  String get discordFailure => spanish
+      ? 'No se pudo abrir Discord. Puedes copiar el enlace que aparece aquí.'
+      : 'Não foi possível abrir o Discord. Você pode copiar o link exibido aqui.';
+  String get copied => spanish ? 'Plantilla copiada.' : 'Modelo copiado.';
+  String get copyFailure => spanish
+      ? 'No se pudo copiar la plantilla. Puedes seleccionar el texto.'
+      : 'Não foi possível copiar o modelo. Você pode selecionar o texto.';
+
+  String template(String? appVersion) {
+    final version =
+        appVersion != null &&
+            appVersion.length <= 64 &&
+            _appVersion.hasMatch(appVersion)
+        ? appVersion
+        : null;
+    final unknown = spanish ? 'No disponible' : 'Não disponível';
+    return spanish
+        ? 'Idioma: $locale\nReferencia: $contextId\nVersión de la app: ${version ?? unknown}\n\nCorrección sugerida:\n'
+        : 'Idioma: $locale\nReferência: $contextId\nVersão do app: ${version ?? unknown}\n\nSugestão de correção:\n';
+  }
+
+  Uri emailDraft(String template) => Uri(
+    scheme: 'mailto',
+    path: translationSupportEmail,
+    query:
+        'subject=${Uri.encodeComponent('OCF · $report')}'
+        '&body=${Uri.encodeComponent(template)}',
+  );
+}
+
+class TranslationReportEntry extends StatelessWidget {
+  const TranslationReportEntry({
+    super.key,
+    required this.scope,
+    this.showLabel = true,
+    this.loadBuild = AppBuildInfo.load,
+    this.launch = _launch,
+    this.copy = _copy,
+  });
+
+  final TranslationReviewScope? scope;
+  final bool showLabel;
+  final Future<AppBuildInfo> Function() loadBuild;
+  final LaunchTranslationDestination launch;
+  final CopyTranslationTemplate copy;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = scope;
+    if (value == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showLabel)
+          Text(value.label, style: Theme.of(context).textTheme.labelMedium),
+        TextButton.icon(
+          icon: const Icon(Icons.translate),
+          label: Text(value.report),
+          onPressed: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => _TranslationReportPage(
+                scope: value,
+                loadBuild: loadBuild,
+                launch: launch,
+                copy: copy,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TranslationReportPage extends StatefulWidget {
+  const _TranslationReportPage({
+    required this.scope,
+    required this.loadBuild,
+    required this.launch,
+    required this.copy,
+  });
+  final TranslationReviewScope scope;
+  final Future<AppBuildInfo> Function() loadBuild;
+  final LaunchTranslationDestination launch;
+  final CopyTranslationTemplate copy;
+
+  @override
+  State<_TranslationReportPage> createState() => _TranslationReportPageState();
+}
+
+class _TranslationReportPageState extends State<_TranslationReportPage> {
+  late final Future<AppBuildInfo> _build = Future.sync(widget.loadBuild);
+  String? _feedback;
+
+  Future<void> _launchChecked(Uri uri, String failure) async {
+    try {
+      if (await widget.launch(uri)) return;
+    } catch (_) {
+      // Mail application or browser may not be installed.
+    }
+    if (mounted) setState(() => _feedback = failure);
+  }
+
+  Future<void> _copyTemplate(String text) async {
+    var message = widget.scope.copied;
+    try {
+      await widget.copy(text);
+    } catch (_) {
+      message = widget.scope.copyFailure;
+    }
+    if (mounted) setState(() => _feedback = message);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = widget.scope;
+    return Scaffold(
+      appBar: AppBar(title: Text(copy.report)),
+      body: SafeArea(
+        child: FutureBuilder<AppBuildInfo>(
+          future: _build,
+          builder: (context, snapshot) {
+            final template = copy.template(snapshot.data?.version);
+            final ready = snapshot.connectionState == ConnectionState.done;
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(copy.privacy),
+                const SizedBox(height: 16),
+                const SelectableText(translationSupportEmail),
+                const SizedBox(height: 8),
+                SelectableText(template),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonal(
+                      onPressed: ready
+                          ? () => _launchChecked(
+                              copy.emailDraft(template),
+                              copy.emailFailure,
+                            )
+                          : null,
+                      child: Text(copy.draftButton),
+                    ),
+                    OutlinedButton(
+                      onPressed: ready ? () => _copyTemplate(template) : null,
+                      child: Text(copy.copyButton),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SelectableText(translationCommunityDiscord.toString()),
+                TextButton(
+                  onPressed: () => _launchChecked(
+                    translationCommunityDiscord,
+                    copy.discordFailure,
+                  ),
+                  child: Text(copy.discordButton),
+                ),
+                if (_feedback case final text?)
+                  Semantics(liveRegion: true, child: Text(text)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

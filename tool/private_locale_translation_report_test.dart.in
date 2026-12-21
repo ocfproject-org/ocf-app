@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/private_translation_report.dart';
+
+void main() {
+  testWidgets(
+    'English, reviewed content and unknown contexts expose no action',
+    (t) async {
+      for (final (locale, provisional, id) in [
+        ('en-US', true, 'OCF-FND-001'),
+        ('es', false, 'OCF-FND-001'),
+        ('pt-BR', false, 'OCF-FND-001'),
+        ('pt-PT', true, 'OCF-FND-001'),
+        ('es', true, 'user filename.wav'),
+      ]) {
+        final scope = TranslationReviewScope.forView(
+          locale: locale,
+          provisional: provisional,
+          contextId: id,
+        );
+        expect(scope, isNull);
+        await t.pumpWidget(
+          MaterialApp(home: TranslationReportEntry(scope: scope)),
+        );
+        expect(find.byType(TextButton), findsNothing);
+      }
+    },
+  );
+
+  for (final (tag, title, label, correction) in [
+    (
+      'es',
+      'Informar de un problema de traducción',
+      'Traducción comunitaria (provisional)',
+      'Corrección sugerida:',
+    ),
+    (
+      'pt-BR',
+      'Relatar um problema de tradução',
+      'Tradução da comunidade (provisória)',
+      'Sugestão de correção:',
+    ),
+  ]) {
+    testWidgets(
+      'report for $tag previews, copies and launches only on request',
+      (t) async {
+        final scope = TranslationReviewScope.forView(
+          locale: tag,
+          provisional: true,
+          contextId: 'OCF-FND-001',
+        )!;
+        var loads = 0;
+        final opens = <Uri>[];
+        final copies = <String>[];
+        await t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TranslationReportEntry(
+                scope: scope,
+                loadBuild: () async {
+                  loads++;
+                  return const AppBuildInfo(
+                    version: '0.1.0-alpha.241',
+                    number: 'private build',
+                    dateUtc: 'do not include',
+                  );
+                },
+                launch: (uri) async {
+                  opens.add(uri);
+                  return false;
+                },
+                copy: (value) async {
+                  copies.add(value);
+                },
+              ),
+            ),
+          ),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(loads, 0);
+        await t.tap(find.text(title));
+        await t.pumpAndSettle();
+        expect(loads, 1);
+        expect(opens, isEmpty);
+        expect(copies, isEmpty);
+        final template = scope.template('0.1.0-alpha.241');
+        expect(find.widgetWithText(SelectableText, template), findsOneWidget);
+        expect(template, endsWith('$correction\n'));
+        expect(template, contains(tag));
+        expect(template, contains('OCF-FND-001'));
+        expect(template, contains('0.1.0-alpha.241'));
+        expect(template, isNot(contains('private build')));
+        expect(template, isNot(contains('do not include')));
+        await t.tap(find.text(scope.draftButton));
+        await t.pumpAndSettle();
+        expect(opens.single.scheme, 'mailto');
+        expect(opens.single.path, 'ocf-app@ocfproject.org');
+        expect(opens.single.queryParameters['body'], template);
+        expect(opens.single.queryParameters['subject'], 'OCF · $title');
+        expect(find.text(scope.emailFailure), findsOneWidget);
+        expect(copies, isEmpty);
+        await t.tap(find.text(scope.copyButton));
+        await t.pumpAndSettle();
+        expect(copies.single, template);
+        expect(find.text(scope.copied), findsOneWidget);
+        await t.tap(find.text(scope.discordButton));
+        await t.pumpAndSettle();
+        expect(opens.last.toString(), 'https://discord.gg/kxW8bKbqr');
+        expect(opens.last.hasQuery, isFalse);
+        expect(copies.length, 1);
+        expect(find.text(scope.discordFailure), findsOneWidget);
+      },
+    );
+
+    testWidgets('back cancels $tag without opening or copying', (t) async {
+      final scope = TranslationReviewScope.forView(
+        locale: tag,
+        provisional: true,
+        contextId: 'preparation-learning',
+      )!;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TranslationReportEntry(
+              scope: scope,
+              loadBuild: () async => throw StateError('private failure'),
+              launch: (_) async => throw StateError('unexpected launch'),
+              copy: (_) async => throw StateError('unexpected copy'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text(title));
+      await t.pumpAndSettle();
+      final template = scope.template(null);
+      expect(find.widgetWithText(SelectableText, template), findsOneWidget);
+      expect(template, isNot(contains('private failure')));
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+}

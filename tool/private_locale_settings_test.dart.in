@@ -11,6 +11,7 @@ import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/private_locale_preview_gate.dart';
 import 'package:ocf_preview/private_guide_preview.dart';
+import 'package:ocf_preview/private_translation_report.dart';
 import 'package:ocf_preview/personal_function_page.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/recording.dart';
@@ -367,6 +368,18 @@ void main() {
       await until('selected actual guide details '+locale,()=>find.byType(OfficialFunctionGuidePage).evaluate().length==1&&
         t.widget<OfficialFunctionGuidePage>(find.byType(OfficialFunctionGuidePage)).id==id);
       expect(find.text(description).evaluate().isNotEmpty,true,reason:'exact rendered guide description '+locale);
+      final report=TranslationReviewScope.forView(locale:locale,provisional:foreign,contextId:id);
+      if(report != null){
+        await tap(find.text(report.report));
+        await until('opened contextual translation report '+locale,()=>
+          find.text(report.privacy).evaluate().isNotEmpty);
+        expect(find.textContaining(id,findRichText:true), findsWidgets);
+        await t.tap(find.byType(BackButton));
+        await settle();
+      } else {
+        expect(find.byType(TranslationReportEntry),findsNothing,
+          reason:'ordinary English guide never adds a report entry');
+      }
       await reveal(find.text(cue).first);
       expect(find.text(cue).evaluate().isNotEmpty,true,reason:'exact canonical command ID rendered in '+locale);
       if (foreign) {
