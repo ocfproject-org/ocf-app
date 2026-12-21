@@ -28,6 +28,8 @@ jobs:
           persist-credentials: false
       - name: Check release fragments
         run: python3 packaging/check-release-fragments.py
+      - name: Check ordinary Play locale archive isolation
+        run: python3 -m unittest discover -s packaging/test -p test_standard_play_locale.py
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
       - name: Check Android download ownership with the runner Kotlin CLI

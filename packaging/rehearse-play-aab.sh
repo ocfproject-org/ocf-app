@@ -65,4 +65,5 @@ with ZipFile(sys.argv[1]) as bundle:
         assert required <= present, f"{abi} missing {required - present}"
     assert bundle.testzip() is None, "Corrupt bundle ZIP entry"
 PY
+python3 "$packaging/check-standard-play-locale.py" "$bundle" --english-source "$PWD"
 sha256sum "$bundle"
