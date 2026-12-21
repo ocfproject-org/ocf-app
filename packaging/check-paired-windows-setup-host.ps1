@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][string]$Work,[Parameter(Mandatory)][string]$Evidenc
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
-    $env:GITHUB_HEAD_REF -cne 'qa/windows-paired-updater-install') {
+    $env:GITHUB_HEAD_REF -cne 'qa/windows-paired-inapp-update') {
     throw 'Only the dedicated disposable hosted Windows run can create a test account.'
 }
 $unique = [Guid]::NewGuid().ToString('N')

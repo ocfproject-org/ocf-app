@@ -15,6 +15,7 @@ if (!$local -or !$local.StartsWith($env:USERPROFILE + '\',[StringComparison]::Or
 $env:LOCALAPPDATA = $local
 $install = Join-Path $local 'Programs\OCF'
 $data = Join-Path $local 'OCF Preview'
+$env:OCF_PRIVATE_TEST_SETUP_B = Join-Path $PSScriptRoot 'b.exe'
 $exe = Join-Path $install 'ocf_preview.exe'
 if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $data)) {
     throw 'Unexpected existing fixture; refusing to touch profile.'
@@ -43,8 +44,9 @@ function Close-App($app) {
         throw 'Application did not close normally.'
     }
 }
-function Setup([string]$Name, [switch]$RequireSetupActive) {
-    $proc = Start-Process -FilePath (Join-Path $PSScriptRoot $Name) -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru
+function Setup([string]$Name, [switch]$RequireSetupActive, [switch]$VerifiedStaged) {
+    $path = if ($VerifiedStaged) { $Name } else { Join-Path $PSScriptRoot $Name }
+    $proc = Start-Process -FilePath $path -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru
     if ($RequireSetupActive) {
         $seen = $false
         $until = [DateTime]::UtcNow.AddSeconds(35)
@@ -81,6 +83,45 @@ function Route-About($App) {
         Start-Sleep -Milliseconds 200
     } until ([DateTime]::UtcNow -ge $until)
     throw 'Could not verify the real installer Settings About updater entry.'
+}
+function Invoke-VerifiedAction($App, [string]$Caption, [int]$Steps = 36) {
+    if (![OcfWindowsAccessibility]::RequestForeground($App.MainWindowHandle,[uint32]$App.Id)) {
+        throw "Could not activate owned app before $Caption."
+    }
+    for ($i=0; $i -lt $Steps; $i++) {
+        if ([OcfWindowsAccessibility]::EnterIfFocused($App.MainWindowHandle,[uint32]$App.Id,$Caption)) { return }
+        if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle,[uint32]$App.Id,$false,$false)) {
+            throw "Lost app-owned input before $Caption."
+        }
+        Start-Sleep -Milliseconds 160
+    }
+    throw "Verified keyboard focus could not reach $Caption."
+}
+function Wait-OwnedCaption($App, [string]$Text, [int]$Seconds = 20) {
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    do {
+        $App.Refresh()
+        if ([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,$Text)) {
+            return
+        }
+        Start-Sleep -Milliseconds 180
+    } until ([DateTime]::UtcNow -ge $until)
+    throw "Visible app caption unavailable: $Text."
+}
+function Open-ViaApp($App) {
+    Invoke-VerifiedAction $App 'Check for Windows updates'
+    Wait-OwnedCaption $App 'Synthetic B update note.'
+    Invoke-VerifiedAction $App 'Download setup'
+    Wait-OwnedCaption $App 'This installer is unsigned' 45
+    $staged = @(Get-ChildItem -LiteralPath (Join-Path $local 'OCF Setup Staging') -Recurse -File -Filter 'ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe')
+    if ($staged.Count -ne 1 -or
+        (Get-FileHash -LiteralPath $staged[0].FullName).Hash -cne
+        (Get-FileHash -LiteralPath $env:OCF_PRIVATE_TEST_SETUP_B).Hash) {
+        throw 'App did not verify and stage exact synthetic B bytes.'
+    }
+    $stagePath = $staged[0].FullName
+    Invoke-VerifiedAction $App 'Open Windows setup'
+    return $stagePath
 }
 function Save-OwnedScreenshot($App) {
     try {
@@ -171,16 +212,15 @@ public static class OcfSetupPrompt {
   }
 }
 "@
-function Cancel-Running-Upgrade {
-    $starter = Start-Process -FilePath (Join-Path $PSScriptRoot 'b.exe') -ArgumentList @('/NORESTART') -PassThru
-    $until = [DateTime]::UtcNow.AddSeconds(20)
+function Cancel-InAppUpgrade([string]$StagePath) {
+    $until = [DateTime]::UtcNow.AddSeconds(25)
     $seen = [Collections.Generic.HashSet[uint32]]::new()
-    $null = $seen.Add([uint32]$starter.Id)
     $clicked = $false
     do {
         $rows = Get-CimInstance Win32_Process
         foreach ($row in $rows) {
-            if ($seen.Contains([uint32]$row.ParentProcessId)) {
+            if ($row.ExecutablePath -ieq $StagePath -or
+                $seen.Contains([uint32]$row.ParentProcessId)) {
                 $null = $seen.Add([uint32]$row.ProcessId)
             }
         }
@@ -188,21 +228,21 @@ function Cancel-Running-Upgrade {
             if (!$seen.Contains([uint32]$row.ProcessId)) { continue }
             $owner = Invoke-CimMethod -InputObject $row -MethodName GetOwnerSid -ErrorAction SilentlyContinue
             if (!$owner -or $owner.ReturnValue -ne 0 -or $owner.Sid -cne $ExpectedSid) { continue }
-            $window = Get-Process -Id $row.ProcessId -ErrorAction SilentlyContinue
-            if (!$window -or $window.MainWindowHandle -eq 0) { continue }
-            $handle = $window.MainWindowHandle
-            $pidValue = [uint32]$window.Id
-            $accessibleRunning = [OcfWindowsAccessibility]::ContainsOwnedText($handle,$pidValue,'is currently running') -and
-                [OcfWindowsAccessibility]::ContainsOwnedText($handle,$pidValue,'OCF Preview')
-            if ([OcfSetupPrompt]::Cancel($handle,$pidValue,$accessibleRunning)) {
+            $win = Get-Process -Id $row.ProcessId -ErrorAction SilentlyContinue
+            if (!$win -or $win.MainWindowHandle -eq 0) { continue }
+            $hwnd = $win.MainWindowHandle
+            $idValue = [uint32]$win.Id
+            $accessible = [OcfWindowsAccessibility]::ContainsOwnedText($hwnd,$idValue,'is currently running') -and
+                [OcfWindowsAccessibility]::ContainsOwnedText($hwnd,$idValue,'OCF Preview')
+            if ([OcfSetupPrompt]::Cancel($hwnd,$idValue,$accessible)) {
                 $clicked = $true
                 break
             }
         }
         if (!$clicked) { Start-Sleep -Milliseconds 250 }
-    } until ($clicked -or $starter.HasExited -or [DateTime]::UtcNow -ge $until)
-    if (!$clicked -or !$starter.WaitForExit(12000) -or $starter.ExitCode -eq 0) {
-        throw 'Did not verify explicit native Cancel on the mutex prompt.'
+    } until ($clicked -or [DateTime]::UtcNow -ge $until)
+    if (!$clicked) {
+        throw 'Native owned Inno prompt was not reached from approved app flow; no system security warning bypass attempted.'
     }
 }
 function Is-Locked ([string]$Name = 'Local\OCFProject.OCF.Windows.User.Update') {
@@ -217,6 +257,10 @@ function Is-Locked ([string]$Name = 'Local\OCFProject.OCF.Windows.User.Update') 
 $app = $null
 try {
     if ((Setup 'a.exe') -ne 0) { throw 'A installer failed.' }
+    $null = New-Item -ItemType Directory -Path $data -Force
+    $appearance = Join-Path $data 'appearance-v1.txt'
+    [IO.File]::WriteAllText($appearance, "dark`n")
+    $appearanceHash = (Get-FileHash -LiteralPath $appearance).Hash
     $app = Launch-App 246
     Route-About $app
     Write-Output 'Verified real standard-user Settings About updater entry on Setup-installed A.'
@@ -234,24 +278,28 @@ try {
         throw 'Running A was not protected from Setup B.'
     }
     Write-Output 'Setup B was blocked while A ran; A and synthetic data remained unchanged.'
-    Cancel-Running-Upgrade
+    $stagedPath = Open-ViaApp $app
+    Cancel-InAppUpgrade $stagedPath
     $app.Refresh()
     if ($app.HasExited -or !(Is-Locked) -or
         (Get-FileHash -LiteralPath $exe).Hash -cne $aHash -or
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
         throw 'Cancel disturbed A or its data.'
     }
-    Write-Output 'Clicked real Cancel on the owned Inno AppMutex prompt; A remained active and its executable/data hashes were unchanged.'
+    Write-Output 'Clicked real Cancel on the actual Inno prompt launched by app-approved HTTP-fixture update; A remained active and its executable/data hashes were unchanged.'
     Close-App $app
     $app = $null
     if (Is-Locked) { throw 'Mutex persisted after normal app exit.' }
-    if ((Setup 'b.exe' -RequireSetupActive) -ne 0) { throw 'B installer failed after normal close.' }
+    if ((Setup $stagedPath -RequireSetupActive -VerifiedStaged) -ne 0) { throw 'Exact app-staged B installer failed after normal close.' }
     $app = Launch-App 247
     if ((Get-FileHash -LiteralPath $exe).Hash -ceq $aHash -or
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
         throw 'Upgrade did not replace executable or retain exact synthetic data.'
     }
     Route-About $app
+    if ((Get-FileHash -LiteralPath $appearance).Hash -cne $appearanceHash) {
+        throw 'Upgrade changed app-readable Appearance setting.'
+    }
     Write-Output 'Verified exact Setup-installed B relaunched after normal close with identical app-data bytes.'
 } finally {
     Close-App $app
