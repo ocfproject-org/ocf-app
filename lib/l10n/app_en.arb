@@ -2847,5 +2847,15 @@
           "format": "decimalPattern"
         }
       }
-    }
+    },
+  "winUpdateCheck": "Check for Windows updates",
+  "winUpdateNone": "No newer Windows setup is available.",
+  "winUpdateError": "Could not verify the Windows update. Try again or visit the official releases page.",
+  "winUpdateDownload": "Download setup",
+  "winUpdateOpen": "Open Windows setup",
+  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.",
+  "winUpdateNotes": "What’s new in {version}",
+  "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateVersion": "Windows update {version}",
+  "@winUpdateVersion": {"placeholders": {"version": {"type": "String"}}}
 }

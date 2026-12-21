@@ -5027,4 +5027,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
+
+  @override
+  String get winUpdateCheck => 'Check for Windows updates';
+
+  @override
+  String get winUpdateNone => 'No newer Windows setup is available.';
+
+  @override
+  String get winUpdateError =>
+      'Could not verify the Windows update. Try again or visit the official releases page.';
+
+  @override
+  String get winUpdateDownload => 'Download setup';
+
+  @override
+  String get winUpdateOpen => 'Open Windows setup';
+
+  @override
+  String get winUpdateUnsigned =>
+      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Windows update $version';
+  }
 }

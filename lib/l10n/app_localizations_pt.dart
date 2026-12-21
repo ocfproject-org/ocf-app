@@ -5097,6 +5097,37 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam.';
+
+  @override
+  String get winUpdateCheck => 'Verificar atualizações para Windows';
+
+  @override
+  String get winUpdateNone =>
+      'Não há um instalador do Windows mais recente disponível.';
+
+  @override
+  String get winUpdateError =>
+      'Não foi possível verificar a atualização do Windows. Tente novamente ou visite a página oficial de versões.';
+
+  @override
+  String get winUpdateDownload => 'Baixar instalador';
+
+  @override
+  String get winUpdateOpen => 'Abrir o instalador do Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Atualização do Windows $version';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

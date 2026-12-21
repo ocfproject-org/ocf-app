@@ -1,0 +1,47 @@
+name: Windows setup update rehearsal (no publication)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-setup-update-check.yml'
+      - 'lib/windows_setup_update*.dart'
+      - 'test/windows_setup_update_test.dart'
+      - 'windows/runner/**'
+
+permissions:
+  contents: read
+
+jobs:
+  compile-and-test:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'ocf-setup-update-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Test synthetic consent path and compile the real Windows attachment handler
+        shell: pwsh
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
+          flutter test --no-pub test/windows_setup_update_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Windows update tests failed.' }
+          flutter build windows --release --no-pub
+          if ($LASTEXITCODE -ne 0) { throw 'Windows compile failed.' }
+      - name: Remove hosted compilation scratch
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-setup-update-flutter') -Force -Recurse -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath (Join-Path $PWD 'build') -Force -Recurse -ErrorAction SilentlyContinue

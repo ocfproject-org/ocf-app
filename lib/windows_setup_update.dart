@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+
+const windowsSetupChannel = <String, Object>{
+  'schema': 1,
+  'channel': 'github-install',
+  'platform': 'windows',
+  'scope': 'user',
+  'app_id': 'OCFProject.OCF.Windows.User',
+};
+const _origin = 'https://github.com/ocfproject-org/ocf-app/releases';
+const _api =
+    'https://api.github.com/repos/ocfproject-org/ocf-app/releases?per_page=10';
+const _maxSetup = 512 * 1024 * 1024;
+final _version = RegExp(r'^0\.1\.0-alpha\.([1-9][0-9]{0,8})$');
+
+bool matchesWindowsSetupChannel(Object? decoded) =>
+    decoded is Map &&
+    decoded.length == windowsSetupChannel.length &&
+    decoded['schema'] is int &&
+    windowsSetupChannel.entries.every((e) => decoded[e.key] == e.value);
+
+bool supportsWindowsSetupCheck({
+  required String? version,
+  bool enabled = !const bool.fromEnvironment('OCF_STORE_BUILD'),
+}) {
+  if (!enabled ||
+      !Platform.isWindows ||
+      Abi.current() != Abi.windowsX64 ||
+      version == null ||
+      !_version.hasMatch(version))
+    return false;
+  final local = Platform.environment['LOCALAPPDATA'];
+  if (local == null || !RegExp(r'^[a-zA-Z]:\\').hasMatch(local)) return false;
+  try {
+    final folder = Directory('$local\\Programs\\OCF');
+    final expected = '${folder.path}\\ocf_preview.exe';
+    if (Platform.resolvedExecutable.toLowerCase() != expected.toLowerCase() ||
+        File(expected).resolveSymbolicLinksSync().toLowerCase() !=
+            expected.toLowerCase())
+      return false;
+    final marker = File('${folder.path}\\ocf-install-channel.json');
+    return FileSystemEntity.typeSync(marker.path, followLinks: false) ==
+            FileSystemEntityType.file &&
+        marker.lengthSync() <= 256 &&
+        matchesWindowsSetupChannel(jsonDecode(marker.readAsStringSync()));
+  } catch (_) {
+    return false;
+  }
+}
+
+typedef WindowsSetupOffer = ({
+  String version,
+  int number,
+  String name,
+  Uri url,
+  Uri receipt,
+  int size,
+  String notes,
+  String? inventoryDigest,
+});
+
+WindowsSetupOffer? selectWindowsSetup(Object? inventory, String installed) {
+  final current = int.tryParse(_version.firstMatch(installed)?.group(1) ?? '');
+  if (current == null || inventory is! List || inventory.length > 10)
+    return null;
+  WindowsSetupOffer? newest;
+  for (final row in inventory) {
+    if (row is! Map || row['draft'] != false || row['published_at'] is! String)
+      continue;
+    final tag = row['tag_name'];
+    if (tag is! String || !tag.startsWith('v')) continue;
+    final version = tag.substring(1);
+    final number = int.tryParse(_version.firstMatch(version)?.group(1) ?? '');
+    if (number == null || number <= (newest?.number ?? current)) continue;
+    final assets = row['assets'];
+    if (assets is! List || assets.length > 100) continue;
+    final name = 'ocf-preview_${version}_windows-x64-setup.exe';
+    final url = Uri.parse('$_origin/download/$tag/$name');
+    final receipt = Uri.parse('$url.sha256');
+    Map<Object?, Object?>? find(String name, Uri target) {
+      final matches = assets
+          .whereType<Map<Object?, Object?>>()
+          .where((a) => a['name'] == name)
+          .toList();
+      if (matches.length != 1) return null;
+      final asset = matches.single;
+      return asset['state'] == 'uploaded' &&
+              asset['browser_download_url'] == target.toString()
+          ? asset
+          : null;
+    }
+
+    final setup = find(name, url);
+    final sidecar = find('$name.sha256', receipt);
+    final size = setup?['size'];
+    if (size is! int ||
+        size <= 0 ||
+        size > _maxSetup ||
+        sidecar == null ||
+        sidecar['size'] is! int ||
+        (sidecar['size'] as int) <= 0 ||
+        (sidecar['size'] as int) > 512)
+      continue;
+    final digest = setup?['digest'];
+    if (digest != null &&
+        (digest is! String ||
+            !RegExp(r'^sha256:[0-9a-f]{64}$').hasMatch(digest)))
+      continue;
+    final body = row['body'];
+    newest = (
+      version: version,
+      number: number,
+      name: name,
+      url: url,
+      receipt: receipt,
+      size: size,
+      notes: body is String && body.length < 1600 ? body : '',
+      inventoryDigest: digest is String ? digest.substring(7) : null,
+    );
+  }
+  return newest;
+}
+
+String parseWindowsSetupReceipt(String text, WindowsSetupOffer offer) {
+  final parts = text.trim().split(RegExp(r'\s+'));
+  if (parts.length != 2 ||
+      parts[1].replaceFirst(RegExp(r'^\*'), '') != offer.name ||
+      !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(parts[0])) {
+    throw const FormatException('Invalid Windows setup checksum');
+  }
+  final hash = parts[0].toLowerCase();
+  if (offer.inventoryDigest != null && offer.inventoryDigest != hash) {
+    throw const FormatException('Published Windows setup hashes disagree');
+  }
+  return hash;
+}
+
+Future<T> _transfer<T>(
+  Uri uri,
+  Future<T> Function(HttpClientResponse) consume, {
+  bool asset = false,
+}) async {
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 15)
+    ..autoUncompress = false;
+  bool allowed(Uri value, String host) =>
+      value.scheme == 'https' &&
+      value.host == host &&
+      !value.hasPort &&
+      value.userInfo.isEmpty &&
+      !value.hasFragment;
+  try {
+    Future<HttpClientResponse> get(Uri target) async {
+      final request = await client.getUrl(target);
+      request.followRedirects = false;
+      request.headers.set(
+        HttpHeaders.acceptHeader,
+        asset ? 'application/octet-stream' : 'application/vnd.github+json',
+      );
+      return request.close();
+    }
+
+    return await (() async {
+      if (!allowed(uri, asset ? 'github.com' : 'api.github.com'))
+        throw const FormatException('Unexpected source');
+      var response = await get(uri);
+      if (asset && {301, 302, 303, 307, 308}.contains(response.statusCode)) {
+        final target = Uri.tryParse(
+          response.headers.value(HttpHeaders.locationHeader) ?? '',
+        );
+        if (target == null ||
+            !allowed(target, 'release-assets.githubusercontent.com')) {
+          throw const FormatException('Unexpected asset redirect');
+        }
+        response = await get(target);
+      }
+      if (response.statusCode != 200)
+        throw const FormatException('Release transfer failed');
+      return consume(response);
+    })().timeout(
+      asset ? const Duration(minutes: 4) : const Duration(seconds: 20),
+    );
+  } finally {
+    client.close(force: true);
+  }
+}
+
+Future<String> _text(Uri url, int limit, {bool asset = false}) =>
+    _transfer(url, (response) async {
+      final bytes = <int>[];
+      await for (final chunk in response) {
+        if (bytes.length + chunk.length > limit)
+          throw const FormatException('Release metadata too large');
+        bytes.addAll(chunk);
+      }
+      return utf8.decode(bytes);
+    }, asset: asset);
+
+Future<WindowsSetupOffer?> checkWindowsSetup(String version) async {
+  if (!supportsWindowsSetupCheck(version: version)) return null;
+  return selectWindowsSetup(
+    jsonDecode(await _text(Uri.parse(_api), 1024 * 1024)),
+    version,
+  );
+}
+
+final class StagedWindowsSetup {
+  const StagedWindowsSetup(this.file, this.digest, this.size);
+  final File file;
+  final String digest;
+  final int size;
+
+  Future<bool> stillVerified() async =>
+      await FileSystemEntity.type(file.path, followLinks: false) ==
+          FileSystemEntityType.file &&
+      await file.length() == size &&
+      (await sha256.bind(file.openRead()).first).toString() == digest;
+}
+
+Future<StagedWindowsSetup> stageWindowsSetup(
+  WindowsSetupOffer offer,
+  String installed,
+) async {
+  if (!supportsWindowsSetupCheck(version: installed))
+    throw StateError('Not an installer channel');
+  final build = _version.firstMatch(offer.version)?.group(1);
+  final current = _version.firstMatch(installed)?.group(1);
+  final name = 'ocf-preview_${offer.version}_windows-x64-setup.exe';
+  final source = Uri.parse('$_origin/download/v${offer.version}/$name');
+  if (build == null ||
+      current == null ||
+      int.parse(build) != offer.number ||
+      offer.number <= int.parse(current) ||
+      offer.name != name ||
+      offer.url != source ||
+      offer.receipt.toString() != '$source.sha256' ||
+      offer.size <= 0 ||
+      offer.size > _maxSetup) {
+    throw const FormatException('Not an eligible Windows setup offer');
+  }
+  final expected = parseWindowsSetupReceipt(
+    await _text(offer.receipt, 512, asset: true),
+    offer,
+  );
+  final parent = await Directory.systemTemp.createTemp('ocf-win-update-');
+  final file = File('${parent.path}\\${offer.name}');
+  try {
+    await _transfer(offer.url, (response) async {
+      if (response.contentLength != offer.size)
+        throw const FormatException('Unexpected Windows setup size');
+      var size = 0;
+      final sink = file.openWrite();
+      try {
+        await for (final chunk in response) {
+          size += chunk.length;
+          if (size > offer.size)
+            throw const FormatException('Windows setup too large');
+          sink.add(chunk);
+          await sink.flush();
+        }
+      } finally {
+        await sink.close();
+      }
+      if (size != offer.size)
+        throw const FormatException('Windows setup incomplete');
+    }, asset: true);
+    if ((await sha256.bind(file.openRead()).first).toString() != expected) {
+      throw const FormatException('Windows setup checksum mismatch');
+    }
+    final setup = StagedWindowsSetup(file, expected, offer.size);
+    final saved = await const MethodChannel('ocf/windows-setup-update')
+        .invokeMethod<bool>('attachmentSave', {
+          'path': file.path,
+          'source': offer.url.toString(),
+        });
+    if (saved != true || !await setup.stillVerified()) {
+      throw const FormatException('Windows attachment validation failed');
+    }
+    return setup;
+  } catch (_) {
+    await parent.delete(recursive: true);
+    rethrow;
+  }
+}

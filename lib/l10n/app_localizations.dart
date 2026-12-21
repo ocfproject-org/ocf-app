@@ -8439,6 +8439,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.'**
   String get timelineBedTransitionHelp;
+
+  /// No description provided for @winUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Windows updates'**
+  String get winUpdateCheck;
+
+  /// No description provided for @winUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer Windows setup is available.'**
+  String get winUpdateNone;
+
+  /// No description provided for @winUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Windows update. Try again or visit the official releases page.'**
+  String get winUpdateError;
+
+  /// No description provided for @winUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download setup'**
+  String get winUpdateDownload;
+
+  /// No description provided for @winUpdateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Windows setup'**
+  String get winUpdateOpen;
+
+  /// No description provided for @winUpdateUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning.'**
+  String get winUpdateUnsigned;
+
+  /// No description provided for @winUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String winUpdateNotes(String version);
+
+  /// No description provided for @winUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows update {version}'**
+  String winUpdateVersion(String version);
 }
 
 class _AppLocalizationsDelegate
