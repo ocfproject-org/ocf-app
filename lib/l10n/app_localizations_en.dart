@@ -4971,4 +4971,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get timelineBedTransitionLabel => 'Bed transition fade';
+
+  @override
+  String get timelineBedTransitionAuto => 'Auto';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
 }

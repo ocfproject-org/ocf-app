@@ -5070,4 +5070,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Poner descarga en cola';
+
+  @override
+  String get timelineBedTransitionLabel => 'Fundido entre fondos';
+
+  @override
+  String get timelineBedTransitionAuto => 'Automático';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian.';
 }

@@ -1382,5 +1382,9 @@
   "labsRotationOff": "Desactivada",
   "labsRotationSeconds": "Cada {seconds} segundos",
   "offlineEditionQueueSession": "Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.",
-  "offlineEditionQueueAdd": "Poner descarga en cola"
+  "offlineEditionQueueAdd": "Poner descarga en cola",
+  "timelineBedTransitionLabel": "Fundido entre fondos",
+  "timelineBedTransitionAuto": "Automático",
+  "timelineBedTransitionDuration": "{seconds} s",
+  "timelineBedTransitionHelp": "Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian."
 }

@@ -99,6 +99,7 @@ class _TimelinePageState extends State<TimelinePage> {
   bool get _separateLibrary =>
       widget.starter != null || widget.imported != null;
   TimelineEnding _ending = TimelineEnding.unchanged;
+  int? _bedTransitionFrames;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
   WorkingTimeline? _reviewedDraft;
@@ -130,6 +131,7 @@ class _TimelinePageState extends State<TimelinePage> {
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
+        _bedTransitionFrames = timeline.bedTransitionFrames;
         _templateOrigin = timeline.templateOrigin;
         _personalFunctionId = timeline.personalFunctionId;
         _legacyC1 = timeline.wakingMarkers != null;
@@ -185,6 +187,7 @@ class _TimelinePageState extends State<TimelinePage> {
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
+    bedTransitionFrames: _bedTransitionFrames,
     wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
         ? _parseTime(_c1Tail.text)
         : null,
@@ -532,6 +535,7 @@ class _TimelinePageState extends State<TimelinePage> {
         _templateOrigin = null;
         _personalFunctionId = null;
         _ending = TimelineEnding.unchanged;
+        _bedTransitionFrames = null;
         _importPreview = false;
         _status = copy.workingTimelineResetDone;
       });
@@ -565,6 +569,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   @override
   Widget build(BuildContext context) {
+    final transitionCopy = ocfStrings(context);
     final enabled = _ready && !_busy;
     var running = 0;
     var known = true;
@@ -681,6 +686,40 @@ class _TimelinePageState extends State<TimelinePage> {
               helperText: 'Leave blank to play every block in full.',
             ),
           ),
+          const SizedBox(height: 12),
+          DropdownMenu<int>(
+            key: ValueKey(('timeline-bed-transition', _bedTransitionFrames)),
+            initialSelection: _bedTransitionFrames ?? 0,
+            enabled: enabled,
+            label: Text(transitionCopy.timelineBedTransitionLabel),
+            onSelected: (frames) {
+              if (frames != null) {
+                setState(() => _bedTransitionFrames = frames == 0 ? null : frames);
+              }
+            },
+            dropdownMenuEntries: [
+              DropdownMenuEntry(
+                value: 0,
+                label: transitionCopy.timelineBedTransitionAuto,
+              ),
+              for (final frames in ({
+                timelineRate ~/ 4,
+                timelineRate ~/ 2,
+                timelineRate,
+                3 * timelineRate ~/ 2,
+                for (final seconds in [2, 3, 4, 5, 6, 8, 10])
+                  seconds * timelineRate,
+                if (_bedTransitionFrames case final current?) current,
+              }.toList()..sort()))
+                DropdownMenuEntry(
+                  value: frames,
+                  label: transitionCopy.timelineBedTransitionDuration(
+                    frames / timelineRate,
+                  ),
+                ),
+            ],
+          ),
+          Text(transitionCopy.timelineBedTransitionHelp),
           const SizedBox(height: 12),
           DropdownMenu<TimelineEnding>(
             key: ValueKey(_ending),

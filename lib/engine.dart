@@ -530,45 +530,94 @@ final class NativeEngine {
     List<({String path, int start})> sweeps = const [],
     NativeTimelineC1? wakingC1,
     List<NativeTimelineC1> wakingWindows = const [],
+    int? bedTransitionFrames,
   }) {
-    final play = _lib
-        .lookupFunction<
-          Int32 Function(
-            Pointer<_Engine>,
-            Pointer<_TimelineBlock>,
-            Uint32,
-            Double,
-            Double,
-            Pointer<_TimelineSweep>,
-            Uint32,
-            Pointer<_TimelineC1>,
-            Uint32,
-          ),
-          int Function(
-            Pointer<_Engine>,
-            Pointer<_TimelineBlock>,
-            int,
-            double,
-            double,
-            Pointer<_TimelineSweep>,
-            int,
-            Pointer<_TimelineC1>,
-            int,
-          )
-        >('ocf_play_timeline_effects_v3');
+    if (bedTransitionFrames != null &&
+        !_lib.providesSymbol('ocf_play_timeline_effects_v4')) {
+      throw const FormatException(
+        'This playback engine does not support adjustable bed transitions.',
+      );
+    }
+    final play = bedTransitionFrames == null
+        ? _lib.lookupFunction<
+            Int32 Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              Uint32,
+              Double,
+              Double,
+              Pointer<_TimelineSweep>,
+              Uint32,
+              Pointer<_TimelineC1>,
+              Uint32,
+            ),
+            int Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              int,
+              double,
+              double,
+              Pointer<_TimelineSweep>,
+              int,
+              Pointer<_TimelineC1>,
+              int,
+            )
+          >('ocf_play_timeline_effects_v3')
+        : null;
+    final playWithTransition = bedTransitionFrames != null
+        ? _lib.lookupFunction<
+            Int32 Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              Uint32,
+              Double,
+              Double,
+              Pointer<_TimelineSweep>,
+              Uint32,
+              Pointer<_TimelineC1>,
+              Uint32,
+              Uint64,
+            ),
+            int Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              int,
+              double,
+              double,
+              Pointer<_TimelineSweep>,
+              int,
+              Pointer<_TimelineC1>,
+              int,
+              int,
+            )
+          >('ocf_play_timeline_effects_v4')
+        : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = play(
-        _ptr,
-        config,
-        blocks.length,
-        limit,
-        fade,
-        effects,
-        sweeps.length,
-        waking,
-        windows.length,
-      );
+      final code = bedTransitionFrames == null
+          ? play!(
+              _ptr,
+              config,
+              blocks.length,
+              limit,
+              fade,
+              effects,
+              sweeps.length,
+              waking,
+              windows.length,
+            )
+          : playWithTransition!(
+              _ptr,
+              config,
+              blocks.length,
+              limit,
+              fade,
+              effects,
+              sweeps.length,
+              waking,
+              windows.length,
+              bedTransitionFrames,
+            );
       if (code != 0) {
         throw StateError(
           'Could not play the timeline (code $code). Check the audio files and block timing.',
@@ -722,6 +771,40 @@ typedef _RenderFlacDart = int Function(
   Pointer<NativeFunction<_ExportProgress>>,
   Pointer<Void>,
 );
+typedef _RenderFlacTransitionNative = Int32 Function(
+  Pointer<_TimelineBlock>,
+  Uint32,
+  Pointer<_TimelineSweep>,
+  Uint32,
+  Uint64,
+  Uint64,
+  Pointer<_TimelineC1>,
+  Uint32,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  Uint32,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  Uint64,
+);
+typedef _RenderFlacTransitionDart = int Function(
+  Pointer<_TimelineBlock>,
+  int,
+  Pointer<_TimelineSweep>,
+  int,
+  int,
+  int,
+  Pointer<_TimelineC1>,
+  int,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  int,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  int,
+);
 
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
@@ -786,6 +869,7 @@ final class NativeFlacExport {
     List<NativeTimelineC1> wakingWindows = const [],
     required int stop,
     required int fade,
+    int? bedTransitionFrames,
     required String path,
     required String title,
     required Uint8List cover,
@@ -795,6 +879,12 @@ final class NativeFlacExport {
     _started = true;
     final port = ReceivePort();
     try {
+      if (bedTransitionFrames != null &&
+          !_lib.providesSymbol('ocf_render_timeline_flac_v4')) {
+        throw const FormatException(
+          'This audio exporter does not support adjustable bed transitions.',
+        );
+      }
       await Isolate.spawn(
         _renderFlac,
         (
@@ -804,6 +894,7 @@ final class NativeFlacExport {
           waking: [if (waking != null) waking, ...wakingWindows],
           stop: stop,
           fade: fade,
+          bedTransitionFrames: bedTransitionFrames,
           path: path,
           title: title,
           cover: TransferableTypedData.fromList([cover]),
@@ -847,6 +938,7 @@ typedef _FlacWork = ({
   List<NativeTimelineC1> waking,
   int stop,
   int fade,
+  int? bedTransitionFrames,
   String path,
   String title,
   TransferableTypedData cover,
@@ -860,9 +952,18 @@ void _renderFlac(_FlacWork job) {
         Int32 Function(Pointer<Void>),
         int Function(Pointer<Void>)
       >('ocf_export_cancel_active');
-  final render = lib.lookupFunction<_RenderFlacNative, _RenderFlacDart>(
-    'ocf_render_timeline_flac_v3',
-  );
+  final bedTransitionFrames = job.bedTransitionFrames;
+  final render = bedTransitionFrames == null
+      ? lib.lookupFunction<_RenderFlacNative, _RenderFlacDart>(
+          'ocf_render_timeline_flac_v3',
+        )
+      : null;
+  final renderWithTransition = bedTransitionFrames != null
+      ? lib.lookupFunction<
+          _RenderFlacTransitionNative,
+          _RenderFlacTransitionDart
+        >('ocf_render_timeline_flac_v4')
+      : null;
   final token = Pointer<Void>.fromAddress(job.token);
   final cover = job.cover.materialize().asUint8List();
   final interval = Stopwatch()..start();
@@ -888,22 +989,40 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return render(
-        config,
-        job.blocks.length,
-        effects,
-        job.sweeps.length,
-        job.stop,
-        job.fade,
-        waking,
-        job.waking.length,
-        job.path.toNativeUtf8(allocator: arena),
-        job.title.toNativeUtf8(allocator: arena),
-        art,
-        cover.length,
-        progress.nativeFunction,
-        token,
-      );
+      return bedTransitionFrames == null
+          ? render!(
+              config,
+              job.blocks.length,
+              effects,
+              job.sweeps.length,
+              job.stop,
+              job.fade,
+              waking,
+              job.waking.length,
+              job.path.toNativeUtf8(allocator: arena),
+              job.title.toNativeUtf8(allocator: arena),
+              art,
+              cover.length,
+              progress.nativeFunction,
+              token,
+            )
+          : renderWithTransition!(
+              config,
+              job.blocks.length,
+              effects,
+              job.sweeps.length,
+              job.stop,
+              job.fade,
+              waking,
+              job.waking.length,
+              job.path.toNativeUtf8(allocator: arena),
+              job.title.toNativeUtf8(allocator: arena),
+              art,
+              cover.length,
+              progress.nativeFunction,
+              token,
+              bedTransitionFrames,
+            );
     });
     job.announce.send(code);
   } finally {

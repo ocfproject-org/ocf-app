@@ -142,7 +142,8 @@ static int render_timeline_flac(const ocf_timeline_block* blocks, uint32_t count
                              const char* destination, const char* title,
                              const uint8_t* png, uint32_t png_size,
                              ocf_export_progress progress, void* context,
-                             const ocf_timeline_c1_window* window, uint32_t window_count = 1) {
+                             const ocf_timeline_c1_window* window, uint32_t window_count = 1,
+                             std::optional<std::uint64_t> bed_transition_frames = std::nullopt) {
   try {
     if (!destination || !*destination || !title || !*title ||
         std::strlen(title) > 4096 || !valid_png_header(png, png_size))
@@ -210,7 +211,7 @@ static int render_timeline_flac(const ocf_timeline_block* blocks, uint32_t count
       return MA_SUCCESS;
     };
     const auto result = ocf::render_timeline_pcm(blocks, count, sweeps, sweep_count, stop, fade,
-        waking, 1.f, sink, [] { return false; }, window, window_count);
+        waking, 1.f, sink, [] { return false; }, window, window_count, bed_transition_frames);
     if (result != MA_SUCCESS) return result;
     if (!active(frames_written, frames_written)) return MA_CANCELLED;
     if (!FLAC__stream_encoder_finish(encoder.get())) return MA_IO_ERROR;
@@ -252,6 +253,20 @@ int ocf_render_timeline_flac_v3(
   return render_timeline_flac(blocks, count, sweeps, sweep_count, stop, fade,
                              nullptr, destination, title, png, png_size, progress, context,
                              windows, window_count);
+}
+
+int ocf_render_timeline_flac_v4(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context, uint64_t bed_transition_frames) {
+  if ((windows == nullptr) != (window_count == 0) ||
+      bed_transition_frames < ocf::TimelineStream::minimum_requested_blend ||
+      bed_transition_frames > ocf::TimelineStream::maximum_requested_blend) return MA_INVALID_ARGS;
+  return render_timeline_flac(blocks, count, sweeps, sweep_count, stop, fade,
+                             nullptr, destination, title, png, png_size, progress, context,
+                             windows, window_count, bed_transition_frames);
 }
 
 struct ocf_export_cancel {

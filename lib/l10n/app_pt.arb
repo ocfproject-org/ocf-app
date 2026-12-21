@@ -1370,5 +1370,9 @@
   "labsRotationOff": "Desativada",
   "labsRotationSeconds": "A cada {seconds} segundos",
   "offlineEditionQueueSession": "Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.",
-  "offlineEditionQueueAdd": "Adicionar download à fila"
+  "offlineEditionQueueAdd": "Adicionar download à fila",
+  "timelineBedTransitionLabel": "Transição entre fundos",
+  "timelineBedTransitionAuto": "Automático",
+  "timelineBedTransitionDuration": "{seconds} s",
+  "timelineBedTransitionHelp": "Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam."
 }

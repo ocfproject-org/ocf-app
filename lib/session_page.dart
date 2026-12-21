@@ -88,6 +88,7 @@ class _SessionPageState extends State<SessionPage> {
               ending: timeline.ending,
               wakingMarkers: timeline.wakingMarkers,
               wakingTailFrames: timeline.wakingTailFrames,
+              bedTransitionFrames: timeline.bedTransitionFrames,
               personalFunctionId: timeline.personalFunctionId,
             ),
     );
@@ -354,6 +355,7 @@ class _SessionPageState extends State<SessionPage> {
         sweeps: plan.sweeps,
         waking: null,
         wakingWindows: plan.waking,
+        bedTransitionFrames: plan.bedTransitionFrames,
         stop: plan.stop,
         fade: plan.fade,
         path: staged.path,

@@ -8361,6 +8361,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @timelineBedTransitionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transition fade'**
+  String get timelineBedTransitionLabel;
+
+  /// No description provided for @timelineBedTransitionAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get timelineBedTransitionAuto;
+
+  /// No description provided for @timelineBedTransitionDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String timelineBedTransitionDuration(double seconds);
+
+  /// No description provided for @timelineBedTransitionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.'**
+  String get timelineBedTransitionHelp;
 }
 
 class _AppLocalizationsDelegate

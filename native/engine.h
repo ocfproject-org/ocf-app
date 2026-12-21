@@ -94,6 +94,11 @@ OCF_API int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block
                                         uint32_t count, double seconds, double fade,
                                         const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                                         const ocf_timeline_c1_window* windows, uint32_t window_count);
+OCF_API int ocf_play_timeline_effects_v4(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count,
+    uint64_t bed_transition_frames);
 // Offline export uses a fresh staging path, canonical PNG cover and 48 kHz
 // stereo timeline frames. Never overwrites the destination; removes partial
 // output on error/cancel. Callback runs on the caller's thread, nonzero to
@@ -117,6 +122,13 @@ OCF_API int ocf_render_timeline_flac_v3(
     uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
     const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
     ocf_export_progress progress, void* context);
+OCF_API int ocf_render_timeline_flac_v4(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context,
+    uint64_t bed_transition_frames);
 // The caller owns this token until the render worker exits. Cancellation may
 // be requested from a separate thread, including an app's UI isolate.
 typedef struct ocf_export_cancel ocf_export_cancel;

@@ -18,6 +18,19 @@ const focusSweepBefore = 30 * timelineRate;
 const focusSweepAfter = 4 * timelineRate;
 typedef TimelineSweep = ({int start, bool upward});
 const wakingC1Tail = 30 * timelineRate;
+const timelineBedTransitionMinFrames = timelineRate ~/ 4;
+const timelineBedTransitionMaxFrames = 10 * timelineRate;
+
+int _bedTransition(Object? value) {
+  if (value is! int ||
+      value < timelineBedTransitionMinFrames ||
+      value > timelineBedTransitionMaxFrames) {
+    throw const FormatException(
+      'Bed transition fade must be between 0.25 and 10 seconds.',
+    );
+  }
+  return value;
+}
 
 enum TimelineEnding { unchanged, leaveAsleep, wakingC1 }
 
@@ -323,11 +336,13 @@ class SessionTimeline {
     this.wakingTailFrames,
     this.templateOrigin,
     this.personalFunctionId,
+    this.bedTransitionFrames,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
        limitFrames = _frames(limitFrames) {
+    if (bedTransitionFrames != null) _bedTransition(bedTransitionFrames);
     final personalId = personalFunctionId;
     if (personalId != null &&
         (templateOrigin != null ||
@@ -362,6 +377,9 @@ class SessionTimeline {
   final WakingC1Markers? wakingMarkers;
   final int? wakingTailFrames;
   final TemplateOrigin? templateOrigin;
+
+  /// An explicit maximum for joins between adjacent beds. Null keeps Auto.
+  final int? bedTransitionFrames;
 
   /// Optional learning metadata for sessions created without an official
   /// recording source. It has no effect on playback format or eligibility.
@@ -538,8 +556,13 @@ class SessionTimeline {
         version != 4 &&
         version != 5 &&
         version != 6 &&
-        version != 7) {
+        version != 7 &&
+        version != 8) {
       throw const FormatException('This timeline format is not supported.');
+    }
+    final hasBedTransition = data.containsKey('bedTransitionFrames');
+    if ((version == 8) != hasBedTransition) {
+      throw const FormatException('Invalid timeline bed transition format.');
     }
     final ending = switch (data['ending']) {
       null => TimelineEnding.unchanged,
@@ -553,9 +576,14 @@ class SessionTimeline {
             version != 5 &&
             version != 6 &&
             version != 7 &&
+            version != 8 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
-        (hasTail && version != 5 && version != 6 && version != 7) ||
+        (hasTail &&
+            version != 5 &&
+            version != 6 &&
+            version != 7 &&
+            version != 8) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -568,11 +596,14 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if ((version == 7) != hasOrigin) {
+    if (version != 8 && (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
       personalFunctionId: personalId as String?,
+      bedTransitionFrames: hasBedTransition
+          ? _bedTransition(data['bedTransitionFrames'])
+          : null,
       templateOrigin: hasOrigin
           ? TemplateOrigin.fromJson(_object(data['templateOrigin']))
           : null,
@@ -600,14 +631,18 @@ class SessionTimeline {
     if ((version == 1 || version == 2) && timeline.hasFocusSettings) {
       throw const FormatException('Focus settings require timeline format 3.');
     }
-    if (version != 7 && ((version == 6) != timeline.hasExitSignals)) {
+    if (version != 7 &&
+        version != 8 &&
+        ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
     return timeline;
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': templateOrigin != null
+    'schemaVersion': bedTransitionFrames != null
+        ? 8
+        : templateOrigin != null
         ? 7
         : hasExitSignals
         ? 6
@@ -623,6 +658,7 @@ class SessionTimeline {
     'title': title,
     if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
     if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
+    if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
     'blocks': blocks.map((b) => b.toJson()).toList(),
     'limitFrames': limitFrames,
     if (hasEndingSettings) 'ending': ending.name,
@@ -700,7 +736,8 @@ class TimelineStore {
         data['schemaVersion'] != 3 &&
         data['schemaVersion'] != 4 &&
         data['schemaVersion'] != 5 &&
-        data['schemaVersion'] != 6) {
+        data['schemaVersion'] != 6 &&
+        data['schemaVersion'] != 7) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -715,8 +752,15 @@ class TimelineStore {
       artwork = base64Decode(encoded);
       await verifyPortableArtwork(artwork);
     }
+    final timeline = SessionTimeline.fromJson(_object(data['timeline']));
+    if ((data['schemaVersion'] == 7) !=
+        (timeline.bedTransitionFrames != null)) {
+      throw const FormatException(
+        'Invalid saved timeline bed transition format.',
+      );
+    }
     return (
-      timeline: SessionTimeline.fromJson(_object(data['timeline'])),
+      timeline: timeline,
       artwork: artwork,
       presets: List<SessionSegment>.unmodifiable(
         _list(
@@ -741,7 +785,9 @@ class TimelineStore {
   ) async {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
-      'schemaVersion': timeline.templateOrigin != null
+      'schemaVersion': timeline.bedTransitionFrames != null
+          ? 7
+          : timeline.templateOrigin != null
           ? 6
           : timeline.hasExitSignals ||
                 presets.any((p) => p.exitSignalFrames != null)
