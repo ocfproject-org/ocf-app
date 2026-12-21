@@ -43,25 +43,40 @@ def named(label):
     return smoke.find(label, lambda name: matches(name, label))
 
 
+def pointer_click(node):
+    bounds = node.queryComponent().getExtents(smoke.pyatspi.DESKTOP_COORDS)
+    if min(bounds.x, bounds.y) < 0 or min(bounds.width, bounds.height) <= 0:
+        raise RuntimeError(f"Installed control is not visible: {node.name[:100]}")
+    subprocess.run([
+        "xdotool", "mousemove", str(bounds.x + bounds.width // 2),
+        str(bounds.y + bounds.height // 2), "click", "1",
+    ], check=True)
+
+
 def activate(node):
-    action = node.queryAction()
-    if not any(action.doAction(i) for i in range(action.nActions)
-               if action.getName(i).casefold() in {"click", "activate", "press", "tap"}):
-        raise RuntimeError(f"Installed route has no usable click action: {node.name[:100]}")
+    # GTK can expose a text leaf separately from its button action. Prefer
+    # the actual enclosing action, then click the leaf's known visible bounds.
+    current = node
+    for _ in range(3):
+        if current is None:
+            break
+        try:
+            action = current.queryAction()
+            if any(action.doAction(i) for i in range(action.nActions)
+                   if action.getName(i).casefold() in {"click", "activate", "press", "tap"}):
+                return
+        except NotImplementedError:
+            pass
+        current = current.parent
+    pointer_click(node)
 
 
 def search(label, text):
-    # Source IDs are deliberately ASCII so native typing does not depend on
-    # installed keyboard layout or a clipboard in the isolated X server.
+    # The exact source IDs are deliberately ASCII, independent of input locale.
     field = named(label)
-    try:
-        editable = field.queryEditableText()
-        editable.setTextContents(text)
-    except NotImplementedError:
-        if not field.queryComponent().grabFocus():
-            raise RuntimeError("Could not focus the installed Browse search")
-        subprocess.run(["xdotool", "key", "ctrl+a"], check=True)
-        subprocess.run(["xdotool", "type", "--", text], check=True)
+    pointer_click(field)
+    subprocess.run(["xdotool", "key", "ctrl+a"], check=True)
+    subprocess.run(["xdotool", "type", "--", text], check=True)
 
 
 def test_preparation(locale):
