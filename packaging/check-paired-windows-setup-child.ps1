@@ -152,6 +152,9 @@ function Open-ViaApp($App) {
         throw 'App did not verify and stage exact synthetic B bytes.'
     }
     $stagePath = $staged[0].FullName
+    $zone = Get-Content -LiteralPath $stagePath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue
+    if ($zone -contains 'ZoneId=3') { Write-Host 'Verified Internet ZoneId 3 on app-staged setup.' }
+    else { Write-Host 'No exact Internet ZoneId 3 marker observed; no policy alteration attempted.' }
     Invoke-VerifiedAction $App 'Open Windows setup'
     return $stagePath
 }
@@ -248,8 +251,17 @@ function Cancel-InAppUpgrade([string]$StagePath) {
     $until = [DateTime]::UtcNow.AddSeconds(25)
     $seen = [Collections.Generic.HashSet[uint32]]::new()
     $clicked = $false
+    $trustPrompt = $false
     do {
         $rows = Get-CimInstance Win32_Process
+        foreach ($trust in @($rows | Where-Object { $_.Name -in @('smartscreen.exe','rundll32.exe','explorer.exe','consent.exe','OpenWith.exe') })) {
+            $owner = Invoke-CimMethod -InputObject $trust -MethodName GetOwnerSid -ErrorAction SilentlyContinue
+            if (!$owner -or $owner.ReturnValue -ne 0 -or $owner.Sid -cne $ExpectedSid) { continue }
+            $window = Get-Process -Id $trust.ProcessId -ErrorAction SilentlyContinue
+            if ($window -and $window.MainWindowTitle -in @('Open File - Security Warning','Windows protected your PC','Microsoft Defender SmartScreen','User Account Control')) {
+                $trustPrompt = $true
+            }
+        }
         foreach ($row in $rows) {
             if ($row.ExecutablePath -ieq $StagePath -or
                 $seen.Contains([uint32]$row.ParentProcessId)) {
@@ -274,6 +286,8 @@ function Cancel-InAppUpgrade([string]$StagePath) {
         if (!$clicked) { Start-Sleep -Milliseconds 250 }
     } until ($clicked -or [DateTime]::UtcNow -ge $until)
     if (!$clicked) {
+        if ($trustPrompt) { Write-Host 'Observed a Windows trust dialog owned by the disposable account; left unmodified.' }
+        else { Write-Host 'No known owned Windows trust dialog caption was confirmed.' }
         throw 'Native owned Inno prompt was not reached from approved app flow; no system security warning bypass attempted.'
     }
 }
@@ -311,7 +325,14 @@ try {
     }
     Write-Output 'Setup B was blocked while A ran; A and synthetic data remained unchanged.'
     $stagedPath = Open-ViaApp $app
-    Cancel-InAppUpgrade $stagedPath
+    try { Cancel-InAppUpgrade $stagedPath }
+    finally {
+        if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
+            Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
+                Where-Object { $_ -cmatch '^(open-activated|shell-open-accepted|shell-open-denied|app-catch)$' } |
+                ForEach-Object { Write-Host "Post-approval private updater phase: $_" }
+        }
+    }
     $app.Refresh()
     if ($app.HasExited -or !(Is-Locked) -or
         (Get-FileHash -LiteralPath $exe).Hash -cne $aHash -or

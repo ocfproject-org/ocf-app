@@ -84,4 +84,10 @@ void _traceUpdateAction(String phase) {
   );
 }
 '''
+needle = "      if (!await action.open(setup.file)) {"
+if text.count(needle) != 1:
+    raise ValueError("Exact shell-open trace anchor changed")
+text = text.replace(needle, """      final initiated = await action.open(setup.file);
+      _traceUpdateAction(initiated ? 'shell-open-accepted' : 'shell-open-denied');
+      if (!initiated) {""")
 action.write_text(text)
