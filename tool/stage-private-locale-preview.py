@@ -251,6 +251,12 @@ def render_private_browse_source(raw: str) -> str:
 
 
     changes = (
+        ("import 'official_transcript.dart';",
+         "import 'official_transcript.dart';\nimport 'private_function_transcript.dart';"),
+        ("label: Text(l10n.detailReadTranscript(offer.edition)),",
+         """label: Text(localizedBrowse && offer.locale == 'en-US'
+                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : 'Inglês'}'
+                            : l10n.detailReadTranscript(offer.edition)),"""),
         ("    final query = _query.trim().toLowerCase();",
          "    final preparation = _fullGuides?.privateGuides?.preparation(locale);\n"
          "    final query = _query.trim().toLowerCase();"),
@@ -274,6 +280,20 @@ def render_private_browse_source(raw: str) -> str:
                                 SelectableText(preparation.transcript),
                               ],
                             ),
+                          ),
+                        )),
+                      ),
+                    if (!offer.isPreparation && offer.locale == 'en-US' &&
+                        _fullGuides?.privateGuide(offer.functionId, locale,
+                          sourceSnapshotSha: _guideSnapshot?.sha256Hex ?? '') != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(locale == 'es' ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português'),
+                        onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                          builder: (_) => PrivateFunctionTranscriptPage(
+                            id: offer.functionId,
+                            title: displayTitle(offer),
+                            locale: locale,
                           ),
                         )),
                       ),
@@ -568,6 +588,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         dst.write(data)
     with preview_guides.open("xb") as dst:
         dst.write(guide_preview_template)
+    with (lib / "private_function_transcript.dart").open("xb") as dst:
+        dst.write(read_regular(HERE / "private_function_transcript.dart.in", 64 << 10))
     (lib / "official_function_guide.dart").write_text(new_renderer, encoding="utf-8")
     (lib / "official_page.dart").write_text(new_browse, encoding="utf-8")
     (lib / "main.dart").write_text(new_main, encoding="utf-8")
