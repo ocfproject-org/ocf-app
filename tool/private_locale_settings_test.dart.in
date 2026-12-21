@@ -369,6 +369,10 @@ void main() {
       expect(find.text(description).evaluate().isNotEmpty,true,reason:'exact rendered guide description '+locale);
       await reveal(find.text(cue).first);
       expect(find.text(cue).evaluate().isNotEmpty,true,reason:'exact canonical command ID rendered in '+locale);
+      if (foreign) {
+        expect(t.widget<Text>(find.text(cue).first).locale,isNull,
+          reason:'let speech follow the translated display locale');
+      }
       if(usage.isNotEmpty){
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
       }
@@ -392,8 +396,6 @@ void main() {
       if(foreign) {
         expect(find.text(copy.guideEnglishProse),findsNothing);
         expect(find.text(content.preparation),findsNothing);
-        expect(t.widget<Text>(find.text(cue).first).locale,isNull,
-          reason:'let speech follow the translated display locale');
       }
       final details=find.byWidgetPredicate((w)=>w is OfficialFunctionGuidePage&&w.id==id);
       final nav=Navigator.of(t.element(details));
