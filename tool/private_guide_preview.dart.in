@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'cue_prose_locales.dart';
 import 'official_guides.dart';
+import 'private_locale_registry.dart';
 
 const privateGuideIndexSha =
     '7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0';
@@ -104,6 +105,7 @@ class PrivateGuidePreview {
     if(commands.length!=73||supplements.length!=264) _reject();
     final packs=<String,_Pack>{};
     for(final entry in _pins.entries) {
+      if (!privateLocaleRegistry.containsKey(entry.key)) continue;
       final locale=entry.key;
       final pin=entry.value;
       Future<Map<String,dynamic>> exact(String file,String digest) async {

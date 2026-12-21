@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import tempfile
 import re
+import runpy
 
 HERE = Path(__file__).resolve().parent
 
@@ -40,20 +41,32 @@ LANGUAGES = dict(sorted(REGISTRY["locales"].items()))
 CORE_REVISION = REGISTRY["core_revision"]
 APP_REVISION = REGISTRY["app_revision"]
 
-def dart_preface():
+def dart_preface(locales, *, is_canary):
     # Deterministic projection of the same registry that validates staged bytes.
     src = ["import 'package:flutter/widgets.dart';", "import 'l10n/language_store.dart';",
            f"const privateAppRevision = '{APP_REVISION}';",
            f"const privateCoreRevision = '{CORE_REVISION}';",
            "const privateLocaleRegistry = {"]
     for tag, row in LANGUAGES.items():
+        if tag not in locales:
+            continue
         parts = ", ".join(repr(part) for part in tag.split("-"))
         src += [f"  '{tag}': (",
                 f"    locale: Locale({parts}), language: OcfLanguage.{row['language']},",
                 f"    prefix: '{row['prefix']}',",
                 *[f"    {k}: '{row[k]}'," for k in ("personal", "morning", "affirmations")],
                 "  ),"]
-    return ("// Generated only by disposable private staging.\n" + "\n".join(src + ["};", ""])).encode()
+    availability = (
+        "bool _androidCanaryVerified = false;\n"
+        "bool get privateProvisionalLocalesAvailable => _androidCanaryVerified;\n"
+        "void activateVerifiedAndroidProvisionalLocales() {\n"
+        "  _androidCanaryVerified = true;\n}\n"
+        if is_canary else
+        "const privateProvisionalLocalesAvailable = "
+        "bool.fromEnvironment('OCF_PRIVATE_PROVISIONAL_LOCALES');\n"
+    )
+    return ("// Generated only by disposable private staging.\n"
+            + "\n".join(src + ["};", availability])).encode()
 
 ENGLISH_SHA = "fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c"
 PUBSPEC_SHA = "27893e0fa1e4882a7f8c39cb7bb0e2214ecfe851fc7a28f37b20f31742cd56a9"
@@ -93,6 +106,32 @@ EXPLICIT_STARTUP = """  if (const bool.fromEnvironment('OCF_PRIVATE_PROVISIONAL_
     return;
   }
 """ + STARTUP
+ANDROID_STARTUP = """  if (const bool.fromEnvironment('OCF_ANDROID_LOCALE_CANARY') &&
+      kReleaseMode && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    WidgetsFlutterBinding.ensureInitialized();
+    unawaited(() async {
+      final locale = await readAndroidLocaleCanary(
+        enabled: true, platform: defaultTargetPlatform, isWeb: kIsWeb, bundle: rootBundle,
+      );
+      if (locale != null) {
+        final preview = await resolvePrivateLocalePreview(enabled: true);
+        if (preview.loader != null) {
+          activateVerifiedAndroidProvisionalLocales();
+          runApp(OcfPreview(
+            languageChoices: preview.choices,
+            personalDraftLoader: preview.loader,
+            canaryDeviceDefaults: true,
+          ));
+          startLinuxStallPulse();
+          return;
+        }
+      }
+      runApp(const OcfPreview());
+      startLinuxStallPulse();
+    }());
+    return;
+  }
+"""
 PRACTICE_LINE = "    - assets/practice/affirmations.json\n"
 ASSET_LINE = "    - assets/personal/en-US.json\n"
 IMPORT_LINE = "import 'personal_draft_catalog.dart';\n"
@@ -122,7 +161,7 @@ def once(data: str, old: str, new: str) -> str:
 def render_private_guide_source(raw: str) -> str:
     """Add a separate draft renderer only to the staged scratch source."""
     changes = [
-        ("import 'official_transcript.dart';", "import 'official_transcript.dart';\nimport 'official_guides.dart';\nimport 'private_guide_preview.dart';"),
+        ("import 'official_transcript.dart';", "import 'official_transcript.dart';\nimport 'official_guides.dart';\nimport 'private_guide_preview.dart';\nimport 'private_locale_registry.dart';"),
         ("    this.supplementLocales,\n  );", "    this.supplementLocales,\n    this.privateGuides,\n  );"),
         ("  final GuideSupplementLocales? supplementLocales;", """  final GuideSupplementLocales? supplementLocales;
   final PrivateGuidePreview? privateGuides;
@@ -133,7 +172,7 @@ def render_private_guide_source(raw: str) -> str:
         ("""    return OfficialFunctionGuides.read(
       raw,
       locales: locales,""", """    final PrivateGuidePreview? privateGuides =
-        const bool.fromEnvironment('OCF_PRIVATE_PROVISIONAL_LOCALES')
+        privateProvisionalLocalesAvailable
             ? await PrivateGuidePreview.load(rootBundle, raw)
             : null;
     return OfficialFunctionGuides.read(
@@ -192,7 +231,8 @@ def render_private_browse_source(raw: str) -> str:
 MORNING_SHA = "ff23a290c950895b69ddcb046586f14339ba9256222ae233ec8e1a0235894935"
 MORNING_PINS = {tag: row["morning"] for tag, row in LANGUAGES.items()}
 
-def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receipts: Path) -> None:
+def stage(archive: Path, receipts: Path, practice_receipts: Path,
+          morning_receipts: Path, canary_receipt: Path | None = None) -> None:
     if archive.is_symlink() or receipts.is_symlink() or practice_receipts.is_symlink() or morning_receipts.is_symlink():
         raise ValueError("archive and receipt directory must not be symlinks")
     root = archive.resolve(strict=True)
@@ -200,6 +240,29 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     if (root.parent != tmp or not root.name.startswith("ocf-private-locale.")
             or not root.is_dir() or any((p / ".git").exists() for p in (root, *root.parents))):
         raise ValueError("use a freshly extracted git archive in mktemp -d /tmp/ocf-private-locale.XXXXXXXX")
+    canary = None
+    if canary_receipt is not None:
+        gate = runpy.run_path(str(HERE.parent / "packaging/check-android-locale-canary.py"))
+        canary = read_regular(canary_receipt, 16 << 10)
+        proposal = json.loads(canary, object_pairs_hook=gate["unique_keys"])
+        if (not isinstance(proposal, dict) or not isinstance(proposal.get("locale"), str)
+                or proposal["locale"] not in LANGUAGES):
+            raise ValueError("expected exactly one allowed canary locale")
+        app_revision, website_revision = (proposal.get(key) for key in ("app_revision", "website_revision"))
+        version_name, version_code = (proposal.get(key) for key in ("version_name", "version_code"))
+        if (not isinstance(app_revision, str) or not gate["HEX40"].fullmatch(app_revision)
+                or not isinstance(website_revision, str) or not gate["HEX40"].fullmatch(website_revision)
+                or not isinstance(version_name, str) or not re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]*", version_name)
+                or type(version_code) is not int or not 0 < version_code <= 2100000000
+                or type(proposal.get("schema")) is not int
+                or proposal != gate["expected_receipt"](proposal["locale"], app_revision,
+                                                        website_revision, version_name, version_code)):
+            raise ValueError("canary receipt does not match exact staged asset pins")
+        locales = (proposal["locale"],)
+    else:
+        locales = tuple(LANGUAGES)
+    guide_pins = {name: digest for name, digest in GUIDE_PINS.items()
+                  if any(name == locale or name.endswith("-" + locale) for locale in locales)}
     assets = root / "assets/personal"
     lib = root / "lib"
     practice = root / "assets/practice"
@@ -210,8 +273,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     private = assets / "provisional"
     helper = lib / "private_locale_preview_gate.dart"
     preview_guides = lib / "private_guide_preview.dart"
-    practice_paths = {loc: practice / f"affirmations-{loc}.json" for loc in PRACTICE_PINS}
-    morning_paths = {loc: practice / f"morning-cues-{loc}.json" for loc in MORNING_PINS}
+    practice_paths = {loc: practice / f"affirmations-{loc}.json" for loc in locales}
+    morning_paths = {loc: practice / f"morning-cues-{loc}.json" for loc in locales}
     morning_helper = lib / "private_morning_cues.dart"
     generated_registry = lib / "private_locale_registry.dart"
     if any(os.path.lexists(path) for path in [morning_helper, generated_registry, *morning_paths.values()]):
@@ -219,7 +282,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     if sha256(read_regular(practice / "morning-cues.json", 512 << 10)) != MORNING_SHA:
         raise ValueError("canonical English Morning Cues differ from pinned source")
     morning_prepared = {}
-    for loc, digest in MORNING_PINS.items():
+    for loc in locales:
+        digest = MORNING_PINS[loc]
         raw = read_regular(morning_receipts / f"morning-cues-{loc}.json", 512 << 10)
         if sha256(raw) != digest:
             raise ValueError(f"{loc} Morning Cues do not match verified receipts")
@@ -246,7 +310,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
         if sha256(data) != digest:
             raise ValueError(f"{label} differs from pinned source")
     prepared = {}
-    for locale, (core, digest) in PINS.items():
+    for locale in locales:
+        core, digest = PINS[locale]
         raw = read_regular(receipts / f"{locale}.json", 4 << 20)
         if sha256(raw) != digest:
             raise ValueError(f"{locale} receipt bytes do not match the validated bundle")
@@ -263,7 +328,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     ids = [row["id"] for row in canonical_practice["lines"]]
     if len(ids) != 783 or len(set(ids)) != 783 or canonical_practice["sourceSha256"] != PRACTICE_SOURCE_SHA:
         raise ValueError("unexpected canonical affirmation catalog")
-    for locale, digest in PRACTICE_PINS.items():
+    for locale in locales:
+        digest = PRACTICE_PINS[locale]
         raw = read_regular(practice_receipts / f"packed-{locale}.json", 4 << 20)
         if sha256(raw) != digest:
             raise ValueError(f"{locale} affirmations do not match verified receipts")
@@ -274,7 +340,7 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
                 or any(not isinstance(text, str) or not text.strip() for text in pack["entries"].values())):
             raise ValueError(f"{locale} affirmation receipt metadata is invalid")
         practice_prepared[locale] = raw
-    for basename, digest in GUIDE_PINS.items():
+    for basename, digest in guide_pins.items():
         source = read_regular(drafts / f"{basename}.json", 1024 << 10)
         if sha256(source) != digest or json.loads(source).get("status") != "translation-draft":
             raise ValueError("unverified guide draft: " + basename)
@@ -283,31 +349,64 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     new_browse = render_private_browse_source(browse.decode())
     data = read_regular(HERE / "private_locale_preview_gate.dart.in", 64 << 10)
     new_main = once(main.decode(), IMPORT_LINE, IMPORT_LINE + "import 'private_locale_preview_gate.dart';\n")
-    new_main = once(new_main, STARTUP, EXPLICIT_STARTUP)
+    if canary is None:
+        new_main = once(new_main, STARTUP, EXPLICIT_STARTUP)
+    else:
+        new_main = once(new_main, "        kReleaseMode;",
+                        "        defaultTargetPlatform,\n        kIsWeb,\n        kReleaseMode;")
+        new_main = once(new_main, IMPORT_LINE, IMPORT_LINE + "import 'android_locale_canary.dart';\n")
+        new_main = once(new_main, STARTUP, ANDROID_STARTUP + STARTUP)
+        new_main = once(new_main, "    this.personalDraftLoader,\n    this.welcome",
+                        "    this.personalDraftLoader,\n    this.canaryDeviceDefaults = false,\n    this.welcome")
+        new_main = once(new_main, "  final PersonalDraftLoader? personalDraftLoader;\n  final WelcomeStore welcome;",
+                        "  final PersonalDraftLoader? personalDraftLoader;\n"
+                        "  final bool canaryDeviceDefaults;\n  final WelcomeStore welcome;")
+        new_main = once(new_main, "    locale: _language.locale,",
+                        "    locale: widget.canaryDeviceDefaults && _language == OcfLanguage.device\n"
+                        "        ? OcfLanguage.english.locale : _language.locale,")
+        new_main = once(new_main, "OcfLanguage.spanish => 'Español',",
+                        "OcfLanguage.spanish => 'Español (provisional)',")
+        new_main = once(new_main, "OcfLanguage.brazilianPortuguese => 'Português (Brasil)',",
+                        "OcfLanguage.brazilianPortuguese => 'Português (Brasil, provisório)',")
+
     new_main = once(new_main, "import 'private_locale_preview_gate.dart';",
-                    "import 'private_locale_preview_gate.dart';\nimport 'private_morning_cues.dart';")
+                    "import 'private_locale_preview_gate.dart';\nimport 'private_morning_cues.dart';"
+                    + ("\nimport 'private_locale_registry.dart';" if canary is not None else ""))
     route_anchor = "      builder: (routeContext) => PracticeReader(\n        destination: destination,\n        loadLibrary: store.load,"
     new_main = once(new_main, route_anchor,
         "      builder: (routeContext) => PracticeReader(\n"
         "        destination: destination,\n"
         "        loadLibrary: store.load,\n"
         "        loadCueChoices: (saved) => loadPrivateMorningCues(saved, Localizations.localeOf(routeContext)),")
-    declarations = "".join(f"    - assets/personal/provisional/{loc}.json\n" for loc in PINS)
+    declarations = "".join(f"    - assets/personal/provisional/{loc}.json\n" for loc in locales)
     new_pubspec = once(pubspec.decode(), ASSET_LINE, ASSET_LINE + declarations)
-    practice_declarations = "".join(f"    - assets/practice/affirmations-{loc}.json\n" for loc in PRACTICE_PINS)
+    practice_declarations = "".join(f"    - assets/practice/affirmations-{loc}.json\n" for loc in locales)
     new_pubspec = once(new_pubspec, PRACTICE_LINE, PRACTICE_LINE + practice_declarations)
-    guide_declarations = "".join(f"    - assets/catalog/function-locales-draft/{name}.json\n" for name in GUIDE_PINS)
+    guide_declarations = "".join(f"    - assets/catalog/function-locales-draft/{name}.json\n" for name in guide_pins)
     new_pubspec = once(new_pubspec, "    - assets/catalog/function-guides.json\n",
                        "    - assets/catalog/function-guides.json\n" + guide_declarations)
     morning_line = "    - assets/practice/morning-cues.json\n"
-    morning_declarations = "".join(f"    - assets/practice/morning-cues-{loc}.json\n" for loc in MORNING_PINS)
+    morning_declarations = "".join(f"    - assets/practice/morning-cues-{loc}.json\n" for loc in locales)
     new_pubspec = once(new_pubspec, morning_line, morning_line + morning_declarations)
+    if canary is not None:
+        marker_dir = root / "assets/locale-canary"
+        bridge = lib / "android_locale_canary.dart"
+        if os.path.lexists(marker_dir) or os.path.lexists(bridge):
+            raise ValueError("expected unmodified Android canary staging targets")
+        bridge_source = read_regular(HERE / "android_locale_canary.dart.in", 64 << 10)
+        new_pubspec = once(new_pubspec, ASSET_LINE,
+                           ASSET_LINE + "    - assets/locale-canary/receipt.json\n")
+        marker_dir.mkdir(mode=0o700)
+        with (marker_dir / "receipt.json").open("xb") as dst:
+            dst.write(canary)
+        with bridge.open("xb") as dst:
+            dst.write(bridge_source)
     private.mkdir(mode=0o700)
     for loc, raw in morning_prepared.items():
         with morning_paths[loc].open("xb") as dst:
             dst.write(raw)
     with generated_registry.open("xb") as dst:
-        dst.write(dart_preface())
+        dst.write(dart_preface(locales, is_canary=canary is not None))
     with morning_helper.open("xb") as dst:
         dst.write(morning_source)
     for locale, raw in prepared.items():
@@ -324,19 +423,22 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path, morning_receip
     (lib / "official_page.dart").write_text(new_browse, encoding="utf-8")
     (lib / "main.dart").write_text(new_main, encoding="utf-8")
     (root / "pubspec.yaml").write_text(new_pubspec, encoding="utf-8")
-    print("Private Personal Function, affirmation and guide stage ready (es, pt-BR); standard Settings remain English without the explicit Dart flag.")
+    print(f"Provisional locale assets staged: {', '.join(locales)}. Standard Settings stay English without the explicit, verified launch path.")
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--private-provisional", required=True, action="store_true")
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--private-provisional", action="store_true")
+    mode.add_argument("--android-canary-receipt", type=Path)
     p.add_argument("archive", type=Path)
     p.add_argument("receipt_directory", type=Path)
     p.add_argument("affirmation_receipt_directory", type=Path)
     p.add_argument("morning_receipt_directory", type=Path)
     args = p.parse_args()
     try:
-        stage(args.archive, args.receipt_directory, args.affirmation_receipt_directory, args.morning_receipt_directory)
+        stage(args.archive, args.receipt_directory, args.affirmation_receipt_directory,
+              args.morning_receipt_directory, args.android_canary_receipt)
     except (OSError, ValueError) as exc:
         p.error(str(exc))
 

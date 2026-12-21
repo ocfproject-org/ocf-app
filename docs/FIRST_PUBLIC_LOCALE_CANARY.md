@@ -53,3 +53,30 @@ cannot activate it. Flutter startup does not yet consume this channel.
 Keep the normal English startup and data migration untouched when connecting
 this bridge to the canary route; a separate signed runtime and upgrade check
 remains necessary.
+
+### Flutter startup in the disposable Android stage
+
+Use stage-private-locale-preview.py with --android-canary-receipt instead of
+--private-provisional. The receipt must match the package gate's exact schema
+and pins. The stage declares only that locale's six assets and the receipt;
+the standard checkout still declares none. The English catalogs are unchanged.
+The future protected build step must apply the verified Android bridge source
+and setting from its exact App revision when assembling this pinned asset
+stage; the text stage alone does not produce a package.
+
+The staged Android release also needs OCF_ANDROID_LOCALE_CANARY=true as a
+Dart define and the paired Gradle properties. The define is not sufficient:
+Flutter requires the Android bridge success, matches the exact packaged marker
+bytes again, and verifies the local provisional content before adding one
+labeled Settings option. Missing or invalid evidence starts the ordinary
+English UI. The Device setting defaults to existing English in these limited
+Preview builds; users can explicitly select the indicated locale and return to
+English without overwriting other preferences. Unstaged builds and the prior
+private test mode remain separate and do not contact this bridge.
+
+To test the staged Flutter half without constructing a signed APK, copy
+tool/android_locale_canary_test.dart.in to test/android_locale_canary_test.dart
+inside the stage and run that test with the pinned Flutter SDK. It replaces
+only the platform channel with test responses and checks the real local asset
+loaders without networking. Do this independently for each locale; it does not
+replace signed APK verification or an in-place device upgrade/retention test.
