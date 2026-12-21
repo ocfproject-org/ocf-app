@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/private_locale_preview_gate.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/welcome.dart';
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('hosted macOS: actual Settings locale switches', (tester) async {
+    expect(Platform.isMacOS, isTrue);
+    expect(OcfLanguage.approvedChoices, [OcfLanguage.device, OcfLanguage.english]);
+    final pack = await resolvePrivateLocalePreview(enabled: true);
+    expect(pack.choices, OcfLanguage.values);
+    expect(pack.loader, isNotNull);
+    final scratch = Directory.systemTemp.createTempSync('ocf-hosted-mac-settings.');
+    addTearDown(() => scratch.deleteSync(recursive: true));
+    final language = LocalLanguageStore(root: scratch);
+    final welcome = LocalWelcomeStore(root: scratch);
+    await welcome.dismiss();
+    await language.save(OcfLanguage.english);
+    await tester.pumpWidget(OcfPreview(
+      language: language, welcome: welcome, languageChoices: pack.choices,
+      personalDraftLoader: pack.loader,
+    ));
+    await tester.pumpAndSettle();
+
+    Finder navigation() => find.byWidgetPredicate(
+      (widget) => widget is NavigationRail || widget is NavigationBar,
+    );
+    Finder tab(String label) =>
+        find.descendant(of: navigation(), matching: find.text(label));
+    final screens = <String>[];
+    final saved = <String>[];
+    Future<void> choose(String from, String item, String to, OcfLanguage result) async {
+      final target = tab(from);
+      expect(target, findsOneWidget);
+      screens.add(from);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      final dropdown = find.byType(SettingsDropdown<OcfLanguage>);
+      if (dropdown.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(dropdown, 120, maxScrolls: 20);
+      }
+      await tester.ensureVisible(dropdown);
+      await tester.tap(find.descendant(
+        of: dropdown, matching: find.byType(DropdownButton<OcfLanguage>),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item).hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(tab(to), findsOneWidget);
+      expect(await language.load(), result);
+      saved.add(result.name);
+    }
+
+    await choose('Settings', 'Español', 'Ajustes', OcfLanguage.spanish);
+    await choose('Ajustes', 'Português (Brasil)', 'Configurações', OcfLanguage.brazilianPortuguese);
+    await choose('Configurações', 'English', 'Settings', OcfLanguage.english);
+    screens.add('Settings');
+    binding.reportData = {'platform': 'macos', 'settings': screens, 'saved': saved};
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

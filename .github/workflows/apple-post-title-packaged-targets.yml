@@ -1,0 +1,101 @@
+name: Apple locale packaged runtime targets (no publication)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-post-title-packaged-targets.yml'
+      - 'packaging/apple/*locale*'
+permissions:
+  contents: read
+concurrency:
+  group: apple-post-title-package-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  GIT_LFS_SKIP_SMUDGE: '1'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  apple-locales:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == 'ocfproject-org/ocf-app' &&
+      github.head_ref == 'qa/apple-hosted-device-and-macos' &&
+      github.base_ref == 'qa/apple-portable-post-title-rehearsal'
+    name: Exact Apple ${{ matrix.target }} locale rehearsal
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [iphoneos-arm64, macos-packaged-runtime]
+    runs-on: macos-26
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify exact Apple/Flutter toolchain
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Reproject and verify exact Apple target
+        env:
+          TARGET: ${{ matrix.target }}
+          CANDIDATE_VERSION: 0.1.0-alpha.240
+        timeout-minutes: 27
+        run: |
+          set -euo pipefail
+          harness="$GITHUB_WORKSPACE/packaging/apple"
+          work="$(mktemp -d "$RUNNER_TEMP/ocf-apple-replay.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          bash "$harness/replay-post-title-locale.sh" "$work"
+          cd "$work/replay"
+          flutter pub get --enforce-lockfile
+          cmp pubspec.lock "$work/ordinary/pubspec.lock"
+          identity="$(python3 packaging/apple-build-identity.py)"
+          native="$(printf '%s\n' "$identity" | sed -n 's/^native_version=//p')"
+          build="$(printf '%s\n' "$identity" | sed -n 's/^build=//p')"
+          case "$TARGET" in
+            iphoneos-arm64)
+              xcrun --sdk iphoneos --show-sdk-version
+              flutter build ios --release --no-codesign --no-pub \
+                --build-name="$native" --build-number="$build"
+              bash "$harness/verify-unsigned-iphoneos-locale.sh" \
+                "$PWD/build/ios/iphoneos/Runner.app" "$native" "$build"
+              ;;
+            macos-packaged-runtime)
+              xcrun --sdk macosx --show-sdk-version
+              flutter build macos --debug --no-pub --build-name="$native" --build-number="$build"
+              app="$PWD/build/macos/Build/Products/Debug/ocf_preview.app"
+              export APPLE_EVIDENCE="$work/local-archives"
+              mkdir -p "$APPLE_EVIDENCE"
+              archive="$APPLE_EVIDENCE/ocf-macos-debug-$GITHUB_SHA.zip"
+              ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
+              test -s "$archive"
+              # The existing helper owns the process; contain its extraction
+              # and transient log within this rehearsal's own work directory.
+              RUNNER_TEMP="$work" bash packaging/apple-preview-evidence.sh macos
+
+              git apply --check packaging/apple/integration-test-dependencies.patch
+              git apply packaging/apple/integration-test-dependencies.patch
+              lock_before="$(shasum -a 256 pubspec.lock)"
+              flutter pub get --enforce-lockfile
+              test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+              mkdir -p integration_test
+              probe=integration_test/apple_mac_locale_settings_test.dart
+              driver=integration_test/apple_mac_locale_settings_driver.dart
+              cp -- "$harness/apple_mac_locale_settings_test.dart.template" "$probe"
+              cp -- "$harness/apple_official_offline_driver.dart.template" "$driver"
+              export OCF_PARITY_RECEIPT="$work/locale-macos.json"
+              python3 "$harness/run-parity-drive.py" pin flutter drive --debug --no-pub \
+                -d macos --driver="$driver" --target="$probe"
+              jq -e '.platform == "macos" and .settings == ["Settings","Ajustes","Configurações","Settings"] and
+                .saved == ["spanish","brazilianPortuguese","english"]' "$OCF_PARITY_RECEIPT"
+              echo 'Verified hosted macOS instrumented Settings switch English → Spanish → Brazilian Portuguese → English.'
+              ;;
+            *) exit 2 ;;
+          esac
