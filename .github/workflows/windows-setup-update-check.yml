@@ -7,6 +7,7 @@ on:
       - 'lib/windows_setup_update*.dart'
       - 'test/windows_setup_update_test.dart'
       - 'windows/runner/**'
+      - 'packaging/test/windows-setup-cleanup/**'
 
 permissions:
   contents: read
@@ -41,6 +42,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Windows update tests failed.' }
           flutter build windows --release --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Windows compile failed.' }
+      - name: Verify native cleanup refuses running, busy and non-owned files
+        shell: pwsh
+        run: |
+          $profile = Join-Path $env:RUNNER_TEMP 'ocf-setup-update-profile'
+          $outside = Join-Path $profile 'synthetic-reparse-target'
+          $null = New-Item -ItemType Directory -Path $outside -Force
+          'unrelated bytes' | Set-Content (Join-Path $outside 'ocf-preview_0.1.0-alpha.246_windows-x64-setup.exe')
+          $root = Join-Path $profile 'OCF Setup Staging'
+          $null = New-Item -ItemType Directory -Path $root -Force
+          $null = New-Item -ItemType Junction -Path (Join-Path $root 'slot-2') -Target $outside
+          cmake -S packaging/test/windows-setup-cleanup -B build/setup-cleanup-proof -A x64
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure native cleanup proof.' }
+          cmake --build build/setup-cleanup-proof --config Release
+          if ($LASTEXITCODE -ne 0) { throw 'Native cleanup proof did not compile.' }
+          & build/setup-cleanup-proof/Release/setup_cleanup_proof.exe $profile
+          if ($LASTEXITCODE -ne 0) { throw 'Native cleanup proof failed.' }
       - name: Remove hosted compilation scratch
         if: always()
         shell: pwsh

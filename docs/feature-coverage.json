@@ -51,5 +51,13 @@
       "docs/screenshots/timeline-bed-transition.png"
     ],
     "capture": "Real Timeline widget rendered from 6b2e277e4508fed0ef27c97cafb7499919c78252 in a Linux-hosted Flutter test at 620×925 logical pixels. A synthetic saved timeline has the four-second choice selected. This is not an installed Android capture."
+  },
+  "feature-windows-direct-setup-update.txt": {
+    "name": "Windows Setup updates",
+    "help_id": "app-windows-setup-updates",
+    "screenshots": [
+      "docs/screenshots/windows-setup-updates-settings.png"
+    ],
+    "capture": "Actual standard-user Windows Settings About, paired no-publication run 50910377041, fixture Alpha.246; exact updater source 3cfdd6e1cab27db7adf809c5ab639cc3956d0775 and Setup source e98e8dc3e3f4eb12046cef82ac9f3d83846fa1a4. Synthetic test profile; client-only capture."
   }
 }

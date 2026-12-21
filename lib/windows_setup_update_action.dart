@@ -16,6 +16,7 @@ class WindowsSetupUpdateAction extends StatefulWidget {
     this.stage = stageWindowsSetup,
     this.open = _openSetup,
     this.openReleasePage = _openReleasePage,
+    this.openNotes = _openNotes,
   });
 
   final String version;
@@ -24,11 +25,15 @@ class WindowsSetupUpdateAction extends StatefulWidget {
   final Future<StagedWindowsSetup> Function(WindowsSetupOffer, String) stage;
   final Future<bool> Function(File) open;
   final Future<bool> Function() openReleasePage;
+  final Future<bool> Function(Uri) openNotes;
 
   static Future<bool> _openReleasePage() => launchUrl(
     Uri.parse('https://github.com/ocfproject-org/ocf-app/releases'),
     mode: LaunchMode.externalApplication,
   );
+
+  static Future<bool> _openNotes(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
 
   static Future<bool> _openSetup(File file) => launchUrl(
     Uri.file(file.path, windows: true),
@@ -43,7 +48,12 @@ class WindowsSetupUpdateAction extends StatefulWidget {
 class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
   bool _busy = false;
 
-  Future<bool> _confirm(String title, String body, String action) async {
+  Future<bool> _confirm(
+    String title,
+    String body,
+    String action, {
+    Uri? notes,
+  }) async {
     final copy = ocfStrings(context);
     return await showDialog<bool>(
           context: context,
@@ -51,6 +61,11 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
             title: Text(title),
             content: SingleChildScrollView(child: Text(body)),
             actions: [
+              if (notes != null)
+                TextButton(
+                  onPressed: () => widget.openNotes(notes),
+                  child: Text(copy.winUpdateOpenNotes),
+                ),
               TextButton(
                 onPressed: () => Navigator.pop(dialog, false),
                 child: Text(copy.cancel),
@@ -67,7 +82,7 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
 
   Future<void> _run() async {
     StagedWindowsSetup? setup;
-    var handedOff = false;
+    var handoffAttempted = false;
     setState(() => _busy = true);
     final copy = ocfStrings(context);
     try {
@@ -84,6 +99,9 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
                 ? copy.winUpdateDownload
                 : '${copy.winUpdateNotes(offer.version)}\n\n${offer.notes}',
             copy.winUpdateDownload,
+            notes: Uri.parse(
+              'https://github.com/ocfproject-org/ocf-app/releases/tag/v${offer.version}',
+            ),
           ) ||
           !mounted)
         return;
@@ -100,8 +118,9 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
         throw const FormatException('Windows setup no longer verifies');
       }
       if (!mounted) return;
-      handedOff = await widget.open(setup.file);
-      if (!handedOff) throw StateError('Windows did not open setup');
+      handoffAttempted = true;
+      if (!await widget.open(setup.file))
+        throw StateError('Windows did not open setup');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -115,9 +134,13 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
         );
       }
     } finally {
-      if (setup != null && !handedOff) {
+      if (setup != null && !handoffAttempted) {
         try {
-          await setup.file.parent.delete(recursive: true);
+          if (setup.discard case final discard?) {
+            await discard();
+          } else {
+            await setup.file.delete();
+          }
         } on FileSystemException {
           /* Best effort. */
         }
