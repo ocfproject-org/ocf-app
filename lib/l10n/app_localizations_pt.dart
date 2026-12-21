@@ -3446,6 +3446,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get segName => 'Bloco de montagem';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Bloco $number';
+  }
+
+  @override
   String get segBlockName => 'Nome do bloco';
 
   @override
@@ -3497,7 +3502,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Para alternar entre níveis de Foco em vigília. Mistura as bases na transição, e a varredura desaparece nos 4 segundos seguintes.';
+      'Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. Isso é separado da transição entre as faixas de fundo.';
 
   @override
   String get segExit => 'Sinal de saída';
@@ -3574,7 +3579,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Escolha um nível compatível de Foco em vigília para a varredura de saída.';
+      'Escolha Foco 10, 11, 12, 15 ou 21 para a varredura estéreo deste bloco.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'Para a varredura estéreo depois de “$block”, escolha um nível de Foco diferente para o próximo bloco: 10, 11, 12, 15 ou 21.';
+  }
 
   @override
   String get segSweepOrExit =>
@@ -5035,11 +5045,58 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar as opções do download pausado';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Retomar o download das transcrições';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar e Remover ficam indisponíveis enquanto houver downloads na fila.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.';
 
   @override
   String get offlineEditionQueueAdd => 'Adicionar download à fila';
+
+  @override
+  String get backupChooseDestination => 'Escolher onde guardar';
+
+  @override
+  String get backupChoosingDestination => 'A abrir o seletor para guardar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'O backup contém $sessions sessões e $takes gravações de voz reutilizáveis.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return '$name foi guardado e verificado. Localização: $location.';
+  }
+
+  @override
+  String get timelineBedTransitionLabel => 'Transição entre fundos';
+
+  @override
+  String get timelineBedTransitionAuto => 'Automático';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5103,5 +5160,21 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String sharedVoicePromptNumber(int number) {
     return 'Instrução compartilhada $number';
+  }
+
+  @override
+  String get backupChooseDestination => 'Escolher onde salvar';
+
+  @override
+  String get backupChoosingDestination => 'Abrindo o seletor para salvar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'O backup contém $sessions sessões e $takes gravações de voz reutilizáveis.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return '$name foi salvo e verificado. Local: $location.';
   }
 }

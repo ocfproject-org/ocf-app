@@ -1930,6 +1930,8 @@
   "ofbedExceededSize": "The audio exceeded the release size.",
   "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
+  "segDefaultBlockName": "Block {number}",
+  "@segDefaultBlockName": {"placeholders": {"number": {"type": "int"}}},
   "segBlockName": "Block name",
   "segBed": "Sound bed",
   "segNone": "None",
@@ -1952,7 +1954,7 @@
   },
   "segSleepFocus": "Focus 20 (sleep)",
   "segSweep": "Stereo sweep into next block",
-  "segSweepHelp": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+  "segSweepHelp": "Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.",
   "segExit": "Exit signal",
   "segExitHelp": "Play the waking C1 tone near the end of this block. The next block still plays.",
   "segExitDuration": "Exit signal duration (seconds or mm:ss)",
@@ -2004,7 +2006,9 @@
   "segNeedVoice": "Pick an audio file for each voice clip.",
   "segTimeInvalid": "Use seconds or minutes:seconds, for example 5:00.",
   "segItemsInvalid": "This timeline has too many items or is invalid.",
-  "segSweepInvalid": "Choose a supported awake Focus level for the outgoing sweep.",
+  "segSweepInvalid": "Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.",
+  "segSweepNextInvalid": "For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.",
+  "@segSweepNextInvalid": {"placeholders": {"block": {"type": "String"}}},
   "segSweepOrExit": "Choose either an exit signal or a stereo sweep at this block’s end.",
   "segMissingBed": "Restore the missing bed for “{title}”.",
   "@segMissingBed": {
@@ -2803,6 +2807,45 @@
       }
     }
   },
+  "offlineEditionRestoreParkedOptions": "Restore paused download options",
+  "offlineEditionResumeTranscripts": "Resume transcript download",
+  "offlineEditionFileActionsQueued": "Copy and Remove are unavailable while downloads are in the queue.",
   "offlineEditionQueueSession": "Waiting downloads stay queued while the app is open. After restart only the active edition can resume.",
-  "offlineEditionQueueAdd": "Queue download"
+  "offlineEditionQueueAdd": "Queue download",
+  "backupChooseDestination": "Choose save location",
+  "backupChoosingDestination": "Opening the save picker…",
+  "backupSavedSummary": "Backup contains {sessions} sessions and {takes} reusable voice takes.",
+  "backupSavedAt": "Saved and verified {name}. Location: {location}.",
+  "@backupSavedSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+    "timelineBedTransitionLabel": "Bed transition fade",
+    "timelineBedTransitionAuto": "Auto",
+    "timelineBedTransitionDuration": "{seconds} s",
+    "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
+    "@timelineBedTransitionDuration": {
+      "placeholders": {
+        "seconds": {
+          "type": "double",
+          "format": "decimalPattern"
+        }
+      }
+    }
 }

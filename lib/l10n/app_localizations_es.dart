@@ -3477,6 +3477,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get segName => 'Bloque de construcción';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Bloque $number';
+  }
+
+  @override
   String get segBlockName => 'Nombre del bloque';
 
   @override
@@ -3528,7 +3533,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Para pasar de un nivel de Foco en vigilia a otro. Mezcla los fondos en la transición y el barrido se desvanece en los 4 segundos siguientes.';
+      'Entre dos niveles de Foco distintos: 10, 11, 12, 15 o 21. El barrido empieza 30 segundos antes de la transición y se desvanece durante los primeros 4 segundos del siguiente bloque. Esto es independiente del fundido entre pistas de fondo.';
 
   @override
   String get segExit => 'Señal de salida';
@@ -3605,7 +3610,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Elige un nivel compatible de Foco en vigilia para el barrido de salida.';
+      'Elige Foco 10, 11, 12, 15 o 21 para el barrido estéreo de este bloque.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'Para el barrido estéreo después de «$block», elige un nivel de Foco distinto para el siguiente bloque: 10, 11, 12, 15 o 21.';
+  }
 
   @override
   String get segSweepOrExit =>
@@ -5065,9 +5075,56 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar las opciones de la descarga en pausa';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Reanudar la descarga de transcripciones';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar y Eliminar no están disponibles mientras haya descargas en cola.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
 
   @override
   String get offlineEditionQueueAdd => 'Poner descarga en cola';
+
+  @override
+  String get backupChooseDestination => 'Elegir dónde guardar';
+
+  @override
+  String get backupChoosingDestination => 'Abriendo el selector para guardar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'La copia contiene $sessions sesiones y $takes tomas de voz reutilizables.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Se guardó y verificó $name. Ubicación: $location.';
+  }
+
+  @override
+  String get timelineBedTransitionLabel => 'Fundido entre fondos';
+
+  @override
+  String get timelineBedTransitionAuto => 'Automático';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian.';
 }

@@ -59,6 +59,32 @@ Future<void> _tap(
 
 void main() {
   for (final locale in _locales) {
+    test(
+      'stereo sweep explains supported levels and timing: $locale',
+      () async {
+        final copy = await AppLocalizations.delegate.load(locale);
+        for (final level in ['10', '11', '12', '15', '21']) {
+          expect(copy.segSweepHelp, contains(level));
+          expect(copy.segSweepInvalid, contains(level));
+          expect(copy.segSweepNextInvalid('Example block'), contains(level));
+        }
+        expect(copy.segSweepHelp, contains('30'));
+        expect(copy.segSweepHelp, contains('4'));
+      expect(
+        copy.segSweepHelp,
+        endsWith(switch (locale.languageCode) {
+          'es' => 'Esto es independiente del fundido entre pistas de fondo.',
+          'pt' => 'Isso é separado da transição entre as faixas de fundo.',
+          _ => 'This is separate from the fade between beds.',
+        }),
+      );
+        expect(
+          copy.segSweepNextInvalid('Example block'),
+          contains('Example block'),
+        );
+      },
+    );
+
     testWidgets(
       'real segment editor retains timing and managed audio at 200%: $locale',
       (tester) async {
@@ -176,6 +202,35 @@ void main() {
         await _tap(tester, find.text(copy.segSave));
         expect(root.listSync().map((e) => e.path).toList(), libraryFiles);
 
+        // A blank edit preserves the stored custom name; a new blank
+        // or whitespace-only name gets the next free localized number.
+        await _tap(tester, edit, before: true);
+        await tester.enterText(title, '   ');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text(copy.segSave));
+        for (var n = 1; n <= 2; n++) {
+          await _tap(tester, find.text('New building block'));
+          expect(
+            tester.widget<TextField>(title).decoration?.hintText,
+            copy.segDefaultBlockName(n),
+          );
+          if (n == 2) await tester.enterText(title, '   ');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await _tap(
+            tester,
+            find.widgetWithText(DropdownButtonFormField<String>, copy.segBed),
+          );
+          await tester.tap(find.text(bed.title).last);
+          await tester.pumpAndSettle();
+          await _tap(tester, keep);
+          await _reveal(
+            tester,
+            find.text('${n + 1}. ${copy.segDefaultBlockName(n)}'),
+          );
+        }
+
         final save = find.text('Save timeline');
         await _reveal(tester, save, before: true);
         await tester.runAsync(() async {
@@ -189,18 +244,23 @@ void main() {
           }
         });
         final saved = (await tester.runAsync(TimelineStore(root).read))!;
-        final placed = saved.timeline.blocks.single;
+        final placed = saved.timeline.blocks.first;
+        expect(saved.timeline.blocks.map((block) => block.title), [
+          blockName,
+          copy.segDefaultBlockName(1),
+          copy.segDefaultBlockName(2),
+        ]);
         expect(placed.title, blockName);
         expect(placed.bedKey, bed.key);
         expect(placed.bedOffsetFrames, 5 * timelineRate);
         expect(placed.fixedFrames, 14 * timelineRate);
         expect(placed.voices, isEmpty);
-        expect(saved.presets.single.fixedFrames, 12 * timelineRate);
+        expect(saved.presets.first.fixedFrames, 12 * timelineRate);
         expect(Directory('${root.path}/media').existsSync(), isFalse);
 
         await _tap(tester, find.byTooltip('Remove block 1'));
         await _reveal(tester, find.text(blockName));
-        expect(find.byTooltip('Edit block 1'), findsNothing);
+        await _reveal(tester, find.text('1. ${copy.segDefaultBlockName(1)}'));
         expect(tester.takeException(), isNull);
       },
     );

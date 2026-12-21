@@ -48,7 +48,7 @@ jobs:
         run: |
           cmake -S native -B "$RUNNER_TEMP/ocf-engine" -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/ocf-engine" --target ocf_engine --parallel 2
-      - name: Verify native playback recovery after transient audio focus loss
+      - name: Verify native playback recovery after audio focus loss and output changes
         run: |
           set -euo pipefail
           # Compile this test separately. Normal layout tests still use the real engine above.

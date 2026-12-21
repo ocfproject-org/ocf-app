@@ -129,6 +129,71 @@ void main() {
     },
   );
 
+  testWidgets('a new timeline offers all four MSS presets as beds', (tester) async {
+    final root = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('ocf-timeline-mss-'),
+    ))!;
+    addTearDown(() => root.delete(recursive: true));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 1850);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const title = 'Focus 12 · MSS variant · Farfield';
+    LocalAudio? used;
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        MaterialApp(
+          home: TimelinePage(
+            library: _EmptyTimelineLibrary(root),
+            media: [],
+            saveFocusBed: (bed, _, _) async {
+              expect(bed.preset?.id, 'focus-12-mss');
+              expect(bed.title, title);
+              final item = LocalAudio(
+                bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200,
+              );
+              used = item;
+              return item;
+            },
+          ),
+        ),
+      ),
+    );
+    final create = find.text('New building block');
+    await _waitForWidget(
+      tester,
+      find.ancestor(
+        of: create,
+        matching: find.byWidgetPredicate(
+          (w) => w is OutlinedButton && w.onPressed != null,
+        ),
+      ),
+    );
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'MSS block');
+    await tester.tap(find.text('Choose an official Focus bed'));
+    await tester.pumpAndSettle();
+    for (final level in [10, 12, 15, 21]) {
+      expect(find.text('Focus $level · MSS variant · Farfield'), findsOneWidget);
+    }
+    expect(find.text('Focus 12 · Farfield'), findsOneWidget);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    expect(used, isNotNull);
+    expect(find.text(title), findsOneWidget);
+    final add = find.widgetWithText(FilledButton, 'Keep block and add to play order');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async => tester.tap(find.text('Save timeline')));
+    await _waitForWidget(tester,
+      find.text('Timeline and reusable blocks saved on this device.'));
+    final saved = (await tester.runAsync(TimelineStore(root).read))!;
+    expect(saved.timeline.blocks.single.bedKey, used!.key);
+    expect(saved.timeline.blocks.single.loopBed, isTrue);
+  });
+
   testWidgets('sets bulk levels on Play order without modifying presets', (
     tester,
   ) async {
@@ -297,7 +362,10 @@ void main() {
     final save = find.widgetWithText(FilledButton, 'Save block');
     expect(find.text('Building block'), findsOneWidget);
     expect(tester.getRect(vertical).bottom, lessThanOrEqualTo(672));
-    for (var i = 0; i < 28 && save.hitTestable().evaluate().isEmpty; i++) {
+    bool saveFullyVisible() =>
+        save.hitTestable().evaluate().isNotEmpty &&
+        tester.getRect(save).bottom <= 672;
+    for (var i = 0; i < 28 && !saveFullyVisible(); i++) {
       await tester.dragFrom(const Offset(20, 575), const Offset(0, -200));
       await tester.pumpAndSettle();
     }

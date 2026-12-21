@@ -5674,6 +5674,12 @@ abstract class AppLocalizations {
   /// **'Building block'**
   String get segName;
 
+  /// No description provided for @segDefaultBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {number}'**
+  String segDefaultBlockName(int number);
+
   /// No description provided for @segBlockName.
   ///
   /// In en, this message translates to:
@@ -5767,7 +5773,7 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepHelp.
   ///
   /// In en, this message translates to:
-  /// **'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.'**
+  /// **'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.'**
   String get segSweepHelp;
 
   /// No description provided for @segExit.
@@ -5893,8 +5899,14 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Choose a supported awake Focus level for the outgoing sweep.'**
+  /// **'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.'**
   String get segSweepInvalid;
+
+  /// No description provided for @segSweepNextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.'**
+  String segSweepNextInvalid(String block);
 
   /// No description provided for @segSweepOrExit.
   ///
@@ -8350,6 +8362,24 @@ abstract class AppLocalizations {
   /// **'Every {seconds} seconds'**
   String labsRotationSeconds(int seconds);
 
+  /// No description provided for @offlineEditionRestoreParkedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore paused download options'**
+  String get offlineEditionRestoreParkedOptions;
+
+  /// No description provided for @offlineEditionResumeTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume transcript download'**
+  String get offlineEditionResumeTranscripts;
+
+  /// No description provided for @offlineEditionFileActionsQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy and Remove are unavailable while downloads are in the queue.'**
+  String get offlineEditionFileActionsQueued;
+
   /// No description provided for @offlineEditionQueueSession.
   ///
   /// In en, this message translates to:
@@ -8361,6 +8391,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @backupChooseDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose save location'**
+  String get backupChooseDestination;
+
+  /// No description provided for @backupChoosingDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the save picker…'**
+  String get backupChoosingDestination;
+
+  /// No description provided for @backupSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains {sessions} sessions and {takes} reusable voice takes.'**
+  String backupSavedSummary(int sessions, int takes);
+
+  /// No description provided for @backupSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}. Location: {location}.'**
+  String backupSavedAt(String name, String location);
+
+  /// No description provided for @timelineBedTransitionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transition fade'**
+  String get timelineBedTransitionLabel;
+
+  /// No description provided for @timelineBedTransitionAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get timelineBedTransitionAuto;
+
+  /// No description provided for @timelineBedTransitionDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String timelineBedTransitionDuration(double seconds);
+
+  /// No description provided for @timelineBedTransitionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.'**
+  String get timelineBedTransitionHelp;
 }
 
 class _AppLocalizationsDelegate

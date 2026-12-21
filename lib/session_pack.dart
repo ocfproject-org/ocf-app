@@ -17,6 +17,7 @@ import 'timeline_ranges.dart';
 import 'portable_store_access.dart';
 
 const _timelineCapability = 'ocf.timeline.v1';
+const _bedTransitionCapability = 'ocf.timeline.bed-transition.v1';
 const _timelineRangesCapability = 'ocf.timeline.bed-ranges.v1';
 const _originCapability = 'ocf.timeline.official-template.v1';
 const _blockExitCapability = 'ocf.timeline.block-exit.v1';
@@ -28,6 +29,7 @@ const _maxTimelineMedia = 128;
 const _capabilities = {
   'ocf.mix.v1',
   _timelineCapability,
+  _bedTransitionCapability,
   _timelineRangesCapability,
   _sweepCapability,
   _c1Capability,
@@ -63,6 +65,7 @@ class PackRecipe {
     'schemaVersion': 1,
     'requiredCapabilities': [
       if (timeline != null) _timelineCapability else 'ocf.mix.v1',
+      if (timeline?.bedTransitionFrames != null) _bedTransitionCapability,
       if (timeline?.hasBedRanges == true) _timelineRangesCapability,
       if (timeline?.hasFocusSettings == true) _sweepCapability,
       if (timeline?.hasEndingSettings == true) _c1Capability,
@@ -128,6 +131,10 @@ class PackRecipe {
       throw const FormatException(
         'Timeline session is empty or has an inconsistent name.',
       );
+    }
+    if ((timeline?.bedTransitionFrames != null) !=
+        required.contains(_bedTransitionCapability)) {
+      throw const FormatException('Invalid timeline bed transition capability.');
     }
     if ((timeline?.hasBedRanges == true) !=
         required.contains(_timelineRangesCapability)) {
@@ -493,6 +500,7 @@ class SessionPack {
       ending: timeline.ending,
       wakingMarkers: timeline.wakingMarkers,
       wakingTailFrames: timeline.wakingTailFrames,
+      bedTransitionFrames: timeline.bedTransitionFrames,
       blocks: blocks,
     );
     if (planned.sources.length > _maxTimelineMedia) return null;

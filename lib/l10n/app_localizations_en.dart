@@ -3402,6 +3402,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get segName => 'Building block';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Block $number';
+  }
+
+  @override
   String get segBlockName => 'Block name';
 
   @override
@@ -3452,7 +3457,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.';
+      'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.';
 
   @override
   String get segExit => 'Exit signal';
@@ -3527,7 +3532,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Choose a supported awake Focus level for the outgoing sweep.';
+      'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'For the stereo sweep after “$block”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.';
+  }
 
   @override
   String get segSweepOrExit =>
@@ -4966,9 +4976,55 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restore paused download options';
+
+  @override
+  String get offlineEditionResumeTranscripts => 'Resume transcript download';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copy and Remove are unavailable while downloads are in the queue.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
 
   @override
   String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get backupChooseDestination => 'Choose save location';
+
+  @override
+  String get backupChoosingDestination => 'Opening the save picker…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'Backup contains $sessions sessions and $takes reusable voice takes.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Saved and verified $name. Location: $location.';
+  }
+
+  @override
+  String get timelineBedTransitionLabel => 'Bed transition fade';
+
+  @override
+  String get timelineBedTransitionAuto => 'Auto';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
 }
