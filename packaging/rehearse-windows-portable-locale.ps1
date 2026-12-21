@@ -9,7 +9,8 @@ param(
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$PlanSha256,
     [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Build,
-    [switch]$BuildOnly
+    [switch]$BuildOnly,
+    [switch]$HostedStandardUser
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
@@ -51,12 +52,18 @@ try {
     )
     & python -B -X utf8 $probe @probeArgs
     if ($LASTEXITCODE -ne 0) { throw 'Exact archive preflight did not pass.' }
-    if ($BuildOnly) {
+    if ($HostedStandardUser) {
+        & (Join-Path $PSScriptRoot 'windows-portable-standard-host.ps1') -ExactZip $archive -ExactZipSha256 $sha
+    } elseif ($BuildOnly) {
         Write-Warning 'Exact ZIP built and decoded the synthetic file; launch was not attempted in build-only mode.'
     } else {
         Write-Output 'Verified non-elevated launch and synthetic decode on this exact ZIP.'
     }
-    Write-Output 'OS locale choice, routes, Settings persistence and physical output were not tested.'
+    if ($HostedStandardUser) {
+        Write-Output 'No Settings persistence, deep routes, or physical output tested.'
+    } else {
+        Write-Output 'OS locale choice, routes, Settings persistence and physical output were not tested.'
+    }
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }

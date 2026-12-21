@@ -99,3 +99,30 @@ re-render them. No source archive, installer, replay packet or synthetic
 fixtures are uploaded. If the hosted process has an elevated token, run
 build/native-decoder verification only. Such a job does not prove
 non-elevated startup, OS locale selection, local playback or saved settings.
+
+## Disposable standard-user startup probe
+
+The separate hosted-only standard-user QA branch uses the normal Windows local
+account and PowerShell alternate-credential process APIs, not a simulated
+token. The job's elevated build process never opens the test app. It checks
+and extracts the same ZIP, creates one short-lived account with only Users
+membership, and grants that SID read/execute access only to the scratch
+app/harness. The child checks the SID, actual non-admin membership, medium
+integrity, and its loaded profile before executing the app. OCF's window
+owner must match that SID. The per-user language-list probes expect real
+English, Spanish, and Brazilian Portuguese Home and Settings labels from
+Windows UI Automation. They do not alter machine language, UAC, security
+policy, credentials, or a user's machine. The account, profile when unloaded,
+and all job-owned copies are cleaned; no artifact is uploaded.
+
+The Windows runner may not support ordinary alternate local logon into a
+usable desktop, changing the temporary user's language preferences, or the
+accessibility surface. A failed or unavailable probe is not an installed
+success and does not invalidate the independent compiled ZIP/native decode.
+Observed Home and the Settings tab label do not establish deeper navigation,
+saved choices, or audio output.
+
+Microsoft references:
+[Start-Process](https://learn.microsoft.com/powershell/module/Microsoft.PowerShell.Management/Start-Process),
+[New-LocalUser](https://learn.microsoft.com/powershell/module/microsoft.powershell.localaccounts/new-localuser),
+[mandatory integrity control](https://learn.microsoft.com/windows/win32/secauthz/mandatory-integrity-control).
