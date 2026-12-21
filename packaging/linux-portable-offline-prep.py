@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Open the installed app's actual offline Browse/Preparation routes via GTK."""
 import argparse
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -63,10 +65,16 @@ def search(label, text):
 
 
 def test_preparation(locale):
-    if len(Path("/proc/net/route").read_text().splitlines()) != 1:
-        raise RuntimeError("An IPv4 route is available; this is not an offline namespace")
-    if set(p.name for p in Path("/sys/class/net").iterdir()) != {"lo"}:
-        raise RuntimeError("Unexpected network interface in installed offline fixture")
+    namespace = os.readlink("/proc/self/ns/net")
+    if namespace == os.environ["OCF_RUNNER_NETNS"]:
+        raise RuntimeError("The installed app was not isolated from the runner network")
+    links = json.loads(subprocess.check_output(["ip", "-j", "link", "show"], text=True))
+    routes = [json.loads(subprocess.check_output(
+        ["ip", "-j", family, "route", "show", "default"], text=True,
+    )) for family in ("-4", "-6")]
+    if {link["ifname"] for link in links} != {"lo"} or any(routes):
+        raise RuntimeError("External network available in the offline fixture")
+    print("Installed offline fixture: private namespace, only loopback, no IPv4/IPv6 default route")
     browse, search_name, prep, reader, phrase = COPY[locale]
     activate(named(browse))
     if locale in CUE_ROW:
