@@ -52,3 +52,12 @@ A missing, invalid or stale translation must not take the place of authentic
 release information. Only that entry shows the exact English text with an
 explicit language notice at runtime; the untranslated condition fails the
 target-version verifier above. English reads its existing bundle unchanged.
+
+Published Android Preview Alpha.238 carried 143 exact entries in its bundled
+changelog, including release-generated entries beyond the repository history.
+Both locale packs cover all 143, verified from the publicly released ARM64
+Preview APK changelog (SHA-256
+`682c5263305324292ff57b71581060f47806f3c6fd5841eec81f31560769d5dc`).
+The earlier 49 source-bound translation records are unchanged. Additional
+candidate or later release notes must be bound separately to their own exact
+number and source text before they are offered in a localized build.
