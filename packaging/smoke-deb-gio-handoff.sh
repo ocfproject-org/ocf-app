@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1
+work=$(realpath -e -- "${1:?scratch dir}")
+old=$(realpath -e -- "${2:?installed A}")
+new=$(realpath -e -- "${3:?fixture B}")
+if dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null | grep -qx installed; then
+  echo 'Expected a clean ephemeral runner.' >&2; exit 1
+fi
+uid=$(id -u)
+export XDG_RUNTIME_DIR="/run/user/$uid"
+sudo install -d -m 700 -o "$uid" "$XDG_RUNTIME_DIR"
+cert=/usr/local/share/ca-certificates/ocf-ci-fixture.crt
+cleanup() {
+  [[ -z ${proxy:-} ]] || kill "$proxy" 2>/dev/null || true
+  sudo rm -f -- "$cert"
+  sudo update-ca-certificates --fresh >/dev/null
+}
+trap cleanup EXIT
+# Scope trust and the feed to this disposable runner; no verification switches.
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=OCF-CI-Local-Root \
+  -keyout "$work/root.key" -out "$work/root.crt" >/dev/null 2>&1
+openssl req -newkey rsa:2048 -nodes -subj /CN=OCF-CI-Local-Fixture \
+  -keyout "$work/leaf.key" -out "$work/leaf.csr" >/dev/null 2>&1
+printf '%s\n' 'subjectAltName=DNS:api.github.com,DNS:github.com,DNS:release-assets.githubusercontent.com' \
+  'extendedKeyUsage=serverAuth' > "$work/leaf.ext"
+openssl x509 -req -in "$work/leaf.csr" -CA "$work/root.crt" -CAkey "$work/root.key" \
+  -CAcreateserial -out "$work/leaf.crt" -days 1 -extfile "$work/leaf.ext"
+sudo install -m 644 "$work/root.crt" "$cert"
+sudo update-ca-certificates
+python3 packaging/test/linux_update_fixture_proxy.py "$work" "$new" >"$work/proxy.log" 2>&1 &
+proxy=$!
+for attempt in {1..20}; do
+  [[ -s "$work/port" ]] && break
+  sleep .2
+done
+# CI runner sets up A as an operator. The app and harmless handler run non-root.
+sudo apt-get install -y -- "$old"
+[[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
+export HOME="$work/home" XDG_CONFIG_HOME="$work/home/config" XDG_DATA_HOME="$work/home/data" XDG_CACHE_HOME="$work/home/cache"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/applications" "$XDG_CACHE_HOME"
+export OCF_CI_WORK="$work"
+cat > "$work/record-deb" <<'RECORD'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $(id -u) != 0 && $# == 1 && -f $1 ]]
+{ printf '%s\n' "$1"; sha256sum "$1" | cut -d' ' -f1; } > "$OCF_CI_WORK/handler.partial"
+mv "$OCF_CI_WORK/handler.partial" "$OCF_CI_WORK/handler.log"
+RECORD
+chmod 700 "$work/record-deb"
+cat > "$XDG_DATA_HOME/applications/ocf-ci-deb-witness.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=OCF CI Debian handoff witness (does not install)
+Exec="$work/record-deb" %f
+MimeType=application/vnd.debian.binary-package;application/x-deb;
+NoDisplay=true
+DESKTOP
+for mime in application/vnd.debian.binary-package application/x-deb; do
+  gio mime "$mime" ocf-ci-deb-witness.desktop
+  gio mime "$mime" | grep 'Default application.*ocf-ci-deb-witness.desktop'
+done
+export https_proxy="http://127.0.0.1:$(cat "$work/port")" HTTPS_PROXY="http://127.0.0.1:$(cat "$work/port")"
+export NO_PROXY='' no_proxy='' LC_ALL=C.UTF-8
+export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 GTK_MODULES=gail:atk-bridge ACCESSIBILITY_ENABLED=1
+dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
+  set -euo pipefail
+  /usr/bin/ocf-preview --enable-software-rendering > "$1/app.log" 2>&1 &
+  child=$!
+  trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
+  /usr/bin/python3 "$2" "$1"
+' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" || {
+  cat "$work/app.log" "$work/proxy.log" >&2; exit 1;
+}
+mapfile -t witness < "$work/handler.log"
+staged="$XDG_RUNTIME_DIR/ocf-github-deb-update/ocf-preview_0.1.0-alpha.900002_linux_amd64.deb"
+[[ ${witness[0]} == "$staged" && ${witness[1]} == "$(sha256sum "$new" | cut -d' ' -f1)" ]]
+cmp -- "$new" "$staged"
+[[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
+echo 'Verified: installed OCF About check/consent, local signed TLS fixture route, verified DEB sent by real GIO to a registered harmless handler.'
+echo 'No GUI package installer or interactive authorization; no update was applied by this fixture.'
