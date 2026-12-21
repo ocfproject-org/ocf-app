@@ -197,7 +197,7 @@ function Verify-PackagedCatalog ($App, [string]$Tag) {
     Invoke-Named $App @($expected.guide) "$Tag Function Guide"
     Invoke-Named $App @($expected.openPreparation) "$Tag Guide Open Preparation"
     Require-PackagedCaption $App $expected.preparation "$Tag standalone Preparation title"
-    Invoke-Named $App @($expected.reader) "$Tag packaged Preparation reader""
+    Invoke-Named $App @($expected.reader) "$Tag packaged Preparation reader"
     Require-PackagedCaption $App $expected.opening "$Tag Preparation opening"
     Write-Output "Verified visible $Tag standalone Preparation script from the packaged reader."
 }
