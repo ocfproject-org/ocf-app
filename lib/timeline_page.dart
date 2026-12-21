@@ -93,8 +93,8 @@ const _defaultWorkingTitle = 'My timeline';
 class _TimelinePageState extends State<TimelinePage> {
   late final _store = TimelineStore(widget.library.root);
   final _title = TextEditingController(text: _defaultWorkingTitle);
-  // Only the unedited working placeholder is display copy. Explicit titles
-  // and the default portable title are retained exactly as stored.
+  // Only an untouched, newly generated title has an alias. It is display
+  // copy until the listener creates a named session, when it is saved once.
   String? _titleAlias;
   String get _savedTitle =>
       _title.text == _titleAlias ? _defaultWorkingTitle : _title.text;
@@ -144,7 +144,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   Future<void> _load() async {
     try {
-      final data = await _store.read();
+      final (draft: data, :isNew) = await _store.readForEditor();
       if (!mounted) return;
       _reviewedDraft = data;
       final incoming = widget.imported;
@@ -153,15 +153,7 @@ class _TimelinePageState extends State<TimelinePage> {
       setState(() {
         _showTitle(
           timeline.title,
-          defaultWorkingTitle:
-              !_separateLibrary &&
-              timeline.title == _defaultWorkingTitle &&
-              timeline.blocks.isEmpty &&
-              timeline.limitFrames == 0 &&
-              timeline.ending == TimelineEnding.unchanged &&
-              timeline.templateOrigin == null &&
-              timeline.personalFunctionId == null &&
-              data.artwork == null,
+          defaultWorkingTitle: !_separateLibrary && isNew,
         );
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
@@ -214,10 +206,10 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  SessionTimeline _document() => SessionTimeline(
+  SessionTimeline _document({bool creatingNamed = false}) => SessionTimeline(
     templateOrigin: _templateOrigin,
     personalFunctionId: _personalFunctionId,
-    title: _savedTitle,
+    title: creatingNamed ? _title.text : _savedTitle,
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
@@ -241,7 +233,7 @@ class _TimelinePageState extends State<TimelinePage> {
       _status = null;
     });
     try {
-      final saved = _document();
+      final saved = _document(creatingNamed: !widget.editingNamedSession);
       if (saved.blocks.isEmpty)
         throw const FormatException('Add a block before saving a session.');
       saved.resolveDurations(_media);
