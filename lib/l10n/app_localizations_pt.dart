@@ -3497,7 +3497,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. O ajuste de transição do áudio de fundo é separado.';
+      'Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. Isso é separado da transição entre as faixas de fundo.';
 
   @override
   String get segExit => 'Sinal de saída';

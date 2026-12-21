@@ -3452,7 +3452,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. Bed fade is adjusted separately.';
+      'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.';
 
   @override
   String get segExit => 'Exit signal';

@@ -70,6 +70,14 @@ void main() {
         }
         expect(copy.segSweepHelp, contains('30'));
         expect(copy.segSweepHelp, contains('4'));
+      expect(
+        copy.segSweepHelp,
+        endsWith(switch (locale.languageCode) {
+          'es' => 'Esto es independiente del fundido entre pistas de fondo.',
+          'pt' => 'Isso é separado da transição entre as faixas de fundo.',
+          _ => 'This is separate from the fade between beds.',
+        }),
+      );
         expect(
           copy.segSweepNextInvalid('Example block'),
           contains('Example block'),

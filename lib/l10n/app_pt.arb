@@ -943,7 +943,7 @@
   "segFocus": "Foco {number}",
   "segSleepFocus": "Foco 20 (sono)",
   "segSweep": "Varredura estéreo para o próximo bloco",
-  "segSweepHelp": "Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. O ajuste de transição do áudio de fundo é separado.",
+  "segSweepHelp": "Entre dois níveis de Foco diferentes: 10, 11, 12, 15 ou 21. A varredura começa 30 segundos antes da transição e desaparece ao longo dos primeiros 4 segundos do próximo bloco. Isso é separado da transição entre as faixas de fundo.",
   "segExit": "Sinal de saída",
   "segExitHelp": "Reproduz o tom C1 de despertar perto do fim deste bloco. O próximo bloco ainda será reproduzido.",
   "segExitDuration": "Duração do sinal de saída (segundos ou mm:ss)",

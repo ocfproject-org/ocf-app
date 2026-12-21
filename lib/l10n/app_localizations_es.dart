@@ -3528,7 +3528,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Entre dos niveles de Foco distintos: 10, 11, 12, 15 o 21. El barrido empieza 30 segundos antes de la transición y se desvanece durante los primeros 4 segundos del siguiente bloque. El fundido del fondo se ajusta por separado.';
+      'Entre dos niveles de Foco distintos: 10, 11, 12, 15 o 21. El barrido empieza 30 segundos antes de la transición y se desvanece durante los primeros 4 segundos del siguiente bloque. Esto es independiente del fundido entre pistas de fondo.';
 
   @override
   String get segExit => 'Señal de salida';
