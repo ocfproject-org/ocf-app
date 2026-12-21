@@ -153,3 +153,22 @@ denied foreground transition, a missing label, or rejected input. This does
 not install language packs or prove the hosted OS can select a regional UI
 language. An unproven picker action leaves the regional persistence test
 incomplete.
+
+The Windows catalog-reader branch extends the normal Settings picker route,
+but does not repeat a restart solely to prove the already-verified picker
+persistence. It opens Listen → Browse official recordings, filters the
+packaged catalog by Clear Zone's stable ID, verifies the combined cue order,
+opens the standalone Preparation entry and its localized bundled-script
+reader, then checks a canonical opening sentence. The fresh profile has no
+prior catalog cache. The reviewed source loads its packaged catalog when no
+cache exists and loads the localized Preparation assets through the verified
+bundle. The probe does not activate any Refresh, Play, download, copy, or
+remote edition transcript actions.
+
+The hosted Windows runner's network is not isolated. This is a packaged-text
+UI check with ambient connectivity, **not** a Windows offline acceptance
+test; it does not assert no egress was possible. A genuine offline rehearsal
+needs a separate pre-approved isolated Windows desktop (with no network
+adapter or default routes) and the same verified ZIP and standard-user steps.
+Do not change firewall or system settings on this hosted worker or anyone's
+workstation to make this smoke look offline.

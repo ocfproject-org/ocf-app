@@ -60,7 +60,11 @@ try {
         Write-Output 'Verified non-elevated launch and synthetic decode on this exact ZIP.'
     }
     if ($HostedStandardUser) {
-        Write-Output 'No deep route coverage or physical output tested.'
+        if ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-catalog-route') {
+            Write-Output 'Ambient network remains available; only bundled text surfaces were exercised. No offline, playback, download, or audio endpoint claim.'
+        } else {
+            Write-Output 'No deep route coverage or physical output tested.'
+        }
     } else {
         Write-Output 'OS locale choice, routes, Settings persistence and physical output were not tested.'
     }

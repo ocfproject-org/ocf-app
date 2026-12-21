@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory)][ValidateSet('en-US', 'es-MX', 'pt-BR')][string]$Locale,
     [switch]$ConfigureOnly,
     [switch]$VerifyPicker,
-    [switch]$KeyboardPicker
+    [switch]$KeyboardPicker,
+    [switch]$CatalogReader
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -154,6 +155,49 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
     } finally { Close-OwnedWindow $app }
 }
 
+function Search-PackagedCatalog ($App, [string]$Caption, [string]$Term) {
+    for ($step = 0; $step -lt 48; $step++) {
+        $App.Refresh()
+        if ([OcfWindowsAccessibility]::SearchIfFocused($App.MainWindowHandle, [uint32]$App.Id, $Caption, $Term)) {
+            return
+        }
+        if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $false)) {
+            throw 'Packaged text route lost verified own-window focus.'
+        }
+        Start-Sleep -Milliseconds 180
+    }
+    throw 'Packaged text route could not focus the verified search field.'
+}
+
+function Require-PackagedCaption ($App, [string]$Text, [string]$Phase) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    do {
+        $App.Refresh()
+        if ([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle, [uint32]$App.Id, $Text)) { return }
+        Start-Sleep -Milliseconds 300
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw "Packaged text route could not verify $Phase."
+}
+
+function Verify-PackagedCatalog ($App, [string]$Tag) {
+    $markers = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Raw -Encoding UTF8 |
+        ConvertFrom-Json
+    $expected = $markers.PSObject.Properties[$Tag].Value
+    if (!$expected) { throw 'Packaged text route has no reviewed marker set.' }
+    # These actions are navigation/search and the bundled script reader only.
+    # No playback, online transcript, refresh, download, or copy control.
+    Invoke-Named $App @($expected.listen) "$Tag Listen tab"
+    Invoke-Named $App @($expected.browse) "$Tag Browse official recordings"
+    Search-PackagedCatalog $App $expected.search 'OCF-EXP-005'
+    Require-PackagedCaption $App $expected.orderedCues "$Tag ordered Clear Zone cues"
+    Write-Output "Verified visible $Tag Clear Zone cue order from the bundled catalog."
+    Search-PackagedCatalog $App $expected.search 'preparation'
+    Invoke-Named $App @($expected.preparation) "$Tag standalone Preparation"
+    Invoke-Named $App @($expected.reader) "$Tag packaged Preparation reader"
+    Require-PackagedCaption $App $expected.opening "$Tag Preparation opening"
+    Write-Output "Verified visible $Tag standalone Preparation script from the packaged reader."
+}
+
 function Verify-Picker {
     if ($Locale -cne 'en-US') { throw 'Picker smoke expects the separate English OS profile input.' }
     # OS is kept at English throughout. All language changes use the real app
@@ -180,13 +224,19 @@ function Verify-Picker {
                 throw "Normal Settings picker did not render $($target.Tag) captions."
             }
             Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
+            if ($CatalogReader) {
+                Verify-PackagedCatalog $app $target.Tag
+                if ($target.Tag -ceq 'pt-BR') { return }
+            }
             Close-OwnedWindow $app
             $app = $null
             $app = Open-OwnedWindow
-            if ((Read-Captions $app $target.Home $target.Settings) -ne 3) {
-                throw "Normal process restart did not preserve $($target.Tag) captions."
+            if (!$CatalogReader) {
+                if ((Read-Captions $app $target.Home $target.Settings) -ne 3) {
+                    throw "Normal process restart did not preserve $($target.Tag) captions."
+                }
+                Write-Output "Verified a fresh OCF process retained $($target.Tag) Settings selection against English Windows."
             }
-            Write-Output "Verified a fresh OCF process retained $($target.Tag) Settings selection against English Windows."
         }
     } finally { Close-OwnedWindow $app }
 }

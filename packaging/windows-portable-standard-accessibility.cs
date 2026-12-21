@@ -146,6 +146,74 @@ public static class OcfWindowsAccessibility {
         return false;
     }
 
+    public static bool FocusMatches(IntPtr hwnd, uint pid, string caption) {
+        return IsForeground(hwnd, pid) && OwnFocusMatches(hwnd, pid, caption);
+    }
+
+    private static Input KeyboardEvent(ushort key, ushort scan, uint flags) {
+        Input entry = new Input();
+        entry.type = 1;
+        entry.data.keyboard.key = key;
+        entry.data.keyboard.scan = scan;
+        entry.data.keyboard.flags = flags;
+        return entry;
+    }
+
+    public static bool SearchIfFocused(IntPtr hwnd, uint pid, string caption, string text) {
+        // Replace only text in the verified own search field; never send
+        // Return here, activate a recording, or type arbitrary strings.
+        if ((text != "OCF-EXP-005" && text != "preparation") ||
+            !FocusMatches(hwnd, pid, caption)) return false;
+        Input[] select = new[] { KeyboardEvent(0x11, 0, 0), KeyboardEvent(0x41, 0, 0),
+                                 KeyboardEvent(0x41, 0, 2), KeyboardEvent(0x11, 0, 2) };
+        int size = Marshal.SizeOf(typeof(Input));
+        if (SendInput((uint)select.Length, select, size) != select.Length ||
+            !FocusMatches(hwnd, pid, caption)) return false;
+        List<Input> keys = new List<Input>();
+        foreach (char item in text) {
+            keys.Add(KeyboardEvent(0, item, 4)); // KEYEVENTF_UNICODE
+            keys.Add(KeyboardEvent(0, item, 6)); // Unicode key up
+        }
+        return IsForeground(hwnd, pid) && SendInput((uint)keys.Count, keys.ToArray(), size) == keys.Count;
+    }
+
+    private static bool ContainsText(IAccessible node, object child, string expected) {
+        try {
+            string name = node.get_accName(child);
+            if (!String.IsNullOrEmpty(name) && name.IndexOf(expected, StringComparison.Ordinal) >= 0) return true;
+        } catch (COMException) { }
+        try {
+            string value = node.get_accValue(child);
+            return !String.IsNullOrEmpty(value) && value.IndexOf(expected, StringComparison.Ordinal) >= 0;
+        } catch (COMException) { return false; }
+    }
+
+    private static bool FindText(IAccessible node, string expected, int depth, ref int budget) {
+        if (node == null || depth > 40 || budget-- <= 0) return false;
+        if (ContainsText(node, 0, expected)) return true;
+        try {
+            int count = Math.Min(node.accChildCount, 384);
+            if (count <= 0) return false;
+            object[] children = new object[count];
+            int read;
+            if (AccessibleChildren(node, 0, count, children, out read) < 0) return false;
+            for (int i = 0; i < Math.Min(read, count) && budget > 0; i++) {
+                object child = children[i];
+                if (child is IAccessible && FindText((IAccessible)child, expected, depth + 1, ref budget)) return true;
+                if (child is int && ContainsText(node, child, expected)) return true;
+            }
+        } catch (COMException) { }
+        return false;
+    }
+
+    public static bool ContainsOwnedText(IntPtr hwnd, uint pid, string expected) {
+        int budget = 2500;
+        foreach (IntPtr child in Handles(hwnd)) {
+            if (FindText(Root(child, pid), expected, 0, ref budget)) return true;
+        }
+        return false;
+    }
+
     private delegate bool ChildWindow(IntPtr hwnd, IntPtr data);
 
     [DllImport("user32.dll")]
