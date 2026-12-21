@@ -16,7 +16,7 @@ This is the regression map for maintainers. The [installed acceptance record](mi
 | Create, recording, timelines and saved sessions | `personal_recording_ui_test.dart`, `timeline_page_test.dart`, `saved_bed_replacement_page_test.dart`, `working_timeline_reset_widget_test.dart` | Deny and grant microphone access; record, save, reopen, replace all matching uses, copy or delete with correct references. |
 | Imports, backups, local storage and upgrades | `native_backup_page_test.dart`, `native_backup_selective_restore_test.dart`, `recording_removal_test.dart`, `storage_page_test.dart` | Choose categories before preparing; verify settings coverage, progress, and cancellation. Save with the OS picker; import selected data, reopen, compare retained recording hashes and verify a full restore can play the same My Morning pin; upgrade without losing data. |
 | My Morning, affirmations and reminders | `morning_audio_ui_test.dart`, `practice_custom_affirmations_test.dart`, `reminder_settings_page_test.dart`, `reminder_backup_test.dart` | Record from a chosen script; reorder after reopen; verify an enabled reminder fires and disabled reminders stay off. |
-| Reality checks, sleep cues and journals where shipped | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`; journal coverage to inventory separately | Preview custom and built-in tones, check lock-screen privacy, and exercise journal creation/edit/restore where available. Do not count unshipped features as passing. |
+| Reality checks and sleep cues | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`, `practice_followthrough_locale_test.dart` | Preview custom and built-in tones, check lock-screen privacy, and verify saved check prompts. A journal and dream-entry/lucidity controls are not shipped in this app source. |
 | Locale and accessibility | `app_localization_test.dart`, `official_browse_locales_test.dart`, `long_screen_layout_test.dart` | Follow OS locale, override then restart; check large text, small screens, landscape and translated assets offline without changing English. |
 | Install, version and updates | `direct_release_selection_test.dart`, `about_test.dart`, packaging contracts | Verify exact release identity and signer, launch installer output, check in-place upgrade and changelog, distinguish direct and store channels. |
 
@@ -49,3 +49,12 @@ On builds with Original presets enabled, consent and start a first download, the
 ### Quick Play queued Focus presets
 
 While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.
+
+### Reality Check and affirmation locale paths
+
+`practice_followthrough_locale_test.dart` covers Spanish and Brazilian
+Portuguese Reality Check guidance, all 12 affirmation category labels, category
+filter and editor state, an empty and a selected recording script, and the
+partial success message when a track is saved but cannot be pinned. Stable
+category and audio IDs, personal wording, and existing English remain unchanged.
+An installed microphone, file-picker, and pin/restore pass is a separate gate.
