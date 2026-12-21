@@ -82,7 +82,7 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
 
   Future<void> _run() async {
     StagedWindowsSetup? setup;
-    var handedOff = false;
+    var handoffAttempted = false;
     setState(() => _busy = true);
     final copy = ocfStrings(context);
     try {
@@ -118,8 +118,9 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
         throw const FormatException('Windows setup no longer verifies');
       }
       if (!mounted) return;
-      handedOff = await widget.open(setup.file);
-      if (!handedOff) throw StateError('Windows did not open setup');
+      handoffAttempted = true;
+      if (!await widget.open(setup.file))
+        throw StateError('Windows did not open setup');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -133,9 +134,13 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
         );
       }
     } finally {
-      if (setup != null && !handedOff) {
+      if (setup != null && !handoffAttempted) {
         try {
-          await setup.file.parent.delete(recursive: true);
+          if (setup.discard case final discard?) {
+            await discard();
+          } else {
+            await setup.file.delete();
+          }
         } on FileSystemException {
           /* Best effort. */
         }

@@ -9,6 +9,10 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+#include "setup_update_cleanup.h"
+
+
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -43,7 +47,8 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(install_mutex != nullptr));
           return;
         }
-        if (call.method_name() != "attachmentSave") {
+        const bool reclaim = call.method_name() == "reclaimCompletedSetup";
+        if (call.method_name() != "attachmentSave" && !reclaim) {
           result->NotImplemented();
           return;
         }
@@ -59,8 +64,8 @@ bool FlutterWindow::OnCreate() {
         };
         const auto* path = string_value("path");
         const auto* source = string_value("source");
-        if (!path || !source || path->find('\0') != std::string::npos ||
-            source->find('\0') != std::string::npos) {
+        if (!path || path->find('\0') != std::string::npos ||
+            (!reclaim && (!source || source->find('\0') != std::string::npos))) {
           result->Success(flutter::EncodableValue(false));
           return;
         }
@@ -74,7 +79,12 @@ bool FlutterWindow::OnCreate() {
           text.pop_back();
           return text;
         };
-        const auto local = wide(*path), origin = wide(*source);
+        const auto local = wide(*path);
+        if (reclaim) {
+          result->Success(flutter::EncodableValue(ocf::setup_update::ReclaimCompletedSetup(local)));
+          return;
+        }
+        const auto origin = wide(*source);
         IAttachmentExecute* attachment = nullptr;
         HRESULT hr = CoCreateInstance(CLSID_AttachmentServices, nullptr,
                                       CLSCTX_INPROC_SERVER,

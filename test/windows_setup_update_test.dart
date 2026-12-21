@@ -124,6 +124,35 @@ void main() {
   });
 
   test(
+    'staging reclamation requires aged exact receipt and installed version',
+    () {
+      final now = DateTime.utc(2026, 12, 22);
+      final valid = {
+        'schema': 1,
+        'version': 246,
+        'size': 123456,
+        'sha256': 'a' * 64,
+        'created': now.subtract(const Duration(days: 2)).millisecondsSinceEpoch,
+      };
+      Object? read(Object? data, {int installed = 246}) =>
+          readWindowsSetupStagingReceipt(data, installed: installed, now: now);
+      expect(read(valid), isNotNull);
+      expect(read(valid, installed: 245), isNull);
+      expect(
+        read({
+          ...valid,
+          'created': now
+              .subtract(const Duration(hours: 23))
+              .millisecondsSinceEpoch,
+        }),
+        isNull,
+      );
+      expect(read({...valid, 'sha256': 'bad'}), isNull);
+      expect(read({...valid, 'path': 'unexpected'}), isNull);
+    },
+  );
+
+  test(
     'staged setup must still be a regular file of exact size and hash',
     () async {
       final dir = Directory.systemTemp.createTempSync('ocf-setup-bytes-');
@@ -214,12 +243,16 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.text('Cancel'));
       await tester.pump(const Duration(milliseconds: 400));
-      for (var i = 0; i < 30 && dir.existsSync(); i++) {
+      for (
+        var i = 0;
+        i < 30 && File('${dir.path}/fixture.exe').existsSync();
+        i++
+      ) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
     expect(opened, 0);
-    expect(dir.existsSync(), isFalse);
+    expect(File('${dir.path}/fixture.exe').existsSync(), isFalse);
   });
   testWidgets(
     'ordinary Settings About excludes a portable or unsupported runner',

@@ -17,9 +17,14 @@ interpreter, and does not request elevation or bypass Windows UI. Save your work
 
 A release checksum detects mismatched downloads, not a publisher
 signature. The metadata, setup and checksum share GitHub as a trust
-domain. Declining or failing to open a staged installer removes the
-temporary copy. On successful shell handoff the staged copy remains in
-the system temporary directory for Windows Setup to use.
+domain. Declining before opening Setup removes the app-created staged copy. A
+shell handoff attempt leaves the copy undisturbed. On a later update,
+OCF only reclaims an exact, verified receipt at least 24 hours old and no
+newer than the installed build. Windows must grant the actual Inno
+SetupMutex and exclusive access to the original non-linked file. Two
+per-user staging slots cap retention; if neither can be reclaimed, use
+the official browser fallback. OCF does not delete unknown files or an
+active setup.
 
 In the [paired hosted rehearsal](https://github.com/ocfproject-org/ocf-app/actions/runs/50910377041), a standard user opened Settings → About in a real Setup-installed app. Setup B was blocked while A ran. Clicking Cancel left A, its executable and synthetic data intact. Closing A normally allowed B to install and reopen with the same synthetic data.
 

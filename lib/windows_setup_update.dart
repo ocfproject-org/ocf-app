@@ -283,7 +283,8 @@ Future<WindowsSetupOffer?> checkWindowsSetup(String version) async {
 }
 
 final class StagedWindowsSetup {
-  const StagedWindowsSetup(this.file, this.digest, this.size);
+  const StagedWindowsSetup(this.file, this.digest, this.size, {this.discard});
+  final Future<void> Function()? discard;
   final File file;
   final String digest;
   final int size;
@@ -293,6 +294,128 @@ final class StagedWindowsSetup {
           FileSystemEntityType.file &&
       await file.length() == size &&
       (await sha256.bind(file.openRead()).first).toString() == digest;
+}
+
+const _cleanupGrace = Duration(hours: 24);
+const _slotCount = 2;
+const _receiptName = 'ocf-setup-owned-v1.json';
+
+typedef WindowsSetupStagingReceipt = ({
+  int version,
+  int size,
+  String digest,
+  int created,
+});
+
+WindowsSetupStagingReceipt? readWindowsSetupStagingReceipt(
+  Object? data, {
+  required int installed,
+  required DateTime now,
+}) {
+  if (data is! Map ||
+      data.length != 5 ||
+      data['schema'] is! int ||
+      data['schema'] != 1)
+    return null;
+  final version = data['version'],
+      size = data['size'],
+      created = data['created'];
+  final digest = data['sha256'];
+  if (version is! int ||
+      version < 246 ||
+      version > installed ||
+      size is! int ||
+      size <= 0 ||
+      size > _maxSetup ||
+      created is! int ||
+      created <= 0 ||
+      created > now.millisecondsSinceEpoch - _cleanupGrace.inMilliseconds ||
+      digest is! String ||
+      !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest))
+    return null;
+  return (version: version, size: size, created: created, digest: digest);
+}
+
+Future<bool> _ordinaryDirectory(Directory dir) async =>
+    await FileSystemEntity.type(dir.path, followLinks: false) ==
+        FileSystemEntityType.directory &&
+    (await dir.resolveSymbolicLinks()).toLowerCase() == dir.path.toLowerCase();
+
+Future<void> _reclaimStagedSetup(Directory slot, int installed) async {
+  try {
+    if (!await _ordinaryDirectory(slot)) return;
+    final owner = File('${slot.path}\\$_receiptName');
+    if (await FileSystemEntity.type(owner.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await owner.length() > 256)
+      return;
+    final receipt = readWindowsSetupStagingReceipt(
+      jsonDecode(await owner.readAsString()),
+      installed: installed,
+      now: DateTime.now(),
+    );
+    if (receipt == null) return;
+    final file = File(
+      '${slot.path}\\ocf-preview_0.1.0-alpha.${receipt.version}_windows-x64-setup.exe',
+    );
+    final entries = await slot.list(followLinks: false).toList();
+    if (entries.length != 2 ||
+        !entries.any((e) => e.path == owner.path) ||
+        !entries.any((e) => e.path == file.path) ||
+        !await StagedWindowsSetup(
+          file,
+          receipt.digest,
+          receipt.size,
+        ).stillVerified())
+      return;
+    // The native helper takes Inno's session mutex before it takes an
+    // exclusive handle to precisely this EXE; running sessions are untouched.
+    final removed = await _attachment.invokeMethod<bool>(
+      'reclaimCompletedSetup',
+      {'path': file.path},
+    );
+    if (removed == true) await owner.delete();
+  } catch (_) {
+    // Unknown or busy slots remain reserved. A full store falls back to GitHub.
+  }
+}
+
+Future<({Directory directory, File owner})> _allocateSetupSlot(
+  int installed,
+  WindowsSetupOffer offer,
+  String digest,
+) async {
+  final local = Platform.environment['LOCALAPPDATA']!;
+  final root = Directory('$local\\OCF Setup Staging');
+  await root.create();
+  if (!await _ordinaryDirectory(root))
+    throw const FormatException('Unsafe staging root');
+  for (var n = 1; n <= _slotCount; n++) {
+    final dir = Directory('${root.path}\\slot-$n');
+    await dir.create();
+    if (!await _ordinaryDirectory(dir)) continue;
+    await _reclaimStagedSetup(dir, installed);
+    final owner = File('${dir.path}\\$_receiptName');
+    if (await dir.list(followLinks: false).isEmpty) {
+      try {
+        await owner.create(exclusive: true);
+      } on FileSystemException {
+        continue;
+      }
+      await owner.writeAsString(
+        jsonEncode({
+          'schema': 1,
+          'version': offer.number,
+          'size': offer.size,
+          'sha256': digest,
+          'created': DateTime.now().millisecondsSinceEpoch,
+        }),
+        flush: true,
+      );
+      return (directory: dir, owner: owner);
+    }
+  }
+  throw const FormatException('Installer staging is occupied');
 }
 
 Future<StagedWindowsSetup> stageWindowsSetup(
@@ -321,8 +444,13 @@ Future<StagedWindowsSetup> stageWindowsSetup(
     await _text(offer.receipt, 512, asset: true),
     offer,
   );
-  final parent = await Directory.systemTemp.createTemp('ocf-win-update-');
-  final file = File('${parent.path}\\${offer.name}');
+  final slot = await _allocateSetupSlot(int.parse(current), offer, expected);
+  final file = File('${slot.directory.path}\\${offer.name}');
+  Future<void> discard() async {
+    if (await file.exists()) await file.delete();
+    await slot.owner.delete();
+  }
+
   try {
     await _transfer(offer.url, (response) async {
       if (response.contentLength != offer.size)
@@ -346,7 +474,12 @@ Future<StagedWindowsSetup> stageWindowsSetup(
     if ((await sha256.bind(file.openRead()).first).toString() != expected) {
       throw const FormatException('Windows setup checksum mismatch');
     }
-    final setup = StagedWindowsSetup(file, expected, offer.size);
+    final setup = StagedWindowsSetup(
+      file,
+      expected,
+      offer.size,
+      discard: discard,
+    );
     final saved = await _attachment.invokeMethod<bool>('attachmentSave', {
       'path': file.path,
       'source': offer.url.toString(),
@@ -356,7 +489,7 @@ Future<StagedWindowsSetup> stageWindowsSetup(
     }
     return setup;
   } catch (_) {
-    await parent.delete(recursive: true);
+    await discard();
     rethrow;
   }
 }
