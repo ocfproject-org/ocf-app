@@ -678,13 +678,15 @@ static int play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks
                        uint32_t count, double seconds, double fade,
                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                        const ocf_timeline_c1* waking,
-                       const ocf_timeline_c1_window* window, uint32_t window_count = 1) {
+                       const ocf_timeline_c1_window* window, uint32_t window_count = 1,
+                       std::optional<std::uint64_t> bed_transition_frames = std::nullopt) {
   if (!e || !valid_timer(seconds, fade)) return MA_INVALID_ARGS;
   ma_result status = MA_ERROR;
   std::unique_ptr<ocf::TimelineStream> staged;
   try { staged = ocf::open_timeline_mix(
       blocks, count, status, sweeps, sweep_count,
-      seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking, false, window, window_count); }
+      seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking, false, window, window_count,
+      bed_transition_frames); }
   catch (...) { return MA_OUT_OF_MEMORY; }
   if (!staged) return status;
   std::lock_guard<std::mutex> lock(e->control);
@@ -723,6 +725,16 @@ int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block* blocks
   if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
   return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
                                nullptr, windows, window_count);
+}
+
+int ocf_play_timeline_effects_v4(ocf_engine* e, const ocf_timeline_block* blocks,
+                                 uint32_t count, double seconds, double fade,
+                                 const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                 const ocf_timeline_c1_window* windows, uint32_t window_count,
+                                 uint64_t bed_transition_frames) {
+  if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
+  return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
+                               nullptr, windows, window_count, bed_transition_frames);
 }
 
 int ocf_take_whole_timeline_receipt(ocf_engine* e) {

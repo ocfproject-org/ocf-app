@@ -2835,5 +2835,17 @@
         "type": "String"
       }
     }
-  }
+  },
+    "timelineBedTransitionLabel": "Bed transition fade",
+    "timelineBedTransitionAuto": "Auto",
+    "timelineBedTransitionDuration": "{seconds} s",
+    "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
+    "@timelineBedTransitionDuration": {
+      "placeholders": {
+        "seconds": {
+          "type": "double",
+          "format": "decimalPattern"
+        }
+      }
+    }
 }

@@ -1589,6 +1589,7 @@ class _ListeningPageState extends State<ListeningPage>
         plan.fade / timelineRate,
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
+        bedTransitionFrames: plan.bedTransitionFrames,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,

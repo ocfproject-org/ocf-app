@@ -5078,6 +5078,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String backupSavedAt(String name, String location) {
     return '$name foi guardado e verificado. Localização: $location.';
   }
+
+  @override
+  String get timelineBedTransitionLabel => 'Transição entre fundos';
+
+  @override
+  String get timelineBedTransitionAuto => 'Automático';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

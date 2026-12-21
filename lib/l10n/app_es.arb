@@ -1391,5 +1391,9 @@
   "backupChooseDestination": "Elegir dónde guardar",
   "backupChoosingDestination": "Abriendo el selector para guardar…",
   "backupSavedSummary": "La copia contiene {sessions} sesiones y {takes} tomas de voz reutilizables.",
-  "backupSavedAt": "Se guardó y verificó {name}. Ubicación: {location}."
+  "backupSavedAt": "Se guardó y verificó {name}. Ubicación: {location}.",
+    "timelineBedTransitionLabel": "Fundido entre fondos",
+    "timelineBedTransitionAuto": "Automático",
+    "timelineBedTransitionDuration": "{seconds} s",
+    "timelineBedTransitionHelp": "Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian."
 }
