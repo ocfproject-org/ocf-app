@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/listening_help.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/official_function_guide.dart';
+import 'package:ocf_preview/official_page.dart';
+import 'package:ocf_preview/private_function_transcript.dart';
+import 'package:ocf_preview/private_locale_registry.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/welcome.dart';
+
+class NoDartHttp extends HttpOverrides {
+  int attempts = 0;
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    attempts++;
+    throw StateError('The packaged catalog probe does not allow Dart HTTP');
+  }
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Simulator: normal Browse, Preparation and native Start Here', (t) async {
+    expect(Platform.isIOS, isTrue);
+    expect(OcfLanguage.approvedChoices, [OcfLanguage.device, OcfLanguage.english]);
+    final http = NoDartHttp();
+    HttpOverrides.global = http;
+    addTearDown(() => HttpOverrides.global = null);
+    expect(privateProvisionalLocalesAvailable, isTrue,
+      reason: 'This exact private Apple staging build must carry its established launch flag.');
+    final library = await ManagedLibrary.open();
+    final cache = Directory('${library.root.path}/catalog-cache');
+    expect(await cache.exists(), isFalse, reason: 'Expected a fresh Simulator install.');
+    final language = LocalLanguageStore(root: library.root);
+    final welcome = LocalWelcomeStore(root: library.root);
+    await welcome.dismiss();
+    await language.save(OcfLanguage.english);
+    // Use the same projected startup and production Settings as the staged
+    // build, rather than injecting choices that can disagree with its reader.
+    final frameworkError = FlutterError.onError;
+    final platformError = PlatformDispatcher.instance.onError;
+    app.main();
+    FlutterError.onError = frameworkError;
+    PlatformDispatcher.instance.onError = platformError;
+    final home = find.byType(app.OcfPreview);
+    for (var i = 0; i < 100 && home.evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await t.pumpAndSettle();
+    expect(home, findsOneWidget, reason: 'Real staged entry admitted the canonical packs.');
+    expect(t.widget<app.OcfPreview>(home).languageChoices, OcfLanguage.values);
+    expect(t.widget<app.OcfPreview>(home).personalDraftLoader, isNotNull);
+    final guides = await OfficialFunctionGuides.load();
+    final routes = <String>[];
+
+    var step = 'launch';
+    Finder tab(String label) => find.byWidgetPredicate(
+      (widget) => widget is NavigationDestination && widget.label == label,
+    );
+    Finder rootTab(int index) => find.byKey(PageStorageKey('root-tab-$index'));
+    Future<void> selectTab(String label, int index) async {
+      final node = tab(label);
+      expect(node, findsOneWidget, reason: '$step: visible destination $label');
+      await t.tap(node, warnIfMissed: true);
+      await t.pumpAndSettle();
+      final nav = find.byType(NavigationBar);
+      expect(t.widget<NavigationBar>(nav).selectedIndex, index,
+          reason: '$step: destination actually selected');
+      expect(rootTab(index), findsOneWidget, reason: '$step: selected tab body mounted');
+    }
+    Future<void> reveal(Finder finder, {Finder? within}) async {
+      await t.pumpAndSettle();
+      final scroll = within == null ? find.byType(Scrollable) :
+        find.descendant(of: within, matching: find.byType(Scrollable));
+      // Don't call finder.first before a lazy ListView actually builds its row.
+      // Start at the top if a prior visit preserved this list's scroll offset.
+      if (finder.evaluate().isEmpty && scroll.evaluate().isNotEmpty) {
+        final viewport = scroll.first;
+        final controller = t.state<ScrollableState>(viewport).position;
+        if (controller.hasContentDimensions && controller.pixels != controller.minScrollExtent) {
+          controller.jumpTo(controller.minScrollExtent);
+          await t.pumpAndSettle();
+        }
+        for (var i = 0; i < 35 && finder.evaluate().isEmpty; i++) {
+          final before = controller.pixels;
+          await t.drag(viewport, const Offset(0, -100));
+          await t.pumpAndSettle();
+          if (controller.pixels == before) break;
+        }
+      }
+      expect(finder, findsWidgets, reason: '$step: $finder');
+      await t.ensureVisible(finder.first);
+      await t.pumpAndSettle();
+    }
+    Future<void> tap(Finder finder, {Finder? within}) async {
+      await reveal(finder, within: within);
+      final visible = finder.hitTestable();
+      expect(visible, findsWidgets, reason: '$step: $finder must accept a tap');
+      await t.tap(visible.first);
+      await t.pumpAndSettle();
+    }
+    Future<void> pop(Finder currentPage) async {
+      Navigator.of(t.element(currentPage.first)).pop();
+      await t.pumpAndSettle();
+    }
+    Future<void> choose(AppLocalizations previous, String item, OcfLanguage expected) async {
+      step = "change language from ${previous.localeName}";
+      await selectTab(previous.tabSettings, 3);
+      final dropdown = find.byType(SettingsDropdown<OcfLanguage>);
+      await tap(find.descendant(
+        of: dropdown, matching: find.byType(DropdownButton<OcfLanguage>),
+      ));
+      await t.tap(find.text(item).hitTestable().last);
+      await t.pumpAndSettle();
+      expect(await language.load(), expected);
+    }
+
+    for (final (tag, loc) in [
+      ('en-US', const Locale('en')),
+      ('es', const Locale('es')),
+      ('pt-BR', const Locale('pt', 'BR')),
+    ]) {
+      final copy = await AppLocalizations.delegate.load(loc);
+      step = '$tag Settings / Listening help';
+      await selectTab(copy.tabSettings, 3);
+      final helpEntry = find.descendant(
+        of: rootTab(3), matching: find.widgetWithText(TextButton, copy.listeningHelp),
+      );
+      await tap(helpEntry, within: rootTab(3));
+      expect(find.byType(ListeningHelpPage), findsOneWidget, reason: step);
+      final article = appHelpGuides(copy).singleWhere((a) => a.id == 'app-start');
+      step = '$tag Start Here article';
+      await tap(find.widgetWithText(ListTile, article.title), within: find.byType(ListeningHelpPage));
+      expect(find.text(article.title), findsWidgets, reason: step);
+      await reveal(find.text(article.sections.first.blocks.first.text));
+      if (tag != 'en-US') {
+        final en = await AppLocalizations.delegate.load(const Locale('en'));
+        final original = appHelpGuides(en).singleWhere((a) => a.id == 'app-start');
+        expect(article.sections.first.blocks.first.text,
+          isNot(original.sections.first.blocks.first.text), reason: step);
+        expect(find.text(copy.helpEnglishGuideNotice), findsNothing, reason: step);
+      }
+      expect(find.byType(ListeningHelpPage), findsNothing);
+      await pop(find.text(article.title));
+      await pop(find.byType(ListeningHelpPage));
+      routes.add('$tag:help');
+
+      step = '$tag Clear Zone Browse';
+      await selectTab(copy.tabPlay, 0);
+      final browseEntry = find.descendant(
+        of: rootTab(0), matching: find.widgetWithText(FilledButton, copy.browseOfficial),
+      );
+      await tap(browseEntry, within: rootTab(0));
+      final browse = find.byType(OfficialPage);
+      expect(browse, findsOneWidget);
+      final search = find.byType(TextFormField);
+      final guide = guides.privateGuide('OCF-EXP-005', tag);
+      final localized = tag != 'en-US';
+      expect(guide != null, localized,
+        reason: '$step: Clear Zone must use the matching bundled guide pack');
+      final english = guides.guides['OCF-EXP-005']!;
+      final title = guide?.title ?? english.title;
+      final cues = guide?.cues ?? english.commands.map((command) => command.cue).toList();
+      expect(cues, hasLength(3));
+      await t.enterText(search, guide == null ? title : cues[1]);
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+      final row = find.widgetWithText(ListTile, title);
+      await reveal(row, within: browse);
+      expect(find.text(cues.join(' · ')), findsOneWidget);
+      await tap(row, within: browse);
+      expect(find.text(cues.join(' · ')), findsOneWidget);
+      if (guide != null) {
+        expect(find.text(tag == 'es'
+          ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'), findsOneWidget);
+        final action = find.text(tag == 'es'
+          ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português');
+        await tap(action);
+        final reader = find.byType(SelectableText);
+        final verified = await loadPrivateTranscriptCatalog(tag);
+        final text = verified.require('OCF-EXP-005').events
+          .map((event) => event.prompt.text).join('\n\n');
+        expect(t.widget<SelectableText>(reader.first).data, text);
+        await pop(reader);
+      } else {
+        expect(find.byType(PrivateFunctionTranscriptPage), findsNothing);
+        expect(find.textContaining('Leer el guion'), findsNothing);
+      }
+      routes.add('$tag:browse');
+      await tap(find.byTooltip(copy.browseBack));
+
+      step = "$tag standalone Preparation reader";
+      final prep = guides.privateGuides?.preparation(tag);
+      expect(prep != null, localized,
+        reason: '$step: standalone Preparation must use the matching bundled pack');
+      final prepName = prep?.title ?? 'Preparation Learning';
+      await t.enterText(search, prepName);
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+      await tap(find.widgetWithText(ListTile, prepName));
+      expect(find.text(prepName), findsOneWidget);
+      if (prep != null) {
+        await tap(find.text(tag == 'es' ? 'Leer el guion en español' : 'Ler o roteiro em português'));
+        final reader = find.byType(SelectableText);
+        expect(t.widget<SelectableText>(reader.first).data, prep.transcript);
+        await pop(reader);
+      } else {
+        expect(find.byType(PrivateFunctionTranscriptPage), findsNothing);
+      }
+      routes.add('$tag:prep');
+      await pop(browse);
+      if (tag == 'en-US') {
+        await choose(copy, 'Español', OcfLanguage.spanish);
+      } else if (tag == 'es') {
+        await choose(copy, 'Português (Brasil)', OcfLanguage.brazilianPortuguese);
+      } else {
+        await choose(copy, 'English', OcfLanguage.english);
+        expect(tab('Play'), findsOneWidget);
+        routes.add('en-US:return');
+      }
+    }
+    expect(http.attempts, 0);
+    binding.reportData = {'routes': routes, 'dartHttpAttempts': http.attempts};
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+}
