@@ -159,8 +159,14 @@ def published_baseline(source, releases):
                    "SHA256SUMS-windows.txt"} <= digested
         android = (f"ocf-preview_{tag[1:]}_android_arm64.apk" in digested
                    and bool({"SHA256SUMS", "SHA256SUMS-android.txt"} & digested))
-        iphone = {f"ocf-preview_{tag[1:]}_ios_arm64_requires-signing.ipa",
-                  "SHA256SUMS-ios.txt"} <= digested
+        # Match the actual public iPhoneOS arm64 personal-signing delivery.
+        # This is a release-history receipt, not device or install proof.
+        iphone_files = {f"ocf-preview_{tag[1:]}_iphoneos_arm64_personal-signing.ipa",
+                        "SHA256SUMS-ios.txt"}
+        iphone = iphone_files <= digested and all(
+            sum(isinstance(asset, dict) and asset.get("name") == name for asset in assets) == 1
+            for name in iphone_files
+        )
         if not (linux or windows or android or iphone):
             continue
         if git("rev-parse", f"refs/tags/{tag}^{{commit}}") != eligible[tag]:
