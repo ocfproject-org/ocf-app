@@ -9,6 +9,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'listening_help.dart';
 import 'media.dart';
+import 'official_focus_beds.dart';
 
 enum QuickBackground {
   none,
@@ -103,10 +104,12 @@ class QuickPlayRequest {
     required this.durationSeconds,
     required this.endAt,
     this.externalFile,
+    this.focusBed,
   });
 
   final LocalAudio source;
   final QuickPlayFileLease? externalFile;
+  final OfficialFocusBed? focusBed;
   final bool loop;
   final QuickBackground background;
   final double backgroundGain;
@@ -138,7 +141,9 @@ class QuickPlayPage extends StatefulWidget {
   });
 
   final List<LocalAudio> media;
-  final Widget Function(ValueChanged<LocalAudio>) focusPicker;
+  final Widget Function(
+    void Function(LocalAudio, {OfficialFocusBed? bed}) choose,
+  ) focusPicker;
   final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
@@ -163,6 +168,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   var _loop = true;
   var _importing = false;
   LocalAudio? _focus;
+  OfficialFocusBed? _focusBed;
   LocalAudio? _file;
   QuickPlayFileLease? _externalFile;
   DateTime? _endAt;
@@ -255,6 +261,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       QuickPlayRequest(
         source: source,
         externalFile: external,
+        focusBed: _sourceKind == _QuickSource.focus ? _focusBed : null,
         loop: _loop,
         background: _background,
         backgroundGain: _backgroundGain,
@@ -326,8 +333,9 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
           ),
           if (_sourceKind == _QuickSource.focus)
             widget.focusPicker(
-              (value) => setState(() {
+              (value, {bed}) => setState(() {
                 _focus = value;
+                _focusBed = bed;
                 _error = null;
               }),
             )
@@ -368,7 +376,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
               ),
           ],
           if (source != null && _sourceKind == _QuickSource.focus)
-            Text(source.title),
+            Text(_focusBed?.displaySelectionTitle(copy, source.title) ?? source.title),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(copy.quickLoop),
