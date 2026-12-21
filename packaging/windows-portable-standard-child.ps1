@@ -46,6 +46,12 @@ if ($ConfigureOnly) { return }
 
 Add-Type -AssemblyName 'Accessibility'
 Add-Type -Path (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location)
+$nativeLanguage = [OcfWindowsAccessibility]::ReadNativeFirstLanguage()
+if ($nativeLanguage -cmatch '^[A-Za-z0-9-]{2,20}$') {
+    Write-Output "Windows thread preferred UI language for requested ${Locale}: $nativeLanguage."
+} else {
+    Write-Output "Windows thread preferred UI language could not be read for $Locale."
+}
 function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
     $app = $null
     try {
@@ -79,6 +85,12 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
             Start-Sleep -Milliseconds 400
         } until ([DateTime]::UtcNow -ge $deadline)
         Write-Output "MSAA label observations for ${Tag}: Home=$([bool]($names -band 1)); Settings=$([bool]($names -band 2))."
+        if ($Tag -cne 'en-US') {
+            $fallback = [OcfWindowsAccessibility]::ReadNames(
+                $app.MainWindowHandle, [uint32]$app.Id, 'Listen', 'Settings'
+            )
+            Write-Output "MSAA English fallback observations for ${Tag}: Home=$([bool]($fallback -band 1)); Settings=$([bool]($fallback -band 2))."
+        }
         throw "Mounted accessibility evidence did not verify localized Home and Settings labels for $Tag."
     } finally {
         if ($app -and !$app.HasExited) {

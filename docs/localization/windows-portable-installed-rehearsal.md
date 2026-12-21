@@ -131,3 +131,10 @@ Microsoft references:
 [Start-Process](https://learn.microsoft.com/powershell/module/Microsoft.PowerShell.Management/Start-Process),
 [New-LocalUser](https://learn.microsoft.com/powershell/module/microsoft.powershell.localaccounts/new-localuser),
 [mandatory integrity control](https://learn.microsoft.com/windows/win32/secauthz/mandatory-integrity-control).
+
+The locale diagnostic also reads the first Windows thread language with the
+same read-only MUI fallback flags used by Flutter's embedder. This separates
+a preferred-language list entry from what the OS actually exposes through
+its native language API. If the expected captions are absent, the probe
+reveals only whether literal English fallback captions exist, never a dump
+of the accessibility tree.

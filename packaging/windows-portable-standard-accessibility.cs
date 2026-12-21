@@ -6,6 +6,24 @@ using System.Runtime.InteropServices;
 using Accessibility;
 
 public static class OcfWindowsAccessibility {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetThreadPreferredUILanguages(uint flags, out uint count,
+        [Out] char[] languages, ref uint length);
+
+    public static string ReadNativeFirstLanguage() {
+        // Match the pinned Flutter Windows engine's MUI_LANGUAGE_NAME |
+        // MUI_UI_FALLBACK. Query only; never modify thread or user settings.
+        const uint flags = 0x08 | 0x10 | 0x20;
+        uint count, length = 0;
+        if (!GetThreadPreferredUILanguages(flags, out count, null, ref length) ||
+            length < 2 || length > 4096) return null;
+        char[] buffer = new char[length];
+        if (!GetThreadPreferredUILanguages(flags, out count, buffer, ref length)) return null;
+        int end = Array.IndexOf(buffer, '\0');
+        return end > 0 ? new string(buffer, 0, end) : null;
+    }
+
     private delegate bool ChildWindow(IntPtr hwnd, IntPtr data);
 
     [DllImport("user32.dll")]
