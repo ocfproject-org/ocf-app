@@ -39,3 +39,17 @@ verified release evidence, not from the candidate APK itself. The existing nativ
 delivery and changelog checks still apply. This tool does not implement runtime
 activation, create a candidate, authorize release, or verify installation or
 upgrade retention.
+
+### Android native package identity bridge
+
+The release-only locale-canary channel is absent from ordinary builds. To wire
+a qualifying direct Preview, build with both Gradle properties:
+ocf-preview-locale-canary (es or pt-BR) and
+ocf-preview-locale-receipt-sha256 (the packaged receipt's digest).
+The current bridge returns the verified locale and receipt digest only for
+the expected installed Preview package and public distribution certificate,
+with an exact, bounded receipt asset match. Play, Labs, and debug builds
+cannot activate it. Flutter startup does not yet consume this channel.
+Keep the normal English startup and data migration untouched when connecting
+this bridge to the canary route; a separate signed runtime and upgrade check
+remains necessary.

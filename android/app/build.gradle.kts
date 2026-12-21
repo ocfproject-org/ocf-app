@@ -21,6 +21,16 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+val canaryLocale = providers.gradleProperty("ocf-preview-locale-canary").orNull
+val canaryReceipt = providers.gradleProperty("ocf-preview-locale-receipt-sha256").orNull
+check(canaryLocale == null && canaryReceipt == null ||
+    (canaryLocale in listOf("es", "pt-BR") && canaryReceipt?.matches(Regex("[a-f0-9]{64}")) == true)) {
+    "Provide one allowed Preview locale and its exact receipt digest together."
+}
+check(canaryLocale == null || (!storeUnsigned && !privateLabs)) {
+    "Only the direct Android Preview may be a locale canary."
+}
+
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -49,8 +59,12 @@ android {
             else -> "org.ocfproject.ocf.preview"
         }
         manifestPlaceholders["ocfAppLabel"] =
-            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions"
+            else if (canaryLocale != null) "OCF Preview (Language Test)" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("String", "OCF_PREVIEW_LOCALE_CANARY", "\"${canaryLocale.orEmpty()}\"")
+        buildConfigField("String", "OCF_PREVIEW_LOCALE_RECEIPT_SHA256", "\"${canaryReceipt.orEmpty()}\"")
+
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         minSdk = 24
         targetSdk = 36
