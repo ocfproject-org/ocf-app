@@ -10,8 +10,10 @@ $catalog = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-catalog-route' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-keyboard'
 $info = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-info-route' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-catalog-route'
-$settings = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-settings-route' -and
-    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-info-route'
+$settings = ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-settings-route' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-info-route') -or
+    ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-settings-product' -and
+     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-settings-route')
 $keyboard = $catalog -or $info -or $settings -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user')
 $standard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user' -and
@@ -104,7 +106,8 @@ try {
                     'Mounted accessibility evidence did not verify',
                     'Cannot overwrite variable HOME',
                     'Normal Settings picker control was unavailable',
-                    'Normal Settings picker did not render',
+                    'Normal Settings picker did not render es captions',
+                    'Normal Settings picker did not render pt-BR captions',
                     'Normal process restart did not preserve',
                     'Keyboard probe could not activate the verified own OCF window',
                     'Keyboard probe lost verified own-window focus or Windows rejected input',

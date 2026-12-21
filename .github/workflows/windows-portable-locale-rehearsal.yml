@@ -20,7 +20,9 @@ jobs:
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.head_ref == 'qa/windows-portable-locale-frozen' &&
+      ((github.head_ref == 'qa/windows-portable-settings-product' &&
+        github.base_ref == 'qa/windows-portable-settings-route') ||
+       (github.head_ref == 'qa/windows-portable-locale-frozen' &&
         github.base_ref == 'qa/windows-portable-locale-launcher') ||
        (github.head_ref == 'qa/windows-portable-standard-user' &&
         github.base_ref == 'qa/windows-portable-locale-frozen') ||
@@ -42,8 +44,8 @@ jobs:
       FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
       TRUE_MAIN: 829e9ca00a898f56bb7781dfd5947aedf99ecf3e
       WINDOWS_BUILD: '240'
-      EXPECTED_PLAN: 5b70b08a07e2a2428894d457903498916198845c73e59b7745ed33b1a7cb2de5
-      EXPECTED_PROJECTION: b42baf26e62549fefa7f31b567fa7bb649e911ea79bff5ebeee43d7d9680142a
+      EXPECTED_PLAN: 7c33e949fc0dbf7202b9719e1f716d0d29cfdf4a07b39fefc8f4aa068b5f970d
+      EXPECTED_PROJECTION: fc3b8d3b0fa878fa98f6ef53b287738c1b2cc1f5cabd161b139bde52b88e8fac
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -90,7 +92,7 @@ jobs:
               [Security.Principal.WindowsIdentity]::GetCurrent()
           )
           $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-          $standardProbe = $env:GITHUB_HEAD_REF -cin @('qa/windows-portable-standard-user', 'qa/windows-portable-keyboard', 'qa/windows-portable-catalog-route', 'qa/windows-portable-info-route', 'qa/windows-portable-settings-route')
+          $standardProbe = $env:GITHUB_HEAD_REF -cin @('qa/windows-portable-standard-user', 'qa/windows-portable-keyboard', 'qa/windows-portable-catalog-route', 'qa/windows-portable-info-route', 'qa/windows-portable-settings-route', 'qa/windows-portable-settings-product')
           if ($elevated -and !$standardProbe) {
               Write-Warning 'Runner token is elevated; non-elevated launch not attempted.'
           }
