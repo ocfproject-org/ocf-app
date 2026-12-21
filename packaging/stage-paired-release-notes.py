@@ -31,7 +31,7 @@ def compose(version, changelog, receipt_bytes, receipt_digest, packs):
         if version in pack["notes"]:
             raise ValueError(f"refusing to replace an existing {tag} version record")
         pack["notes"][version] = records[tag]
-        GATE["validate"](source, pack, tag, [version])
+        GATE["validate"](source, pack, tag)
         output[tag] = (json.dumps(pack, ensure_ascii=False, indent=2) + "\n").encode()
     return output
 
