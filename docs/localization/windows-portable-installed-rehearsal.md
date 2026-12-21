@@ -1,6 +1,6 @@
 # Windows x64 standard ZIP locale rehearsal
 
-This draft verifies the **archive contract**, not an installed Spanish or
+This draft adds guarded staging and verifies the **archive contract**, not an installed Spanish or
 Brazilian Portuguese Windows build. No workflow publishes or uploads a package,
 uses store credentials, or requires Michael's Windows machine. Standard Windows
 does not provide evidence for the visualizer.
@@ -14,9 +14,28 @@ plan digest, and the exact standard ZIP produced by the official bundler. In
 line with the Linux rehearsal's provenance split (#277), keep the original
 canonical content App pin embedded in Morning Cues; set the separate runtime
 App SHA to the source being packaged and tested. Don't repin the content to the
-build SHA, substitute a Linux receipt, enable the Android staging flag, or use
-the generic provisional bypass define. If the Windows startup adapter is
-absent, keep this a source-only rehearsal.
+build SHA, substitute a Linux receipt, enable the Android staging flag, or use the generic provisional bypass define.
+The staging adapter checks that the exact runtime is a descendant of both the
+independently pinned true main and #273. Fetch real ancestry history, not only
+the tip objects. It checks the #273 Timeline source and untouched English,
+canonical registry, dependency lockfile and standard Windows builder against
+Git. Only the projected workspace changes: Windows release startup opens
+extra locales if the portable receipt and canonical content both admit; an
+absent/mismatched asset falls back to normal choices without writing Settings.
+
+Run `packaging/rehearse-windows-portable-locale.ps1` with parameters Repository
+(the exact runtime Git object store), TrueMain, Projection (canonical replay
+before any platform launcher mutation), ProjectionSha256, Plan, PlanSha256,
+and Build (the approved Windows build integer). Projection fingerprint is
+SHA-256 of UTF-8 compact JSON (no terminal newline) containing lexicographically
+sorted [relative/POSIX/path, sha256] rows for every regular file. No Git
+metadata, cache, junction or symlink is permitted. Record this during
+independently reviewed projection, not just before accepting unknown files.
+The wrapper refuses an elevated token, stages in a fresh throwaway directory,
+runs the ordinary Windows native/launch smoke on the extracted ZIP, probes the
+exact same ZIP, then removes the scratch package and tree. No approved Windows
+candidate/standard-user session was supplied for this draft, so CI uses only
+synthetic fixtures and parses the PowerShell entry point.
 
 Check the same job's captured exact ZIP digest (or verify trusted upstream
 same-org candidate provenance) before reuse. With no package extraction or UI:

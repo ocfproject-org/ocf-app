@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/windows-portable-locale-probe.yml'
       - 'packaging/windows_portable_locale_probe.py'
+      - 'packaging/stage_windows_portable_locale.py'
+      - 'packaging/rehearse-windows-portable-locale.ps1'
       - 'packaging/portable_locale_admission.py'
       - 'packaging/test/test_*portable_locale*.py'
 
@@ -22,3 +24,12 @@ jobs:
           persist-credentials: false
       - name: Check exact ZIP and policy adapter fixtures
         run: python -B -m unittest discover -s packaging/test -p 'test_*portable_locale*.py'
+      - name: Parse the Windows rehearsal entry point without running it
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $null = [Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'packaging/rehearse-windows-portable-locale.ps1'),
+            [ref]$tokens, [ref]$parseErrors
+          )
+          if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
