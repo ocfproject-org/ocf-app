@@ -32,6 +32,13 @@ class AndroidLocaleCanaryHelpTest(unittest.TestCase):
                 self.assertEqual(before, after)
                 self.assertEqual(original, self.copy(locale))
 
+    def test_size_cap_allows_exact_english_source(self):
+        source = ROOT / 'lib/l10n/app_en.arb'
+        self.assertGreater(source.stat().st_size, 128 << 10)
+        cap = HELP.__globals__['CANARY_ARB_MAX_BYTES']
+        content = HELP.__globals__['read_regular'](source, cap)
+        self.assertEqual(content.decode(), self.copy('en'))
+
     def test_conflicting_copy_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "unexpected existing Preview"):
             HELP("pt-BR", '{"@@locale":"pt_BR","previewLanguageHelp":"already present"}')
