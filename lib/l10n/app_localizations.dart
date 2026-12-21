@@ -8350,6 +8350,24 @@ abstract class AppLocalizations {
   /// **'Every {seconds} seconds'**
   String labsRotationSeconds(int seconds);
 
+  /// No description provided for @offlineEditionRestoreParkedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore paused download options'**
+  String get offlineEditionRestoreParkedOptions;
+
+  /// No description provided for @offlineEditionResumeTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume transcript download'**
+  String get offlineEditionResumeTranscripts;
+
+  /// No description provided for @offlineEditionFileActionsQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy and Remove are unavailable while downloads are in the queue.'**
+  String get offlineEditionFileActionsQueued;
+
   /// No description provided for @offlineEditionQueueSession.
   ///
   /// In en, this message translates to:
@@ -8361,6 +8379,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @backupChooseDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose save location'**
+  String get backupChooseDestination;
+
+  /// No description provided for @backupChoosingDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the save picker…'**
+  String get backupChoosingDestination;
+
+  /// No description provided for @backupSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains {sessions} sessions and {takes} reusable voice takes.'**
+  String backupSavedSummary(int sessions, int takes);
+
+  /// No description provided for @backupSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}. Location: {location}.'**
+  String backupSavedAt(String name, String location);
 }
 
 class _AppLocalizationsDelegate

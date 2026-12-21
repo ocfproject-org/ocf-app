@@ -5065,9 +5065,37 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar las opciones de la descarga en pausa';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Reanudar la descarga de transcripciones';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar y Eliminar no están disponibles mientras haya descargas en cola.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
 
   @override
   String get offlineEditionQueueAdd => 'Poner descarga en cola';
+
+  @override
+  String get backupChooseDestination => 'Elegir dónde guardar';
+
+  @override
+  String get backupChoosingDestination => 'Abriendo el selector para guardar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'La copia contiene $sessions sesiones y $takes tomas de voz reutilizables.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Se guardó y verificó $name. Ubicación: $location.';
+  }
 }

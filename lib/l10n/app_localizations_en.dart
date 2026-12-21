@@ -4966,9 +4966,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restore paused download options';
+
+  @override
+  String get offlineEditionResumeTranscripts => 'Resume transcript download';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copy and Remove are unavailable while downloads are in the queue.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
 
   @override
   String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get backupChooseDestination => 'Choose save location';
+
+  @override
+  String get backupChoosingDestination => 'Opening the save picker…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'Backup contains $sessions sessions and $takes reusable voice takes.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Saved and verified $name. Location: $location.';
+  }
 }

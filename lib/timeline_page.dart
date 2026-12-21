@@ -63,7 +63,7 @@ class TimelinePage extends StatefulWidget {
     this.editingNamedSession = false,
     this.openSavedSessions,
     this.audioReference,
-    this.loadFocusBeds = loadOfficialFocusBeds,
+    this.loadFocusBeds = loadTimelineFocusBeds,
     this.saveFocusBed,
   });
 

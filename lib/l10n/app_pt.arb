@@ -1369,6 +1369,13 @@
   "labsPresetRotation": "Alternância automática de estilos",
   "labsRotationOff": "Desativada",
   "labsRotationSeconds": "A cada {seconds} segundos",
+  "offlineEditionRestoreParkedOptions": "Restaurar as opções do download pausado",
+  "offlineEditionResumeTranscripts": "Retomar o download das transcrições",
+  "offlineEditionFileActionsQueued": "Copiar e Remover ficam indisponíveis enquanto houver downloads na fila.",
   "offlineEditionQueueSession": "Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.",
-  "offlineEditionQueueAdd": "Adicionar download à fila"
+  "offlineEditionQueueAdd": "Adicionar download à fila",
+  "backupChooseDestination": "Escolher onde guardar",
+  "backupChoosingDestination": "A abrir o seletor para guardar…",
+  "backupSavedSummary": "O backup contém {sessions} sessões e {takes} gravações de voz reutilizáveis.",
+  "backupSavedAt": "{name} foi guardado e verificado. Localização: {location}."
 }
