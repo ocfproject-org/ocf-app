@@ -133,4 +133,21 @@ run_gate "native engine compile" cmake --build "$stage/native-test-build" --targ
 run_gate "ordinary default and invalid locale controls" "$flutter" test --no-pub --reporter expanded test/private_locale_settings_test.dart --plain-name 'draft assets cannot change default or admit an incomplete edition'
 run_gate "real Settings routes" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_settings_test.dart --plain-name 'App Settings routes actual offline Personal Function assets, then unchanged English'
 run_gate "regional Morning Cue snapshots" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_morning_test.dart
-echo "Source-only verification passed. No installer or public artifact was produced."
+if [[ ${OCF_TEST_LINUX_LOCALE_BUNDLE:-0} == 1 ]]; then
+  [[ ${OCF_TEST_LOCALE_CAPTURE:-0} == 1 ]] || { echo "Bundle smoke requires isolated virtual audio" >&2; exit 2; }
+  run_gate "native Linux locale preview bundle" "$flutter" build linux --debug --no-pub --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true
+  bin="$stage/build/linux/x64/debug/bundle/ocf_preview"
+  test -x "$bin"
+  file "$bin"
+  set +e
+  timeout 12 xvfb-run -a env -u LD_LIBRARY_PATH "$bin" >"$scratch/locale-bundle.log" 2>&1
+  launch_exit=$?
+  set -e
+  if [[ "$launch_exit" != 124 ]] ||
+      grep -Ei 'Exception|Failed to load|error while loading shared libraries' "$scratch/locale-bundle.log"; then
+    echo "FAIL: isolated native Linux bundle did not run cleanly (exit $launch_exit)" >&2
+    exit 1
+  fi
+  echo "PASS: uninstalled Linux bundle ran on an isolated virtual display"
+fi
+echo "Verification passed. No installer or public artifact was produced."
