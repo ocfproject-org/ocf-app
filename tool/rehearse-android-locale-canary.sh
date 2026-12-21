@@ -5,7 +5,7 @@ set -euo pipefail
 umask 077
 export TMPDIR=/tmp FLUTTER_SUPPRESS_ANALYTICS=true PYTHONDONTWRITEBYTECODE=1
 if [[ $# != 7 && $# != 8 ]] || [[ $# == 8 && $8 != --compile ]]; then
-  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile]" >&2
+  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile]" >&2
   exit 2
 fi
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
@@ -17,7 +17,7 @@ site="$4" locale="$5" version="$6" public_version="$7"
 python="${OCF_PYTHON:-python3}"
 node="${OCF_NODE:-node}"
 [[ $app =~ ^[0-9a-f]{40}$ && $site =~ ^[0-9a-f]{40}$ ]]
-[[ $locale == es || $locale == pt-BR ]]
+[[ $locale == es || $locale == pt-BR || $locale == es,pt-BR ]]
 [[ $version =~ ^0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && $public_version =~ ^[1-9][0-9]{0,9}$ ]]
 version_code=$((2000 + 10#${version##*.}))
 [[ $version_code -gt $public_version && $version_code -le 2100000000 ]]
@@ -56,10 +56,13 @@ export PYTHONPATH="$scratch/core/scripts"
 "$python" "$here/project-private-personal-receipts.py" "$scratch"
 "$python" "$here/project-private-morning-receipts.py" "$scratch"
 git -C "$audio" show "${pins[2]}:site/assets/js/affirmations-data.js" >"$scratch/affirmations.js"
-git -C "$audio" show "${pins[2]}:docs/localization/affirmations-drafts/$locale.json" >"$scratch/affirmations.json"
-"$node" "$here/pack_practice_affirmations_locale.cjs" "$scratch/affirmations.js" \
-  "$scratch/app/assets/practice/affirmations.json" "$scratch/affirmations.json" "$locale" \
-  "$scratch/practice/packed-$locale.json"
+IFS=, read -r -a tags <<< "$locale"
+for tag in "${tags[@]}"; do
+  git -C "$audio" show "${pins[2]}:docs/localization/affirmations-drafts/$tag.json" >"$scratch/affirmations.json"
+  "$node" "$here/pack_practice_affirmations_locale.cjs" "$scratch/affirmations.js" \
+    "$scratch/app/assets/practice/affirmations.json" "$scratch/affirmations.json" "$tag" \
+    "$scratch/practice/packed-$tag.json"
+done
 
 cp -a "$scratch/app/." "$stage/"
 "$python" - "$root" "$locale" "$app" "$site" "$version" "$version_code" >"$scratch/receipt.json" <<'PY'
@@ -99,7 +102,7 @@ declared = set(re.findall(r"(?m)^    - (assets/[^\r\n]+)$", (stage / "pubspec.ya
 assert {path for path in declared if gate["DRAFT_PATH"].fullmatch(path)} == set(expected) | {gate["RECEIPT"]}
 for path, digest in expected.items():
     assert hashlib.sha256((stage / path).read_bytes()).hexdigest() == digest, path
-print("PASS: one exact locale receipt, six assets, five unchanged English catalogs; pinned bridge overlay only")
+print(f"PASS: exact locale receipt, {len(expected)} assets, five unchanged English catalogs; pinned bridge overlay only")
 PY
 
 if [[ ${8-} != --compile ]]; then exit 0; fi
@@ -119,6 +122,8 @@ flutter="$FLUTTER_SDK/bin/flutter"
 cd "$stage"
 "$flutter" pub get --offline --enforce-lockfile
 cmp "$scratch/app/pubspec.lock" pubspec.lock
+cp "$here/android_locale_canary_test.dart.in" "$stage/test/android_locale_canary_test.dart"
+"$flutter" test --no-pub --reporter expanded test/android_locale_canary_test.dart
 printf '%s\n' "flutter.sdk=$FLUTTER_SDK" "sdk.dir=$ANDROID_HOME" "flutter.buildMode=release" \
   "flutter.versionName=$version" "flutter.versionCode=$version_code" > android/local.properties
 digest="$(sha256sum "$scratch/receipt.json" | cut -d' ' -f1)"

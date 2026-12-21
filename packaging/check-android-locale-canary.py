@@ -16,6 +16,8 @@ TOOLS = HERE.parent / "tool"
 STAGE = runpy.run_path(str(TOOLS / "stage-private-locale-preview.py"))
 AUDIO = json.loads((TOOLS / "practice_affirmation_preview_pin.json").read_text())
 IDENTITY = "org.ocfproject.ocf.preview"
+PAIR = ("es", "pt-BR")
+LOCALE_MARKERS = (*PAIR, ",".join(PAIR))
 LABEL = "OCF Preview (Language Test)"
 PREFIX = "assets/flutter_assets/"
 RECEIPT = "assets/locale-canary/receipt.json"
@@ -54,12 +56,17 @@ def pinned_drafts(locale):
 
 
 def expected_receipt(locale, app_revision, website_revision, version_name, version_code):
+    require(locale in LOCALE_MARKERS, "Unexpected Preview locale marker")
+    tags = tuple(locale.split(","))
+    language_fields = ({"schema": 1, "locale": tags[0]} if len(tags) == 1
+                       else {"schema": 2, "locales": list(PAIR)})
     return {
-        "schema": 1, "channel": "android-preview-locale", "package": IDENTITY,
-        "locale": locale, "status": "provisional", "version_name": version_name,
+        **language_fields, "channel": "android-preview-locale", "package": IDENTITY,
+        "status": "provisional", "version_name": version_name,
         "version_code": version_code, "app_revision": app_revision,
         "core_revision": STAGE["CORE_REVISION"], "audio_revision": AUDIO["revision"],
-        "website_revision": website_revision, "assets": pinned_drafts(locale),
+        "website_revision": website_revision,
+        "assets": {path: digest for tag in tags for path, digest in pinned_drafts(tag).items()},
     }
 
 
@@ -122,7 +129,7 @@ def main():
     parser.add_argument("--build-tools", required=True, type=Path)
     parser.add_argument("--cert-sha256", required=True, help="Independently verified public Preview certificate")
     parser.add_argument("--abi", required=True, choices=("arm64-v8a", "x86_64", "universal"))
-    parser.add_argument("--locale", required=True, choices=sorted(STAGE["LANGUAGES"]))
+    parser.add_argument("--locale", required=True, choices=LOCALE_MARKERS)
     parser.add_argument("--app-revision", required=True)
     parser.add_argument("--website-revision", required=True)
     parser.add_argument("--version-name", required=True)

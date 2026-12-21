@@ -20,7 +20,7 @@ internal object AndroidLocaleCanary {
         val locale = BuildConfig.OCF_PREVIEW_LOCALE_CANARY
         val expectedReceipt = BuildConfig.OCF_PREVIEW_LOCALE_RECEIPT_SHA256
         if (BuildConfig.DEBUG || context.packageName != preview || BuildConfig.APPLICATION_ID != preview ||
-            locale !in setOf("es", "pt-BR") || !expectedReceipt.matches(Regex("[a-f0-9]{64}"))) return null
+            locale !in setOf("es", "pt-BR", "es,pt-BR") || !expectedReceipt.matches(Regex("[a-f0-9]{64}"))) return null
         return try {
             val signers = if (Build.VERSION.SDK_INT >= 28) {
                 context.packageManager.getPackageInfo(preview, PackageManager.GET_SIGNING_CERTIFICATES)

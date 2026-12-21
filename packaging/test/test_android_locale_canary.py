@@ -54,6 +54,23 @@ class TestLocaleCanary(unittest.TestCase):
     def test_exact_member_set(self):
         self.verify()
 
+    def test_pair_receipt_requires_both_exact_asset_sets(self):
+        pair = GATE["expected_receipt"]("es,pt-BR", "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
+        self.assertEqual(pair["schema"], 2)
+        self.assertEqual(pair["locales"], ["es", "pt-BR"])
+        self.assertEqual(len(pair["assets"]), 12)
+        for invalid in ["pt-BR,es", "es,es", "es,pt-PT"]:
+            with self.assertRaisesRegex(ValueError, "Unexpected Preview locale marker"):
+                GATE["expected_receipt"](invalid, "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
+        self.receipt = pair
+        for path in pair["assets"]:
+            self.files[path] = path.encode()
+        pair["assets"] = {path: self.sha(self.files[path]) for path in pair["assets"]}
+        self.files[R] = json.dumps(pair).encode()
+        self.verify()
+        del self.files["assets/personal/provisional/pt-BR.json"]
+        self.verify(error="Missing or oversized APK asset")
+
     def test_absent_and_tampered_receipt(self):
         del self.files[R]
         self.verify(error="Missing or oversized package-bound")

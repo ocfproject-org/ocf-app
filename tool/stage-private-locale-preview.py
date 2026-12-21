@@ -245,9 +245,15 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         gate = runpy.run_path(str(HERE.parent / "packaging/check-android-locale-canary.py"))
         canary = read_regular(canary_receipt, 16 << 10)
         proposal = json.loads(canary, object_pairs_hook=gate["unique_keys"])
-        if (not isinstance(proposal, dict) or not isinstance(proposal.get("locale"), str)
-                or proposal["locale"] not in LANGUAGES):
-            raise ValueError("expected exactly one allowed canary locale")
+        if not isinstance(proposal, dict):
+            raise ValueError("expected a canary receipt object")
+        if proposal.get("schema") == 2 and proposal.get("locales") == list(gate["PAIR"]):
+            locales = gate["PAIR"]
+        elif isinstance(proposal.get("locale"), str) and proposal["locale"] in LANGUAGES:
+            locales = (proposal["locale"],)
+        else:
+            raise ValueError("expected one allowed locale or the exact Spanish/PT-BR pair")
+        marker = ",".join(locales)
         app_revision, website_revision = (proposal.get(key) for key in ("app_revision", "website_revision"))
         version_name, version_code = (proposal.get(key) for key in ("version_name", "version_code"))
         if (not isinstance(app_revision, str) or not gate["HEX40"].fullmatch(app_revision)
@@ -255,10 +261,9 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
                 or not isinstance(version_name, str) or not re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]*", version_name)
                 or type(version_code) is not int or not 0 < version_code <= 2100000000
                 or type(proposal.get("schema")) is not int
-                or proposal != gate["expected_receipt"](proposal["locale"], app_revision,
+                or proposal != gate["expected_receipt"](marker, app_revision,
                                                         website_revision, version_name, version_code)):
             raise ValueError("canary receipt does not match exact staged asset pins")
-        locales = (proposal["locale"],)
     else:
         locales = tuple(LANGUAGES)
     guide_pins = {name: digest for name, digest in GUIDE_PINS.items()

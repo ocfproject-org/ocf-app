@@ -13,7 +13,7 @@ import 'private_locale_registry.dart';
 const _channel = MethodChannel('org.ocfproject.ocf/locale-canary');
 const _receiptPath = 'assets/locale-canary/receipt.json';
 
-/// Returns the only eligible locale, and only after native and asset evidence
+/// Returns the exact eligible locale marker only after native and asset evidence
 /// agree. Authentication is performed by Android; this does not accept any
 /// transport substitute or fetch any remote evidence.
 Future<String?> readAndroidLocaleCanary({
@@ -22,11 +22,10 @@ Future<String?> readAndroidLocaleCanary({
   required bool isWeb,
   required AssetBundle bundle,
 }) async {
-  if (!enabled ||
-      isWeb ||
-      platform != TargetPlatform.android ||
-      privateLocaleRegistry.length != 1)
-    return null;
+  if (!enabled || isWeb || platform != TargetPlatform.android) return null;
+  final expected = privateLocaleRegistry.keys.toList(growable: false);
+  final marker = expected.join(',');
+  if (!const {'es', 'pt-BR', 'es,pt-BR'}.contains(marker)) return null;
   try {
     final native = await _channel
         .invokeMapMethod<String, String>('verifyInstalledPreview')
@@ -35,7 +34,7 @@ Future<String?> readAndroidLocaleCanary({
     final digest = native?['receiptSha256'];
     if (native?.length != 2 ||
         locale == null ||
-        !privateLocaleRegistry.containsKey(locale) ||
+        locale != marker ||
         digest == null ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
       return null;
@@ -49,11 +48,15 @@ Future<String?> readAndroidLocaleCanary({
     if (sha256.convert(bytes).toString() != digest) return null;
     final receipt = jsonDecode(utf8.decode(bytes));
     if (receipt is! Map<String, dynamic> ||
-        receipt['schema'] != 1 ||
+        receipt['schema'] != expected.length ||
+        (expected.length == 1
+            ? receipt['locale'] != expected.single ||
+                  receipt.containsKey('locales')
+            : receipt.containsKey('locale') ||
+                  !listEquals(receipt['locales'] as List?, expected)) ||
         receipt['status'] != 'provisional' ||
         receipt['channel'] != 'android-preview-locale' ||
         receipt['package'] != 'org.ocfproject.ocf.preview' ||
-        receipt['locale'] != locale ||
         receipt['core_revision'] != privateCoreRevision) {
       return null;
     }

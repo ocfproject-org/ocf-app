@@ -13,7 +13,7 @@ Start with Spanish. Repeat the same gates independently for Brazilian Portuguese
 ## Canary acceptance and rollout plan
 
 - Standard production build: only current approved choices, zero provisional App asset paths, no changed English source, route text, layouts, guide/recording identity, settings migration or audio behavior. Compare with current Play/direct APK and Linux base wherever applicable. Test private flag absent, incomplete/mismatched asset bundle, unsupported device locale (including pt-PT), and explicit switch back to English.
-- Exact signed canary build: one explicit Spanish setting only, visible provisional status, no automatic switching for an existing account/device, and separate per-locale receipt for App source, Core, Audio, website compatibility and expected canonical digests. Use the established Preview authorization/version/signing path, preserve package upgrade and rollback safety, and share a named limited Preview artifact only after the required release gates. Do not reclassify it as standard Play/stable or send a store submission.
+- Exact signed canary build: the explicit Spanish and Brazilian Portuguese settings in one Preview, visible provisional status, no automatic switching for an existing account/device, and exact per-locale asset pins in a paired receipt for App source, Core, Audio, website compatibility and expected canonical digests. Use the established Preview authorization/version/signing path, preserve package upgrade and rollback safety, and share a named limited Preview artifact only after the required release gates. Do not reclassify it as standard Play/stable or send a store submission.
 - Compare the canonical and projected IDs and access policies for all function/cue/detail/stack manifests and affirmations. Verify English metadata, canonical spoken cue spellings, official audio checksum/links, relationships, and as-authored text unchanged; use exact projected plan event order/durations and provider source hashes. Verify held resources never enter recorder/build/website exports.
 - Run both full locale sweeps in apps. From Settings device → English → candidate locale → English, run phone/tablet and desktop layout checks; cold restart and off-network preference recovery; guide list, real detail and transcript/cue behavior; ordinary offline player/Quick Play; Personal Function preflight with Shared Voice Setup, recording audition/save/reopen/render/playback; Affirmations search/favorites/import; My Morning create, edit, reorder, save, restart, restore/export and record with locale-native cues where applicable. Verify routine, favorite, custom audio and learned IDs before/after and cross-version compatibility with synthetic backups. Include one device-specific notification/audio/storage smoke on the exact package within supported release lanes, not just a host widget test.
 - Require a safe in-place upgrade from the currently public installer, preserve app data, and document English recovery/rollback without uninstalling. A language cannot enter the quality gate by quietly falling back to English for its required bundles or user-authored recordings. Other active releases and exact English versions stay available.
@@ -30,7 +30,7 @@ The private Morning Cue choice path projects 62 current choices across 59 OCF su
 The standard Android delivery checker rejects provisional locale payloads.
 For a future Language Test Preview use packaging/check-android-locale-canary.py.
 It checks the final APK, not the staging directory: Preview package ID, distinct
-label, expected signer, monotonic version, one locale's exact receipt and assets,
+label, expected signer, monotonic version, one exact receipt and its allowed locale assets,
 and unchanged pinned English catalogs. The embedded receipt must live at
 assets/locale-canary/receipt.json in Flutter assets and use the static shape in
 expected_receipt. The expected App and validated website source commits, public
@@ -44,7 +44,7 @@ upgrade retention.
 
 The release-only locale-canary channel is absent from ordinary builds. To wire
 a qualifying direct Preview, build with both Gradle properties:
-ocf-preview-locale-canary (es or pt-BR) and
+ocf-preview-locale-canary (es, pt-BR, or es,pt-BR) and
 ocf-preview-locale-receipt-sha256 (the packaged receipt's digest).
 The current bridge returns the verified locale and receipt digest only for
 the expected installed Preview package and public distribution certificate,
@@ -58,7 +58,7 @@ remains necessary.
 
 Use stage-private-locale-preview.py with --android-canary-receipt instead of
 --private-provisional. The receipt must match the package gate's exact schema
-and pins. The stage declares only that locale's six assets and the receipt;
+and pins. For the paired marker the stage declares twelve total locale assets and its receipt;
 the standard checkout still declares none. The English catalogs are unchanged.
 The future protected build step must apply the verified Android bridge source
 and setting from its exact App revision when assembling this pinned asset
@@ -67,8 +67,8 @@ stage; the text stage alone does not produce a package.
 The staged Android release also needs OCF_ANDROID_LOCALE_CANARY=true as a
 Dart define and the paired Gradle properties. The define is not sufficient:
 Flutter requires the Android bridge success, matches the exact packaged marker
-bytes again, and verifies the local provisional content before adding one
-labeled Settings option. Missing or invalid evidence starts the ordinary
+bytes again, and verifies the local provisional content before adding the corresponding
+labeled Settings options. Missing or invalid evidence starts the ordinary
 English UI. The Device setting defaults to existing English in these limited
 Preview builds; users can explicitly select the indicated locale and return to
 English without overwriting other preferences. Unstaged builds and the prior
@@ -78,16 +78,16 @@ To test the staged Flutter half without constructing a signed APK, copy
 tool/android_locale_canary_test.dart.in to test/android_locale_canary_test.dart
 inside the stage and run that test with the pinned Flutter SDK. It replaces
 only the platform channel with test responses and checks the real local asset
-loaders without networking. Do this independently for each locale; it does not
+loaders without networking. Use the paired receipt to exercise both packs in one stage; it does not
 replace signed APK verification or an in-place device upgrade/retention test.
 
 ### Guarded assembly rehearsal before signing
 
 Run tool/rehearse-android-locale-canary.sh from a clean, exact reviewed App
 checkout with the pinned Core and Audio commits locally available. Pass the
-exact website compatibility revision, one explicit locale, next authorized
+exact website compatibility revision, the es,pt-BR marker, next authorized
 Preview version, and current verified public Preview code. No network fetch is
-performed by the script. It stages an exact one-locale receipt, verifies six
+performed by the script. It stages an exact paired receipt, verifies twelve
 provisional assets and five unchanged English catalogs, and overlays only
 the Android identity bridge and the independently tested recorder-title fix.
 The old checkout, normal Preview assets, current app, and credentials are
@@ -98,9 +98,8 @@ compile the x64 release code and inspect the compiled receipt, language
 assets and native Gradle marker. This mode supplies an empty signing path
 and rejects an Android task graph containing app packaging, signing or
 installation tasks. There is no package output; the owned scratch is
-removed on exit. Compile each locale independently. A successful run
-neither proves website compatibility nor combines both locales for a
-public rollout. A separately authorized and audited protected workflow must
+removed on exit. A successful paired compile does not by itself prove website compatibility,
+installation or readiness for a public rollout. A separately authorized and audited protected workflow must
 produce any signed installable, retaining the established signer, with a
 version above the latest public Preview. Before any handoff, independently
 verify the exact final APK and perform a same-signer upgrade on a disposable

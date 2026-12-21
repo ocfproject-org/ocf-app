@@ -24,8 +24,8 @@ check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package.
 val canaryLocale = providers.gradleProperty("ocf-preview-locale-canary").orNull
 val canaryReceipt = providers.gradleProperty("ocf-preview-locale-receipt-sha256").orNull
 check(canaryLocale == null && canaryReceipt == null ||
-    (canaryLocale in listOf("es", "pt-BR") && canaryReceipt?.matches(Regex("[a-f0-9]{64}")) == true)) {
-    "Provide one allowed Preview locale and its exact receipt digest together."
+    (canaryLocale in listOf("es", "pt-BR", "es,pt-BR") && canaryReceipt?.matches(Regex("[a-f0-9]{64}")) == true)) {
+    "Provide one allowed Preview locale or the fixed es,pt-BR pair and its exact receipt digest."
 }
 check(canaryLocale == null || (!storeUnsigned && !privateLabs)) {
     "Only the direct Android Preview may be a locale canary."

@@ -11,7 +11,6 @@ import 'package:ocf_preview/android_locale_canary.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
-import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/private_locale_preview_gate.dart';
 import 'package:ocf_preview/private_locale_registry.dart';
 
@@ -36,8 +35,9 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final receipt = File(_path).readAsBytesSync();
-  final tag = privateLocaleRegistry.keys.single;
-  final alternative = tag == 'es' ? 'pt-BR' : 'es';
+  final tags = privateLocaleRegistry.keys.toList(growable: false);
+  final marker = tags.join(',');
+  final alternative = marker == 'es' ? 'pt-BR' : 'es';
   final methodReplies = <Object?>[];
   var requests = 0;
   var networkRequests = 0;
@@ -62,7 +62,7 @@ void main() {
 
   void native(List<int> bytes, {String? locale}) {
     methodReplies.add({
-      'locale': locale ?? tag,
+      'locale': locale ?? marker,
       'receiptSha256': sha256.convert(bytes).toString(),
     });
   }
@@ -139,22 +139,42 @@ void main() {
   });
 
   test(
-    'exact marker enables only the qualifying locale and its real packs',
+    'pair receipt cannot omit, duplicate or reorder either language',
+    () async {
+      if (tags.length != 2) return;
+      final parsed = jsonDecode(utf8.decode(receipt)) as Map<String, dynamic>;
+      for (final invalid in [
+        ['es'],
+        ['es', 'es'],
+        ['pt-BR', 'es'],
+        ['es', 'pt-PT'],
+      ]) {
+        final bad = utf8.encode(jsonEncode({...parsed, 'locales': invalid}));
+        native(bad);
+        expect(await read(ReceiptBundle(bad)), isNull);
+      }
+    },
+  );
+
+  test(
+    'exact marker enables only the qualifying locales and their real packs',
     () async {
       final assets = ReceiptBundle(receipt);
       native(receipt);
-      expect(await read(assets), tag);
+      expect(await read(assets), marker);
       expect(assets.requests, [_path]);
       final preview = await resolvePrivateLocalePreview(enabled: true);
       expect(preview.loader, isNotNull);
       expect(preview.choices, [
         ...OcfLanguage.approvedChoices,
-        privateLocaleRegistry[tag]!.language,
+        for (final tag in tags) privateLocaleRegistry[tag]!.language,
       ]);
-      final projected = await preview.loader!.load(tag);
-      expect(projected.unavailable, isEmpty);
+      for (final tag in tags) {
+        final projected = await preview.loader!.load(tag);
+        expect(projected.unavailable, isEmpty);
+      }
       await expectLater(
-        preview.loader!.load(alternative),
+        preview.loader!.load('pt-PT'),
         throwsA(isA<PersonalDraftUnavailable>()),
       );
     },
