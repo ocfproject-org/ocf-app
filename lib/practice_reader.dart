@@ -743,7 +743,8 @@ class _PracticeReaderState extends State<PracticeReader> {
     );
   }
 
-  String? _cueKey(JsonObject row) => _cuePresentation?.call(row) == null
+  String? _cueKey(JsonObject row) =>
+      row['kind'] != 'function' || _cuePresentation?.call(row) == null
       ? morningChoiceKey(row)
       : canonical(['localized-morning-cue', row['subject'], row['command']]);
 
@@ -753,8 +754,21 @@ class _PracticeReaderState extends State<PracticeReader> {
     if (resolve == null) return choices;
     final tag = _catalogLocale?.toLanguageTag();
     final known = <String, MorningCueChoice>{};
+    final historical = <String, MorningCueChoice>{};
     for (final choice in choices) {
-      if (resolve(choice.row) != null) {
+      final display = resolve(choice.row);
+      if (choice.row['kind'] == 'hplus') {
+        if (display != null) {
+          historical[choice.row['command'] as String] = (
+            title: display.label,
+            text: display.text,
+            group: choice.group,
+            row: choice.row,
+          );
+        }
+        continue;
+      }
+      if (display != null) {
         final key = _cueKey(choice.row)!;
         final guide = choice.row['guide'] as JsonObject;
         if (!known.containsKey(key) || guide['locale'] == tag) {
@@ -765,7 +779,9 @@ class _PracticeReaderState extends State<PracticeReader> {
     final added = <String>{};
     return [
       for (final choice in choices)
-        if (resolve(choice.row) == null)
+        if (choice.row['kind'] == 'hplus')
+          historical[choice.row['command']] ?? choice
+        else if (resolve(choice.row) == null)
           choice
         else if (added.add(_cueKey(choice.row)!))
           known[_cueKey(choice.row)!]!,

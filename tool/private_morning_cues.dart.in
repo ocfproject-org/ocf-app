@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'historical_morning_display.dart';
 import 'morning_cue_catalog.dart';
 import 'private_locale_registry.dart';
 import 'web_backup.dart';
@@ -101,6 +102,7 @@ Future<List<MorningCueChoice>> loadPrivateMorningCues(
 Future<MorningCuePresentation? Function(JsonObject)> loadPrivateMorningPresentation(
   Locale locale, {
   AssetBundle? bundle,
+  ({String raw, String sha256, String originalCatalogSha256})? historicalDraft,
 }) async {
   final tag = locale.toLanguageTag();
   if (!privateLocaleRegistry.containsKey(tag)) return (_) => null;
@@ -112,11 +114,27 @@ Future<MorningCuePresentation? Function(JsonObject)> loadPrivateMorningPresentat
         (raw) => (source, projectPrivateMorningCues(english, raw, source, const {})),
       ),
   ]);
-  return morningCuePresentation(
+  final originals = parseMorningCues(english, const {});
+  final official = morningCuePresentation(
     [
-      ...parseMorningCues(english, const {}),
+      ...originals,
       for (final (_, rows) in regional) ...rows,
     ],
     regional.singleWhere((pair) => pair.$1 == tag).$2,
   );
+  if (historicalDraft == null) return official;
+  try {
+    final historical = historicalMorningDisplay(
+      historicalDraft.raw,
+      locale: tag,
+      payloadSha256: historicalDraft.sha256,
+      originalCatalogSha256: historicalDraft.originalCatalogSha256,
+      originals: originals,
+    );
+    return (JsonObject row) => historical(row) ?? official(row);
+  } on FormatException {
+    // Failure of the optional historical overlay cannot disable official
+    // localized cues; the original historical wording stays available.
+    return official;
+  }
 }

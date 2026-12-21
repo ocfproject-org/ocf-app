@@ -526,6 +526,12 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             raise ValueError(f"unexpected pinned Morning widget source: {name}")
         morning_widget_overlay[target] = read_regular(HERE.parent / "lib" / name, 128 << 10)
 
+    display_adapter = lib / "historical_morning_display.dart"
+    if os.path.lexists(display_adapter):
+        raise ValueError("expected absent historical display adapter in pinned App source")
+    morning_widget_overlay[display_adapter] = read_regular(
+        HERE.parent / "lib" / display_adapter.name, 64 << 10)
+
     if os.path.lexists(private) or os.path.lexists(helper) or os.path.lexists(preview_guides) or any(map(os.path.lexists, practice_paths.values())):
         raise ValueError("expected unmodified private staging targets")
     english = read_regular(assets / "en-US.json", 4 << 20)

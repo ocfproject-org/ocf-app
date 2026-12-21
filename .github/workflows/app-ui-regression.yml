@@ -43,6 +43,15 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Fetch the pinned historical cue test fixture
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/historical-human-plus-cues.json"
+          curl --fail --silent --show-error --max-time 30 \
+            'https://raw.githubusercontent.com/ocfproject-org/open-consciousness-functions-audio/3219583e2a97afa4fb512fe8765fc4770e24dedd/docs/localization/historical-human-plus-cues.json' \
+            --output "$fixture"
+          echo "feabf0c7f52645e2fe1f3acc95fc506a27c1d2adc1a0c4f30598966e1e79e44f  $fixture" | sha256sum --check
+          echo "OCF_HPLUS_TEST_PACK=$fixture" >> "$GITHUB_ENV"
       - name: Verify dependencies and analyze
         run: |
           flutter pub get --enforce-lockfile
