@@ -175,3 +175,12 @@ needs a separate pre-approved isolated Windows desktop (with no network
 adapter or default routes) and the same verified ZIP and standard-user steps.
 Do not change firewall or system settings on this hosted worker or anyone's
 workstation to make this smoke look offline.
+
+The Windows info-route probe is stacked separately on the catalog probe.
+It checks the shipped Settings entry points for About, Listening Help,
+Quick Tour, app changelog, and the bundled privacy page in English,
+Spanish, and Brazilian Portuguese. It only checks specific visible
+route markers (not exhaustive text coverage), uses the real application
+language picker for the two non-English cases, and never opens external
+pages or uploads the package. Regional Windows auto-detection is not
+covered by this probe.

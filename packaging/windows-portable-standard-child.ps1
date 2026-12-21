@@ -8,7 +8,8 @@ param(
     [switch]$ConfigureOnly,
     [switch]$VerifyPicker,
     [switch]$KeyboardPicker,
-    [switch]$CatalogReader
+    [switch]$CatalogReader,
+    [switch]$InfoReader
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -202,6 +203,38 @@ function Verify-PackagedCatalog ($App, [string]$Tag) {
     Write-Output "Verified visible $Tag standalone Preparation script from the packaged reader."
 }
 
+# Do not enable external links or invoke privacy/help actions inside these bundled pages.
+function Verify-InfoRoutes ([string]$Tag, [string]$SettingsCaption) {
+    $markers = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Raw -Encoding UTF8 |
+        ConvertFrom-Json
+    $expected = $markers.PSObject.Properties[$Tag].Value.info
+    if (!$expected) { throw 'Missing reviewed information route markers.' }
+    $failures = @()
+    foreach ($route in @('tour', 'help', 'changelog', 'privacy')) {
+        $window = $null
+        try {
+            $window = Open-OwnedWindow
+            Invoke-Named $window @($SettingsCaption) "$Tag Settings for $route" | Out-Host
+            Require-PackagedCaption $window $expected.about "$Tag About heading"
+            Invoke-Named $window @($expected.$route) "$Tag $route page" | Out-Host
+            switch ($route) {
+                'tour' {
+                    Require-PackagedCaption $window $expected.tourTitle "$Tag Quick Tour title"
+                    Require-PackagedCaption $window $expected.tourOpening "$Tag Quick Tour opening"
+                }
+                'help' { Require-PackagedCaption $window $expected.helpSearch "$Tag Help search" }
+                'changelog' { Require-PackagedCaption $window $expected.latest "$Tag bundled changelog section" }
+                'privacy' { Require-PackagedCaption $window $expected.privacyWebsite "$Tag bundled privacy view" }
+            }
+            Write-Host "Observed bundled information route: $Tag $route."
+        } catch {
+            $failures += $route
+            Write-Warning "Unverified bundled information route: $Tag $route."
+        } finally { Close-OwnedWindow $window }
+    }
+    return [string]::Join(',', $failures)
+}
+
 function Verify-Picker {
     if ($Locale -cne 'en-US') { throw 'Picker smoke expects the separate English OS profile input.' }
     # OS is kept at English throughout. All language changes use the real app
@@ -216,6 +249,13 @@ function Verify-Picker {
         $portugueseName = "Portugu$([char]0xEA)s (Brasil)"
         $ptSettings = "Configura$([char]0xE7)$([char]0xF5)es"
         $catalogFailures = @()
+        $infoFailures = @()
+        if ($InfoReader) {
+            Close-OwnedWindow $app
+            $app = $null
+            if (Verify-InfoRoutes 'en' 'Settings') { $infoFailures += 'en' }
+            $app = Open-OwnedWindow
+        }
         foreach ($target in @(
             [pscustomobject]@{Tag='es'; Nav='Settings'; Picker=@('App language','Follow device','English');
                 Option=$spanishName; Home='Escuchar'; Settings='Ajustes'},
@@ -229,6 +269,17 @@ function Verify-Picker {
                 throw "Normal Settings picker did not render $($target.Tag) captions."
             }
             Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
+            if ($InfoReader) {
+                Close-OwnedWindow $app
+                $app = $null
+                if (Verify-InfoRoutes $target.Tag $target.Settings) { $infoFailures += $target.Tag }
+                if ($target.Tag -ceq 'pt-BR') {
+                    if ($infoFailures.Count) { throw 'One or more bundled information routes were unverified.' }
+                    return
+                }
+                $app = Open-OwnedWindow
+                continue
+            }
             if ($CatalogReader) {
                 try {
                     Verify-PackagedCatalog $app $target.Tag
