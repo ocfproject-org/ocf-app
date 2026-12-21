@@ -49,7 +49,7 @@ android {
             else -> "org.ocfproject.ocf.preview"
         }
         manifestPlaceholders["ocfAppLabel"] =
-            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+            if (privateLabs) "OCF Labs" else if (storeUnsigned) "OCF" else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
         minSdk = 24
