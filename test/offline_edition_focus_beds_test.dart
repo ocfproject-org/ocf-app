@@ -215,6 +215,125 @@ void main() {
     },
   );
 
+  for (final startsAllowed in [false, true]) {
+    testWidgets(
+      'parked FLAC retry uses the current metered choice (initial $startsAllowed)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(600, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final root = Directory.systemTemp.createTempSync('ocf-metered-retry-');
+        addTearDown(() => root.deleteSync(recursive: true));
+        final pack = syntheticPack();
+        final (audio, receipt) = install(root, pack, flac);
+        final audioBytes = audio.readAsBytesSync();
+        final receiptBytes = receipt.readAsBytesSync();
+        final beds = FakeSharedBeds(root);
+        var online = !startsAllowed;
+        var calls = 0;
+        Future<void> open(Key key) async {
+          await tester.pumpWidget(MaterialApp(
+            home: OfflineEditionsPage(
+              key: key,
+              root: root,
+              packs: [pack],
+              preferredFormat: flac,
+              hasSmartPlay: (_) => false,
+              supplementFor: (_, _, _) => null,
+              createTransfer: NoOriginalNetwork.new,
+              showAndroidMeteredOptionForTest: true,
+              focusBeds: beds,
+              environment: () async {
+                calls++;
+                return (available: null, validated: online, unmetered: false);
+              },
+            ),
+          ));
+        }
+
+        final start = find.text('Add Focus beds');
+        final toggle = find.widgetWithText(
+          SwitchListTile,
+          'Allow a metered download',
+        );
+        final meteredError = find.text(
+          'Use an unmetered network or choose Allow a metered download.',
+        );
+        final offline = find.text(
+          'Connect to a network with internet access to continue.',
+        );
+        final complete = find.text(
+          'Focus beds are ready for offline customization.',
+        );
+        Future<void> toggleMetered() async {
+          await tester.ensureVisible(toggle);
+          await tester.tap(toggle);
+          await tester.pump();
+        }
+
+        await open(const ValueKey('initial'));
+        await tickUntil(tester, start);
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+        if (startsAllowed) await toggleMetered();
+        await tester.tap(start);
+        await tickUntil(tester, startsAllowed ? offline : meteredError);
+        expect(beds.calls, isEmpty);
+        expect(calls, 1);
+        online = true;
+        if (startsAllowed) {
+          // Explicitly turn off the same parked request's permission.
+          await toggleMetered();
+          expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+          await tester.tap(start);
+          await tickUntil(tester, meteredError);
+          expect(beds.calls, isEmpty);
+          expect(calls, 2);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await open(const ValueKey('reopened'));
+          await tickUntil(tester, start);
+          expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+          await tester.tap(start);
+          await tickUntil(tester, find.byWidgetPredicate(
+            (w) => w is FilledButton && calls >= 3,
+          ));
+          await tickUntil(tester, meteredError);
+          expect(beds.calls, isEmpty);
+        }
+        final format = find.byWidgetPredicate(
+          (w) => w is DropdownButton<OfficialRecordingFormat> && w.onChanged != null,
+        );
+        Future<void> chooseFormat(String label) async {
+          await tickUntil(tester, format);
+          await tester.ensureVisible(format);
+          await tester.tap(format);
+          await tester.pumpAndSettle();
+          await tester.runAsync(() => tester.tap(find.text(label).last));
+          await tester.pump(const Duration(milliseconds: 400));
+          await tickUntil(tester, format);
+        }
+        await chooseFormat('MP3');
+        await toggleMetered();
+        final wrongSelection = find.byWidgetPredicate(
+          (w) => w is FilledButton && w.onPressed == null,
+        );
+        expect(wrongSelection, findsOneWidget);
+        final beforeWrongSelection = calls;
+        await tester.tap(wrongSelection);
+        await tester.pump();
+        expect(calls, beforeWrongSelection);
+        expect(beds.calls, isEmpty);
+        await chooseFormat('FLAC');
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+        await toggleMetered();
+        await tester.tap(start);
+        await tickUntil(tester, complete);
+        expect(beds.saved, {10, 11});
+        expect(beds.calls, [11]);
+        expect(audio.readAsBytesSync(), audioBytes);
+        expect(receipt.readAsBytesSync(), receiptBytes);
+      },
+    );
+  }
+
   test(
     'selection receipt preserves playback only or full customization',
     () async {

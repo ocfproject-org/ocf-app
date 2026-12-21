@@ -89,6 +89,7 @@ class OfflineEditionsPage extends StatefulWidget {
     this.environment,
     this.createTransfer,
     this.focusBeds,
+    this.showAndroidMeteredOptionForTest,
   });
   final Directory root;
   final List<OfflineEdition> packs;
@@ -105,6 +106,11 @@ class OfflineEditionsPage extends StatefulWidget {
   final Future<EditionEnvironment> Function()? environment;
   final OfficialTransfer Function()? createTransfer;
   final OfflineEditionFocusBeds? focusBeds;
+
+  // Exercise Android's metered option in host widget fixtures without
+  // exposing the native foreground-service or network channels.
+  @visibleForTesting
+  final bool? showAndroidMeteredOptionForTest;
 
   @override
   State<OfflineEditionsPage> createState() => _OfflineEditionsPageState();
@@ -176,6 +182,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   widget.smartRevisionFor?.call(pack) ==
                       pending.smartRevision))) {
         setState(() {
+          if (_pack?.tag != pack.tag ||
+              _pack?.manifest != pack.manifest ||
+              _format != pending.format) {
+            _metered = false;
+          }
           _pack = pack;
           _format = pending.format;
           _includeSmartPlay = wantsSmart;
@@ -194,7 +205,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         if (format == _format) continue;
         if (await _store.verifiedOriginals(current, format: format) == null)
           continue;
-        if (mounted) setState(() => _format = format);
+        if (mounted) {
+          setState(() {
+            _format = format;
+            _metered = false;
+          });
+        }
         break;
       }
     }
@@ -354,7 +370,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         title:
             '${pack.version} · ${format.label}'
             '${transcriptsOnly ? ' · ${copy.offlineEditionAddTranscripts}' : ''}',
-        begin: () => _OfflineEditionJob(
+        initialMetered: metered,
+        begin: (approvedMetered) => _OfflineEditionJob(
           root: root,
           pack: pack,
           selection: selection,
@@ -363,7 +380,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           focusBeds: focusBeds,
           includeBeds: includeBeds,
           transcriptsOnly: transcriptsOnly,
-          metered: metered,
+          metered: approvedMetered,
         ),
         run: (job) async {
           final transfer = transferFor?.call() ?? OfficialTransfer();
@@ -632,7 +649,9 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         )
                       else if (_queue.parked)
                         FilledButton(
-                          onPressed: _queue.resume,
+                          onPressed: sameParkedSelection
+                              ? () => _queue.resume(metered: _metered)
+                              : null,
                           child: Text(
                             pack != null &&
                                     _queue.head?.identity ==
@@ -723,9 +742,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   onChanged: _editingLocked || _loading
                       ? null
                       : (value) {
-                          if (value == null) return;
+                          if (value == null || value == _pack) return;
                           setState(() {
                             _pack = value;
+                            _metered = false;
                             _ready = _originalsReady = false;
                             _partial = false;
                             if (!_queue.hasRequests) _done = 0;
@@ -755,6 +775,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           if (format == null || format == _format) return;
                           setState(() {
                             _format = format;
+                            _metered = false;
                             _ready = _originalsReady = _partial = false;
                             if (!_queue.hasRequests) _done = _total = 0;
                             if (!_queue.hasRequests) _status = null;
@@ -839,7 +860,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 else if (!blocked)
                   Text(l10n.offlineEditionNoSmart),
                 if (blocked) Text(l10n.offlineEditionSmartUnavailable),
-                if (Platform.isAndroid)
+                if (widget.showAndroidMeteredOptionForTest ??
+                    Platform.isAndroid)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.offlineEditionMetered),
@@ -972,12 +994,14 @@ class _EditionRequest {
   const _EditionRequest({
     required this.identity,
     required this.title,
+    required this.initialMetered,
     required this.begin,
     required this.run,
   });
   final _EditionIdentity identity;
   final String title;
-  final _OfflineEditionJob Function() begin;
+  final bool initialMetered;
+  final _OfflineEditionJob Function(bool metered) begin;
   final Future<void> Function(_OfflineEditionJob) run;
 }
 
@@ -1011,17 +1035,19 @@ class _EditionQueue extends ChangeNotifier {
     if (_requests.remove(request)) notifyListeners();
   }
 
-  void resume() {
+  void resume({required bool metered}) {
     if (!parked || job != null) return;
     parked = false;
     parkedFeedback = null;
-    unawaited(_run());
+    unawaited(_run(meteredForHead: metered));
   }
 
-  Future<void> _run() async {
+  Future<void> _run({bool? meteredForHead}) async {
     if (job != null || parked || _requests.isEmpty) return;
     final request = _requests.first;
-    final active = request.begin();
+    // A retry override is one attempt on this head. Waiting jobs use only
+    // the choice explicitly associated with their own enqueue action.
+    final active = request.begin(meteredForHead ?? request.initialMetered);
     job = active;
     notifyListeners();
     try {
