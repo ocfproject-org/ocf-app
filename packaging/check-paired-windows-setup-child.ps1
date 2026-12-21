@@ -16,6 +16,7 @@ $env:LOCALAPPDATA = $local
 $install = Join-Path $local 'Programs\OCF'
 $data = Join-Path $local 'OCF Preview'
 $env:OCF_PRIVATE_TEST_SETUP_B = Join-Path $PSScriptRoot 'b.exe'
+$env:OCF_PRIVATE_UPDATER_QA_TRACE = Join-Path $local 'ocf-synthetic-update-trace.txt'
 $exe = Join-Path $install 'ocf_preview.exe'
 if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $data)) {
     throw 'Unexpected existing fixture; refusing to touch profile.'
@@ -112,7 +113,29 @@ function Open-ViaApp($App) {
     Invoke-VerifiedAction $App 'Check for Windows updates'
     Wait-OwnedCaption $App 'Synthetic B update note.'
     Invoke-VerifiedAction $App 'Download setup'
-    Wait-OwnedCaption $App 'This installer is unsigned' 45
+    try {
+        $wait = [DateTime]::UtcNow.AddSeconds(95)
+        do {
+            $App.Refresh()
+            $unsigned = [OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'This installer is unsigned')
+            if ($unsigned) { break }
+            $problem = [OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'Could not verify the Windows update')
+            if ($problem) {
+                if ([OcfWindowsAccessibility]::ContainsOwnedText($App.MainWindowHandle,[uint32]$App.Id,'GitHub')) {
+                    Write-Host 'Verified visible app failure and official GitHub fallback; no browser or setup opened.'
+                }
+                throw 'App rejected staging before Open approval; see exact private phases.'
+            }
+            Start-Sleep -Milliseconds 160
+        } until ([DateTime]::UtcNow -ge $wait)
+        if (!$unsigned) { throw 'Timed out before signed status or fallback.' }
+    } finally {
+        if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
+            Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
+                Where-Object { $_ -cmatch '^(receipt-verified|slot-allocated|setup-bytes-verified|attachment-allowed|attachment-denied|setup-ready|attachment-hr-[0-9A-F]{8})$' } |
+                ForEach-Object { Write-Host "Private updater phase: $_" }
+        }
+    }
     $staged = @(Get-ChildItem -LiteralPath (Join-Path $local 'OCF Setup Staging') -Recurse -File -Filter 'ocf-preview_0.1.0-alpha.247_windows-x64-setup.exe')
     if ($staged.Count -ne 1 -or
         (Get-FileHash -LiteralPath $staged[0].FullName).Hash -cne
