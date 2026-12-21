@@ -114,5 +114,31 @@ for tag in en es pt-BR; do
         fi
       ' _ "$profile/output.log" "$root/packaging/linux-portable-installed-smoke.py" "$tag"
 done
+# Scope this initial offline route extension to the pinned no-deploy PR.
+if [[ ${GITHUB_EVENT_NAME:-} == pull_request && ${GITHUB_HEAD_REF:-} == qa/linux-portable-post-title-rehearsal ]]; then
+  for tag in en es pt-BR; do
+    case "$tag" in en) lang=en_US.utf8;; es) lang=es_MX.utf8;; pt-BR) lang=pt_BR.utf8;; esac
+    profile="$scratch/profiles/offline-$tag"
+    mkdir -p -- "$profile"/{home,data,config,cache,runtime}
+    cache="$profile/data/ocf-preview/catalog-cache"
+    mkdir -p -- "$cache"
+    for asset in catalog.json documentation-index.json; do
+      cp -- "/$relative/assets/catalog/$asset" "$cache/$asset"
+      cmp -- "/$relative/assets/catalog/$asset" "$cache/$asset"
+    done
+    # Private mount namespace binds a sysfs view scoped to the new network
+    # namespace, then drops root before launching any OCF/GUI code.
+    sudo -n unshare --mount --net --propagation private bash -e -c '
+      mount -t sysfs sysfs /sys
+      exec runuser -u "$1" --preserve-environment -- timeout 65         dbus-run-session -- xvfb-run -a env -u LD_LIBRARY_PATH -u LANGUAGE -u LC_ALL         LANG="$2" LC_MESSAGES="$2" HOME="$3/home" XDG_DATA_HOME="$3/data"         XDG_CONFIG_HOME="$3/config" XDG_CACHE_HOME="$3/cache" XDG_RUNTIME_DIR="$3/runtime"         ALSA_CONFIG_PATH="$4" PULSE_SERVER="unix:$3/no-pulse"         NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge         bash -e -c '"'"'
+          /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
+          /usr/bin/ocf-preview --safe-graphics >"$1" 2>&1 & pid=$!
+          trap "kill $pid 2>/dev/null || true" EXIT
+          if ! /usr/bin/python3 "$2" "$3"; then tail -n 30 -- "$1" >&2; exit 1; fi
+        '"'"' _ "$3/output.log" "$5" "$6"
+    ' _ "$(id -un)" "$lang" "$profile" "$scratch/asound.conf" \
+      "$root/packaging/linux-portable-offline-prep.py" "$tag"
+  done
+fi
 printf 'Linux rehearsal only: runtime=%s installer_sha256=%s receipt_sha256=%s; installed Home/Settings EN/ES/PT-BR checked. Not full #248 acceptance.\n' \
   "$runtime" "$(sha256sum "$package" | cut -d' ' -f1)" "$receipt"
