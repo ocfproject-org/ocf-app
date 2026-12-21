@@ -53,7 +53,7 @@ void main() {
         await tester.ensureVisible(finder.first);
       }
 
-      final search = find.byType(TextFormField).first;
+      final search = find.byType(TextFormField);
       await visible(search);
       if (foreign) {
         expect(guide!.cues, hasLength(3));
