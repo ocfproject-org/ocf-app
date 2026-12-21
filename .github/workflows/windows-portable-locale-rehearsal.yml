@@ -7,7 +7,7 @@ on:
       - 'packaging/freeze_windows_locale_plan.py'
       - 'packaging/replay-windows-portable-projection.sh'
       - 'packaging/rehearse-windows-portable-locale.ps1'
-      - 'packaging/windows-portable-standard-*.ps1'
+      - 'packaging/windows-portable-standard-*'
       - 'packaging/stage_windows_portable_locale.py'
       - 'docs/localization/windows-alpha-240-plan.json'
 

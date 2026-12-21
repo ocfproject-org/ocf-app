@@ -3,7 +3,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ExpectedSid,
-    [Parameter(Mandatory)][string]$ProgramPath
+    [Parameter(Mandatory)][string]$ProgramPath,
+    [Parameter(Mandatory)][ValidateSet('en-US', 'es-MX', 'pt-BR')][string]$Locale,
+    [switch]$ConfigureOnly
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -33,13 +35,18 @@ $env:USERPROFILE = $profile
 $env:LOCALAPPDATA = $local
 $env:APPDATA = $roaming
 Write-Output 'Confirmed an authenticated non-administrator Windows account with medium integrity.'
-Add-Type -AssemblyName 'UIAutomationClient', 'UIAutomationTypes'
+if ($ConfigureOnly) {
+    # This prepares only the temporary Windows account's own language list.
+    # The host creates a separate genuine logon before launching the app.
+    Set-WinUserLanguageList -LanguageList (New-WinUserLanguageList $Locale) -Force
+}
+$preferred = (Get-WinUserLanguageList | Select-Object -First 1).LanguageTag
+if ($preferred -cne $Locale) { throw "Windows profile did not select $Locale." }
+if ($ConfigureOnly) { return }
 
+Add-Type -AssemblyName 'Accessibility'
+Add-Type -Path (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -ReferencedAssemblies ([Accessibility.IAccessible].Assembly.Location)
 function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
-    # Only the temporary account's own Windows language list is modified.
-    Set-WinUserLanguageList -LanguageList (New-WinUserLanguageList $Tag) -Force
-    $preferred = (Get-WinUserLanguageList | Select-Object -First 1).LanguageTag
-    if ($preferred -cne $Tag) { throw "Windows profile did not select $Tag." }
     $app = $null
     try {
         $app = Start-Process -PassThru -FilePath $ProgramPath -WorkingDirectory (Split-Path -Parent $ProgramPath)
@@ -60,20 +67,18 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
         Write-Output "Observed actual OCF Preview window under the non-elevated $Tag profile."
 
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
-        $window = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-        function NamedControl ([string]$Name) {
-            $condition = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::NameProperty, $Name
-            )
-            return $null -ne $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-        }
         do {
-            if ((NamedControl $HomeName) -and (NamedControl $SettingsName)) {
+            $app.Refresh()
+            $names = [OcfWindowsAccessibility]::ReadNames(
+                $app.MainWindowHandle, [uint32]$app.Id, $HomeName, $SettingsName
+            )
+            if ($names -eq 3) {
                 Write-Output "Verified real Home and Settings labels from the $Tag Windows preference."
                 return
             }
             Start-Sleep -Milliseconds 400
         } until ([DateTime]::UtcNow -ge $deadline)
+        Write-Output "MSAA label observations for ${Tag}: Home=$([bool]($names -band 1)); Settings=$([bool]($names -band 2))."
         throw "Mounted accessibility evidence did not verify localized Home and Settings labels for $Tag."
     } finally {
         if ($app -and !$app.HasExited) {
@@ -83,6 +88,8 @@ function Test-Locale ([string]$Tag, [string]$HomeName, [string]$SettingsName) {
     }
 }
 
-Test-Locale 'en-US' 'Listen' 'Settings'
-Test-Locale 'es-MX' 'Escuchar' 'Ajustes'
-Test-Locale 'pt-BR' 'Ouvir' "Configura$([char]0xE7)$([char]0xF5)es"
+switch ($Locale) {
+    'en-US' { Test-Locale $Locale 'Listen' 'Settings' }
+    'es-MX' { Test-Locale $Locale 'Escuchar' 'Ajustes' }
+    'pt-BR' { Test-Locale $Locale 'Ouvir' "Configura$([char]0xE7)$([char]0xF5)es" }
+}

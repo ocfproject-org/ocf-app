@@ -27,6 +27,7 @@ try {
     Expand-Archive -LiteralPath $ExactZip -DestinationPath $extract
     $harness = Join-Path $root 'locale-smoke.ps1'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-child.ps1') -Destination $harness
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -Destination $root
     $password = ConvertTo-SecureString ('Ocf!' + [Guid]::NewGuid().ToString('N') + 'z5') -Force -AsPlainText
     $localAccount = New-LocalUser -Name $name -Password $password -Description 'OCF disposable standard-user UI smoke'
     $accountSid = $localAccount.SID
@@ -43,43 +44,53 @@ try {
     $acl.AddAccessRule($rule)
     Set-Acl -LiteralPath $root -AclObject $acl
     $credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $password)
-    $stdout = Join-Path $root 'stdout.txt'
-    $stderr = Join-Path $root 'stderr.txt'
-    $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}" -ExpectedSid "{1}" -ProgramPath "{2}"' -f
-        $harness, $accountSid.Value, (Join-Path $extract 'ocf_preview.exe')
-    # The child receives a machine-only environment, not the build step's
-    # environment or credentials. The account password exists only in memory.
-    $childArgs = @{
-        FilePath = "$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe"
-        ArgumentList = $argsLine
-        Credential = $credential
-        LoadUserProfile = $true
-        UseNewEnvironment = $true
-        WorkingDirectory = $root
-        PassThru = $true
-        RedirectStandardOutput = $stdout
-        RedirectStandardError = $stderr
-    }
-    $child = Start-Process @childArgs
-    if (!$child.WaitForExit(180000)) { throw 'Standard-user smoke exceeded its bounded test time.' }
-    Get-Content -LiteralPath $stdout | Write-Output
-    if ($child.ExitCode -ne 0) {
-        # Report only audited fixed categories, not raw credentials,
-        # user paths, stderr content or tracebacks.
-        $failure = Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue
-        foreach ($phase in @(
-            'Standard user token was not proven before launch',
-            'Administrators group is in the token',
-            'The standard user token must have medium integrity',
-            'The disposable Windows user did not load a normal profile',
-            'Windows profile did not select',
-            'The exact extracted ZIP did not open its Preview window',
-            'The opened app window is not owned by the proven disposable standard account',
-            'Mounted accessibility evidence did not verify'
-        )) {
-            if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
+    $missedCases = @()
+    foreach ($tag in @('en-US', 'es-MX', 'pt-BR')) {
+        foreach ($mode in @('configure', 'launch')) {
+            $stdout = Join-Path $root "$tag-$mode.stdout"
+            $stderr = Join-Path $root "$tag-$mode.stderr"
+            $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}" -ExpectedSid "{1}" -ProgramPath "{2}" -Locale "{3}"' -f
+                $harness, $accountSid.Value, (Join-Path $extract 'ocf_preview.exe'), $tag
+            if ($mode -ceq 'configure') { $argsLine += ' -ConfigureOnly' }
+            # Each child is a genuine profile-loaded local logon with no
+            # inherited build environment or external credentials.
+            $childArgs = @{
+                FilePath = "$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe"
+                ArgumentList = $argsLine
+                Credential = $credential
+                LoadUserProfile = $true
+                UseNewEnvironment = $true
+                WorkingDirectory = $root
+                PassThru = $true
+                RedirectStandardOutput = $stdout
+                RedirectStandardError = $stderr
+            }
+            $child = Start-Process @childArgs
+            if (!$child.WaitForExit(75000)) {
+                throw "The $tag $mode standard-user probe exceeded its bounded time."
+            }
+            Get-Content -LiteralPath $stdout | Write-Output
+            if ($child.ExitCode -ne 0) {
+                $failure = Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue
+                foreach ($phase in @(
+                    'Standard user token was not proven before launch',
+                    'Administrators group is in the token',
+                    'The standard user token must have medium integrity',
+                    'The disposable Windows user did not load a normal profile',
+                    'Windows profile did not select',
+                    'The exact extracted ZIP did not open its Preview window',
+                    'The opened app window is not owned by the proven disposable standard account',
+                    'Mounted accessibility evidence did not verify'
+                )) {
+                    if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
+                }
+                $missedCases += "$tag/$mode"
+                break
+            }
         }
-        throw 'Standard-user child did not complete the window+locale checks.'
+    }
+    if ($missedCases.Count) {
+        throw ("Standard-user evidence incomplete: " + ($missedCases -join ', '))
     }
 } finally {
     try {

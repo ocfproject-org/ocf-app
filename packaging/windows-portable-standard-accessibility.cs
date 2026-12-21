@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: Apache-2.0
+// Ask only the verified app's own HWNDs for their real screen-reader text.
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Accessibility;
+
+public static class OcfWindowsAccessibility {
+    private delegate bool ChildWindow(IntPtr hwnd, IntPtr data);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr root, ChildWindow visit, IntPtr data);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
+    [DllImport("oleacc.dll")]
+    private static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id,
+        ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IAccessible value);
+
+    [DllImport("oleacc.dll")]
+    private static extern int AccessibleChildren(IAccessible parent, int start, int count,
+        [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2,
+                         ArraySubType = UnmanagedType.Struct)] object[] children, out int found);
+
+    private static bool Caption(string candidate, string expected) {
+        if (String.IsNullOrWhiteSpace(candidate)) return false;
+        int split = candidate.IndexOfAny(new[] { '\r', '\n', ',' });
+        string first = (split < 0 ? candidate : candidate.Substring(0, split)).Trim();
+        return String.Equals(first, expected, StringComparison.Ordinal);
+    }
+
+    private static void Compare(string name, string home, string settings, ref int mask) {
+        if (Caption(name, home)) mask |= 1;
+        if (Caption(name, settings)) mask |= 2;
+    }
+
+    private static void Traverse(IAccessible node, string home, string settings,
+                                 int depth, ref int budget, ref int mask) {
+        if (node == null || depth > 40 || budget-- <= 0 || mask == 3) return;
+        try {
+            Compare(node.get_accName(0), home, settings, ref mask);
+            int count = Math.Min(node.accChildCount, 384);
+            if (count <= 0) return;
+            object[] children = new object[count];
+            int read;
+            if (AccessibleChildren(node, 0, count, children, out read) < 0) return;
+            for (int index = 0; index < Math.Min(read, count) && budget > 0 && mask != 3; index++) {
+                object child = children[index];
+                if (child is IAccessible) {
+                    Traverse((IAccessible)child, home, settings, depth + 1, ref budget, ref mask);
+                } else if (child is int) {
+                    budget--;
+                    try { Compare(node.get_accName(child), home, settings, ref mask); }
+                    catch (COMException) { }
+                }
+            }
+        } catch (COMException) { }
+    }
+
+    public static int ReadNames(IntPtr window, uint pid, string home, string settings) {
+        List<IntPtr> handles = new List<IntPtr>();
+        handles.Add(window);
+        EnumChildWindows(window, delegate(IntPtr child, IntPtr unused) {
+            if (handles.Count >= 32) return false;
+            handles.Add(child);
+            return true;
+        }, IntPtr.Zero);
+        int mask = 0, budget = 2500;
+        foreach (IntPtr hwnd in handles) {
+            uint owner;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (owner != pid) continue;
+            Guid iid = typeof(IAccessible).GUID;
+            IAccessible root;
+            int result = AccessibleObjectFromWindow(hwnd, 0xFFFFFFFC, ref iid, out root);
+            if (result >= 0) Traverse(root, home, settings, 0, ref budget, ref mask);
+            if (mask == 3) break;
+        }
+        return mask;
+    }
+}

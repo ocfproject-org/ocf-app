@@ -111,7 +111,12 @@ app/harness. The child checks the SID, actual non-admin membership, medium
 integrity, and its loaded profile before executing the app. OCF's window
 owner must match that SID. The per-user language-list probes expect real
 English, Spanish, and Brazilian Portuguese Home and Settings labels from
-Windows UI Automation. They do not alter machine language, UAC, security
+Windows Microsoft Active Accessibility (MSAA), which Flutter enables when a
+screen reader queries the child window. Each per-user language-list change
+precedes a fresh login so the startup uses the Windows setting, not a Flutter
+override. Names are verified on the owned app's window descendants; title
+and ownership still emit separate startup evidence when a locale's labels
+are missing. The probes do not alter machine language, UAC, security
 policy, credentials, or a user's machine. The account, profile when unloaded,
 and all job-owned copies are cleaned; no artifact is uploaded.
 
