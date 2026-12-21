@@ -4971,4 +4971,243 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get webBackupTitle => 'Website backups';
+
+  @override
+  String get webBackupFileType => 'OCF website backups';
+
+  @override
+  String get webBackupIntro =>
+      'Bring your OCF website data into the app from a backup file. Nothing is uploaded.';
+
+  @override
+  String get webBackupChoose => 'Choose website backup';
+
+  @override
+  String get webBackupChecking => 'Checking backup';
+
+  @override
+  String get webBackupInvalid =>
+      'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+
+  @override
+  String get webBackupPickerFailed =>
+      'The document picker could not read the backup.';
+
+  @override
+  String get webBackupActionFailed => 'Could not finish the backup action.';
+
+  @override
+  String get webBackupSaved =>
+      'Website backup reviewed and saved on this device.';
+
+  @override
+  String get webBackupHumanPlusPrep => 'Official Human Plus preparation';
+
+  @override
+  String get webBackupOcfPrep => 'OCF Preparation Learning';
+
+  @override
+  String get webBackupUnknown => 'Unknown entry';
+
+  @override
+  String webBackupShow(String name, String count) {
+    return 'Show $name ($count)';
+  }
+
+  @override
+  String webBackupHide(String name, String count) {
+    return 'Hide $name ($count)';
+  }
+
+  @override
+  String get webBackupScopeLibrary => 'Private library';
+
+  @override
+  String get webBackupScopeSite => 'Site and audio preferences';
+
+  @override
+  String get webBackupScopeSmart => 'Smart Play settings';
+
+  @override
+  String get webBackupScopeUnified => 'Site backup';
+
+  @override
+  String webBackupCounts(String added, String duplicates, String conflicts) {
+    return '$added new · $duplicates already saved · $conflicts conflicts';
+  }
+
+  @override
+  String get webBackupLibraryReview =>
+      'Existing items stay. A conflicting personal line is kept as a separate copy.';
+
+  @override
+  String get webBackupSiteReview =>
+      'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.';
+
+  @override
+  String get webBackupSmartReview =>
+      'Web Smart Play selections are kept for review, not automatically applied to the player.';
+
+  @override
+  String get webBackupReplace =>
+      'Replace conflicting copies of imported website settings';
+
+  @override
+  String get webBackupReplaceHelp =>
+      'Does not replace native audio settings or learned history.';
+
+  @override
+  String get webBackupConfirm => 'Confirm import';
+
+  @override
+  String get webBackupCancel => 'Cancel import';
+
+  @override
+  String get webBackupSummary =>
+      'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.';
+
+  @override
+  String get webBackupSavedSettings => 'Saved website settings';
+
+  @override
+  String webBackupSavedPreferences(
+    String theme,
+    String edition,
+    String format,
+  ) {
+    return 'Theme: $theme · Edition: $edition · Format: $format';
+  }
+
+  @override
+  String get webBackupThemeUnavailable =>
+      'This theme is saved as a preference from the website. It is not available in the app.';
+
+  @override
+  String get webBackupUseTheme => 'Use this theme in the app';
+
+  @override
+  String get webBackupSavedSmart =>
+      'Saved website Smart Play selections (not active in the player)';
+
+  @override
+  String webBackupDefault(String mode) {
+    return 'Default: $mode';
+  }
+
+  @override
+  String get webBackupNone => 'None';
+
+  @override
+  String get webBackupSessionSettings => 'session settings';
+
+  @override
+  String get webBackupLearned => 'learned history';
+
+  @override
+  String webBackupGuideReference(String locale, String fingerprint) {
+    return 'Guide · $locale · $fingerprint';
+  }
+
+  @override
+  String get webBackupAffirmations => 'affirmations';
+
+  @override
+  String get webBackupFavorite => 'Favorite';
+
+  @override
+  String get webBackupSavedFavorite => 'Saved website favorite';
+
+  @override
+  String get webBackupFlags => 'favorite and to-do sessions';
+
+  @override
+  String get webBackupTodo => 'To do';
+
+  @override
+  String get webBackupRoutine => 'routine cues';
+
+  @override
+  String get webBackupHistorical => 'Historical Human Plus';
+
+  @override
+  String get webBackupCustomCue => 'Custom cue';
+
+  @override
+  String get maintenanceDiagSubject => 'OCF app issue';
+
+  @override
+  String get maintenanceDiagGitHubBody =>
+      'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.';
+
+  @override
+  String get maintenanceDiagNotRecorded => 'Not recorded';
+
+  @override
+  String get maintenanceDiagOther => 'Other';
+
+  @override
+  String get maintenanceDiagWhatHappened => 'What happened:';
+
+  @override
+  String get maintenanceDiagWhatExpected => 'What I expected:';
+
+  @override
+  String get maintenanceDiagSteps => 'Steps to reproduce:';
+
+  @override
+  String maintenanceDiagVersion(String version, String build) {
+    return 'OCF version: $version (build $build)';
+  }
+
+  @override
+  String maintenanceDiagOS(String platform, String release) {
+    return 'OS: $platform $release';
+  }
+
+  @override
+  String maintenanceDiagArch(String arch) {
+    return 'Architecture: $arch';
+  }
+
+  @override
+  String get maintenanceDiagRecent =>
+      'Recent diagnostic events (newest first):';
+
+  @override
+  String get maintenanceDiagNoEvents => 'No events recorded.';
+
+  @override
+  String maintenanceDiagNote(String note) {
+    return 'What I was trying to do:\n$note\n';
+  }
+
+  @override
+  String maintenanceDiagDevice(String device) {
+    return 'Device make/model: $device';
+  }
+
+  @override
+  String get webBackupBlack => 'Black';
+
+  @override
+  String get webBackupLatest => 'Latest';
+
+  @override
+  String get webBackupStandard => 'Standard';
+
+  @override
+  String get webBackupFull => 'Full';
+
+  @override
+  String get webBackupExperienced => 'Experienced';
+
+  @override
+  String get webBackupAdvanced => 'Advanced';
+
+  @override
+  String get maintenanceBackupInvalid =>
+      'Could not verify this backup. Check the file and review it again.';
 }

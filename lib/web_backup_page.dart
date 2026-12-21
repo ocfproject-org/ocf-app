@@ -11,8 +11,12 @@ import 'media.dart';
 import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'listening_help.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/strings.dart';
 
-Future<WebBackup?> pickWebBackup() async {
+Future<WebBackup?> pickWebBackup({
+  String fileType = 'OCF website backups',
+}) async {
   if (Platform.isAndroid) {
     final bytes = await ManagedLibrary.channel.invokeMethod<Uint8List>(
       'pickWebBackup',
@@ -20,8 +24,8 @@ Future<WebBackup?> pickWebBackup() async {
     return bytes == null ? null : WebBackup.parse(utf8.decode(bytes));
   }
   final file = await desktopFileSelector().openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'OCF website backups', extensions: ['json']),
+    acceptedTypeGroups: [
+      XTypeGroup(label: fileType, extensions: const ['json']),
     ],
   );
   return file == null ? null : await WebBackup.read(File(file.path));
@@ -31,12 +35,12 @@ class WebBackupPage extends StatefulWidget {
   const WebBackupPage({
     super.key,
     required this.store,
-    this.pick = pickWebBackup,
+    this.pick,
     this.applyTheme,
   });
 
   final WebBackupStore store;
-  final Future<WebBackup?> Function() pick;
+  final Future<WebBackup?> Function()? pick;
   final ValueChanged<ThemeMode?>? applyTheme;
   @override
   State<WebBackupPage> createState() => _WebBackupPageState();
@@ -45,7 +49,7 @@ class WebBackupPage extends StatefulWidget {
 class _WebBackupPageState extends State<WebBackupPage> {
   bool _busy = false;
   bool _replace = false;
-  String? _status;
+  String Function(AppLocalizations)? _status;
   WebImportPreview? _preview;
   JsonObject _saved = const {};
   String? _show;
@@ -65,12 +69,13 @@ class _WebBackupPageState extends State<WebBackupPage> {
     try {
       await action();
     } on FormatException {
-      _status = 'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+      _status = (copy) => copy.webBackupInvalid;
     } on PlatformException catch (error) {
-      _status =
-          error.message ?? 'The document picker could not read the backup.';
+      _status = (copy) => copy.localeName == 'en' && error.message != null
+          ? error.message!
+          : copy.webBackupPickerFailed;
     } catch (_) {
-      _status = 'Could not finish the backup action.';
+      _status = (copy) => copy.webBackupActionFailed;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,7 +84,9 @@ class _WebBackupPageState extends State<WebBackupPage> {
   Future<void> _choose() => _run(() async {
     _preview = null;
     _replace = false;
-    final backup = await widget.pick();
+    final backup =
+        await (widget.pick?.call() ??
+            pickWebBackup(fileType: ocfStrings(context).webBackupFileType));
     if (backup != null) _preview = await widget.store.preview(backup);
   });
 
@@ -87,16 +94,17 @@ class _WebBackupPageState extends State<WebBackupPage> {
     await widget.store.apply(preview, replace: _replace);
     _preview = null;
     _saved = await widget.store.load();
-    _status = 'Website backup reviewed and saved on this device.';
+    _status = (copy) => copy.webBackupSaved;
   });
 
   List<JsonObject> _rows(String key) =>
       (_saved[key] as List? ?? []).cast<JsonObject>();
-  static String _label(Object? subject) => switch (subject) {
-    'preparation:human-plus' => 'Official Human Plus preparation',
-    'preparation:ocf' => 'OCF Preparation Learning',
-    _ => subject?.toString() ?? 'Unknown entry',
-  };
+  static String _label(AppLocalizations copy, Object? subject) =>
+      switch (subject) {
+        'preparation:human-plus' => copy.webBackupHumanPlusPrep,
+        'preparation:ocf' => copy.webBackupOcfPrep,
+        _ => subject?.toString() ?? copy.webBackupUnknown,
+      };
 
   static ThemeMode? _mode(Object? name) => switch (name) {
     'system' => ThemeMode.system,
@@ -105,7 +113,33 @@ class _WebBackupPageState extends State<WebBackupPage> {
     _ => null,
   };
 
+  // Preferences retain their recorded identifiers. Localize display only and
+  // preserve the already-approved English view (where it shows the raw names).
+  static String _themeLabel(AppLocalizations copy, Object? name) =>
+      copy.localeName == 'en'
+      ? name.toString()
+      : switch (name) {
+          'system' => copy.systemTheme,
+          'light' => copy.lightTheme,
+          'dark' => copy.darkTheme,
+          'black' => copy.webBackupBlack,
+          _ => name.toString(),
+        };
+
+  static String _smartMode(AppLocalizations copy, Object? mode) => mode == null
+      ? copy.webBackupNone
+      : copy.localeName == 'en'
+      ? mode.toString()
+      : switch (mode) {
+          'standard' => copy.webBackupStandard,
+          'full' => copy.webBackupFull,
+          'experienced' => copy.webBackupExperienced,
+          'advanced' => copy.webBackupAdvanced,
+          _ => mode.toString(),
+        };
+
   Widget _section(
+    AppLocalizations copy,
     String key,
     String name,
     List<Widget> Function() contents,
@@ -115,24 +149,34 @@ class _WebBackupPageState extends State<WebBackupPage> {
     children: [
       TextButton(
         onPressed: () => setState(() => _show = _show == key ? null : key),
-        child: Text('${_show == key ? 'Hide' : 'Show'} $name ($count)'),
+        child: Text(
+          _show == key
+              ? copy.webBackupHide(name, '$count')
+              : copy.webBackupShow(name, '$count'),
+        ),
       ),
       if (_show == key) ...contents(),
     ],
   );
 
-  static String _scopeLabel(WebBackupScope scope) => switch (scope) {
-    WebBackupScope.privateLibrary => 'Private library',
-    WebBackupScope.siteSettings => 'Site and audio preferences',
-    WebBackupScope.smartPlay => 'Smart Play settings',
-    WebBackupScope.unified => 'Site backup',
-  };
+  static String _scopeLabel(AppLocalizations copy, WebBackupScope scope) =>
+      switch (scope) {
+        WebBackupScope.privateLibrary => copy.webBackupScopeLibrary,
+        WebBackupScope.siteSettings => copy.webBackupScopeSite,
+        WebBackupScope.smartPlay => copy.webBackupScopeSmart,
+        WebBackupScope.unified => copy.webBackupScopeUnified,
+      };
 
-  static String _counts(ImportCounts counts) =>
-      '${counts.added} new · ${counts.duplicates} already saved · ${counts.conflicts} conflicts';
+  static String _counts(AppLocalizations copy, ImportCounts counts) =>
+      copy.webBackupCounts(
+        '${counts.added}',
+        '${counts.duplicates}',
+        '${counts.conflicts}',
+      );
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final preview = _preview;
     final sectionCounts = preview?.sectionCounts ?? const {};
     final unified = preview?.scope == WebBackupScope.unified;
@@ -154,7 +198,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Website backups'),
+        title: Text(copy.webBackupTitle),
         actions: const [AppHelpButton(AppHelpTopic.websiteBackup)],
       ),
       body: SafeArea(
@@ -162,57 +206,42 @@ class _WebBackupPageState extends State<WebBackupPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Bring your OCF website data into the app from a backup file. Nothing is uploaded.',
-            ),
+            Text(copy.webBackupIntro),
             FilledButton(
               onPressed: _busy ? null : _choose,
-              child: const Text('Choose website backup'),
+              child: Text(copy.webBackupChoose),
             ),
             if (_busy)
-              const LinearProgressIndicator(semanticsLabel: 'Checking backup'),
+              LinearProgressIndicator(semanticsLabel: copy.webBackupChecking),
             if (_status case final status?)
-              Semantics(liveRegion: true, child: Text(status)),
+              Semantics(liveRegion: true, child: Text(status(copy))),
             if (preview != null) ...[
               const SizedBox(height: 12),
               Text(
-                _scopeLabel(preview.scope),
+                _scopeLabel(copy, preview.scope),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              Text(_counts(preview.counts)),
+              Text(_counts(copy, preview.counts)),
               if (unified)
                 for (final section in sectionCounts.entries)
                   Text(
-                    '${_scopeLabel(section.key)}: ${_counts(section.value)}',
+                    '${_scopeLabel(copy, section.key)}: ${_counts(copy, section.value)}',
                   ),
-              if (hasLibrary)
-                const Text(
-                  'Existing items stay. A conflicting personal line is kept as a separate copy.',
-                ),
-              if (hasSite)
-                const Text(
-                  'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.',
-                ),
-              if (hasSmart)
-                const Text(
-                  'Web Smart Play selections are kept for review, not automatically applied to the player.',
-                ),
+              if (hasLibrary) Text(copy.webBackupLibraryReview),
+              if (hasSite) Text(copy.webBackupSiteReview),
+              if (hasSmart) Text(copy.webBackupSmartReview),
               if (settingsConflict)
                 CheckboxListTile(
                   value: _replace,
-                  title: const Text(
-                    'Replace conflicting copies of imported website settings',
-                  ),
-                  subtitle: const Text(
-                    'Does not replace native audio settings or learned history.',
-                  ),
+                  title: Text(copy.webBackupReplace),
+                  subtitle: Text(copy.webBackupReplaceHelp),
                   onChanged: _busy
                       ? null
                       : (value) => setState(() => _replace = value == true),
                 ),
               FilledButton(
                 onPressed: _busy ? null : () => _confirm(preview),
-                child: const Text('Confirm import'),
+                child: Text(copy.webBackupConfirm),
               ),
               TextButton(
                 onPressed: _busy
@@ -221,51 +250,54 @@ class _WebBackupPageState extends State<WebBackupPage> {
                         _preview = null;
                         _replace = false;
                       }),
-                child: const Text('Cancel import'),
+                child: Text(copy.webBackupCancel),
               ),
             ],
             if (_saved.isNotEmpty && _preview == null)
-              const Text(
-                'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.',
-              ),
+              Text(copy.webBackupSummary),
             if (site != null) ...[
               const SizedBox(height: 16),
               Text(
-                'Saved website settings',
+                copy.webBackupSavedSettings,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
-                'Theme: ${site['theme']} · Edition: ${site['edition']} · Format: ${site['format']}',
+                copy.webBackupSavedPreferences(
+                  _themeLabel(copy, site['theme']),
+                  copy.localeName != 'en' && site['edition'] == 'latest'
+                      ? copy.webBackupLatest
+                      : '${site['edition']}',
+                  '${site['format']}',
+                ),
               ),
               if (mode == null)
-                const Text(
-                  'This theme is saved as a preference from the website. It is not available in the app.',
-                )
+                Text(copy.webBackupThemeUnavailable)
               else
                 OutlinedButton(
                   onPressed: widget.applyTheme == null || _busy
                       ? null
                       : () => widget.applyTheme!(mode),
-                  child: const Text('Use this theme in the app'),
+                  child: Text(copy.webBackupUseTheme),
                 ),
             ],
             if (smart != null) ...[
               const SizedBox(height: 16),
-              const Text(
-                'Saved website Smart Play selections (not active in the player)',
-              ),
+              Text(copy.webBackupSavedSmart),
               Text(
-                'Default: ${(smart['default'] as JsonObject?)?['mode'] ?? 'None'}',
+                copy.webBackupDefault(
+                  _smartMode(copy, (smart['default'] as JsonObject?)?['mode']),
+                ),
               ),
               _section(
+                copy,
                 'smart',
-                'session settings',
+                copy.webBackupSessionSettings,
                 () => [
                   for (final row in (smart['sessions'] as JsonObject).entries)
                     ListTile(
                       title: Text(row.key.toString()),
                       subtitle: Text(
-                        (row.value as JsonObject)['mode'].toString(),
+                        _smartMode(copy, (row.value as JsonObject)['mode']),
                       ),
                     ),
                 ],
@@ -274,12 +306,13 @@ class _WebBackupPageState extends State<WebBackupPage> {
             ],
             if (records.isNotEmpty)
               _section(
+                copy,
                 'learned',
-                'learned history',
+                copy.webBackupLearned,
                 () => [
                   for (final row in records)
                     ListTile(
-                      title: Text(_label(row['subject'])),
+                      title: Text(_label(copy, row['subject'])),
                       subtitle: Text(
                         [
                           if (row['recording'] case final JsonObject recording)
@@ -291,7 +324,13 @@ class _WebBackupPageState extends State<WebBackupPage> {
                             ].whereType<String>().join(' · '),
                           if (row['guide'] case final JsonObject guide)
                             if (row['recording'] == null)
-                              'Guide · ${guide['locale']} · ${(guide['fingerprint'] as String).substring(0, 10)}',
+                              copy.webBackupGuideReference(
+                                '${guide['locale']}',
+                                (guide['fingerprint'] as String).substring(
+                                  0,
+                                  10,
+                                ),
+                              ),
                           '${(row['markedAt'] as String).substring(0, 10)}',
                         ].where((s) => s.isNotEmpty).join('\n'),
                       ),
@@ -301,34 +340,38 @@ class _WebBackupPageState extends State<WebBackupPage> {
               ),
             if (custom.isNotEmpty || favorites.isNotEmpty)
               _section(
+                copy,
                 'affirmations',
-                'affirmations',
+                copy.webBackupAffirmations,
                 () => [
                   for (final row in custom)
                     ListTile(
                       title: SelectableText(row['text'] as String),
                       subtitle: Text(
-                        '${row['category']}${favorites.contains(row['id']) ? ' · Favorite' : ''}',
+                        '${row['category']}${favorites.contains(row['id']) ? ' · ${copy.webBackupFavorite}' : ''}',
                       ),
                     ),
                   for (final id in favorites.difference(customIds))
                     ListTile(
                       title: Text(id.toString()),
-                      subtitle: const Text('Saved website favorite'),
+                      subtitle: Text(copy.webBackupSavedFavorite),
                     ),
                 ],
                 custom.length + favorites.difference(customIds).length,
               ),
             if (flags.isNotEmpty)
               _section(
+                copy,
                 'flags',
-                'favorite and to-do sessions',
+                copy.webBackupFlags,
                 () => [
                   for (final row in flags)
                     ListTile(
-                      title: Text(_label(row['subject'])),
+                      title: Text(_label(copy, row['subject'])),
                       subtitle: Text(
-                        row['kind'] == 'favorite' ? 'Favorite' : 'To do',
+                        row['kind'] == 'favorite'
+                            ? copy.webBackupFavorite
+                            : copy.webBackupTodo,
                       ),
                     ),
                 ],
@@ -336,8 +379,9 @@ class _WebBackupPageState extends State<WebBackupPage> {
               ),
             if (routine.isNotEmpty)
               _section(
+                copy,
                 'routine',
-                'routine cues',
+                copy.webBackupRoutine,
                 () => [
                   for (final row in routine)
                     ListTile(
@@ -351,10 +395,10 @@ class _WebBackupPageState extends State<WebBackupPage> {
                       ),
                       subtitle: Text(
                         row['kind'] == 'hplus'
-                            ? 'Historical Human Plus'
+                            ? copy.webBackupHistorical
                             : row['kind'] == 'function'
-                            ? _label(row['subject'])
-                            : 'Custom cue',
+                            ? _label(copy, row['subject'])
+                            : copy.webBackupCustomCue,
                       ),
                     ),
                 ],

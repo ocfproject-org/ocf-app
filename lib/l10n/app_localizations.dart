@@ -8361,6 +8361,402 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @webBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Website backups'**
+  String get webBackupTitle;
+
+  /// No description provided for @webBackupFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF website backups'**
+  String get webBackupFileType;
+
+  /// No description provided for @webBackupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your OCF website data into the app from a backup file. Nothing is uploaded.'**
+  String get webBackupIntro;
+
+  /// No description provided for @webBackupChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose website backup'**
+  String get webBackupChoose;
+
+  /// No description provided for @webBackupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking backup'**
+  String get webBackupChecking;
+
+  /// No description provided for @webBackupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import this backup. Check the file or review it again. Saved data was not replaced.'**
+  String get webBackupInvalid;
+
+  /// No description provided for @webBackupPickerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document picker could not read the backup.'**
+  String get webBackupPickerFailed;
+
+  /// No description provided for @webBackupActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the backup action.'**
+  String get webBackupActionFailed;
+
+  /// No description provided for @webBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Website backup reviewed and saved on this device.'**
+  String get webBackupSaved;
+
+  /// No description provided for @webBackupHumanPlusPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Human Plus preparation'**
+  String get webBackupHumanPlusPrep;
+
+  /// No description provided for @webBackupOcfPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF Preparation Learning'**
+  String get webBackupOcfPrep;
+
+  /// No description provided for @webBackupUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown entry'**
+  String get webBackupUnknown;
+
+  /// No description provided for @webBackupShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name} ({count})'**
+  String webBackupShow(String name, String count);
+
+  /// No description provided for @webBackupHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name} ({count})'**
+  String webBackupHide(String name, String count);
+
+  /// No description provided for @webBackupScopeLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Private library'**
+  String get webBackupScopeLibrary;
+
+  /// No description provided for @webBackupScopeSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site and audio preferences'**
+  String get webBackupScopeSite;
+
+  /// No description provided for @webBackupScopeSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play settings'**
+  String get webBackupScopeSmart;
+
+  /// No description provided for @webBackupScopeUnified.
+  ///
+  /// In en, this message translates to:
+  /// **'Site backup'**
+  String get webBackupScopeUnified;
+
+  /// No description provided for @webBackupCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{added} new · {duplicates} already saved · {conflicts} conflicts'**
+  String webBackupCounts(String added, String duplicates, String conflicts);
+
+  /// No description provided for @webBackupLibraryReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing items stay. A conflicting personal line is kept as a separate copy.'**
+  String get webBackupLibraryReview;
+
+  /// No description provided for @webBackupSiteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.'**
+  String get webBackupSiteReview;
+
+  /// No description provided for @webBackupSmartReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Smart Play selections are kept for review, not automatically applied to the player.'**
+  String get webBackupSmartReview;
+
+  /// No description provided for @webBackupReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace conflicting copies of imported website settings'**
+  String get webBackupReplace;
+
+  /// No description provided for @webBackupReplaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not replace native audio settings or learned history.'**
+  String get webBackupReplaceHelp;
+
+  /// No description provided for @webBackupConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm import'**
+  String get webBackupConfirm;
+
+  /// No description provided for @webBackupCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel import'**
+  String get webBackupCancel;
+
+  /// No description provided for @webBackupSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.'**
+  String get webBackupSummary;
+
+  /// No description provided for @webBackupSavedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website settings'**
+  String get webBackupSavedSettings;
+
+  /// No description provided for @webBackupSavedPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme: {theme} · Edition: {edition} · Format: {format}'**
+  String webBackupSavedPreferences(String theme, String edition, String format);
+
+  /// No description provided for @webBackupThemeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This theme is saved as a preference from the website. It is not available in the app.'**
+  String get webBackupThemeUnavailable;
+
+  /// No description provided for @webBackupUseTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this theme in the app'**
+  String get webBackupUseTheme;
+
+  /// No description provided for @webBackupSavedSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website Smart Play selections (not active in the player)'**
+  String get webBackupSavedSmart;
+
+  /// No description provided for @webBackupDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {mode}'**
+  String webBackupDefault(String mode);
+
+  /// No description provided for @webBackupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get webBackupNone;
+
+  /// No description provided for @webBackupSessionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'session settings'**
+  String get webBackupSessionSettings;
+
+  /// No description provided for @webBackupLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'learned history'**
+  String get webBackupLearned;
+
+  /// No description provided for @webBackupGuideReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide · {locale} · {fingerprint}'**
+  String webBackupGuideReference(String locale, String fingerprint);
+
+  /// No description provided for @webBackupAffirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'affirmations'**
+  String get webBackupAffirmations;
+
+  /// No description provided for @webBackupFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get webBackupFavorite;
+
+  /// No description provided for @webBackupSavedFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website favorite'**
+  String get webBackupSavedFavorite;
+
+  /// No description provided for @webBackupFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'favorite and to-do sessions'**
+  String get webBackupFlags;
+
+  /// No description provided for @webBackupTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get webBackupTodo;
+
+  /// No description provided for @webBackupRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'routine cues'**
+  String get webBackupRoutine;
+
+  /// No description provided for @webBackupHistorical.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical Human Plus'**
+  String get webBackupHistorical;
+
+  /// No description provided for @webBackupCustomCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom cue'**
+  String get webBackupCustomCue;
+
+  /// No description provided for @maintenanceDiagSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF app issue'**
+  String get maintenanceDiagSubject;
+
+  /// No description provided for @maintenanceDiagGitHubBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.'**
+  String get maintenanceDiagGitHubBody;
+
+  /// No description provided for @maintenanceDiagNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get maintenanceDiagNotRecorded;
+
+  /// No description provided for @maintenanceDiagOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get maintenanceDiagOther;
+
+  /// No description provided for @maintenanceDiagWhatHappened.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened:'**
+  String get maintenanceDiagWhatHappened;
+
+  /// No description provided for @maintenanceDiagWhatExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'What I expected:'**
+  String get maintenanceDiagWhatExpected;
+
+  /// No description provided for @maintenanceDiagSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps to reproduce:'**
+  String get maintenanceDiagSteps;
+
+  /// No description provided for @maintenanceDiagVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF version: {version} (build {build})'**
+  String maintenanceDiagVersion(String version, String build);
+
+  /// No description provided for @maintenanceDiagOS.
+  ///
+  /// In en, this message translates to:
+  /// **'OS: {platform} {release}'**
+  String maintenanceDiagOS(String platform, String release);
+
+  /// No description provided for @maintenanceDiagArch.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture: {arch}'**
+  String maintenanceDiagArch(String arch);
+
+  /// No description provided for @maintenanceDiagRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent diagnostic events (newest first):'**
+  String get maintenanceDiagRecent;
+
+  /// No description provided for @maintenanceDiagNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events recorded.'**
+  String get maintenanceDiagNoEvents;
+
+  /// No description provided for @maintenanceDiagNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What I was trying to do:\n{note}\n'**
+  String maintenanceDiagNote(String note);
+
+  /// No description provided for @maintenanceDiagDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device make/model: {device}'**
+  String maintenanceDiagDevice(String device);
+
+  /// No description provided for @webBackupBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get webBackupBlack;
+
+  /// No description provided for @webBackupLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get webBackupLatest;
+
+  /// No description provided for @webBackupStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get webBackupStandard;
+
+  /// No description provided for @webBackupFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get webBackupFull;
+
+  /// No description provided for @webBackupExperienced.
+  ///
+  /// In en, this message translates to:
+  /// **'Experienced'**
+  String get webBackupExperienced;
+
+  /// No description provided for @webBackupAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get webBackupAdvanced;
+
+  /// No description provided for @maintenanceBackupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify this backup. Check the file and review it again.'**
+  String get maintenanceBackupInvalid;
 }
 
 class _AppLocalizationsDelegate

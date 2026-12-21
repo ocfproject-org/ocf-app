@@ -1,0 +1,1 @@
+Spanish and Brazilian Portuguese now cover website-backup review, native backup errors, storage errors, and diagnostic report labels. Existing English wording and saved backup data are unchanged.

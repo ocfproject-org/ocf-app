@@ -122,10 +122,13 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = error.copy;
     } on FormatException catch (error) {
       final message = error.message;
-      _status = (_) => message;
+      _status = (copy) =>
+          copy.localeName == 'en' ? message : copy.maintenanceBackupInvalid;
     } on PlatformException catch (error) {
       final message = error.message;
-      _status = (messages) => message ?? messages.backupPickerFailed;
+      _status = (copy) => copy.localeName == 'en' && message != null
+          ? message
+          : copy.backupPickerFailed;
     } catch (_) {
       _status = (messages) => messages.backupOperationFailed;
     } finally {
@@ -406,6 +409,17 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     super.dispose();
   }
 
+  String? _preparationFailure(AppLocalizations copy) {
+    if (copy.localeName == 'en') return _job.failure;
+    return switch (_job.failureKind) {
+      NativeBackupPreparationFailure.cancelled => copy.backupOperationCancelled,
+      NativeBackupPreparationFailure.busy => copy.backupLocalBusy,
+      NativeBackupPreparationFailure.invalid => copy.maintenanceBackupInvalid,
+      NativeBackupPreparationFailure.unavailable => copy.backupOperationFailed,
+      null => null,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final messages = ocfStrings(context);
@@ -658,7 +672,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                       : null,
                   child: Text(messages.backupDiscardReview),
                 ),
-              if ((_status?.call(messages) ?? _job.failure) case final status?)
+              if ((_status?.call(messages) ?? _preparationFailure(messages))
+                  case final status?)
                 Semantics(liveRegion: true, child: Text(status)),
             ],
           ),

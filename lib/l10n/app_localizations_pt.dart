@@ -5040,6 +5040,246 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Adicionar download à fila';
+
+  @override
+  String get webBackupTitle => 'Backups do site';
+
+  @override
+  String get webBackupFileType => 'Backups do site do OCF';
+
+  @override
+  String get webBackupIntro =>
+      'Importe os dados do site do OCF para o app a partir de um arquivo de backup. Nada é enviado.';
+
+  @override
+  String get webBackupChoose => 'Escolher backup do site';
+
+  @override
+  String get webBackupChecking => 'Verificando backup';
+
+  @override
+  String get webBackupInvalid =>
+      'Não foi possível importar este backup. Verifique o arquivo ou revise-o novamente. Os dados salvos não foram substituídos.';
+
+  @override
+  String get webBackupPickerFailed =>
+      'O seletor de documentos não conseguiu ler o backup.';
+
+  @override
+  String get webBackupActionFailed =>
+      'Não foi possível concluir a operação de backup.';
+
+  @override
+  String get webBackupSaved =>
+      'Backup do site revisado e salvo neste dispositivo.';
+
+  @override
+  String get webBackupHumanPlusPrep => 'Preparação oficial do Human Plus';
+
+  @override
+  String get webBackupOcfPrep => 'Aprendizado da preparação do OCF';
+
+  @override
+  String get webBackupUnknown => 'Item desconhecido';
+
+  @override
+  String webBackupShow(String name, String count) {
+    return 'Mostrar $name ($count)';
+  }
+
+  @override
+  String webBackupHide(String name, String count) {
+    return 'Ocultar $name ($count)';
+  }
+
+  @override
+  String get webBackupScopeLibrary => 'Biblioteca particular';
+
+  @override
+  String get webBackupScopeSite => 'Preferências do site e de áudio';
+
+  @override
+  String get webBackupScopeSmart => 'Configurações do Smart Play';
+
+  @override
+  String get webBackupScopeUnified => 'Backup do site';
+
+  @override
+  String webBackupCounts(String added, String duplicates, String conflicts) {
+    return '$added novos · $duplicates já salvos · $conflicts conflitos';
+  }
+
+  @override
+  String get webBackupLibraryReview =>
+      'Os itens existentes são mantidos. Se houver conflito com uma frase pessoal, uma cópia separada é mantida.';
+
+  @override
+  String get webBackupSiteReview =>
+      'As preferências do site e do áudio são mantidas para revisão. Você pode aplicar um tema compatível separadamente. A edição e o formato não mudarão.';
+
+  @override
+  String get webBackupSmartReview =>
+      'As escolhas do Smart Play do site são mantidas para revisão e não são aplicadas automaticamente ao reprodutor.';
+
+  @override
+  String get webBackupReplace =>
+      'Substituir cópias conflitantes das configurações importadas do site';
+
+  @override
+  String get webBackupReplaceHelp =>
+      'Não substitui as configurações de áudio do app nem o histórico de aprendizado.';
+
+  @override
+  String get webBackupConfirm => 'Confirmar importação';
+
+  @override
+  String get webBackupCancel => 'Cancelar importação';
+
+  @override
+  String get webBackupSummary =>
+      'Este é um resumo do backup. Edite seus comandos em Reproduzir → Minha manhã e suas frases pessoais em Reproduzir → Afirmações.';
+
+  @override
+  String get webBackupSavedSettings => 'Configurações salvas do site';
+
+  @override
+  String webBackupSavedPreferences(
+    String theme,
+    String edition,
+    String format,
+  ) {
+    return 'Tema: $theme · Edição: $edition · Formato: $format';
+  }
+
+  @override
+  String get webBackupThemeUnavailable =>
+      'Este tema foi salvo como preferência do site. Ele não está disponível no app.';
+
+  @override
+  String get webBackupUseTheme => 'Usar este tema no app';
+
+  @override
+  String get webBackupSavedSmart =>
+      'Escolhas salvas do Smart Play do site (não estão ativas no reprodutor)';
+
+  @override
+  String webBackupDefault(String mode) {
+    return 'Padrão: $mode';
+  }
+
+  @override
+  String get webBackupNone => 'Nenhum';
+
+  @override
+  String get webBackupSessionSettings => 'configurações das sessões';
+
+  @override
+  String get webBackupLearned => 'histórico de aprendizado';
+
+  @override
+  String webBackupGuideReference(String locale, String fingerprint) {
+    return 'Guia · $locale · $fingerprint';
+  }
+
+  @override
+  String get webBackupAffirmations => 'afirmações';
+
+  @override
+  String get webBackupFavorite => 'Favorito';
+
+  @override
+  String get webBackupSavedFavorite => 'Favorito salvo do site';
+
+  @override
+  String get webBackupFlags => 'sessões favoritas e pendentes';
+
+  @override
+  String get webBackupTodo => 'Pendente';
+
+  @override
+  String get webBackupRoutine => 'comandos da rotina';
+
+  @override
+  String get webBackupHistorical => 'Human Plus histórico';
+
+  @override
+  String get webBackupCustomCue => 'Comando personalizado';
+
+  @override
+  String get maintenanceDiagSubject => 'Problema no app do OCF';
+
+  @override
+  String get maintenanceDiagGitHubBody =>
+      'Cole aqui o relatório que você revisou no OCF. Adicione os passos e confira se não há dados privados antes de publicar.';
+
+  @override
+  String get maintenanceDiagNotRecorded => 'Não registrado';
+
+  @override
+  String get maintenanceDiagOther => 'Outro';
+
+  @override
+  String get maintenanceDiagWhatHappened => 'O que aconteceu:';
+
+  @override
+  String get maintenanceDiagWhatExpected => 'O que eu esperava:';
+
+  @override
+  String get maintenanceDiagSteps => 'Passos para reproduzir o problema:';
+
+  @override
+  String maintenanceDiagVersion(String version, String build) {
+    return 'Versão do OCF: $version (build $build)';
+  }
+
+  @override
+  String maintenanceDiagOS(String platform, String release) {
+    return 'Sistema operacional: $platform $release';
+  }
+
+  @override
+  String maintenanceDiagArch(String arch) {
+    return 'Arquitetura: $arch';
+  }
+
+  @override
+  String get maintenanceDiagRecent =>
+      'Eventos recentes de diagnóstico (mais recentes primeiro):';
+
+  @override
+  String get maintenanceDiagNoEvents => 'Nenhum evento registrado.';
+
+  @override
+  String maintenanceDiagNote(String note) {
+    return 'O que eu estava tentando fazer:\n$note\n';
+  }
+
+  @override
+  String maintenanceDiagDevice(String device) {
+    return 'Marca e modelo do dispositivo: $device';
+  }
+
+  @override
+  String get webBackupBlack => 'Preto';
+
+  @override
+  String get webBackupLatest => 'Mais recente';
+
+  @override
+  String get webBackupStandard => 'Padrão';
+
+  @override
+  String get webBackupFull => 'Completo';
+
+  @override
+  String get webBackupExperienced => 'Experiente';
+
+  @override
+  String get webBackupAdvanced => 'Avançado';
+
+  @override
+  String get maintenanceBackupInvalid =>
+      'Não foi possível verificar este backup. Confira o arquivo e revise-o novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
