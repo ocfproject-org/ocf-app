@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/private_locale_preview_gate.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/welcome.dart';
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('installed Apple Simulator: canonical locales in Settings',
+      (tester) async {
+    expect(Platform.isIOS, isTrue);
+    expect(OcfLanguage.approvedChoices, [OcfLanguage.device, OcfLanguage.english]);
+    final mode = await resolvePrivateLocalePreview(enabled: true);
+    expect(mode.choices, OcfLanguage.values);
+    expect(mode.loader, isNotNull);
+    final root = (await ManagedLibrary.open()).root;
+    final language = LocalLanguageStore(root: root);
+    final welcome = LocalWelcomeStore(root: root);
+    final original = await language.load();
+    final fresh = original == OcfLanguage.device;
+    if (fresh) {
+      await welcome.dismiss();
+      await language.save(OcfLanguage.english);
+    } else {
+      expect(original, OcfLanguage.brazilianPortuguese,
+          reason: 'Cold launch must read the locale saved by the previous process.');
+    }
+    await tester.pumpWidget(OcfPreview(
+      language: language, welcome: welcome,
+      languageChoices: mode.choices, personalDraftLoader: mode.loader,
+    ));
+    await tester.pumpAndSettle();
+
+    Finder tab(String label) => find.byWidgetPredicate(
+      (widget) => widget is NavigationDestination && widget.label == label,
+    );
+    Future<void> choose(String from, String item, String to) async {
+      await tester.tap(tab(from));
+      await tester.pumpAndSettle();
+      final menu = find.byType(SettingsDropdown<OcfLanguage>);
+      await tester.ensureVisible(menu);
+      await tester.tap(find.descendant(
+        of: menu, matching: find.byType(DropdownButton<OcfLanguage>),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item).hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(tab(to), findsOneWidget);
+    }
+
+    final spanish = await AppLocalizations.delegate.load(const Locale('es'));
+    expect(spanish.tabSettings, 'Ajustes');
+    if (fresh) {
+      expect(tab('Settings'), findsOneWidget);
+      await choose('Settings', 'Español', 'Ajustes');
+      expect(await language.load(), OcfLanguage.spanish);
+      await choose('Ajustes', 'Português (Brasil)', 'Configurações');
+      expect(await language.load(), OcfLanguage.brazilianPortuguese);
+    } else {
+      expect(tab('Configurações'), findsOneWidget);
+      await choose('Configurações', 'English', 'Settings');
+      expect(await language.load(), OcfLanguage.english);
+    }
+    binding.reportData = {
+      'phase': fresh ? 'locale-save' : 'locale-cold',
+      'pid': pid,
+      'before': original.name,
+      'after': (await language.load()).name,
+      'settings': fresh ? 'Configurações' : 'Settings',
+    };
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

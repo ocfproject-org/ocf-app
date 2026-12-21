@@ -1,0 +1,126 @@
+name: Apple post-title locale rehearsal (no publication)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/apple-post-title-locale-rehearsal.yml'
+      - 'packaging/apple/*locale*'
+permissions:
+  contents: read
+concurrency:
+  group: apple-post-title-locale-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  GIT_LFS_SKIP_SMUDGE: '1'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  apple-locales:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == 'ocfproject-org/ocf-app' &&
+      github.head_ref == 'qa/apple-portable-post-title-rehearsal' &&
+      github.base_ref == 'fix/locale-default-named-timeline'
+    name: Exact Apple ${{ matrix.target }} locale rehearsal
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ios-simulator, macos-compile]
+    runs-on: macos-26
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify exact Apple/Flutter toolchain
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = 'Xcode 26.5'
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Reproject exact provisional sources and run bounded Apple probe
+        env:
+          TARGET: ${{ matrix.target }}
+        timeout-minutes: 27
+        run: |
+          set -euo pipefail
+          harness="$GITHUB_WORKSPACE/packaging/apple"
+          work="$(mktemp -d "$RUNNER_TEMP/ocf-apple-replay.XXXXXXXX")"
+          udid=''
+          cleanup() {
+            if [[ -n "$udid" ]]; then
+              xcrun simctl shutdown "$udid" || true
+            fi
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          bash "$harness/replay-post-title-locale.sh" "$work"
+          cd "$work/replay"
+          case "$TARGET" in
+            macos-compile)
+              xcrun --sdk macosx --show-sdk-version
+              flutter pub get --enforce-lockfile
+              cmp pubspec.lock "$work/ordinary/pubspec.lock"
+              flutter build macos --debug --no-pub
+              test -d build/macos/Build/Products/Debug/ocf_preview.app
+              ;;
+            ios-simulator)
+              xcrun --sdk iphonesimulator --show-sdk-version
+              git apply --check packaging/apple/integration-test-dependencies.patch
+              git apply packaging/apple/integration-test-dependencies.patch
+              lock_before="$(shasum -a 256 pubspec.lock)"
+              flutter pub get --enforce-lockfile
+              test "$(shasum -a 256 pubspec.lock)" = "$lock_before"
+              udid="$(xcrun simctl list devices available --json | python3 packaging/select-apple-simulator.py)"
+              xcrun simctl boot "$udid"
+              xcrun simctl bootstatus "$udid" -b
+              mkdir -p integration_test
+              probe=integration_test/apple_locale_settings_test.dart
+              driver=integration_test/apple_locale_settings_driver.dart
+              cp -- "$harness/apple_locale_settings_test.dart.template" "$probe"
+              cp -- "$harness/apple_official_offline_driver.dart.template" "$driver"
+              flutter build ios --debug --simulator --no-codesign --no-pub --target="$probe"
+              binary="$PWD/build/ios/iphonesimulator/Runner.app"
+              app_id=org.ocfproject.ocfPreview
+              export OCF_PARITY_RECEIPT="$work/locale-save.json"
+              python3 "$harness/run-parity-drive.py" pin flutter drive --debug --no-pub \
+                --keep-app-running -d "$udid" --driver="$driver" --target="$probe" \
+                --use-application-binary="$binary"
+              jq -e '.phase == "locale-save" and .before == "device" and
+                .after == "brazilianPortuguese" and .settings == "Configurações" and .pid > 0' \
+                "$OCF_PARITY_RECEIPT"
+              container="$(xcrun simctl get_app_container "$udid" "$app_id" data)"
+              preference="$container/Library/Application Support/$app_id/app-language-v1.txt"
+              test "$(cat "$preference")" = brazilianPortuguese
+              xcrun simctl terminate "$udid" "$app_id"
+              port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+              xcrun simctl launch "$udid" "$app_id" \
+                --start-paused --enable-checked-mode --verify-entry-points \
+                --vm-service-host=127.0.0.1 --vm-service-port="$port" --disable-service-auth-codes
+              ready=false
+              for _ in {1..75}; do
+                if nc -z 127.0.0.1 "$port"; then ready=true; break; fi
+                sleep 1
+              done
+              if [[ "$ready" != true ]]; then
+                echo '::error::Cold Simulator launch did not open the loopback VM service.'
+                exit 1
+              fi
+              export OCF_PARITY_RECEIPT="$work/locale-cold.json"
+              python3 "$harness/run-parity-drive.py" cold flutter drive --debug --no-pub \
+                --keep-app-running -d "$udid" --driver="$driver" --target="$probe" \
+                --use-existing-app="http://127.0.0.1:$port/"
+              jq -e --slurpfile first "$work/locale-save.json" '.phase == "locale-cold" and
+                .before == "brazilianPortuguese" and .after == "english" and
+                .settings == "Settings" and .pid > 0 and .pid != $first[0].pid' "$OCF_PARITY_RECEIPT"
+              test "$container" = "$(xcrun simctl get_app_container "$udid" "$app_id" data)"
+              test "$(cat "$preference")" = english
+              xcrun simctl terminate "$udid" "$app_id"
+              echo 'Verified fresh-process iPhone Simulator locale restore and English round trip.'
+              ;;
+            *) exit 2 ;;
+          esac
