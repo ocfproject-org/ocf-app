@@ -59,6 +59,28 @@ run_projection() {
   shift
   if ! "$@" >"$work/projection.log" 2>&1; then
     printf 'Projection failed: %s (content output suppressed)\n' "$label" >&2
+    # Keep diagnostic output free of narration, captions, and asset payloads.
+    # Recognized mechanical failure labels below are constant, and stack
+    # summaries print only Python source basenames, function names and lines.
+    "$host_python" -B - "$work/projection.log" >&2 <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+tail = Path(sys.argv[1]).read_bytes()[-16384:].decode("utf-8", errors="replace")
+frames = re.findall(r'  File "[^\"
+]*?([A-Za-z0-9_.-]+[.]py)", line ([0-9]+), in ([A-Za-z_<>]+)', tail)
+errors = re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)):", tail)
+for name, line, function in frames[-8:]:
+    print(f"  {name}:{line} in {function}")
+if errors:
+    print("  projection failure type:", errors[-1])
+for phrase in ("English SHA mismatch", "locale catalog problems", "No module named",
+               "cannot import name", "No such file or directory", "WinError 206",
+               "could not find", "exact stage asset"):
+    if phrase in tail:
+        print("  projection failure category:", phrase)
+PYTHON
     return 1
   fi
   printf 'Verified: %s\n' "$label"
