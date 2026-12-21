@@ -83,6 +83,8 @@ done
 stage="$(mktemp -d /tmp/ocf-private-locale.XXXXXXXX)"
 cp -a -- "$scratch/app/." "$stage/"
 cp -a -- "$here/../assets/catalog/preparation-locales-draft" "$stage/assets/catalog/"
+mkdir -p -- "$stage/localization"
+cp -a -- "$here/../localization/browse-cue-drafts" "$stage/localization/"
 for file in "$here"/{stage-private-locale-preview.py,private-locale-registry.json,private_*.dart.in}; do
   cp -- "$file" "$stage/tool/"
 done
