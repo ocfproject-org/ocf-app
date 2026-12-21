@@ -44,14 +44,20 @@ deb_version="0.1.0~alpha.$build-1"
 cd -- "$scratch/staging"
 flutter pub get --enforce-lockfile
 cmp -- pubspec.lock "$ordinary/pubspec.lock"
-flutter build linux --release --no-pub \
-  --dart-define="OCF_PORTABLE_LOCALE_RECEIPT_SHA256=$receipt" \
-  --dart-define="OCF_PORTABLE_LOCALE_APP_COMMIT=$runtime" \
-  --dart-define="OCF_PORTABLE_LOCALE_VERSION=$version" \
-  --dart-define="OCF_APP_VERSION=$version" --dart-define="OCF_APP_BUILD=$build" \
-  --dart-define="OCF_APP_BUILD_DATE_UTC=$build_date"
 package="$scratch/ocf-preview_${version}_linux_amd64.deb"
-bash "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$package"
+# Root ownership in the DEB must not preserve the enclosing 077 scratch
+# umask in the bundle. Keep the parent private; use ordinary release modes
+# for payload generation, then verify launch as the unprivileged runner.
+(
+  umask 022
+  flutter build linux --release --no-pub \
+    --dart-define="OCF_PORTABLE_LOCALE_RECEIPT_SHA256=$receipt" \
+    --dart-define="OCF_PORTABLE_LOCALE_APP_COMMIT=$runtime" \
+    --dart-define="OCF_PORTABLE_LOCALE_VERSION=$version" \
+    --dart-define="OCF_APP_VERSION=$version" --dart-define="OCF_APP_BUILD=$build" \
+    --dart-define="OCF_APP_BUILD_DATE_UTC=$build_date"
+  bash "$root/packaging/build-deb.sh" build/linux/x64/release/bundle "$deb_version" "$package"
+)
 test "$(dpkg-deb -f "$package" Package)" = ocf-preview
 test "$(dpkg-deb -f "$package" Version)" = "$deb_version"
 test "$(dpkg-deb -f "$package" Architecture)" = amd64
