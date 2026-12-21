@@ -5,8 +5,14 @@ set -euo pipefail
 umask 077
 export TMPDIR=/tmp FLUTTER_SUPPRESS_ANALYTICS=true PYTHONDONTWRITEBYTECODE=1
 mode=${8-}
+if [[ $mode == --release-input ]]; then
+  [[ $# == 11 && $9 == /* && ${11} == /* && ! -e ${11} && ! -L ${11} ]]
+  release_notes="$9" release_digest="${10}" release_output="${11}"
+  mode=--unsigned-arm64
+  set -- "${@:1:7}" "$mode"
+fi
 if [[ $# != 7 && $# != 8 ]] || [[ $# == 8 && $mode != --compile && $mode != --unsigned-arm64 ]]; then
-  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile|--unsigned-arm64]" >&2
+  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile|--unsigned-arm64|--release-input FROZEN_CHANGELOG SHA256 NEW_ABSOLUTE_OUTPUT]" >&2
   exit 2
 fi
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
@@ -91,6 +97,11 @@ for path in "${paths[@]}"; do
   git -C "$root" show "$app:$path" >"$stage/$path"
 done
 cmp "$scratch/receipt.json" "$stage/assets/locale-canary/receipt.json"
+if [[ -n ${release_output-} ]]; then
+  "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
+    "$app" "$site" "$release_notes" "$release_digest" "$scratch/verified-changelog"
+  install -m 600 "$scratch/verified-changelog" "$stage/CHANGELOG.md"
+fi
 for path in assets/personal/en-US.json assets/practice/{affirmations,morning-cues}.json \
   assets/catalog/{documentation-index,function-guides}.json pubspec.lock; do
   cmp "$scratch/app/$path" "$stage/$path"
@@ -193,6 +204,21 @@ with zipfile.ZipFile(apk) as archive:
     gate["verify_archive"](archive, json.loads(receipt.read_bytes()))
 print("PASS: exact paired locale assets in the unsigned ARM64 Preview APK; no signing, install, or retention")
 PY2
+  if [[ -n ${release_output-} ]]; then
+    "$python" - "$apk" "$scratch/verified-changelog" <<'PY3'
+from pathlib import Path
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    name = "assets/flutter_assets/CHANGELOG.md"
+    entries = [item for item in archive.infolist() if item.filename == name]
+    if len(entries) != 1 or archive.read(entries[0]) != Path(sys.argv[2]).read_bytes():
+        raise ValueError("APK changelog does not match the independently frozen record")
+PY3
+    "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
+      "$app" "$site" "$scratch/verified-changelog" "$release_digest" "$scratch/verified-changelog" \
+      --export "$release_output" "$apk" "$scratch/receipt.json"
+    echo 'PASS: verified unsigned Preview input retained privately; no signing or publication'
+  fi
 else
   [[ -z "$(find "$stage/build" -type f \( -name '*.apk' -o -name '*.aab' \) -print -quit)" ]]
   echo 'PASS: exact x64 release Flutter assets and Android Kotlin compile; no APK, key access, or install'

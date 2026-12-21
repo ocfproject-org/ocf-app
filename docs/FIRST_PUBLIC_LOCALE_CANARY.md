@@ -153,3 +153,13 @@ checks on the newly versioned exact candidate, not on the rehearsal.
 Default test choice is English (Follow device); switching languages changes
 personal scripts/cues, not the English official recordings. Recovery uses
 Settings to return to English without uninstalling.
+
+Use `tool/rehearse-android-locale-canary.sh APP_SHA CORE_CLONE AUDIO_CLONE
+WEBSITE_SHA es,pt-BR VERSION PUBLIC_PREVIEW_CODE --release-input
+FROZEN_CHANGELOG CHANGELOG_SHA256 NEW_ABSOLUTE_OUTPUT` for the isolated
+unsigned handoff. The digest must come from the independently frozen
+release-note record, not a value computed from an arbitrary input file.
+The output directory must not exist. The command verifies the exact
+changelog inside the APK and writes the unsigned package, paired receipt,
+changelog, and checksums. It never calls the local signer, creates tags,
+installs an APK, or contacts a publication service.
