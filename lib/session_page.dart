@@ -8,6 +8,8 @@ import 'package:file_selector_platform_interface/file_selector_platform_interfac
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/app_localizations.dart';
+import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'custom_presentation.dart';
 import 'engine.dart';
@@ -33,6 +35,7 @@ class SessionPage extends StatefulWidget {
     required this.extensions,
     this.initialArtwork,
     this.timeline,
+    this.fileSelector = desktopFileSelector,
   });
   final ManagedLibrary library;
   final List<LocalAudio> media;
@@ -41,6 +44,7 @@ class SessionPage extends StatefulWidget {
   final Map<String, Object?> extensions;
   final Uint8List? initialArtwork;
   final SessionTimeline? timeline;
+  final FileSelectorPlatform Function() fileSelector;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
@@ -58,7 +62,7 @@ class _SessionPageState extends State<SessionPage> {
   bool get _canCompact =>
       widget.timeline != null &&
       _selected.containsAll(widget.timeline!.sources);
-  String? _status;
+  String Function(AppLocalizations)? _status;
 
   List<LocalAudio> get _items {
     final ids =
@@ -97,11 +101,16 @@ class _SessionPageState extends State<SessionPage> {
     try {
       Navigator.of(context).pop((recipe: _recipe({}), artwork: _artwork));
     } on FormatException catch (e) {
-      setState(() => _status = e.message);
+      setState(
+        () =>
+            _status = (copy) =>
+                sessionUiError(copy, e.message, copy.sessionUiNeedName),
+      );
     }
   }
 
   Future<void> _pickArtwork() async {
+    final copy = ocfStrings(context);
     setState(() {
       _working = true;
       _status = null;
@@ -121,10 +130,10 @@ class _SessionPageState extends State<SessionPage> {
         }
         source = staged = File(path);
       } else {
-        final picked = await desktopFileSelector().openFile(
-          acceptedTypeGroups: const [
+        final picked = await widget.fileSelector().openFile(
+          acceptedTypeGroups: [
             XTypeGroup(
-              label: 'Cover image',
+              label: copy.sessionUiCoverImage,
               extensions: ['png', 'jpg', 'jpeg'],
             ),
           ],
@@ -136,13 +145,18 @@ class _SessionPageState extends State<SessionPage> {
       if (mounted) {
         setState(() {
           _artwork = cover;
-          _status = 'Cover ready. Apply it or include it in a session ZIP.';
+          _status = (copy) => copy.sessionUiCoverReady;
         });
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () => _status = (copy) =>
+              sessionUiError(copy, e.message, copy.sessionUiCoverOpenFailed),
+        );
     } catch (_) {
-      if (mounted) setState(() => _status = 'Could not open that cover image.');
+      if (mounted)
+        setState(() => _status = (copy) => copy.sessionUiCoverOpenFailed);
     } finally {
       try {
         await staged?.delete();
@@ -157,20 +171,24 @@ class _SessionPageState extends State<SessionPage> {
       ? '${(bytes / 1024).toStringAsFixed(1)} KiB'
       : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MiB';
 
-  String _exported(
+  String Function(AppLocalizations) _exported(
     ({bool compact, int bytes, int? fullBytes}) result,
     bool tried,
   ) {
     if (result.compact) {
-      return 'Compact session exported: ${_size(result.bytes)} instead of ${_size(result.fullBytes!)}.';
+      return (copy) => copy.sessionUiCompactExported(
+        _size(result.bytes),
+        _size(result.fullBytes!),
+      );
     }
     if (tried) {
-      return 'Session exported with full sources (${_size(result.bytes)}). No verified smaller copy was available.';
+      return (copy) => copy.sessionUiFullExported(_size(result.bytes));
     }
-    return 'Session exported.';
+    return (copy) => copy.sessionUiExported;
   }
 
   Future<void> _export(bool zip) async {
+    final copy = ocfStrings(context);
     setState(() {
       _working = true;
       _status = null;
@@ -235,14 +253,14 @@ class _SessionPageState extends State<SessionPage> {
           setState(
             () => _status = saved == true
                 ? _exported(result, preferCompact)
-                : 'Export cancelled.',
+                : (copy) => copy.sessionUiExportCancelled,
           );
       } else {
         final initial = await ExportLocation(widget.library.root)
             .desktopInitial(createDefault: true);
-        final choice = await desktopFileSelector().getSaveLocation(
+        final choice = await widget.fileSelector().getSaveLocation(
           acceptedTypeGroups: [
-            XTypeGroup(label: 'OCF session', extensions: [extension]),
+            XTypeGroup(label: copy.sessionUiFileType, extensions: [extension]),
           ],
           options: SaveDialogOptions(
             suggestedName: filename,
@@ -251,7 +269,7 @@ class _SessionPageState extends State<SessionPage> {
         );
         if (!mounted) return;
         if (choice == null) {
-          setState(() => _status = 'Export cancelled.');
+          setState(() => _status = (copy) => copy.sessionUiExportCancelled);
           return;
         }
         final result = await SessionPack.export(
@@ -265,12 +283,15 @@ class _SessionPageState extends State<SessionPage> {
         if (mounted) setState(() => _status = _exported(result, preferCompact));
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
-    } catch (_) {
       if (mounted)
         setState(
-          () => _status = 'Could not finish exporting the session. Check the destination and free space.',
+          () =>
+              _status = (copy) =>
+                  sessionUiError(copy, e.message, copy.sessionUiExportFailed),
         );
+    } catch (_) {
+      if (mounted)
+        setState(() => _status = (copy) => copy.sessionUiExportFailed);
     } finally {
       if (temp != null && await temp.exists())
         await temp.delete(recursive: true);
@@ -279,6 +300,7 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> _exportAudio() async {
+    final copy = ocfStrings(context);
     setState(() {
       _working = true;
       _audioProgress = null;
@@ -314,9 +336,9 @@ class _SessionPageState extends State<SessionPage> {
         final initial = await ExportLocation(widget.library.root)
             .desktopInitial(createDefault: true);
         if (!mounted) return;
-        final choice = await desktopFileSelector().getSaveLocation(
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'FLAC audio', extensions: ['flac']),
+        final choice = await widget.fileSelector().getSaveLocation(
+          acceptedTypeGroups: [
+            XTypeGroup(label: copy.sessionUiFlacType, extensions: ['flac']),
           ],
           options: SaveDialogOptions(
             suggestedName: filename,
@@ -325,7 +347,7 @@ class _SessionPageState extends State<SessionPage> {
         );
         if (!mounted) return;
         if (choice == null) {
-          setState(() => _status = 'Audio export cancelled.');
+          setState(() => _status = (copy) => copy.sessionUiAudioCancelled);
           return;
         }
         destination = choice.path;
@@ -375,7 +397,7 @@ class _SessionPageState extends State<SessionPage> {
         _audioProgress = null;
       });
       if (!rendered || _cancellingAudio) {
-        setState(() => _status = 'Audio export cancelled.');
+        setState(() => _status = (copy) => copy.sessionUiAudioCancelled);
         return;
       }
       if (Platform.isAndroid) {
@@ -386,25 +408,29 @@ class _SessionPageState extends State<SessionPage> {
         if (mounted) {
           setState(
             () => _status = saved == true
-                ? 'FLAC audio saved.'
-                : 'Audio export cancelled.',
+                ? (copy) => copy.sessionUiFlacSaved
+                : (copy) => copy.sessionUiAudioCancelled,
           );
         }
       } else {
         NativeFlacExport.publishFile(staged.path, destination!);
-        setState(() => _status = 'FLAC audio saved.');
+        setState(() => _status = (copy) => copy.sessionUiFlacSaved);
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () => _status = (copy) =>
+              sessionUiError(copy, e.message, copy.sessionUiAudioExportFailed),
+        );
     } on PlatformException catch (e) {
       if (mounted)
-        setState(() => _status = e.message ?? 'Could not save the audio.');
+        setState(
+          () => _status = (copy) =>
+              sessionUiError(copy, e.message, copy.sessionUiAudioSaveFailed),
+        );
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _status =
-              'Could not export the audio. Check the sources and free space.',
-        );
+        setState(() => _status = (copy) => copy.sessionUiAudioExportFailed);
       }
     } finally {
       try {
@@ -426,6 +452,7 @@ class _SessionPageState extends State<SessionPage> {
       total < 1 || _audioProgress == done / total;
 
   Future<void> _import() async {
+    final copy = ocfStrings(context);
     setState(() {
       _working = true;
       _status = null;
@@ -439,7 +466,8 @@ class _SessionPageState extends State<SessionPage> {
         final selected = await ManagedLibrary.channel
             .invokeMapMethod<String, String>('pickSession');
         if (selected == null) {
-          if (mounted) setState(() => _status = 'Import cancelled.');
+          if (mounted)
+            setState(() => _status = (copy) => copy.sessionUiImportCancelled);
           return;
         }
         path = selected['path'] ?? '';
@@ -451,13 +479,17 @@ class _SessionPageState extends State<SessionPage> {
         }
         staged = File(path);
       } else {
-        final selected = await desktopFileSelector().openFile(
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'OCF session', extensions: ['zip', 'json']),
+        final selected = await widget.fileSelector().openFile(
+          acceptedTypeGroups: [
+            XTypeGroup(
+              label: copy.sessionUiFileType,
+              extensions: ['zip', 'json'],
+            ),
           ],
         );
         if (selected == null) {
-          if (mounted) setState(() => _status = 'Import cancelled.');
+          if (mounted)
+            setState(() => _status = (copy) => copy.sessionUiImportCancelled);
           return;
         }
         path = selected.path;
@@ -482,45 +514,39 @@ class _SessionPageState extends State<SessionPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${verified.included} verified audio file(s) in this session.',
-                ),
+                Text(copy.sessionUiVerifiedFiles(verified.included)),
                 if (verified.recipe.timeline case final timeline?)
-                  Text('${timeline.blocks.length} ordered timeline blocks'),
+                  Text(copy.sessionUiOrderedBlocks(timeline.blocks.length)),
                 if (verified.artwork case final cover?)
                   Image.memory(
                     cover,
                     width: 112,
                     height: 112,
-                    semanticLabel: 'Imported session cover',
+                    semanticLabel: copy.sessionUiImportedCover,
                   ),
                 if (verified.missing.isNotEmpty) ...[
-                  const Text(
-                    'Missing sources. Add matching files in Library to relink them:',
-                  ),
+                  Text(copy.sessionUiRelinkSources),
                   for (final item in verified.missing) Text('• ${item.title}'),
                 ],
-                const Text(
-                  'This will open the session without starting playback.',
-                ),
+                Text(copy.sessionUiNoAutoPlay),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(copy.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Import session'),
+              child: Text(copy.sessionUiImport),
             ),
           ],
         ),
       );
       if (!mounted) return;
       if (accept != true) {
-        setState(() => _status = 'Import cancelled.');
+        setState(() => _status = (copy) => copy.sessionUiImportCancelled);
         return;
       }
       await preview.install(widget.library);
@@ -528,12 +554,15 @@ class _SessionPageState extends State<SessionPage> {
         Navigator.of(context)
             .pop((recipe: preview.recipe, artwork: preview.artwork));
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
-    } catch (_) {
       if (mounted)
         setState(
-          () => _status = 'Could not import this session. Nothing in your library was replaced.',
+          () =>
+              _status = (copy) =>
+                  sessionUiError(copy, e.message, copy.sessionUiImportFailed),
         );
+    } catch (_) {
+      if (mounted)
+        setState(() => _status = (copy) => copy.sessionUiImportFailed);
     } finally {
       await preview?.cancel();
       if (staged != null && await staged.exists()) await staged.delete();
@@ -550,9 +579,10 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(ocfStrings(context).sessionsPortability),
+        title: Text(copy.sessionsPortability),
         actions: const [AppHelpButton(AppHelpTopic.sessionFiles)],
       ),
       body: SafeArea(
@@ -562,15 +592,15 @@ class _SessionPageState extends State<SessionPage> {
           children: [
             Text(
               widget.timeline == null
-                  ? 'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.'
-                  : 'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.',
+                  ? copy.sessionUiMixRecipe
+                  : copy.sessionUiTimelineRecipe,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _title,
               maxLength: 120,
               enabled: !_working,
-              decoration: const InputDecoration(labelText: 'Session name'),
+              decoration: InputDecoration(labelText: copy.savedMixName),
             ),
             if (_artwork case final cover?)
               Align(
@@ -579,14 +609,14 @@ class _SessionPageState extends State<SessionPage> {
                   cover,
                   width: 112,
                   height: 112,
-                  semanticLabel: 'Selected session cover',
+                  semanticLabel: copy.sessionUiSelectedCover,
                 ),
               )
             else
-              const Text('Cover: generated from this session'),
+              Text(copy.sessionUiGeneratedCover),
             OutlinedButton(
               onPressed: _working ? null : _pickArtwork,
-              child: const Text('Choose cover image'),
+              child: Text(copy.sessionUiChooseCover),
             ),
             if (_artwork != null)
               TextButton(
@@ -594,19 +624,19 @@ class _SessionPageState extends State<SessionPage> {
                     ? null
                     : () => setState(() {
                         _artwork = null;
-                        _status = 'This session will use a generated cover.';
+                        _status = (copy) => copy.sessionUiWillGenerateCover;
                       }),
-                child: const Text('Use generated cover'),
+                child: Text(copy.sessionUiUseGeneratedCover),
               ),
             FilledButton(
               onPressed: _working ? null : _apply,
-              child: const Text('Apply to current session'),
+              child: Text(copy.sessionUiApply),
             ),
             for (final item in _items)
               CheckboxListTile(
                 value: _selected.contains(item.key),
                 title: Text(item.title),
-                subtitle: const Text('Include this audio in ZIP'),
+                subtitle: Text(copy.sessionUiInclude),
                 onChanged: _working
                     ? null
                     : (v) => setState(() {
@@ -624,29 +654,27 @@ class _SessionPageState extends State<SessionPage> {
                 onChanged: _working || !_canCompact
                     ? null
                     : (v) => setState(() => _preferCompact = v),
-                title: const Text('Prefer a smaller session ZIP'),
+                title: Text(copy.sessionUiPreferCompact),
                 subtitle: Text(
                   _canCompact
-                      ? 'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.'
-                      : 'Include all session audio to use this option.',
+                      ? copy.sessionUiCompactHelp
+                      : copy.sessionUiNeedFullAudio,
                 ),
               ),
             OutlinedButton(
               onPressed: _working ? null : () => _export(false),
-              child: const Text('Export recipe JSON'),
+              child: Text(copy.sessionUiExportJson),
             ),
             OutlinedButton(
               onPressed: _working ? null : () => _export(true),
-              child: const Text('Export session ZIP'),
+              child: Text(copy.sessionUiExportZip),
             ),
             if (widget.timeline != null) ...[
               OutlinedButton(
                 onPressed: _working ? null : _exportAudio,
-                child: const Text('Export combined audio (FLAC)'),
+                child: Text(copy.sessionUiExportFlac),
               ),
-              const Text(
-                'One audio file with the session cover. Use a ZIP to keep the session editable.',
-              ),
+              Text(copy.sessionUiFlacHelp),
             ],
             if (_audioJob != null)
               TextButton(
@@ -658,24 +686,24 @@ class _SessionPageState extends State<SessionPage> {
                       },
                 child: Text(
                   _cancellingAudio
-                      ? 'Cancelling audio export…'
-                      : 'Cancel audio export',
+                      ? copy.sessionUiAudioCancelling
+                      : copy.sessionUiCancelAudio,
                 ),
               ),
             if (widget.timeline == null)
               FilledButton(
                 onPressed: _working ? null : _import,
-                child: const Text('Open recipe JSON or session ZIP'),
+                child: Text(copy.sessionUiOpenPack),
               ),
             if (_working)
               LinearProgressIndicator(
                 value: _audioProgress,
                 semanticsLabel: _audioJob == null
-                    ? 'Working on session file'
-                    : 'Rendering combined audio',
+                    ? copy.sessionUiWorking
+                    : copy.sessionUiRendering,
               ),
             if (_status != null)
-              Semantics(liveRegion: true, child: Text(_status!)),
+              Semantics(liveRegion: true, child: Text(_status!(copy))),
           ],
         ),
       ),

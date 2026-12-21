@@ -5354,4 +5354,347 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'Saved session does not match its ID.';
+
+  @override
+  String get sessionUiNeedName => 'Enter a session name.';
+
+  @override
+  String get sessionUiPickerFile =>
+      'The system picker returned an unexpected file.';
+
+  @override
+  String get sessionUiCoverImage => 'Cover image';
+
+  @override
+  String get sessionUiCoverReady =>
+      'Cover ready. Apply it or include it in a session ZIP.';
+
+  @override
+  String get sessionUiCoverOpenFailed => 'Could not open that cover image.';
+
+  @override
+  String sessionUiCompactExported(String size, String fullSize) {
+    return 'Compact session exported: $size instead of $fullSize.';
+  }
+
+  @override
+  String sessionUiFullExported(String size) {
+    return 'Session exported with full sources ($size). No verified smaller copy was available.';
+  }
+
+  @override
+  String get sessionUiExported => 'Session exported.';
+
+  @override
+  String get sessionUiRestoreSources =>
+      'Restore every source before exporting the current session.';
+
+  @override
+  String get sessionUiZipCoverFailed =>
+      'Could not create the cover for this ZIP.';
+
+  @override
+  String get sessionUiFileType => 'OCF session';
+
+  @override
+  String get sessionUiExportCancelled => 'Export cancelled.';
+
+  @override
+  String get sessionUiExportFailed =>
+      'Could not finish exporting the session. Check the destination and free space.';
+
+  @override
+  String get sessionUiAudioNeedBlock =>
+      'Add a block to Play order before exporting audio.';
+
+  @override
+  String get sessionUiCoverPrepareFailed =>
+      'Could not prepare the session cover.';
+
+  @override
+  String get sessionUiFlacType => 'FLAC audio';
+
+  @override
+  String get sessionUiAudioCancelled => 'Audio export cancelled.';
+
+  @override
+  String get sessionUiNameExists =>
+      'A file already has that name. Choose a new name.';
+
+  @override
+  String get sessionUiFlacSaved => 'FLAC audio saved.';
+
+  @override
+  String get sessionUiAudioSaveFailed => 'Could not save the audio.';
+
+  @override
+  String get sessionUiAudioExportFailed =>
+      'Could not export the audio. Check the sources and free space.';
+
+  @override
+  String get sessionUiImportCancelled => 'Import cancelled.';
+
+  @override
+  String get sessionUiChoosePack => 'Choose a session JSON or ZIP.';
+
+  @override
+  String sessionUiVerifiedFiles(int count) {
+    return '$count verified audio file(s) in this session.';
+  }
+
+  @override
+  String sessionUiOrderedBlocks(int count) {
+    return '$count ordered timeline blocks';
+  }
+
+  @override
+  String get sessionUiImportedCover => 'Imported session cover';
+
+  @override
+  String get sessionUiRelinkSources =>
+      'Missing sources. Add matching files in Library to relink them:';
+
+  @override
+  String get sessionUiNoAutoPlay =>
+      'This will open the session without starting playback.';
+
+  @override
+  String get sessionUiImport => 'Import session';
+
+  @override
+  String get sessionUiImportFailed =>
+      'Could not import this session. Nothing in your library was replaced.';
+
+  @override
+  String get sessionUiMixRecipe =>
+      'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.';
+
+  @override
+  String get sessionUiTimelineRecipe =>
+      'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.';
+
+  @override
+  String get sessionUiSelectedCover => 'Selected session cover';
+
+  @override
+  String get sessionUiGeneratedCover => 'Cover: generated from this session';
+
+  @override
+  String get sessionUiChooseCover => 'Choose cover image';
+
+  @override
+  String get sessionUiWillGenerateCover =>
+      'This session will use a generated cover.';
+
+  @override
+  String get sessionUiUseGeneratedCover => 'Use generated cover';
+
+  @override
+  String get sessionUiApply => 'Apply to current session';
+
+  @override
+  String get sessionUiInclude => 'Include this audio in ZIP';
+
+  @override
+  String get sessionUiPreferCompact => 'Prefer a smaller session ZIP';
+
+  @override
+  String get sessionUiCompactHelp =>
+      'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.';
+
+  @override
+  String get sessionUiNeedFullAudio =>
+      'Include all session audio to use this option.';
+
+  @override
+  String get sessionUiExportJson => 'Export recipe JSON';
+
+  @override
+  String get sessionUiExportZip => 'Export session ZIP';
+
+  @override
+  String get sessionUiExportFlac => 'Export combined audio (FLAC)';
+
+  @override
+  String get sessionUiFlacHelp =>
+      'One audio file with the session cover. Use a ZIP to keep the session editable.';
+
+  @override
+  String get sessionUiAudioCancelling => 'Cancelling audio export…';
+
+  @override
+  String get sessionUiCancelAudio => 'Cancel audio export';
+
+  @override
+  String get sessionUiOpenPack => 'Open recipe JSON or session ZIP';
+
+  @override
+  String get sessionUiWorking => 'Working on session file';
+
+  @override
+  String get sessionUiRendering => 'Rendering combined audio';
+
+  @override
+  String get sessionUiSaveSession => 'Save session';
+
+  @override
+  String get sessionUiNamedMixFailed =>
+      'Could not save the named mix. Your draft was kept.';
+
+  @override
+  String get sessionUiMissingToPlay =>
+      'Restore the missing audio to play this session.';
+
+  @override
+  String get sessionUiSavedMissing => 'This saved session is missing.';
+
+  @override
+  String get sessionUiPlayerNotReady =>
+      'The player is not ready. Try again in a moment.';
+
+  @override
+  String get sessionUiNeedMixSource => 'Add a source before saving this mix.';
+
+  @override
+  String get sessionUiProtectedImport =>
+      'This session has protected imported files.';
+
+  @override
+  String get sessionUiUnsafeRemoval =>
+      'This session contains files that could not be safely removed.';
+
+  @override
+  String get sessionUiStorageUnavailable =>
+      'Saved session storage is unavailable.';
+
+  @override
+  String get sessionUiRecipeUnavailable =>
+      'Saved session recipe is unavailable.';
+
+  @override
+  String get sessionUiUnsupportedRecipe => 'Unsupported OCF session recipe.';
+
+  @override
+  String get sessionUiInvalidRecipe => 'Invalid OCF session recipe.';
+
+  @override
+  String get sessionUiInvalidZip => 'Invalid or unsupported OCF session ZIP.';
+
+  @override
+  String get sessionUiArtworkSize => 'Choose an image smaller than 8 MB.';
+
+  @override
+  String get sessionUiArtworkType => 'Choose a PNG or JPEG image under 8 MB.';
+
+  @override
+  String get sessionUiSavedMixDuplicate =>
+      'An identical saved mix already exists. Change the name or mix settings.';
+
+  @override
+  String get mixUiRecorded => 'Recorded bed or complete recording';
+
+  @override
+  String get mixUiSpoken => 'Spoken clip';
+
+  @override
+  String get mixUiGenerated => 'Generated noise';
+
+  @override
+  String get mixUiSource => 'Audio source';
+
+  @override
+  String mixUiLevel(String amount) {
+    return 'Layer level: $amount';
+  }
+
+  @override
+  String mixUiLevelMuted(String amount) {
+    return 'Layer level: $amount (muted)';
+  }
+
+  @override
+  String mixUiLayerLevel(String layer) {
+    return '$layer level';
+  }
+
+  @override
+  String mixUiMute(String layer) {
+    return 'Mute $layer';
+  }
+
+  @override
+  String mixUiUnmute(String layer) {
+    return 'Unmute $layer';
+  }
+
+  @override
+  String get mixUiOff => 'Off';
+
+  @override
+  String get mixUiMissing => 'Missing source';
+
+  @override
+  String get mixUiRepeatGap => 'Repeat after gap';
+
+  @override
+  String get mixUiLoopWhole => 'Loop whole file';
+
+  @override
+  String get mixUiCrossfade => 'Crossfade ambience loop';
+
+  @override
+  String get mixUiCrossfadeHelp => 'Blend up to 0.2 seconds at each wrap.';
+
+  @override
+  String get mixUiFirstClip => 'First spoken clip after (seconds)';
+
+  @override
+  String get mixUiGap => 'Gap after the clip ends (seconds)';
+
+  @override
+  String get mixUiSecondsRange => '0 to 86,400 seconds';
+
+  @override
+  String get mixUiInvalidSeconds => 'Enter valid seconds.';
+
+  @override
+  String get mixUiInstructions =>
+      'Add files above and choose a source for each layer. Complete recordings are not split into stems.';
+
+  @override
+  String get mixUiNextMix =>
+      'Layer levels apply to the next custom mix you play.';
+
+  @override
+  String get mixUiLiveMix =>
+      'Layer levels update the playing mix and your draft.';
+
+  @override
+  String get mixUiSaveDevice => 'Save mix on this device';
+
+  @override
+  String get mixUiWhite => 'white';
+
+  @override
+  String get mixUiPink => 'pink';
+
+  @override
+  String get mixUiBrown => 'brown';
+
+  @override
+  String mixUiPercent(int number) {
+    return '$number%';
+  }
+
+  @override
+  String mixUiPercentSpoken(int number) {
+    return '$number percent';
+  }
+
+  @override
+  String get sessionUiTrimPreview => 'Trim preview';
+
+  @override
+  String get sessionUiBedChanged =>
+      'The selected bed or saved session changed.';
 }

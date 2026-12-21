@@ -3093,5 +3093,182 @@
   "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
   "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
   "timelineErrorNamedSize": "This session recipe is too large.",
-  "timelineErrorNamedIdentity": "Saved session does not match its ID."
+  "timelineErrorNamedIdentity": "Saved session does not match its ID.",
+  "sessionUiNeedName": "Enter a session name.",
+  "sessionUiPickerFile": "The system picker returned an unexpected file.",
+  "sessionUiCoverImage": "Cover image",
+  "sessionUiCoverReady": "Cover ready. Apply it or include it in a session ZIP.",
+  "sessionUiCoverOpenFailed": "Could not open that cover image.",
+  "sessionUiCompactExported": "Compact session exported: {size} instead of {fullSize}.",
+  "@sessionUiCompactExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "fullSize": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiFullExported": "Session exported with full sources ({size}). No verified smaller copy was available.",
+  "@sessionUiFullExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiExported": "Session exported.",
+  "sessionUiRestoreSources": "Restore every source before exporting the current session.",
+  "sessionUiZipCoverFailed": "Could not create the cover for this ZIP.",
+  "sessionUiFileType": "OCF session",
+  "sessionUiExportCancelled": "Export cancelled.",
+  "sessionUiExportFailed": "Could not finish exporting the session. Check the destination and free space.",
+  "sessionUiAudioNeedBlock": "Add a block to Play order before exporting audio.",
+  "sessionUiCoverPrepareFailed": "Could not prepare the session cover.",
+  "sessionUiFlacType": "FLAC audio",
+  "sessionUiAudioCancelled": "Audio export cancelled.",
+  "sessionUiNameExists": "A file already has that name. Choose a new name.",
+  "sessionUiFlacSaved": "FLAC audio saved.",
+  "sessionUiAudioSaveFailed": "Could not save the audio.",
+  "sessionUiAudioExportFailed": "Could not export the audio. Check the sources and free space.",
+  "sessionUiImportCancelled": "Import cancelled.",
+  "sessionUiChoosePack": "Choose a session JSON or ZIP.",
+  "sessionUiVerifiedFiles": "{count} verified audio file(s) in this session.",
+  "@sessionUiVerifiedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiOrderedBlocks": "{count} ordered timeline blocks",
+  "@sessionUiOrderedBlocks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiImportedCover": "Imported session cover",
+  "sessionUiRelinkSources": "Missing sources. Add matching files in Library to relink them:",
+  "sessionUiNoAutoPlay": "This will open the session without starting playback.",
+  "sessionUiImport": "Import session",
+  "sessionUiImportFailed": "Could not import this session. Nothing in your library was replaced.",
+  "sessionUiMixRecipe": "A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.",
+  "sessionUiTimelineRecipe": "A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.",
+  "sessionUiSelectedCover": "Selected session cover",
+  "sessionUiGeneratedCover": "Cover: generated from this session",
+  "sessionUiChooseCover": "Choose cover image",
+  "sessionUiWillGenerateCover": "This session will use a generated cover.",
+  "sessionUiUseGeneratedCover": "Use generated cover",
+  "sessionUiApply": "Apply to current session",
+  "sessionUiInclude": "Include this audio in ZIP",
+  "sessionUiPreferCompact": "Prefer a smaller session ZIP",
+  "sessionUiCompactHelp": "Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.",
+  "sessionUiNeedFullAudio": "Include all session audio to use this option.",
+  "sessionUiExportJson": "Export recipe JSON",
+  "sessionUiExportZip": "Export session ZIP",
+  "sessionUiExportFlac": "Export combined audio (FLAC)",
+  "sessionUiFlacHelp": "One audio file with the session cover. Use a ZIP to keep the session editable.",
+  "sessionUiAudioCancelling": "Cancelling audio export…",
+  "sessionUiCancelAudio": "Cancel audio export",
+  "sessionUiOpenPack": "Open recipe JSON or session ZIP",
+  "sessionUiWorking": "Working on session file",
+  "sessionUiRendering": "Rendering combined audio",
+  "sessionUiSaveSession": "Save session",
+  "sessionUiNamedMixFailed": "Could not save the named mix. Your draft was kept.",
+  "sessionUiMissingToPlay": "Restore the missing audio to play this session.",
+  "sessionUiSavedMissing": "This saved session is missing.",
+  "sessionUiPlayerNotReady": "The player is not ready. Try again in a moment.",
+  "sessionUiNeedMixSource": "Add a source before saving this mix.",
+  "sessionUiProtectedImport": "This session has protected imported files.",
+  "sessionUiUnsafeRemoval": "This session contains files that could not be safely removed.",
+  "sessionUiStorageUnavailable": "Saved session storage is unavailable.",
+  "sessionUiRecipeUnavailable": "Saved session recipe is unavailable.",
+  "sessionUiUnsupportedRecipe": "Unsupported OCF session recipe.",
+  "sessionUiInvalidRecipe": "Invalid OCF session recipe.",
+  "sessionUiInvalidZip": "Invalid or unsupported OCF session ZIP.",
+  "sessionUiArtworkSize": "Choose an image smaller than 8 MB.",
+  "sessionUiArtworkType": "Choose a PNG or JPEG image under 8 MB.",
+  "sessionUiSavedMixDuplicate": "An identical saved mix already exists. Change the name or mix settings.",
+  "mixUiRecorded": "Recorded bed or complete recording",
+  "mixUiSpoken": "Spoken clip",
+  "mixUiGenerated": "Generated noise",
+  "mixUiSource": "Audio source",
+  "mixUiLevel": "Layer level: {amount}",
+  "@mixUiLevel": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLevelMuted": "Layer level: {amount} (muted)",
+  "@mixUiLevelMuted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLayerLevel": "{layer} level",
+  "@mixUiLayerLevel": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiMute": "Mute {layer}",
+  "@mixUiMute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiUnmute": "Unmute {layer}",
+  "@mixUiUnmute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiOff": "Off",
+  "mixUiMissing": "Missing source",
+  "mixUiRepeatGap": "Repeat after gap",
+  "mixUiLoopWhole": "Loop whole file",
+  "mixUiCrossfade": "Crossfade ambience loop",
+  "mixUiCrossfadeHelp": "Blend up to 0.2 seconds at each wrap.",
+  "mixUiFirstClip": "First spoken clip after (seconds)",
+  "mixUiGap": "Gap after the clip ends (seconds)",
+  "mixUiSecondsRange": "0 to 86,400 seconds",
+  "mixUiInvalidSeconds": "Enter valid seconds.",
+  "mixUiInstructions": "Add files above and choose a source for each layer. Complete recordings are not split into stems.",
+  "mixUiNextMix": "Layer levels apply to the next custom mix you play.",
+  "mixUiLiveMix": "Layer levels update the playing mix and your draft.",
+  "mixUiSaveDevice": "Save mix on this device",
+  "mixUiWhite": "white",
+  "mixUiPink": "pink",
+  "mixUiBrown": "brown",
+  "mixUiPercent": "{number}%",
+  "@mixUiPercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mixUiPercentSpoken": "{number} percent",
+  "@mixUiPercentSpoken": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiTrimPreview": "Trim preview",
+  "sessionUiBedChanged": "The selected bed or saved session changed."
 }
