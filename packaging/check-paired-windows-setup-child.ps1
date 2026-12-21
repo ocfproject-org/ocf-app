@@ -222,6 +222,12 @@ public static class OcfSetupPrompt {
     uint owner; GetWindowThreadProcessId(hwnd, out owner);
     return owner == pid && IsWindowVisible(hwnd);
   }
+  public static string Responsiveness(IntPtr hwnd, uint pid) {
+    if (!Owned(hwnd, pid)) return "not-observed";
+    UIntPtr ignored;
+    return SendMessageTimeout(hwnd, 0, UIntPtr.Zero, IntPtr.Zero, 2, 1000, out ignored) == IntPtr.Zero
+      ? "no-WM_NULL-reply" : "WM_NULL-replied";
+  }
   public static bool Cancel(IntPtr hwnd, uint pid, bool accessibleRunning) {
     if (!Owned(hwnd, pid)) return false;
     var candidates = new List<IntPtr>();
@@ -247,7 +253,8 @@ public static class OcfSetupPrompt {
   }
 }
 "@
-function Cancel-InAppUpgrade([string]$StagePath) {
+function Cancel-InAppUpgrade([string]$StagePath, $App) {
+    $appWindow = $App.MainWindowHandle
     $until = [DateTime]::UtcNow.AddSeconds(25)
     $seen = [Collections.Generic.HashSet[uint32]]::new()
     $clicked = $false
@@ -286,6 +293,7 @@ function Cancel-InAppUpgrade([string]$StagePath) {
         if (!$clicked) { Start-Sleep -Milliseconds 250 }
     } until ($clicked -or [DateTime]::UtcNow -ge $until)
     if (!$clicked) {
+        Write-Host ("App platform window: " + [OcfSetupPrompt]::Responsiveness($appWindow,[uint32]$App.Id))
         if ($trustPrompt) { Write-Host 'Observed a Windows trust dialog owned by the disposable account; left unmodified.' }
         else { Write-Host 'No known owned Windows trust dialog caption was confirmed.' }
         throw 'Native owned Inno prompt was not reached from approved app flow; no system security warning bypass attempted.'
@@ -325,11 +333,11 @@ try {
     }
     Write-Output 'Setup B was blocked while A ran; A and synthetic data remained unchanged.'
     $stagedPath = Open-ViaApp $app
-    try { Cancel-InAppUpgrade $stagedPath }
+    try { Cancel-InAppUpgrade $stagedPath $app }
     finally {
         if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
             Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
-                Where-Object { $_ -cmatch '^(open-activated|shell-open-accepted|shell-open-denied|app-catch)$' } |
+                Where-Object { $_ -cmatch '^(open-activated|pre-open-rehash-start|pre-open-rehash-passed|shell-request-entered|shell-open-accepted|shell-open-denied|app-catch)$' } |
                 ForEach-Object { Write-Host "Post-approval private updater phase: $_" }
         }
     }

@@ -64,6 +64,10 @@ boundaries = {
         "      _traceUpdateAction('stage-entered');",
     "        _phase = _UpdatePhase.verified;":
         "        _traceUpdateAction('dialog-open-shown');",
+    "      if (!await setup.stillVerified()) {":
+        "      _traceUpdateAction('pre-open-rehash-start');",
+    "      _handoffAttempted = true;":
+        "      _traceUpdateAction('pre-open-rehash-passed');",
     "    setState(() => _phase = _UpdatePhase.opening);":
         "    _traceUpdateAction('open-activated');",
 }
@@ -87,7 +91,8 @@ void _traceUpdateAction(String phase) {
 needle = "      if (!await action.open(setup.file)) {"
 if text.count(needle) != 1:
     raise ValueError("Exact shell-open trace anchor changed")
-text = text.replace(needle, """      final initiated = await action.open(setup.file);
+text = text.replace(needle, """      _traceUpdateAction('shell-request-entered');
+      final initiated = await action.open(setup.file);
       _traceUpdateAction(initiated ? 'shell-open-accepted' : 'shell-open-denied');
       if (!initiated) {""")
 action.write_text(text)
