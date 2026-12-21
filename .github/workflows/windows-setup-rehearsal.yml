@@ -27,9 +27,9 @@ jobs:
             $zip = "ocf-preview_${version}_windows-x64.zip"
             $url = "https://github.com/ocfproject-org/ocf-app/releases/download/v$version/$zip"
             Invoke-WebRequest -Uri $url -OutFile (Join-Path $env:RUNNER_TEMP $zip)
-            .\packaging\build-windows-setup.ps1 -Zip (Join-Path $env:RUNNER_TEMP $zip) -ZipSha256 $fixtures[$n] -PlannedVersion "$version+$(2000+[int]$n)" -OutputDirectory $output
+            .\packaging\build-windows-setup.ps1 -Zip (Join-Path $env:RUNNER_TEMP $zip) -ZipSha256 $fixtures[$n] -PlannedVersion "$version+$n" -OutputDirectory $output
           }
-          .\packaging\test-windows-setup.ps1 -BaselineSetup (Join-Path $output 'ocf-preview_0.1.0-alpha.238_windows-x64-setup.exe') -CandidateSetup (Join-Path $output 'ocf-preview_0.1.0-alpha.245_windows-x64-setup.exe') -CandidateZip (Join-Path $env:RUNNER_TEMP 'ocf-preview_0.1.0-alpha.245_windows-x64.zip') -BaselineVersion '0.1.0-alpha.238+2238' -CandidateVersion '0.1.0-alpha.245+2245'
+          .\packaging\test-windows-setup.ps1 -BaselineSetup (Join-Path $output 'ocf-preview_0.1.0-alpha.238_windows-x64-setup.exe') -CandidateSetup (Join-Path $output 'ocf-preview_0.1.0-alpha.245_windows-x64-setup.exe') -CandidateZip (Join-Path $env:RUNNER_TEMP 'ocf-preview_0.1.0-alpha.245_windows-x64.zip') -BaselineVersion '0.1.0-alpha.238+238' -CandidateVersion '0.1.0-alpha.245+245'
       - name: Retain tested candidate, never publish a release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

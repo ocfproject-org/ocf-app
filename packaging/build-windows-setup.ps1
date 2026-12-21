@@ -34,7 +34,7 @@ try {
     $exe = Join-Path $stage 'ocf_preview.exe'
     $marker = Join-Path $stage 'ocf-install-channel.json'
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
-    if ($info.ProductVersion -cne $PlannedVersion -or $info.FileVersion -cne $PlannedVersion) { throw 'Portable executable version mismatch.' }
+    if ($info.ProductVersion -cne $PlannedVersion -or $info.FileVersion -cne $PlannedVersion) { throw "Portable executable version mismatch: expected $PlannedVersion; found product $($info.ProductVersion), file $($info.FileVersion)." }
     foreach ($relative in @('ocf_engine.dll','flutter_windows.dll','file_selector_windows_plugin.dll','data\app.so','data\icudtl.dat','data\flutter_assets')) {
         if (!(Test-Path -LiteralPath (Join-Path $stage $relative))) { throw "Missing bundle part $relative." }
     }
