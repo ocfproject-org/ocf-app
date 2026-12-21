@@ -66,3 +66,15 @@ manifest still contains no provisional packs. Locked Flutter dependencies,
 native engine build, default/invalid locale gates, and the real Settings and
 Personal Function text routes passed. This does not publish an installer or
 prove on-device microphone capture, rendered personal sessions or updates.
+
+### Opt-in Linux recording round trip
+
+Set `OCF_TEST_LOCALE_CAPTURE=1` when running the existing three-mirror
+verification command on Linux. The verifier uses only a paced synthetic
+stereo source in a private FIFO and a null playback device. It exercises
+the normal Spanish and Brazilian Portuguese Personal Function recording,
+full audition, acceptance, durable locale-keyed Library lookup, and replay.
+The app tree is pinned; the recorder-title source under review is explicitly
+overlaid before this opt-in test. No real microphone, personal recordings,
+profiles, or packaged installer are used. The default source-only test mode
+does not start a recorder.
