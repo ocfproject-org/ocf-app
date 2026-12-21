@@ -2951,5 +2951,58 @@
   "winUpdateHelpTitle": "Windows Setup updates",
   "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
   "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
-  "winUpdateOpenNotes": "Open release notes"
+  "winUpdateOpenNotes": "Open release notes",
+  "linuxUpdateCheck": "Check for GitHub preview updates",
+  "linuxUpdateNone": "No newer compatible GitHub Debian preview was found.",
+  "linuxUpdateUnavailable": "Couldn't check GitHub for updates. Try again later.",
+  "linuxUpdatePrompt": "Download {tag}?",
+  "@linuxUpdatePrompt": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateExplain": "OCF will download {bytes} bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.",
+  "@linuxUpdateExplain": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCancel": "Cancel",
+  "linuxUpdateDownload": "Download and open installer",
+  "linuxUpdateSent": "Sent to the system handler. Finish in your package installer; OCF has not verified installation.",
+  "linuxUpdateFallback": "The system installer didn't open. You can open the verified file manually.",
+  "linuxUpdateFailed": "Couldn't stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.",
+  "linuxUpdateNotesTitle": "{tag} release notes (as published on GitHub)",
+  "@linuxUpdateNotesTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateClose": "Close",
+  "linuxUpdateVersion": "{tag} • {bytes} bytes",
+  "@linuxUpdateVersion": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateNotes": "Read exact release notes",
+  "linuxUpdateInstall": "Install this GitHub preview",
+  "linuxUpdateGitHub": "Open exact release on GitHub",
+  "linuxUpdateCopy": "Copy verified package path",
+  "linuxUpdateUseFile": "If the installer didn't open, use this file with your package manager or download the release manually from GitHub.",
+  "linuxUpdateHeld": "A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.",
+  "linuxUpdateCleanup": "Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.",
+  "linuxUpdateRemove": "Remove temporary package",
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login."
 }

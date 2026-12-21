@@ -5308,4 +5308,88 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get winUpdateOpenNotes => 'Abrir notas de la versión';
+
+  @override
+  String get linuxUpdateCheck =>
+      'Buscar actualizaciones de la versión preliminar de GitHub';
+
+  @override
+  String get linuxUpdateNone =>
+      'No se encontró una versión preliminar de Debian compatible más reciente en GitHub.';
+
+  @override
+  String get linuxUpdateUnavailable =>
+      'No se pudo buscar actualizaciones en GitHub. Inténtalo más tarde.';
+
+  @override
+  String linuxUpdatePrompt(String tag) {
+    return '¿Descargar $tag?';
+  }
+
+  @override
+  String linuxUpdateExplain(String bytes) {
+    return 'OCF descargará $bytes bytes de GitHub, verificará el paquete de Debian y pedirá al instalador del sistema que lo abra. Las sumas de verificación de GitHub no son firmas independientes. El sistema operativo controla la autorización. OCF no autoriza ni instala la actualización.';
+  }
+
+  @override
+  String get linuxUpdateCancel => 'Cancelar';
+
+  @override
+  String get linuxUpdateDownload => 'Descargar y abrir el instalador';
+
+  @override
+  String get linuxUpdateSent =>
+      'El paquete se envió al sistema. Termina en el instalador de paquetes; OCF no verificó la instalación.';
+
+  @override
+  String get linuxUpdateFallback =>
+      'El instalador del sistema no se abrió. Puedes abrir el archivo verificado manualmente.';
+
+  @override
+  String get linuxUpdateFailed =>
+      'No se pudo preparar y verificar la descarga. No se envió nada al instalador. Abre la versión exacta en GitHub para descargarla manualmente.';
+
+  @override
+  String linuxUpdateNotesTitle(String tag) {
+    return 'Notas de $tag (tal como se publicaron en GitHub)';
+  }
+
+  @override
+  String get linuxUpdateClose => 'Cerrar';
+
+  @override
+  String linuxUpdateVersion(String tag, String bytes) {
+    return '$tag • $bytes bytes';
+  }
+
+  @override
+  String get linuxUpdateNotes => 'Leer las notas de esta versión';
+
+  @override
+  String get linuxUpdateInstall => 'Instalar esta versión preliminar de GitHub';
+
+  @override
+  String get linuxUpdateGitHub => 'Abrir esta versión en GitHub';
+
+  @override
+  String get linuxUpdateCopy => 'Copiar la ruta del paquete verificado';
+
+  @override
+  String get linuxUpdateUseFile =>
+      'Si el instalador no se abrió, usa este archivo con el gestor de paquetes o descarga la versión manualmente desde GitHub.';
+
+  @override
+  String get linuxUpdateHeld =>
+      'Ya hay una descarga reservada para esta sesión. Usa el archivo si aún tienes su ruta o descarga la versión manualmente desde GitHub. Al cerrar sesión, se borra la descarga temporal.';
+
+  @override
+  String get linuxUpdateCleanup =>
+      'Elimina el paquete temporal solo después de cerrar el instalador del sistema. Si no lo eliminas, la copia permanece en el almacenamiento temporal de sesión hasta que cierres la sesión.';
+
+  @override
+  String get linuxUpdateRemove => 'Eliminar el paquete temporal';
+
+  @override
+  String get linuxUpdateRemoveFailure =>
+      'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
 }

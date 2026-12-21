@@ -4,6 +4,19 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 
 [Install OCF on your device](https://ocfproject.org/native-apps/) · [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) · [Project website](https://ocfproject.org/) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ocfproject-org/ocf-app/issues)
 
+### Updates for Linux GitHub previews
+
+On supported Ubuntu or Pop!_OS 24.04 x86-64 installations of the marked
+GitHub Debian preview, open **Settings → About OCF** to check for a newer
+preview. Read that exact version's release notes and confirm the download
+before OCF verifies the file and hands it to your system installer.
+If it does not open, use the verified file path or the exact GitHub release
+link. Use the installer or package manager for authorization. OCF does not
+authorize or perform the install itself. Remove the temporary copy only
+after closing the installer. Older unmarked packages must first update from
+the appropriate GitHub release manually; use your normal package source if
+you installed outside this channel.
+
 ## What you can do
 
 - **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.

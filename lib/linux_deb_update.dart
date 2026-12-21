@@ -10,9 +10,11 @@ typedef ProbeLinuxUpdate = Future<InstalledDesktopPreview?> Function();
 
 /// Private staging, never an install. Keep the file alive during OS handoff.
 final class StagedLinuxDeb {
-  const StagedLinuxDeb(this.file, this.releasePage);
+  const StagedLinuxDeb(this.file, this.releasePage, {File? reservation})
+    : _reservation = reservation;
   final File file;
   final Uri releasePage;
+  final File? _reservation;
 
   /// Launch the registered OS handler, not a shell or an elevated process.
   /// A successful exit means only that the handoff request was accepted.
@@ -29,7 +31,12 @@ final class StagedLinuxDeb {
   }
 
   /// Call only after the user no longer needs the staged copy.
-  Future<void> discard() => file.parent.delete(recursive: true);
+  Future<void> discard() async {
+    final reservation = _reservation;
+    if (reservation == null) return;
+    if (await file.exists()) await file.delete();
+    await reservation.delete();
+  }
 }
 
 bool linuxDebNoticeMatches(
@@ -49,6 +56,34 @@ bool linuxDebNoticeMatches(
 bool linuxDebMetadataMatches(String output, int build) =>
     output == 'ocf-preview\t0.1.0~alpha.$build-1\tamd64\n';
 
+enum LinuxDebStagingProblem implements Exception { occupied }
+
+/// The system owns the runtime directory and removes it at session end.
+/// Reserve one slot across processes, without age-based or automatic deletion.
+Future<File> reserveLinuxDebStagingSlot(Directory runtime) async {
+  final dir = Directory('${runtime.path}/ocf-github-deb-update');
+  final type = await FileSystemEntity.type(dir.path, followLinks: false);
+  if (type != FileSystemEntityType.notFound &&
+      type != FileSystemEntityType.directory) {
+    throw LinuxDebStagingProblem.occupied;
+  }
+  if (type == FileSystemEntityType.notFound) {
+    try {
+      await dir.create();
+    } on FileSystemException {
+      if (await FileSystemEntity.type(dir.path, followLinks: false) !=
+          FileSystemEntityType.directory)
+        rethrow;
+    }
+  }
+  final reservation = File('${dir.path}/reserved');
+  try {
+    return await reservation.create(exclusive: true);
+  } on PathExistsException {
+    throw LinuxDebStagingProblem.occupied;
+  }
+}
+
 Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
   DesktopUpdateNotice notice, {
   required bool confirmed,
@@ -59,13 +94,25 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
       !linuxDebNoticeMatches(await probe(), notice)) {
     throw StateError('Debian update is not confirmed or compatible.');
   }
-  final dir = await Directory.systemTemp.createTemp('ocf-preview-update-');
-  final file = File('${dir.path}/${notice.filename}');
+  final runtime = Platform.environment['XDG_RUNTIME_DIR'];
+  if (runtime == null || !RegExp(r'^/run/user/[0-9]+$').hasMatch(runtime)) {
+    throw const FileSystemException(
+      'User session runtime directory unavailable.',
+    );
+  }
+  final reservation = await reserveLinuxDebStagingSlot(Directory(runtime));
+  final file = File('${reservation.parent.path}/${notice.filename}');
+  final staged = StagedLinuxDeb(
+    file,
+    notice.releasePage,
+    reservation: reservation,
+  );
   final client = HttpClient()
     ..autoUncompress = false
     ..connectionTimeout = const Duration(seconds: 20);
   final deadline = Stopwatch()..start();
   const overall = Duration(minutes: 6);
+  var ownsFile = false;
   Duration remaining() {
     final time = overall - deadline.elapsed;
     if (time <= Duration.zero)
@@ -109,6 +156,8 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
       );
     }
     var bytes = 0;
+    await file.create(exclusive: true);
+    ownsFile = true;
     final sink = file.openWrite();
     try {
       await for (final chunk in response.timeout(const Duration(seconds: 20))) {
@@ -141,9 +190,13 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
         'Debian package metadata or installed channel changed.',
       );
     }
-    return StagedLinuxDeb(file, notice.releasePage);
+    return staged;
   } catch (_) {
-    await dir.delete(recursive: true);
+    if (ownsFile) {
+      await staged.discard();
+    } else {
+      await reservation.delete();
+    }
     rethrow;
   } finally {
     client.close(force: true);
