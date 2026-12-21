@@ -26,16 +26,20 @@ audit=1bd683830f91607349e674a1a6ec8ff71d6f8057
 version=0.1.0-alpha.240
 fetch_exact() {
     local repo=$1 dir=$2 revision=$3
+    printf "Fetching exact %s %.12s\n" "$repo" "$revision"
     git -C "$dir" fetch --quiet --depth 1 --no-tags "https://github.com/ocfproject-org/$repo.git" "$revision"
     test "$(git -C "$dir" rev-parse --verify 'FETCH_HEAD^{commit}')" = "$revision"
 }
-mkdir -- "$work"/{appgit,coregit,audiogit,app,core,audio,practice,out,deliver,ordinary,replay,packet}
-for dir in appgit coregit audiogit; do git init -q "$work/$dir"; done
-for pin in "$runtime" "$base" "$audit"; do fetch_exact ocf-app "$work/appgit" "$pin"; done
+mkdir -- "$work"/{appgit,basegit,auditgit,coregit,audiogit,oldaudiogit,app,core,audio,practice,out,deliver,ordinary,replay,packet}
+for dir in appgit basegit auditgit coregit audiogit oldaudiogit; do git init -q "$work/$dir"; done
+fetch_exact ocf-app "$work/appgit" "$runtime"
+fetch_exact ocf-app "$work/basegit" "$base"
+fetch_exact ocf-app "$work/auditgit" "$audit"
 fetch_exact open-consciousness-functions "$work/coregit" "$core"
-for pin in "$audio" "$old_audio"; do fetch_exact open-consciousness-functions-audio "$work/audiogit" "$pin"; done
+fetch_exact open-consciousness-functions-audio "$work/audiogit" "$audio"
+fetch_exact open-consciousness-functions-audio "$work/oldaudiogit" "$old_audio"
 git -C "$work/appgit" archive "$runtime" | tar -x -C "$work/ordinary"
-git -C "$work/appgit" archive "$base" | tar -x -C "$work/app"
+git -C "$work/basegit" archive "$base" | tar -x -C "$work/app"
 git -C "$work/coregit" archive "$core" | tar -x -C "$work/core"
 run_projection() {
   local label=$1
@@ -68,7 +72,7 @@ git -C "$work/audiogit" show "$audio:site/assets/js/affirmations-data.js" >"$wor
 for locale in es pt-BR; do
   path="docs/localization/affirmations-drafts/$locale.json"
   git -C "$work/audiogit" show "$audio:$path" >"$work/audio/$locale.json"
-  git -C "$work/audiogit" show "$old_audio:$path" >"$work/audio/stale-$locale.json"
+  git -C "$work/oldaudiogit" show "$old_audio:$path" >"$work/audio/stale-$locale.json"
 done
 cp -a -- "$work/app/." "$stage/"
 cp -a -- assets/catalog/preparation-locales-draft "$stage/assets/catalog/"
@@ -109,7 +113,7 @@ assert data.count(old) == 1
 # This marker is written only after exact Git export and clean replay.
 out.write_text(data.replace(old, new))
 PY
-git -C "$work/appgit" show "$audit:tool/audit_locale_surfaces.py" >"$work/ordinary/tool/app-locale-audit.py"
+git -C "$work/auditgit" show "$audit:tool/audit_locale_surfaces.py" >"$work/ordinary/tool/app-locale-audit.py"
 inventory_sha=$(python3 "$work/ordinary/tool/app-locale-audit.py" inventory | jq -er .inventory_sha256)
 # This inventory describes the exact ordinary #273 baseline, not installed coverage.
 PYTHONPATH="$root/packaging" python3 - "$root/packaging/freeze-linux-portable-locale.py" \
