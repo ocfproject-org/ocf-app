@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/language_store.dart';
+import 'package:ocf_preview/main.dart' as app;
+import 'package:ocf_preview/media.dart';
+import 'package:ocf_preview/private_locale_registry.dart';
+import 'package:ocf_preview/private_morning_cues.dart';
+import 'package:ocf_preview/practice_reader.dart';
+import 'package:ocf_preview/morning_routine_editor.dart';
+import 'package:ocf_preview/morning_cue_picker.dart';
+import 'package:ocf_preview/web_backup.dart';
+import 'package:ocf_preview/web_backup_store.dart';
+import 'package:ocf_preview/settings_dropdown.dart';
+import 'package:ocf_preview/welcome.dart';
+
+class NoDartHttp extends HttpOverrides {
+  int attempts = 0;
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    attempts++;
+    throw StateError('The bundled My Morning probe does not allow Dart HTTP');
+  }
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Simulator: actual My Morning selected localizations and stable saved IDs', (t) async {
+    expect(Platform.isIOS, isTrue);
+    expect(OcfLanguage.approvedChoices, [OcfLanguage.device, OcfLanguage.english]);
+    final http = NoDartHttp();
+    HttpOverrides.global = http;
+    addTearDown(() => HttpOverrides.global = null);
+    expect(privateProvisionalLocalesAvailable, isTrue,
+      reason: 'This exact private Apple staging build must carry its established launch flag.');
+    final library = await ManagedLibrary.open();
+    final cache = Directory('${library.root.path}/catalog-cache');
+    expect(await cache.exists(), isFalse, reason: 'Expected a fresh Simulator install.');
+    final language = LocalLanguageStore(root: library.root);
+    final welcome = LocalWelcomeStore(root: library.root);
+    await welcome.dismiss();
+    await language.save(OcfLanguage.english);
+    // Use the same projected startup and production Settings as the staged
+    // build, rather than injecting choices that can disagree with its reader.
+    final frameworkError = FlutterError.onError;
+    final platformError = PlatformDispatcher.instance.onError;
+    app.main();
+    FlutterError.onError = frameworkError;
+    PlatformDispatcher.instance.onError = platformError;
+    final home = find.byType(app.OcfPreview);
+    for (var i = 0; i < 100 && home.evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    await t.pumpAndSettle();
+    expect(home, findsOneWidget, reason: 'Real staged entry admitted the canonical packs.');
+    expect(t.widget<app.OcfPreview>(home).languageChoices, OcfLanguage.values);
+    expect(t.widget<app.OcfPreview>(home).personalDraftLoader, isNotNull);
+    final store = WebBackupStore(library.root);
+    final routes = <String>[];
+
+    var step = 'launch';
+    Finder tab(String label) => find.byWidgetPredicate(
+      (widget) => widget is NavigationDestination && widget.label == label,
+    );
+    Finder rootTab(int index) => find.byKey(PageStorageKey('root-tab-$index'));
+    Future<void> selectTab(String label, int index) async {
+      final node = tab(label);
+      expect(node, findsOneWidget, reason: '$step: visible destination $label');
+      await t.tap(node, warnIfMissed: true);
+      await t.pumpAndSettle();
+      final nav = find.byType(NavigationBar);
+      expect(t.widget<NavigationBar>(nav).selectedIndex, index,
+          reason: '$step: destination actually selected');
+      expect(rootTab(index), findsOneWidget, reason: '$step: selected tab body mounted');
+    }
+    Future<void> reveal(Finder finder, {Finder? within}) async {
+      await t.pumpAndSettle();
+      final scroll = within == null ? find.byType(Scrollable) :
+        find.descendant(of: within, matching: find.byType(Scrollable));
+      // Don't call finder.first before a lazy ListView actually builds its row.
+      // Start at the top if a prior visit preserved this list's scroll offset.
+      if (finder.evaluate().isEmpty && scroll.evaluate().isNotEmpty) {
+        final viewport = scroll.first;
+        final controller = t.state<ScrollableState>(viewport).position;
+        if (controller.hasContentDimensions && controller.pixels != controller.minScrollExtent) {
+          controller.jumpTo(controller.minScrollExtent);
+          await t.pumpAndSettle();
+        }
+        for (var i = 0; i < 35 && finder.evaluate().isEmpty; i++) {
+          final before = controller.pixels;
+          await t.drag(viewport, const Offset(0, -100));
+          await t.pumpAndSettle();
+          if (controller.pixels == before) break;
+        }
+      }
+      expect(finder, findsWidgets, reason: '$step: $finder');
+      await t.ensureVisible(finder.first);
+      await t.pumpAndSettle();
+    }
+    Future<void> tap(Finder finder, {Finder? within}) async {
+      await reveal(finder, within: within);
+      final visible = finder.hitTestable();
+      expect(visible, findsWidgets, reason: '$step: $finder must accept a tap');
+      await t.tap(visible.first);
+      await t.pumpAndSettle();
+    }
+    Future<void> pop(Finder currentPage) async {
+      Navigator.of(t.element(currentPage.first)).pop();
+      await t.pumpAndSettle();
+    }
+    Future<void> choose(AppLocalizations previous, String item, OcfLanguage expected) async {
+      step = "change language from ${previous.localeName}";
+      await selectTab(previous.tabSettings, 3);
+      final dropdown = find.byType(SettingsDropdown<OcfLanguage>);
+      await tap(find.descendant(
+        of: dropdown, matching: find.byType(DropdownButton<OcfLanguage>),
+      ));
+      await t.tap(find.text(item).hitTestable().last);
+      await t.pumpAndSettle();
+      expect(await language.load(), expected);
+    }
+
+    const cueId = 'OCF-CMD-FND-002-PRIMARY';
+    const affirmationId = 'public:p-639146321c5e181db5f6';
+    const englishAffirmation =
+      'I am happy, healthy, wealthy, and abundant in all things in all ways!!';
+    String? savedWire;
+    final seenCue = <String>{};
+    final seenAffirmation = <String>{};
+    for (final (tag, locale) in [
+      ('en-US', const Locale('en')),
+      ('es', const Locale('es')),
+      ('pt-BR', const Locale('pt', 'BR')),
+      ('en-US', const Locale('en')),
+    ]) {
+      final copy = await AppLocalizations.delegate.load(locale);
+      final cues = await loadPrivateMorningCues(const {}, locale);
+      final cue = cues.singleWhere((row) =>
+        row.row['kind'] == 'function' && row.row['command'] == cueId);
+      final pack = await loadPracticeCatalog(locale: locale);
+      expect(pack.lines, hasLength(783), reason: '$tag bundled affirmation pack');
+      final wording = pack.lines.singleWhere((row) => row['id'] == affirmationId)['text'] as String;
+      if (tag == 'en-US') {
+        expect(wording, englishAffirmation);
+        expect(cue.text, 'Plus Focus');
+      }
+      if (routes.length < 3) {
+        expect(seenCue.add(cue.text), isTrue, reason: '$tag cue must not fall back to English/another locale');
+        expect(seenAffirmation.add(wording), isTrue, reason: '$tag affirmation must not fall back');
+      }
+
+      step = '$tag native My Morning shelf';
+      await selectTab(copy.tabPlay, 0);
+      final morning = find.descendant(
+        of: rootTab(0), matching: find.widgetWithText(OutlinedButton, copy.myMorning),
+      );
+      await tap(morning, within: rootTab(0));
+      final shelf = find.byType(PracticeReader);
+      expect(shelf, findsOneWidget, reason: step);
+      expect(find.text(copy.myMorning), findsWidgets, reason: step);
+
+      if (savedWire == null) {
+        step = '$tag add canonical cue from the ordinary picker';
+        await tap(find.widgetWithText(OutlinedButton, copy.prEditMorning), within: shelf);
+        final editor = find.byType(MorningRoutineEditor);
+        await tap(find.widgetWithText(OutlinedButton, copy.mrChooseCue), within: editor);
+        final picker = find.byType(MorningCuePicker);
+        final cueSearch = find.descendant(of: picker, matching: find.byType(TextField));
+        await t.enterText(cueSearch, cue.text);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await t.pumpAndSettle();
+        await tap(find.widgetWithText(ListTile, cue.text), within: picker);
+
+        step = '$tag add bundled affirmation from the ordinary picker';
+        await tap(find.widgetWithText(OutlinedButton, copy.mrAddAffirmations), within: editor);
+        await t.enterText(find.byType(TextField), wording);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await t.pumpAndSettle();
+        await tap(find.widgetWithText(CheckboxListTile, wording));
+        await tap(find.widgetWithText(FilledButton, copy.mrAddSelected(1)));
+        await tap(find.widgetWithText(FilledButton, copy.mrSave), within: editor);
+        expect(editor, findsNothing, reason: '$step: save returned to My Morning');
+      }
+
+      step = '$tag exact saved cue and affirmation on the shelf';
+      await reveal(find.text(cue.text), within: shelf);
+      await reveal(find.text('1. ${cue.title}'), within: shelf);
+      await reveal(find.text(wording), within: shelf);
+      final saved = await store.load();
+      final rows = saved['routine'] as List;
+      expect(rows, hasLength(1), reason: step);
+      expect((rows.single as Map)['command'], cueId, reason: step);
+      expect(nativeMorningAffirmations(saved), [affirmationId], reason: step);
+      final wire = canonical([rows, nativeMorningAffirmations(saved)]);
+      if (savedWire == null) {
+        savedWire = wire;
+        routes.add('en-US:saved');
+      } else {
+        expect(wire, savedWire, reason: '$step: switching presentation must not rewrite a snapshot');
+        routes.add(tag == 'en-US' ? 'en-US:return' : '$tag:unchanged');
+      }
+      await pop(shelf);
+      switch (routes.length) {
+        case 1:
+          await choose(copy, 'Español', OcfLanguage.spanish);
+        case 2:
+          await choose(copy, 'Português (Brasil)', OcfLanguage.brazilianPortuguese);
+        case 3:
+          await choose(copy, 'English', OcfLanguage.english);
+      }
+    }
+    expect(http.attempts, 0);
+    binding.reportData = {
+      'routes': routes,
+      'stableCue': cueId,
+      'stableAffirmation': affirmationId,
+      'dartHttpAttempts': http.attempts,
+    };
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+}

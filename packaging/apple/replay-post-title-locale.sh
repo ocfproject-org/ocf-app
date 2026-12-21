@@ -10,7 +10,9 @@ umask 077
    ( ( ${GITHUB_HEAD_REF:-} == qa/apple-portable-post-title-rehearsal &&
        ${GITHUB_BASE_REF:-} == fix/locale-default-named-timeline ) ||
      ( ${GITHUB_HEAD_REF:-} == qa/apple-hosted-localized-catalog &&
-       ${GITHUB_BASE_REF:-} == qa/apple-portable-post-title-rehearsal ) ) ]]
+       ${GITHUB_BASE_REF:-} == qa/apple-portable-post-title-rehearsal ) ||
+     ( ${GITHUB_HEAD_REF:-} == qa/apple-hosted-my-morning &&
+       ${GITHUB_BASE_REF:-} == qa/apple-hosted-localized-catalog ) ) ]]
 work=$(cd -- "$1" && pwd -P)
 [[ $work == "$(cd -- "${RUNNER_TEMP:?}" && pwd -P)"/ocf-apple-replay.* && -z "$(ls -A -- "$work")" ]]
 export TMPDIR=/tmp GIT_LFS_SKIP_SMUDGE=1 PYTHONDONTWRITEBYTECODE=1
@@ -19,6 +21,9 @@ trap 'rm -rf -- "$stage"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 runtime=328cb95d48cec20ff4501b7e4db325f546269698
+if [[ ${GITHUB_HEAD_REF:-} == qa/apple-hosted-my-morning ]]; then
+  runtime=516e3f1727639a64471f12208b2ec1e08eb31039
+fi
 base=ed8075928a30f72289451d0f4186a82ea1b9e443
 core=cd221c5d39d21a071419607753f546948287b13e
 audio=ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe
@@ -106,4 +111,5 @@ for relative in pubspec.lock lib/timeline.dart lib/timeline_page.dart \
     assets/personal/en-US.json assets/practice/affirmations.json; do
   cmp -- "$work/ordinary/$relative" "$work/replay/$relative"
 done
-printf 'Verified: exact #273 Timeline, lockfile, and canonical English inputs\n'
+cmp -- "$work/ordinary/assets/practice/morning-cues.json" "$work/replay/assets/practice/morning-cues.json"
+printf 'Verified: exact runtime %s Timeline, lockfile, and canonical English inputs\n' "$runtime"
