@@ -429,6 +429,10 @@ void main() {
     Future<void> verifyHelpReport(String locale) async {
       await selectDestination(copy.tabSettings);
       final entry=find.text(copy.listeningHelp);
+      // Language selection can leave Settings scrolled down from the Help entry.
+      if(entry.hitTestable().evaluate().isEmpty) {
+        await t.scrollUntilVisible(entry,-120,scrollable:find.byType(Scrollable).first);
+      }
       await tap(entry);
       await until('actual listening Help ready '+locale,
         ()=>find.byType(ListeningHelpPage).evaluate().isNotEmpty &&
