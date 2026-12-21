@@ -7,8 +7,10 @@ umask 077
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted &&
    ${GITHUB_REPOSITORY:-} == ocfproject-org/ocf-app &&
    ${GITHUB_EVENT_NAME:-} == pull_request &&
-   ${GITHUB_HEAD_REF:-} == qa/apple-portable-post-title-rehearsal &&
-   ${GITHUB_BASE_REF:-} == fix/locale-default-named-timeline ]]
+   ( ( ${GITHUB_HEAD_REF:-} == qa/apple-portable-post-title-rehearsal &&
+       ${GITHUB_BASE_REF:-} == fix/locale-default-named-timeline ) ||
+     ( ${GITHUB_HEAD_REF:-} == qa/apple-hosted-localized-catalog &&
+       ${GITHUB_BASE_REF:-} == qa/apple-portable-post-title-rehearsal ) ) ]]
 work=$(cd -- "$1" && pwd -P)
 [[ $work == "$(cd -- "${RUNNER_TEMP:?}" && pwd -P)"/ocf-apple-replay.* && -z "$(ls -A -- "$work")" ]]
 export TMPDIR=/tmp GIT_LFS_SKIP_SMUDGE=1 PYTHONDONTWRITEBYTECODE=1
