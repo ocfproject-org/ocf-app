@@ -1,0 +1,55 @@
+{
+  "assets": {
+    "CHANGELOG.md": "74b7b10cb8de499e914057affdabff0488a673aebddebb99ad34998518d6c774",
+    "assets/catalog/catalog.json": "ad49e049bf49964a8ddf300a2352d58a66a4a99ccde553f6f1c1600fd2cc5eee",
+    "assets/catalog/documentation-index.json": "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0",
+    "assets/catalog/function-guides.json": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
+    "assets/catalog/function-locales-draft/browse-cues-es.json": "2296bdb31e760245a561336146cce6816da40d19fc49f5ec24abf48629c85857",
+    "assets/catalog/function-locales-draft/browse-cues-pt-BR.json": "75d1972b992c35b9d82d448bd0b77878bd2e977ca8620392f7366c12b34daba2",
+    "assets/catalog/function-locales-draft/cue-prose-es.json": "6fa5106d42beb3cd555a9b5dba83ae7ed40dad5a8c35dc181772a2b740e4aeb9",
+    "assets/catalog/function-locales-draft/cue-prose-pt-BR.json": "d8d26793b1e0367e298ecc6fbbacfb95ecfd1d8d80e77f6d3763fc78b11a1ac2",
+    "assets/catalog/function-locales-draft/es.json": "8f162e2412a13fc034c799ccfbc69ab958bc94f254c49ec916e60972b8a1b6f1",
+    "assets/catalog/function-locales-draft/guide-supplement-es.json": "72e872c62a964a134d831e08bcddeff731625fc3312ec51d9749fbecd657c344",
+    "assets/catalog/function-locales-draft/guide-supplement-pt-BR.json": "5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79",
+    "assets/catalog/function-locales-draft/pt-BR.json": "77ffb70ab6dcd784dc8ecce0b473a4b83afa7dbf0b473f1a35594b134032b2ad",
+    "assets/catalog/preparation-locales-draft/es.json": "d57de72d0e5fd91bf8004ad7bbea98f98b9cb1fb4548685931cf475cdf327ee7",
+    "assets/catalog/preparation-locales-draft/pt-BR.json": "09e66d2b329b2ea9466546ba5bb4bf700425a646eacf10efaff0c21658507b8e",
+    "assets/help/listening-help-es.json": "f196982c7058a791c12909cf20d3ae8846e6c8b24713ec749cc1aa45156fa789",
+    "assets/help/listening-help-pt-BR.json": "2b70941395107c612ad61eae46e158d2d54a55a3ffe3022a533f6ef3b960ee55",
+    "assets/help/listening-help.json": "8faa0d8c44bb4da740b228005e8085cf8eb3668a403d811ecd5ed846dc81ae6e",
+    "assets/help/release-notes-es.json": "a44431b194cd5c8aaa56bfee6bcd69a65e77dd0e5403d3d1966983442e805058",
+    "assets/help/release-notes-pt-BR.json": "af9ec3975d76d418c933712d5ce6d7719b3c1bc6a1e27da3afed8548b354eb2b",
+    "assets/legal/android-privacy-es.md": "de0c7ac074a45909fc9b03aaf6c91414c5adb01d6b7bfcc82823f6a6b00e2920",
+    "assets/legal/android-privacy-pt-BR.md": "f59d755887b94d304f2335f0798bd02e5f89b5117dc20388e48d162e545266af",
+    "assets/legal/android-privacy.md": "fcc9b1d32edcf8c87ec509b21ce629c6adebe1a506352341428a5a3b1d7fb0a8",
+    "assets/personal/en-US.json": "fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c",
+    "assets/personal/provisional/es.json": "226804ccf1533dc7b7bfce2c1514a7c7b8b3092bebda9a6ebd54843b3cbe11af",
+    "assets/personal/provisional/pt-BR.json": "8c1acffbe9c549af78a1ab8047bc539e67716534cd6057e1cba103df007ce920",
+    "assets/practice/affirmations-es.json": "06fd96e85008b1d26561a3e2db02e171fa4d148e1ca1c7ae22a50a2955064c8f",
+    "assets/practice/affirmations-pt-BR.json": "c8e8b9bc1707df023c9aa27784fa576db0c032974f04970bc8e21b5e373096f6",
+    "assets/practice/affirmations.json": "e1f80fce248609e77c17176909b20f5ef4c70b6c53ea9aecf0495894373ffe9e",
+    "assets/practice/morning-cues-es.json": "9ce281338fde8cda9493805a1404fa7465bd086943dd2738223388190a4a836b",
+    "assets/practice/morning-cues-pt-BR.json": "2d05c6b6fcc34592b1fb3aa91aa84fde40462f5a21bd24fce73591bc193534c3",
+    "assets/practice/morning-cues.json": "ff23a290c950895b69ddcb046586f14339ba9256222ae233ec8e1a0235894935"
+  },
+  "inventory_sha256": "168c937211c70a16eb1fda33051dcf1dd4c500df12635a974bd387dcde6125d7",
+  "locales": [
+    "es",
+    "pt-BR"
+  ],
+  "registry_sha256": "9b679886e766ef57f584713bc779e9e8757f0a77680078b43a9b0495dcd00586",
+  "revisions": {
+    "app": "328cb95d48cec20ff4501b7e4db325f546269698",
+    "audio": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe",
+    "core": "cd221c5d39d21a071419607753f546948287b13e",
+    "website": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe"
+  },
+  "schema": 1,
+  "status": "provisional",
+  "target": {
+    "architecture": "x64",
+    "channel": "windows-direct",
+    "platform": "windows"
+  },
+  "version": "0.1.0-alpha.240"
+}

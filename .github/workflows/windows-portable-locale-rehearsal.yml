@@ -1,0 +1,99 @@
+name: Windows exact locale rehearsal (no publication)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-portable-locale-rehearsal.yml'
+      - 'packaging/freeze_windows_locale_plan.py'
+      - 'packaging/replay-windows-portable-projection.sh'
+      - 'packaging/rehearse-windows-portable-locale.ps1'
+      - 'packaging/stage_windows_portable_locale.py'
+      - 'docs/localization/windows-alpha-240-plan.json'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-rehearsal:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'qa/windows-portable-locale-frozen' &&
+      github.base_ref == 'qa/windows-portable-locale-launcher'
+    name: Exact standard ZIP, native decoder and non-elevated launch when available
+    runs-on: windows-2025
+    timeout-minutes: 28
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      TRUE_MAIN: 829e9ca00a898f56bb7781dfd5947aedf99ecf3e
+      WINDOWS_BUILD: '240'
+      EXPECTED_PLAN: 5b70b08a07e2a2428894d457903498916198845c73e59b7745ed33b1a7cb2de5
+      EXPECTED_PROJECTION: b42baf26e62549fefa7f31b567fa7bb649e911ea79bff5ebeee43d7d9680142a
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Replay exact canonical sources and verify the independent Windows freeze
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/ocf-win-replay.XXXXXXXX")
+          printf 'OCF_WINDOWS_WORK=%s\n' "$(cygpath -w "$work")" >> "$GITHUB_ENV"
+          bash packaging/replay-windows-portable-projection.sh "$work" | tee "$work/replayed.jsonl"
+          cmp -- docs/localization/windows-alpha-240-plan.json "$work/packet/locale-plan.json"
+          tail -n 1 "$work/replayed.jsonl" | jq -e --arg plan "$EXPECTED_PLAN" --arg tree "$EXPECTED_PROJECTION" '
+            .status == "windows-source-measurement-only" and .asset_count == 31 and
+            .plan_sha256 == $plan and .projection_sha256 == $tree
+          ' > /dev/null
+      - name: Install the official pinned Flutter toolchain
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:OCF_WINDOWS_WORK 'flutter'
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter checkout failed.' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $env:FLUTTER_REVISION) {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Verify the exact ZIP without creating an installer artifact
+        shell: pwsh
+        run: |
+          $principal = [Security.Principal.WindowsPrincipal]::new(
+              [Security.Principal.WindowsIdentity]::GetCurrent()
+          )
+          $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+          if ($elevated) {
+              Write-Warning 'Runner token is elevated; non-elevated launch not attempted.'
+          }
+          $parameters = @{
+              Repository = (Join-Path $env:OCF_WINDOWS_WORK 'appgit')
+              Projection = (Join-Path $env:OCF_WINDOWS_WORK 'replay')
+              Plan = (Join-Path $env:OCF_WINDOWS_WORK 'packet/locale-plan.json')
+              TrueMain = $env:TRUE_MAIN
+              PlanSha256 = $env:EXPECTED_PLAN
+              ProjectionSha256 = $env:EXPECTED_PROJECTION
+              Build = [int]$env:WINDOWS_BUILD
+              BuildOnly = $elevated
+          }
+          & './packaging/rehearse-windows-portable-locale.ps1' @parameters
+      - name: Remove only the job-owned workspace
+        if: always() && env.OCF_WINDOWS_WORK != ''
+        shell: pwsh
+        run: |
+          $root = Split-Path -Parent $env:OCF_WINDOWS_WORK
+          $name = Split-Path -Leaf $env:OCF_WINDOWS_WORK
+          if ($root -ne $env:RUNNER_TEMP -or $name -notmatch '^ocf-win-replay\.[A-Za-z0-9]{8}$') {
+              throw 'Refusing to remove a path outside this job workspace.'
+          }
+          Remove-Item -LiteralPath $env:OCF_WINDOWS_WORK -Recurse -Force

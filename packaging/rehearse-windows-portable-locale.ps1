@@ -8,7 +8,8 @@ param(
     [Parameter(Mandatory)][string]$ProjectionSha256,
     [Parameter(Mandatory)][string]$Plan,
     [Parameter(Mandatory)][string]$PlanSha256,
-    [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Build
+    [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Build,
+    [switch]$BuildOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
@@ -17,7 +18,7 @@ if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
 $principal = [Security.Principal.WindowsPrincipal]::new(
     [Security.Principal.WindowsIdentity]::GetCurrent()
 )
-if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+if (!$BuildOnly -and $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Run in a standard non-elevated Windows user session.'
 }
 
@@ -39,7 +40,7 @@ try {
 
     # This isolated copy of the ordinary Windows bundler launches only the
     # extracted ZIP; its native audio smoke uses a synthetic file.
-    & (Join-Path $source 'packaging/build-windows-preview.ps1') -OutputDirectory $archiveDir -SmokeNativeAudio -SmokeLaunch
+    & (Join-Path $source 'packaging/build-windows-preview.ps1') -OutputDirectory $archiveDir -SmokeNativeAudio -SmokeLaunch:(!$BuildOnly)
     $archive = Join-Path $archiveDir "ocf-preview_$($proof.version)_windows-x64.zip"
     $sha = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     $probe = Join-Path $PSScriptRoot 'windows_portable_locale_probe.py'
@@ -50,7 +51,12 @@ try {
     )
     & python -B -X utf8 $probe @probeArgs
     if ($LASTEXITCODE -ne 0) { throw 'Exact archive preflight did not pass.' }
-    Write-Output 'Verified standard-user launch and synthetic decode on this exact ZIP. OS locale choice, routes, Settings persistence and physical output were not tested.'
+    if ($BuildOnly) {
+        Write-Warning 'Exact ZIP built and decoded the synthetic file; launch was not attempted in build-only mode.'
+    } else {
+        Write-Output 'Verified non-elevated launch and synthetic decode on this exact ZIP.'
+    }
+    Write-Output 'OS locale choice, routes, Settings persistence and physical output were not tested.'
 } finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
 }

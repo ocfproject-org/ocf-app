@@ -80,3 +80,22 @@ preflight result is never accepted as runtime evidence.
    and test profiles when finished. No installer or artifacts are published.
    Once real results exist, use the full #248 evidence against the exact source
    inventory, package digest and tested source via #261's release verifier.
+
+## Fixed Alpha.240 hosted rehearsal
+
+The separate Windows plan is [frozen here](windows-alpha-240-plan.json).
+The no-publish workflow independently compares the observed hashes to these
+pre-recorded local source measurements before building:
+
+- Projected tree b42baf26e62549fefa7f31b567fa7bb649e911ea79bff5ebeee43d7d9680142a
+- Plan 5b70b08a07e2a2428894d457903498916198845c73e59b7745ed33b1a7cb2de5
+- Packaged receipt expected f8f88b02575ece1ce5afd313677faa491ec284c595dc7032033c592f2e5d9b8b
+
+The exact runtime App source is #273; the Morning Cues App content source
+remains the older canonical pin. The existing renderer generates private
+Alpha.240 notes for the recorded ancestry range rather than passing off the
+old tracked changelog as current. The downstream Windows builder does not
+re-render them. No source archive, installer, replay packet or synthetic
+fixtures are uploaded. If the hosted process has an elevated token, run
+build/native-decoder verification only. Such a job does not prove
+non-elevated startup, OS locale selection, local playback or saved settings.
