@@ -3452,7 +3452,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.';
+      'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.';
 
   @override
   String get segExit => 'Exit signal';
@@ -3527,7 +3527,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Choose a supported awake Focus level for the outgoing sweep.';
+      'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'For the stereo sweep after “$block”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.';
+  }
 
   @override
   String get segSweepOrExit =>

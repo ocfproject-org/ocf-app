@@ -3528,7 +3528,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Para pasar de un nivel de Foco en vigilia a otro. Mezcla los fondos en la transición y el barrido se desvanece en los 4 segundos siguientes.';
+      'Entre dos niveles de Foco distintos: 10, 11, 12, 15 o 21. El barrido empieza 30 segundos antes de la transición y se desvanece durante los primeros 4 segundos del siguiente bloque. Esto es independiente del fundido entre pistas de fondo.';
 
   @override
   String get segExit => 'Señal de salida';
@@ -3605,7 +3605,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Elige un nivel compatible de Foco en vigilia para el barrido de salida.';
+      'Elige Foco 10, 11, 12, 15 o 21 para el barrido estéreo de este bloque.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'Para el barrido estéreo después de «$block», elige un nivel de Foco distinto para el siguiente bloque: 10, 11, 12, 15 o 21.';
+  }
 
   @override
   String get segSweepOrExit =>

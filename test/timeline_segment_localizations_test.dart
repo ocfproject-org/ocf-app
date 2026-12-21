@@ -59,6 +59,32 @@ Future<void> _tap(
 
 void main() {
   for (final locale in _locales) {
+    test(
+      'stereo sweep explains supported levels and timing: $locale',
+      () async {
+        final copy = await AppLocalizations.delegate.load(locale);
+        for (final level in ['10', '11', '12', '15', '21']) {
+          expect(copy.segSweepHelp, contains(level));
+          expect(copy.segSweepInvalid, contains(level));
+          expect(copy.segSweepNextInvalid('Example block'), contains(level));
+        }
+        expect(copy.segSweepHelp, contains('30'));
+        expect(copy.segSweepHelp, contains('4'));
+      expect(
+        copy.segSweepHelp,
+        endsWith(switch (locale.languageCode) {
+          'es' => 'Esto es independiente del fundido entre pistas de fondo.',
+          'pt' => 'Isso é separado da transição entre as faixas de fundo.',
+          _ => 'This is separate from the fade between beds.',
+        }),
+      );
+        expect(
+          copy.segSweepNextInvalid('Example block'),
+          contains('Example block'),
+        );
+      },
+    );
+
     testWidgets(
       'real segment editor retains timing and managed audio at 200%: $locale',
       (tester) async {

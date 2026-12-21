@@ -5767,7 +5767,7 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepHelp.
   ///
   /// In en, this message translates to:
-  /// **'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.'**
+  /// **'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.'**
   String get segSweepHelp;
 
   /// No description provided for @segExit.
@@ -5893,8 +5893,14 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Choose a supported awake Focus level for the outgoing sweep.'**
+  /// **'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.'**
   String get segSweepInvalid;
+
+  /// No description provided for @segSweepNextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.'**
+  String segSweepNextInvalid(String block);
 
   /// No description provided for @segSweepOrExit.
   ///

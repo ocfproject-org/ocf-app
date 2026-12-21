@@ -50,6 +50,17 @@ int _parseTime(String text) {
   return timelineFramesForSeconds(seconds);
 }
 
+String _sweepValidationCopy(AppLocalizations copy, String message) {
+  const suffix =
+      '” needs a different awake Focus level in the next block for its sweep.';
+  if (message.startsWith('“') && message.endsWith(suffix)) {
+    return copy.segSweepNextInvalid(
+      message.substring(1, message.length - suffix.length),
+    );
+  }
+  return message;
+}
+
 class TimelinePage extends StatefulWidget {
   const TimelinePage({
     this.focusDownloads,
@@ -159,7 +170,9 @@ class _TimelinePageState extends State<TimelinePage> {
               reference.index < 0 ||
               reference.index >= items.length ||
               jsonEncode(items[reference.index].toJson()) != reference.recipe) {
-            setState(() => _status = 'This block changed. Go back to Library and check the recording again.');
+            setState(
+              () => _status = 'This block changed. Go back to Library and check the recording again.',
+            );
             return;
           }
           if (inDraft) {
@@ -235,7 +248,10 @@ class _TimelinePageState extends State<TimelinePage> {
         }
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () => _status = _sweepValidationCopy(ocfStrings(context), e.message),
+        );
     } catch (_) {
       if (mounted)
         setState(
@@ -277,7 +293,13 @@ class _TimelinePageState extends State<TimelinePage> {
         });
       }
     } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+      if (mounted)
+        setState(
+          () => _status = _sweepValidationCopy(
+            ocfStrings(context),
+            error.message,
+          ),
+        );
     } catch (_) {
       if (mounted) setState(() => _status = 'Could not save the timeline.');
     } finally {
@@ -313,7 +335,10 @@ class _TimelinePageState extends State<TimelinePage> {
             : 'Cover and name updated. Save timeline to keep them on this device.';
       });
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted)
+        setState(
+          () => _status = _sweepValidationCopy(ocfStrings(context), e.message),
+        );
     }
   }
 
@@ -479,14 +504,15 @@ class _TimelinePageState extends State<TimelinePage> {
         );
       }
       _status = widget.editingNamedSession
-            ? 'Play order levels updated. Use Save changes to keep them.'
-            : 'Play order levels updated. Save timeline to keep them.';
+          ? 'Play order levels updated. Use Save changes to keep them.'
+          : 'Play order levels updated. Save timeline to keep them.';
     });
   }
 
   Future<void> _resetWorking() async {
     final reviewed = _reviewedDraft;
-    if (!_ready || _busy || widget.editingNamedSession || reviewed == null) return;
+    if (!_ready || _busy || widget.editingNamedSession || reviewed == null)
+      return;
     final copy = ocfStrings(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -580,7 +606,7 @@ class _TimelinePageState extends State<TimelinePage> {
         running += d;
       } on FormatException catch (e) {
         known = false;
-        timing.add(e.message);
+        timing.add(_sweepValidationCopy(ocfStrings(context), e.message));
       }
     }
     return Scaffold(
@@ -632,9 +658,11 @@ class _TimelinePageState extends State<TimelinePage> {
                       onPressed: enabled && _blocks.isNotEmpty
                           ? _saveNamed
                           : null,
-                      child: Text(widget.editingNamedSession
-                          ? 'Save changes'
-                          : 'Save as named session'),
+                      child: Text(
+                        widget.editingNamedSession
+                            ? 'Save changes'
+                            : 'Save as named session',
+                      ),
                     ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty
@@ -776,7 +804,7 @@ class _TimelinePageState extends State<TimelinePage> {
                     Text(timing[i]),
                     if (block.focusLevel case final level?)
                       Text(
-                        'Focus $level${block.sweepToNext ? ' · Stereo sweep into next block' : ''}',
+                        'Focus $level${block.sweepToNext ? ' · ${ocfStrings(context).segSweep}' : ''}',
                       ),
                     Wrap(
                       children: [
