@@ -5674,6 +5674,12 @@ abstract class AppLocalizations {
   /// **'Building block'**
   String get segName;
 
+  /// No description provided for @segDefaultBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {number}'**
+  String segDefaultBlockName(int number);
+
   /// No description provided for @segBlockName.
   ///
   /// In en, this message translates to:

@@ -3402,6 +3402,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get segName => 'Building block';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Block $number';
+  }
+
+  @override
   String get segBlockName => 'Block name';
 
   @override

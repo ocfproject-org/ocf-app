@@ -159,7 +159,9 @@ class _TimelinePageState extends State<TimelinePage> {
               reference.index < 0 ||
               reference.index >= items.length ||
               jsonEncode(items[reference.index].toJson()) != reference.recipe) {
-            setState(() => _status = 'This block changed. Go back to Library and check the recording again.');
+            setState(
+              () => _status = 'This block changed. Go back to Library and check the recording again.',
+            );
             return;
           }
           if (inDraft) {
@@ -323,6 +325,15 @@ class _TimelinePageState extends State<TimelinePage> {
         : inLibrary != null
         ? _presets[inLibrary]
         : null;
+    final copy = ocfStrings(context);
+    final usedNames = {
+      for (final block in [..._blocks, ..._presets]) block.title.toLowerCase(),
+    };
+    var number = 1;
+    while (usedNames.contains(copy.segDefaultBlockName(number).toLowerCase())) {
+      number++;
+    }
+    final blankName = initial?.title ?? copy.segDefaultBlockName(number);
     final result = await Navigator.of(context).push<_BlockEditResult>(
       MaterialPageRoute(
         builder: (_) => _SegmentEditor(
@@ -332,6 +343,7 @@ class _TimelinePageState extends State<TimelinePage> {
           saveFocusBed: widget.saveFocusBed,
           media: _media,
           initial: initial,
+          blankName: blankName,
           canAddToOrder: initial == null && _blocks.length < timelineMaxBlocks,
         ),
       ),
@@ -479,14 +491,15 @@ class _TimelinePageState extends State<TimelinePage> {
         );
       }
       _status = widget.editingNamedSession
-            ? 'Play order levels updated. Use Save changes to keep them.'
-            : 'Play order levels updated. Save timeline to keep them.';
+          ? 'Play order levels updated. Use Save changes to keep them.'
+          : 'Play order levels updated. Save timeline to keep them.';
     });
   }
 
   Future<void> _resetWorking() async {
     final reviewed = _reviewedDraft;
-    if (!_ready || _busy || widget.editingNamedSession || reviewed == null) return;
+    if (!_ready || _busy || widget.editingNamedSession || reviewed == null)
+      return;
     final copy = ocfStrings(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -632,9 +645,11 @@ class _TimelinePageState extends State<TimelinePage> {
                       onPressed: enabled && _blocks.isNotEmpty
                           ? _saveNamed
                           : null,
-                      child: Text(widget.editingNamedSession
-                          ? 'Save changes'
-                          : 'Save as named session'),
+                      child: Text(
+                        widget.editingNamedSession
+                            ? 'Save changes'
+                            : 'Save as named session',
+                      ),
                     ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty
@@ -924,6 +939,7 @@ class _SegmentEditor extends StatefulWidget {
     required this.library,
     required this.media,
     required this.canAddToOrder,
+    required this.blankName,
     required this.loadFocusBeds,
     required this.saveFocusBed,
     this.initial,
@@ -934,6 +950,7 @@ class _SegmentEditor extends StatefulWidget {
   final SessionSegment? initial;
   final QuickPresetDownloads? focusDownloads;
   final bool canAddToOrder;
+  final String blankName;
   final Future<List<OfficialFocusBed>> Function() loadFocusBeds;
   final SaveOfficialFocusBed? saveFocusBed;
 
@@ -996,9 +1013,10 @@ class _SegmentEditorState extends State<_SegmentEditor> {
   }
 
   void _finish({bool addToOrder = false}) {
+    final title = _name.text.trim().isEmpty ? widget.blankName : _name.text;
     try {
       final block = SessionSegment(
-        title: _name.text,
+        title: title,
         focusLevel: _focus == 0 ? null : _focus,
         sweepToNext: _sweep,
         exitSignalFrames: _exit ? _parseTime(_exitDuration.text) : null,
@@ -1032,7 +1050,6 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       block.resolveFrames(widget.media);
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
-      final title = _name.text.trim();
       setState(() => _error = (copy) => _editorError(copy, e.message, title));
     }
   }
