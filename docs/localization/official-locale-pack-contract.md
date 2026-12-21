@@ -85,3 +85,32 @@ recording; accept independently verified English recording references only as
 English; and reject stale, mixed, unsupported, incomplete, reordered, and
 corrupt candidates without modifying the previous object. No on-disk cache,
 device rollout, publish approval, or network verification is claimed here.
+
+## Unwired transactional store proof
+
+The dependent store draft accepts one complete generation containing EN/ES/PT-BR.
+It admits every locale against the same source revisions and sequence, compares
+the ordered canonical function/command/transcript reference structure across
+locales, and protects the exact existing English projection. Recording availability
+may still change independently through verified Audio receipt resolution. One
+immutable generation can be held for search, detail, saved cue presentation, and
+the text reader. Saved IDs and their existing snapshots are not rewritten.
+
+Deployment code must supply a previously authenticated descriptor, validate data
+sources before persisting, and honor the existing managed-library cross-process
+lease. The store additionally uses the process-local exclusive portable lease,
+writes and flushes a checked staged file, then renames it to an unused exact
+generation filename in the same app-private directory. Readers never treat
+incomplete files as committed; they revalidate bytes and compatibility and can
+use a preceding generation or bundled fallback. Keep current and prior files;
+cleanup never touches user sessions, audio, or other stores.
+
+The reproducible Flutter filesystem fixture is Linux host proof, not an installed
+app route or cross-platform crash/power-loss receipt. It projects observable data
+for all four proposed surfaces without wiring widget consumers, does not
+contact any endpoint, and does not add app signing or deployment. A final
+release still needs real publisher admission, product route wiring, installed
+same-build A→B offline checks on supported filesystems, and a review of durability
+and backup differences on each target. The storage envelope is only trusted
+as app-private state written by the verified accept path; hashes alone do not
+authorize an incoming publisher descriptor.
