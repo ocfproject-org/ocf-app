@@ -1,0 +1,24 @@
+{
+  "es": {
+    "listen": "Escuchar",
+    "browse": "Explorar grabaciones oficiales",
+    "search": "Buscar sesiones",
+    "orderedCues": "Activa la zona despejada · Activa la observación de insectos · Activa la suspensión de la zona despejada",
+    "preparation": "Aprendizaje de preparación",
+    "reader": "Leer el guion en español",
+    "opening": "En esta preparación, te familiarizarás con Enfoque Diez y Enfoque Once.",
+    "guide": "Guías y secuencias de funciones",
+    "openPreparation": "Abrir Aprendizaje de preparación"
+  },
+  "pt-BR": {
+    "listen": "Ouvir",
+    "browse": "Explorar gravações oficiais",
+    "search": "Buscar sessões",
+    "orderedCues": "Ative o espaço livre · Ative a observação de insetos · Ative a suspensão do espaço livre",
+    "preparation": "Aprendizado de preparação",
+    "reader": "Ler o roteiro em português",
+    "opening": "Nesta preparação, você vai se familiarizar com o Foco Dez e o Foco Onze.",
+    "guide": "Guias e sequências de funções",
+    "openPreparation": "Abrir Aprendizado de preparação"
+  }
+}

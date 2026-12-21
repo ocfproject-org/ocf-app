@@ -6,8 +6,10 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ExactZipSha256
 )
 $ErrorActionPreference = 'Stop'
-$keyboard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
-    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user'
+$catalog = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-catalog-route' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-keyboard'
+$keyboard = $catalog -or ($env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user')
 $standard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user' -and
     $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-locale-frozen'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
@@ -30,6 +32,9 @@ try {
     $harness = Join-Path $root 'locale-smoke.ps1'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-child.ps1') -Destination $harness
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-standard-accessibility.cs') -Destination $root
+    if ($catalog) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Destination $root
+    }
     $password = ConvertTo-SecureString ('Ocf!' + [Guid]::NewGuid().ToString('N') + 'z5') -Force -AsPlainText
     $localAccount = New-LocalUser -Name $name -Password $password -Description 'OCF disposable standard-user UI smoke'
     $accountSid = $localAccount.SID
@@ -59,6 +64,7 @@ try {
             elseif ($case -ceq 'settings-picker') {
                 $argsLine += ' -VerifyPicker'
                 if ($keyboard) { $argsLine += ' -KeyboardPicker' }
+                if ($catalog) { $argsLine += ' -CatalogReader' }
             }
             # Each child is a genuine profile-loaded local logon with no
             # inherited build environment or external credentials.
@@ -101,7 +107,21 @@ try {
                     'Keyboard probe could not focus the exact required control: es language option',
                     'Keyboard probe could not focus the exact required control: pt-BR Settings tab',
                     'Keyboard probe could not focus the exact required control: pt-BR language dropdown',
-                    'Keyboard probe could not focus the exact required control: pt-BR language option'
+                    'Keyboard probe could not focus the exact required control: pt-BR language option',
+                    'Keyboard probe could not focus the exact required control: es Listen tab',
+                    'Keyboard probe could not focus the exact required control: pt-BR Listen tab',
+                    'Keyboard probe could not focus the exact required control: es Browse official recordings',
+                    'Keyboard probe could not focus the exact required control: pt-BR Browse official recordings',
+                    'Keyboard probe could not focus the exact required control: es standalone Preparation',
+                    'Keyboard probe could not focus the exact required control: pt-BR standalone Preparation',
+                    'Keyboard probe could not focus the exact required control: es packaged Preparation reader',
+                    'Keyboard probe could not focus the exact required control: pt-BR packaged Preparation reader',
+                    'Packaged text route lost verified own-window focus',
+                    'Packaged text route could not focus the verified search field',
+                    'Packaged text route could not verify es ordered Clear Zone cues',
+                    'Packaged text route could not verify pt-BR ordered Clear Zone cues',
+                    'Packaged text route could not verify es Preparation opening',
+                    'Packaged text route could not verify pt-BR Preparation opening'
                 )) {
                     if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
                 }
