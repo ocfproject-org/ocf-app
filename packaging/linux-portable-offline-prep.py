@@ -43,26 +43,35 @@ def named(label):
     return smoke.find(label, lambda name: matches(name, label))
 
 
-def pointer_click(node):
-    bounds = node.queryComponent().getExtents(smoke.pyatspi.DESKTOP_COORDS)
-    if min(bounds.x, bounds.y) < 0 or min(bounds.width, bounds.height) <= 0:
-        raise RuntimeError(f"Installed control is not visible: {node.name[:100]}")
-    subprocess.run([
-        "xdotool", "mousemove", str(bounds.x + bounds.width // 2),
-        str(bounds.y + bounds.height // 2), "click", "1",
-    ], check=True)
+def keys(*names):
+    subprocess.run(["xdotool", "key", "--clearmodifiers", *names], check=True, timeout=3)
+
+
+def focus_by_keyboard(label):
+    registry = smoke.pyatspi.Registry
+    for _ in range(24):
+        keys("Tab")
+        time.sleep(0.12)
+        for node, _ in smoke.nodes(registry.getDesktop(0)):
+            try:
+                if not node.getState().contains(smoke.pyatspi.STATE_FOCUSED):
+                    continue
+                if any(matches(name, label) for _, name in smoke.nodes(node, budget=12)):
+                    return
+            except (AttributeError, LookupError, RuntimeError):
+                continue
+    raise RuntimeError(f"Could not reach installed {label!r} by keyboard focus")
 
 
 def search(label, text):
-    # The exact source IDs are deliberately ASCII, independent of input locale.
+    # The exact product IDs and cache search term are deliberately ASCII.
     print(f"Installed offline search: {text}", flush=True)
-    field = named(label)
-    pointer_click(field)
-    subprocess.run(["xdotool", "key", "ctrl+a"], check=True)
-    subprocess.run(["xdotool", "type", "--", text], check=True)
+    focus_by_keyboard(label)
+    keys("ctrl+a")
+    subprocess.run(["xdotool", "type", "--", text], check=True, timeout=3)
 
 
-def test_preparation(locale):
+def test_preparation(locale, pid):
     namespace = os.readlink("/proc/self/ns/net")
     if namespace == os.environ["OCF_RUNNER_NETNS"]:
         raise RuntimeError("The installed app was not isolated from the runner network")
@@ -75,7 +84,12 @@ def test_preparation(locale):
     print("Installed offline fixture: private namespace, only loopback, no IPv4/IPv6 default route")
     browse, search_name, prep, reader, phrase = COPY[locale]
     print(f"Installed offline {locale}: opening Browse", flush=True)
-    pointer_click(named(browse))
+    window = subprocess.check_output([
+        "xdotool", "search", "--sync", "--onlyvisible", "--pid", str(pid),
+    ], text=True, timeout=7).splitlines()[0]
+    subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True, timeout=3)
+    focus_by_keyboard(browse)
+    keys("Return")
     print(f"Installed offline {locale}: Browse click sent", flush=True)
     if locale in CUE_ROW:
         search(search_name, "OCF-EXP-005")
@@ -84,11 +98,13 @@ def test_preparation(locale):
     # "Preparation" is also the stable English asset identity for the
     # authorized translation. It matches the same bundled catalog on all OSes.
     search(search_name, "preparation")
-    prep_row = smoke.find(prep, lambda name: matches(name, prep) or prep in name)
-    pointer_click(prep_row)
+    smoke.find(prep, lambda name: matches(name, prep) or prep in name)
+    focus_by_keyboard(prep)
+    keys("Return")
     named(prep)
     if reader is not None:
-        pointer_click(named(reader))
+        focus_by_keyboard(reader)
+        keys("Return")
         # AT-SPI names can carry the whole SelectableText. Read a focused text
         # prefix through the Text interface as well if GTK names only its role.
         deadline = time.monotonic() + 15
@@ -113,7 +129,9 @@ def test_preparation(locale):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("locale", choices=COPY)
+    parser.add_argument("pid", type=int)
+    args = parser.parse_args()
     try:
-        test_preparation(parser.parse_args().locale)
-    except (RuntimeError, NotImplementedError, subprocess.CalledProcessError) as exc:
+        test_preparation(args.locale, args.pid)
+    except (RuntimeError, NotImplementedError, subprocess.SubprocessError) as exc:
         sys.exit(str(exc))

@@ -136,7 +136,7 @@ if [[ ${GITHUB_EVENT_NAME:-} == pull_request && ${GITHUB_HEAD_REF:-} == qa/linux
           /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
           /usr/bin/ocf-preview --safe-graphics >"$1" 2>&1 & pid=$!
           trap "kill $pid 2>/dev/null || true" EXIT
-          if ! /usr/bin/python3 "$2" "$3"; then tail -n 30 -- "$1" >&2; exit 1; fi
+          if ! /usr/bin/python3 "$2" "$3" "$pid"; then tail -n 30 -- "$1" >&2; exit 1; fi
         '"'"' _ "$3/output.log" "$5" "$6"
     ' _ "$(id -un)" "$lang" "$profile" "$scratch/asound.conf" \
       "$root/packaging/linux-portable-offline-prep.py" "$tag" "$(readlink /proc/self/ns/net)" "$runtime_root/$tag"
