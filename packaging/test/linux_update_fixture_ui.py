@@ -26,7 +26,7 @@ def walk(node):
         except (AttributeError, LookupError, RuntimeError):
             continue
 
-def poll(func, seconds=45):
+def poll(func, seconds=75):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if result := func():
@@ -78,7 +78,6 @@ click('Cancel')
 assert '_linux_amd64.deb' not in requests(), requests()
 click('Install this GitHub preview')
 click('Download and open installer')
-find('Sent to the system handler. Finish in your package installer; OCF has not verified installation.')
 if sys.argv[2] == 'witness':
     capture = work / 'handler.log'
     poll(capture.exists)

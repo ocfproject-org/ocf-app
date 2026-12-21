@@ -6,7 +6,6 @@ import http.server
 import json
 import os
 from pathlib import Path
-import shutil
 import ssl
 import sys
 from urllib.parse import urlsplit
@@ -56,7 +55,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         with tls.wrap_socket(self.connection, server_side=True) as conn:
             self.connection = conn
             self.rfile = conn.makefile('rb')
-            self.wfile = conn.makefile('wb', buffering=0)
+            self.wfile = http.server.socketserver._SocketWriter(conn)
             self.fixture_host = host
             self.handle_one_request()
         self.close_connection = True
@@ -85,7 +84,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(artifact.stat().st_size))
             self.end_headers()
             with artifact.open('rb') as f:
-                shutil.copyfileobj(f, self.wfile)
+                while chunk := f.read(65536):
+                    self.connection.sendall(chunk)
         else:
             self.send_error(404)
 

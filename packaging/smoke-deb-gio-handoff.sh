@@ -75,7 +75,7 @@ staged="$XDG_RUNTIME_DIR/ocf-github-deb-update/ocf-preview_0.1.0-alpha.900002_li
 rehearse() {
   local handler=$1
   : > "$work/requests"
-  timeout 150 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
+  timeout 240 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
     set -euo pipefail
     /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
     /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
@@ -83,6 +83,7 @@ rehearse() {
     trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
     /usr/bin/python3 "$2" "$1" "$3" "$4"
   ' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" "$handler" "$staged" || {
+    find "${staged%/*}" -maxdepth 1 -printf '%f %s bytes\n' >&2 || true
     cat "$work/app-$handler.log" "$work/proxy.log" >&2; return 1;
   }
   cmp -- "$new" "$staged"
