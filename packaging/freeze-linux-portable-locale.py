@@ -61,6 +61,9 @@ Future<void> _runPortableLinuxPreview() async {
     if (admission != null && admission.target.channel == 'linux-direct') {
       setVerifiedPortableProvisionalLocales(true);
       final preview = await resolvePrivateLocalePreview(enabled: true);
+      if (trace) stdout.writeln(
+        'Portable Linux canonical catalogs admitted: ${preview.loader != null}',
+      );
       if (preview.loader != null) {
         runApp(OcfPreview(
           languageChoices: admission.choices,
@@ -71,6 +74,7 @@ Future<void> _runPortableLinuxPreview() async {
       }
     }
   } catch (_) {
+    if (trace) stdout.writeln('Portable Linux admission threw before startup');
     // Missing or altered assets never expand the ordinary choices.
   }
   setVerifiedPortableProvisionalLocales(false);

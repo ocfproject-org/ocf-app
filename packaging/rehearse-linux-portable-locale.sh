@@ -51,6 +51,7 @@ package="$scratch/ocf-preview_${version}_linux_amd64.deb"
 (
   umask 022
   flutter build linux --release --no-pub \
+    --dart-define=OCF_HOSTED_PORTABLE_LOCALE_TRACE=true \
     --dart-define="OCF_PORTABLE_LOCALE_RECEIPT_SHA256=$receipt" \
     --dart-define="OCF_PORTABLE_LOCALE_APP_COMMIT=$runtime" \
     --dart-define="OCF_PORTABLE_LOCALE_VERSION=$version" \
@@ -103,7 +104,9 @@ for tag in en es pt-BR; do
         /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
         /usr/bin/ocf-preview --safe-graphics >"$1" 2>&1 & pid=$!
         trap "kill $pid 2>/dev/null || true" EXIT
-        if ! /usr/bin/python3 "$2" "$3"; then
+        if /usr/bin/python3 "$2" "$3"; then
+          grep -E "^Portable Linux (preferred locale tags|receipt admitted|canonical catalogs admitted):" "$1"
+        else
           printf "Installed smoke failed in %s (clean synthetic profile).\n" "$3" >&2
           if kill -0 "$pid" 2>/dev/null; then printf "App process is running.\n" >&2; fi
           tail -n 12 -- "$1" >&2
