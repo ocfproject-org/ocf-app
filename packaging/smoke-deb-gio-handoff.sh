@@ -71,20 +71,36 @@ export https_proxy="http://127.0.0.1:$(cat "$work/port")" HTTPS_PROXY="http://12
 unset LC_ALL LANGUAGE
 export NO_PROXY='' no_proxy='' LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8
 export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
-dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
-  set -euo pipefail
-  /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
-  /usr/bin/ocf-preview --safe-graphics > "$1/app.log" 2>&1 &
-  child=$!
-  trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
-  /usr/bin/python3 "$2" "$1"
-' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" || {
-  cat "$work/app.log" "$work/proxy.log" >&2; exit 1;
-}
-mapfile -t witness < "$work/handler.log"
 staged="$XDG_RUNTIME_DIR/ocf-github-deb-update/ocf-preview_0.1.0-alpha.900002_linux_amd64.deb"
+rehearse() {
+  local handler=$1
+  : > "$work/requests"
+  timeout 150 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1100x24' bash -c '
+    set -euo pipefail
+    /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
+    /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
+    child=$!
+    trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
+    /usr/bin/python3 "$2" "$1" "$3" "$4"
+  ' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" "$handler" "$staged" || {
+    cat "$work/app-$handler.log" "$work/proxy.log" >&2; return 1;
+  }
+  cmp -- "$new" "$staged"
+  [[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
+}
+rehearse witness
+mapfile -t witness < "$work/handler.log"
 [[ ${witness[0]} == "$staged" && ${witness[1]} == "$(sha256sum "$new" | cut -d' ' -f1)" ]]
-cmp -- "$new" "$staged"
-[[ $(dpkg-query -W -f='${Version}' ocf-preview) == 0.1.0~alpha.900001-1 ]]
-echo 'Verified: installed OCF About check/consent, local signed TLS fixture route, verified DEB sent by real GIO to a registered harmless handler.'
-echo 'No GUI package installer or interactive authorization; no update was applied by this fixture.'
+echo 'Verified: installed OCF About check and consent; private TLS feed passed existing verification; real GIO passed exact DEB to its registered witness.'
+
+# Witness exited and the first private app session ended. Remove only fixture
+# staging we just verified, then register the distro's unmodified GUI handler.
+rm -- "$staged" "${staged%/*}/reserved"
+grep -Eq '^Exec=(/usr/bin/)?gdebi-gtk %f$' /usr/share/applications/gdebi.desktop
+for mime in application/vnd.debian.binary-package application/x-deb; do
+  gio mime "$mime" gdebi.desktop
+  gio mime "$mime" | grep 'Default application.*gdebi.desktop'
+done
+rehearse gdebi
+echo 'Verified: the same installed OCF flow opened exact B in real Ubuntu GDebi without elevation.'
+echo 'No GDebi Install click, interactive authorization, upgrade, or Pop!_OS/COSMIC GUI proof.'

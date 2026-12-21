@@ -79,6 +79,43 @@ assert '_linux_amd64.deb' not in requests(), requests()
 click('Install this GitHub preview')
 click('Download and open installer')
 find('Sent to the system handler. Finish in your package installer; OCF has not verified installation.')
-capture = work / 'handler.log'
-poll(capture.exists)
-print(capture.read_text(), flush=True)
+if sys.argv[2] == 'witness':
+    capture = work / 'handler.log'
+    poll(capture.exists)
+    print(capture.read_text(), flush=True)
+elif sys.argv[2] == 'gdebi':
+    expected_staging_path = sys.argv[3].encode()
+
+    def installer_window():
+        rows = subprocess.run(
+            ['xdotool', 'search', '--onlyvisible', '--name', '.*'],
+            text=True, stdout=subprocess.PIPE, check=False,
+        ).stdout.splitlines()
+        for window in rows:
+            def window_property(prop):
+                return subprocess.run(
+                    ['xdotool', prop, window], stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, check=False,
+                ).stdout.strip()
+            pid = window_property('getwindowpid').decode()
+            if not pid.isdecimal():
+                continue
+            proc = Path('/proc') / pid
+            try:
+                argv = (proc / 'cmdline').read_bytes().split(b'\0')
+                if proc.stat().st_uid == 0:
+                    continue
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                continue
+            title = window_property('getwindowname').decode(errors='replace')
+            if (expected_staging_path in argv
+                    and any(arg.endswith(b'/gdebi-gtk') or arg == b'gdebi-gtk'
+                            for arg in argv)
+                    and ('ocf-preview' in title.lower() or 'package installer' in title.lower())):
+                return pid, title
+        return None
+
+    pid, title = poll(installer_window)
+    print(f'Native unprivileged Ubuntu GDebi window {title!r} (PID {pid}) opened the exact staged B path.', flush=True)
+else:
+    raise AssertionError('Unknown handler fixture')

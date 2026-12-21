@@ -28,6 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gdebi
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth xdotool python3-pyatspi at-spi2-core dbus-x11
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
