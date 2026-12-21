@@ -1,0 +1,206 @@
+[
+  {
+    "family": "manual::first-run",
+    "session": "A",
+    "minutes": 12,
+    "mode": "isolated-control",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Fresh install and welcome; es-US, pt-BR and unsupported pt-PT in separate stock guest preferences; dismiss/reopen and permissions."
+  },
+  {
+    "family": "manual::language-persistence",
+    "session": "A",
+    "minutes": 9,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Use release-admitted Settings, switch then force-stop; explicit choice overrides system and Follow device clears override. Compare against approved English."
+  },
+  {
+    "family": "manual::browse-assets",
+    "session": "B",
+    "minutes": 20,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Use stable ID inventory for all 59 functions and cue order; installed details/filter/learned/favorites/stacks/prior editions; canonical text vs original edition."
+  },
+  {
+    "family": "manual::preparation-learning",
+    "session": "B",
+    "minutes": 8,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Normal Browse row and read canonical Prep in all locales offline; distinguish original recording edition transcript and its timing."
+  },
+  {
+    "family": "manual::help-assets",
+    "session": "C",
+    "minutes": 15,
+    "mode": "native-offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Settings and context entry, Start here, every article and search/empty/reopen. Native seek keyboard focus; getHintText and exact typed input."
+  },
+  {
+    "family": "manual::info-docs",
+    "session": "C",
+    "minutes": 10,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "About and local changelog, every exact version currently used, licensing and clipboard. Defer outbound links to separately authorized check."
+  },
+  {
+    "family": "manual::settings-dialogs",
+    "session": "A",
+    "minutes": 20,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Every language, theme, appearance, update, timers and interruption toggle; defaults, cancel, disabled explanation, exact state after cold reopen."
+  },
+  {
+    "family": "manual::missing-availability",
+    "session": "A",
+    "minutes": 10,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Verify settings/Play/Create channel-disabled controls and reasons; never infer availability for Play/other OS from Preview."
+  },
+  {
+    "family": "manual::personal-assets",
+    "session": "D",
+    "minutes": 15,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Source stable IDs for all functions/40 tracks and shared scripts; sample installed opener/body/closer and language-dependent prompts."
+  },
+  {
+    "family": "manual::recording-review",
+    "session": "D",
+    "minutes": 22,
+    "mode": "native-offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Real OS mic denial then synthetic native record, reject/preview/accept, save/reopen; actual render and local playback trace. Physical audibility separate."
+  },
+  {
+    "family": "manual::timeline-runtime-copy",
+    "session": "D",
+    "minutes": 20,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Create fresh/default, untouched/PT/ES, explicit name, reopen/edit/missing/audio references/export/cancel/delete only synthetic objects."
+  },
+  {
+    "family": "manual::affirmation-assets",
+    "session": "D",
+    "minutes": 12,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Source stable IDs for all 783 affirmations; real search/use/favorite/custom/record track and My Morning empty/fill/persistence in each locale."
+  },
+  {
+    "family": "manual::storage-states",
+    "session": "E",
+    "minutes": 14,
+    "mode": "offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Exact synthetic library: empty, in-use, missing, error, picker and delete/overwrite cancel; not actual owner files."
+  },
+  {
+    "family": "manual::backup-states",
+    "session": "E",
+    "minutes": 18,
+    "mode": "isolated-control",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Review/export/retention and safe synthetic restore fixture controls. Additive writes/conflicts need a separately pre-authorized isolated test; never retry a denied operation."
+  },
+  {
+    "family": "manual::playback-states",
+    "session": "F",
+    "minutes": 20,
+    "mode": "device-only",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Offline synthetic Quick/Local/Now: options, timers, repeat and audio focus; live official Smart and pack/fullscreen separately gated. Actual physical playback and interruption tests separate."
+  },
+  {
+    "family": "manual::download-states",
+    "session": "F",
+    "minutes": 17,
+    "mode": "policy-gated",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Offline missing/retry states can run without transfers. Real queued/progress/background/resume/notify/cache need separately authorized deterministic fixtures; no Smart network retry."
+  },
+  {
+    "family": "manual::native-system",
+    "session": "F",
+    "minutes": 15,
+    "mode": "native-offline",
+    "locales": [
+      "en",
+      "es",
+      "pt-BR"
+    ],
+    "next": "Actual API35 permissions, picker, notification titles/actions, locale and status; record system-owned vs app-owned. Other APIs/devices remain pending."
+  }
+]
