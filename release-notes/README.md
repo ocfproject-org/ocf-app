@@ -66,12 +66,13 @@ history. Do not use a draft package as the history source.
 
 The ordinary first-parent release mapping is unchanged through public
 Alpha.238 (`829e9ca00a898f56bb7781dfd5947aedf99ecf3e`). The next unused
-public version is Alpha.240, then Alpha.241; the first-parent position
-continues to determine the result for retries. Alpha.239/Android Preview
-code 2239 was already distributed through the separate private test lane
-under the same app identity, so the public train must not create or reuse
-that tag or version. This is a one-time permanent gap, not a reservation
-of a particular future commit or release.
+public version is Alpha.245, then Alpha.246; the first-parent position
+continues to determine the result for retries. Alpha.239 through Alpha.244
+(Android Preview codes 2239–2244) are permanently reserved for the separate
+nonpublic test lane under the same app identity. The public train must not
+create or reuse any of those tags or versions. A new public allocation
+fails if any reserved tag or GitHub release record already exists, including
+a draft. This gap does not reserve a particular future commit or release.
 
 The production planner verifies the first-parent public anchor, the
 published Alpha.238 Android APK checksum record, and any existing planned

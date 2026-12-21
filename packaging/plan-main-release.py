@@ -10,13 +10,16 @@ import subprocess
 ANCHOR = "292e4ae407f81cdd69ccfae0de53e9096a3dfbcd"
 FLOOR = 121
 # Keep historic first-parent numbering through the current public Preview.
-# Alpha.239/code 2239 was already delivered privately on the same package and
-# signer; it has no GitHub tag and must never be reused by the public train.
+# Permanently reserve the contiguous nonpublic Preview range above Alpha.238:
+# private deliveries and internal QA used this package identity through code 2244.
 LAST_LEGACY_ALPHA = 238
 LAST_LEGACY_COMMIT = "829e9ca00a898f56bb7781dfd5947aedf99ecf3e"
-PRIVATE_ALPHA = 239
+LAST_RESERVED_PREVIEW_ALPHA = 244
 PUBLIC_ANDROID_SHA = "ca948a10d386ae1b6a276e5bd144f078217e18d534d87593395c2a8d413fcad0"
 TAG = "v0.1.0-alpha."
+RESERVED_PREVIEW_TAGS = frozenset(
+    f"{TAG}{alpha}" for alpha in range(LAST_LEGACY_ALPHA + 1, LAST_RESERVED_PREVIEW_ALPHA + 1)
+)
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -27,7 +30,9 @@ def git(*args):
 
 
 def assigned_alpha(legacy):
-    return legacy + (PRIVATE_ALPHA - LAST_LEGACY_ALPHA if legacy > LAST_LEGACY_ALPHA else 0)
+    return legacy + (
+        LAST_RESERVED_PREVIEW_ALPHA - LAST_LEGACY_ALPHA if legacy > LAST_LEGACY_ALPHA else 0
+    )
 
 
 def verify_high_water(history, anchor_index):
@@ -49,8 +54,9 @@ def verify_release_authority(plan_result, releases):
         return
     if not isinstance(releases, list) or any(not isinstance(row, dict) for row in releases):
         raise ValueError("expected GitHub release records")
-    if any(row.get("tag_name") == f"{TAG}{PRIVATE_ALPHA}" for row in releases):
-        raise ValueError("release conflicts with the retired private Android Preview version")
+    if any(tag in RESERVED_PREVIEW_TAGS for row in releases
+           if isinstance(tag := row.get("tag_name"), str)):
+        raise ValueError("release conflicts with a reserved private Android Preview version")
     anchor_tag = f"{TAG}{LAST_LEGACY_ALPHA}"
     anchors = [row for row in releases if row.get("tag_name") == anchor_tag]
     name = f"ocf-preview_{anchor_tag[1:]}_android_arm64.apk"
@@ -115,8 +121,8 @@ def plan(source, main):
         match = re.fullmatch(re.escape(TAG) + r"([1-9][0-9]*)", ref)
         if not match:
             continue
-        if legacy > LAST_LEGACY_ALPHA and ref == f"{TAG}{PRIVATE_ALPHA}":
-            raise ValueError("tag collision with the retired private Android Preview version")
+        if legacy > LAST_LEGACY_ALPHA and ref in RESERVED_PREVIEW_TAGS:
+            raise ValueError("tag collision with a reserved private Android Preview version")
         oid = git("rev-parse", f"refs/tags/{ref}^{{commit}}")
         if (ref == tag and oid != source) or (oid == source and ref != tag):
             raise ValueError("release tag collision; refusing to move or duplicate a tag")

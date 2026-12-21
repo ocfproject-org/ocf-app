@@ -129,14 +129,17 @@ class PreviewAuthorityTest(unittest.TestCase):
             ],
         }
 
-    def test_historical_number_and_only_one_monotonic_gap(self):
-        with self.fake_git({f"{MOD.TAG}240": self.next_source}):
+    def test_historical_number_and_one_contiguous_monotonic_gap(self):
+        for legacy in range(MOD.FLOOR, 239):
+            self.assertEqual(MOD.assigned_alpha(legacy), legacy)
+        self.assertEqual(MOD.RESERVED_PREVIEW_TAGS, {f"{MOD.TAG}{n}" for n in range(239, 245)})
+        with self.fake_git({f"{MOD.TAG}245": self.next_source}):
             self.assertEqual(MOD.plan(self.prior, self.following)["build"], 238)
             self.assertEqual(MOD.plan(self.next_source, self.next_source),
                              MOD.plan(self.next_source, self.following))
-            self.assertEqual(MOD.plan(self.next_source, self.following)["build"], 240)
-            self.assertEqual(MOD.plan(self.following, self.following)["build"], 241)
-            released = ReleaseTrainTest().release(240)
+            self.assertEqual(MOD.plan(self.next_source, self.following)["build"], 245)
+            self.assertEqual(MOD.plan(self.following, self.following)["build"], 246)
+            released = ReleaseTrainTest().release(245)
             self.assertEqual(MOD.published_baseline(self.following, [self.official_anchor(), released]),
                              self.next_source)
 
@@ -147,7 +150,9 @@ class PreviewAuthorityTest(unittest.TestCase):
             MOD.plan(self.next_source, self.following)
 
     def test_private_gap_and_wrong_planned_tag_are_both_rejected(self):
-        for tags in ({f"{MOD.TAG}239": self.next_source}, {f"{MOD.TAG}240": INVALID}):
+        cases = [{f"{MOD.TAG}{n}": self.prior} for n in range(239, 245)]
+        cases += [{f"{MOD.TAG}245": INVALID}, {f"{MOD.TAG}246": self.next_source}]
+        for tags in cases:
             with self.subTest(tags=tags), self.fake_git(tags), self.assertRaisesRegex(ValueError, "collision"):
                 MOD.plan(self.next_source, self.following)
 
@@ -158,12 +163,17 @@ class PreviewAuthorityTest(unittest.TestCase):
                          [self.official_anchor(), self.official_anchor()]):
                 with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "high-water"):
                     MOD.verify_release_authority(result, rows)
-            with self.assertRaisesRegex(ValueError, "retired private"):
-                MOD.verify_release_authority(result, [self.official_anchor(), {"tag_name": f"{MOD.TAG}239"}])
+            for reserved in range(239, 245):
+                for draft in (False, True):
+                    with (self.subTest(reserved=reserved, draft=draft),
+                          self.assertRaisesRegex(ValueError, "reserved private")):
+                        MOD.verify_release_authority(
+                            result, [self.official_anchor(), ReleaseTrainTest().release(reserved, draft=draft)]
+                        )
 
     def test_exact_planned_retry_allows_only_matching_source_and_artifact_versions(self):
-        current = ReleaseTrainTest().release(240, draft=True)
-        with self.fake_git({f"{MOD.TAG}240": self.next_source}):
+        current = ReleaseTrainTest().release(245, draft=True)
+        with self.fake_git({f"{MOD.TAG}245": self.next_source}):
             result = MOD.plan(self.next_source, self.following)
             MOD.verify_release_authority(result, [self.official_anchor(), current])
             for corrupt, error in (
