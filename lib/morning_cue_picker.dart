@@ -3,16 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'function_cue_style.dart';
 import 'l10n/strings.dart';
+import 'l10n/practice_surface_copy.dart';
 import 'morning_cue_catalog.dart';
+import 'web_backup.dart';
 
 class MorningCuePicker extends StatefulWidget {
   const MorningCuePicker({
     super.key,
     required this.load,
     required this.existing,
+    this.choiceKey = morningChoiceKey,
   });
   final Future<List<MorningCueChoice>> Function() load;
   final Set<String> existing;
+  final String? Function(JsonObject) choiceKey;
 
   @override
   State<MorningCuePicker> createState() => _MorningCuePickerState();
@@ -35,6 +39,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
+    final words = PracticeSurfaceCopy(copy);
     return Scaffold(
       appBar: AppBar(title: Text(copy.morningCuePickerTitle)),
       body: SafeArea(
@@ -110,7 +115,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                     itemBuilder: (context, index) {
                       final choice = visible[index];
                       final added = widget.existing.contains(
-                        morningChoiceKey(choice.row),
+                        widget.choiceKey(choice.row),
                       );
                       return ListTile(
                         title: Text(
@@ -118,7 +123,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                           style: added ? null : functionCueStyle(context),
                         ),
                         subtitle: Text(
-                          '${choice.title} · ${choice.group}${added ? ' · ${copy.morningCuePickerAlreadyAdded}' : ''}',
+                          '${choice.title} · ${words.morningCueGroup(choice.group)}${added ? ' · ${copy.morningCuePickerAlreadyAdded}' : ''}',
                         ),
                         enabled: !added,
                         trailing: Icon(added ? Icons.check : Icons.add),

@@ -78,6 +78,24 @@ class PracticeSurfaceCopy {
     ),
   ];
 
+  String morningCueGroup(String group) => switch (group) {
+    'OCF · current guide' =>
+      _pick(group, 'OCF · guía actual', 'OCF · guia atual'),
+    'OCF · learned guide' =>
+      _pick(group, 'OCF · guía aprendida', 'OCF · guia aprendido'),
+    'OCF · favorite function' =>
+      _pick(group, 'OCF · función favorita', 'OCF · função favorita'),
+    'Original Human Plus · Project-recorded · Inglés' =>
+      'Human Plus original · Grabado por el proyecto · Inglés',
+    'Original Human Plus · Archive command corroborated · Inglés' =>
+      'Human Plus original · Comando corroborado en el archivo · Inglés',
+    'Original Human Plus · Project-recorded · Inglês' =>
+      'Human Plus original · Gravado pelo projeto · Inglês',
+    'Original Human Plus · Archive command corroborated · Inglês' =>
+      'Human Plus original · Comando confirmado no arquivo · Inglês',
+    _ => group,
+  };
+
   String category(String id, String fallback) => switch (id) {
     'letting-go' => _pick(fallback, 'Soltar y creencias', 'Desapego e crenças'),
     'self-kindness' => _pick(

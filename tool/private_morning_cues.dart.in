@@ -95,3 +95,28 @@ Future<List<MorningCueChoice>> loadPrivateMorningCues(
     saved,
   );
 }
+
+/// Display current wording only for source snapshots verified against a pinned
+/// pack. Stored cues, learned facts, and recordings are never modified.
+Future<MorningCuePresentation? Function(JsonObject)> loadPrivateMorningPresentation(
+  Locale locale, {
+  AssetBundle? bundle,
+}) async {
+  final tag = locale.toLanguageTag();
+  if (!privateLocaleRegistry.containsKey(tag)) return (_) => null;
+  final assets = bundle ?? rootBundle;
+  final english = await assets.loadString(morningEnglishPath);
+  final regional = await Future.wait([
+    for (final source in privateLocaleRegistry.keys)
+      assets.loadString('assets/practice/morning-cues-$source.json').then(
+        (raw) => (source, projectPrivateMorningCues(english, raw, source, const {})),
+      ),
+  ]);
+  return morningCuePresentation(
+    [
+      ...parseMorningCues(english, const {}),
+      for (final (_, rows) in regional) ...rows,
+    ],
+    regional.singleWhere((pair) => pair.$1 == tag).$2,
+  );
+}

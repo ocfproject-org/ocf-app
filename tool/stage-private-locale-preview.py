@@ -512,6 +512,20 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             raise ValueError(f"{loc} Morning Cues do not match verified receipts")
         morning_prepared[loc] = raw
     morning_source = read_regular(HERE / "private_morning_cues.dart.in", 64 << 10)
+    morning_widgets = {
+        "practice_reader.dart": "e681285281dc2e6fb18a5e09661d77bc436e196addaf256a75bbbe35e859f187",
+        "morning_cue_catalog.dart": "2d4cc7da8ef61501b2464245caae7a163d623625c28a04af25e2bff710e4b4fb",
+        "morning_cue_picker.dart": "c8e209269df99606b3434eee2d9280effbd7ff32da3060431b07c62d79570dcb",
+        "morning_routine_editor.dart": "ec08d86eeb0ee7f230991e53381bf1c35226bcf2bef37e3783bc156042bb6217",
+        "l10n/practice_surface_copy.dart": "00f8e8c5e4f0ad0633ea9a6f468069098a4994334d11c67e7fce9ca4d90a8c03",
+    }
+    morning_widget_overlay = {}
+    for name, digest in morning_widgets.items():
+        target = lib / name
+        if sha256(read_regular(target, 128 << 10)) != digest:
+            raise ValueError(f"unexpected pinned Morning widget source: {name}")
+        morning_widget_overlay[target] = read_regular(HERE.parent / "lib" / name, 128 << 10)
+
     if os.path.lexists(private) or os.path.lexists(helper) or os.path.lexists(preview_guides) or any(map(os.path.lexists, practice_paths.values())):
         raise ValueError("expected unmodified private staging targets")
     english = read_regular(assets / "en-US.json", 4 << 20)
@@ -604,7 +618,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         "      builder: (routeContext) => PracticeReader(\n"
         "        destination: destination,\n"
         "        loadLibrary: store.load,\n"
-        "        loadCueChoices: (saved) => loadPrivateMorningCues(saved, Localizations.localeOf(routeContext)),")
+        "        loadCueChoices: (saved) => loadPrivateMorningCues(saved, Localizations.localeOf(routeContext)),\n"
+        "        loadCuePresentation: () => loadPrivateMorningPresentation(Localizations.localeOf(routeContext)),")
     new_main = once(new_main, "  String _playingTitle = 'Session';",
                     "  String _playingTitle = 'Session';\n"
                     "  ({String assetId, String title})? _officialDisplayTitle;")
@@ -678,6 +693,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         dst.write(dart_preface(locales, is_canary=canary is not None))
     with morning_helper.open("xb") as dst:
         dst.write(morning_source)
+    for path, payload in morning_widget_overlay.items():
+        path.write_bytes(payload)
     for locale, raw in prepared.items():
         with (private / f"{locale}.json").open("xb") as dst:
             dst.write(raw)

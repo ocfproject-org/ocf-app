@@ -13,6 +13,48 @@ typedef MorningCueChoice = ({
   JsonObject row,
 });
 typedef LoadMorningCues = Future<List<MorningCueChoice>> Function(JsonObject);
+typedef MorningCuePresentation = ({String text, String label});
+typedef LoadMorningCuePresentation =
+    Future<MorningCuePresentation? Function(JsonObject)> Function();
+
+/// Resolve only exact known source snapshots; leave portable rows untouched.
+MorningCuePresentation? Function(JsonObject) morningCuePresentation(
+  Iterable<MorningCueChoice> sources,
+  Iterable<MorningCueChoice> localized,
+) {
+  final verified = {for (final choice in sources) _knownCue(choice.row)};
+  final translations = {
+    for (final choice in localized)
+      if (choice.row['kind'] == 'function')
+        (choice.row['subject'], choice.row['command']): choice,
+  };
+  return (row) {
+    final key = _knownCue(row);
+    if (key == null || !verified.contains(key)) return null;
+    final choice = translations[(row['subject'], row['command'])];
+    return choice == null ? null : (text: choice.text, label: choice.title);
+  };
+}
+
+(String, String, String, String, String)? _knownCue(JsonObject row) {
+  if (row['kind'] != 'function' ||
+      row['subject'] is! String ||
+      row['command'] is! String ||
+      row['guide'] is! JsonObject) return null;
+  final guide = row['guide'] as JsonObject;
+  final locale = guide['locale'];
+  final commit = guide['commit'];
+  final fingerprint = guide['fingerprint'];
+  final snapshot = guide['snapshot'];
+  if (locale is! String ||
+      commit is! String ||
+      fingerprint is! String ||
+      snapshot is! JsonObject ||
+      backupDigest(snapshot) != fingerprint) return null;
+  return (row['subject'] as String, row['command'] as String,
+          locale, commit, fingerprint);
+}
+
 
 String? morningChoiceKey(JsonObject row) {
   final kind = row['kind'];

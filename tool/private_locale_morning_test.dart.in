@@ -4,10 +4,34 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../lib/morning_cue_catalog.dart';
 import '../lib/private_morning_cues.dart';
+import '../lib/practice_reader.dart';
 import '../lib/web_backup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('every attested existing cue and affirmation retains its stable ID', () async {
+    final en = await loadPrivateMorningCues(const {}, const Locale('en'));
+    final englishAffirmations = await loadPracticeCatalog();
+    for (final locale in [const Locale('es'), const Locale('pt', 'BR')]) {
+      final resolve = await loadPrivateMorningPresentation(locale);
+      final target = await loadPrivateMorningCues(const {}, locale);
+      final canonical = en.where((choice) => choice.row['kind'] == 'function');
+      expect(canonical, hasLength(62));
+      for (final row in canonical) {
+        final regional = target.singleWhere((choice) =>
+          choice.row['subject'] == row.row['subject'] &&
+          choice.row['command'] == row.row['command']);
+        expect(resolve(row.row), (text: regional.text, label: regional.title));
+      }
+      expect(en.where((choice) => choice.row['kind'] == 'hplus').every(
+        (choice) => resolve(choice.row) == null), isTrue);
+      final affirmations = await loadPracticeCatalog(locale: locale);
+      expect(affirmations.lines, hasLength(783));
+      expect(affirmations.lines.map((row) => row['id']),
+             englishAffirmations.lines.map((row) => row['id']));
+    }
+  });
+
   test('exact regional Morning Cue selection and portable snapshots', () async {
     final en = await rootBundle.loadString(morningEnglishPath);
     final old = parseMorningCues(en, const {});

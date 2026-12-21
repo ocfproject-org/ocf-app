@@ -27,6 +27,7 @@ class MorningRoutineEditor extends StatefulWidget {
     required this.initial,
     required this.save,
     required this.cue,
+    this.cueKey = morningChoiceKey,
     this.loadChoices,
     this.saveWithAffirmations,
     this.affirmationBaseline,
@@ -42,6 +43,7 @@ class MorningRoutineEditor extends StatefulWidget {
   final Map<String, String> affirmations;
   final Future<List<MorningCueChoice>> Function()? loadChoices;
   final ({String text, String label}) Function(JsonObject) cue;
+  final String? Function(JsonObject) cueKey;
 
   @override
   State<MorningRoutineEditor> createState() => _MorningRoutineEditorState();
@@ -118,10 +120,10 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
   Future<void> _chooseCue() async {
     final load = widget.loadChoices;
     if (load == null) return;
-    final existing = _rows.map(morningChoiceKey).whereType<String>().toSet();
+    final existing = _rows.map(widget.cueKey).whereType<String>().toSet();
     final choice = await Navigator.of(context).push<MorningCueChoice>(
       MaterialPageRoute(
-        builder: (_) => MorningCuePicker(load: load, existing: existing),
+        builder: (_) => MorningCuePicker(load: load, existing: existing, choiceKey: widget.cueKey),
       ),
     );
     if (!mounted || choice == null) return;
