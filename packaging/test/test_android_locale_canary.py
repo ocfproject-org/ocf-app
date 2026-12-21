@@ -120,10 +120,20 @@ class TestLocaleCanary(unittest.TestCase):
         for name in self.english:
             self.assertNotRegex(P + name, ordinary)
 
-    def test_wrong_package_or_ordinary_label_is_rejected(self):
+    def test_standard_preview_label_remains_required(self):
+        with patch.object(
+            GATE["subprocess"], "check_output",
+            return_value="package: name='org.ocfproject.ocf.preview'\napplication-label:'OCF Preview'\n",
+        ):
+            self.assertEqual(
+                GATE["package_info"](Path("apk"), Path("sdk"))["name"],
+                GATE["IDENTITY"],
+            )
+
+    def test_wrong_package_or_legacy_test_label_is_rejected(self):
         for package, label, message in [
             ("org.ocfproject.ocf", GATE["LABEL"], "standalone Preview package ID"),
-            (GATE["IDENTITY"], "OCF Preview", "distinct Preview Language Test app label"),
+            (GATE["IDENTITY"], "OCF Preview (Language Test)", "OCF Preview app label"),
             ("org.ocfproject.ocf.labs", GATE["LABEL"], "standalone Preview package ID"),
         ]:
             with self.subTest(package=package, label=label), patch.object(

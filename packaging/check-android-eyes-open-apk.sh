@@ -26,7 +26,6 @@ first=${badging%%$'\n'*}
 grep -Ex "(minSdkVersion|sdkVersion):'24'" <<<"$badging"
 grep -Fx "targetSdkVersion:'36'" <<<"$badging"
 label="OCF Preview"
-if [[ ${6-} == --locale-canary ]]; then label="OCF Preview (Language Test)"; fi
 grep -Fx "application-label:'$label'" <<<"$badging"
 if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
   echo 'Unexpected installer permission on Eyes Open Preview.' >&2

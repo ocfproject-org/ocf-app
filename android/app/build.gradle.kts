@@ -60,7 +60,7 @@ android {
         }
         manifestPlaceholders["ocfAppLabel"] =
             if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions"
-            else if (canaryLocale != null) "OCF Preview (Language Test)" else "OCF Preview"
+            else "OCF Preview"
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("String", "OCF_PREVIEW_LOCALE_CANARY", "\"${canaryLocale.orEmpty()}\"")
         buildConfigField("String", "OCF_PREVIEW_LOCALE_RECEIPT_SHA256", "\"${canaryReceipt.orEmpty()}\"")

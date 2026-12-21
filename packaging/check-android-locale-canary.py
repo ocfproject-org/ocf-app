@@ -18,7 +18,7 @@ AUDIO = json.loads((TOOLS / "practice_affirmation_preview_pin.json").read_text()
 IDENTITY = "org.ocfproject.ocf.preview"
 PAIR = ("es", "pt-BR")
 LOCALE_MARKERS = (*PAIR, ",".join(PAIR))
-LABEL = "OCF Preview (Language Test)"
+LABEL = "OCF Preview"
 PREFIX = "assets/flutter_assets/"
 RECEIPT = "assets/locale-canary/receipt.json"
 ENGLISH = {
@@ -121,7 +121,7 @@ def package_info(apk, build_tools):
             "Canary requires the ordinary standalone Preview package ID")
     match = re.search(r"(?m)^application-label:'([^']*)'$", output)
     require(match is not None and match.group(1) == LABEL,
-            "Canary must have the distinct Preview Language Test app label")
+            "Canary must have the OCF Preview app label")
     return attrs
 
 
