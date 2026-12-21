@@ -103,6 +103,8 @@ void main() {
     (
       locale: const Locale('es'),
       tip: 'Ayuda: recorte de audio',
+      title: 'Recorta audio sin modificar el original',
+      heading: 'Elige un intervalo y escúchalo',
       back: 'Volver a la página de ayuda anterior',
       fallback:
           'Por ahora, el texto de las guías y la búsqueda están en inglés.',
@@ -110,12 +112,14 @@ void main() {
     (
       locale: const Locale('pt', 'BR'),
       tip: 'Ajuda: recorte de áudio',
+      title: 'Recorte áudio sem alterar o original',
+      heading: 'Escolha e ouça um trecho',
       back: 'Voltar para a página de ajuda anterior',
       fallback: 'Por enquanto, o texto dos guias e a pesquisa estão em inglês.',
     ),
   ]) {
     testWidgets(
-      'draft help (${draft.locale}) keeps stable routes and labels English fallback',
+      'translated help (${draft.locale}) keeps the stable route and all-localized content',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -133,8 +137,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip(draft.tip));
         await tester.pumpAndSettle();
-        expect(find.text(titles[AppHelpTopic.trim]!), findsOneWidget);
-        expect(find.text(draft.fallback), findsOneWidget);
+        expect(find.text(draft.title), findsOneWidget);
+        expect(find.text(draft.heading), findsOneWidget);
+        expect(find.text(titles[AppHelpTopic.trim]!), findsNothing);
+        expect(find.text(draft.fallback), findsNothing);
         await tester.tap(find.byTooltip(draft.back));
         await tester.pumpAndSettle();
         expect(find.byTooltip(draft.tip), findsOneWidget);

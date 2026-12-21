@@ -55,7 +55,8 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
               );
             }
             final policy = snapshot.data;
-            if (policy == null) {
+            if (policy == null ||
+                snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: copy.privacyOpening,

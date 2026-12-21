@@ -159,10 +159,30 @@ String? _helpLocale(AppLocalizations copy) =>
       _ => null,
     };
 
+NativeHelpArticleCopy? _completeNativeCopy(
+  AppLocalizations copy,
+  HelpArticle english,
+) {
+  final localized = nativeHelpCopy[_helpLocale(copy)]?[english.id];
+  if (localized == null ||
+      localized.sections.length != english.sections.length) {
+    return null;
+  }
+  for (final section in english.sections) {
+    final translated = localized.sections[section.id];
+    if (translated == null ||
+        translated.title.trim().isEmpty ||
+        translated.paragraphs.length != section.blocks.length ||
+        translated.paragraphs.any((p) => p.trim().isEmpty)) {
+      return null;
+    }
+  }
+  return localized;
+}
+
 HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
-  final locale = _helpLocale(copy);
-  if (locale == null) return english;
-  final localized = nativeHelpCopy[locale]![english.id]!;
+  final localized = _completeNativeCopy(copy, english);
+  if (localized == null) return english;
   final terms = {
     'preparationTitle': copy.guidePreparationTitle,
     'playTab': copy.tabPlay,
@@ -712,8 +732,10 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
             if (result.hasError) {
               return Center(child: Text(l10n.helpLoadFailed));
             }
-            if (help == null)
+            if (help == null ||
+                result.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
+            }
             final references = help.articles.where(
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
@@ -801,6 +823,11 @@ class _ArticlePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = ocfStrings(context);
+    final source = _appGuides
+        .where((guide) => guide.id == article.id)
+        .firstOrNull;
+    final missingNativeTranslation =
+        source != null && _completeNativeCopy(l10n, source) == null;
     final sectionOnly = fragment != null;
     final sections = sectionOnly
         ? article.sections.where((section) => section.id == fragment)
@@ -836,7 +863,8 @@ class _ArticlePage extends StatelessWidget {
               ),
             if (((_helpLocale(l10n) == null &&
                         article.id != AppHelpTopic.quickPlay.id) ||
-                    (article.uri != null && !localizedReference)) &&
+                    (article.uri != null && !localizedReference) ||
+                    missingNativeTranslation) &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[

@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "sha256": "499c126082a68880577bde683448710388c8ba6cdfecd7cca4963c0ea16a8a10",
+  "sha256": "36e240e0337a259e29e478eda2019d84db4b77ee513f7b7852a8f7915608c0b7",
   "counts": {
     "dialog": 64,
     "feedback": 190,
     "input": 111,
-    "literal": 112,
+    "literal": 114,
     "manual": 17,
     "menu": 75,
     "native": 16,
@@ -244,6 +244,8 @@
     "lib/l10n/native_help_copy.dart::top-level::literal::title::72",
     "lib/l10n/native_help_copy.dart::top-level::literal::title::73",
     "lib/l10n/native_help_copy.dart::top-level::literal::title::74",
+    "lib/l10n/native_help_copy.dart::top-level::literal::title::75",
+    "lib/l10n/native_help_copy.dart::top-level::literal::title::76",
     "lib/l10n/native_help_copy.dart::top-level::literal::title::8",
     "lib/l10n/native_help_copy.dart::top-level::literal::title::9",
     "lib/labs_milkdrop_gallery.dart::_MilkDropGalleryState::dialog::AlertDialog::1",
