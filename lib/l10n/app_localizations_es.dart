@@ -5168,4 +5168,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get winUpdateHelpConsent =>
       'Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas de la versión';
 }

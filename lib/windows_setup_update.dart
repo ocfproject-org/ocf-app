@@ -84,6 +84,58 @@ typedef WindowsSetupOffer = ({
   String? inventoryDigest,
 });
 
+/// Exact offered release only. Exclude machine comments, provenance and
+/// packaging instructions; never aggregate notes from older releases.
+String windowsSetupNotesExcerpt(String body, String version) {
+  const limit = 1100;
+  final text = body.replaceAll(RegExp(r'<!--.*?(?:-->|$)', dotAll: true), '');
+  final lines = <String>[];
+  var listCount = 0;
+  var length = 0;
+  for (final source in const LineSplitter().convert(text)) {
+    var line = source.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('Source:') ||
+        line.startsWith('Previous release source:') ||
+        RegExp(
+          r'^#+\s*(?:Desktop downloads|Download|Assets|Older releases|Release history)',
+          caseSensitive: false,
+        ).hasMatch(line))
+      break;
+    if (line.startsWith('#')) {
+      final heading = line.replaceFirst(RegExp(r'^#+\s*'), '');
+      final tag = RegExp(r'0\.1\.0-alpha\.[0-9]+')
+          .firstMatch(heading)
+          ?.group(0);
+      if (tag != null && tag != version) break;
+      if (heading != 'New features' &&
+          heading != 'Fixes' &&
+          heading != 'Changes' &&
+          heading != 'Highlights')
+        continue;
+      line = heading;
+    } else if (line == 'Test release.') {
+      continue;
+    }
+    line = line
+        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (m) => m[1]!)
+        .replaceAll(RegExp(r'[*`_]'), '')
+        .replaceFirst(RegExp(r'^-\s+'), '• ');
+    if (line.startsWith('• ') && listCount++ >= 6) break;
+    final available = limit - length;
+    if (available <= 0) break;
+    if (line.runes.length > available) {
+      lines.add(
+        '${String.fromCharCodes(line.runes.take(available - 1)).trimRight()}…',
+      );
+      break;
+    }
+    lines.add(line);
+    length += line.runes.length + 1;
+  }
+  return lines.join('\n');
+}
+
 WindowsSetupOffer? selectWindowsSetup(Object? inventory, String installed) {
   final current = int.tryParse(_version.firstMatch(installed)?.group(1) ?? '');
   if (current == null || inventory is! List || inventory.length > 10)
@@ -139,7 +191,7 @@ WindowsSetupOffer? selectWindowsSetup(Object? inventory, String installed) {
       url: url,
       receipt: receipt,
       size: size,
-      notes: body is String && body.length < 1600 ? body : '',
+      notes: body is String ? windowsSetupNotesExcerpt(body, version) : '',
       inventoryDigest: digest is String ? digest.substring(7) : null,
     );
   }

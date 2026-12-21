@@ -5139,6 +5139,9 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get winUpdateHelpConsent =>
       'Depois de verificar o download, decida se quer abrir o instalador. Ele não é assinado e o Windows pode mostrar um aviso. Salve seu trabalho e feche o OCF normalmente se o instalador pedir. Cancele para continuar usando sua versão atual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas da versão';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

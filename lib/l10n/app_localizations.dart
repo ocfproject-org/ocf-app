@@ -8505,6 +8505,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.'**
   String get winUpdateHelpConsent;
+
+  /// No description provided for @winUpdateOpenNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release notes'**
+  String get winUpdateOpenNotes;
 }
 
 class _AppLocalizationsDelegate

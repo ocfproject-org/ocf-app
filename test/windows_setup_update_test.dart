@@ -68,6 +68,32 @@ void main() {
     expect(selectWindowsSetup([release(245)], '0.1.0-alpha.245'), isNull);
   });
 
+  test('offered release excerpt strips large metadata and older entries', () {
+    const version = '0.1.0-alpha.246';
+    final body =
+        '<!-- ${'m' * 20000} -->\n# OCF App $version\n'
+        'Test release.\n## New features\n- **New** detail.\n'
+        '## Fixes\n- Another detail.\nSource: private hash\n'
+        '## Desktop downloads\nDo not include';
+    final excerpt = windowsSetupNotesExcerpt(body, version);
+    expect(excerpt, 'New features\n• New detail.\nFixes\n• Another detail.');
+    expect(excerpt, isNot(contains('private hash')));
+    expect(
+      windowsSetupNotesExcerpt(
+        '## Fixes\n- ${'a' * 2500}',
+        version,
+      ).runes.length,
+      lessThanOrEqualTo(1100),
+    );
+    expect(
+      windowsSetupNotesExcerpt(
+        '## Fixes\n- Latest\n## 0.1.0-alpha.245\n- Old',
+        version,
+      ),
+      'Fixes\n• Latest',
+    );
+  });
+
   test('rejects mismatched, duplicate, malformed and non-setup assets', () {
     for (final mutate in <void Function(Map<String, Object?>)>[
       (row) => row['published_at'] = null,
