@@ -97,11 +97,18 @@ for tag in en es pt-BR; do
       LANG="$lang" LC_MESSAGES="$lang" HOME="$profile/home" \
       XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" \
       XDG_RUNTIME_DIR="$profile/runtime" ALSA_CONFIG_PATH="$scratch/asound.conf" \
-      PULSE_SERVER="unix:$scratch/no-pulse" NO_AT_BRIDGE=0 GTK_MODULES=atk-bridge \
+      PULSE_SERVER="unix:$scratch/no-pulse" NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge \
       bash -e -c '
+        # Set up the private accessibility bus before GTK registers the app.
+        /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
         /usr/bin/ocf-preview --safe-graphics >"$1" 2>&1 & pid=$!
         trap "kill $pid 2>/dev/null || true" EXIT
-        /usr/bin/python3 "$2" "$3"
+        if ! /usr/bin/python3 "$2" "$3"; then
+          printf "Installed smoke failed in %s (clean synthetic profile).\n" "$3" >&2
+          if kill -0 "$pid" 2>/dev/null; then printf "App process is running.\n" >&2; fi
+          tail -n 12 -- "$1" >&2
+          exit 1
+        fi
       ' _ "$profile/output.log" "$root/packaging/linux-portable-installed-smoke.py" "$tag"
 done
 printf 'Linux rehearsal only: runtime=%s installer_sha256=%s receipt_sha256=%s; installed Home/Settings EN/ES/PT-BR checked. Not full #248 acceptance.\n' \

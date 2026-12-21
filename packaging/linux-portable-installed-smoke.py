@@ -27,19 +27,23 @@ def nodes(root, budget=500):
             continue
 
 
-def find(predicate):
+def find(label, predicate):
+    available = set()
     until = time.monotonic() + 18
     while time.monotonic() < until:
         desktop = pyatspi.Registry.getDesktop(0)
-        for app in nodes(desktop, budget=25):
-            root, name = app
-            if "ocf" not in name.casefold():
-                continue
-            for node, name in nodes(root):
-                if predicate(name):
-                    return node
+        # The isolated D-Bus session has only this GUI app. GTK application
+        # names vary by executable/bridge, so use actual exposed labels.
+        for node, name in nodes(desktop):
+            if predicate(name):
+                return node
+            if name and len(available) < 30:
+                available.add(name[:100])
         time.sleep(0.2)
-    raise RuntimeError("Expected localized installed control was not reachable")
+    raise RuntimeError(
+        f"Expected installed {label!r}; observed {sorted(available)!r} "
+        "in the disposable empty-profile desktop"
+    )
 
 
 def main():
@@ -47,13 +51,13 @@ def main():
     parser.add_argument("locale", choices=WORDS)
     args = parser.parse_args()
     listen, settings, language = WORDS[args.locale]
-    find(lambda name: name == listen)
-    tab = find(lambda name: name == settings or name.startswith(settings + " "))
+    find(listen, lambda name: name == listen)
+    tab = find(settings, lambda name: name == settings or name.startswith(settings + " "))
     action = tab.queryAction()
     if not any(action.doAction(i) for i in range(action.nActions)
                if action.getName(i).casefold() in {"click", "activate", "press", "tap"}):
         raise RuntimeError("Could not activate installed Settings")
-    find(lambda name: name == language or name.startswith(language + " "))
+    find(language, lambda name: name == language or name.startswith(language + " "))
     print(f"Installed Linux App: {args.locale} Home and real Settings language control")
 
 
