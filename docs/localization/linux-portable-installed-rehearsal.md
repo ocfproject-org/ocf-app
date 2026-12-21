@@ -46,9 +46,10 @@ reviewed, non-Android staged archive for the exact intended runtime. For the
 first post-title rehearsal this is App #273
 `328cb95d48cec20ff4501b7e4db325f546269698`, not the older locale registry App
 pin, Android archive, or its tests-only successor. The source registry still
-identifies the canonical locale content; the generated Dart registry must
-already identify the reviewed staged App. Do not just change that marker on
-older inputs. The old private stager deliberately pins older App source
+identifies the canonical locale content and is retained even when its source
+App revision differs from the exact staged App. The reviewed stage must
+already include the separately bound portable runtime App revision. Do not
+just insert that marker into older inputs. The old private stager deliberately pins older App source
 bytes; those pins are not loosened by this tool.
 
 ```sh

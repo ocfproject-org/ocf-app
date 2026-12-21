@@ -134,10 +134,12 @@ from pathlib import Path
 import sys
 out = Path(sys.argv[1])
 data = out.read_text()
-old, new = (f"const privateAppRevision = '{sha}';" for sha in sys.argv[2:])
-assert data.count(old) == 1
-# This marker is written only after exact Git export and clean replay.
-out.write_text(data.replace(old, new))
+content = f"const privateAppRevision = '{sys.argv[2]}';"
+runtime = f"const portableRuntimeSourceRevision = '{sys.argv[3]}';"
+assert data.count(content) == 1 and "portableRuntimeSourceRevision" not in data
+# Keep the independently pinned Morning Cue content lineage untouched.
+# Add the runtime binding only after an exact Git export and clean replay.
+out.write_text(data.replace(content, content + "\n" + runtime))
 PY
 git -C "$work/auditgit" show "$audit:tool/audit_locale_surfaces.py" >"$work/ordinary/tool/app-locale-audit.py"
 inventory_sha=$(python3 "$work/ordinary/tool/app-locale-audit.py" inventory | jq -er .inventory_sha256)

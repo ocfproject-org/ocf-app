@@ -98,7 +98,7 @@ def once(source, old, new):
     return source.replace(old, new, 1)
 
 
-def launcher(main, registry, runtime_sha):
+def launcher(main, registry, runtime_sha, content_app_sha):
     require("OCF_ANDROID_LOCALE_CANARY" not in main + registry,
             "Android canary activation is not a Linux input")
     main = once(main, IMPORT, IMPORT +
@@ -107,9 +107,12 @@ def launcher(main, registry, runtime_sha):
                 " show setVerifiedPortableProvisionalLocales;")
     main = once(main, OLD, NEW)
     registry = once(registry, OLD_AVAILABILITY, NEW_AVAILABILITY)
-    # Content registry pins remain unchanged; generated App provenance must
-    # already name the reviewed stage, not an older experimental launcher.
-    require(f"const privateAppRevision = '{runtime_sha}';" in registry,
+    # Morning Cue payloads attest to their source App, not the current
+    # launcher's Git revision. Keep both pins separate and exact.
+    require(HEX40.fullmatch(content_app_sha)
+            and registry.count(f"const privateAppRevision = '{content_app_sha}';") == 1,
+            "Generated Dart registry does not match canonical content provenance")
+    require(registry.count(f"const portableRuntimeSourceRevision = '{runtime_sha}';") == 1,
             "Generated Dart registry must already name the exact reviewed runtime")
     require("OCF_PRIVATE_PROVISIONAL_LOCALES" not in main + registry,
             "Generic provisional switch remains active")
@@ -141,13 +144,15 @@ def freeze_stage(stage, ordinary, args):
     registry = confined_file(stage, REGISTRY)
     main, dart = (confined_file(stage, p) for p in
                   ("lib/main.dart", "lib/private_locale_registry.dart"))
-    rewritten_main, rewritten_dart = launcher(main.read_text(), dart.read_text(),
-                                             args.runtime_sha)
+    content = read_json(registry.read_bytes())
+    rewritten_main, rewritten_dart = launcher(
+        main.read_text(), dart.read_text(), args.runtime_sha, content["app_revision"],
+    )
     plan = {
         "schema": 1, "status": "provisional", "target": LINUX,
         "version": args.version, "locales": list(LOCALES),
         "revisions": {"app": args.runtime_sha,
-                      "core": read_json(registry.read_bytes())["core_revision"],
+                      "core": content["core_revision"],
                       "audio": args.audio_sha, "website": args.website_sha},
         "registry_sha256": file_digest(registry), "inventory_sha256": args.inventory_sha256,
         "assets": {name: file_digest(confined_file(stage, name))

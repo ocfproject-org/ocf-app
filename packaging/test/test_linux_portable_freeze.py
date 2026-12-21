@@ -38,7 +38,8 @@ class LinuxFreezeTest(unittest.TestCase):
         self.write(self.repo, "pubspec.yaml", b"flutter:\n  assets:\n")
         self.write(self.stage, "pubspec.yaml", ("flutter:\n  assets:\n" +
                    "".join(f"    - {p}\n" for p in sorted(required_assets()))).encode())
-        doc = {"schema": 1, "core_revision": "e"*40, "locales": {}}
+        self.content_app = "f"*40
+        doc = {"schema": 1, "core_revision": "e"*40, "app_revision": self.content_app, "locales": {}}
         for locale, choice, prefix in (
                 ("es", "spanish", "Activa"), ("pt-BR", "brazilianPortuguese", "Ative")):
             doc["locales"][locale] = dict(
@@ -59,7 +60,8 @@ class LinuxFreezeTest(unittest.TestCase):
         self.write(self.stage, "lib/main.dart",
                    (f["IMPORT"] + "\nvoid main() {\n" + f["OLD"] + "\n}\n").encode())
         self.write(self.stage, "lib/private_locale_registry.dart",
-                   (f"const privateAppRevision = '{self.args.runtime_sha}';\n"
+                   (f"const privateAppRevision = '{self.content_app}';\n"
+                    f"const portableRuntimeSourceRevision = '{self.args.runtime_sha}';\n"
                     + f["OLD_AVAILABILITY"] + "\n").encode())
 
     def git(self, *parts):
@@ -93,6 +95,10 @@ class LinuxFreezeTest(unittest.TestCase):
         self.assertIn("admission.target.channel == 'linux-direct'", launcher)
         self.assertIn("setVerifiedPortableProvisionalLocales(false);", launcher)
         self.assertNotIn("OCF_PRIVATE_PROVISIONAL_LOCALES", launcher)
+        registry = (extracted / "lib/private_locale_registry.dart").read_text()
+        self.assertIn(f"const privateAppRevision = '{self.content_app}';", registry)
+        self.assertIn(f"const portableRuntimeSourceRevision = '{self.args.runtime_sha}';", registry)
+        self.assertNotEqual(self.args.runtime_sha, self.content_app)
         receipt = "assets/locale-release/portable-receipt.json"
         checked = f["read_plan"](plan, file_digest(plan))
         self.assertEqual((extracted / receipt).read_bytes(), candidate_receipt(checked, file_digest(plan)))
@@ -111,7 +117,8 @@ class LinuxFreezeTest(unittest.TestCase):
     def test_no_android_receipt_old_registry_or_english_drift(self):
         with self.assertRaisesRegex(ValueError, "exact reviewed runtime"):
             f["launcher"](f["IMPORT"] + "\n" + f["OLD"],
-                          f["OLD_AVAILABILITY"], self.args.runtime_sha)
+                          f"const privateAppRevision = '{self.content_app}';\n" +
+                          f["OLD_AVAILABILITY"], self.args.runtime_sha, self.content_app)
         self.write(self.stage, "assets/locale-canary/receipt.json", b"not Linux")
         with self.assertRaisesRegex(ValueError, "platform receipt"):
             f["freeze_stage"](self.stage, self.repo, self.args)
