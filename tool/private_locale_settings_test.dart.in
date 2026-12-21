@@ -377,18 +377,18 @@ void main() {
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
       }
       if(badge!=null) expect(find.text(badge),findsOneWidget);
+      if (foreign && id == 'OCF-FND-001') {
+        final close=content.privateGuides!.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE',locale)!;
+        await reveal(find.text(close));
+        expect(find.text(close),findsOneWidget);
+        expect(t.widget<Text>(find.text(close)).locale,isNull);
+      }
       if(foreign && original.duration.isNotEmpty){
         final duration=find.text(copy.guideDuration);
         await tap(duration);
         final localized=detail!['/guides/$id/duration/0']!;
         await reveal(find.text(localized));
         expect(find.text(localized).evaluate().isNotEmpty,true,reason:'localized supplemental duration '+locale);
-      }
-      if (foreign && id == 'OCF-FND-001') {
-        final close=content.privateGuides!.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE',locale)!;
-        await reveal(find.text(close));
-        expect(find.text(close),findsOneWidget);
-        expect(t.widget<Text>(find.text(close)).locale,isNull);
       }
       final prep=content.privateGuides?.preparationInstructions(locale)??content.preparation;
       await reveal(find.text(prep));
