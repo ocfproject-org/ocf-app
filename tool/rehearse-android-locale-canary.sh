@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Exact source and optional compile rehearsal. Never package, sign, install or upload an APK.
+# Exact source, compile or unsigned ARM64 rehearsal. Never sign, install or upload.
 set -euo pipefail
 umask 077
 export TMPDIR=/tmp FLUTTER_SUPPRESS_ANALYTICS=true PYTHONDONTWRITEBYTECODE=1
-if [[ $# != 7 && $# != 8 ]] || [[ $# == 8 && $8 != --compile ]]; then
-  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile]" >&2
+mode=${8-}
+if [[ $# != 7 && $# != 8 ]] || [[ $# == 8 && $mode != --compile && $mode != --unsigned-arm64 ]]; then
+  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile|--unsigned-arm64]" >&2
   exit 2
 fi
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
@@ -18,6 +19,7 @@ python="${OCF_PYTHON:-python3}"
 node="${OCF_NODE:-node}"
 [[ $app =~ ^[0-9a-f]{40}$ && $site =~ ^[0-9a-f]{40}$ ]]
 [[ $locale == es || $locale == pt-BR || $locale == es,pt-BR ]]
+[[ $mode != --unsigned-arm64 || $locale == es,pt-BR ]]
 [[ $version =~ ^0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && $public_version =~ ^[1-9][0-9]{0,9}$ ]]
 version_code=$((2000 + 10#${version##*.}))
 [[ $version_code -gt $public_version && $version_code -le 2100000000 ]]
@@ -105,7 +107,7 @@ for path, digest in expected.items():
 print(f"PASS: exact locale receipt, {len(expected)} assets, five unchanged English catalogs; pinned bridge overlay only")
 PY
 
-if [[ ${8-} != --compile ]]; then exit 0; fi
+if [[ -z $mode ]]; then exit 0; fi
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 : "${GRADLE_BIN:?Set GRADLE_BIN to Gradle 9.5.0}"
@@ -114,7 +116,7 @@ for path in "$FLUTTER_SDK" "$ANDROID_HOME" "$GRADLE_BIN"; do
 done
 [[ "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" == ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
 [[ $("$GRADLE_BIN" --version) == *'Gradle 9.5.0'* ]]
-# A compile-only task must not see any local Preview signing files.
+# Rehearsals must not see any local Preview signing files.
 export OCF_ANDROID_SIGNING_DIR="$scratch/empty-signing"
 unset OCF_LABS_NATIVE_LIBS OCF_PROJECTM_NOTICES OCF_ANDROID_DIRECT_GITHUB_INSTALL
 export SOURCE_DATE_EPOCH="$(git -C "$root" show -s --format=%ct "$app")"
@@ -129,13 +131,29 @@ printf '%s\n' "flutter.sdk=$FLUTTER_SDK" "sdk.dir=$ANDROID_HOME" "flutter.buildM
 digest="$(sha256sum "$scratch/receipt.json" | cut -d' ' -f1)"
 defines="$(printf '%s' OCF_ANDROID_LOCALE_CANARY=true | base64 -w0)"
 gradle=(--offline --no-daemon --no-build-cache --console=plain
-        -Ptarget-platform=android-x64 "-Pdart-defines=$defines"
-        "-Pocf-preview-locale-canary=$locale" "-Pocf-preview-locale-receipt-sha256=$digest"
-        :app:compileFlutterBuildRelease :app:compileReleaseKotlin)
+        "-Pocf-preview-locale-canary=$locale" "-Pocf-preview-locale-receipt-sha256=$digest")
+pattern='^:app:(sign[[:alnum:]]*|validateSigning[[:alnum:]]*|install[[:alnum:]]*)[[:space:]]'
+if [[ $mode == --unsigned-arm64 ]]; then
+  # The public Preview uses Eyes Open. Do not silently make a smaller
+  # package: compile the same pinned renderer from its public source.
+  bash "$stage/packaging/stage-android-projectm.sh" "$scratch/renderer" arm64 --fetch
+  (cd "$scratch/renderer" && sha256sum --strict -c SHA256SUMS.txt)
+  export OCF_LABS_NATIVE_LIBS="$scratch/renderer/libs"
+  export OCF_PROJECTM_NOTICES="$scratch/renderer/assets"
+  for flag in OCF_MAIN_PROJECTM_ANDROID=true OCF_LABS_ORIGINAL_MOTION=true; do
+    defines+=",$(printf '%s' "$flag" | base64 -w0)"
+  done
+  gradle+=(-Pocf-preview-unsigned=true -Pocf-main-projectm=true -Pdisable-abi-filtering=true
+           -Ptarget-platform=android-arm64 "-Pdart-defines=$defines" :app:assembleRelease)
+else
+  pattern='^:app:(assemble[[:alnum:]]*|bundle[[:alnum:]]*|packageRelease(Bundle)?|sign[[:alnum:]]*|validateSigning[[:alnum:]]*|install[[:alnum:]]*)[[:space:]]'
+  gradle+=(-Ptarget-platform=android-x64 "-Pdart-defines=$defines"
+           :app:compileFlutterBuildRelease :app:compileReleaseKotlin)
+fi
 cd android
 "$GRADLE_BIN" "${gradle[@]}" --dry-run >"$scratch/tasks"
-if grep -Eq '^:app:(assemble[[:alnum:]]*|bundle[[:alnum:]]*|packageRelease(Bundle)?|sign[[:alnum:]]*|validateSigning[[:alnum:]]*|install[[:alnum:]]*)[[:space:]]' "$scratch/tasks"; then
-  echo 'Refusing a task graph with APK packaging, signing, or installation.' >&2
+if grep -Eq "$pattern" "$scratch/tasks"; then
+  echo 'Refusing an unexpected Android packaging, signing or installation task.' >&2
   exit 1
 fi
 if ! grep -q '^:app:compileFlutterBuildRelease[[:space:]]' "$scratch/tasks" ||
@@ -163,5 +181,19 @@ assert classified == set(expected) | {gate["RECEIPT"]}
 for path, digest in {**gate["ENGLISH"], **expected}.items():
     assert hashlib.sha256((assets / path).read_bytes()).hexdigest() == digest, path
 PY
-[[ -z "$(find "$stage/build" -type f \( -name '*.apk' -o -name '*.aab' \) -print -quit)" ]]
-echo 'PASS: exact x64 release Flutter assets and Android Kotlin compile; no APK, key access, or install'
+if [[ $mode == --unsigned-arm64 ]]; then
+  apk="$stage/build/app/outputs/flutter-apk/app-release.apk"
+  ANDROID_HOME="$ANDROID_HOME" bash "$root/packaging/check-android-eyes-open-apk.sh" \
+    "$apk" "$scratch/renderer" "$version" "$version_code" arm64 --locale-canary
+  "$python" - "$root" "$apk" "$scratch/receipt.json" <<'PY2'
+import json, pathlib, runpy, sys, zipfile
+root, apk, receipt = map(pathlib.Path, sys.argv[1:])
+gate = runpy.run_path(str(root / "packaging/check-android-locale-canary.py"))
+with zipfile.ZipFile(apk) as archive:
+    gate["verify_archive"](archive, json.loads(receipt.read_bytes()))
+print("PASS: exact paired locale assets in the unsigned ARM64 Preview APK; no signing, install, or retention")
+PY2
+else
+  [[ -z "$(find "$stage/build" -type f \( -name '*.apk' -o -name '*.aab' \) -print -quit)" ]]
+  echo 'PASS: exact x64 release Flutter assets and Android Kotlin compile; no APK, key access, or install'
+fi

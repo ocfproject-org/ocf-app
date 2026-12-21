@@ -108,3 +108,12 @@ device profile seeded with recordings, preferences and saved sessions.
 The x64 rehearsal targets a software emulator-compatible architecture,
 not the requested physical ARM64 package. Do not reuse generated test
 versions, receipts, or source archives as release artifacts.
+
+For a private end-to-end unsigned ARM64 packaging rehearsal, use
+--unsigned-arm64 instead of --compile with the exact paired marker. It
+fetches only the pinned public Eyes Open renderer inputs, rejects any
+signing and installation tasks, then checks APK identity, version, ABI,
+alignment, notices, unsigned status and the exact paired receipt payload.
+The unsigned APK is deleted at exit and is not a release candidate. A real
+protected signing run still needs authorized target scope, an exact version
+changelog, certificate verification and the installed upgrade/offline test.

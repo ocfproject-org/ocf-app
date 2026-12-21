@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Independently verify the exact unsigned OCF Preview APK before any signing.
 set -euo pipefail
-[[ $# == 5 ]] || {
-  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64" >&2
+[[ $# == 5 || ( $# == 6 && $6 == --locale-canary ) ]] || {
+  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64 [--locale-canary]" >&2
   exit 2
 }
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -25,7 +25,9 @@ first=${badging%%$'\n'*}
 [[ $first == "package: name='org.ocfproject.ocf.preview' versionCode='$build' versionName='$version' "* ]]
 grep -Ex "(minSdkVersion|sdkVersion):'24'" <<<"$badging"
 grep -Fx "targetSdkVersion:'36'" <<<"$badging"
-grep -Fx "application-label:'OCF Preview'" <<<"$badging"
+label="OCF Preview"
+if [[ ${6-} == --locale-canary ]]; then label="OCF Preview (Language Test)"; fi
+grep -Fx "application-label:'$label'" <<<"$badging"
 if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
   echo 'Unexpected installer permission on Eyes Open Preview.' >&2
   exit 1
