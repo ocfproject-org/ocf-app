@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "sha256": "36e240e0337a259e29e478eda2019d84db4b77ee513f7b7852a8f7915608c0b7",
+  "sha256": "168c937211c70a16eb1fda33051dcf1dd4c500df12635a974bd387dcde6125d7",
   "counts": {
     "dialog": 64,
     "feedback": 190,
     "input": 111,
-    "literal": 114,
+    "literal": 112,
     "manual": 17,
     "menu": 75,
     "native": 16,
@@ -348,8 +348,6 @@
     "lib/main.dart::_ListeningPageState::input::InputDecoration::4",
     "lib/main.dart::_ListeningPageState::input::TextFormField::1",
     "lib/main.dart::_ListeningPageState::literal::Text::1",
-    "lib/main.dart::_ListeningPageState::literal::Text::2",
-    "lib/main.dart::_ListeningPageState::literal::Text::3",
     "lib/main.dart::_ListeningPageState::menu::DropdownButtonFormField::1",
     "lib/main.dart::_ListeningPageState::menu::DropdownButtonFormField::2",
     "lib/main.dart::_ListeningPageState::menu::DropdownButtonFormField::3",
