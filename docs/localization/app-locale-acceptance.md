@@ -72,25 +72,47 @@ layout, correct plural/variable substitutions, and local search/navigation.
 ## Promote a localized package, not an inventory
 
 Store proof alongside the release candidate's private test artifacts; do not
-commit personal device logs or screenshots. Feed a JSON receipt for the exact
-source commit and exact inventory digest into the strict gate:
+commit personal device logs or screenshots. Give the strict gate both the UI
+evidence and a separate manifest from the exact verified release build:
 
 ```sh
 python3 tool/audit_locale_surfaces.py release --source-commit "$SOURCE_COMMIT" \
-  --evidence "$EVIDENCE_JSON"
+  --artifacts "$EXPECTED_ARTIFACTS_JSON" --evidence "$EVIDENCE_JSON"
 ```
 
-The receipt requires schema `1`, `inventory_sha256` from `inventory`,
+The artifact manifest uses schema `1`, `source_commit` (full SHA), and
+`targets`, a map of unique installer IDs to objects with `platform` and
+`package_sha256`. Enumerate every shipped installer variant covered by the
+release, e.g. separate APK architectures and desktop installer types. Copy
+package hashes from independently verified shipping artifacts, not from UI
+receipts; choose unambiguous target IDs that distinguish architecture, package
+type and channel when applicable. A strict all-platform audit requires at
+least one actual artifact for each inventoried OS; omitting an unavailable
+installer/OS is not evidence that it passed.
+
+The release receipt uses schema `2`, `inventory_sha256` from `inventory`,
 `source_commit` (full SHA), and `sites` (map by source ID). Each site maps
 `en`, `es` and `pt-BR` to its source disposition, observed copy, exact entry,
-widget test path and installed evidence for its candidate platforms. Each
-installed receipt names the source commit, package SHA-256, run/link, device
-or emulator version, and `result`: `passed` or `not-available` with an
-`availability_reason`. App-owned native rows need native installed
-evidence rather than a Flutter widget test. Allowed review dispositions appear
-in `SOURCE_DECISIONS`; EN must use `unchanged-english`.
-For a passed runtime case, reference a real test result and recorded surface;
-this tool verifies receipt completeness, not the content behind a run link.
+widget test path and installed evidence. App-owned native rows need native
+installed evidence rather than a Flutter widget test. EN must use
+`unchanged-english`; other dispositions appear in `SOURCE_DECISIONS`.
+
+Place each installed proof at `sites[site][locale].installed[platform][target]`
+and name the source commit, exact expected package SHA-256, run/link,
+device or emulator version, and `result`: `passed` or `not-available`.
+`not-available` also requires an `availability_reason` observed on that
+specific installer, not a missing install/test. Each locale's proof must
+match every expected target for the site's platform: sharing a source commit
+does not let different bytes or another installer substitute. Unknown
+locales/targets are rejected. Source-only `check` is unchanged; legacy
+single-installer schema `1` receipts cannot qualify for strict release.
+
+A tested install payload is not interchangeable with a pre-store upload
+bundle. Bind the manifest to the distribution target reviewers actually
+verify and review store-generated payload provenance separately. The gate
+checks matching identities and completeness, not the reality of a run or
+the completeness of the supplied target list; still review it against the
+approved release outputs and the actual recorded UI results.
 
 Initially there is no complete evidence receipt. Do not confuse this PR, green
 source checks, or an older private Preview install with locale release

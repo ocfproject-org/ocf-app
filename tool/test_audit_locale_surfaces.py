@@ -83,5 +83,122 @@ class ExamplePage extends StatelessWidget {
             self.assertIn("es/android", evaluate(incomplete))
 
 
+class StrictReleaseEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.rows = [
+            {"id": "dialog", "kind": "dialog", "platforms": ["android", "linux"]},
+            {"id": "notification", "kind": "native", "platforms": ["android"]},
+        ]
+        self.commit = "1" * 40
+        self.artifact_path = self.root / "artifacts.json"
+        self.receipt_path = self.root / "evidence.json"
+        self.manifest = {"schema": 1, "source_commit": self.commit, "targets": {
+            "android-direct-arm64": {"platform": "android", "package_sha256": "2" * 64},
+            "android-direct-x64": {"platform": "android", "package_sha256": "3" * 64},
+            "linux-deb-x64": {"platform": "linux", "package_sha256": "4" * 64},
+        }}
+        (self.root / "test").mkdir()
+        (self.root / "test/dialog_test.dart").write_text("void main() {}")
+        self.evidence = {
+            "schema": 2, "source_commit": self.commit,
+            "inventory_sha256": audit.fingerprint(self.rows), "sites": {},
+        }
+        for row in self.rows:
+            self.evidence["sites"][row["id"]] = {
+                locale: {
+                    "source": "unchanged-english" if locale == "en" else "localized",
+                    "observed_copy": "Synthetic observed copy", "entry": "Settings > Test",
+                    "widget": "test/dialog_test.dart",
+                    "installed": {
+                        platform: {
+                            target: {
+                                "source_commit": self.commit,
+                                "package_sha256": artifact["package_sha256"],
+                                "run": "synthetic-fixture", "device": "synthetic-fixture",
+                                "result": "passed",
+                            }
+                            for target, artifact in self.manifest["targets"].items()
+                            if artifact["platform"] == platform
+                        } for platform in row["platforms"]
+                    },
+                } for locale in audit.LOCALES
+            }
+
+    def result(self):
+        self.artifact_path.write_text(json.dumps(self.manifest))
+        self.receipt_path.write_text(json.dumps(self.evidence))
+        return audit.evaluate(self.root, self.rows, self.receipt_path,
+                              artifacts=self.artifact_path, source_commit=self.commit)
+
+    def android_proofs(self, locale):
+        return self.evidence["sites"]["dialog"][locale]["installed"]["android"]
+
+    def test_exact_distinct_installers_pass_in_the_same_locale(self):
+        self.assertFalse(self.result())
+
+    def test_disparate_hashes_cannot_pass_with_the_same_commit(self):
+        self.android_proofs("es")["android-direct-arm64"]["package_sha256"] = "a" * 64
+        self.android_proofs("pt-BR")["android-direct-x64"]["package_sha256"] = "2" * 64
+        self.assertEqual(self.result(), {
+            "es/android/android-direct-arm64": 1,
+            "pt-BR/android/android-direct-x64": 1,
+        })
+
+    def test_missing_installer_or_untested_locale_never_pass(self):
+        self.android_proofs("es").pop("android-direct-arm64")
+        self.evidence["sites"]["dialog"].pop("pt-BR")
+        missing = self.result()
+        self.assertIn("es/android/android-direct-arm64", missing)
+        self.assertIn("pt-BR/source", missing)
+        self.assertIn("pt-BR/android/android-direct-x64", missing)
+        self.assertIn("pt-BR/linux/linux-deb-x64", missing)
+
+    def test_wrong_locale_and_wrong_platform_target_rejected(self):
+        reviews = self.evidence["sites"]["dialog"]
+        reviews["pt"] = reviews.pop("pt-BR")
+        with self.assertRaisesRegex(ValueError, "Invalid locale rows"):
+            self.result()
+        reviews["pt-BR"] = reviews.pop("pt")
+        self.android_proofs("es")["linux-deb-x64"] = {}
+        with self.assertRaisesRegex(ValueError, "Unexpected installed target"):
+            self.result()
+
+    def test_unavailable_requires_installer_match_run_device_and_reason(self):
+        proof = self.android_proofs("es")["android-direct-arm64"]
+        proof.update(result="not-available", availability_reason="Feature disabled in this channel")
+        self.assertFalse(self.result())
+        for property, bad in (("package_sha256", "3" * 64), ("run", ""), ("device", ""),
+                              ("availability_reason", " "), ("source_commit", "9" * 40)):
+            with self.subTest(property=property):
+                previous = proof[property]
+                proof[property] = bad
+                self.assertEqual(self.result(), {"es/android/android-direct-arm64": 1})
+                proof[property] = previous
+
+    def test_manifest_cannot_omit_platform_or_change_commit(self):
+        self.manifest["targets"].pop("linux-deb-x64")
+        with self.assertRaisesRegex(ValueError, "omits inventoried platforms"):
+            self.result()
+        self.manifest["source_commit"] = "b" * 40
+        with self.assertRaisesRegex(ValueError, "exact release commit"):
+            self.result()
+
+    def test_schema_one_draft_cannot_pass_strict_release(self):
+        self.evidence["schema"] = 1
+        with self.assertRaisesRegex(ValueError, "requires evidence schema 2"):
+            self.result()
+
+    def test_duplicate_targets_cannot_hide_a_different_installer(self):
+        self.artifact_path.write_text(
+            '{"schema":1,"source_commit":"' + self.commit + '",'
+            '"targets":{"android-arm64":{},"android-arm64":{}}}'
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key: android-arm64"):
+            audit.release_artifacts(self.artifact_path, self.rows, self.commit)
+
+
 if __name__ == "__main__":
     unittest.main()

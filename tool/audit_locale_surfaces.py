@@ -190,12 +190,79 @@ def snapshot(records):
     return {"schema": 1, "sha256": fingerprint(records), "counts": dict(sorted(counts.items())),
             "sites": [row["id"] for row in records]}
 
-def evaluate(root, records, path):
-    evidence = json.loads(path.read_text(encoding="utf-8"))
-    if evidence.get("schema") != 1 or evidence.get("inventory_sha256") != fingerprint(records):
+def _unique_object(items):
+    unique = {}
+    for key, value in items:
+        if key in unique:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        unique[key] = value
+    return unique
+
+def read_json(path):
+    return json.loads(read(path), object_pairs_hook=_unique_object)
+
+def release_artifacts(path, records, source_commit):
+    manifest = read_json(path)
+    if (
+        not isinstance(manifest, dict)
+        or set(manifest) != {"schema", "source_commit", "targets"}
+        or type(manifest["schema"]) is not int or manifest["schema"] != 1
+        or manifest["source_commit"] != source_commit
+        or not isinstance(manifest["targets"], dict)
+    ):
+        raise ValueError("Artifact manifest must name the exact release commit and targets")
+    platforms = {platform for site in records for platform in site["platforms"]}
+    targets = {platform: {} for platform in platforms}
+    for target, artifact in manifest["targets"].items():
+        if (
+            not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,79}", target)
+            or not isinstance(artifact, dict)
+            or set(artifact) != {"platform", "package_sha256"}
+            or not isinstance(artifact["platform"], str)
+            or artifact["platform"] not in targets
+            or not isinstance(artifact["package_sha256"], str)
+            or not re.fullmatch(r"[a-f0-9]{64}", artifact["package_sha256"])
+        ):
+            raise ValueError(f"Invalid release artifact target: {target}")
+        targets[artifact["platform"]][target] = artifact["package_sha256"]
+    missing = sorted(platform for platform, rows in targets.items() if not rows)
+    if missing:
+        raise ValueError(f"Artifact manifest omits inventoried platforms: {missing}")
+    return targets
+
+def _nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+def _installed_proof(proof, commit, expected_digest=None):
+    return (
+        isinstance(proof, dict)
+        and isinstance(proof.get("package_sha256"), str)
+        and re.fullmatch(r"[a-f0-9]{64}", proof["package_sha256"])
+        and (expected_digest is None or proof["package_sha256"] == expected_digest)
+        and proof.get("source_commit") == commit
+        and _nonblank(proof.get("run"))
+        and _nonblank(proof.get("device"))
+        and (
+            proof.get("result") == "passed"
+            or (proof.get("result") == "not-available"
+                and _nonblank(proof.get("availability_reason")))
+        )
+    )
+
+def evaluate(root, records, path, *, artifacts=None, source_commit=None):
+    evidence = read_json(path)
+    schema = 2 if artifacts is not None else 1
+    if (not isinstance(evidence, dict) or type(evidence.get("schema")) is not int
+            or evidence["schema"] != schema):
+        raise ValueError(f"Audit requires evidence schema {schema}")
+    if evidence.get("inventory_sha256") != fingerprint(records):
         raise ValueError("Evidence must match the current inventory digest")
-    if not re.fullmatch(r"[a-f0-9]{40}", evidence.get("source_commit", "")):
+    commit = evidence.get("source_commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("Evidence must name the exact tested source commit")
+    if artifacts is not None and source_commit != commit:
+        raise ValueError("Release evidence does not match --source-commit")
+    targets = release_artifacts(artifacts, records, commit) if artifacts is not None else None
     rows = evidence.get("sites", {})
     if not isinstance(rows, dict):
         raise ValueError("Evidence sites must be an object")
@@ -205,43 +272,49 @@ def evaluate(root, records, path):
     misses = Counter()
     for site in records:
         reviews = rows.get(site["id"], {})
+        if not isinstance(reviews, dict) or (targets is not None and reviews.keys() - set(LOCALES)):
+            raise ValueError(f"Invalid locale rows for site {site['id']}")
         for locale in LOCALES:
             entry = reviews.get(locale, {})
-            notes = entry.get("observed_copy", "")
+            if not isinstance(entry, dict):
+                raise ValueError(f"Invalid evidence for {site['id']}/{locale}")
+            notes = entry.get("observed_copy")
             decision = entry.get("source")
             if (
-                decision not in SOURCE_DECISIONS or not notes.strip()
+                not isinstance(decision, str) or decision not in SOURCE_DECISIONS or not _nonblank(notes)
                 or (decision == "unchanged-english") != (locale == "en")
             ):
                 misses[f"{locale}/source"] += 1
-            if not entry.get("entry", "").strip():
+            if not _nonblank(entry.get("entry")):
                 misses[f"{locale}/entry"] += 1
             if site["kind"] not in {"native", "native-resource"}:
                 fixture = entry.get("widget", "")
-                if not fixture.startswith("test/") or not fixture.endswith(".dart") or ".." in Path(fixture).parts or not (root / fixture).is_file():
+                if not isinstance(fixture, str) or not fixture.startswith("test/") or not fixture.endswith(".dart") or ".." in Path(fixture).parts or not (root / fixture).is_file():
                     misses[f"{locale}/widget"] += 1
             installed = entry.get("installed", {})
+            if not isinstance(installed, dict):
+                raise ValueError(f"Invalid installed evidence for {site['id']}/{locale}")
+            if targets is not None and installed.keys() - set(site["platforms"]):
+                raise ValueError(f"Unexpected installed platform for {site['id']}/{locale}")
             for platform in site["platforms"]:
                 proof = installed.get(platform, {})
-                if not (
-                    isinstance(proof, dict)
-                    and re.fullmatch(r"[a-f0-9]{64}", proof.get("package_sha256", ""))
-                    and proof.get("source_commit") == evidence["source_commit"]
-                    and proof.get("run", "").strip()
-                    and proof.get("device", "").strip()
-                    and (
-                        proof.get("result") == "passed"
-                        or (proof.get("result") == "not-available"
-                            and proof.get("availability_reason", "").strip())
-                    )
-                ):
-                    misses[f"{locale}/{platform}"] += 1
+                if targets is None:
+                    if not _installed_proof(proof, commit):
+                        misses[f"{locale}/{platform}"] += 1
+                    continue
+                expected = targets[platform]
+                if not isinstance(proof, dict) or proof.keys() - expected.keys():
+                    raise ValueError(f"Unexpected installed target for {site['id']}/{locale}/{platform}")
+                for target, digest in expected.items():
+                    if not _installed_proof(proof.get(target), commit, digest):
+                        misses[f"{locale}/{platform}/{target}"] += 1
     return misses
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("inventory", "snapshot", "check", "release"))
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--artifacts", type=Path, help="Independent manifest of exact expected release installers")
     parser.add_argument("--source-commit", help="Exact Git commit used to build release candidates")
     args = parser.parse_args()
     records = inventory(ROOT)
@@ -266,9 +339,12 @@ def main():
         return 0
     if not args.evidence:
         parser.error("release requires --evidence; source coverage alone never admits a release")
-    if not args.source_commit or json.loads(read(args.evidence)).get("source_commit") != args.source_commit:
-        parser.error("release evidence does not match --source-commit")
-    missing = evaluate(ROOT, records, args.evidence)
+    if not args.source_commit:
+        parser.error("release requires --source-commit")
+    if not args.artifacts:
+        parser.error("release requires --artifacts independently of --evidence")
+    missing = evaluate(ROOT, records, args.evidence, artifacts=args.artifacts,
+                       source_commit=args.source_commit)
     resource = ROOT / "lib/l10n"
     def arb_keys(name):
         return {key for key in json.loads(read(resource / f"app_{name}.arb"))
