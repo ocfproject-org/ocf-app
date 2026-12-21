@@ -41,3 +41,5 @@ ffmpeg -nostdin -hide_banner -loglevel error -y -f lavfi -i 'aevalsrc=0.1*sin(2*
 timeout 45 "$out/timeline_bed_join_test" "$out/test.wav" "$out/join-second.flac" "$out/timeline-b.wav" assets/focus/focus-down.flac
 "$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_render_test.cpp -ldl -lm -o "$out/timeline_render_test"
 timeout 45 "$out/timeline_render_test" "$out/test.wav" "$out/join-second.flac" assets/focus/focus-up.flac
+"$cxx" -std=c++17 -O2 -pthread native/engine.cpp native/tests/timeline_join_duration_test.cpp -ldl -lm -o "$out/timeline_join_duration_test"
+timeout 45 "$out/timeline_join_duration_test" assets/focus/focus-{up,down}.flac

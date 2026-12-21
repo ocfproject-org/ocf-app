@@ -30,6 +30,8 @@ class TimelineStream {
   static constexpr std::uint64_t sweep_frames = 34ull * rate;
   static constexpr std::uint64_t sweep_before = 30ull * rate;
   static constexpr std::uint64_t blend_max = 3ull * rate / 2;
+  static constexpr std::uint64_t minimum_requested_blend = rate / 4;
+  static constexpr std::uint64_t maximum_requested_blend = 10ull * rate;
   static constexpr float live_lane_gain = .65f;
   static constexpr float live_mix_peak = .84f;
   static constexpr std::uint64_t blend_min = rate / 8;
@@ -54,10 +56,14 @@ class TimelineStream {
                                               bool live_timeline_mix = false,
                                               bool offline = false,
                                               const ocf_timeline_c1_window* windows = nullptr,
-                                              std::size_t window_count = 1) {
+                                              std::size_t window_count = 1,
+                                              std::optional<std::uint64_t> bed_transition_frames = std::nullopt) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps)) return {};
+    if (bed_transition_frames &&
+        (!live_timeline_mix || *bed_transition_frames < minimum_requested_blend ||
+         *bed_transition_frames > maximum_requested_blend)) return {};
     auto plan = std::make_shared<Plan>();
     auto stream = std::unique_ptr<TimelineStream>(new TimelineStream(plan));
     std::uint64_t length = 0;
@@ -157,7 +163,10 @@ class TimelineStream {
             (live_timeline_mix && out_phase < join ? 0 : out_len - out_phase) :
             out_end < out_len ? out_len - out_end : 0;
         const auto in_room = in_len - to.bed_offset;
-        const auto time = std::min({blend_max, from.frames / 4, to.frames / 4});
+        // The preference is a ceiling; don't extend or move either block,
+        // overlap another join, or read past the included audio window.
+        const auto time = std::min({bed_transition_frames.value_or(blend_max),
+                                    from.frames / 4, to.frames / 4});
         const auto overlap = std::min({time, out_room, in_room});
         if (!live_timeline_mix) {
           const auto legacy_room = loops ? 3ull * rate / 4 : out_room;
