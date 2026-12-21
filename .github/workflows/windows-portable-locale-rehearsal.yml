@@ -55,7 +55,7 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$replay"
-          cmp -- docs/localization/windows-alpha-240-plan.json "$work/packet/locale-plan.json"
+          git show HEAD:docs/localization/windows-alpha-240-plan.json | cmp - "$work/packet/locale-plan.json"
           printf '%s\n' "$replay" | tail -n 1 | jq -e --arg plan "$EXPECTED_PLAN" --arg tree "$EXPECTED_PROJECTION" '
             .status == "windows-source-measurement-only" and .asset_count == 31 and
             .plan_sha256 == $plan and .projection_sha256 == $tree

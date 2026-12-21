@@ -51,9 +51,18 @@ fetch_exact ocf-app "$work/auditgit" "$audit"
 fetch_exact open-consciousness-functions "$work/coregit" "$core"
 fetch_exact open-consciousness-functions-audio "$work/audiogit" "$audio"
 fetch_exact open-consciousness-functions-audio "$work/oldaudiogit" "$old_audio"
-git -C "$work/appgit" archive "$runtime" | tar -x -C "$work/ordinary"
-git -C "$work/basegit" archive "$base" | tar -x -C "$work/app"
-git -C "$work/coregit" archive "$core" | tar -x -C "$work/core"
+archive_exact() {
+    # Git for Windows can apply core.autocrlf even to git archive. The
+    # canonical contract is reviewed LF object bytes, not a host checkout.
+    git -c core.autocrlf=false -c core.eol=lf -C "$1" archive "$2" | tar -x -C "$3"
+}
+archive_exact "$work/appgit" "$runtime" "$work/ordinary"
+archive_exact "$work/basegit" "$base" "$work/app"
+archive_exact "$work/coregit" "$core" "$work/core"
+# Validate transport before calling a projector: never normalize unknown
+# bytes to make a checksum pass.
+git -C "$work/basegit" show "$base:assets/personal/en-US.json" |
+    cmp - "$work/app/assets/personal/en-US.json"
 run_projection() {
   local label=$1
   shift
