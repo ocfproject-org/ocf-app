@@ -126,6 +126,8 @@ Build on Windows 11 x64 with Visual Studio’s Desktop development with C++ work
 .\packaging\build-windows-preview.ps1 -SmokeLaunch -SmokeNativeAudio
 ```
 
+If a Windows release offers a Setup EXE, use the [Windows Setup guide](docs/WINDOWS_SETUP.md) for per-user installation and uninstall.
+
 The portable ZIP needs the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Keep the executable, DLLs, and data folder together.
 
 ### Apple

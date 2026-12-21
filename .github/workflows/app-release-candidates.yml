@@ -308,6 +308,7 @@ jobs:
     needs: [plan, tag, freeze-plan, rehearsal-notes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
     outputs:
+      producing-attempt: ${{ steps.windows-attempt.outputs.value }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: windows-2025
@@ -353,6 +354,9 @@ jobs:
           "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
           if ($LASTEXITCODE -ne 0) { throw 'The build modified checked-in inputs.' }
+      - id: windows-attempt
+        shell: bash
+        run: echo "value=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -360,6 +364,58 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-windows/*.zip
             ${{ runner.temp }}/ocf-windows/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-setup:
+    name: Windows x64 per-user Setup candidate
+    needs: [plan, windows]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.windows.result == 'success' }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      zip-sha256: ${{ steps.exercise.outputs.zip-sha256 }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ocf-windows-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ needs.windows.outputs.producing-attempt }}
+          path: ${{ runner.temp }}/ocf-portable-input
+      - id: exercise
+        name: Build and exercise Setup without changing release promotion
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -cnotmatch '^0\.1\.0-alpha\.[1-9][0-9]{0,8}$' -or $env:BUILD -cnotmatch '^[1-9][0-9]{0,4}$') { throw 'Unexpected planned desktop version.' }
+          $inputDir = Join-Path $env:RUNNER_TEMP 'ocf-portable-input'
+          $zipName = "ocf-preview_$($env:VERSION)_windows-x64.zip"
+          $zip = Join-Path $inputDir $zipName
+          $receipt = (Get-Content -Raw -LiteralPath (Join-Path $inputDir 'SHA256SUMS.txt')).TrimEnd()
+          if ($receipt -cnotmatch ('^([a-f0-9]{64})  ' + [regex]::Escape($zipName) + '$')) { throw 'Unexpected portable receipt.' }
+          $sha = $Matches[1]
+          $setup = Join-Path $env:RUNNER_TEMP 'ocf-setup-candidate'
+          .\packaging\build-windows-setup.ps1 -Zip $zip -ZipSha256 $sha -PlannedVersion "$env:VERSION+$env:BUILD" -OutputDirectory $setup
+          $baselineOut = Join-Path $env:RUNNER_TEMP 'ocf-setup-baseline'
+          $baselineZip = Join-Path $env:RUNNER_TEMP 'ocf-preview_0.1.0-alpha.238_windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.238/ocf-preview_0.1.0-alpha.238_windows-x64.zip' -OutFile $baselineZip
+          .\packaging\build-windows-setup.ps1 -Zip $baselineZip -ZipSha256 '2f0e2f0095c0e81b4dbd1affe434959af53fbabebf37f85c21faf08c2e33081d' -PlannedVersion '0.1.0-alpha.238+238' -OutputDirectory $baselineOut
+          .\packaging\test-windows-setup.ps1 -BaselineSetup (Join-Path $baselineOut 'ocf-preview_0.1.0-alpha.238_windows-x64-setup.exe') -CandidateSetup (Join-Path $setup "ocf-preview_$($env:VERSION)_windows-x64-setup.exe") -CandidateZip $zip -BaselineVersion '0.1.0-alpha.238+238' -CandidateVersion "$env:VERSION+$env:BUILD"
+          "zip-sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-windows-setup-x64-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-setup-candidate/*.exe
+            ${{ runner.temp }}/ocf-setup-candidate/*.exe.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -687,3 +743,39 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE"
           python3 packaging/publish_verified_desktop.py --source "$SOURCE" --version "$VERSION" \
             --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"
+
+
+  publish-windows-setup:
+    name: Add verified Windows Setup to the exact public desktop release
+    needs: [plan, freeze-plan, publish-desktop, windows-setup]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.freeze-plan.result == 'success' && needs.publish-desktop.result == 'success' && needs.windows-setup.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: ocf-release-plan-${{ needs.plan.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          persist-credentials: false
+      - name: Add only tested Setup bytes and their sidecar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          RELEASE_ID: ${{ needs.freeze-plan.outputs.release-id }}
+          FROZEN_BODY: ${{ needs.freeze-plan.outputs.body-sha256 }}
+          ARTIFACT_ID: ${{ needs.windows-setup.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.windows-setup.outputs.artifact-digest }}
+          ZIP_SHA: ${{ needs.windows-setup.outputs.zip-sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 packaging/publish_verified_windows_setup.py --source "$SOURCE" --version "$VERSION" \
+            --body-sha256 "$FROZEN_BODY" --release-id "$RELEASE_ID" --zip-sha256 "$ZIP_SHA" \
+            --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"
