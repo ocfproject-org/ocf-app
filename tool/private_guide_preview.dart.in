@@ -45,8 +45,14 @@ const _category = {
     'performance': 'Desempenho', 'sensory': 'Sensorial', 'sleep': 'Sono',
   },
 };
+typedef _Preparation = ({String title, String category, String transcript});
+const _prepPins = {
+  'es': 'd57de72d0e5fd91bf8004ad7bbea98f98b9cb1fb4548685931cf475cdf327ee7',
+  'pt-BR': '09e66d2b329b2ea9466546ba5bb4bf700425a646eacf10efaff0c21658507b8e',
+};
 typedef _Pack = ({
   Map<String, OfficialGuide> guides,
+  _Preparation preparation,
   Map<String, LocalizedCueProse> commands,
   Map<String, String> supplemental,
 });
@@ -67,6 +73,7 @@ Map<String, dynamic> _get(String raw) => _map(jsonDecode(raw));
 class PrivateGuidePreview {
   PrivateGuidePreview._(this._packs);
   final Map<String, _Pack> _packs;
+  _Preparation? preparation(String locale) => _packs[locale]?.preparation;
   OfficialGuide? guide(String id,String locale) => _packs[locale]?.guides[id];
   LocalizedCueProse? prose(String? id,String locale) => id == null ? null : _packs[locale]?.commands[id];
   Map<String,String>? supplemental(String locale) => _packs[locale]?.supplemental;
@@ -135,6 +142,19 @@ class PrivateGuidePreview {
         if(data['schema_version']!=1||data['status']!='translation-draft'||data['locale']!=locale) _reject();
         return data;
       }
+      final prepRaw = await assets.loadString('assets/catalog/preparation-locales-draft/$locale.json');
+      if (_sha(prepRaw) != _prepPins[locale]) _reject();
+      final prep = _get(prepRaw);
+      if (!_keys(prep, {'schema_version', 'locale', 'status', 'source_commit', 'recording_id',
+                       'title', 'category', 'transcript'}) ||
+          prep['schema_version'] != 1 || prep['locale'] != locale ||
+          prep['status'] != 'provisional' || prep['recording_id'] != 'preparation-learning' ||
+          prep['source_commit'] != 'cd221c5d39d21a071419607753f546948287b13e') _reject();
+      final preparation = (
+        title: _text(prep['title'], 256),
+        category: _text(prep['category'], 256),
+        transcript: _text(prep['transcript'], 64000),
+      );
       final titles=await exact(locale,pin.index);
       final browse=await exact('browse-cues-$locale',pin.browse);
       if (browse['source_revision'] != 'cd221c5d39d21a071419607753f546948287b13e' ||
@@ -207,7 +227,7 @@ class PrivateGuidePreview {
         if(row['source']!=expected.source||row['function_id_do_not_change']!=expected.function) _reject();
         fields[path]=_text(row['translation'],2000);
       }
-      packs[locale]=(guides:Map.unmodifiable(localized),commands:Map.unmodifiable(translatedProse),supplemental:Map.unmodifiable(fields));
+      packs[locale]=(preparation:preparation,guides:Map.unmodifiable(localized),commands:Map.unmodifiable(translatedProse),supplemental:Map.unmodifiable(fields));
     }
     return PrivateGuidePreview._(Map.unmodifiable(packs));
   }

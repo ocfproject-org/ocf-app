@@ -251,8 +251,35 @@ def render_private_browse_source(raw: str) -> str:
 
 
     changes = (
+        ("    final query = _query.trim().toLowerCase();",
+         "    final preparation = _fullGuides?.privateGuides?.preparation(locale);\n"
+         "    final query = _query.trim().toLowerCase();"),
+        ("            row.title,",
+         "            row.title,\n            if (row.isPreparation && preparation != null) ...[preparation.title, preparation.category],"),
+        ("                    if (reading?.transcript case final transcript?)",
+         """                    if (offer.isPreparation && preparation != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(locale == 'es' ? 'Leer el guion en español' : 'Ler o roteiro em português'),
+                        onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                          builder: (context) => Scaffold(
+                            appBar: AppBar(title: Text(preparation.title)),
+                            body: ListView(
+                              padding: const EdgeInsets.all(24),
+                              children: [
+                                Text(locale == 'es'
+                                  ? 'Guion provisional. No es la transcripción sincronizada de la grabación oficial en inglés.'
+                                  : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
+                                const SizedBox(height: 16),
+                                SelectableText(preparation.transcript),
+                              ],
+                            ),
+                          ),
+                        )),
+                      ),
+                    if (reading?.transcript case final transcript?)"""),
         ("    final offerCues = offer == null",
-         "    String displayTitle(OfficialAudio row) => reviewedFor(row)?.title ?? row.title;\n"
+         "    String displayTitle(OfficialAudio row) => (row.isPreparation ? preparation?.title : reviewedFor(row)?.title) ?? row.title;\n"
          "    final localizedBrowse = _fullGuides?.privateGuides?.badge(locale) != null;\n"
          "    String learnedText(LearnedLabel label) => localizedBrowse\n"
          "        ? _localizedLearnedLabel(locale, label) : label.text;\n"
