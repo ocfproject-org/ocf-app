@@ -73,3 +73,21 @@ generates the receipt and independently rechecks the packet.
 Making the archive still requires a reconciled non-Android source stage and
 independently reviewed input/output digests. The synthetic tests exercise the
 hosted preparation entry, not an installed package or locale acceptance.
+
+### Fixed post-title PR rehearsal
+
+The one same-repository `qa/linux-portable-post-title-rehearsal` PR against
+`build/linux-portable-locale-launcher` may use a GitHub-hosted Ubuntu runner
+instead of waiting for manual workflow registration. Its only inputs are the
+hard-coded public OCF source commits in
+`packaging/replay-linux-portable-post-title.sh`. It reprojects canonical
+locale content at the older pinned baseline, cleanly reapplies only the four
+audited source changes and generated assets to the exact newer App, and
+verifies the result through the same prepare/build/install checks. Conflicts
+and missing or changed inputs stop the rehearsal.
+
+Digests in that run establish what the same run used; they do not turn the
+fixture into an independently approved release candidate. No artifact is
+uploaded, no release is published, and the disposable package is purged. The
+inventory digest covers the exact ordinary source before staging. Only the
+installed Home and Settings smoke can count as observed installed behavior.

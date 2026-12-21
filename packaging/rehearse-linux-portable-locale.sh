@@ -5,7 +5,11 @@ set -euo pipefail
 umask 077
 [[ $# == 6 ]] || { echo 'usage: rehearse-linux-portable-locale.sh RUNTIME_SHA ARCHIVE ARCHIVE_SHA PLAN PLAN_SHA ORDINARY_CHECKOUT' >&2; exit 2; }
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && ${RUNNER_OS:-} == Linux &&
-   ${GITHUB_REPOSITORY:-} == ocfproject-org/ocf-app && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
+   ${GITHUB_REPOSITORY:-} == ocfproject-org/ocf-app ]]
+[[ ${GITHUB_EVENT_NAME:-} == workflow_dispatch ||
+   ( ${GITHUB_EVENT_NAME:-} == pull_request &&
+     ${GITHUB_HEAD_REF:-} == qa/linux-portable-post-title-rehearsal &&
+     ${GITHUB_BASE_REF:-} == build/linux-portable-locale-launcher ) ]]
 [[ $(dpkg --print-architecture) == amd64 ]]
 grep -Fqx 'VERSION_ID="24.04"' /etc/os-release
 [[ ! $(dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null || true) ]] ||

@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/linux-portable-locale-rehearsal.yml'
       - 'packaging/*linux-portable*'
-      - 'packaging/test/test_linux_portable_rehearsal.py'
+      - 'packaging/test/test_linux_portable_*.py'
   workflow_dispatch:
     inputs:
       runtime_sha:
@@ -33,9 +33,16 @@ jobs:
       - name: Static rehearsal safety checks (no installs)
         run: |
           bash -n packaging/rehearse-linux-portable-locale.sh
-          python3 -m unittest discover -s packaging/test -p test_linux_portable_rehearsal.py
+          bash -n packaging/replay-linux-portable-post-title.sh
+          python3 -m unittest discover -s packaging/test -p 'test_linux_portable_*.py'
   installed-rehearsal:
-    if: github.repository == 'ocfproject-org/ocf-app' && github.event_name == 'workflow_dispatch'
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == 'ocfproject-org/ocf-app' &&
+        github.head_ref == 'qa/linux-portable-post-title-rehearsal' &&
+        github.base_ref == 'build/linux-portable-locale-launcher'))
     needs: source-policy
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -54,14 +61,22 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev \
-            xvfb xauth libgl1-mesa-dri dbus-x11 at-spi2-core python3-pyatspi locales
+            xvfb xauth libgl1-mesa-dri dbus-x11 at-spi2-core python3-pyatspi python3-venv locales
           sudo localedef -i en_US -f UTF-8 en_US.UTF-8
           sudo localedef -i es_MX -f UTF-8 es_MX.UTF-8
           sudo localedef -i pt_BR -f UTF-8 pt_BR.UTF-8
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Reproject fixed post-title inputs in this runner (no upload)
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/ocf-portable-replay.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          bash packaging/replay-linux-portable-post-title.sh "$work"
       - name: Fetch and rehearse exactly the reviewed staged input
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           RUNTIME_SHA: ${{ inputs.runtime_sha }}
