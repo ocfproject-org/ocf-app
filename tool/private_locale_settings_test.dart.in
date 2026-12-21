@@ -9,6 +9,7 @@ import 'package:ocf_preview/engine.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/listening_help.dart';
 import 'package:ocf_preview/private_locale_preview_gate.dart';
 import 'package:ocf_preview/private_guide_preview.dart';
 import 'package:ocf_preview/private_translation_report.dart';
@@ -425,17 +426,44 @@ void main() {
       await exitRoute(OfficialPage);
     }
 
+    Future<void> verifyHelpReport(String locale) async {
+      await selectDestination(copy.tabSettings);
+      final entry=find.text(copy.listeningHelp);
+      await tap(entry);
+      await until('actual listening Help ready '+locale,
+        ()=>find.byType(ListeningHelpPage).evaluate().isNotEmpty &&
+          find.byType(TextField).evaluate().isNotEmpty);
+      final report=TranslationReviewScope.forHelpView(
+        locale:locale,resolvedLocale:locale,provisional:locale!='en-US');
+      if(report == null){
+        expect(find.byType(TranslationReportEntry),findsNothing);
+      } else {
+        await tap(find.text(report.report));
+        await until('opened generic Help report '+locale,
+          ()=>find.text(report.privacy).evaluate().isNotEmpty &&
+            find.textContaining('listening-help',findRichText:true).evaluate().isNotEmpty);
+        await t.tap(find.descendant(
+          of:find.widgetWithText(AppBar,report.report),matching:find.byType(BackButton),
+        ).hitTestable());
+        await settle();
+      }
+      await exitRoute(ListeningHelpPage);
+    }
+
     await verifyPlan('en-US');
     await verifyGuide('en-US');
+    await verifyHelpReport('en-US');
     await verifyPractice('en-US',const Locale('en'));
     await switchLanguage(OcfLanguage.spanish,'Español');
     await verifyPlan('es');
     await verifyGuide('es');
+    await verifyHelpReport('es');
     await verifyGuide('es',id:'OCF-FND-001');
     await verifyPractice('es',const Locale('es'));
     await switchLanguage(OcfLanguage.brazilianPortuguese,'Português (Brasil)');
     await verifyPlan('pt-BR');
     await verifyGuide('pt-BR');
+    await verifyHelpReport('pt-BR');
     await verifyGuide('pt-BR',id:'OCF-FND-001');
     await verifyPractice('pt-BR',const Locale('pt','BR'));
     final beforeEnglish=bundle.fetches;
@@ -444,6 +472,7 @@ void main() {
     await verifyPractice('en-US',const Locale('en'));
     expect(sha256.convert(File('assets/practice/affirmations.json').readAsBytesSync()).toString(),englishPracticeDigest);
     await verifyGuide('en-US');
+    await verifyHelpReport('en-US');
     expect(sha256.convert(File('assets/catalog/function-guides.json').readAsBytesSync()).toString(),baselineGuideHash);
     expect(bundle.fetches,beforeEnglish,reason:'English does not consult private asset');
     expect(sha256.convert(enFile.readAsBytesSync()).toString(),proof['english_asset_sha256']);
