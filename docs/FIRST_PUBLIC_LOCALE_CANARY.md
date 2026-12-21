@@ -1,6 +1,6 @@
 # First public Spanish locale canary: release gates, not authorization
 
-Start with Spanish. Repeat the same gates independently for Brazilian Portuguese; Spanish success never authorizes or stands in for Brazilian Portuguese. Keep standard production defaults and the established reviewed-document path unchanged. A canary is an explicit language choice in a clearly identified Preview build, not an automatic system-language change, a store rollout, a declaration of native proofreading, or a website deployment.
+Start with Spanish. Repeat the same gates independently for Brazilian Portuguese; Spanish success never authorizes or stands in for Brazilian Portuguese. Keep standard production defaults and the established reviewed-document path unchanged. A canary uses an explicitly verified set of languages in a clearly identified Preview build, not a system language change, a store rollout, a declaration of native proofreading, or a website deployment.
 
 ## Durable canonical work first
 
@@ -13,7 +13,7 @@ Start with Spanish. Repeat the same gates independently for Brazilian Portuguese
 ## Canary acceptance and rollout plan
 
 - Standard production build: only current approved choices, zero provisional App asset paths, no changed English source, route text, layouts, guide/recording identity, settings migration or audio behavior. Compare with current Play/direct APK and Linux base wherever applicable. Test private flag absent, incomplete/mismatched asset bundle, unsupported device locale (including pt-PT), and explicit switch back to English.
-- Exact signed canary build: the explicit Spanish and Brazilian Portuguese settings in one Preview, visible provisional status, no automatic switching for an existing account/device, and exact per-locale asset pins in a paired receipt for App source, Core, Audio, website compatibility and expected canonical digests. Use the established Preview authorization/version/signing path, preserve package upgrade and rollback safety, and share a named limited Preview artifact only after the required release gates. Do not reclassify it as standard Play/stable or send a store submission.
+- Exact signed canary build: the explicit Spanish and Brazilian Portuguese settings in one Preview, visible provisional status, saved explicit choice takes precedence over Follow device, and exact per-locale asset pins in a paired receipt for App source, Core, Audio, website compatibility and expected canonical digests. Use the established Preview authorization/version/signing path, preserve package upgrade and rollback safety, and share a named limited Preview artifact only after the required release gates. Do not reclassify it as standard Play/stable or send a store submission.
 - Compare the canonical and projected IDs and access policies for all function/cue/detail/stack manifests and affirmations. Verify English metadata, canonical spoken cue spellings, official audio checksum/links, relationships, and as-authored text unchanged; use exact projected plan event order/durations and provider source hashes. Verify held resources never enter recorder/build/website exports.
 - Run both full locale sweeps in apps. From Settings device → English → candidate locale → English, run phone/tablet and desktop layout checks; cold restart and off-network preference recovery; guide list, real detail and transcript/cue behavior; ordinary offline player/Quick Play; Personal Function preflight with Shared Voice Setup, recording audition/save/reopen/render/playback; Affirmations search/favorites/import; My Morning create, edit, reorder, save, restart, restore/export and record with locale-native cues where applicable. Verify routine, favorite, custom audio and learned IDs before/after and cross-version compatibility with synthetic backups. Include one device-specific notification/audio/storage smoke on the exact package within supported release lanes, not just a host widget test.
 - Require a safe in-place upgrade from the currently public installer, preserve app data, and document English recovery/rollback without uninstalling. A language cannot enter the quality gate by quietly falling back to English for its required bundles or user-authored recordings. Other active releases and exact English versions stay available.
@@ -150,8 +150,7 @@ Brazilian Portuguese Personal Function scripts. It does not prove
 microphone/audible output, full session assembly, phone/tablet visual QA,
 or the source's remaining practice and export acceptance. Finish those
 checks on the newly versioned exact candidate, not on the rehearsal.
-Default test choice is English (Follow device); switching languages changes
-personal scripts/cues, not the English official recordings. Recovery uses
+Private Alpha.239 deliberately held Follow device to English. In the later verified paired rehearsal, Follow device instead accepts admitted Spanish regions and exact Brazilian Portuguese, preserving explicit saved overrides and falling back to English for unsupported locales. Switching languages changes personal scripts/cues, not the English official recordings. Recovery uses
 Settings to return to English without uninstalling.
 
 Use `tool/rehearse-android-locale-canary.sh APP_SHA CORE_CLONE AUDIO_CLONE

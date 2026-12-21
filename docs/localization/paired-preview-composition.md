@@ -14,3 +14,5 @@ in acceptance scope: retired direct literals and newly localized copy
 declarations change detector ordinals, not the required exact-package UX
 journeys. The same release receipt must still carry all independent manual
 family evidence, including English parity, before a locale is public.
+
+The initial 818-site digest gained two Help corrective literals when the exact #263 source landed (820 total); no stable route or manual IDs changed.

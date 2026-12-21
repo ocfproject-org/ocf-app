@@ -138,6 +138,8 @@ run_gate "ordinary default and invalid locale controls" "$flutter" test --no-pub
 run_gate "real Settings routes" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_settings_test.dart --plain-name 'App Settings routes actual offline Personal Function assets, then unchanged English'
 cp "$here/private_release_browse_test.dart.in" test/private_release_browse_test.dart
 run_gate "real offline localized Browse and Prep" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_release_browse_test.dart
+cp "$here/private_follow_device_test.dart.in" test/private_follow_device_test.dart
+run_gate "admitted device language and explicit override" "$flutter" test --no-pub --reporter expanded test/private_follow_device_test.dart
 run_gate "regional Morning Cue snapshots" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_morning_test.dart
 if [[ ${OCF_TEST_LINUX_LOCALE_BUNDLE:-0} == 1 ]]; then
   [[ ${OCF_TEST_LOCALE_CAPTURE:-0} == 1 ]] || { echo "Bundle smoke requires isolated virtual audio" >&2; exit 2; }

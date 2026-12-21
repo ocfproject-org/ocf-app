@@ -142,7 +142,6 @@ ANDROID_STARTUP = """  if (const bool.fromEnvironment('OCF_ANDROID_LOCALE_CANARY
           runApp(OcfPreview(
             languageChoices: preview.choices,
             personalDraftLoader: preview.loader,
-            canaryDeviceDefaults: true,
           ));
           startLinuxStallPulse();
           return;
@@ -542,14 +541,6 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
                         "        defaultTargetPlatform,\n        kIsWeb,\n        kReleaseMode;")
         new_main = once(new_main, IMPORT_LINE, IMPORT_LINE + "import 'android_locale_canary.dart';\n")
         new_main = once(new_main, STARTUP, ANDROID_STARTUP + STARTUP)
-        new_main = once(new_main, "    this.personalDraftLoader,\n    this.welcome",
-                        "    this.personalDraftLoader,\n    this.canaryDeviceDefaults = false,\n    this.welcome")
-        new_main = once(new_main, "  final PersonalDraftLoader? personalDraftLoader;\n  final WelcomeStore welcome;",
-                        "  final PersonalDraftLoader? personalDraftLoader;\n"
-                        "  final bool canaryDeviceDefaults;\n  final WelcomeStore welcome;")
-        new_main = once(new_main, "    locale: _language.locale,",
-                        "    locale: widget.canaryDeviceDefaults && _language == OcfLanguage.device\n"
-                        "        ? OcfLanguage.english.locale : _language.locale,")
         new_main = once(new_main, "OcfLanguage.spanish => 'Español',",
                         "OcfLanguage.spanish => 'Español (provisional)',")
         new_main = once(new_main, "OcfLanguage.brazilianPortuguese => 'Português (Brasil)',",
@@ -646,7 +637,7 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     (lib / "official_page.dart").write_text(new_browse, encoding="utf-8")
     (lib / "main.dart").write_text(new_main, encoding="utf-8")
     (root / "pubspec.yaml").write_text(new_pubspec, encoding="utf-8")
-    print(f"Provisional locale assets staged: {', '.join(locales)}. Standard Settings stay English without the explicit, verified launch path.")
+    print(f"Provisional locale assets staged: {', '.join(locales)}. Ordinary Settings stay English until the verified Preview admission path enables regional choices.")
 
 
 def android_canary_help(locale: str, arb: str) -> str:
