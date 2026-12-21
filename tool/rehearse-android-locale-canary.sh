@@ -161,7 +161,7 @@ if [[ $mode == --unsigned-arm64 ]]; then
 else
   pattern='^:app:(assemble[[:alnum:]]*|bundle[[:alnum:]]*|packageRelease(Bundle)?|sign[[:alnum:]]*|validateSigning[[:alnum:]]*|install[[:alnum:]]*)[[:space:]]'
   gradle+=(-Ptarget-platform=android-x64 "-Pdart-defines=$defines"
-           :app:compileFlutterBuildRelease :app:compileReleaseKotlin)
+           :app:compileFlutterBuildRelease :app:compileReleaseKotlin :app:compileReleaseJavaWithJavac)
 fi
 cd android
 "$GRADLE_BIN" "${gradle[@]}" --dry-run >"$scratch/tasks"
@@ -170,9 +170,10 @@ if grep -Eq "$pattern" "$scratch/tasks"; then
   exit 1
 fi
 if ! grep -q '^:app:compileFlutterBuildRelease[[:space:]]' "$scratch/tasks" ||
-   ! grep -q '^:app:compileReleaseKotlin[[:space:]]' "$scratch/tasks"; then
+   ! grep -q '^:app:compileReleaseKotlin[[:space:]]' "$scratch/tasks" ||
+   ! grep -q '^:app:compileReleaseJavaWithJavac[[:space:]]' "$scratch/tasks"; then
   cat "$scratch/tasks" >&2
-  echo 'Missing requested Flutter or Kotlin compile task.' >&2
+  echo 'Missing requested Flutter, Kotlin, or Java compile task.' >&2
   exit 1
 fi
 "$GRADLE_BIN" "${gradle[@]}" -q
@@ -223,5 +224,5 @@ PY3
   fi
 else
   [[ -z "$(find "$stage/build" -type f \( -name '*.apk' -o -name '*.aab' \) -print -quit)" ]]
-  echo 'PASS: exact x64 release Flutter assets and Android Kotlin compile; no APK, key access, or install'
+  echo 'PASS: exact x64 release Flutter assets and Android Kotlin/Java compile; no APK, key access, or install'
 fi
