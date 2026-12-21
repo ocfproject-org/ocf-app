@@ -43,9 +43,22 @@ function Close-App($app) {
         throw 'Application did not close normally.'
     }
 }
-function Setup([string]$Name) {
+function Setup([string]$Name, [switch]$RequireSetupActive) {
     $proc = Start-Process -FilePath (Join-Path $PSScriptRoot $Name) -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru
-    if (!$proc.WaitForExit(35000)) { throw 'Installer did not return in bounded time.' }
+    if ($RequireSetupActive) {
+        $seen = $false
+        $until = [DateTime]::UtcNow.AddSeconds(35)
+        do {
+            if (Is-Locked 'Local\OCFProject.OCF.Windows.User.SetupActive') { $seen = $true }
+            Start-Sleep -Milliseconds 100
+            $proc.Refresh()
+        } until ($proc.HasExited -or [DateTime]::UtcNow -ge $until)
+        if (!$seen -or !$proc.HasExited -or
+            (Is-Locked 'Local\OCFProject.OCF.Windows.User.SetupActive')) {
+            throw 'Could not prove actual Inno SetupActive ownership and release.'
+        }
+        Write-Output 'Actual Setup B held the agreed SetupActive mutex and released it on exit.'
+    } elseif (!$proc.WaitForExit(35000)) { throw 'Installer did not return in bounded time.' }
     return $proc.ExitCode
 }
 function Route-About($App) {
@@ -192,9 +205,9 @@ function Cancel-Running-Upgrade {
         throw 'Did not verify explicit native Cancel on the mutex prompt.'
     }
 }
-function Is-Locked {
+function Is-Locked ([string]$Name = 'Local\OCFProject.OCF.Windows.User.Update') {
     try {
-        $lock = [Threading.Mutex]::OpenExisting('Local\OCFProject.OCF.Windows.User.Update')
+        $lock = [Threading.Mutex]::OpenExisting($Name)
         $lock.Dispose()
         $true
     } catch [Threading.WaitHandleCannotBeOpenedException] {
@@ -232,7 +245,7 @@ try {
     Close-App $app
     $app = $null
     if (Is-Locked) { throw 'Mutex persisted after normal app exit.' }
-    if ((Setup 'b.exe') -ne 0) { throw 'B installer failed after normal close.' }
+    if ((Setup 'b.exe' -RequireSetupActive) -ne 0) { throw 'B installer failed after normal close.' }
     $app = Launch-App 247
     if ((Get-FileHash -LiteralPath $exe).Hash -ceq $aHash -or
         (Get-FileHash -LiteralPath $sentinel).Hash -cne $dataHash) {
