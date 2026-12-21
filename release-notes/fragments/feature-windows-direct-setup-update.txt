@@ -1,0 +1,1 @@
+Windows direct setup installs can check for an update and explicitly open a verified download.

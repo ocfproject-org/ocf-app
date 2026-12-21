@@ -8655,6 +8655,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update download cancelled.'**
   String get directInstallCancelled;
+
+  /// No description provided for @winUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Windows updates'**
+  String get winUpdateCheck;
+
+  /// No description provided for @winUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer Windows setup is available.'**
+  String get winUpdateNone;
+
+  /// No description provided for @winUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Windows update. Try again or visit the official releases page.'**
+  String get winUpdateError;
+
+  /// No description provided for @winUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download setup'**
+  String get winUpdateDownload;
+
+  /// No description provided for @winUpdateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Windows setup'**
+  String get winUpdateOpen;
+
+  /// No description provided for @winUpdateUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.'**
+  String get winUpdateUnsigned;
+
+  /// No description provided for @winUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String winUpdateNotes(String version);
+
+  /// No description provided for @winUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows update {version}'**
+  String winUpdateVersion(String version);
+
+  /// No description provided for @winUpdateHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Setup updates'**
+  String get winUpdateHelpTitle;
+
+  /// No description provided for @winUpdateHelpCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.'**
+  String get winUpdateHelpCheck;
+
+  /// No description provided for @winUpdateHelpConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.'**
+  String get winUpdateHelpConsent;
+
+  /// No description provided for @winUpdateOpenNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release notes'**
+  String get winUpdateOpenNotes;
 }
 
 class _AppLocalizationsDelegate

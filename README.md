@@ -6,6 +6,8 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 
 ## What you can do
 
+- **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
+
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
 - **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Choose an existing Library track, or use **Open an audio file** on Android, Linux or Windows to play a file without adding it to the Library. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Numbered Focus presets are grouped with their variants, including MSS. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have. Keep browsing or play a saved preset while downloads run. A brief on-screen message confirms completion, even if you leave the picker.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers. [Queue editions and resume after a restart](localization/offline-edition-queue.md).
@@ -68,6 +70,8 @@ Start with the [official installation guide](https://ocfproject.org/native-apps/
 | [Windows](https://ocfproject.org/native-apps/#windows) | Portable ZIP for Windows 11 x64. Extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
 | [iPhone and iPad](https://ocfproject.org/native-apps/#iphone-and-ipad) | Some releases include an ARM64 device IPA for iOS or iPadOS 15 or later. This is an advanced preview: it requires your own Apple development signing identity and separate install tooling. No one-tap Safari installation, TestFlight, or App Store download. Physical-device installation hasn’t been verified. |
 | [macOS](https://ocfproject.org/native-apps/#macos) | No public macOS installer or Mac App Store listing yet. |
+
+Windows installations made with the per-user Setup can use **Settings → About OCF → Check for Windows updates** when a newer Setup is published. See [Windows Setup update details](docs/milestones/WINDOWS_SETUP_UPDATES.md). [See Settings on Windows](docs/screenshots/windows-setup-updates-settings.png).
 
 **Android, Linux, and Windows:** Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
 
@@ -132,6 +136,8 @@ Build on Windows 11 x64 with Visual Studio’s Desktop development with C++ work
 ```powershell
 .\packaging\build-windows-preview.ps1 -SmokeLaunch -SmokeNativeAudio
 ```
+
+If a Windows release offers a Setup EXE, use the [Windows Setup guide](docs/WINDOWS_SETUP.md) for per-user installation and uninstall.
 
 The portable ZIP needs the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Keep the executable, DLLs, and data folder together.
 

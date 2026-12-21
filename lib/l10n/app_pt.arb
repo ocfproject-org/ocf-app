@@ -1399,5 +1399,17 @@
   "helpPreviewUpdatesCheck": "Na versão Preview do Android do GitHub, abra Configurações → Sobre o OCF → Atualizações do app e toque em Verificar agora. Se você instalou o OCF pelo Google Play, verifique se há atualizações por lá.",
   "helpPreviewUpdatesPreferences": "A verificação automática e os avisos de atualização são opções separadas, ambas desativadas inicialmente. Se ativada, a verificação ocorre aproximadamente uma vez por dia ao abrir ou voltar ao OCF. Os avisos aparecem apenas no OCF. Você pode verificar manualmente com as duas opções desativadas.",
   "helpPreviewUpdatesRelease": "A janela mostra as notas da versão exata quando disponíveis. O histórico de versões no GitHub é separado. Ao abrir a versão no GitHub, ela é exibida no navegador; o OCF não baixa nem instala a atualização.",
-  "helpPreviewUpdatesKeepData": "Primeiro, faça e verifique um backup dos dados locais. Baixe o APK assinado do Preview daquela versão e atualize o app instalado. Se o Android não permitir a atualização, pare. Não desinstale o app nem apague seus dados."
+  "helpPreviewUpdatesKeepData": "Primeiro, faça e verifique um backup dos dados locais. Baixe o APK assinado do Preview daquela versão e atualize o app instalado. Se o Android não permitir a atualização, pare. Não desinstale o app nem apague seus dados.",
+  "winUpdateCheck": "Verificar atualizações para Windows",
+  "winUpdateNone": "Não há um instalador do Windows mais recente disponível.",
+  "winUpdateError": "Não foi possível verificar a atualização do Windows. Tente novamente ou visite a página oficial de versões.",
+  "winUpdateDownload": "Baixar instalador",
+  "winUpdateOpen": "Abrir o instalador do Windows",
+  "winUpdateUnsigned": "Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.",
+  "winUpdateNotes": "Novidades da versão {version}",
+  "winUpdateVersion": "Atualização do Windows {version}",
+  "winUpdateHelpTitle": "Atualizações do instalador do Windows",
+  "winUpdateHelpCheck": "Na edição instalada para seu usuário do Windows, abra Configurações → Sobre o OCF → Verificar atualizações para Windows. Você decide se quer baixar uma versão mais recente. Não há verificações nem downloads automáticos. As edições portáteis e da loja são atualizadas pelos próprios canais.",
+  "winUpdateHelpConsent": "Depois de verificar o download, decida se quer abrir o instalador. Ele não é assinado e o Windows pode mostrar um aviso. Salve seu trabalho e feche o OCF normalmente se o instalador pedir. Cancele para continuar usando sua versão atual.",
+  "winUpdateOpenNotes": "Abrir notas da versão"
 }
