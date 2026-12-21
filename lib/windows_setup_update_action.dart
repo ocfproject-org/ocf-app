@@ -15,6 +15,7 @@ class WindowsSetupUpdateAction extends StatefulWidget {
     this.check = checkWindowsSetup,
     this.stage = stageWindowsSetup,
     this.open = _openSetup,
+    this.openReleasePage = _openReleasePage,
   });
 
   final String version;
@@ -22,6 +23,12 @@ class WindowsSetupUpdateAction extends StatefulWidget {
   final Future<WindowsSetupOffer?> Function(String) check;
   final Future<StagedWindowsSetup> Function(WindowsSetupOffer, String) stage;
   final Future<bool> Function(File) open;
+  final Future<bool> Function() openReleasePage;
+
+  static Future<bool> _openReleasePage() => launchUrl(
+    Uri.parse('https://github.com/ocfproject-org/ocf-app/releases'),
+    mode: LaunchMode.externalApplication,
+  );
 
   static Future<bool> _openSetup(File file) => launchUrl(
     Uri.file(file.path, windows: true),
@@ -89,7 +96,10 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
           ) ||
           !mounted)
         return;
-      if (!await setup.stillVerified() || !mounted) return;
+      if (!await setup.stillVerified()) {
+        throw const FormatException('Windows setup no longer verifies');
+      }
+      if (!mounted) return;
       handedOff = await widget.open(setup.file);
       if (!handedOff) throw StateError('Windows did not open setup');
     } catch (_) {
@@ -99,10 +109,7 @@ class _WindowsSetupUpdateActionState extends State<WindowsSetupUpdateAction> {
             content: Text(copy.winUpdateError),
             action: SnackBarAction(
               label: 'GitHub',
-              onPressed: () => launchUrl(
-                Uri.parse('https://github.com/ocfproject-org/ocf-app/releases'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: widget.openReleasePage,
             ),
           ),
         );

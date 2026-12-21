@@ -5,6 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/stereo_prompt.dart';
+import 'package:ocf_preview/welcome.dart';
 import 'package:ocf_preview/windows_setup_update.dart';
 import 'package:ocf_preview/windows_setup_update_action.dart';
 
@@ -65,6 +68,61 @@ void main() {
     expect(selectWindowsSetup([release(245)], '0.1.0-alpha.245'), isNull);
   });
 
+  test('rejects mismatched, duplicate, malformed and non-setup assets', () {
+    for (final mutate in <void Function(Map<String, Object?>)>[
+      (row) => row['published_at'] = null,
+      (row) => row['tag_name'] = 'v0.1.0-alpha.246.1',
+      (row) => row['tag_name'] = 'v0.1.0-alpha.244',
+      (row) => (row['assets'] as List).removeLast(),
+      (row) => (row['assets'] as List).add((row['assets'] as List).first),
+      (row) => ((row['assets'] as List).first as Map)['name'] =
+          'ocf-preview_0.1.0-alpha.246_windows-x64.zip',
+      (row) => ((row['assets'] as List).first as Map)['size'] = 0,
+      (row) => ((row['assets'] as List).last as Map)['size'] = 513,
+      (row) => ((row['assets'] as List).last as Map)['browser_download_url'] =
+          'https://github.com/other/app/releases/download/fake/file.sha256',
+      (row) =>
+          ((row['assets'] as List).first as Map)['digest'] = 'sha512:deadbeef',
+    ]) {
+      final row = release(246);
+      mutate(row);
+      expect(selectWindowsSetup([row], '0.1.0-alpha.245'), isNull);
+    }
+    final row = release(246);
+    ((row['assets'] as List).first as Map)['digest'] = 'sha256:${'a' * 64}';
+    final offer = selectWindowsSetup([row], '0.1.0-alpha.245')!;
+    expect(
+      () => parseWindowsSetupReceipt('${'b' * 64}  ${offer.name}', offer),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'staged setup must still be a regular file of exact size and hash',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('ocf-setup-bytes-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/fixture.exe')
+        ..writeAsStringSync('fixture');
+      final digest = sha256.convert(utf8Bytes).toString();
+      expect(await StagedWindowsSetup(file, digest, 7).stillVerified(), isTrue);
+      expect(
+        await StagedWindowsSetup(file, digest, 8).stillVerified(),
+        isFalse,
+      );
+      file.writeAsStringSync('changed');
+      expect(
+        await StagedWindowsSetup(file, digest, 7).stillVerified(),
+        isFalse,
+      );
+      file.deleteSync();
+      expect(
+        await StagedWindowsSetup(file, digest, 7).stillVerified(),
+        isFalse,
+      );
+    },
+  );
+
   testWidgets('About update action never stages or executes before consent', (
     tester,
   ) async {
@@ -116,6 +174,12 @@ void main() {
     expect(checked, 1);
     expect(staged, 0);
     expect(opened, 0);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(staged, 0);
+    expect(opened, 0);
+    await tester.tap(find.text('Check for Windows updates'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('This installer is unsigned'), findsOneWidget);
@@ -131,6 +195,76 @@ void main() {
     expect(opened, 0);
     expect(dir.existsSync(), isFalse);
   });
+  testWidgets(
+    'ordinary Settings About excludes a portable or unsupported runner',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('ocf-setup-settings-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: ListeningPage(
+            themeMode: ThemeMode.light,
+            onThemeChanged: (_) {},
+            welcome: LocalWelcomeStore(root: dir),
+            stereoPrompt: LocalStereoPromptStore(root: dir),
+            createEngine: () => throw StateError('not needed for Settings'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('About OCF'), findsOneWidget);
+      expect(find.text('Check for Windows updates'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'verification failure exposes fallback but never opens it automatically',
+    (tester) async {
+      var openedSetup = false, openedRelease = false;
+      final offer = selectWindowsSetup([release(246)], '0.1.0-alpha.245')!;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            body: WindowsSetupUpdateAction(
+              eligible: true,
+              version: '0.1.0-alpha.245',
+              check: (_) async => offer,
+              stage: (_, _) async =>
+                  throw const FormatException('hash mismatch'),
+              open: (_) async {
+                openedSetup = true;
+                return true;
+              },
+              openReleasePage: () async {
+                openedRelease = true;
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Check for Windows updates'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Could not verify the Windows update'),
+        findsOneWidget,
+      );
+      expect(openedSetup, isFalse);
+      expect(openedRelease, isFalse);
+      await tester.tap(find.text('GitHub'));
+      expect(openedRelease, isTrue);
+      expect(openedSetup, isFalse);
+    },
+  );
 }
 
 const utf8Bytes = [102, 105, 120, 116, 117, 114, 101];

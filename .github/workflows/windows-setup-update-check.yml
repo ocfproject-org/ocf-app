@@ -35,7 +35,9 @@ jobs:
         run: |
           flutter pub get --enforce-lockfile
           if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
-          flutter test --no-pub test/windows_setup_update_test.dart
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "ocf-setup-update-profile"
+          New-Item -ItemType Directory -Path $env:LOCALAPPDATA -Force | Out-Null
+          flutter test --no-pub --dart-define=OCF_APP_VERSION=0.1.0-alpha.245 test/windows_setup_update_test.dart
           if ($LASTEXITCODE -ne 0) { throw 'Windows update tests failed.' }
           flutter build windows --release --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Windows compile failed.' }
@@ -45,3 +47,4 @@ jobs:
         run: |
           Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-setup-update-flutter') -Force -Recurse -ErrorAction SilentlyContinue
           Remove-Item -LiteralPath (Join-Path $PWD 'build') -Force -Recurse -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP "ocf-setup-update-profile") -Force -Recurse -ErrorAction SilentlyContinue
