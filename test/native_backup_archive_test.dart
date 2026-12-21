@@ -116,6 +116,53 @@ void main() {
   );
 
   test(
+    'faster private write preserves backup bytes and readback authority',
+    () async {
+      final old = await write();
+      final bytes = await old.readAsBytes();
+      final result = await NativeBackupArchive.writeVerified(
+        payload: payload,
+        inventory: inventory,
+        workParent: work,
+      );
+      expect(await result.file.readAsBytes(), bytes);
+      expect(result.bytes, bytes.length);
+      expect(result.sha256Hex, sha256.convert(bytes).toString());
+      await result.file.parent.delete(recursive: true);
+
+      final file = File('${payload.path}/$asset');
+      await file.writeAsBytes(Uint8List.fromList(voice)..last ^= 1);
+      var verificationStarted = false;
+      await expectLater(
+        NativeBackupArchive.writeVerified(
+          payload: payload,
+          inventory: inventory,
+          workParent: work,
+          onVerify: () => verificationStarted = true,
+        ),
+        throwsFormatException,
+      );
+      expect(verificationStarted, isTrue);
+      expect(await work.list().map((e) => e.path).toList(), [old.parent.path]);
+
+      await file.writeAsBytes(voice);
+      var cancel = false;
+      await expectLater(
+        NativeBackupArchive.writeVerified(
+          payload: payload,
+          inventory: inventory,
+          workParent: work,
+          onVerify: () => cancel = true,
+          cancelled: () => cancel,
+        ),
+        throwsA(isA<NativeBackupCancelled>()),
+      );
+      expect(await work.list().map((e) => e.path).toList(), [old.parent.path]);
+      expect(await old.readAsBytes(), bytes);
+    },
+  );
+
+  test(
     'non-seekable input verifies without knowing its length beforehand',
     () async {
       final file = await write();

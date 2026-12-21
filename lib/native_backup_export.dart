@@ -114,20 +114,14 @@ Future<PreparedNativeBackup> prepareNativeBackup({
       onProgress: onProgress == null ? null : report,
     );
     begin(BackupExportPhase.writing);
-    final archive = await NativeBackupArchive.write(
+    final checked = await NativeBackupArchive.writeVerified(
       payload: captured.stage,
       inventory: captured.inventory,
       workParent: work,
       cancelled: cancelled,
-      onProgress: onProgress == null ? null : report,
-    );
-    begin(BackupExportPhase.verifying);
-    final checked = await NativeBackupArchive.verifyWritten(
-      archive: archive,
-      expected: captured.inventory,
-      workParent: work,
-      cancelled: cancelled,
-      onProgress: onProgress == null ? null : report,
+      onWriteProgress: onProgress == null ? null : report,
+      onVerify: () => begin(BackupExportPhase.verifying),
+      onVerifyProgress: onProgress == null ? null : report,
     );
     begin(BackupExportPhase.reviewing);
     // Every byte of the archive matched the bytes captured in this owned stage.
@@ -179,7 +173,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
     check();
     return PreparedNativeBackup._(
       work,
-      archive,
+      checked.file,
       checked.bytes,
       checked.sha256Hex,
       capturedAt,
