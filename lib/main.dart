@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'windows_setup_update.dart';
+
 import 'app_identity.dart';
 
 import 'about.dart';
@@ -88,7 +90,11 @@ import 'welcome.dart';
 import 'web_backup_page.dart';
 import 'web_backup_store.dart';
 
-void main() {
+Future<void> main() async {
+  if (Platform.isWindows) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await initializeWindowsSetupUpgrade();
+  }
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const DiagnosticRenderFallback();
   }

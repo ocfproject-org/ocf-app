@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <shellapi.h>
+#include <shobjidl.h>
+
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +30,68 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> setup_channel(
+      flutter_controller_->engine()->messenger(), "ocf/windows-setup-update",
+      &flutter::StandardMethodCodec::GetInstance());
+  setup_channel.SetMethodCallHandler(
+      [](const auto& call, auto result) {
+        if (call.method_name() == "holdInstallMutex") {
+          // Inno Setup checks for this exact session-local object. Keep the
+          // handle until process exit, including any shutdown work.
+          static HANDLE install_mutex =
+              CreateMutexW(nullptr, FALSE, L"Local\\OCFProject.OCF.Windows.User.Update");
+          result->Success(flutter::EncodableValue(install_mutex != nullptr));
+          return;
+        }
+        if (call.method_name() != "attachmentSave") {
+          result->NotImplemented();
+          return;
+        }
+        const auto* payload = std::get_if<flutter::EncodableMap>(call.arguments());
+        if (!payload) {
+          result->Success(flutter::EncodableValue(false));
+          return;
+        }
+        auto string_value = [payload](const char* key) {
+          const auto it = payload->find(flutter::EncodableValue(key));
+          return it == payload->end() ? nullptr :
+                 std::get_if<std::string>(&it->second);
+        };
+        const auto* path = string_value("path");
+        const auto* source = string_value("source");
+        if (!path || !source || path->find('\0') != std::string::npos ||
+            source->find('\0') != std::string::npos) {
+          result->Success(flutter::EncodableValue(false));
+          return;
+        }
+        auto wide = [](const std::string& input) -> std::wstring {
+          int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                           input.c_str(), -1, nullptr, 0);
+          if (length <= 1) return {};
+          std::wstring text(length, L'\0');
+          if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, input.c_str(),
+                                   -1, text.data(), length)) return {};
+          text.pop_back();
+          return text;
+        };
+        const auto local = wide(*path), origin = wide(*source);
+        IAttachmentExecute* attachment = nullptr;
+        HRESULT hr = CoCreateInstance(CLSID_AttachmentServices, nullptr,
+                                      CLSCTX_INPROC_SERVER,
+                                      IID_PPV_ARGS(&attachment));
+        if (SUCCEEDED(hr)) {
+          // Stable, app-specific identifier for Windows attachment policy.
+          static const GUID client = {0x20893b86, 0x05ca, 0x4b10,
+              {0xa1, 0x24, 0x9e, 0x0f, 0x47, 0x12, 0xd8, 0x91}};
+          hr = attachment->SetClientGuid(client);
+          if (SUCCEEDED(hr)) hr = attachment->SetLocalPath(local.c_str());
+          if (SUCCEEDED(hr)) hr = attachment->SetSource(origin.c_str());
+          if (SUCCEEDED(hr)) hr = attachment->Save();
+          attachment->Release();
+        }
+        result->Success(flutter::EncodableValue(SUCCEEDED(hr)));
+      });
+
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

@@ -5127,4 +5127,34 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian.';
+
+  @override
+  String get winUpdateCheck => 'Buscar actualizaciones para Windows';
+
+  @override
+  String get winUpdateNone => 'No hay un instalador de Windows más reciente.';
+
+  @override
+  String get winUpdateError =>
+      'No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.';
+
+  @override
+  String get winUpdateDownload => 'Descargar instalador';
+
+  @override
+  String get winUpdateOpen => 'Abrir el instalador de Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novedades de $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Actualización de Windows $version';
+  }
 }
