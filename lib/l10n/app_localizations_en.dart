@@ -4966,6 +4966,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restore paused download options';
+
+  @override
+  String get offlineEditionResumeTranscripts => 'Resume transcript download';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copy and Remove are unavailable while downloads are in the queue.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
 

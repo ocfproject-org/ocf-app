@@ -5065,6 +5065,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar las opciones de la descarga en pausa';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Reanudar la descarga de transcripciones';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar y Eliminar no están disponibles mientras haya descargas en cola.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
 

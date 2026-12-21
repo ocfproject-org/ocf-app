@@ -150,6 +150,26 @@ void main() {
       );
       expect(shared.calls, [11]);
 
+      // Unchecking Focus must never silently resume the original bed job.
+      await tester.ensureVisible(checkbox);
+      await tester.tap(checkbox);
+      await tester.pump();
+      final optionsMismatch = find.widgetWithText(
+        FilledButton, 'Resume or repair edition',
+      );
+      expect(tester.widget<FilledButton>(optionsMismatch).onPressed, isNull);
+      final restore = find.widgetWithText(
+        OutlinedButton, 'Restore paused download options',
+      );
+      await tickUntil(tester, find.byWidgetPredicate(
+        (w) => w is OutlinedButton && w.onPressed != null &&
+            w.child is Text && (w.child! as Text).data == 'Restore paused download options',
+      ));
+      await tester.tap(restore);
+      await tickUntil(tester, find.text('Add Focus beds'));
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+      expect(shared.calls, [11]);
+
       // The parked FLAC failure is not a failure of the MP3 selection.
       final format = find.byWidgetPredicate(
         (widget) => widget is DropdownButton<OfficialRecordingFormat> &&

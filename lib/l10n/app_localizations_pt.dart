@@ -5035,6 +5035,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar as opções do download pausado';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Retomar o download das transcrições';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar e Remover ficam indisponíveis enquanto houver downloads na fila.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.';
 

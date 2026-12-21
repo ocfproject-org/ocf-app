@@ -8350,6 +8350,24 @@ abstract class AppLocalizations {
   /// **'Every {seconds} seconds'**
   String labsRotationSeconds(int seconds);
 
+  /// No description provided for @offlineEditionRestoreParkedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore paused download options'**
+  String get offlineEditionRestoreParkedOptions;
+
+  /// No description provided for @offlineEditionResumeTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume transcript download'**
+  String get offlineEditionResumeTranscripts;
+
+  /// No description provided for @offlineEditionFileActionsQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy and Remove are unavailable while downloads are in the queue.'**
+  String get offlineEditionFileActionsQueued;
+
   /// No description provided for @offlineEditionQueueSession.
   ///
   /// In en, this message translates to:
