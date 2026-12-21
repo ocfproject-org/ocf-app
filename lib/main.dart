@@ -1897,8 +1897,8 @@ class _ListeningPageState extends State<ListeningPage>
     if (library == null) return;
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw const FormatException(
-          'Check the spoken clip timing before saving.',
+        throw AppShellFormatException(
+          const AppShellIssue(AppShellIssueKind.workingMixTimingInvalid),
         );
       }
       _mix.timer = _seconds;
@@ -1907,13 +1907,19 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mix saved on this device.')),
+          SnackBar(content: Text(ocfStrings(context).workingMixSaved)),
         );
       }
+    } on AppShellFormatException catch (error) {
+      if (mounted) setState(() => _error = error.issue);
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save the mix.');
+      if (mounted) {
+        setState(() {
+          _error = const AppShellIssue(AppShellIssueKind.workingMixSaveFailed);
+        });
+      }
     }
   }
 

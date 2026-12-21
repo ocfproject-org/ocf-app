@@ -5937,6 +5937,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixUiSaveDevice => 'Save mix on this device';
 
   @override
+  String get workingMixSaved => 'Mix saved on this device.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Check the spoken clip timing before saving.';
+
+  @override
+  String get workingMixSaveFailed => 'Could not save the mix.';
+
+  @override
   String get mixUiWhite => 'white';
 
   @override

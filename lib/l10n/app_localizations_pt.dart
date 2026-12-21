@@ -6040,6 +6040,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixUiSaveDevice => 'Salvar mixagem neste dispositivo';
 
   @override
+  String get workingMixSaved => 'Mixagem salva neste dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Confira os tempos do trecho de voz antes de salvar.';
+
+  @override
+  String get workingMixSaveFailed => 'Não foi possível salvar a mixagem.';
+
+  @override
   String get mixUiWhite => 'branco';
 
   @override

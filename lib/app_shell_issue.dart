@@ -11,6 +11,8 @@ enum AppShellIssueKind {
   dataFolderUnavailable,
   dataFolderCopied,
   dataFolderSwitchFailed,
+  workingMixTimingInvalid,
+  workingMixSaveFailed,
 }
 
 /// Stable UI identifier and optional literal system path. The English message
@@ -41,6 +43,9 @@ class AppShellIssue {
           'App data folder unavailable: $path. Reconnect its drive and restart OCF.',
         AppShellIssueKind.dataFolderCopied =>
           'App data copied. Your previous folder was kept at $path.',
+        AppShellIssueKind.workingMixTimingInvalid =>
+          'Check the spoken clip timing before saving.',
+        AppShellIssueKind.workingMixSaveFailed => 'Could not save the mix.',
         AppShellIssueKind.dataFolderSwitchFailed =>
           'Could not switch app data folders. OCF is still using $path. Check the destination and restart, or cancel the change.',
       };

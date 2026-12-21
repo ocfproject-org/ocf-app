@@ -26,6 +26,8 @@ String? appShellFeedback(AppLocalizations copy, Object? feedback) {
         'La carpeta de datos de la app no está disponible: $path. Vuelve a conectar su unidad y reinicia OCF.',
       AppShellIssueKind.dataFolderCopied =>
         'Se copiaron los datos de la app. La carpeta anterior se conservó en $path.',
+      AppShellIssueKind.workingMixTimingInvalid => copy.workingMixTimingInvalid,
+      AppShellIssueKind.workingMixSaveFailed => copy.workingMixSaveFailed,
       AppShellIssueKind.dataFolderSwitchFailed =>
         'No se pudo cambiar la carpeta de datos de la app. OCF sigue usando $path. Comprueba el destino y reinicia la app o cancela el cambio.',
     },
@@ -46,6 +48,8 @@ String? appShellFeedback(AppLocalizations copy, Object? feedback) {
         'A pasta de dados do app não está disponível: $path. Reconecte a unidade e reinicie o OCF.',
       AppShellIssueKind.dataFolderCopied =>
         'Os dados do app foram copiados. A pasta anterior foi mantida em $path.',
+      AppShellIssueKind.workingMixTimingInvalid => copy.workingMixTimingInvalid,
+      AppShellIssueKind.workingMixSaveFailed => copy.workingMixSaveFailed,
       AppShellIssueKind.dataFolderSwitchFailed =>
         'Não foi possível mudar a pasta de dados do app. O OCF continua usando $path. Confira o destino e reinicie o app ou cancele a alteração.',
     },
