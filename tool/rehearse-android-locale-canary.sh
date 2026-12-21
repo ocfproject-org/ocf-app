@@ -85,6 +85,11 @@ PY
 "$python" "$here/stage-private-locale-preview.py" --android-canary-receipt "$scratch/receipt.json" \
   "$stage" "$scratch/deliver" "$scratch/practice" "$scratch/out"
 
+# Apply only the audited #270 Local Playback delta to the projected app.
+# Refuse context drift instead of replacing the generated entry point.
+git -C "$stage" apply --check "$here/paired-local-playback.patch"
+git -C "$stage" apply "$here/paired-local-playback.patch"
+
 # No broad overlay from current HEAD onto the pinned app or Android manifests.
 # This allowlist is the complete platform bridge and the separately verified
 # recorder-title fix; ordinary App entry source and catalogs are not copied.
@@ -104,7 +109,9 @@ if [[ -n ${release_output-} ]]; then
   "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
     "$app" "$site" "$release_notes" "$release_digest" "$scratch/verified-changelog"
   install -m 600 "$scratch/verified-changelog" "$stage/CHANGELOG.md"
-  "$python" "$root/packaging/stage-paired-release-notes.py" "$version"     "$stage/CHANGELOG.md" "$locale_notes" "$locale_notes_digest"     "$root/assets/help" "$stage/assets/help"
+  "$python" "$root/packaging/stage-paired-release-notes.py" "$version" \
+    "$stage/CHANGELOG.md" "$locale_notes" "$locale_notes_digest" \
+    "$root/assets/help" "$stage/assets/help"
 fi
 for path in assets/personal/en-US.json assets/practice/{affirmations,morning-cues}.json \
   assets/catalog/{documentation-index,function-guides}.json pubspec.lock; do
