@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
+import 'l10n/native_help_copy.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
 
@@ -119,7 +120,7 @@ class AppHelpButton extends StatelessWidget {
               Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) => _ArticlePage(
-                    article: _allAppGuides(l10n)
+                    article: appHelpGuides(l10n)
                         .singleWhere((article) => article.id == topic.id),
                     openOriginal: _external,
                     openLink: (_, _) async {},
@@ -134,8 +135,8 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
-List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
-  _appGuides.first,
+List<HelpArticle> appHelpGuides(AppLocalizations copy) => [
+  _localNativeGuide(copy, _appGuides.first),
   _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
@@ -148,8 +149,31 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpQuickPlayUntimed,
     ]),
   ]),
-  ..._appGuides.skip(1),
+  for (final article in _appGuides.skip(1)) _localNativeGuide(copy, article),
 ];
+
+String? _helpLocale(AppLocalizations copy) =>
+    switch (copy.localeName.replaceAll('_', '-')) {
+      'es' => 'es',
+      'pt-BR' => 'pt-BR',
+      _ => null,
+    };
+
+HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
+  final locale = _helpLocale(copy);
+  if (locale == null) return english;
+  final localized = nativeHelpCopy[locale]![english.id]!;
+  return _nativeGuide(english.id, localized.title, [
+    for (final section in english.sections)
+      _nativeSection(section.id, localized.sections[section.id]!.title, [
+        for (final paragraph in localized.sections[section.id]!.paragraphs)
+          paragraph.replaceAll(
+            '{{preparationTitle}}',
+            copy.guidePreparationTitle,
+          ),
+      ]),
+  ]);
+}
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
 
@@ -515,7 +539,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
-            final appGuides = _allAppGuides(l10n);
+            final appGuides = appHelpGuides(l10n);
             final searching = query.trim().isNotEmpty;
             final results = searching
                 ? help.search(query, within: [...appGuides, ...references])
@@ -524,7 +548,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(l10n.helpIntro),
-                if (!l10n.localeName.startsWith('en'))
+                if (_helpLocale(l10n) == null &&
+                    !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
                 TextField(
@@ -628,7 +653,9 @@ class _ArticlePage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.helpWebsitePlayerNote),
               ),
-            if (article.id != AppHelpTopic.quickPlay.id &&
+            if (((_helpLocale(l10n) == null &&
+                        article.id != AppHelpTopic.quickPlay.id) ||
+                    article.uri != null) &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
             for (final section in sections) ...[
