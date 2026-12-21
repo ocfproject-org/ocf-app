@@ -259,7 +259,7 @@ function Require-ProbePreference ([string]$FileName, [string]$Expected) {
     throw 'Preference did not preserve the expected on-disk value.'
 }
 
-function Verify-SettingsMenus ($App, [string]$Tag, [string]$SettingsCaption, [switch]$Cancelled) {
+function Verify-SettingsMenus ($App, [string]$Tag, [string]$SettingsCaption, [string]$Family, [switch]$Cancelled) {
     $markers = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows-portable-catalog-markers.json') -Raw -Encoding UTF8 |
         ConvertFrom-Json
     $expected = $markers.PSObject.Properties[$Tag].Value.settings
@@ -277,6 +277,7 @@ function Verify-SettingsMenus ($App, [string]$Tag, [string]$SettingsCaption, [sw
             Choices=@('FLAC','MP3'); Wanted=$wantedFormat; WantedText=$wantedFormat.ToUpperInvariant();
             Alternate=$(if ($wantedFormat -ceq 'mp3') { 'FLAC' } else { 'MP3' })}
     )) {
+        if ($case.Name -cne $Family) { continue }
         $before = Read-ProbePreference $case.File
         if ($Cancelled) {
             if ($before -cne $case.Wanted) { throw 'Fresh process did not retain the previously chosen preference.' }
@@ -307,14 +308,40 @@ function Verify-SettingsMenus ($App, [string]$Tag, [string]$SettingsCaption, [sw
     }
 }
 
-function Verify-SettingsPair ($App, [string]$Tag, [string]$SettingsCaption) {
-    Verify-SettingsMenus $App $Tag $SettingsCaption
-    Close-OwnedWindow $App
-    $reopened = $null
-    try {
-        $reopened = Open-OwnedWindow
-        Verify-SettingsMenus $reopened $Tag $SettingsCaption -Cancelled
-    } finally { Close-OwnedWindow $reopened }
+# Choosing a new theme rebuilds Flutter's themed controls and focus tree.
+# Start each independent family/phase with a new, normally loaded owned window
+# instead of carrying focus across a theme change or across an Escape.
+function Verify-SettingsPair ([string]$Tag, [string]$SettingsCaption) {
+    $missing = [Collections.Generic.List[string]]::new()
+    foreach ($family in @('theme', 'format')) {
+        foreach ($pass in @('choose', 'dismiss')) {
+            $window = $null
+            try {
+                $window = Open-OwnedWindow
+                Verify-SettingsMenus $window $Tag $SettingsCaption $family -Cancelled:($pass -ceq 'dismiss') | Out-Host
+            } catch {
+                $errorText = $_.Exception.Message
+                $reason = 'unclassified-probe-error'
+                switch -Regex ($errorText) {
+                    '^Keyboard probe could not focus.*dropdown[.]$' { $reason = 'dropdown-focus-not-reached'; break }
+                    '^Keyboard probe could not focus.*option[.]$' { $reason = 'option-focus-not-reached'; break }
+                    '^Keyboard probe could not focus.*Settings tab[.]$' { $reason = 'settings-tab-focus-not-reached'; break }
+                    '^Keyboard probe lost verified own-window focus' { $reason = 'foreground-input-rejected'; break }
+                    '^Keyboard probe could not activate the verified own' { $reason = 'foreground-unavailable'; break }
+                    '^Packaged text route could not verify' { $reason = 'expected-caption-not-seen'; break }
+                    '^Owned preference menu could not be dismissed' { $reason = 'escape-not-sent'; break }
+                    '^Fresh process did not retain' { $reason = 'persisted-value-mismatch'; break }
+                    '^Preference did not preserve' { $reason = 'preference-value-mismatch'; break }
+                    '^Unexpected temporary-profile preference' { $reason = 'preference-file-invalid'; break }
+                    '^The exact extracted ZIP did not open' { $reason = 'startup-not-observed'; break }
+                }
+                Write-Warning "Settings sample $Tag $family $pass failed: $reason."
+                $missing.Add("$Tag/$family/$pass")
+                if ($pass -ceq 'choose') { break }
+            } finally { Close-OwnedWindow $window }
+        }
+    }
+    return [string]::Join(',', $missing)
 }
 
 function Verify-Picker {
@@ -332,8 +359,12 @@ function Verify-Picker {
         $ptSettings = "Configura$([char]0xE7)$([char]0xF5)es"
         $catalogFailures = @()
         $infoFailures = @()
+        $settingsFailures = @()
         if ($SettingsReader) {
-            Verify-SettingsPair $app 'en' 'Settings'
+            Close-OwnedWindow $app
+            $app = $null
+            $result = Verify-SettingsPair 'en' 'Settings'
+            if ($result) { $settingsFailures += $result }
             $app = Open-OwnedWindow
         }
         if ($InfoReader) {
@@ -356,9 +387,16 @@ function Verify-Picker {
             }
             Write-Output "Verified real Settings picker switched mounted captions to $($target.Tag)."
             if ($SettingsReader) {
-                Verify-SettingsPair $app $target.Tag $target.Settings
+                Close-OwnedWindow $app
                 $app = $null
-                if ($target.Tag -ceq 'pt-BR') { return }
+                $result = Verify-SettingsPair $target.Tag $target.Settings
+                if ($result) { $settingsFailures += $result }
+                if ($target.Tag -ceq 'pt-BR') {
+                    if ($settingsFailures.Count) {
+                        throw 'One or more Settings family phases were unverified; see fixed phase warnings.'
+                    }
+                    return
+                }
                 $app = Open-OwnedWindow
                 continue
             }
