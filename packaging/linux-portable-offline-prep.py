@@ -53,26 +53,9 @@ def pointer_click(node):
     ], check=True)
 
 
-def activate(node):
-    # GTK can expose a text leaf separately from its button action. Prefer
-    # the actual enclosing action, then click the leaf's known visible bounds.
-    current = node
-    for _ in range(3):
-        if current is None:
-            break
-        try:
-            action = current.queryAction()
-            if any(action.doAction(i) for i in range(action.nActions)
-                   if action.getName(i).casefold() in {"click", "activate", "press", "tap"}):
-                return
-        except NotImplementedError:
-            pass
-        current = current.parent
-    pointer_click(node)
-
-
 def search(label, text):
     # The exact source IDs are deliberately ASCII, independent of input locale.
+    print(f"Installed offline search: {text}", flush=True)
     field = named(label)
     pointer_click(field)
     subprocess.run(["xdotool", "key", "ctrl+a"], check=True)
@@ -91,7 +74,9 @@ def test_preparation(locale):
         raise RuntimeError("External network available in the offline fixture")
     print("Installed offline fixture: private namespace, only loopback, no IPv4/IPv6 default route")
     browse, search_name, prep, reader, phrase = COPY[locale]
-    activate(named(browse))
+    print(f"Installed offline {locale}: opening Browse", flush=True)
+    pointer_click(named(browse))
+    print(f"Installed offline {locale}: Browse click sent", flush=True)
     if locale in CUE_ROW:
         search(search_name, "OCF-EXP-005")
         cues = " · ".join(CUE_ROW[locale])
@@ -100,10 +85,10 @@ def test_preparation(locale):
     # authorized translation. It matches the same bundled catalog on all OSes.
     search(search_name, "preparation")
     prep_row = smoke.find(prep, lambda name: matches(name, prep) or prep in name)
-    activate(prep_row)
+    pointer_click(prep_row)
     named(prep)
     if reader is not None:
-        activate(named(reader))
+        pointer_click(named(reader))
         # AT-SPI names can carry the whole SelectableText. Read a focused text
         # prefix through the Text interface as well if GTK names only its role.
         deadline = time.monotonic() + 15
