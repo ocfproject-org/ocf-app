@@ -69,7 +69,7 @@ def dart_preface(locales, *, is_canary):
             + "\n".join(src + ["};", availability])).encode()
 
 ENGLISH_SHA = "fbd4553eab68d4988d7d77342c2fa47ef35e220cc15d05b6df0a26f624f7ce8c"
-PUBSPEC_SHA = "27893e0fa1e4882a7f8c39cb7bb0e2214ecfe851fc7a28f37b20f31742cd56a9"
+PUBSPEC_SHA = "1148a09281aa6d57712feba2b360cfd5dab39e112da4fe1280fbd1afc1b6dc4f"
 PRACTICE_ENGLISH_SHA = "e1f80fce248609e77c17176909b20f5ef4c70b6c53ea9aecf0495894373ffe9e"
 PRACTICE_SOURCE_SHA = "b2a58a8002829a9e649ad4726bb7d763adf4399a2dae3425b7d620447d1a19c6"
 PRACTICE_PINS = {tag: row["affirmations"] for tag, row in LANGUAGES.items()}
@@ -287,7 +287,8 @@ def render_private_browse_source(raw: str) -> str:
         ("      widget.onStarted(\n        offer,\n        'Original recording',",
          "      _handoffPlayback(\n        offer,\n        'Original recording',"),
         ("                                    onStarted: widget.onStarted,",
-         "                                    onStarted: _handoffPlayback,"),
+         "                                    onStarted: _handoffPlayback,\n"
+         "                                    displayTitle: (_) => _localizedPlaybackTitle(offer) ?? offer.title,"),
         ("import 'official_transcript.dart';",
          "import 'official_transcript.dart';\nimport 'private_function_transcript.dart';"),
         ("label: Text(l10n.detailReadTranscript(offer.edition)),",

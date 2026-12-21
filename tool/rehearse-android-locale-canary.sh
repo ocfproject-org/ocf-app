@@ -97,6 +97,7 @@ paths=(
 for path in "${paths[@]}"; do
   git -C "$root" show "$app:$path" >"$stage/$path"
 done
+"$python" "$root/packaging/stage-android-notification-copy.py" --staging-root "$stage" --copy-source "$root" --locale "$locale"
 cmp "$scratch/receipt.json" "$stage/assets/locale-canary/receipt.json"
 if [[ -n ${release_output-} ]]; then
   "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
