@@ -1,0 +1,1 @@
+Keyboard navigation now reaches Language, Appearance, and official recording format in small Settings windows.
