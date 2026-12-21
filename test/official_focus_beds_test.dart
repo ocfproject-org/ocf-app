@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/download_completion_notice.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
@@ -216,18 +217,19 @@ void main() {
     });
   }
 
-  testWidgets('completion is announced once over a different route', (tester) async {
+  testWidgets('completion appears on the current route and dismisses on the next', (tester) async {
     late BuildContext home;
     final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
     final copy = lookupAppLocalizations(const Locale('en'));
+    final completion = DownloadCompletionNotice();
+    addTearDown(completion.dismiss);
     final queue = QuickPresetDownloads(
       android: false,
-      onCompleted: (notice) => ScaffoldMessenger.of(home)
-          .showSnackBar(SnackBar(content: Text(notice(copy)))),
+      onCompleted: (notice) => completion.show(notice(copy)),
     );
     addTearDown(queue.dispose);
     final gate = Completer<void>();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
+    await tester.pumpWidget(MaterialApp(navigatorObservers: [completion], home: Scaffold(body: Builder(
       builder: (context) {
         home = context;
         return QuickPresetDownloadStatus(downloads: queue, showResult: true);
@@ -249,6 +251,15 @@ void main() {
     await task;
     expect(queue.result, isNull, reason: 'do not duplicate the global cue inline');
     expect(find.text('Saved for offline use: ${bed.title}'), findsOneWidget);
+    unawaited(Navigator.of(home).push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Another screen')),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Another screen'), findsOneWidget);
+    expect(find.text('Saved for offline use: ${bed.title}'), findsNothing);
+    Navigator.of(home).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Saved for offline use: ${bed.title}'), findsNothing);
   });
 
   test('a cache hit alone does not advertise a new download', () async {

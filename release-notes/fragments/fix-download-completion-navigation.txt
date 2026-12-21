@@ -1,0 +1,1 @@
+Download completion messages disappear automatically when you switch screens. Downloads and their background progress are unchanged.

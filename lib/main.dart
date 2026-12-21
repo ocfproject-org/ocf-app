@@ -33,6 +33,7 @@ import 'saved_bed_replacement.dart';
 import 'saved_bed_replacement_page.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
+import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
@@ -144,6 +145,7 @@ class OcfPreview extends StatefulWidget {
 }
 
 class _OcfPreviewState extends State<OcfPreview> {
+  final _downloadCompletion = DownloadCompletionNotice();
   static const _languageStartupTimeout = Duration(seconds: 2);
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
@@ -256,6 +258,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorObservers: [_downloadCompletion],
     title: ocfAppName,
     locale: _language.locale,
     supportedLocales: widget.languageChoices
@@ -277,6 +280,7 @@ class _OcfPreviewState extends State<OcfPreview> {
             body: Center(child: CircularProgressIndicator()),
           )
         : ListeningPage(
+            downloadCompletion: _downloadCompletion,
             createEngine: widget.createEngine,
             themeMode: _themeMode,
             onThemeChanged: _appearanceBusy ? null : _chooseTheme,
@@ -297,6 +301,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
     this.appearanceError,
@@ -311,6 +316,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
   final String? appearanceError;
@@ -1361,11 +1367,7 @@ class _ListeningPageState extends State<ListeningPage>
 
 
   void _showDownloadCompleted(String Function(AppLocalizations) message) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message(ocfStrings(context)))),
-      );
-    }
+    if (mounted) widget.downloadCompletion?.show(message(ocfStrings(context)));
   }
 
   late final _quickPresetDownloads = QuickPresetDownloads(
@@ -3028,6 +3030,7 @@ class _ListeningPageState extends State<ListeningPage>
       NativeReminderPlatform.channel.setMethodCallHandler(null);
     }
     _refresh?.cancel();
+    widget.downloadCompletion?.dismiss();
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
@@ -3173,6 +3176,7 @@ class _ListeningPageState extends State<ListeningPage>
     final enabled = _engine != null;
     final source = _source;
     final setup = _tab == 2 && _showCreateSetup;
+    widget.downloadCompletion?.pageChanged((_tab, setup, setup && _useMix));
     return PopScope(
       canPop: !setup && _tab == 0,
       onPopInvokedWithResult: (popped, _) {
