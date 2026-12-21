@@ -21,6 +21,7 @@ Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\ocf_preview.exe
 AppMutex=Local\OCFProject.OCF.Windows.User.Update
+SetupMutex=Local\OCFProject.OCF.Windows.User.SetupActive
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes

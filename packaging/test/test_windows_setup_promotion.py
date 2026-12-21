@@ -34,6 +34,7 @@ class WindowsSetupPromotionTest(unittest.TestCase):
         fields = {key: value for key, value in
                   (line.split("=", 1) for line in iss.splitlines() if "=" in line)}
         self.assertEqual(fields["AppMutex"], r"Local\OCFProject.OCF.Windows.User.Update")
+        self.assertEqual(fields["SetupMutex"], r"Local\OCFProject.OCF.Windows.User.SetupActive")
         self.assertEqual(fields["CloseApplications"], "no")
         self.assertEqual(fields["RestartApplications"], "no")
         self.assertEqual(fields["PrivilegesRequired"], "lowest")
