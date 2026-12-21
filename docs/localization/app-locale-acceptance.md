@@ -96,3 +96,55 @@ Initially there is no complete evidence receipt. Do not confuse this PR, green
 source checks, or an older private Preview install with locale release
 readiness. Exhaustive product review must also add newly discovered states to
 the audit, not infer their absence from a lexical scan.
+
+## Bounded offline Android sessions
+
+`tool/fixtures/android_locale_schedule.json` maps all 17 manual audit families
+to Android session buckets, three locales, time estimates and a gate. Pick
+the next independently useful action (30 minutes maximum before checkpointing).
+The recommended order is A: admission/settings; B: catalog and canonical
+texts; C: Help and native accessibility; D: recording, timeline and practice
+(split into separate actions); E: storage and backup; F: playback and native
+outputs. If a control cannot be safely executed offline, record it pending
+and move to the next independent action. A device-only or policy-gated action
+is not a direction to grant permission, change a system policy, connect a
+guest, or reuse a failed/denied environment.
+
+`tool/check_android_locale_acceptance.py` replays a compact *synthetic* Android
+QA archive without ADB, network, extracts to disk, ROM dependencies, upload,
+signing, or install. It matches the independently recorded archive digest,
+source commit, installed APK digest and version codes; checks app identity
+and synthetic backup-file retention before/after; validates the observed saved
+names, paired cues, scoped Browse/Help routes and direct native probe
+results. The earlier APK's own independent digest and certificate, the actual
+API/ABI, exact AVD, guest-offline proof and source revision are still maintained
+in the private installed run record; this replay does not establish them from
+strings. Only run it on an independently collected test archive whose owner
+authorized local synthetic data access.
+
+```sh
+python3 tool/check_android_locale_acceptance.py \
+  --archive "$PRIVATE_SYNTHETIC_ARCHIVE" --archive-sha256 "$ARCHIVE_SHA256" \
+  --source-commit "$PACKAGED_SOURCE" --package-sha256 "$INSTALLED_APK_SHA256" \
+  --baseline-code "$OLD_CODE" --candidate-code "$NEW_CODE" \
+  --labels "$PRIVATE_EXPECTED_LABEL_DIGESTS" --json
+python3 -m unittest discover -s tool -p test_check_android_locale_acceptance.py
+```
+
+Generate the private policy independently from reviewed expected labels, not
+from the observed UI. It is a JSON map of SHA-256 digests (UTF-8, no trailing
+newline on each label). Keys are `wav` (unchanged synthetic named reference),
+`timeline_es`, `timeline_pt`, `help_es`, `help_pt`, `about_es_prefix`,
+`about_pt_prefix`, `start_pt_prefix`, `prep_pt_first_line`, and
+`energy_pt_cues` (the exact two-cue display line in order). The repository
+contains only invented labels in its test fixtures, not installed captures,
+private policy, recordings, installer, file-system identifiers, secrets or
+device details.
+
+The CLI's observations are scoped, not the strict release receipt schema.
+Cold manual title editing, activated Help suggestions, TalkBack audio, actual
+additive restore, download/resume/cache, real official Smart media and
+full-screen Visualizer, background native reminders and OS-specific
+availability are not proven here. Do not enter older APK observations at the
+newer signed SHA, claim a new OS from these Android runs, or pass otherwise
+unverified release-site entries merely because their family appears.
