@@ -142,3 +142,14 @@ a preferred-language list entry from what the OS actually exposes through
 its native language API. If the expected captions are absent, the probe
 reveals only whether literal English fallback captions exist, never a dump
 of the accessibility tree.
+
+The bounded keyboard-only draft branch reuses the exact Windows packaging
+workflow and standard account for a single Settings-picker case. It confirms
+the normal English startup, asks Windows to activate only the app's owned
+foreground handle, cycles focus with at most 48 permitted navigation
+keystrokes per phase, and sends Enter only after the actual focused MSAA
+caption matches the expected control. It immediately aborts on an unsafe or
+denied foreground transition, a missing label, or rejected input. This does
+not install language packs or prove the hosted OS can select a regional UI
+language. An unproven picker action leaves the regional persistence test
+incomplete.

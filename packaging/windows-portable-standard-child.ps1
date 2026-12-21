@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$ProgramPath,
     [Parameter(Mandatory)][ValidateSet('en-US', 'es-MX', 'pt-BR')][string]$Locale,
     [switch]$ConfigureOnly,
-    [switch]$VerifyPicker
+    [switch]$VerifyPicker,
+    [switch]$KeyboardPicker
 )
 $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -98,6 +99,27 @@ function Read-Captions ($App, [string]$HomeCaption, [string]$SettingsCaption) {
 }
 
 function Invoke-Named ($App, [string[]]$Names, [string]$Phase) {
+    if ($KeyboardPicker) {
+        $App.Refresh()
+        if (![OcfWindowsAccessibility]::RequestForeground($App.MainWindowHandle, [uint32]$App.Id)) {
+            throw 'Keyboard probe could not activate the verified own OCF window; no input sent.'
+        }
+        $menu = $Phase.EndsWith(' language option', [StringComparison]::Ordinal)
+        for ($step = 0; $step -lt 48; $step++) {
+            $App.Refresh()
+            foreach ($name in $Names) {
+                if ([OcfWindowsAccessibility]::EnterIfFocused($App.MainWindowHandle, [uint32]$App.Id, $name)) {
+                    Write-Output "Verified exact keyboard focus and pressed Enter: $Phase."
+                    return
+                }
+            }
+            if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $menu)) {
+                throw 'Keyboard probe lost verified own-window focus or Windows rejected input.'
+            }
+            Start-Sleep -Milliseconds 180
+        }
+        throw "Keyboard probe could not focus the exact required control: $Phase."
+    }
     $deadline = [DateTime]::UtcNow.AddSeconds(12)
     do {
         $App.Refresh()

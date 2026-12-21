@@ -22,7 +22,9 @@ jobs:
       ((github.head_ref == 'qa/windows-portable-locale-frozen' &&
         github.base_ref == 'qa/windows-portable-locale-launcher') ||
        (github.head_ref == 'qa/windows-portable-standard-user' &&
-        github.base_ref == 'qa/windows-portable-locale-frozen'))
+        github.base_ref == 'qa/windows-portable-locale-frozen') ||
+       (github.head_ref == 'qa/windows-portable-keyboard' &&
+        github.base_ref == 'qa/windows-portable-standard-user'))
     name: Exact standard ZIP, native decoder and non-elevated launch when available
     runs-on: windows-2025
     timeout-minutes: 28
@@ -81,7 +83,7 @@ jobs:
               [Security.Principal.WindowsIdentity]::GetCurrent()
           )
           $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-          $standardProbe = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user'
+          $standardProbe = $env:GITHUB_HEAD_REF -cin @('qa/windows-portable-standard-user', 'qa/windows-portable-keyboard')
           if ($elevated -and !$standardProbe) {
               Write-Warning 'Runner token is elevated; non-elevated launch not attempted.'
           }

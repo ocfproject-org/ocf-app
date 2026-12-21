@@ -6,11 +6,13 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ExactZipSha256
 )
 $ErrorActionPreference = 'Stop'
+$keyboard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-keyboard' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-standard-user'
+$standard = $env:GITHUB_HEAD_REF -ceq 'qa/windows-portable-standard-user' -and
+    $env:GITHUB_BASE_REF -ceq 'qa/windows-portable-locale-frozen'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
-    $env:GITHUB_EVENT_NAME -cne 'pull_request' -or
-    $env:GITHUB_HEAD_REF -cne 'qa/windows-portable-standard-user' -or
-    $env:GITHUB_BASE_REF -cne 'qa/windows-portable-locale-frozen') {
+    $env:GITHUB_EVENT_NAME -cne 'pull_request' -or !($keyboard -or $standard)) {
     throw 'Standard-user provisioning is limited to the dedicated disposable hosted workflow.'
 }
 if ((Get-FileHash -LiteralPath $ExactZip -Algorithm SHA256).Hash.ToLowerInvariant() -cne $ExactZipSha256) {
@@ -45,7 +47,8 @@ try {
     Set-Acl -LiteralPath $root -AclObject $acl
     $credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $password)
     $missedCases = @()
-    foreach ($case in @('en-US', 'es-MX', 'pt-BR', 'settings-picker')) {
+    $cases = if ($keyboard) { @('settings-picker') } else { @('en-US', 'es-MX', 'pt-BR', 'settings-picker') }
+    foreach ($case in $cases) {
         $tag = if ($case -ceq 'settings-picker') { 'en-US' } else { $case }
         foreach ($mode in @('configure', 'launch')) {
             $stdout = Join-Path $root "$tag-$mode.stdout"
@@ -53,7 +56,10 @@ try {
             $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}" -ExpectedSid "{1}" -ProgramPath "{2}" -Locale "{3}"' -f
                 $harness, $accountSid.Value, (Join-Path $extract 'ocf_preview.exe'), $tag
             if ($mode -ceq 'configure') { $argsLine += ' -ConfigureOnly' }
-            elseif ($case -ceq 'settings-picker') { $argsLine += ' -VerifyPicker' }
+            elseif ($case -ceq 'settings-picker') {
+                $argsLine += ' -VerifyPicker'
+                if ($keyboard) { $argsLine += ' -KeyboardPicker' }
+            }
             # Each child is a genuine profile-loaded local logon with no
             # inherited build environment or external credentials.
             $childArgs = @{
@@ -87,7 +93,15 @@ try {
                     'Cannot overwrite variable HOME',
                     'Normal Settings picker control was unavailable',
                     'Normal Settings picker did not render',
-                    'Normal process restart did not preserve'
+                    'Normal process restart did not preserve',
+                    'Keyboard probe could not activate the verified own OCF window',
+                    'Keyboard probe lost verified own-window focus or Windows rejected input',
+                    'Keyboard probe could not focus the exact required control: es Settings tab',
+                    'Keyboard probe could not focus the exact required control: es language dropdown',
+                    'Keyboard probe could not focus the exact required control: es language option',
+                    'Keyboard probe could not focus the exact required control: pt-BR Settings tab',
+                    'Keyboard probe could not focus the exact required control: pt-BR language dropdown',
+                    'Keyboard probe could not focus the exact required control: pt-BR language option'
                 )) {
                     if ($failure -and $failure.Contains($phase)) { Write-Warning $phase }
                 }
