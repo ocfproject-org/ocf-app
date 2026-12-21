@@ -1758,7 +1758,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
-        subtitle: ocfStrings(context).playerSavedMix,
+        subtitle: copy.playerSavedMix,
       );
       if (!mounted) return;
       final fade = mix.fade && mix.timer > 0
