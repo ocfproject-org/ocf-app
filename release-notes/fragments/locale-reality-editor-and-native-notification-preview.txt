@@ -1,0 +1,1 @@
+Spanish and Brazilian Portuguese cover the custom reality-check editor and its validation. Localized Android notification text is separately gated for verified language-test Preview packages.

@@ -149,6 +149,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (BuildConfig.OCF_PREVIEW_LOCALE_CANARY.isNotEmpty() && !BuildConfig.DEBUG) {
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.ocfproject.ocf/locale-canary")
+                .setMethodCallHandler { call, result ->
+                    if (call.method == "verifyInstalledPreview") {
+                        result.success(AndroidLocaleCanary.read(applicationContext))
+                    } else {
+                        result.notImplemented()
+                    }
+                }
+        }
         if (BuildConfig.OCF_ANDROID_PROJECTM) {
             val messenger = flutterEngine.dartExecutor.binaryMessenger
             labsSystemBars?.close()

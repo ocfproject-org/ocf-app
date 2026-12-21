@@ -4971,4 +4971,994 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get webBackupTitle => 'Website backups';
+
+  @override
+  String get webBackupFileType => 'OCF website backups';
+
+  @override
+  String get webBackupIntro =>
+      'Bring your OCF website data into the app from a backup file. Nothing is uploaded.';
+
+  @override
+  String get webBackupChoose => 'Choose website backup';
+
+  @override
+  String get webBackupChecking => 'Checking backup';
+
+  @override
+  String get webBackupInvalid =>
+      'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+
+  @override
+  String get webBackupPickerFailed =>
+      'The document picker could not read the backup.';
+
+  @override
+  String get webBackupActionFailed => 'Could not finish the backup action.';
+
+  @override
+  String get webBackupSaved =>
+      'Website backup reviewed and saved on this device.';
+
+  @override
+  String get webBackupHumanPlusPrep => 'Official Human Plus preparation';
+
+  @override
+  String get webBackupOcfPrep => 'OCF Preparation Learning';
+
+  @override
+  String get webBackupUnknown => 'Unknown entry';
+
+  @override
+  String webBackupShow(String name, String count) {
+    return 'Show $name ($count)';
+  }
+
+  @override
+  String webBackupHide(String name, String count) {
+    return 'Hide $name ($count)';
+  }
+
+  @override
+  String get webBackupScopeLibrary => 'Private library';
+
+  @override
+  String get webBackupScopeSite => 'Site and audio preferences';
+
+  @override
+  String get webBackupScopeSmart => 'Smart Play settings';
+
+  @override
+  String get webBackupScopeUnified => 'Site backup';
+
+  @override
+  String webBackupCounts(String added, String duplicates, String conflicts) {
+    return '$added new · $duplicates already saved · $conflicts conflicts';
+  }
+
+  @override
+  String get webBackupLibraryReview =>
+      'Existing items stay. A conflicting personal line is kept as a separate copy.';
+
+  @override
+  String get webBackupSiteReview =>
+      'Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.';
+
+  @override
+  String get webBackupSmartReview =>
+      'Web Smart Play selections are kept for review, not automatically applied to the player.';
+
+  @override
+  String get webBackupReplace =>
+      'Replace conflicting copies of imported website settings';
+
+  @override
+  String get webBackupReplaceHelp =>
+      'Does not replace native audio settings or learned history.';
+
+  @override
+  String get webBackupConfirm => 'Confirm import';
+
+  @override
+  String get webBackupCancel => 'Cancel import';
+
+  @override
+  String get webBackupSummary =>
+      'This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.';
+
+  @override
+  String get webBackupSavedSettings => 'Saved website settings';
+
+  @override
+  String webBackupSavedPreferences(
+    String theme,
+    String edition,
+    String format,
+  ) {
+    return 'Theme: $theme · Edition: $edition · Format: $format';
+  }
+
+  @override
+  String get webBackupThemeUnavailable =>
+      'This theme is saved as a preference from the website. It is not available in the app.';
+
+  @override
+  String get webBackupUseTheme => 'Use this theme in the app';
+
+  @override
+  String get webBackupSavedSmart =>
+      'Saved website Smart Play selections (not active in the player)';
+
+  @override
+  String webBackupDefault(String mode) {
+    return 'Default: $mode';
+  }
+
+  @override
+  String get webBackupNone => 'None';
+
+  @override
+  String get webBackupSessionSettings => 'session settings';
+
+  @override
+  String get webBackupLearned => 'learned history';
+
+  @override
+  String webBackupGuideReference(String locale, String fingerprint) {
+    return 'Guide · $locale · $fingerprint';
+  }
+
+  @override
+  String get webBackupAffirmations => 'affirmations';
+
+  @override
+  String get webBackupFavorite => 'Favorite';
+
+  @override
+  String get webBackupSavedFavorite => 'Saved website favorite';
+
+  @override
+  String get webBackupFlags => 'favorite and to-do sessions';
+
+  @override
+  String get webBackupTodo => 'To do';
+
+  @override
+  String get webBackupRoutine => 'routine cues';
+
+  @override
+  String get webBackupHistorical => 'Historical Human Plus';
+
+  @override
+  String get webBackupCustomCue => 'Custom cue';
+
+  @override
+  String get maintenanceDiagSubject => 'OCF app issue';
+
+  @override
+  String get maintenanceDiagGitHubBody =>
+      'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.';
+
+  @override
+  String get maintenanceDiagNotRecorded => 'Not recorded';
+
+  @override
+  String get maintenanceDiagOther => 'Other';
+
+  @override
+  String get maintenanceDiagWhatHappened => 'What happened:';
+
+  @override
+  String get maintenanceDiagWhatExpected => 'What I expected:';
+
+  @override
+  String get maintenanceDiagSteps => 'Steps to reproduce:';
+
+  @override
+  String maintenanceDiagVersion(String version, String build) {
+    return 'OCF version: $version (build $build)';
+  }
+
+  @override
+  String maintenanceDiagOS(String platform, String release) {
+    return 'OS: $platform $release';
+  }
+
+  @override
+  String maintenanceDiagArch(String arch) {
+    return 'Architecture: $arch';
+  }
+
+  @override
+  String get maintenanceDiagRecent =>
+      'Recent diagnostic events (newest first):';
+
+  @override
+  String get maintenanceDiagNoEvents => 'No events recorded.';
+
+  @override
+  String maintenanceDiagNote(String note) {
+    return 'What I was trying to do:\n$note\n';
+  }
+
+  @override
+  String maintenanceDiagDevice(String device) {
+    return 'Device make/model: $device';
+  }
+
+  @override
+  String get webBackupBlack => 'Black';
+
+  @override
+  String get webBackupLatest => 'Latest';
+
+  @override
+  String get webBackupStandard => 'Standard';
+
+  @override
+  String get webBackupFull => 'Full';
+
+  @override
+  String get webBackupExperienced => 'Experienced';
+
+  @override
+  String get webBackupAdvanced => 'Advanced';
+
+  @override
+  String get maintenanceBackupInvalid =>
+      'Could not verify this backup. Check the file and review it again.';
+
+  @override
+  String get timelineTitle => 'Session timeline';
+
+  @override
+  String get timelineDefaultName => 'My timeline';
+
+  @override
+  String get timelineChangedBlock =>
+      'This block changed. Go back to Library and check the recording again.';
+
+  @override
+  String get timelineOpenFailed =>
+      'Could not open the saved timeline. The existing file was not changed.';
+
+  @override
+  String get timelineNeedBlockNamed => 'Add a block before saving a session.';
+
+  @override
+  String get timelineUpdated => 'Saved session updated.';
+
+  @override
+  String get timelineNamedSaved =>
+      'Named session saved. Add it in My Morning when you want.';
+
+  @override
+  String get timelineSaveNamedFailed =>
+      'Could not save the named session. Your draft was kept.';
+
+  @override
+  String get timelineNeedBlockPlay => 'Add a building block before playing.';
+
+  @override
+  String get timelineBlocksSaved =>
+      'Building blocks saved. Add them to Play order to listen.';
+
+  @override
+  String get timelineDraftSaved =>
+      'Timeline and reusable blocks saved on this device.';
+
+  @override
+  String get timelineSaveFailed => 'Could not save the timeline.';
+
+  @override
+  String get timelineNeedBlockExport =>
+      'Add a building block before exporting.';
+
+  @override
+  String get timelineCoverNamed =>
+      'Cover and name updated. Use Save changes to keep them.';
+
+  @override
+  String get timelineCoverWorking =>
+      'Cover and name updated. Save timeline to keep them on this device.';
+
+  @override
+  String get timelineBlockKept =>
+      'Block kept in your library. Add it to Play order to listen.';
+
+  @override
+  String get timelineBrowseSaved => 'Browse saved blocks';
+
+  @override
+  String timelineVoiceCount(int count) {
+    return '$count voice clips';
+  }
+
+  @override
+  String timelineBlockAdded(String title) {
+    return 'Added $title to play order.';
+  }
+
+  @override
+  String get timelineSetLevels => 'Set timeline levels';
+
+  @override
+  String get timelineSetLevelsHelp =>
+      'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.';
+
+  @override
+  String get timelineSetBedLevel => 'Set background bed level';
+
+  @override
+  String timelineBedLevel(int number) {
+    return 'Background bed: $number%';
+  }
+
+  @override
+  String get timelineSetVoiceLevel => 'Set voice clip level';
+
+  @override
+  String timelineVoiceLevel(int number) {
+    return 'Voice clips: $number%';
+  }
+
+  @override
+  String get timelineApplyLevels => 'Apply levels';
+
+  @override
+  String get timelineLevelsNamed =>
+      'Play order levels updated. Use Save changes to keep them.';
+
+  @override
+  String get timelineLevelsWorking =>
+      'Play order levels updated. Save timeline to keep them.';
+
+  @override
+  String timelineBlockTiming(String start, String duration) {
+    return 'Starts $start · $duration long';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get timelineAddSavedHint =>
+      'Add a saved block to Play order to enable playback.';
+
+  @override
+  String get timelineKeepCurrent => 'Keep as current timeline';
+
+  @override
+  String get timelineSave => 'Save timeline';
+
+  @override
+  String get timelineSaveNamed => 'Save as named session';
+
+  @override
+  String get timelinePlay => 'Play timeline';
+
+  @override
+  String timelineTemplate(String title) {
+    return 'Custom based on $title';
+  }
+
+  @override
+  String get timelineIntro =>
+      'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.';
+
+  @override
+  String get timelineImported =>
+      'Imported timeline. Play it without replacing your current draft.';
+
+  @override
+  String get timelineCustomCopy =>
+      'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.';
+
+  @override
+  String get timelineName => 'Timeline name';
+
+  @override
+  String get timelineLimit => 'Overall time limit (optional)';
+
+  @override
+  String get timelineLimitExample => 'For example 15:00';
+
+  @override
+  String get timelineLimitHelp => 'Leave blank to play every block in full.';
+
+  @override
+  String get timelineEnding => 'Ending';
+
+  @override
+  String get timelineNoSignal => 'No extra signal';
+
+  @override
+  String get timelineLeaveAsleep => 'Leave asleep';
+
+  @override
+  String get timelineWakingSignal => 'Waking C1 signal';
+
+  @override
+  String get timelineWakingTail => 'Play waking signal for the last';
+
+  @override
+  String get timelineTimeFormat => 'Seconds or minutes:seconds';
+
+  @override
+  String get timelineWakingHelp =>
+      'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.';
+
+  @override
+  String get timelineLegacyHelp =>
+      'This timeline already has exact timing markers. Keep them or switch to a duration from the end.';
+
+  @override
+  String get timelineUseLastDuration => 'Use last-block duration instead';
+
+  @override
+  String get timelineWakingReturnComplete => 'Waking return complete';
+
+  @override
+  String get timelineCloserStarts => 'First closer word starts';
+
+  @override
+  String get timelineCloserEnds => 'Last closer word ends';
+
+  @override
+  String get timelineMarkerExample => 'For example 1:35';
+
+  @override
+  String get timelinePortability => 'Export timeline or choose cover';
+
+  @override
+  String get timelineOrder => 'Play order';
+
+  @override
+  String get timelineNoBlocks =>
+      'Nothing is queued. Create a block or choose one from your library.';
+
+  @override
+  String timelineTotal(String duration) {
+    return 'Total before time limit: $duration';
+  }
+
+  @override
+  String timelineNumberedBlock(int number, String title) {
+    return '$number. $title';
+  }
+
+  @override
+  String timelineFocusSweep(int number) {
+    return 'Focus $number · Stereo sweep into next block';
+  }
+
+  @override
+  String timelineMoveUp(int number) {
+    return 'Move block $number up';
+  }
+
+  @override
+  String timelineMoveDown(int number) {
+    return 'Move block $number down';
+  }
+
+  @override
+  String timelineEditBlock(int number) {
+    return 'Edit block $number';
+  }
+
+  @override
+  String timelineRemoveBlock(int number) {
+    return 'Remove block $number';
+  }
+
+  @override
+  String get timelineReusable => 'Reusable building blocks';
+
+  @override
+  String get timelineSavedStay =>
+      'Saved blocks stay in your library until you choose one.';
+
+  @override
+  String get timelineEditsLocal =>
+      'Edits here do not change blocks already added to your timeline.';
+
+  @override
+  String get timelineNewBlock => 'New building block';
+
+  @override
+  String get timelineNoMedia =>
+      'Choose an official Focus bed in a new block, or add local audio to your Library.';
+
+  @override
+  String timelineEditSaved(String title) {
+    return 'Edit saved block $title';
+  }
+
+  @override
+  String timelineAddedNumber(String title, int number) {
+    return 'Added $title as block $number.';
+  }
+
+  @override
+  String timelineAddSaved(String title) {
+    return 'Add $title to play order';
+  }
+
+  @override
+  String timelineRemoveSaved(String title) {
+    return 'Remove saved $title';
+  }
+
+  @override
+  String get timelineErrorTimingMethod => 'Choose one Waking C1 timing method.';
+
+  @override
+  String get timelineErrorMarkerOrder =>
+      'Put the closer after the waking return, and its last word after the closer starts.';
+
+  @override
+  String get timelineErrorIncomplete => 'The timeline timing is incomplete.';
+
+  @override
+  String timelineErrorNeedAwake(String title) {
+    return '“$title” needs a different awake Focus level in the next block for its sweep.';
+  }
+
+  @override
+  String timelineErrorSweepLength(String title) {
+    return '“$title” needs 30 seconds before the join and 4 seconds in the next block for its sweep.';
+  }
+
+  @override
+  String timelineErrorSweepOverlap(String title) {
+    return 'The sweep after “$title” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.';
+  }
+
+  @override
+  String get timelineErrorFinalExit =>
+      'Turn off the last block’s exit signal to leave the session asleep.';
+
+  @override
+  String timelineErrorExitSweep(String title) {
+    return 'The exit signal in “$title” overlaps a stereo sweep.';
+  }
+
+  @override
+  String timelineErrorExitWaking(String title) {
+    return 'The exit signal in “$title” overlaps the session’s waking return.';
+  }
+
+  @override
+  String get timelineErrorSleepBlock =>
+      'The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.';
+
+  @override
+  String get timelineErrorWakingSweep =>
+      'The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.';
+
+  @override
+  String get timelineErrorFinalBlock =>
+      'Add a final block for the Waking C1 signal.';
+
+  @override
+  String timelineErrorNeedTail(String duration) {
+    return 'Waking C1 needs 30 seconds after the last spoken word. Add or allow at least $duration more seconds, or turn the signal off.';
+  }
+
+  @override
+  String get timelineErrorC1Sleep =>
+      'Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.';
+
+  @override
+  String get timelineErrorC1Sweep =>
+      'Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.';
+
+  @override
+  String get timelineErrorTooLarge => 'The timeline library is too large.';
+
+  @override
+  String get timelineErrorInvalid =>
+      'This timeline item has an invalid format.';
+
+  @override
+  String get timelineErrorIdentity => 'Invalid Personal Function identity.';
+
+  @override
+  String timelinePercent(int number) {
+    return '$number%';
+  }
+
+  @override
+  String timelineLocation(String area, String page) {
+    return 'Location: $area, $page';
+  }
+
+  @override
+  String get timelineErrorNamedAudio =>
+      'Restore the missing audio before saving this session.';
+
+  @override
+  String get timelineErrorNamedCover =>
+      'Restore the saved cover artwork before editing this session.';
+
+  @override
+  String get timelineErrorNamedSize => 'This session recipe is too large.';
+
+  @override
+  String get timelineErrorNamedIdentity =>
+      'Saved session does not match its ID.';
+
+  @override
+  String settingsLocationSemantics(String path) {
+    return 'Location: $path';
+  }
+
+  @override
+  String get reminderCustomEditTitle => 'Edit custom check';
+
+  @override
+  String get reminderCustomEditorHelp =>
+      'Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.';
+
+  @override
+  String get reminderCustomNameLabel => 'Check name';
+
+  @override
+  String get reminderCustomPromptLabel => 'What to check';
+
+  @override
+  String get reminderCustomUse => 'Use this check';
+
+  @override
+  String get reminderCustomInvalid =>
+      'Enter a short name and a one-line instruction for your check.';
+
+  @override
+  String get sessionUiNeedName => 'Enter a session name.';
+
+  @override
+  String get sessionUiPickerFile =>
+      'The system picker returned an unexpected file.';
+
+  @override
+  String get sessionUiCoverImage => 'Cover image';
+
+  @override
+  String get sessionUiCoverReady =>
+      'Cover ready. Apply it or include it in a session ZIP.';
+
+  @override
+  String get sessionUiCoverOpenFailed => 'Could not open that cover image.';
+
+  @override
+  String sessionUiCompactExported(String size, String fullSize) {
+    return 'Compact session exported: $size instead of $fullSize.';
+  }
+
+  @override
+  String sessionUiFullExported(String size) {
+    return 'Session exported with full sources ($size). No verified smaller copy was available.';
+  }
+
+  @override
+  String get sessionUiExported => 'Session exported.';
+
+  @override
+  String get sessionUiRestoreSources =>
+      'Restore every source before exporting the current session.';
+
+  @override
+  String get sessionUiZipCoverFailed =>
+      'Could not create the cover for this ZIP.';
+
+  @override
+  String get sessionUiFileType => 'OCF session';
+
+  @override
+  String get sessionUiExportCancelled => 'Export cancelled.';
+
+  @override
+  String get sessionUiExportFailed =>
+      'Could not finish exporting the session. Check the destination and free space.';
+
+  @override
+  String get sessionUiAudioNeedBlock =>
+      'Add a block to Play order before exporting audio.';
+
+  @override
+  String get sessionUiCoverPrepareFailed =>
+      'Could not prepare the session cover.';
+
+  @override
+  String get sessionUiFlacType => 'FLAC audio';
+
+  @override
+  String get sessionUiAudioCancelled => 'Audio export cancelled.';
+
+  @override
+  String get sessionUiNameExists =>
+      'A file already has that name. Choose a new name.';
+
+  @override
+  String get sessionUiFlacSaved => 'FLAC audio saved.';
+
+  @override
+  String get sessionUiAudioSaveFailed => 'Could not save the audio.';
+
+  @override
+  String get sessionUiAudioExportFailed =>
+      'Could not export the audio. Check the sources and free space.';
+
+  @override
+  String get sessionUiImportCancelled => 'Import cancelled.';
+
+  @override
+  String get sessionUiChoosePack => 'Choose a session JSON or ZIP.';
+
+  @override
+  String sessionUiVerifiedFiles(int count) {
+    return '$count verified audio file(s) in this session.';
+  }
+
+  @override
+  String sessionUiOrderedBlocks(int count) {
+    return '$count ordered timeline blocks';
+  }
+
+  @override
+  String get sessionUiImportedCover => 'Imported session cover';
+
+  @override
+  String get sessionUiRelinkSources =>
+      'Missing sources. Add matching files in Library to relink them:';
+
+  @override
+  String get sessionUiNoAutoPlay =>
+      'This will open the session without starting playback.';
+
+  @override
+  String get sessionUiImport => 'Import session';
+
+  @override
+  String get sessionUiImportFailed =>
+      'Could not import this session. Nothing in your library was replaced.';
+
+  @override
+  String get sessionUiMixRecipe =>
+      'A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.';
+
+  @override
+  String get sessionUiTimelineRecipe =>
+      'A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.';
+
+  @override
+  String get sessionUiSelectedCover => 'Selected session cover';
+
+  @override
+  String get sessionUiGeneratedCover => 'Cover: generated from this session';
+
+  @override
+  String get sessionUiChooseCover => 'Choose cover image';
+
+  @override
+  String get sessionUiWillGenerateCover =>
+      'This session will use a generated cover.';
+
+  @override
+  String get sessionUiUseGeneratedCover => 'Use generated cover';
+
+  @override
+  String get sessionUiApply => 'Apply to current session';
+
+  @override
+  String get sessionUiInclude => 'Include this audio in ZIP';
+
+  @override
+  String get sessionUiPreferCompact => 'Prefer a smaller session ZIP';
+
+  @override
+  String get sessionUiCompactHelp =>
+      'Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.';
+
+  @override
+  String get sessionUiNeedFullAudio =>
+      'Include all session audio to use this option.';
+
+  @override
+  String get sessionUiExportJson => 'Export recipe JSON';
+
+  @override
+  String get sessionUiExportZip => 'Export session ZIP';
+
+  @override
+  String get sessionUiExportFlac => 'Export combined audio (FLAC)';
+
+  @override
+  String get sessionUiFlacHelp =>
+      'One audio file with the session cover. Use a ZIP to keep the session editable.';
+
+  @override
+  String get sessionUiAudioCancelling => 'Cancelling audio export…';
+
+  @override
+  String get sessionUiCancelAudio => 'Cancel audio export';
+
+  @override
+  String get sessionUiOpenPack => 'Open recipe JSON or session ZIP';
+
+  @override
+  String get sessionUiWorking => 'Working on session file';
+
+  @override
+  String get sessionUiRendering => 'Rendering combined audio';
+
+  @override
+  String get sessionUiSaveSession => 'Save session';
+
+  @override
+  String get sessionUiNamedMixFailed =>
+      'Could not save the named mix. Your draft was kept.';
+
+  @override
+  String get sessionUiMissingToPlay =>
+      'Restore the missing audio to play this session.';
+
+  @override
+  String get sessionUiSavedMissing => 'This saved session is missing.';
+
+  @override
+  String get sessionUiPlayerNotReady =>
+      'The player is not ready. Try again in a moment.';
+
+  @override
+  String get sessionUiNeedMixSource => 'Add a source before saving this mix.';
+
+  @override
+  String get sessionUiProtectedImport =>
+      'This session has protected imported files.';
+
+  @override
+  String get sessionUiUnsafeRemoval =>
+      'This session contains files that could not be safely removed.';
+
+  @override
+  String get sessionUiStorageUnavailable =>
+      'Saved session storage is unavailable.';
+
+  @override
+  String get sessionUiRecipeUnavailable =>
+      'Saved session recipe is unavailable.';
+
+  @override
+  String get sessionUiUnsupportedRecipe => 'Unsupported OCF session recipe.';
+
+  @override
+  String get sessionUiInvalidRecipe => 'Invalid OCF session recipe.';
+
+  @override
+  String get sessionUiInvalidZip => 'Invalid or unsupported OCF session ZIP.';
+
+  @override
+  String get sessionUiArtworkSize => 'Choose an image smaller than 8 MB.';
+
+  @override
+  String get sessionUiArtworkType => 'Choose a PNG or JPEG image under 8 MB.';
+
+  @override
+  String get sessionUiSavedMixDuplicate =>
+      'An identical saved mix already exists. Change the name or mix settings.';
+
+  @override
+  String get mixUiRecorded => 'Recorded bed or complete recording';
+
+  @override
+  String get mixUiSpoken => 'Spoken clip';
+
+  @override
+  String get mixUiGenerated => 'Generated noise';
+
+  @override
+  String get mixUiSource => 'Audio source';
+
+  @override
+  String mixUiLevel(String amount) {
+    return 'Layer level: $amount';
+  }
+
+  @override
+  String mixUiLevelMuted(String amount) {
+    return 'Layer level: $amount (muted)';
+  }
+
+  @override
+  String mixUiLayerLevel(String layer) {
+    return '$layer level';
+  }
+
+  @override
+  String mixUiMute(String layer) {
+    return 'Mute $layer';
+  }
+
+  @override
+  String mixUiUnmute(String layer) {
+    return 'Unmute $layer';
+  }
+
+  @override
+  String get mixUiOff => 'Off';
+
+  @override
+  String get mixUiMissing => 'Missing source';
+
+  @override
+  String get mixUiRepeatGap => 'Repeat after gap';
+
+  @override
+  String get mixUiLoopWhole => 'Loop whole file';
+
+  @override
+  String get mixUiCrossfade => 'Crossfade ambience loop';
+
+  @override
+  String get mixUiCrossfadeHelp => 'Blend up to 0.2 seconds at each wrap.';
+
+  @override
+  String get mixUiFirstClip => 'First spoken clip after (seconds)';
+
+  @override
+  String get mixUiGap => 'Gap after the clip ends (seconds)';
+
+  @override
+  String get mixUiSecondsRange => '0 to 86,400 seconds';
+
+  @override
+  String get mixUiInvalidSeconds => 'Enter valid seconds.';
+
+  @override
+  String get mixUiInstructions =>
+      'Add files above and choose a source for each layer. Complete recordings are not split into stems.';
+
+  @override
+  String get mixUiNextMix =>
+      'Layer levels apply to the next custom mix you play.';
+
+  @override
+  String get mixUiLiveMix =>
+      'Layer levels update the playing mix and your draft.';
+
+  @override
+  String get mixUiSaveDevice => 'Save mix on this device';
+
+  @override
+  String get mixUiWhite => 'white';
+
+  @override
+  String get mixUiPink => 'pink';
+
+  @override
+  String get mixUiBrown => 'brown';
+
+  @override
+  String mixUiPercent(int number) {
+    return '$number%';
+  }
+
+  @override
+  String mixUiPercentSpoken(int number) {
+    return '$number percent';
+  }
+
+  @override
+  String get sessionUiTrimPreview => 'Trim preview';
+
+  @override
+  String get sessionUiBedChanged =>
+      'The selected bed or saved session changed.';
 }

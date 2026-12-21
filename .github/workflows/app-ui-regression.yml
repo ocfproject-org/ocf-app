@@ -28,6 +28,10 @@ jobs:
           persist-credentials: false
       - name: Check release fragments
         run: python3 packaging/check-release-fragments.py
+      - name: Check localization surface inventory
+        run: |
+          python3 tool/audit_locale_surfaces.py check
+          python3 -m unittest discover -s tool -p test_audit_locale_surfaces.py
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
       - name: Check Android download ownership with the runner Kotlin CLI

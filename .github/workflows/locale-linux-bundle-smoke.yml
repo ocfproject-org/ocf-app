@@ -1,0 +1,70 @@
+name: Localized Linux bundle smoke (no publishing)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/locale-linux-bundle-smoke.yml'
+      - 'tool/private_locale_*.dart.in'
+      - 'tool/private-locale-registry.json'
+      - 'tool/feed-virtual-locale-capture.py'
+      - 'tool/verify-private-locale-preview.sh'
+      - 'lib/personal_function_page.dart'
+      - 'lib/shared_voice_setup.dart'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-locale-bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      FLUTTER_VERSION: '3.50.1'
+      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated runner build requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb xauth
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Rehearse real recording and launch the uninstalled locale bundle
+        env:
+          OCF_TEST_LOCALE_CAPTURE: '1'
+          OCF_TEST_LINUX_LOCALE_BUNDLE: '1'
+          GIT_LFS_SKIP_SMUDGE: '1'
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d "$RUNNER_TEMP/ocf-locale-mirrors.XXXXXX")
+          trap 'rm -rf -- "$d"' EXIT
+          for repo in app core audio; do git init -q "$d/$repo"; done
+          mapfile -t pins < <(python - <<'PY'
+          import json, re
+          from pathlib import Path
+          registry=json.loads(Path("tool/private-locale-registry.json").read_bytes())
+          audio=json.loads(Path("tool/practice_affirmation_preview_pin.json").read_bytes())
+          for value in (registry["app_revision"], registry["core_revision"], audio["revision"], audio["negativeControlRevision"]):
+              if not re.fullmatch("[0-9a-f]{40}", value):
+                  raise ValueError("Expected an exact revision")
+              print(value)
+          PY
+          )
+          test "${#pins[@]}" -eq 4
+          owner=https://github.com/ocfproject-org
+          git -C "$d/app" fetch -q --depth 1 "$owner/ocf-app.git" "${pins[0]}"
+          git -C "$d/core" fetch -q --depth 1 "$owner/open-consciousness-functions.git" "${pins[1]}"
+          git -C "$d/audio" fetch -q --depth 1 "$owner/open-consciousness-functions-audio.git" "${pins[2]}" "${pins[3]}"
+          git -C "$d/core" switch --detach "${pins[1]}"
+          python -m pip install "$d/core"
+          bash tool/verify-private-locale-preview.sh "$d/app" "$d/core" "$d/audio"

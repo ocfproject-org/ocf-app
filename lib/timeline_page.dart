@@ -86,10 +86,26 @@ class TimelinePage extends StatefulWidget {
 }
 
 typedef TimelinePlayback = ({SessionTimeline timeline, Uint8List? artwork});
+typedef _TimelineStatus = String Function(AppLocalizations);
+
+const _defaultWorkingTitle = 'My timeline';
 
 class _TimelinePageState extends State<TimelinePage> {
   late final _store = TimelineStore(widget.library.root);
-  final _title = TextEditingController(text: 'My timeline');
+  final _title = TextEditingController(text: _defaultWorkingTitle);
+  // Only the unedited working placeholder is display copy. Explicit titles
+  // and the default portable title are retained exactly as stored.
+  String? _titleAlias;
+  String get _savedTitle =>
+      _title.text == _titleAlias ? _defaultWorkingTitle : _title.text;
+
+  void _showTitle(String value, {bool defaultWorkingTitle = false}) {
+    _titleAlias = defaultWorkingTitle
+        ? ocfStrings(context).timelineDefaultName
+        : null;
+    _title.text = _titleAlias ?? value;
+  }
+
   final _limit = TextEditingController();
   final _returned = TextEditingController();
   final _closer = TextEditingController();
@@ -105,7 +121,7 @@ class _TimelinePageState extends State<TimelinePage> {
   bool _ready = false;
   bool _busy = false;
   bool _importPreview = false;
-  String? _status;
+  _TimelineStatus? _status;
   Uint8List? _artwork;
   TemplateOrigin? _templateOrigin;
   String? _personalFunctionId;
@@ -117,6 +133,15 @@ class _TimelinePageState extends State<TimelinePage> {
     _load();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_titleAlias != null && _title.text == _titleAlias) {
+      final next = ocfStrings(context).timelineDefaultName;
+      if (next != _titleAlias) _showTitle(next, defaultWorkingTitle: true);
+    }
+  }
+
   Future<void> _load() async {
     try {
       final data = await _store.read();
@@ -126,7 +151,18 @@ class _TimelinePageState extends State<TimelinePage> {
       final timeline =
           widget.starter ?? incoming?.recipe.timeline ?? data.timeline;
       setState(() {
-        _title.text = timeline.title;
+        _showTitle(
+          timeline.title,
+          defaultWorkingTitle:
+              !_separateLibrary &&
+              timeline.title == _defaultWorkingTitle &&
+              timeline.blocks.isEmpty &&
+              timeline.limitFrames == 0 &&
+              timeline.ending == TimelineEnding.unchanged &&
+              timeline.templateOrigin == null &&
+              timeline.personalFunctionId == null &&
+              data.artwork == null,
+        );
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
@@ -155,11 +191,11 @@ class _TimelinePageState extends State<TimelinePage> {
           if (!mounted) return;
           final inDraft = reference.timelineTitle != null;
           final items = inDraft ? _blocks : _presets;
-          if ((inDraft && reference.timelineTitle != _title.text) ||
+          if ((inDraft && reference.timelineTitle != _savedTitle) ||
               reference.index < 0 ||
               reference.index >= items.length ||
               jsonEncode(items[reference.index].toJson()) != reference.recipe) {
-            setState(() => _status = 'This block changed. Go back to Library and check the recording again.');
+            setState(() => _status = (copy) => copy.timelineChangedBlock);
             return;
           }
           if (inDraft) {
@@ -172,7 +208,7 @@ class _TimelinePageState extends State<TimelinePage> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _status = 'Could not open the saved timeline. The existing file was not changed.';
+          _status = (copy) => copy.timelineOpenFailed;
         });
       }
     }
@@ -181,7 +217,7 @@ class _TimelinePageState extends State<TimelinePage> {
   SessionTimeline _document() => SessionTimeline(
     templateOrigin: _templateOrigin,
     personalFunctionId: _personalFunctionId,
-    title: _title.text,
+    title: _savedTitle,
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
@@ -214,11 +250,11 @@ class _TimelinePageState extends State<TimelinePage> {
         final open = widget.openSavedSessions;
         final l10n = ocfStrings(context);
         setState(
-          () => _status = widget.editingNamedSession
-              ? 'Saved session updated.'
+          () => _status = (copy) => widget.editingNamedSession
+              ? copy.timelineUpdated
               : open == null
-              ? 'Named session saved. Add it in My Morning when you want.'
-              : l10n.savedSessionsConfirmation,
+              ? copy.timelineNamedSaved
+              : copy.savedSessionsConfirmation,
         );
         if (open != null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -235,13 +271,10 @@ class _TimelinePageState extends State<TimelinePage> {
         }
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted) setState(() => _status = _errorCopy(e.message));
     } catch (_) {
       if (mounted)
-        setState(
-          () => _status =
-              'Could not save the named session. Your draft was kept.',
-        );
+        setState(() => _status = (copy) => copy.timelineSaveNamedFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -271,15 +304,15 @@ class _TimelinePageState extends State<TimelinePage> {
       } else {
         setState(() {
           _importPreview = false;
-          _status = draft.blocks.isEmpty
-              ? 'Building blocks saved. Add them to Play order to listen.'
-              : 'Timeline and reusable blocks saved on this device.';
+          _status = (copy) => draft.blocks.isEmpty
+              ? copy.timelineBlocksSaved
+              : copy.timelineDraftSaved;
         });
       }
     } on FormatException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+      if (mounted) setState(() => _status = _errorCopy(error.message));
     } catch (_) {
-      if (mounted) setState(() => _status = 'Could not save the timeline.');
+      if (mounted) setState(() => _status = (copy) => copy.timelineSaveFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -306,14 +339,14 @@ class _TimelinePageState extends State<TimelinePage> {
       );
       if (selected == null || !mounted) return;
       setState(() {
-        _title.text = selected.recipe.title;
+        _showTitle(selected.recipe.title);
         _artwork = selected.artwork;
-        _status = widget.editingNamedSession
-            ? 'Cover and name updated. Use Save changes to keep them.'
-            : 'Cover and name updated. Save timeline to keep them on this device.';
+        _status = (copy) => widget.editingNamedSession
+            ? copy.timelineCoverNamed
+            : copy.timelineCoverWorking;
       });
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted) setState(() => _status = _errorCopy(e.message));
     }
   }
 
@@ -348,8 +381,7 @@ class _TimelinePageState extends State<TimelinePage> {
         if (result.addToOrder) {
           _blocks.add(result.block);
         } else if (_blocks.isEmpty) {
-          _status =
-              'Block kept in your library. Add it to Play order to listen.';
+          _status = (copy) => copy.timelineBlockKept;
         }
       }
     });
@@ -357,10 +389,11 @@ class _TimelinePageState extends State<TimelinePage> {
 
   Future<void> _browseSavedBlocks() async {
     if (_blocks.length >= timelineMaxBlocks || _presets.isEmpty) return;
+    final copy = ocfStrings(context);
     final selected = await showDialog<SessionSegment>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Browse saved blocks'),
+        title: Text(copy.timelineBrowseSaved),
         children: [
           for (final block in _presets)
             SimpleDialogOption(
@@ -369,7 +402,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(block.title),
-                subtitle: Text('${block.voices.length} voice clips'),
+                subtitle: Text(copy.timelineVoiceCount(block.voices.length)),
                 trailing: const Icon(Icons.add),
               ),
             ),
@@ -379,8 +412,13 @@ class _TimelinePageState extends State<TimelinePage> {
     if (!mounted || selected == null) return;
     setState(() {
       _blocks.add(selected);
-      _status = 'Added ${selected.title} to play order.';
+      _status = (copy) => copy.timelineBlockAdded(selected.title);
     });
+  }
+
+  _TimelineStatus _errorCopy(String message) {
+    final titles = _blocks.map((block) => block.title).toList(growable: false);
+    return (copy) => _timelineError(copy, message, titles);
   }
 
   bool _hasSeparateBed(SessionSegment block) {
@@ -397,35 +435,34 @@ class _TimelinePageState extends State<TimelinePage> {
     var changeVoice = false;
     var bed = bedBlocks.isEmpty ? .65 : bedBlocks.first.bedGain;
     var voice = voices.isEmpty ? 1.0 : voices.first.gain;
+    final copy = ocfStrings(context);
     final levels = await showDialog<({double? bed, double? voice})>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           scrollable: true,
-          title: const Text('Set timeline levels'),
+          title: Text(copy.timelineSetLevels),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.',
-              ),
+              Text(copy.timelineSetLevelsHelp),
               if (bedBlocks.isNotEmpty) ...[
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Set background bed level'),
+                  title: Text(copy.timelineSetBedLevel),
                   value: changeBed,
                   onChanged: (value) =>
                       setDialogState(() => changeBed = value == true),
                 ),
                 if (changeBed) ...[
-                  Text('Background bed: ${(bed * 100).round()}%'),
+                  Text(copy.timelineBedLevel((bed * 100).round())),
                   Slider(
                     value: bed,
                     divisions: 100,
-                    label: '${(bed * 100).round()}%',
+                    label: copy.timelinePercent((bed * 100).round()),
                     semanticFormatterCallback: (value) =>
-                        'Background bed: ${(value * 100).round()}%',
+                        copy.timelineBedLevel((value * 100).round()),
                     onChanged: (value) => setDialogState(() => bed = value),
                   ),
                 ],
@@ -433,19 +470,19 @@ class _TimelinePageState extends State<TimelinePage> {
               if (voices.isNotEmpty) ...[
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Set voice clip level'),
+                  title: Text(copy.timelineSetVoiceLevel),
                   value: changeVoice,
                   onChanged: (value) =>
                       setDialogState(() => changeVoice = value == true),
                 ),
                 if (changeVoice) ...[
-                  Text('Voice clips: ${(voice * 100).round()}%'),
+                  Text(copy.timelineVoiceLevel((voice * 100).round())),
                   Slider(
                     value: voice,
                     divisions: 100,
-                    label: '${(voice * 100).round()}%',
+                    label: copy.timelinePercent((voice * 100).round()),
                     semanticFormatterCallback: (value) =>
-                        'Voice clips: ${(value * 100).round()}%',
+                        copy.timelineVoiceLevel((value * 100).round()),
                     onChanged: (value) => setDialogState(() => voice = value),
                   ),
                 ],
@@ -455,7 +492,7 @@ class _TimelinePageState extends State<TimelinePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(copy.cancel),
             ),
             FilledButton(
               onPressed: !changeBed && !changeVoice
@@ -464,7 +501,7 @@ class _TimelinePageState extends State<TimelinePage> {
                       bed: changeBed ? bed : null,
                       voice: changeVoice ? voice : null,
                     )),
-              child: const Text('Apply levels'),
+              child: Text(copy.timelineApplyLevels),
             ),
           ],
         ),
@@ -478,15 +515,16 @@ class _TimelinePageState extends State<TimelinePage> {
           voice: levels.voice,
         );
       }
-      _status = widget.editingNamedSession
-            ? 'Play order levels updated. Use Save changes to keep them.'
-            : 'Play order levels updated. Save timeline to keep them.';
+      _status = (copy) => widget.editingNamedSession
+          ? copy.timelineLevelsNamed
+          : copy.timelineLevelsWorking;
     });
   }
 
   Future<void> _resetWorking() async {
     final reviewed = _reviewedDraft;
-    if (!_ready || _busy || widget.editingNamedSession || reviewed == null) return;
+    if (!_ready || _busy || widget.editingNamedSession || reviewed == null)
+      return;
     final copy = ocfStrings(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -515,7 +553,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (!mounted) return;
       setState(() {
         _reviewedDraft = fresh;
-        _title.text = fresh.timeline.title;
+        _showTitle(fresh.timeline.title, defaultWorkingTitle: true);
         _limit.clear();
         _returned.clear();
         _closer.clear();
@@ -533,12 +571,14 @@ class _TimelinePageState extends State<TimelinePage> {
         _personalFunctionId = null;
         _ending = TimelineEnding.unchanged;
         _importPreview = false;
-        _status = copy.workingTimelineResetDone;
+        _status = (copy) => copy.workingTimelineResetDone;
       });
     } on WorkingTimelineChanged {
-      if (mounted) setState(() => _status = copy.workingTimelineChanged);
+      if (mounted)
+        setState(() => _status = (copy) => copy.workingTimelineChanged);
     } on Exception {
-      if (mounted) setState(() => _status = copy.workingTimelineResetFailed);
+      if (mounted)
+        setState(() => _status = (copy) => copy.workingTimelineResetFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -565,6 +605,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   @override
   Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
     final enabled = _ready && !_busy;
     var running = 0;
     var known = true;
@@ -574,18 +615,18 @@ class _TimelinePageState extends State<TimelinePage> {
         final d = entry.resolveFrames(_media);
         timing.add(
           known
-              ? 'Starts ${_time(running)} · ${_time(d)} long'
-              : 'Duration ${_time(d)}',
+              ? copy.timelineBlockTiming(_time(running), _time(d))
+              : copy.timelineBlockDuration(_time(d)),
         );
         running += d;
       } on FormatException catch (e) {
         known = false;
-        timing.add(e.message);
+        timing.add(_timelineError(copy, e.message, [entry.title]));
       }
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Session timeline'),
+        title: Text(copy.timelineTitle),
         actions: [
           if (!widget.editingNamedSession)
             PopupMenuButton<String>(
@@ -609,11 +650,9 @@ class _TimelinePageState extends State<TimelinePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_status != null)
-                Semantics(liveRegion: true, child: Text(_status!))
+                Semantics(liveRegion: true, child: Text(_status!(copy)))
               else if (enabled && _blocks.isEmpty && _presets.isNotEmpty)
-                const Text(
-                  'Add a saved block to Play order to enable playback.',
-                ),
+                Text(copy.timelineAddSavedHint),
               Wrap(
                 spacing: 12,
                 alignment: WrapAlignment.center,
@@ -623,8 +662,8 @@ class _TimelinePageState extends State<TimelinePage> {
                       onPressed: enabled ? _save : null,
                       child: Text(
                         _importPreview
-                            ? 'Keep as current timeline'
-                            : 'Save timeline',
+                            ? copy.timelineKeepCurrent
+                            : copy.timelineSave,
                       ),
                     ),
                   if (widget.saveNamedSession != null)
@@ -632,16 +671,18 @@ class _TimelinePageState extends State<TimelinePage> {
                       onPressed: enabled && _blocks.isNotEmpty
                           ? _saveNamed
                           : null,
-                      child: Text(widget.editingNamedSession
-                          ? 'Save changes'
-                          : 'Save as named session'),
+                      child: Text(
+                        widget.editingNamedSession
+                            ? copy.savedMixSave
+                            : copy.timelineSaveNamed,
+                      ),
                     ),
                   FilledButton.icon(
                     onPressed: enabled && _blocks.isNotEmpty
                         ? () => _save(play: true)
                         : null,
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Play timeline'),
+                    label: Text(copy.timelinePlay),
                   ),
                 ],
               ),
@@ -652,33 +693,38 @@ class _TimelinePageState extends State<TimelinePage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const NavigationPath(['Create', 'Session timeline']),
-          if (_templateOrigin case final source?)
-            Text('Custom based on ${source.label}'),
-          const Text(
-            'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.',
+          NavigationPath(
+            [copy.tabCreate, copy.timelineTitle],
+            semanticLabel: copy.timelineLocation(
+              copy.tabCreate,
+              copy.timelineTitle,
+            ),
           ),
+          if (_templateOrigin case final source?)
+            Text(copy.timelineTemplate(source.label)),
+          Text(copy.timelineIntro),
           if (_importPreview)
             Text(
               widget.starter == null
-                  ? 'Imported timeline. Play it without replacing your current draft.'
-                  : 'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.',
+                  ? copy.timelineImported
+                  : copy.timelineCustomCopy,
             ),
           const SizedBox(height: 12),
           TextField(
             controller: _title,
             enabled: enabled,
             maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Timeline name'),
+            onChanged: (_) => _titleAlias = null,
+            decoration: InputDecoration(labelText: copy.timelineName),
           ),
           TextField(
             controller: _limit,
             enabled: enabled,
             keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
-              labelText: 'Overall time limit (optional)',
-              hintText: 'For example 15:00',
-              helperText: 'Leave blank to play every block in full.',
+            decoration: InputDecoration(
+              labelText: copy.timelineLimit,
+              hintText: copy.timelineLimitExample,
+              helperText: copy.timelineLimitHelp,
             ),
           ),
           const SizedBox(height: 12),
@@ -686,22 +732,22 @@ class _TimelinePageState extends State<TimelinePage> {
             key: ValueKey(_ending),
             initialSelection: _ending,
             enabled: enabled,
-            label: const Text('Ending'),
+            label: Text(copy.timelineEnding),
             onSelected: (ending) {
               if (ending != null) setState(() => _ending = ending);
             },
-            dropdownMenuEntries: const [
+            dropdownMenuEntries: [
               DropdownMenuEntry(
                 value: TimelineEnding.unchanged,
-                label: 'No extra signal',
+                label: copy.timelineNoSignal,
               ),
               DropdownMenuEntry(
                 value: TimelineEnding.leaveAsleep,
-                label: 'Leave asleep',
+                label: copy.timelineLeaveAsleep,
               ),
               DropdownMenuEntry(
                 value: TimelineEnding.wakingC1,
-                label: 'Waking C1 signal',
+                label: copy.timelineWakingSignal,
               ),
             ],
           ),
@@ -710,58 +756,54 @@ class _TimelinePageState extends State<TimelinePage> {
               controller: _c1Tail,
               enabled: enabled,
               keyboardType: TextInputType.text,
-              decoration: const InputDecoration(
-                labelText: 'Play waking signal for the last',
-                hintText: 'Seconds or minutes:seconds',
+              decoration: InputDecoration(
+                labelText: copy.timelineWakingTail,
+                hintText: copy.timelineTimeFormat,
               ),
             ),
-            const Text(
-              'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.',
-            ),
+            Text(copy.timelineWakingHelp),
           ],
           if (_ending == TimelineEnding.wakingC1 && _legacyC1) ...[
-            const Text(
-              'This timeline already has exact timing markers. Keep them or switch to a duration from the end.',
-            ),
+            Text(copy.timelineLegacyHelp),
             TextButton(
               onPressed: enabled
                   ? () => setState(() => _legacyC1 = false)
                   : null,
-              child: const Text('Use last-block duration instead'),
+              child: Text(copy.timelineUseLastDuration),
             ),
             for (final marker in [
-              (_returned, 'Waking return complete'),
-              (_closer, 'First closer word starts'),
-              (_lastWord, 'Last closer word ends'),
+              (_returned, copy.timelineWakingReturnComplete),
+              (_closer, copy.timelineCloserStarts),
+              (_lastWord, copy.timelineCloserEnds),
             ])
               TextField(
                 controller: marker.$1,
                 enabled: enabled,
                 decoration: InputDecoration(
                   labelText: marker.$2,
-                  hintText: 'For example 1:35',
+                  hintText: copy.timelineMarkerExample,
                 ),
               ),
           ],
           OutlinedButton.icon(
             onPressed: enabled && _blocks.isNotEmpty ? _portability : null,
             icon: const Icon(Icons.folder_open),
-            label: const Text('Export timeline or choose cover'),
+            label: Text(copy.timelinePortability),
           ),
           const SizedBox(height: 20),
-          Text('Play order', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            copy.timelineOrder,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           if (_blocks.any((b) => _hasSeparateBed(b) || b.voices.isNotEmpty))
             OutlinedButton.icon(
               onPressed: enabled ? _bulkLevels : null,
               icon: const Icon(Icons.tune),
-              label: const Text('Set timeline levels'),
+              label: Text(copy.timelineSetLevels),
             ),
-          if (_blocks.isEmpty)
-            const Text(
-              'Nothing is queued. Create a block or choose one from your library.',
-            ),
+          if (_blocks.isEmpty) Text(copy.timelineNoBlocks),
           if (_blocks.isNotEmpty && known)
-            Text('Total before time limit: ${_time(running)}'),
+            Text(copy.timelineTotal(_time(running))),
           for (final (i, block) in _blocks.indexed)
             Card(
               child: Padding(
@@ -770,13 +812,15 @@ class _TimelinePageState extends State<TimelinePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${i + 1}. ${block.title}',
+                      copy.timelineNumberedBlock(i + 1, block.title),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(timing[i]),
                     if (block.focusLevel case final level?)
                       Text(
-                        'Focus $level${block.sweepToNext ? ' · Stereo sweep into next block' : ''}',
+                        block.sweepToNext
+                            ? copy.timelineFocusSweep(level)
+                            : copy.segFocus(level),
                       ),
                     Wrap(
                       children: [
@@ -784,40 +828,40 @@ class _TimelinePageState extends State<TimelinePage> {
                           onPressed: enabled && i > 0
                               ? () => _move(i, i - 1)
                               : null,
-                          tooltip: 'Move block ${i + 1} up',
+                          tooltip: copy.timelineMoveUp(i + 1),
                           icon: Icon(
                             Icons.arrow_upward,
-                            semanticLabel: 'Move block ${i + 1} up',
+                            semanticLabel: copy.timelineMoveUp(i + 1),
                           ),
                         ),
                         IconButton(
                           onPressed: enabled && i + 1 < _blocks.length
                               ? () => _move(i, i + 1)
                               : null,
-                          tooltip: 'Move block ${i + 1} down',
+                          tooltip: copy.timelineMoveDown(i + 1),
                           icon: Icon(
                             Icons.arrow_downward,
-                            semanticLabel: 'Move block ${i + 1} down',
+                            semanticLabel: copy.timelineMoveDown(i + 1),
                           ),
                         ),
                         IconButton(
                           onPressed: enabled
                               ? () => _edit(inTimeline: i)
                               : null,
-                          tooltip: 'Edit block ${i + 1}',
+                          tooltip: copy.timelineEditBlock(i + 1),
                           icon: Icon(
                             Icons.edit_outlined,
-                            semanticLabel: 'Edit block ${i + 1}',
+                            semanticLabel: copy.timelineEditBlock(i + 1),
                           ),
                         ),
                         IconButton(
                           onPressed: enabled
                               ? () => setState(() => _blocks.removeAt(i))
                               : null,
-                          tooltip: 'Remove block ${i + 1}',
+                          tooltip: copy.timelineRemoveBlock(i + 1),
                           icon: Icon(
                             Icons.remove_circle_outline,
-                            semanticLabel: 'Remove block ${i + 1}',
+                            semanticLabel: copy.timelineRemoveBlock(i + 1),
                           ),
                         ),
                       ],
@@ -828,13 +872,11 @@ class _TimelinePageState extends State<TimelinePage> {
             ),
           const SizedBox(height: 18),
           Text(
-            'Reusable building blocks',
+            copy.timelineReusable,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Text(
-            _separateLibrary
-                ? 'Saved blocks stay in your library until you choose one.'
-                : 'Edits here do not change blocks already added to your timeline.',
+            _separateLibrary ? copy.timelineSavedStay : copy.timelineEditsLocal,
           ),
           if (_separateLibrary)
             OutlinedButton.icon(
@@ -845,19 +887,16 @@ class _TimelinePageState extends State<TimelinePage> {
                   ? _browseSavedBlocks
                   : null,
               icon: const Icon(Icons.inventory_2_outlined),
-              label: const Text('Browse saved blocks'),
+              label: Text(copy.timelineBrowseSaved),
             ),
           OutlinedButton.icon(
             onPressed: enabled && _presets.length < timelineMaxBlocks
                 ? () => _edit()
                 : null,
             icon: const Icon(Icons.add),
-            label: const Text('New building block'),
+            label: Text(copy.timelineNewBlock),
           ),
-          if (_media.isEmpty)
-            const Text(
-              'Choose an official Focus bed in a new block, or add local audio to your Library.',
-            ),
+          if (_media.isEmpty) Text(copy.timelineNoMedia),
           if (!_separateLibrary)
             for (final (i, block) in _presets.indexed)
               Card(
@@ -866,13 +905,15 @@ class _TimelinePageState extends State<TimelinePage> {
                   children: [
                     ListTile(
                       title: Text(block.title),
-                      subtitle: Text('${block.voices.length} voice clips'),
+                      subtitle: Text(
+                        copy.timelineVoiceCount(block.voices.length),
+                      ),
                       trailing: IconButton(
                         onPressed: enabled ? () => _edit(inLibrary: i) : null,
-                        tooltip: 'Edit saved block ${block.title}',
+                        tooltip: copy.timelineEditSaved(block.title),
                         icon: Icon(
                           Icons.edit_outlined,
-                          semanticLabel: 'Edit saved block ${block.title}',
+                          semanticLabel: copy.timelineEditSaved(block.title),
                         ),
                       ),
                     ),
@@ -883,17 +924,20 @@ class _TimelinePageState extends State<TimelinePage> {
                               enabled && _blocks.length < timelineMaxBlocks
                               ? () => setState(() {
                                   _blocks.add(block);
-                                  _status =
-                                      'Added ${block.title} as block ${_blocks.length}.';
+                                  final number = _blocks.length;
+                                  _status = (copy) => copy.timelineAddedNumber(
+                                    block.title,
+                                    number,
+                                  );
                                 })
                               : null,
-                          child: Text('Add ${block.title} to play order'),
+                          child: Text(copy.timelineAddSaved(block.title)),
                         ),
                         TextButton(
                           onPressed: enabled
                               ? () => setState(() => _presets.removeAt(i))
                               : null,
-                          child: Text('Remove saved ${block.title}'),
+                          child: Text(copy.timelineRemoveSaved(block.title)),
                         ),
                       ],
                     ),
@@ -1033,7 +1077,11 @@ class _SegmentEditorState extends State<_SegmentEditor> {
       Navigator.of(context).pop((block: block, addToOrder: addToOrder));
     } on FormatException catch (e) {
       final title = _name.text.trim();
-      setState(() => _error = (copy) => _editorError(copy, e.message, title));
+      setState(
+        () =>
+            _error = (copy) =>
+                _blockError(copy, e.message, title) ?? copy.segSaveFailed,
+      );
     }
   }
 
@@ -1260,7 +1308,7 @@ class _SegmentEditorState extends State<_SegmentEditor> {
 }
 
 // Keep the shared parser and serialized recipe's error contract unchanged.
-String _editorError(AppLocalizations copy, String message, String title) {
+String? _blockError(AppLocalizations copy, String message, String title) {
   if (copy.localeName == 'en') return message;
   return switch (message) {
     'Use a name between 1 and 120 characters.' => copy.pfInvalidName,
@@ -1287,6 +1335,82 @@ String _editorError(AppLocalizations copy, String message, String title) {
       copy.segCompactShort(title),
     _ when message == 'A voice clip runs past the end of “$title”.' =>
       copy.pfVoicePastEnd(title),
-    _ => copy.segSaveFailed,
+    _ => null,
   };
+}
+
+// Keep FormatException text, portable data, and engine behavior stable. Resolve
+// known messages into display copy at the widget boundary, using original titles.
+String _timelineError(
+  AppLocalizations copy,
+  String message,
+  Iterable<String> titles,
+) {
+  if (copy.localeName == 'en') return message;
+  final known = switch (message) {
+    'Add a block before saving a session.' => copy.timelineNeedBlockNamed,
+    'Add a building block before playing.' => copy.timelineNeedBlockPlay,
+    'Add a building block before exporting.' => copy.timelineNeedBlockExport,
+    'Choose one Waking C1 timing method.' => copy.timelineErrorTimingMethod,
+    'Put the closer after the waking return, and its last word after the closer starts.' =>
+      copy.timelineErrorMarkerOrder,
+    'The timeline timing is incomplete.' => copy.timelineErrorIncomplete,
+    'Turn off the last block’s exit signal to leave the session asleep.' =>
+      copy.timelineErrorFinalExit,
+    'The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.' =>
+      copy.timelineErrorSleepBlock,
+    'The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.' =>
+      copy.timelineErrorWakingSweep,
+    'Add a final block for the Waking C1 signal.' =>
+      copy.timelineErrorFinalBlock,
+    'Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.' =>
+      copy.timelineErrorC1Sleep,
+    'Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.' =>
+      copy.timelineErrorC1Sweep,
+    'The timeline library is too large.' => copy.timelineErrorTooLarge,
+    'This timeline item has an invalid format.' => copy.timelineErrorInvalid,
+    'Invalid Personal Function identity.' => copy.timelineErrorIdentity,
+    'Add a block before saving this session.' => copy.timelineNeedBlockNamed,
+    'Restore the missing audio before saving this session.' =>
+      copy.timelineErrorNamedAudio,
+    'Restore the saved cover artwork before editing this session.' =>
+      copy.timelineErrorNamedCover,
+    'This session recipe is too large.' => copy.timelineErrorNamedSize,
+    'Saved session does not match its ID.' => copy.timelineErrorNamedIdentity,
+    _ => _blockError(copy, message, ''),
+  };
+  if (known != null) return known;
+  for (final title in titles) {
+    final local =
+        _blockError(copy, message, title) ??
+        switch (message) {
+          _
+              when message ==
+                  '“$title” needs a different awake Focus level in the next block for its sweep.' =>
+            copy.timelineErrorNeedAwake(title),
+          _
+              when message ==
+                  '“$title” needs 30 seconds before the join and 4 seconds in the next block for its sweep.' =>
+            copy.timelineErrorSweepLength(title),
+          _
+              when message ==
+                  'The sweep after “$title” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.' =>
+            copy.timelineErrorSweepOverlap(title),
+          _
+              when message ==
+                  'The exit signal in “$title” overlaps a stereo sweep.' =>
+            copy.timelineErrorExitSweep(title),
+          _
+              when message ==
+                  'The exit signal in “$title” overlaps the session’s waking return.' =>
+            copy.timelineErrorExitWaking(title),
+          _ => null,
+        };
+    if (local != null) return local;
+  }
+  final short = RegExp(
+    r'^Waking C1 needs 30 seconds after the last spoken word\. Add or allow at least (\d+\.\d{3}) more seconds, or turn the signal off\.$',
+  ).firstMatch(message);
+  if (short != null) return copy.timelineErrorNeedTail(short[1]!);
+  return copy.timelineErrorInvalid;
 }

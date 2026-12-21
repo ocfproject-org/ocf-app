@@ -118,7 +118,26 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                 ),
                 TextButton.icon(
                   onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: info.copyText));
+                    final locale = copy.localeName.replaceAll('_', '-');
+                    final localized = locale == 'es' || locale == 'pt-BR';
+                    await Clipboard.setData(
+                      ClipboardData(
+                        text: localized
+                            ? [
+                                ocfAppName,
+                                copy.settingsCopyBuildVersion(
+                                  info.version ?? copy.settingsCopyBuildMissing,
+                                ),
+                                copy.settingsCopyBuildNumber(
+                                  info.number ?? copy.settingsCopyBuildMissing,
+                                ),
+                                copy.settingsCopyBuildDate(
+                                  info.dateUtc ?? copy.settingsCopyBuildMissing,
+                                ),
+                              ].join('\n')
+                            : info.copyText,
+                      ),
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(copy.settingsCopyBuildCopied)),

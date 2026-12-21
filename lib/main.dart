@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_identity.dart';
+import 'app_shell_issue.dart';
 
 import 'about.dart';
 import 'diagnostics.dart';
@@ -22,8 +23,11 @@ import 'diagnostics_page.dart';
 import 'linux_stall_pulse.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/app_shell_issue_strings.dart';
 import 'l10n/language_store.dart';
 import 'l10n/library_copy.dart';
+import 'l10n/playback_copy.dart';
+import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
@@ -297,6 +301,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary = ManagedLibrary.open,
     required this.themeMode,
     required this.onThemeChanged,
     this.appearanceError,
@@ -311,6 +316,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function() openLibrary;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
   final String? appearanceError;
@@ -350,6 +356,7 @@ class _ListeningPageState extends State<ListeningPage>
     bool paused,
     bool preparing,
     QuickBackground background,
+    OfficialFocusBed? focusBed,
   })?>(null);
   MaterialPageRoute<void>? _playerRoute, _officialRoute;
 
@@ -366,6 +373,7 @@ class _ListeningPageState extends State<ListeningPage>
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
             background: _playingQuickBackground,
+            focusBed: _playingQuickFocusBed,
           )
         : null;
     _playerChanges.value++;
@@ -386,7 +394,8 @@ class _ListeningPageState extends State<ListeningPage>
           ? l10n.paused
           : l10n.playing;
       return MiniPlayer(
-        title: playback.title,
+        title: playback.focusBed?.displaySelectionTitle(l10n, playback.title) ??
+            playback.title,
         status: playback.background.appendTo(status, l10n),
         paused: playback.paused,
         open: _openNowPlaying,
@@ -442,13 +451,13 @@ class _ListeningPageState extends State<ListeningPage>
   bool _showWelcome = false;
   bool _welcomeBusy = false;
   bool _tourOpen = false;
-  String? _welcomeError;
+  AppShellIssue? _welcomeError;
   String _packTitle = 'My OCF session';
   Uint8List? _packArtwork;
   Map<String, Object?> _packExtensions = {};
   MixDraft _mix = MixDraft();
   Timer? _refresh;
-  String? _error;
+  Object? _error;
   NoiseColor _noise = NoiseColor.pink;
   double _volume = .4;
   int _seconds = 0;
@@ -469,7 +478,10 @@ class _ListeningPageState extends State<ListeningPage>
   CustomPresentation? _playingCustom;
   Future<Uint8List?>? _generatedCover;
 
+  OfficialFocusBed? _playingQuickFocusBed;
+
   void _clearArtwork() {
+    _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
     _playingQuickBackground = QuickBackground.none;
     _artworkTransfer?.cancel();
@@ -514,13 +526,15 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
   Future<void> _savePersonalFunction(WebBackupStore store, String id) async {
-    try {
-      await store.completePersonalFunction(id);
-      if (mounted) _practiceChanges.value++;
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Could not save learned progress for this function.');
-      }
+    final problem = await writeAppShellLearning(
+      () => store.completePersonalFunction(id),
+      AppShellIssueKind.personalLearnedWriteFailed,
+    );
+    if (!mounted) return;
+    if (problem == null) {
+      _practiceChanges.value++;
+    } else {
+      setState(() => _error = problem);
     }
   }
 
@@ -573,20 +587,21 @@ class _ListeningPageState extends State<ListeningPage>
     String eventId,
     String? consent,
   ) async {
-    try {
-      await store.completeOfficialPlayback(
-        offer,
-        eventId: eventId,
-        consent: consent,
-      );
-      if (mounted) _practiceChanges.value++;
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error =
-              'Could not mark the completed recording learned locally.',
+    final problem = await writeAppShellLearning(
+      () async {
+        await store.completeOfficialPlayback(
+          offer,
+          eventId: eventId,
+          consent: consent,
         );
-      }
+      },
+      AppShellIssueKind.officialLearnedWriteFailed,
+    );
+    if (!mounted) return;
+    if (problem == null) {
+      _practiceChanges.value++;
+    } else {
+      setState(() => _error = problem);
     }
   }
 
@@ -645,7 +660,7 @@ class _ListeningPageState extends State<ListeningPage>
         (_) => _read(),
       );
     } catch (error) {
-      _error = 'Native audio is unavailable on this build.';
+      _error = const AppShellIssue(AppShellIssueKind.nativeAudioUnavailable);
     }
   }
 
@@ -670,7 +685,9 @@ class _ListeningPageState extends State<ListeningPage>
     } on Exception {
       if (mounted) {
         setState(
-          () => _welcomeError = 'Could not save your choice. Try again.',
+          () => _welcomeError = const AppShellIssue(
+            AppShellIssueKind.welcomeChoiceNotSaved,
+          ),
         );
       }
     } finally {
@@ -692,7 +709,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await widget.openLibrary();
       try {
         await WebBackupStore(library.root).initializePracticeCountingDefault();
       } on Exception {
@@ -717,7 +734,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (mounted)
         setState(() {
           _library = library;
-          _error ??= ManagedLibrary.desktopDataRoot?.startupNotice;
+          _error ??= ManagedLibrary.desktopDataRoot?.startupFeedback;
           _media = existing;
           _templateKeys = templateKeys;
           if (saved != null) {
@@ -739,13 +756,25 @@ class _ListeningPageState extends State<ListeningPage>
     } on ManagedStorageInUse {
       if (mounted)
         setState(() {
-          _error = 'OCF storage is already open in another window. Use that window or close it first.';
+          _error = const AppShellIssue(AppShellIssueKind.storageInUse);
         });
+    } on AppShellFormatException catch (error) {
+      if (mounted) setState(() => _error = error.issue);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = AppShellIssue(
+            AppShellIssueKind.storageOpenFailed,
+            originalEnglish: error.message,
+          );
+        });
+      }
     } catch (_) {
-      if (mounted)
-        setState(() => _error = 'Local audio storage could not be opened.');
+      if (mounted) {
+        setState(() {
+          _error = const AppShellIssue(AppShellIssueKind.storageOpenFailed);
+        });
+      }
     }
   }
 
@@ -1203,7 +1232,7 @@ class _ListeningPageState extends State<ListeningPage>
       }
     } on FormatException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bedSwapMessage(l10n, error.message))));
       }
     } catch (_) {
       if (mounted) {
@@ -1347,9 +1376,9 @@ class _ListeningPageState extends State<ListeningPage>
       final media = await library.list();
       if (mounted) setState(() => _media = media);
     } on FormatException catch (error) {
-      _showTrimOpenError(libraryActionMessage(l10n, error));
+      _showTrimOpenError(excerptOpenMessage(l10n, error));
     } on PlatformException catch (error) {
-      _showTrimOpenError(error.message ?? l10n.libraryOpenAudioFailed);
+      _showTrimOpenError(excerptPickerMessage(l10n, error.message));
     } catch (_) {
       _showTrimOpenError(
         l10n.libraryOpenAudioRetry,
@@ -1420,7 +1449,7 @@ class _ListeningPageState extends State<ListeningPage>
             quickDownloads: _quickPresetDownloads,
             pickerLabel: l10n.quickPresetPicker,
             searchable: true,
-            onSelected: (_, item) => choose(item),
+            onSelected: (bed, item) => choose(item, bed: bed),
           ),
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
@@ -1457,7 +1486,8 @@ class _ListeningPageState extends State<ListeningPage>
         throw FormatException(l10n.quickInvalidEnd);
       }
       final token = await preparePlayback(
-        title: selected.title,
+        title: selection.focusBed?.displaySelectionTitle(l10n, selected.title) ??
+            selected.title,
         subtitle: selection.background.appendTo(mode, l10n),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
@@ -1494,8 +1524,9 @@ class _ListeningPageState extends State<ListeningPage>
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
-      _playingMode = mode;
+      _playingMode = 'Quick Play';
       _playingQuickBackground = selection.background;
+      _playingQuickFocusBed = selection.focusBed;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
@@ -1575,7 +1606,11 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
-      final token = await preparePlayback(title: chosen.title, subtitle: mode);
+      final words = PlaybackCopy(ocfStrings(context));
+      final token = await preparePlayback(
+        title: chosen.title,
+        subtitle: words.playbackMode(mode),
+      );
       if (!mounted) return;
       _collectPersonalFunction(engine);
       engine.playTimeline(
@@ -1597,7 +1632,9 @@ class _ListeningPageState extends State<ListeningPage>
       _playingCustom = custom;
       _playingArtwork = selection.artwork;
       if (_playingArtwork == null) {
-        _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
+        _generatedCover = custom
+          .makeCover(copy: ocfStrings(context))
+          .onError<Exception>((_, _) => null);
       }
       _showSystemCover(token);
       _read();
@@ -1710,6 +1747,7 @@ class _ListeningPageState extends State<ListeningPage>
       );
     }
     final mix = recipe.mix;
+    final copy = ocfStrings(context);
     setState(() {
       _preparing = true;
       _error = null;
@@ -1717,9 +1755,10 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
-        subtitle: 'Saved custom mix',
+        subtitle: ocfStrings(context).playerSavedMix,
       );
       if (!mounted) return;
       final fade = mix.fade && mix.timer > 0
@@ -1751,26 +1790,27 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveNamedMix() async {
     final library = _library;
     if (library == null || _preparing) return;
+    final copy = ocfStrings(context);
     var input = _packTitle;
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Save as named session'),
+        title: Text(copy.timelineSaveNamed),
         content: TextFormField(
           initialValue: input,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Session name'),
+          decoration: InputDecoration(labelText: copy.savedMixName),
           onChanged: (value) => input = value,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(copy.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, input.trim()),
-            child: const Text('Save session'),
+            child: Text(copy.sessionUiSaveSession),
           ),
         ],
       ),
@@ -1785,18 +1825,17 @@ class _ListeningPageState extends State<ListeningPage>
           .saveMix(title, mix, artwork: _packArtwork);
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Named session saved. Add it in My Morning when you want.',
-            ),
-          ),
+          SnackBar(content: Text(ocfStrings(context).timelineNamedSaved)),
         );
     } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() {
+        final copy = ocfStrings(context);
+        _error = sessionUiError(copy, e.message, copy.sessionUiNamedMixFailed);
+      });
     } catch (_) {
       if (mounted)
         setState(
-          () => _error = 'Could not save the named mix. Your draft was kept.',
+          () => _error = ocfStrings(context).sessionUiNamedMixFailed,
         );
     }
   }
@@ -1842,9 +1881,7 @@ class _ListeningPageState extends State<ListeningPage>
               try {
                 await shelf.pin(saved.id);
               } catch (_) {
-                throw const FormatException(
-                  'Track saved, but it could not be pinned. You can add it from My Morning.',
-                );
+                throw const AffirmationTrackPinFailure();
               }
             }
           },
@@ -1942,7 +1979,9 @@ class _ListeningPageState extends State<ListeningPage>
     _playingCustom = custom;
     _playingArtwork = artwork;
     if (artwork == null) {
-      _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
+      _generatedCover = custom
+          .makeCover(copy: ocfStrings(context))
+          .onError<Exception>((_, _) => null);
     }
   }
 
@@ -2572,7 +2611,7 @@ class _ListeningPageState extends State<ListeningPage>
                         ),
                       ],
                     ),
-                    if (_welcomeError case final error?)
+                    if (appShellFeedback(l10n, _welcomeError) case final error?)
                       Semantics(liveRegion: true, child: Text(error)),
                   ],
                 ),
@@ -2876,7 +2915,8 @@ class _ListeningPageState extends State<ListeningPage>
           LinearProgressIndicator(
             semanticsLabel: l10n.settingsCopyCopyingAudio,
           ),
-        if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
+        if (appShellFeedback(l10n, _error) case final message?)
+          Semantics(liveRegion: true, child: Text(message)),
       ],
     );
   }
@@ -2906,14 +2946,15 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final resuming = requestedFrom == PlaybackState.paused;
+      final words = PlaybackCopy(ocfStrings(context));
       final title = _useMix
           ? _packTitle
-          : source?.title ?? 'Generated stereo noise';
+          : source?.title ?? words.generatedNoise;
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,
-          subtitle: resuming ? null : mode,
+          subtitle: resuming ? null : words.playbackMode(mode),
         ),
         requestedFrom: requestedFrom,
         isMounted: () => mounted,
@@ -2946,7 +2987,10 @@ class _ListeningPageState extends State<ListeningPage>
       _read();
       if (!resuming) _openNowPlaying();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error =
+            PlaybackCopy(ocfStrings(context)).playbackError(error.toString()));
+      }
     } finally {
       if (mounted) {
         setState(() => _preparing = false);
@@ -3014,7 +3058,8 @@ class _ListeningPageState extends State<ListeningPage>
       action(engine);
       _read();
     } catch (error) {
-      setState(() => _error = error.toString());
+      setState(() => _error =
+          PlaybackCopy(ocfStrings(context)).playbackError(error.toString()));
       _read();
     } finally {
       _signalPlayer();
@@ -3043,17 +3088,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
-    const basedOn = 'Custom · based on ';
-    final mode = switch (_playingMode) {
-      'Custom mix' => l10n.customMix,
-      'Local audio' => l10n.playerLocal,
-      'Saved custom mix' => l10n.playerSavedMix,
-      'Custom timeline' => l10n.playerTimeline,
-      'Original recording' => l10n.playerOriginal,
-      final value when value.startsWith(basedOn) =>
-        l10n.playerBasedOn(value.substring(basedOn.length)),
-      _ => _playingMode,
-    };
+    final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
     final custom = _playingCustom;
     final quickEnd = _quickPlaybackEnd;
     final local = MaterialLocalizations.of(context);
@@ -3080,11 +3115,13 @@ class _ListeningPageState extends State<ListeningPage>
         ),
       ),
       body: NowPlayingPanel(
-        title: _playingTitle,
+        title: _playingQuickFocusBed
+                ?.displaySelectionTitle(l10n, _playingTitle) ??
+            _playingTitle,
         mode: _playingQuickBackground.appendTo(mode, l10n),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
-        details: _playingCustom?.layers ?? const [],
+        details: custom?.layersFor(l10n) ?? const [],
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
@@ -3134,7 +3171,7 @@ class _ListeningPageState extends State<ListeningPage>
         onNewSession: _preparing ? null : _newSession,
         error: _error == 'Could not seek. Playback position was not changed.'
             ? l10n.playerSeekFailed
-            : _error,
+            : appShellFeedback(l10n, _error),
       ),
     );
   }
@@ -3331,13 +3368,13 @@ class _ListeningPageState extends State<ListeningPage>
                               key: ValueKey(_selected),
                               isExpanded: true,
                               initialValue: source?.key ?? '',
-                              decoration: const InputDecoration(
-                                labelText: 'Audio source',
+                              decoration: InputDecoration(
+                                labelText: l10n.mixUiSource,
                               ),
                               items: [
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: '',
-                                  child: Text('Generated noise'),
+                                  child: Text(l10n.mixUiGenerated),
                                 ),
                                 for (final item in _media)
                                   DropdownMenuItem(
@@ -3460,8 +3497,8 @@ class _ListeningPageState extends State<ListeningPage>
                           ),
                           if (time.isNotEmpty && !_hasPlayback(_state))
                             Text(time.substring(3)),
-                          if (_error != null)
-                            Semantics(liveRegion: true, child: Text(_error!)),
+                          if (appShellFeedback(l10n, _error) case final message?)
+                            Semantics(liveRegion: true, child: Text(message)),
                         ],
                       ),
                     ),

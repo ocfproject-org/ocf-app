@@ -6,6 +6,8 @@ This is the regression map for maintainers. The [installed acceptance record](mi
 
 | Feature | Existing shared checks (examples in `test/`) | Installed coverage to maintain or add |
 | --- | --- | --- |
+| Spanish and Brazilian Portuguese app guidance | `native_help_localization_test.dart`, `app_info_localization_test.dart`; packaged release-note receipt checker | Open the first-listen contextual help, use Settings → Listening help to search localized references, open Quick Tour, About, privacy and the exact installed release notes offline. Verify the unchanged English screenshot and behavior separately. |
+| Startup and save feedback in Spanish/Brazilian Portuguese | `app_shell_localized_feedback_test.dart`, `welcome_test.dart`, `desktop_data_root_test.dart` | Inject startup failures and a failed dismissal; check locale switch, literal data paths, save retry, and learned-progress storage failure routing. |
 | First launch, navigation, Settings, Help, diagnostics | `welcome_test.dart`, `adaptive_shell_test.dart`, `app_context_help_test.dart`, `diagnostics_test.dart` | Cold start; back/escape, resizing, keyboard and screen reader. Review sanitized issue report and cancel without sending. |
 | Browse, cue, guide, function stacks and learning | `official_browse_accessibility_test.dart`, `official_cue_contrast_test.dart`, `personal_learning_clear_ui_test.dart` | Search by cue, finish a saved Personal Function, see the canonical function’s learned badge, verify official playback history stays distinct. Check partial and complete stack progress. |
 | Player, Smart Play, stereo, timers and audio quality | `now_playing_accessibility_test.dart`, `smart_offline_test.dart`, `stereo_check_test.dart`, native mixer/clock fixtures | Start, pause, seek, finish, interrupt and restore; check channel isolation and route effects on real hardware. |
@@ -16,7 +18,7 @@ This is the regression map for maintainers. The [installed acceptance record](mi
 | Create, recording, timelines and saved sessions | `personal_recording_ui_test.dart`, `timeline_page_test.dart`, `saved_bed_replacement_page_test.dart`, `working_timeline_reset_widget_test.dart` | Deny and grant microphone access; record, save, reopen, replace all matching uses, copy or delete with correct references. |
 | Imports, backups, local storage and upgrades | `native_backup_page_test.dart`, `native_backup_selective_restore_test.dart`, `recording_removal_test.dart`, `storage_page_test.dart` | Choose categories before preparing; verify settings coverage, progress, and cancellation. Save with the OS picker; import selected data, reopen, compare retained recording hashes and verify a full restore can play the same My Morning pin; upgrade without losing data. |
 | My Morning, affirmations and reminders | `morning_audio_ui_test.dart`, `practice_custom_affirmations_test.dart`, `reminder_settings_page_test.dart`, `reminder_backup_test.dart` | Record from a chosen script; reorder after reopen; verify an enabled reminder fires and disabled reminders stay off. |
-| Reality checks, sleep cues and journals where shipped | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`; journal coverage to inventory separately | Preview custom and built-in tones, check lock-screen privacy, and exercise journal creation/edit/restore where available. Do not count unshipped features as passing. |
+| Reality checks and sleep cues | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`, `practice_followthrough_locale_test.dart` | Preview custom and built-in tones, check lock-screen privacy, and verify saved check prompts. A journal and dream-entry/lucidity controls are not shipped in this app source. |
 | Locale and accessibility | `app_localization_test.dart`, `official_browse_locales_test.dart`, `long_screen_layout_test.dart` | Follow OS locale, override then restart; check large text, small screens, landscape and translated assets offline without changing English. |
 | Install, version and updates | `direct_release_selection_test.dart`, `about_test.dart`, packaging contracts | Verify exact release identity and signer, launch installer output, check in-place upgrade and changelog, distinguish direct and store channels. |
 
@@ -49,3 +51,23 @@ On builds with Original presets enabled, consent and start a first download, the
 ### Quick Play queued Focus presets
 
 While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.
+
+### Playback locale paths
+
+`playback_locale_surfaces_test.dart` opens the real Smart Play menu, reloads
+after a failed catalog request, saves and reopens an app default, uses the
+Quick Play time dialog and preset search, and opens Now Playing details in
+Spanish and Brazilian Portuguese. It also checks every control and option
+identity from the currently published Smart Play registry profile. Existing
+English controls and canonical recording/preset IDs remain unchanged.
+Installed notification, hardware playback and current signed Preview
+acceptance still require platform runs; widget success does not replace them.
+
+### Reality Check and affirmation locale paths
+
+`practice_followthrough_locale_test.dart` covers Spanish and Brazilian
+Portuguese Reality Check guidance, all 12 affirmation category labels, category
+filter and editor state, an empty and a selected recording script, and the
+partial success message when a track is saved but cannot be pinned. Stable
+category and audio IDs, personal wording, and existing English remain unchanged.
+An installed microphone, file-picker, and pin/restore pass is a separate gate.

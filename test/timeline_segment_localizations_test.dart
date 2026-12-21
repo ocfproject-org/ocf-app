@@ -105,7 +105,7 @@ void main() {
           );
           for (
             var i = 0;
-            i < 40 && find.text('New building block').evaluate().isEmpty;
+            i < 40 && find.text(copy.timelineNewBlock).evaluate().isEmpty;
             i++
           ) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -120,7 +120,7 @@ void main() {
           }
         });
         await tester.pumpAndSettle();
-        await _tap(tester, find.text('New building block'));
+        await _tap(tester, find.text(copy.timelineNewBlock));
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         final title = find.widgetWithText(TextField, copy.segBlockName);
         const blockName = 'Exact block Ω';
@@ -157,7 +157,7 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         await _tap(tester, keep);
-        final edit = find.byTooltip('Edit block 1');
+        final edit = find.byTooltip(copy.timelineEditBlock(1));
         await _tap(tester, edit, before: true);
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         expect(tester.widget<TextField>(title).controller!.text, blockName);
@@ -176,13 +176,11 @@ void main() {
         await _tap(tester, find.text(copy.segSave));
         expect(root.listSync().map((e) => e.path).toList(), libraryFiles);
 
-        final save = find.text('Save timeline');
+        final save = find.text(copy.timelineSave);
         await _reveal(tester, save, before: true);
         await tester.runAsync(() async {
           await tester.tap(save);
-          final ready = find.text(
-            'Timeline and reusable blocks saved on this device.',
-          );
+          final ready = find.text(copy.timelineDraftSaved);
           for (var i = 0; i < 250 && ready.evaluate().isEmpty; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
             await tester.pump();
@@ -198,9 +196,9 @@ void main() {
         expect(saved.presets.single.fixedFrames, 12 * timelineRate);
         expect(Directory('${root.path}/media').existsSync(), isFalse);
 
-        await _tap(tester, find.byTooltip('Remove block 1'));
+        await _tap(tester, find.byTooltip(copy.timelineRemoveBlock(1)));
         await _reveal(tester, find.text(blockName));
-        expect(find.byTooltip('Edit block 1'), findsNothing);
+        expect(find.byTooltip(copy.timelineEditBlock(1)), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

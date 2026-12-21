@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/library_copy.dart';
+import 'l10n/practice_surface_copy.dart';
 import 'l10n/strings.dart';
+import 'library_action_issue.dart';
 import 'media.dart';
 import 'navigation_path.dart';
 import 'timeline.dart';
@@ -42,6 +45,11 @@ SessionTimeline buildAffirmationTrack({
   );
   track.resolveDurations({voice.key: voice, if (bed != null) bed.key: bed});
   return track;
+}
+
+/// Report a saved track accurately even when pinning it separately failed.
+class AffirmationTrackPinFailure implements Exception {
+  const AffirmationTrackPinFailure();
 }
 
 enum _ScriptSource { none, morning, custom }
@@ -136,8 +144,23 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     });
     try {
       await work();
+    } on AffirmationTrackPinFailure {
+      if (mounted) {
+        setState(() =>
+            _status = PracticeSurfaceCopy(ocfStrings(context)).trackSavedNotPinned);
+      }
+    } on LibraryActionException catch (e) {
+      if (mounted) {
+        final copy = ocfStrings(context);
+        setState(() => _status = PracticeSurfaceCopy(copy).hasLocalizedCopy
+            ? libraryActionMessage(copy, e)
+            : e.message);
+      }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted) {
+        setState(() =>
+            _status = PracticeSurfaceCopy(ocfStrings(context)).trackError(e.message));
+      }
     } catch (_) {
       if (mounted) setState(() => _status = ocfStrings(context).atFailed);
     } finally {

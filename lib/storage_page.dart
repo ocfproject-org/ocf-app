@@ -76,7 +76,11 @@ class _StoragePageState extends State<StoragePage> {
         );
       }
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = (_) => e.message);
+      if (mounted)
+        setState(
+          () => _status = (copy) =>
+              copy.localeName == 'en' ? e.message : copy.storageActionFailed,
+        );
     } catch (_) {
       if (mounted) setState(() => _status = (copy) => copy.storageActionFailed);
     } finally {

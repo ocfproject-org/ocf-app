@@ -1309,7 +1309,7 @@ class SmartTransfer {
     OfficialAudio offer,
     SmartCatalog catalog,
     Map<String, String> choices, {
-    void Function(String)? progress,
+    void Function(String? source)? progress,
     SmartOfflineResolver? offline,
     Future<void> Function(SmartSourceDownload)? downloadStarted,
     void Function(SmartSourceDownload)? downloadProgress,
@@ -1349,11 +1349,7 @@ class SmartTransfer {
     final sources = <String, String>{};
     for (final key
         in rows.where((r) => r[0] != -1).map((r) => r[0] as String).toSet()) {
-      progress?.call(
-        key.startsWith('original-')
-            ? 'Verifying original audio…'
-            : 'Verifying $key…',
-      );
+      progress?.call(key);
       _check();
       if (offline != null && local != null) {
         final asset = local._assets[key];
@@ -1368,7 +1364,7 @@ class SmartTransfer {
       }
     }
     _check();
-    progress?.call('Putting your selected sections together…');
+    progress?.call(null); // A null source reports assembly after verification.
     // Keep only the active and next assembled session; sources are separately reusable.
     final playback = Directory('${root.path}/smart-play-working');
     await playback.create(recursive: true);

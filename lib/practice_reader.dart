@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'l10n/strings.dart';
 import 'l10n/reality_check_strings.dart';
+import 'l10n/practice_surface_copy.dart';
 
 import 'dart:convert';
 
@@ -14,7 +15,6 @@ import 'morning_routine_editor.dart';
 import 'morning_cue_catalog.dart';
 import 'web_backup.dart';
 import 'listening_help.dart';
-import 'reality_practice.dart';
 
 enum PracticeReaderDestination {
   affirmations,
@@ -234,19 +234,26 @@ class _PracticeReaderState extends State<PracticeReader> {
     super.dispose();
   }
 
-  Map<String, String> get _categoryLabels => {
-    ...?_catalog?.categories,
-    for (final row in _savedRows('custom'))
-      if (_catalog?.categories.containsKey(row['category']) != true)
-        row['category'] as String: _categoryLabel(
-          row['category'] as String,
-          {},
-        ),
-  };
+  Map<String, String> _categoryLabels(BuildContext context) {
+    final words = PracticeSurfaceCopy(ocfStrings(context));
+    final labels = {
+      ...?_catalog?.categories,
+      for (final row in _savedRows('custom'))
+        if (_catalog?.categories.containsKey(row['category']) != true)
+          row['category'] as String: _categoryLabel(
+            row['category'] as String,
+            {},
+          ),
+    };
+    return {
+      for (final entry in labels.entries)
+        entry.key: words.category(entry.key, entry.value),
+    };
+  }
 
   Future<void> _editAffirmation([JsonObject? row, bool copy = false]) async {
     final save = widget.saveAffirmation;
-    final labels = _categoryLabels;
+    final labels = _categoryLabels(context);
     if (save == null || labels.isEmpty || _mutating) return;
     final result = await showDialog<String>(
       context: context,
@@ -401,7 +408,7 @@ class _PracticeReaderState extends State<PracticeReader> {
           context,
         ).affirmations,
         PracticeReaderDestination.morning => ocfStrings(context).myMorning,
-        PracticeReaderDestination.reality => widget.destination.title,
+        PracticeReaderDestination.reality => ocfStrings(context).reminderRealityPath,
       };
 
   Widget _header(BuildContext context) => Column(
@@ -432,7 +439,7 @@ class _PracticeReaderState extends State<PracticeReader> {
         (_library?['favorites'] as List?)?.whereType<String>().toSet() ??
         <String>{};
     final catalog = _catalog;
-    final labels = _categoryLabels;
+    final labels = _categoryLabels(context);
     String label(String category) => _categoryLabel(category, labels);
     final usableCategory = labels.containsKey(_category) ? _category : null;
     final categories = labels.keys.toList()
@@ -881,15 +888,16 @@ class _PracticeReaderState extends State<PracticeReader> {
     }
   }
 
-  Widget _reality(BuildContext context) => ListView(
+  Widget _reality(BuildContext context) =>
+      _realityWithCopy(context, PracticeSurfaceCopy(ocfStrings(context)));
+
+  Widget _realityWithCopy(BuildContext context, PracticeSurfaceCopy words) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     children: [
       _header(context),
-      Text('Am I dreaming?', style: Theme.of(context).textTheme.headlineSmall),
+      Text(words.dreamingQuestion, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      const Text(
-        'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',
-      ),
+      Text(words.realityIntro),
       const SizedBox(height: 12),
       if (_realitySelection case final selection?)
         for (final id in selection.ids)
@@ -927,20 +935,16 @@ class _PracticeReaderState extends State<PracticeReader> {
               if (mounted) await _loadRealityCheck();
             },
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Choose check and reminders'),
+            label: Text(words.realityOpenSettings),
           ),
         ),
       const SizedBox(height: 12),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('Build the habit'),
+        title: Text(words.realityHabit),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (title, tip) in const [
-            (realityHabitHeading, realityHabitTip),
-            (realityFlightHeading, realityFlightTip),
-            (realityNightmareHeading, realityNightmareTip),
-          ])
+          for (final (title, tip) in words.realityTips)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(title),
@@ -950,7 +954,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       ),
       const SizedBox(height: 12),
       Text(
-        'Other checks to try',
+        words.realityOther,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       for (final check in RealityCheckType.values.where(
@@ -1047,7 +1051,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
       if (mounted)
         setState(() {
           _saving = false;
-          _error = error.message;
+          _error = PracticeSurfaceCopy(ocfStrings(context)).affirmationEditorError(error.message);
         });
     } catch (_) {
       if (mounted)
