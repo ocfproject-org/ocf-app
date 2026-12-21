@@ -164,6 +164,11 @@ OCF_API double ocf_file_duration(const char* path);
 OCF_API double ocf_inspect_file(const char* path);
 OCF_API int ocf_pause(ocf_engine* e);
 OCF_API int ocf_resume(ocf_engine* e);
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+// Test-only: return the open attempts and inject one resume failure
+// (1: open, 2: start). This is absent from the production ABI.
+OCF_API int ocf_test_resume_output(ocf_engine* e, int fail_next);
+#endif
 // Paired OS focus transitions, never an explicit user play/pause.
 OCF_API int ocf_pause_for_audio_focus(ocf_engine* e);
 OCF_API int ocf_resume_from_audio_focus(ocf_engine* e);

@@ -1,0 +1,1 @@
+After changing audio devices on Android, Resume opens a fresh output. If it cannot start, the session stays paused at the same point so you can retry.

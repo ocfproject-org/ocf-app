@@ -114,6 +114,12 @@ struct ocf_engine {
   ma_device device{};
   bool initialized = false;
   bool started = false;
+  // A backend may start requesting frames before ma_device_start returns.
+  std::atomic<bool> resume_starting{false};
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  int test_resume_failure = 0;
+  int test_device_opens = 0;
+#endif
   // Guarded by control: only a pause owned by transient audio focus may auto-resume.
   bool focus_interrupted = false;
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
@@ -123,6 +129,8 @@ struct ocf_engine {
 };
 
 namespace {
+int pause_locked(ocf_engine& e, bool transient_focus);
+
 void on_device_notification(const ma_device_notification* n) noexcept {
   if (n->type == ma_device_notification_type_rerouted) {
     auto& e = *static_cast<ocf_engine*>(n->pDevice->pUserData);
@@ -138,6 +146,10 @@ std::int64_t wall_now_ms() noexcept {
 
 void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   auto& e = *static_cast<ocf_engine*>(d->pUserData);
+  if (e.resume_starting.load(std::memory_order_acquire)) {
+    std::memset(dest, 0, sizeof(float) * 2 * count);
+    return;
+  }
   const auto deadline = e.wall_deadline_ms.load(std::memory_order_relaxed);
   if (deadline) {
     e.mixer.transport().sync_wall_budget(
@@ -300,8 +312,15 @@ void release_apple_alert_preference(ocf_engine& e) {
 }
 #endif
 
-void close_device(ocf_engine& e) noexcept {
+// Release only the output handle, not the mixer, decoders, playhead, or timer.
+void release_output(ocf_engine& e) noexcept {
   if (e.initialized) ma_device_uninit(&e.device);
+  e.initialized = false;
+  e.started = false;
+}
+
+void close_device(ocf_engine& e) noexcept {
+  release_output(e);
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   release_apple_alert_preference(e);
 #endif
@@ -309,8 +328,6 @@ void close_device(ocf_engine& e) noexcept {
   e.wall_fade_frames = 0;
   e.wall_playback_limit = ocf::SessionClock::no_deadline;
   e.wall_playback_remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
-  e.initialized = false;
-  e.started = false;
   e.focus_interrupted = false;
   e.rerouted.store(false, std::memory_order_release);
   for (auto& file : e.files) file.reset();
@@ -332,6 +349,9 @@ void close_device(ocf_engine& e) noexcept {
 
 int open_device(ocf_engine& e) noexcept {
   if (e.initialized) return 0;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  ++e.test_device_opens;
+#endif
   auto cfg = ma_device_config_init(ma_device_type_playback);
   cfg.playback.format = ma_format_f32;
   cfg.playback.channels = 2;
@@ -489,8 +509,12 @@ ocf_engine* ocf_engine_new() {
     e->cleanup = std::thread([e] {
       while (!e->done.load(std::memory_order_acquire)) {
         if (e->rerouted.load(std::memory_order_acquire)) {
-          ocf_pause(e);
-          e->rerouted.store(false, std::memory_order_release);
+          std::lock_guard<std::mutex> lock(e->control);
+          // An explicit Resume may already have opened a new output.
+          if (e->rerouted.load(std::memory_order_relaxed)) {
+            pause_locked(*e, false);
+            e->rerouted.store(false, std::memory_order_release);
+          }
         }
         const auto state = e->state.load(std::memory_order_acquire);
         const auto deadline = e->wall_deadline_ms.load(std::memory_order_relaxed);
@@ -844,10 +868,20 @@ int pause_locked(ocf_engine& e, bool transient_focus) {
   return code;
 }
 
-int resume_locked(ocf_engine& e) {
+int resume_locked(ocf_engine& e, bool deliberate = false) {
   e.focus_interrupted = false;
-  if (e.state.load(std::memory_order_acquire) != OCF_PAUSED || !e.initialized) return 0;
+  if (e.state.load(std::memory_order_acquire) != OCF_PAUSED) return 0;
   if (expire_wall_timer(e)) return 0;
+  // Focus gain must not reopen an output after an interrupted handoff.
+  if (!deliberate && (!e.initialized || e.rerouted.load(std::memory_order_acquire))) return 0;
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (deliberate) {
+    // Android can switch routes while a stopped backend sends no callback.
+    // Resolve the current default at explicit Resume, not on a polling timer.
+    release_output(e);
+    e.rerouted.store(false, std::memory_order_release);
+  }
+#endif
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   request_apple_alert_preference(e);
   if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) {
@@ -855,8 +889,36 @@ int resume_locked(ocf_engine& e) {
     return MA_ERROR;
   }
 #endif
-  e.mixer.transport().resume();
-  return start_device(e);
+  e.resume_starting.store(true, std::memory_order_release);
+  int code = 0;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const auto failure = e.test_resume_failure;
+  e.test_resume_failure = 0;
+  if (failure == 1) code = MA_ERROR;
+#endif
+  if (!code) code = open_device(e);
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (!code && failure == 2) code = MA_ERROR;
+#endif
+  if (!code && expire_wall_timer(e)) {
+    e.resume_starting.store(false, std::memory_order_release);
+    return 0;
+  }
+  if (!code) code = ma_device_start(&e.device);
+  if (!code) {
+    e.started = true;
+    e.mixer.transport().resume();
+    e.state.store(OCF_PLAYING, std::memory_order_release);
+  } else {
+    // Keep the exact paused session for a later deliberate retry. In
+    // particular, never fall back to a second output after a failed start.
+    release_output(e);
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    release_apple_alert_preference(e);
+#endif
+  }
+  e.resume_starting.store(false, std::memory_order_release);
+  return code;
 }
 }
 
@@ -929,8 +991,16 @@ int ocf_pause(ocf_engine* e) {
 int ocf_resume(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  return resume_locked(*e);
+  return resume_locked(*e, true);
 }
+
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+int ocf_test_resume_output(ocf_engine* e, int fail_next) {
+  std::lock_guard<std::mutex> lock(e->control);
+  e->test_resume_failure = fail_next;
+  return e->test_device_opens;
+}
+#endif
 
 int ocf_pause_for_audio_focus(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
