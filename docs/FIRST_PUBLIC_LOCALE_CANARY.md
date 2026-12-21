@@ -117,3 +117,39 @@ alignment, notices, unsigned status and the exact paired receipt payload.
 The unsigned APK is deleted at exit and is not a release candidate. A real
 protected signing run still needs authorized target scope, an exact version
 changelog, certificate verification and the installed upgrade/offline test.
+
+### After the private paired Android rehearsal
+
+Do not upload the private Alpha.239 Language Test APK to a GitHub Release or
+a store. It was a separately authorized paired rehearsal. Its code (2239)
+has now been delivered to a tester, so account for it even though GitHub
+release history does not contain that APK. Before producing a public paired
+candidate, verify the active tag, standard public ARM64 Preview APK/code,
+and latest delivered rehearsal code; allocate a new code strictly greater
+than both. Never publish a different ordinary APK under the private test's
+exact filename or silently replace an attached asset. The existing automatic
+main-push allocator is not evidence of a signed or locale-enabled package.
+
+The direct, separate Preview lane is the target: explicit provisional
+Spanish and Brazilian Portuguese choices from exact Core/Audio assets and
+the same supported Android Preview identity/certificate. Leave the Play,
+F-Droid, Labs, ordinary Preview, and desktop delivery jobs unchanged. Freeze
+the first-parent App revision and exact candidate-version changelog before
+assembly, with the previous English changelogs intact. Use the existing
+independently verified local Preview signer only for that exact authorized
+artifact. A separate approved release step must verify the signed final
+package, packaged changelog, no unintended entitlements/distribution changes,
+and exact Home/About labels before exposing a link. Do not dispatch the
+ordinary release workflow expecting it to add these assets or sign Android.
+
+Rehearse on disposable Android with actual public Preview and the latest
+private test as independent starting points. The private rehearsal proves
+synthetic WAV/theme retention through the public ARM64 in-place upgrade,
+both locale choices surviving cold offline launch, and actual Spanish and
+Brazilian Portuguese Personal Function scripts. It does not prove
+microphone/audible output, full session assembly, phone/tablet visual QA,
+or the source's remaining practice and export acceptance. Finish those
+checks on the newly versioned exact candidate, not on the rehearsal.
+Default test choice is English (Follow device); switching languages changes
+personal scripts/cues, not the English official recordings. Recovery uses
+Settings to return to English without uninstalling.

@@ -393,7 +393,12 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     morning_line = "    - assets/practice/morning-cues.json\n"
     morning_declarations = "".join(f"    - assets/practice/morning-cues-{loc}.json\n" for loc in locales)
     new_pubspec = once(new_pubspec, morning_line, morning_line + morning_declarations)
+    staged_language_help = {}
     if canary is not None:
+        for loc in locales:
+            path = lib / "l10n" / f"app_{loc.replace('-', '_')}.arb"
+            current = read_regular(path, 128 << 10).decode()
+            staged_language_help[path] = android_canary_help(loc, current)
         marker_dir = root / "assets/locale-canary"
         bridge = lib / "android_locale_canary.dart"
         if os.path.lexists(marker_dir) or os.path.lexists(bridge):
@@ -406,6 +411,8 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             dst.write(canary)
         with bridge.open("xb") as dst:
             dst.write(bridge_source)
+    for path, data_with_help in staged_language_help.items():
+        path.write_text(data_with_help, encoding="utf-8")
     private.mkdir(mode=0o700)
     for loc, raw in morning_prepared.items():
         with morning_paths[loc].open("xb") as dst:
@@ -429,6 +436,25 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     (lib / "main.dart").write_text(new_main, encoding="utf-8")
     (root / "pubspec.yaml").write_text(new_pubspec, encoding="utf-8")
     print(f"Provisional locale assets staged: {', '.join(locales)}. Standard Settings stay English without the explicit, verified launch path.")
+
+
+def android_canary_help(locale: str, arb: str) -> str:
+    """Change Settings help only for translated, staged Android canaries."""
+    messages = {
+        "es": "Los guiones y las frases de activación de las funciones personales siguen el idioma seleccionado. Las grabaciones oficiales siguen en inglés.",
+        "pt-BR": "Os roteiros e comandos de ativação das Funções pessoais seguem o idioma selecionado. As gravações oficiais continuam em inglês.",
+    }
+    text = json.dumps(messages[locale], ensure_ascii=False)
+    if locale == "es":
+        current = json.loads(arb)["languageHelp"]
+        return once(arb, f'  "languageHelp": {json.dumps(current, ensure_ascii=False)},',
+                    f'  "languageHelp": {text},')
+    # pt-BR inherits generic Portuguese unless this exact staged build
+    # supplies its regional override. Do not edit the shared parent.
+    if "languageHelp" in json.loads(arb):
+        raise ValueError("unexpected existing pt-BR languageHelp translation")
+    return once(arb, '  "@@locale": "pt_BR",',
+                f'  "@@locale": "pt_BR",\n  "languageHelp": {text},')
 
 
 def main() -> None:
