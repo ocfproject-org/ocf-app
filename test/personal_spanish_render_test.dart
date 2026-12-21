@@ -16,11 +16,35 @@ import 'package:ocf_preview/timeline_native_plan.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final packPath = Platform.environment['OCF_TEST_FULL_SPANISH_PERSONAL_PACK'];
-  const digest =
-      '2e19274afd8795691dc6369d7a1d07471fd8f504ebb0deb0f48973807eef3a2d';
+  final legacySpanishPack =
+      Platform.environment['OCF_TEST_FULL_SPANISH_PERSONAL_PACK'];
+  final currentPacks =
+      Platform.environment['OCF_TEST_FULL_LOCALE_PERSONAL_PACKS'];
+  final registry = jsonDecode(
+    File('tool/private-locale-registry.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
+  for (final locale in ['es', 'pt-BR']) {
+    final packPath = currentPacks == null
+        ? (locale == 'es' ? legacySpanishPack : null)
+        : '$currentPacks/$locale.json';
+    final digest = currentPacks == null
+        ? '2e19274afd8795691dc6369d7a1d07471fd8f504ebb0deb0f48973807eef3a2d'
+        : registry['locales'][locale]['personal'] as String;
+    final revision = currentPacks == null
+        ? '6c2be67e432879f3f938bc261a6e2c207c749a3d'
+        : registry['core_revision'] as String;
+    _verifySession(locale, packPath, digest, revision);
+  }
+}
+
+void _verifySession(
+  String locale,
+  String? packPath,
+  String digest,
+  String revision,
+) {
   test(
-    'pinned Spanish session reopens and renders with exactly its local sources',
+    'pinned $locale session reopens and renders with exactly its local sources',
     () async {
       final root = await Directory.systemTemp.createTemp('ocf-es-session-');
       addTearDown(() => root.delete(recursive: true));
@@ -30,13 +54,8 @@ void main() {
       );
       final draft = await PersonalDraftLoader(
         bundle: _Pack(await File(packPath!).readAsBytes()),
-        receipts: {
-          'es': (
-            sha256: digest,
-            coreRevision: '6c2be67e432879f3f938bc261a6e2c207c749a3d',
-          ),
-        },
-      ).load('es');
+        receipts: {locale: (sha256: digest, coreRevision: revision)},
+      ).load(locale);
       final es = draft.matchTiming(en);
       final plan = es.functions.firstWhere(
         (p) => p.id == 'OCF-BOD-003' && p.supportsPremixedPreparation,
@@ -68,7 +87,7 @@ void main() {
       final expected = <String, LocalAudio>{};
       for (final key in required) {
         final prompt = es.prompts[key]!.identity();
-        expect(prompt.locale, 'es');
+        expect(prompt.locale, locale);
         final audio = await local(MediaRole.narration);
         expected[key] = audio;
         await takes.accept(prompt, audio);
@@ -178,7 +197,7 @@ void main() {
       }
       expect(player.trackCompleted, isTrue);
       print(
-        'Verified ${resolved.length} Spanish takes, ${reopened.blocks.length} blocks, ${frames / timelineRate}s FLAC.',
+        'Verified ${resolved.length} $locale takes, ${reopened.blocks.length} blocks, ${frames / timelineRate}s FLAC.',
       );
     },
     skip: packPath == null,

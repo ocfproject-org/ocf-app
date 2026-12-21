@@ -78,3 +78,15 @@ The app tree is pinned; the recorder-title source under review is explicitly
 overlaid before this opt-in test. No real microphone, personal recordings,
 profiles, or packaged installer are used. The default source-only test mode
 does not start a recorder.
+
+### Full-session render check
+
+With the exact projected Personal Function packs already in a disposable
+generation directory, set `OCF_TEST_FULL_LOCALE_PERSONAL_PACKS` to its
+`deliver/` directory and run `flutter test test/personal_spanish_render_test.dart`
+with the native test engine and isolated audio sink described above. Both exact
+locale packs are checked against the registry. Each case accepts synthetic
+replacement takes, reopens a complete timeline with its own locale’s clips and
+Focus beds, renders FLAC, and checks native replay and completion. The legacy
+Spanish-only environment override is still supported. No audio or installer is
+published by this check.
