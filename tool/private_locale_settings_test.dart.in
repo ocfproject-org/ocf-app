@@ -10,12 +10,14 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/private_locale_preview_gate.dart';
+import 'package:ocf_preview/private_guide_preview.dart';
 import 'package:ocf_preview/personal_function_page.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/recording.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/official_function_guide.dart';
+import 'package:ocf_preview/official.dart' show preparationLearningId;
 import 'package:ocf_preview/official_page.dart';
 import 'package:ocf_preview/practice_reader.dart';
 import 'package:ocf_preview/web_backup_store.dart';
@@ -56,6 +58,27 @@ class InvalidBundle extends CachingAssetBundle {
 }
 
 void main() {
+  for (final tag in ['es', 'pt-BR']) {
+    testWidgets('canonical Guide fallback stays legible if the staged pack is absent: $tag', (t) async {
+      final raw=File('assets/catalog/function-guides.json').readAsStringSync();
+      final damaged=InvalidBundle('assets/catalog/function-locales-draft/browse-cues-$tag.json');
+      await t.runAsync(() async {
+        await expectLater(PrivateGuidePreview.load(damaged,raw),throwsFormatException);
+      });
+      final locale=tag=='es' ? const Locale('es') : const Locale('pt','BR');
+      final l10n=await AppLocalizations.delegate.load(locale);
+      final canonical=OfficialFunctionGuides.read(raw);
+      await t.pumpWidget(MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OfficialFunctionGuidePage(content: canonical, id: 'OCF-FND-001',
+          hasRecording: const {}, preparationId: preparationLearningId)));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.guideEnglishOnly),findsOneWidget);
+      expect(t.widget<Text>(find.text('Plus Energize')).locale,const Locale('en','US'));
+    });
+  }
   test('draft assets cannot change default or admit an incomplete edition', () async {
     final disabled = InvalidBundle('assets/personal/en-US.json');
     final public = await resolvePrivateLocalePreview(enabled: false, bundle: disabled);
@@ -307,8 +330,7 @@ void main() {
     }
 
     final baselineGuideHash=sha256.convert(File('assets/catalog/function-guides.json').readAsBytesSync()).toString();
-    Future<void> verifyGuide(String locale) async {
-      const id='OCF-BOD-010';
+    Future<void> verifyGuide(String locale, {String id='OCF-BOD-010'}) async {
       final content=(await t.runAsync(OfficialFunctionGuides.load))!;
       final original=content.guides[id]!;
       final private=content.privateGuide(id,locale);
@@ -321,7 +343,9 @@ void main() {
       final description=private?.description??original.description;
       final badge=content.privateGuides?.badge(locale);
       final expected=foreign ? content.privateGuides!.prose(original.commands.first.id,locale)! : null;
-      final cue=original.commands.first.cue;
+      final cue=foreign
+          ? content.privateGuides!.displayCue(original.commands.first.id,locale)!
+          : original.commands.first.cue;
       final usage=expected?.usage??original.commands.first.usage;
       final detail=foreign?content.privateGuides!.supplemental(locale):null;
 
@@ -341,7 +365,7 @@ void main() {
         t.widget<OfficialFunctionGuidePage>(find.byType(OfficialFunctionGuidePage)).id==id);
       expect(find.text(description).evaluate().isNotEmpty,true,reason:'exact rendered guide description '+locale);
       await reveal(find.text(cue).first);
-      expect(find.text(cue).evaluate().isNotEmpty,true,reason:'official command cue unchanged '+locale);
+      expect(find.text(cue).evaluate().isNotEmpty,true,reason:'exact canonical command ID rendered in '+locale);
       if(usage.isNotEmpty){
         expect(find.text(usage).evaluate().isNotEmpty,true,reason:'exact rendered usage '+locale);
       }
@@ -352,6 +376,21 @@ void main() {
         final localized=detail!['/guides/$id/duration/0']!;
         await reveal(find.text(localized));
         expect(find.text(localized).evaluate().isNotEmpty,true,reason:'localized supplemental duration '+locale);
+      }
+      if (foreign && id == 'OCF-FND-001') {
+        final close=content.privateGuides!.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE',locale)!;
+        await reveal(find.text(close));
+        expect(find.text(close),findsOneWidget);
+        expect(t.widget<Text>(find.text(close)).locale,isNull);
+      }
+      final prep=content.privateGuides?.preparationInstructions(locale)??content.preparation;
+      await reveal(find.text(prep));
+      expect(find.text(prep),findsOneWidget);
+      if(foreign) {
+        expect(find.text(copy.guideEnglishProse),findsNothing);
+        expect(find.text(content.preparation),findsNothing);
+        expect(t.widget<Text>(find.text(cue).first).locale,isNull,
+          reason:'let speech follow the translated display locale');
       }
       final details=find.byWidgetPredicate((w)=>w is OfficialFunctionGuidePage&&w.id==id);
       final nav=Navigator.of(t.element(details));
@@ -371,10 +410,12 @@ void main() {
     await switchLanguage(OcfLanguage.spanish,'Español');
     await verifyPlan('es');
     await verifyGuide('es');
+    await verifyGuide('es',id:'OCF-FND-001');
     await verifyPractice('es',const Locale('es'));
     await switchLanguage(OcfLanguage.brazilianPortuguese,'Português (Brasil)');
     await verifyPlan('pt-BR');
     await verifyGuide('pt-BR');
+    await verifyGuide('pt-BR',id:'OCF-FND-001');
     await verifyPractice('pt-BR',const Locale('pt','BR'));
     final beforeEnglish=bundle.fetches;
     await switchLanguage(OcfLanguage.english,'English');

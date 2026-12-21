@@ -230,6 +230,55 @@ def render_private_guide_source(raw: str) -> str:
         ("                Text(localized?.guide.description ?? guide.description),",
          "                Text(privateGuide?.description ?? localized?.guide.description ?? guide.description),"),
     ]
+    changes.extend([
+        ("""    final cue = showCue
+        ? link.cue ??
+              content.guides[link.id]?.commands
+                  .where((command) => command.primary)
+                  .firstOrNull
+                  ?.cue
+        : null;""", """    final linkCommand = showCue
+        ? content.guides[link.id]?.commands.where((command) =>
+            link.cue == null ? command.primary : command.cue == link.cue).firstOrNull
+        : null;
+    final localCue = content.privateGuides?.displayCue(
+      linkCommand?.id, Localizations.localeOf(context).toLanguageTag());
+    final cue = showCue ? localCue ?? link.cue ?? linkCommand?.cue : null;"""),
+        ("""        cue != null &&
+        Localizations.localeOf(context).languageCode !=""",
+         """        cue != null && localCue == null &&
+        Localizations.localeOf(context).languageCode !="""),
+        ("""    final styles = Theme.of(context).textTheme;""",
+         """    final localPreparation = content.privateGuides?.preparationInstructions(uiTag);
+    final closeCue = id == 'OCF-FND-001'
+        ? content.privateGuides?.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE', uiTag)
+        : null;
+    final styles = Theme.of(context).textTheme;"""),
+        ("""                if (uiLanguage != 'en')
+                  Text(""",
+         """                if (uiLanguage != 'en' && privateGuide == null)
+                  Text("""),
+        ("""                    command.cue,
+                    style: functionCueStyle(context, styles.titleSmall),
+                    locale: uiLanguage == _spokenCueLocale.languageCode
+                        ? null
+                        : _spokenCueLocale,""",
+         """                    content.privateGuides?.displayCue(command.id, uiTag) ?? command.cue,
+                    style: functionCueStyle(context, styles.titleSmall),
+                    locale: uiLanguage == _spokenCueLocale.languageCode
+                        || content.privateGuides?.displayCue(command.id, uiTag) != null
+                        ? null
+                        : _spokenCueLocale,"""),
+        ("""                if (guide.duration.isNotEmpty)""",
+         """                if (closeCue != null) ...[
+                  const SizedBox(height: 12),
+                  Text(l10n.guideSecondaryCue, style: styles.titleMedium),
+                  Text(closeCue, style: functionCueStyle(context, styles.titleSmall)),
+                ],
+                if (guide.duration.isNotEmpty)"""),
+        ("""                  Text(content.preparation),""",
+         """                  Text(localPreparation ?? content.preparation),"""),
+    ])
     for old, new in changes:
         raw = once(raw, old, new)
     return raw

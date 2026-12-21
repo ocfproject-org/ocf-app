@@ -54,6 +54,7 @@ typedef _Pack = ({
   Map<String, OfficialGuide> guides,
   _Preparation preparation,
   Map<String, LocalizedCueProse> commands,
+  Map<String, String> displayCues,
   Map<String, String> supplemental,
 });
 
@@ -74,6 +75,18 @@ class PrivateGuidePreview {
   PrivateGuidePreview._(this._packs);
   final Map<String, _Pack> _packs;
   _Preparation? preparation(String locale) => _packs[locale]?.preparation;
+  String? displayCue(String? id, String locale) =>
+      id == null ? null : _packs[locale]?.displayCues[id];
+  String? preparationInstructions(String locale) {
+    if (!_packs.containsKey(locale)) return null;
+    // These are the localized versions of the canonical, hash-bound preparation
+    // instructions, not an excerpt of the recording or localized transcript.
+    return switch (locale) {
+      'es' => 'Completa el Aprendizaje de preparación antes de usar cualquier función de OCF. Solo quienes ya hayan aprendido con la pista oficial de preparación de Human Plus pueden omitirlo.',
+      'pt-BR' => 'Conclua o Aprendizado de preparação antes de usar qualquer função do OCF. Apenas quem já aprendeu com a faixa oficial de preparação do Human Plus pode pular essa etapa.',
+      _ => null,
+    };
+  }
   OfficialGuide? guide(String id,String locale) => _packs[locale]?.guides[id];
   LocalizedCueProse? prose(String? id,String locale) => id == null ? null : _packs[locale]?.commands[id];
   Map<String,String>? supplemental(String locale) => _packs[locale]?.supplemental;
@@ -161,7 +174,7 @@ class PrivateGuidePreview {
           browse['guide_sha256'] != _detailSha) _reject();
       final cueRows = _map(browse['functions']);
       if (!_keys(cueRows, canonical.keys.toSet())) _reject();
-      final seenCues = <String>{};
+      final displayCues = <String, String>{};
       final prose=await exact('cue-prose-$locale',pin.prose);
       final extra=await exact('guide-supplement-$locale',pin.extra);
       final titleSource=_map(titles['source']);
@@ -183,15 +196,36 @@ class PrivateGuidePreview {
         for (final (ordinal, item) in rows.indexed) {
           final cueRow = _map(item);
           final command = cueRow['command_id'];
-          if (command is! String || !seenCues.add(command) ||
+          if (command is! String || displayCues.containsKey(command) ||
               !_keys(cueRow, {'command_id', 'cue'}) ||
               (ordinal < publishedOrder.length && command != publishedOrder[ordinal]) ||
               (ordinal >= publishedOrder.length && command != 'OCF-CMD-FND-001-ACCESS-CLOSE')) _reject();
-          cues.add(_text(cueRow['cue'], 512));
+          final cue = _text(cueRow['cue'], 512);
+          displayCues[command] = cue;
+          cues.add(cue);
         }
         localized[id]=OfficialGuide(title:_text(row['title'],512),description:_text(row['description'],2000),
           category:_category[locale]?[categories[id]] ?? _reject(),cues:List.unmodifiable(cues),examples:original.examples);
       }
+      // The older proof-bound prose retained these cue mentions verbatim.
+      // Project only those reviewed mentions through the same canonical IDs
+      // as the display; in particular Plus Release is Insulate's mode here.
+      const mentions = {
+        'Plus Food Less': 'OCF-CMD-BOD-010-FOOD-LESS',
+        'Plus Empathize': 'OCF-CMD-EMO-003-PRIMARY',
+        'Plus Manifest': 'OCF-CMD-EXP-001-PRIMARY',
+        'Plus Cancel': 'OCF-CMD-EXP-002-CANCEL',
+        'Plus Release': 'OCF-CMD-EXP-002-RELEASE',
+        'Plus Intuition': 'OCF-CMD-EXP-006-PRIMARY',
+        'Plus Inflate': 'OCF-CMD-EXP-007-PRIMARY',
+        'Plus Deflate': 'OCF-CMD-EXP-007-DEFLATE',
+      };
+      final mentionPattern = RegExp(
+        r'\b(?:' + mentions.keys.map(RegExp.escape).join('|') + r')\b',
+      );
+      String renderMentions(String text) => text.replaceAllMapped(
+        mentionPattern, (match) => displayCues[mentions[match[0]]] ?? _reject(),
+      );
       final translatedProse=<String,LocalizedCueProse>{};
       for(final item in _rows(prose['commands'],commands.length)) {
         final row=_map(item);
@@ -213,7 +247,7 @@ class PrivateGuidePreview {
         for(final e in expected.entries) {
           final pair=_map(data[e.key]);
           if(!_keys(pair,{'source','translation'})||pair['source']!=e.value) _reject();
-          words[e.key]=_text(pair['translation'],4000);
+          words[e.key]=renderMentions(_text(pair['translation'],4000));
         }
         translatedProse[id]=(usage:words['usage']??'',explanation:words['explanation']??'',
           steps:List.unmodifiable([for(var i=1;i<=steps.length;i++) words['step_$i']!]));
@@ -225,9 +259,9 @@ class PrivateGuidePreview {
         if(path is! String||fields.containsKey(path)) _reject();
         final expected=supplements[path]??_reject();
         if(row['source']!=expected.source||row['function_id_do_not_change']!=expected.function) _reject();
-        fields[path]=_text(row['translation'],2000);
+        fields[path]=renderMentions(_text(row['translation'],2000));
       }
-      packs[locale]=(preparation:preparation,guides:Map.unmodifiable(localized),commands:Map.unmodifiable(translatedProse),supplemental:Map.unmodifiable(fields));
+      packs[locale]=(preparation:preparation,guides:Map.unmodifiable(localized),commands:Map.unmodifiable(translatedProse),displayCues:Map.unmodifiable(displayCues),supplemental:Map.unmodifiable(fields));
     }
     return PrivateGuidePreview._(Map.unmodifiable(packs));
   }
