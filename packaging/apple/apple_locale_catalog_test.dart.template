@@ -108,7 +108,8 @@ void main() {
       expect(cues, hasLength(3));
       await t.enterText(search, guide == null ? title : cues[1]);
       await t.pumpAndSettle();
-      t.testTextInput.hide();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
       final row = find.widgetWithText(ListTile, title);
       expect(find.text(cues.join(' · ')), findsOneWidget);
       await tap(row);
@@ -137,7 +138,8 @@ void main() {
       final prepName = prep?.title ?? 'Preparation Learning';
       await t.enterText(search, prepName);
       await t.pumpAndSettle();
-      t.testTextInput.hide();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
       await tap(find.widgetWithText(ListTile, prepName));
       expect(find.text(prepName), findsOneWidget);
       if (prep != null) {
