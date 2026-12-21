@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -7,12 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/listening_help.dart';
-import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/main.dart' as app;
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/official_page.dart';
 import 'package:ocf_preview/private_function_transcript.dart';
-import 'package:ocf_preview/private_locale_preview_gate.dart';
+import 'package:ocf_preview/private_locale_registry.dart';
 import 'package:ocf_preview/settings_dropdown.dart';
 import 'package:ocf_preview/welcome.dart';
 
@@ -33,8 +34,8 @@ void main() {
     final http = NoDartHttp();
     HttpOverrides.global = http;
     addTearDown(() => HttpOverrides.global = null);
-    final plan = await resolvePrivateLocalePreview(enabled: true);
-    expect(plan.choices, OcfLanguage.values);
+    expect(privateProvisionalLocalesAvailable, isTrue,
+      reason: 'This exact private Apple staging build must carry its established launch flag.');
     final library = await ManagedLibrary.open();
     final cache = Directory('${library.root.path}/catalog-cache');
     expect(await cache.exists(), isFalse, reason: 'Expected a fresh Simulator install.');
@@ -42,11 +43,21 @@ void main() {
     final welcome = LocalWelcomeStore(root: library.root);
     await welcome.dismiss();
     await language.save(OcfLanguage.english);
-    await t.pumpWidget(OcfPreview(
-      language: language, welcome: welcome,
-      languageChoices: plan.choices, personalDraftLoader: plan.loader,
-    ));
+    // Use the same projected startup and production Settings as the staged
+    // build, rather than injecting choices that can disagree with its reader.
+    final frameworkError = FlutterError.onError;
+    final platformError = PlatformDispatcher.instance.onError;
+    app.main();
+    FlutterError.onError = frameworkError;
+    PlatformDispatcher.instance.onError = platformError;
+    final home = find.byType(app.OcfPreview);
+    for (var i = 0; i < 100 && home.evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
     await t.pumpAndSettle();
+    expect(home, findsOneWidget, reason: 'Real staged entry admitted the canonical packs.');
+    expect(t.widget<app.OcfPreview>(home).languageChoices, OcfLanguage.values);
+    expect(t.widget<app.OcfPreview>(home).personalDraftLoader, isNotNull);
     final guides = await OfficialFunctionGuides.load();
     final routes = <String>[];
 
@@ -153,7 +164,8 @@ void main() {
       final search = find.byType(TextFormField);
       final guide = guides.privateGuide('OCF-EXP-005', tag);
       final localized = tag != 'en-US';
-      expect(guide != null, localized);
+      expect(guide != null, localized,
+        reason: '$step: Clear Zone must use the matching bundled guide pack');
       final english = guides.guides['OCF-EXP-005']!;
       final title = guide?.title ?? english.title;
       final cues = guide?.cues ?? english.commands.map((command) => command.cue).toList();
@@ -188,7 +200,8 @@ void main() {
 
       step = "$tag standalone Preparation reader";
       final prep = guides.privateGuides?.preparation(tag);
-      expect(prep != null, localized);
+      expect(prep != null, localized,
+        reason: '$step: standalone Preparation must use the matching bundled pack');
       final prepName = prep?.title ?? 'Preparation Learning';
       await t.enterText(search, prepName);
       await t.pumpAndSettle();

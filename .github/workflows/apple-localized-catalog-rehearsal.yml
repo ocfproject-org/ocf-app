@@ -68,10 +68,12 @@ jobs:
           driver=integration_test/apple_locale_catalog_driver.dart
           cp -- "$harness/apple_locale_catalog_test.dart.template" "$probe"
           cp -- "$harness/apple_official_offline_driver.dart.template" "$driver"
-          flutter build ios --debug --simulator --no-codesign --no-pub --target="$probe"
+          flutter build ios --debug --simulator --no-codesign --no-pub --target="$probe" \
+            --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true
           export OCF_PARITY_RECEIPT="$work/locale-catalog.json"
           python3 "$harness/run-parity-drive.py" pin flutter drive --debug --no-pub \
             -d "$udid" --driver="$driver" --target="$probe" \
+            --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true \
             --use-application-binary="$PWD/build/ios/iphonesimulator/Runner.app"
           jq -e '.routes == ["en-US:help","en-US:browse","en-US:prep","es:help","es:browse","es:prep",
             "pt-BR:help","pt-BR:browse","pt-BR:prep","en-US:return"] and .dartHttpAttempts == 0' "$OCF_PARITY_RECEIPT"
