@@ -5097,6 +5097,90 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Mistura os fundos de blocos consecutivos. Blocos curtos ou pouco áudio disponível podem encurtar a transição. A voz, as varreduras de foco e o encerramento não mudam.';
+
+  @override
+  String get linuxUpdateCheck =>
+      'Buscar atualizações da versão de prévia do GitHub';
+
+  @override
+  String get linuxUpdateNone =>
+      'Nenhuma versão de prévia Debian compatível mais recente foi encontrada no GitHub.';
+
+  @override
+  String get linuxUpdateUnavailable =>
+      'Não foi possível verificar atualizações no GitHub. Tente mais tarde.';
+
+  @override
+  String linuxUpdatePrompt(String tag) {
+    return 'Baixar $tag?';
+  }
+
+  @override
+  String linuxUpdateExplain(String bytes) {
+    return 'A OCF baixará $bytes bytes do GitHub, verificará o pacote Debian e pedirá ao instalador do sistema para abri-lo. As somas de verificação do GitHub não são assinaturas independentes. O sistema operacional controla a autorização. A OCF não autoriza nem instala a atualização.';
+  }
+
+  @override
+  String get linuxUpdateCancel => 'Cancelar';
+
+  @override
+  String get linuxUpdateDownload => 'Baixar e abrir o instalador';
+
+  @override
+  String get linuxUpdateSent =>
+      'O pacote foi enviado ao sistema. Conclua no instalador de pacotes; a OCF não verificou a instalação.';
+
+  @override
+  String get linuxUpdateFallback =>
+      'O instalador do sistema não abriu. Você pode abrir manualmente o arquivo verificado.';
+
+  @override
+  String get linuxUpdateFailed =>
+      'Não foi possível preparar e verificar o download. Nada foi enviado ao instalador. Abra a versão exata no GitHub para baixar manualmente.';
+
+  @override
+  String linuxUpdateNotesTitle(String tag) {
+    return 'Notas de $tag (como publicadas no GitHub)';
+  }
+
+  @override
+  String get linuxUpdateClose => 'Fechar';
+
+  @override
+  String linuxUpdateVersion(String tag, String bytes) {
+    return '$tag • $bytes bytes';
+  }
+
+  @override
+  String get linuxUpdateNotes => 'Ler as notas desta versão';
+
+  @override
+  String get linuxUpdateInstall => 'Instalar esta versão de prévia do GitHub';
+
+  @override
+  String get linuxUpdateGitHub => 'Abrir esta versão no GitHub';
+
+  @override
+  String get linuxUpdateCopy => 'Copiar o caminho do pacote verificado';
+
+  @override
+  String get linuxUpdateUseFile =>
+      'Se o instalador não abriu, use este arquivo no gerenciador de pacotes ou baixe a versão manualmente no GitHub.';
+
+  @override
+  String get linuxUpdateHeld =>
+      'Já há um download reservado para esta sessão. Use o arquivo se ainda tiver o caminho ou baixe manualmente pelo GitHub. Encerrar a sessão limpa o download temporário.';
+
+  @override
+  String get linuxUpdateCleanup =>
+      'Só remova o pacote temporário após fechar o instalador do sistema. Caso contrário, a cópia permanece no armazenamento temporário da sessão até você sair.';
+
+  @override
+  String get linuxUpdateRemove => 'Remover pacote temporário';
+
+  @override
+  String get linuxUpdateRemoveFailure =>
+      'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

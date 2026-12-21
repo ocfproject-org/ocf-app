@@ -5027,4 +5027,87 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
+
+  @override
+  String get linuxUpdateCheck => 'Check for GitHub preview updates';
+
+  @override
+  String get linuxUpdateNone =>
+      'No newer compatible GitHub Debian preview was found.';
+
+  @override
+  String get linuxUpdateUnavailable =>
+      'Couldn\'t check GitHub for updates. Try again later.';
+
+  @override
+  String linuxUpdatePrompt(String tag) {
+    return 'Download $tag?';
+  }
+
+  @override
+  String linuxUpdateExplain(String bytes) {
+    return 'OCF will download $bytes bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.';
+  }
+
+  @override
+  String get linuxUpdateCancel => 'Cancel';
+
+  @override
+  String get linuxUpdateDownload => 'Download and open installer';
+
+  @override
+  String get linuxUpdateSent =>
+      'Sent to the system handler. Finish in your package installer; OCF has not verified installation.';
+
+  @override
+  String get linuxUpdateFallback =>
+      'The system installer didn\'t open. You can open the verified file manually.';
+
+  @override
+  String get linuxUpdateFailed =>
+      'Couldn\'t stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.';
+
+  @override
+  String linuxUpdateNotesTitle(String tag) {
+    return '$tag release notes (as published on GitHub)';
+  }
+
+  @override
+  String get linuxUpdateClose => 'Close';
+
+  @override
+  String linuxUpdateVersion(String tag, String bytes) {
+    return '$tag • $bytes bytes';
+  }
+
+  @override
+  String get linuxUpdateNotes => 'Read exact release notes';
+
+  @override
+  String get linuxUpdateInstall => 'Install this GitHub preview';
+
+  @override
+  String get linuxUpdateGitHub => 'Open exact release on GitHub';
+
+  @override
+  String get linuxUpdateCopy => 'Copy verified package path';
+
+  @override
+  String get linuxUpdateUseFile =>
+      'If the installer didn\'t open, use this file with your package manager or download the release manually from GitHub.';
+
+  @override
+  String get linuxUpdateHeld =>
+      'A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.';
+
+  @override
+  String get linuxUpdateCleanup =>
+      'Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.';
+
+  @override
+  String get linuxUpdateRemove => 'Remove temporary package';
+
+  @override
+  String get linuxUpdateRemoveFailure =>
+      'Couldn\'t remove the temporary package. It remains available for this login.';
 }

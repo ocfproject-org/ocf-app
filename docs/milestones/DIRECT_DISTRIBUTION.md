@@ -113,7 +113,14 @@ installer, or use the exact GitHub release link, if the handler fails.
 
 The release candidate workflow alone supplies the marker through the
 canonical build script. The marker is not a reason to bypass the local
-installed-package and OS checks. The update path does not remove app data.
+installed-package and OS checks. The update path does not remove app data. One temporary download is allowed
+per user runtime directory. Validation failures remove the owned staged file
+and reservation; a verified file is kept even if the external process rejects
+handoff so the manual path works. OCF never removes that file automatically
+while another process may need it. After closing the installer, the user can
+explicitly remove the staged copy. The runtime directory is managed by the
+system and is normally removed after sign-out. Hosts without this runtime
+directory use the exact GitHub release fallback.
 
 
 - Settings → About → Check for updates is available for direct builds; a

@@ -7,6 +7,7 @@ import 'desktop_update_notice.dart';
 import 'desktop_update_transport.dart';
 import 'installed_desktop_preview.dart';
 import 'linux_deb_update.dart';
+import 'l10n/strings.dart';
 
 Future<InstalledDesktopPreview?> _probe() =>
     readInstalledDesktopPreview(optedIn: true);
@@ -41,7 +42,7 @@ class LinuxUpdateSettings extends StatefulWidget {
 class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
   late final _installed = widget.probe();
   bool _busy = false;
-  String? _status;
+  String Function(BuildContext)? _status;
   DesktopUpdateNotice? _notice;
   StagedLinuxDeb? _staged;
 
@@ -57,13 +58,14 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
         setState(() {
           _notice = notice;
           if (notice == null)
-            _status = 'No newer compatible GitHub Debian preview was found.';
+            _status = (context) => ocfStrings(context).linuxUpdateNone;
         });
       }
     } on DesktopNoticeCheckException {
       if (mounted)
         setState(
-          () => _status = 'GitHub update check unavailable. Try again later.',
+          () =>
+              _status = (context) => ocfStrings(context).linuxUpdateUnavailable,
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -74,21 +76,18 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Download ${notice.tag}?'),
+        title: Text(ocfStrings(dialog).linuxUpdatePrompt(notice.tag)),
         content: Text(
-          'OCF will download ${notice.packageBytes} bytes from GitHub, verify the Debian '
-          'package, and ask your system installer to open it. GitHub checksums are '
-          'not independent signatures. Your operating system controls authorization. '
-          'OCF does not authorize or install the update.',
+          ocfStrings(dialog).linuxUpdateExplain(notice.packageBytes.toString()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(ocfStrings(dialog).linuxUpdateCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Download and open installer'),
+            child: Text(ocfStrings(dialog).linuxUpdateDownload),
           ),
         ],
       ),
@@ -105,15 +104,20 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
       final opened = await widget.openInstaller(staged);
       if (mounted) {
         setState(
-          () => _status = opened
-              ? 'Sent to the system handler. Finish in your package installer; OCF has not verified installation.'
-              : 'Could not open a system handler. The verified file can be opened manually.',
+          () => _status = (context) => opened
+              ? ocfStrings(context).linuxUpdateSent
+              : ocfStrings(context).linuxUpdateFallback,
         );
       }
+    } on LinuxDebStagingProblem {
+      if (mounted)
+        setState(
+          () => _status = (context) => ocfStrings(context).linuxUpdateHeld,
+        );
     } on Exception {
       if (mounted)
         setState(
-          () => _status = 'Could not verify the download. Nothing was handed to an installer. Open the exact GitHub release for manual download.',
+          () => _status = (context) => ocfStrings(context).linuxUpdateFailed,
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -123,16 +127,52 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
   Future<void> _showNotes(DesktopUpdateNotice notice) => showDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: Text('${notice.tag} release notes'),
+      title: Text(ocfStrings(dialog).linuxUpdateNotesTitle(notice.tag)),
       content: SingleChildScrollView(child: SelectableText(notice.exactNotes)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog),
-          child: const Text('Close'),
+          child: Text(ocfStrings(dialog).linuxUpdateClose),
         ),
       ],
     ),
   );
+
+  Future<void> _remove(StagedLinuxDeb staged) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(ocfStrings(dialog).linuxUpdateRemove),
+        content: Text(ocfStrings(dialog).linuxUpdateCleanup),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(ocfStrings(dialog).linuxUpdateCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(ocfStrings(dialog).linuxUpdateRemove),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      await staged.discard();
+      if (mounted)
+        setState(() {
+          _staged = null;
+          _status = null;
+        });
+    } on Exception {
+      if (mounted)
+        setState(
+          () =>
+              _status = (context) =>
+                  ocfStrings(context).linuxUpdateRemoveFailure,
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<InstalledDesktopPreview?>(
@@ -142,34 +182,40 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
         return const SizedBox.shrink();
       final notice = _notice;
       final staged = _staged;
+      final copy = ocfStrings(context);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextButton(
             onPressed: _busy || staged != null ? null : _check,
-            child: const Text('Check for GitHub preview updates'),
+            child: Text(copy.linuxUpdateCheck),
           ),
           if (_busy) const LinearProgressIndicator(),
           if (_status != null)
-            Semantics(liveRegion: true, child: Text(_status!)),
+            Semantics(liveRegion: true, child: Text(_status!(context))),
           if (notice != null) ...[
-            Text('${notice.tag} • ${notice.packageBytes} bytes'),
+            Text(
+              copy.linuxUpdateVersion(
+                notice.tag,
+                notice.packageBytes.toString(),
+              ),
+            ),
             TextButton(
               onPressed: () => _showNotes(notice),
-              child: const Text('Read exact release notes'),
+              child: Text(copy.linuxUpdateNotes),
             ),
             TextButton(
               onPressed: _busy || staged != null
                   ? null
                   : () => _download(notice),
-              child: const Text('Install this GitHub preview'),
+              child: Text(copy.linuxUpdateInstall),
             ),
             TextButton(
               onPressed: () => launchUrl(
                 notice.releasePage,
                 mode: LaunchMode.externalApplication,
               ),
-              child: const Text('Open exact release on GitHub'),
+              child: Text(copy.linuxUpdateGitHub),
             ),
           ],
           if (staged != null) ...[
@@ -177,10 +223,12 @@ class _LinuxUpdateSettingsState extends State<LinuxUpdateSettings> {
             TextButton(
               onPressed: () =>
                   Clipboard.setData(ClipboardData(text: staged.file.path)),
-              child: const Text('Copy verified package path'),
+              child: Text(copy.linuxUpdateCopy),
             ),
-            const Text(
-              'If your package installer did not open, use this file with your system package manager or download it manually from GitHub.',
+            Text(copy.linuxUpdateUseFile),
+            TextButton(
+              onPressed: _busy ? null : () => _remove(staged),
+              child: Text(copy.linuxUpdateRemove),
             ),
           ],
         ],
