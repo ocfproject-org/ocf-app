@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
@@ -17,13 +18,16 @@ final class StagedLinuxDeb {
     this.releasePage, {
     File? reservation,
     File? receipt,
+    String? reservationGeneration,
     this.canReopen = true,
   }) : _reservation = reservation,
-       _receipt = receipt;
+       _receipt = receipt,
+       _reservationGeneration = reservationGeneration;
   final File file;
   final Uri releasePage;
   final File? _reservation;
   final File? _receipt;
+  final String? _reservationGeneration;
   final bool canReopen;
 
   /// Launch the registered OS handler, not a shell or an elevated process.
@@ -45,10 +49,16 @@ final class StagedLinuxDeb {
   Future<void> discard() async {
     final reservation = _reservation;
     if (reservation == null) return;
-    if (await file.exists()) await file.delete();
-    final receipt = _receipt;
-    if (receipt != null && await receipt.exists()) await receipt.delete();
-    await reservation.delete();
+    await _withStageLock(reservation.parent, () async {
+      final expected = _reservationGeneration;
+      if (expected == null || await _reservationId(reservation) != expected) {
+        throw LinuxDebStagingProblem.occupied;
+      }
+      if (await file.exists()) await file.delete();
+      final receipt = _receipt;
+      if (receipt != null && await receipt.exists()) await receipt.delete();
+      await reservation.delete();
+    });
   }
 }
 
@@ -113,6 +123,44 @@ File _stagingReceipt(Directory dir) => File('${dir.path}/verified.json');
 Future<bool> _isPlain(String path, FileSystemEntityType type) async =>
     await FileSystemEntity.type(path, followLinks: false) == type;
 
+// This lock path remains stable for the login; never unlink it while another
+// instance may hold it. Any contested operation fails without changing files.
+Future<T> _withStageLock<T>(Directory dir, Future<T> Function() action) async {
+  final file = File('${dir.path}/lifecycle.lock');
+  final type = await FileSystemEntity.type(file.path, followLinks: false);
+  if (type != FileSystemEntityType.notFound &&
+      type != FileSystemEntityType.file) {
+    throw LinuxDebStagingProblem.occupied;
+  }
+  final handle = await file.open(mode: FileMode.append);
+  try {
+    try {
+      await handle.lock(FileLock.exclusive);
+    } on FileSystemException {
+      throw LinuxDebStagingProblem.occupied;
+    }
+    return await action();
+  } finally {
+    await handle.close();
+  }
+}
+
+Future<String?> _reservationId(File reservation) async {
+  if (!await _isPlain(reservation.path, FileSystemEntityType.file) ||
+      await reservation.length() != 32)
+    return null;
+  final value = await reservation.readAsString();
+  return RegExp(r'^[a-f0-9]{32}$').hasMatch(value) ? value : null;
+}
+
+String _newReservationId() {
+  final random = Random.secure();
+  return List.generate(
+    16,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+}
+
 Future<bool> _hasDebMetadata(File file, int build) async {
   final meta = await Process.run('/usr/bin/dpkg-deb', [
     '--showformat=\${Package}\t\${Version}\t\${Architecture}\n',
@@ -158,6 +206,8 @@ Future<StagedLinuxDeb?> recoverLinuxDebStagingFrom(
         !await _isPlain(reservation.path, FileSystemEntityType.file) ||
         !await _isPlain(receipt.path, FileSystemEntityType.file))
       return null;
+    final generation = await _reservationId(reservation);
+    if (generation == null) return null;
     final raw = await receipt
         .openRead(0, receiptLimit + 1)
         .expand((x) => x)
@@ -166,8 +216,9 @@ Future<StagedLinuxDeb?> recoverLinuxDebStagingFrom(
     if (raw.length > receiptLimit) return null;
     final info = jsonDecode(utf8.decode(raw));
     if (info is! Map<String, dynamic> ||
-        info.length != 4 ||
-        info['schema'] != 1) {
+        info.length != 5 ||
+        info['schema'] != 1 ||
+        info['generation'] != generation) {
       return null;
     }
     final build = info['build'];
@@ -213,6 +264,7 @@ Future<StagedLinuxDeb?> recoverLinuxDebStagingFrom(
       final current = await probe();
       if (!_supportedLinuxDeb(current) || current!.build >= build) return null;
     }
+    if (await _reservationId(reservation) != generation) return null;
     return StagedLinuxDeb(
       file,
       Uri.https(
@@ -222,6 +274,7 @@ Future<StagedLinuxDeb?> recoverLinuxDebStagingFrom(
       reservation: reservation,
       receipt: receipt,
       canReopen: newer,
+      reservationGeneration: generation,
     );
   } on Exception {
     return null;
@@ -249,11 +302,20 @@ Future<File> reserveLinuxDebStagingSlot(Directory runtime) async {
     }
   }
   final reservation = File('${dir.path}/reserved');
-  try {
-    return await reservation.create(exclusive: true);
-  } on PathExistsException {
-    throw LinuxDebStagingProblem.occupied;
-  }
+  return _withStageLock(dir, () async {
+    try {
+      await reservation.create(exclusive: true);
+    } on PathExistsException {
+      throw LinuxDebStagingProblem.occupied;
+    }
+    try {
+      await reservation.writeAsString(_newReservationId(), flush: true);
+    } catch (_) {
+      await reservation.delete();
+      rethrow;
+    }
+    return reservation;
+  });
 }
 
 Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
@@ -274,6 +336,8 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
     );
   }
   final reservation = await reserveLinuxDebStagingSlot(runtime);
+  final generation = await _reservationId(reservation);
+  if (generation == null) throw LinuxDebStagingProblem.occupied;
   final receipt = _stagingReceipt(reservation.parent);
   final file = File('${reservation.parent.path}/${notice.filename}');
   final staged = StagedLinuxDeb(
@@ -281,6 +345,7 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
     notice.releasePage,
     reservation: reservation,
     receipt: receipt,
+    reservationGeneration: generation,
   );
   final client = HttpClient()
     ..autoUncompress = false
@@ -365,6 +430,7 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
       await pending.writeAsString(
         jsonEncode({
           'schema': 1,
+          'generation': generation,
           'build': notice.build,
           'bytes': notice.packageBytes,
           'sha256': notice.sha256,
@@ -380,7 +446,10 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
     if (ownsFile) {
       await staged.discard();
     } else {
-      await reservation.delete();
+      await _withStageLock(reservation.parent, () async {
+        if (await _reservationId(reservation) == generation)
+          await reservation.delete();
+      });
     }
     rethrow;
   } finally {

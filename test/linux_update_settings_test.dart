@@ -24,6 +24,7 @@ void main() {
       file,
       Uri.https('github.com'),
       reservation: reservation,
+      reservationGeneration: await reservation.readAsString(),
     );
     await expectLater(
       reserveLinuxDebStagingSlot(runtime),
@@ -34,6 +35,12 @@ void main() {
     expect(await file.exists(), isFalse);
     final next = await reserveLinuxDebStagingSlot(runtime);
     expect(await next.exists(), isTrue);
+    await file.writeAsString('replacement generation');
+    await expectLater(
+      staged.discard(),
+      throwsA(LinuxDebStagingProblem.occupied),
+    );
+    expect(await file.readAsString(), 'replacement generation');
   });
 
   test('recover revalidates real Debian metadata and bytes; stale, missing or corrupted files cannot reopen', () async {
@@ -66,6 +73,7 @@ void main() {
       await receipt.writeAsString(
         jsonEncode({
           'schema': 1,
+          'generation': await slot.readAsString(),
           'build': 224,
           'bytes': bytes.length,
           'sha256': sha256.convert(bytes).toString(),
