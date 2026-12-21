@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:io';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -45,6 +46,75 @@ void main() {
       queue: 'Colocar download na fila',
     ),
   ];
+  for (final (locale, tag, search, name, result) in [
+    (
+      const Locale('en'),
+      'en',
+      'energy ball',
+      'Search listening help',
+      'Energy Ball',
+    ),
+    (
+      const Locale('es'),
+      'es',
+      'temporizadores',
+      'Buscar en la ayuda',
+      'Reproducción y temporizadores',
+    ),
+    (
+      const Locale('pt', 'BR'),
+      'pt-BR',
+      'temporizadores',
+      'Pesquisar na ajuda',
+      'Reprodução e temporizadores',
+    ),
+  ]) {
+    testWidgets('Help search exposes only one localized editable name: $tag', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: ListeningHelpPage(
+            load: () async => ListeningHelp.parse(bundled),
+            loadReference: (tag) async => referenceFiles[tag]!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField);
+      final editable = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      SemanticsData data() => tester.getSemantics(editable).getSemanticsData();
+      expect(find.text(name), findsOneWidget);
+      expect(data().label, name);
+      expect(data().value, isEmpty);
+      expect(data().flagsCollection.isTextField, isTrue);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(data().label, name);
+      expect(data().hasAction(SemanticsAction.setText), isTrue);
+      await tester.enterText(field, search);
+      await tester.pumpAndSettle();
+      expect(data().label, name);
+      expect(data().value, search);
+      expect(find.bySemanticsLabel(name, skipOffstage: false), findsOneWidget);
+      final matches = find.widgetWithText(ListTile, result);
+      expect(matches, findsWidgets);
+      await tester.enterText(field, '');
+      await tester.pumpAndSettle();
+      expect(data().label, name);
+      expect(data().value, isEmpty);
+      expect(find.bySemanticsLabel(name, skipOffstage: false), findsOneWidget);
+    });
+  }
   for (final variant in variants) {
     final tag = variant.copy.localeName.replaceAll('_', '-');
     final raw = referenceFiles[tag]!;
