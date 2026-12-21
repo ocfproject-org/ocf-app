@@ -134,6 +134,8 @@ run_gate "native engine configure" cmake -S native -B "$stage/native-test-build"
 run_gate "native engine compile" cmake --build "$stage/native-test-build" --target ocf_engine --parallel 3
 run_gate "ordinary default and invalid locale controls" "$flutter" test --no-pub --reporter expanded test/private_locale_settings_test.dart --plain-name 'draft assets cannot change default or admit an incomplete edition'
 run_gate "real Settings routes" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_settings_test.dart --plain-name 'App Settings routes actual offline Personal Function assets, then unchanged English'
+cp "$here/private_release_browse_test.dart.in" test/private_release_browse_test.dart
+run_gate "real offline localized Browse and Prep" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_release_browse_test.dart
 run_gate "regional Morning Cue snapshots" "$flutter" test --no-pub --reporter expanded --dart-define=OCF_PRIVATE_PROVISIONAL_LOCALES=true test/private_locale_morning_test.dart
 if [[ ${OCF_TEST_LINUX_LOCALE_BUNDLE:-0} == 1 ]]; then
   [[ ${OCF_TEST_LOCALE_CAPTURE:-0} == 1 ]] || { echo "Bundle smoke requires isolated virtual audio" >&2; exit 2; }
