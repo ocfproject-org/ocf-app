@@ -12,5 +12,9 @@
   "sharedVoiceIndividual": "Ver instruções compartilhadas individuais",
   "sharedVoiceAccepted": "Gravação aceita pronta",
   "sharedVoiceMissing": "Falta uma gravação",
-  "sharedVoicePromptNumber": "Instrução compartilhada {number}"
+  "sharedVoicePromptNumber": "Instrução compartilhada {number}",
+  "backupChooseDestination": "Escolher onde salvar",
+  "backupChoosingDestination": "Abrindo o seletor para salvar…",
+  "backupSavedSummary": "O backup contém {sessions} sessões e {takes} gravações de voz reutilizáveis.",
+  "backupSavedAt": "{name} foi salvo e verificado. Local: {location}."
 }

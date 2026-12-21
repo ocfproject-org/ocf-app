@@ -1370,5 +1370,9 @@
   "labsRotationOff": "Desativada",
   "labsRotationSeconds": "A cada {seconds} segundos",
   "offlineEditionQueueSession": "Os downloads aguardam na fila enquanto o app está aberto. Após reiniciar, só a edição ativa pode ser retomada.",
-  "offlineEditionQueueAdd": "Adicionar download à fila"
+  "offlineEditionQueueAdd": "Adicionar download à fila",
+  "backupChooseDestination": "Escolher onde guardar",
+  "backupChoosingDestination": "A abrir o seletor para guardar…",
+  "backupSavedSummary": "O backup contém {sessions} sessões e {takes} gravações de voz reutilizáveis.",
+  "backupSavedAt": "{name} foi guardado e verificado. Localização: {location}."
 }

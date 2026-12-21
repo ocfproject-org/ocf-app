@@ -8361,6 +8361,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue download'**
   String get offlineEditionQueueAdd;
+
+  /// No description provided for @backupChooseDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose save location'**
+  String get backupChooseDestination;
+
+  /// No description provided for @backupChoosingDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the save picker…'**
+  String get backupChoosingDestination;
+
+  /// No description provided for @backupSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains {sessions} sessions and {takes} reusable voice takes.'**
+  String backupSavedSummary(int sessions, int takes);
+
+  /// No description provided for @backupSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}. Location: {location}.'**
+  String backupSavedAt(String name, String location);
 }
 
 class _AppLocalizationsDelegate

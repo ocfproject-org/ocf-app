@@ -5040,6 +5040,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Adicionar download à fila';
+
+  @override
+  String get backupChooseDestination => 'Escolher onde guardar';
+
+  @override
+  String get backupChoosingDestination => 'A abrir o seletor para guardar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'O backup contém $sessions sessões e $takes gravações de voz reutilizáveis.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return '$name foi guardado e verificado. Localização: $location.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5103,5 +5119,21 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String sharedVoicePromptNumber(int number) {
     return 'Instrução compartilhada $number';
+  }
+
+  @override
+  String get backupChooseDestination => 'Escolher onde salvar';
+
+  @override
+  String get backupChoosingDestination => 'Abrindo o seletor para salvar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'O backup contém $sessions sessões e $takes gravações de voz reutilizáveis.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return '$name foi salvo e verificado. Local: $location.';
   }
 }

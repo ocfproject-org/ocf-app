@@ -1382,5 +1382,9 @@
   "labsRotationOff": "Desactivada",
   "labsRotationSeconds": "Cada {seconds} segundos",
   "offlineEditionQueueSession": "Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.",
-  "offlineEditionQueueAdd": "Poner descarga en cola"
+  "offlineEditionQueueAdd": "Poner descarga en cola",
+  "backupChooseDestination": "Elegir dónde guardar",
+  "backupChoosingDestination": "Abriendo el selector para guardar…",
+  "backupSavedSummary": "La copia contiene {sessions} sesiones y {takes} tomas de voz reutilizables.",
+  "backupSavedAt": "Se guardó y verificó {name}. Ubicación: {location}."
 }

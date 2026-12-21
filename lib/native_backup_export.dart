@@ -67,6 +67,7 @@ final class PreparedNativeBackup {
 Future<PreparedNativeBackup> prepareNativeBackup({
   required Directory source,
   required Directory workParent,
+  DateTime? capturedAt,
   bool Function()? cancelled,
   void Function(BackupExportPhase)? onPhase,
   void Function(BackupExportProgress)? onProgress,
@@ -100,7 +101,7 @@ Future<PreparedNativeBackup> prepareNativeBackup({
   }
 
   check();
-  final capturedAt = DateTime.now();
+  capturedAt ??= DateTime.now();
   final work = await workParent.createTemp('ocf-backup-export-');
   try {
     begin(BackupExportPhase.capturing);

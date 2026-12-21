@@ -2804,5 +2804,29 @@
     }
   },
   "offlineEditionQueueSession": "Waiting downloads stay queued while the app is open. After restart only the active edition can resume.",
-  "offlineEditionQueueAdd": "Queue download"
+  "offlineEditionQueueAdd": "Queue download",
+  "backupChooseDestination": "Choose save location",
+  "backupChoosingDestination": "Opening the save picker…",
+  "backupSavedSummary": "Backup contains {sessions} sessions and {takes} reusable voice takes.",
+  "backupSavedAt": "Saved and verified {name}. Location: {location}.",
+  "@backupSavedSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  }
 }

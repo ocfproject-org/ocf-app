@@ -266,7 +266,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-backup', 'Back up or restore app data', [
     _nativeSection('safe-restore', 'Review before restoring', [
-      'Tap Prepare an app backup and choose what to include before preparation starts. Watch the current step, review the settings and categories, and use Save backup as… to keep a copy outside the app. Keep the file private because it can contain your own settings and recordings.',
+      'Tap Prepare an app backup and review what to include. Choose save location before preparation. OCF prepares, saves, and verifies the file there without a second picker, then shows you where it went. Keep the file private because it can contain your own settings and recordings.',
       'Choose All portable data when you want to restore My Morning pins from a full backup. Review what will enter your Library before you confirm. If an older backup only brought back the audio, choose that voice recording in Record affirmations and save it with the My Morning pin enabled.',
     ]),
   ]),

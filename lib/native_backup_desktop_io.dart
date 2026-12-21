@@ -7,6 +7,22 @@ import 'engine.dart';
 import 'native_backup_archive.dart';
 import 'native_backup_export.dart';
 
+const _occupied = FormatException(
+  'A file already has that name. Choose a new name for the backup.',
+);
+
+/// Reject an existing destination before doing potentially long preparation.
+Future<File> checkNativeBackupDesktopDestination(File destination) async {
+  final target = destination.path.toLowerCase().endsWith('.ocfbackup')
+      ? destination
+      : File('${destination.path}.ocfbackup');
+  if (await FileSystemEntity.type(target.path, followLinks: false) !=
+      FileSystemEntityType.notFound) {
+    throw _occupied;
+  }
+  return target;
+}
+
 /// Copy to a temporary sibling, verify it, and publish atomically without
 /// replacing an existing file. Then verify the actual destination. A failure
 /// after publication does not delete anything at a user-selected pathname.
@@ -20,17 +36,8 @@ Future<File> saveNativeBackupDesktop({
     if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
   }
 
-  final target = destination.path.toLowerCase().endsWith('.ocfbackup')
-      ? destination
-      : File('${destination.path}.ocfbackup');
-  Never occupied() => throw const FormatException(
-    'A file already has that name. Choose a new name for the backup.',
-  );
   checkCancel();
-  if (await FileSystemEntity.type(target.path, followLinks: false) !=
-      FileSystemEntityType.notFound) {
-    occupied();
-  }
+  final target = await checkNativeBackupDesktopDestination(destination);
   final stage = await target.parent.createTemp('.ocf-backup-save-');
   try {
     final partial = File('${stage.path}/backup.ocfbackup');
@@ -57,7 +64,7 @@ Future<File> saveNativeBackupDesktop({
     }
     checkCancel();
     final code = publish(partial.path, target.path);
-    if (code == -8) occupied();
+    if (code == -8) throw _occupied;
     if (code != 0) {
       throw const FormatException('Could not save the backup in that folder.');
     }

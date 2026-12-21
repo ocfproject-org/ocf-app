@@ -756,6 +756,7 @@ class _ListeningPageState extends State<ListeningPage>
       _engine?.state == PlaybackState.paused;
 
   Route<void>? _nativeBackupRoute;
+  NativeBackupSaveReceipt? _lastNativeBackupSave;
 
   Future<void> _openNativeBackup() async {
     final library = _library;
@@ -770,6 +771,8 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (_) => NativeBackupPage(
         preparation: preparation,
         root: library.root,
+        lastSaved: _lastNativeBackupSave,
+        onSaved: (saved) => _lastNativeBackupSave = saved,
         playbackBusy: () => _backupPlaybackBusy,
         onRestored: () async {
           final media = await library.list();

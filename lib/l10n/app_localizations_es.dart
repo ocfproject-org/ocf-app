@@ -5070,4 +5070,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineEditionQueueAdd => 'Poner descarga en cola';
+
+  @override
+  String get backupChooseDestination => 'Elegir dónde guardar';
+
+  @override
+  String get backupChoosingDestination => 'Abriendo el selector para guardar…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'La copia contiene $sessions sesiones y $takes tomas de voz reutilizables.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Se guardó y verificó $name. Ubicación: $location.';
+  }
 }
