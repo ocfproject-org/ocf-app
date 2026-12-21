@@ -64,21 +64,26 @@ def requests():
     log = work / 'requests'
     return log.read_text() if log.exists() else ''
 
+mode = sys.argv[2]
 find('Listen')
 click('Settings')
 find('Check for GitHub preview updates')
 assert not requests(), requests()
-click('Check for GitHub preview updates')
-click('Read exact release notes')
-find('v0.1.0-alpha.900002 release notes (as published on GitHub)')
-click('Close')
-click('Install this GitHub preview')
-find('Download v0.1.0-alpha.900002?')
-click('Cancel')
-assert '_linux_amd64.deb' not in requests(), requests()
-click('Install this GitHub preview')
-click('Download and open installer')
-if sys.argv[2] == 'witness':
+if mode == 'restart':
+    click('Open verified package again')
+else:
+    click('Check for GitHub preview updates')
+    click('Read exact release notes')
+    find('v0.1.0-alpha.900002 release notes (as published on GitHub)')
+    click('Close')
+    click('Install this GitHub preview')
+    find('Download v0.1.0-alpha.900002?')
+    click('Cancel')
+    assert '_linux_amd64.deb' not in requests(), requests()
+    click('Install this GitHub preview')
+    begin = time.monotonic()
+    click('Download and open installer')
+if mode in ('witness', 'restart'):
     capture = work / 'handler.log'
     try:
         poll(capture.exists)
@@ -86,7 +91,14 @@ if sys.argv[2] == 'witness':
         print('Available UI:', [name for _, name in walk(pyatspi.Registry.getDesktop(0)) if name])
         raise
     print(capture.read_text(), flush=True)
-elif sys.argv[2] == 'gdebi':
+    if mode == 'restart':
+        assert '/releases/tags/v0.1.0-alpha.900002' in requests(), requests()
+        assert 'SHA256SUMS-linux.txt' in requests(), requests()
+        assert '_linux_amd64.deb' not in requests(), requests()
+        print('The restarted app rechecked publisher metadata but did not download the DEB again.', flush=True)
+    else:
+        print(f'Consent to GIO witness in {time.monotonic() - begin:.3f}s (native UI and local TLS fixture).', flush=True)
+elif mode == 'gdebi':
     expected_staging_path = sys.argv[3].encode()
 
     def installer_window():

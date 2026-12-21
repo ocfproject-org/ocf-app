@@ -21,7 +21,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 5b19e61c85b2326cc1532cc8f41aea528b73367b
+          path: app-under-test
+          persist-credentials: false
       - name: Test Linux Debian package preflight
+        working-directory: app-under-test
         run: python3 packaging/test/test_linux_renderer_package.py
       - name: Install the release runner dependencies
         shell: bash
@@ -39,9 +45,13 @@ jobs:
             pkg-config --libs "$module"
           done
       - name: Compile, validate and smoke the renderer package
+        working-directory: app-under-test
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5b19e61c85b2326cc1532cc8f41aea528b73367b
+          cp ../packaging/smoke-deb-gio-handoff.sh packaging/
+          cp ../packaging/test/linux_update_fixture_*.py packaging/test/
           work=$(mktemp -d "$RUNNER_TEMP/ocf-linux-rehearsal.XXXXXX")
           trap 'rm -rf -- "$work"' EXIT
           sdk="$work/flutter"

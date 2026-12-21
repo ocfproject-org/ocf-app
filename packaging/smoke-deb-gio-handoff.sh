@@ -88,7 +88,7 @@ rehearse() {
       grep -Fx "$5" "$1/handler.log"
       mv "$1/handler.log" "$1/gio-preflight.log"
     fi
-    /usr/bin/strace -f -qq -e trace=execve,wait4 -o "$1/app-$3.trace" /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
+    /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
     child=$!
     trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
     /usr/bin/python3 "$2" "$1" "$3" "$4"
@@ -98,7 +98,6 @@ rehearse() {
       sha256sum -- "$staged" "$new" >&2
       dpkg-deb --show "$staged" >&2 || true
     fi
-    tail -80 "$work/app-$handler.trace" >&2 || true
     cat "$work/app-$handler.log" "$work/proxy.log" >&2; return 1;
   }
   cmp -- "$new" "$staged"
@@ -109,9 +108,15 @@ mapfile -t witness < "$work/handler.log"
 [[ ${witness[0]} == "$staged" && ${witness[1]} == "$(sha256sum "$new" | cut -d' ' -f1)" ]]
 echo 'Verified: installed OCF About check and consent; private TLS feed passed existing verification; real GIO passed exact DEB to its registered witness.'
 
+# Restart the real installed app with the same synthetic profile and runtime.
+# The immutable B bytes and session reservation must survive that boundary.
+mv "$work/handler.log" "$work/initial-handler.log"
+rehearse restart
+cmp -- "$work/initial-handler.log" "$work/handler.log"
+
 # Witness exited and the first private app session ended. Remove only fixture
 # staging we just verified, then register the distro's unmodified GUI handler.
-rm -- "$staged" "${staged%/*}/reserved"
+rm -- "$staged" "${staged%/*}/verified.json" "${staged%/*}/reserved"
 grep -Eq '^Exec=(/usr/bin/)?gdebi-gtk %f$' /usr/share/applications/gdebi.desktop
 for mime in application/vnd.debian.binary-package application/x-deb; do
   gio mime "$mime" gdebi.desktop

@@ -72,6 +72,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             f'per_page=5&page={i}' for i in range(1, 5)
         }:
             self.reply(json.dumps([release] if endpoint.query.endswith('=1') else []).encode())
+        elif host == 'api.github.com' and self.path == f'/repos{root}/tags/{tag}':
+            self.reply(json.dumps(release).encode())
         elif host == 'github.com' and self.path == download + checksum:
             self.reply(receipt)
         elif host == 'github.com' and self.path == download + name:
