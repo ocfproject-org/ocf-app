@@ -16,30 +16,29 @@ class AndroidLocaleCanaryHelpTest(unittest.TestCase):
         name = f"app_{locale.replace('-', '_')}.arb"
         return (ROOT / "lib" / "l10n" / name).read_text(encoding="utf-8")
 
-    def test_only_help_changes_in_current_spanish_and_brazilian_portuguese(self):
-        for locale, personal, official in (
-            ("es", "funciones personales", "grabaciones oficiales siguen en inglés"),
-            ("pt-BR", "Funções pessoais", "gravações oficiais continuam em inglês"),
+    def test_only_preview_help_is_added_in_all_three_languages(self):
+        for locale, scope, official in (
+            ("en", "menus, displayed cues, and scripts", "matching transcripts remain in English"),
+            ("es", "menús, las frases de activación", "transcripciones de esas grabaciones siguen en inglés"),
+            ("pt-BR", "menus, os comandos de ativação", "transcrições dessas gravações continuam em inglês"),
         ):
             with self.subTest(locale=locale):
                 original = self.copy(locale)
                 before = json.loads(original)
                 after = json.loads(HELP(locale, original))
-                wording = after.pop("languageHelp")
-                self.assertIn(personal, wording)
+                wording = after.pop("previewLanguageHelp")
+                self.assertIn(scope, wording)
                 self.assertIn(official, wording)
-                self.assertNotEqual(wording, before.pop("languageHelp", None))
                 self.assertEqual(before, after)
                 self.assertEqual(original, self.copy(locale))
 
-    def test_conflicting_regional_copy_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "unexpected existing pt-BR"):
-            HELP("pt-BR", '{"@@locale":"pt_BR","languageHelp":"already present"}')
+    def test_conflicting_copy_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "unexpected existing Preview"):
+            HELP("pt-BR", '{"@@locale":"pt_BR","previewLanguageHelp":"already present"}')
 
-    def test_never_accepts_english_or_generic_portuguese_input(self):
-        for locale in ("en", "pt"):
-            with self.subTest(locale=locale), self.assertRaises(KeyError):
-                HELP(locale, self.copy(locale))
+    def test_never_accepts_generic_portuguese_input(self):
+        with self.assertRaises(KeyError):
+            HELP("pt", self.copy("pt"))
 
 
 if __name__ == "__main__":

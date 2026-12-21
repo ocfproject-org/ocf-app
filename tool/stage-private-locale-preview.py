@@ -586,7 +586,14 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
     new_pubspec = once(new_pubspec, morning_line, morning_line + morning_declarations)
     staged_language_help = {}
     if canary is not None:
-        for loc in locales:
+        new_main = once(
+            new_main, "          Text(l10n.languageHelp),",
+            "          Text(widget.languageChoices.any((choice) => "
+            "choice == OcfLanguage.spanish || choice == OcfLanguage.brazilianPortuguese)\n"
+            "              ? l10n.previewLanguageHelp\n"
+            "              : l10n.languageHelp),",
+        )
+        for loc in ("en", *locales):
             path = lib / "l10n" / f"app_{loc.replace('-', '_')}.arb"
             current = read_regular(path, 128 << 10).decode()
             staged_language_help[path] = android_canary_help(loc, current)
@@ -641,22 +648,21 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
 
 
 def android_canary_help(locale: str, arb: str) -> str:
-    """Change Settings help only for translated, staged Android canaries."""
+    """Add accurate help to exact staged ARBs without modifying ordinary copy."""
     messages = {
-        "es": "Los guiones y las frases de activación de las funciones personales siguen el idioma seleccionado. Las grabaciones oficiales siguen en inglés.",
-        "pt-BR": "Os roteiros e comandos de ativação das Funções pessoais seguem o idioma selecionado. As gravações oficiais continuam em inglês.",
+        "en": "The selected language is used for menus, displayed cues, and scripts. Official audio and its matching transcripts remain in English.",
+        "es": "Los menús, las frases de activación que se muestran y los guiones usan el idioma elegido. El audio oficial y las transcripciones de esas grabaciones siguen en inglés.",
+        "pt-BR": "Os menus, os comandos de ativação exibidos e os roteiros usam o idioma escolhido. O áudio oficial e as transcrições dessas gravações continuam em inglês.",
     }
     text = json.dumps(messages[locale], ensure_ascii=False)
-    if locale == "es":
-        current = json.loads(arb)["languageHelp"]
-        return once(arb, f'  "languageHelp": {json.dumps(current, ensure_ascii=False)},',
-                    f'  "languageHelp": {text},')
-    # pt-BR inherits generic Portuguese unless this exact staged build
-    # supplies its regional override. Do not edit the shared parent.
-    if "languageHelp" in json.loads(arb):
-        raise ValueError("unexpected existing pt-BR languageHelp translation")
-    return once(arb, '  "@@locale": "pt_BR",',
-                f'  "@@locale": "pt_BR",\n  "languageHelp": {text},')
+    if "previewLanguageHelp" in json.loads(arb):
+        raise ValueError("unexpected existing Preview language help")
+    if locale == "pt-BR":
+        return once(arb, '  "@@locale": "pt_BR",',
+                    f'  "@@locale": "pt_BR",\n  "previewLanguageHelp": {text},')
+    current = json.loads(arb)["languageHelp"]
+    line = f'  "languageHelp": {json.dumps(current, ensure_ascii=False)},'
+    return once(arb, line, f'{line}\n  "previewLanguageHelp": {text},')
 
 
 def main() -> None:
