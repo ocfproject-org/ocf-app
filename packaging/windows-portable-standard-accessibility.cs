@@ -24,6 +24,128 @@ public static class OcfWindowsAccessibility {
         return end > 0 ? new string(buffer, 0, end) : null;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput {
+        public ushort key, scan;
+        public uint flags, time;
+        public UIntPtr extra;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput {
+        public int dx, dy;
+        public uint mouseData, flags, time;
+        public UIntPtr extra;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputData {
+        [FieldOffset(0)] public KeyboardInput keyboard;
+        [FieldOffset(0)] public MouseInput mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input {
+        public uint type;
+        public InputData data;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint SendInput(uint count, Input[] events, int size);
+
+    public static bool RequestForeground(IntPtr hwnd, uint pid) {
+        uint owner;
+        GetWindowThreadProcessId(hwnd, out owner);
+        if (owner != pid || hwnd == IntPtr.Zero) return false;
+        if (GetForegroundWindow() == hwnd) return true;
+        return SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd;
+    }
+
+    private static bool IsForeground(IntPtr hwnd, uint pid) {
+        uint owner;
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground != hwnd || foreground == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(foreground, out owner);
+        return owner == pid;
+    }
+
+    private static bool SendForegroundKey(IntPtr hwnd, uint pid, ushort key) {
+        if (!IsForeground(hwnd, pid)) return false;
+        if (key != 0x09 && key != 0x0D && key != 0x28) return false; // Tab, Enter, Down
+        Input[] events = new Input[2];
+        uint extended = key == 0x28 ? 1u : 0u;
+        for (int index = 0; index < events.Length; index++) {
+            events[index].type = 1;
+            events[index].data.keyboard.key = key;
+            events[index].data.keyboard.flags = extended | (index == 1 ? 2u : 0u);
+        }
+        return SendInput(2, events, Marshal.SizeOf(typeof(Input))) == 2;
+    }
+
+    public static bool AdvanceFocus(IntPtr hwnd, uint pid, bool menu) {
+        return SendForegroundKey(hwnd, pid, (ushort)(menu ? 0x28 : 0x09));
+    }
+
+    public static bool EnterIfFocused(IntPtr hwnd, uint pid, string name) {
+        // Re-check focus and window ownership at the activation boundary.
+        return IsForeground(hwnd, pid) && OwnFocusMatches(hwnd, pid, name) &&
+               SendForegroundKey(hwnd, pid, 0x0D);
+    }
+
+    private static bool MatchFocus(IAccessible root, string name, int depth) {
+        if (root == null || depth > 8) return false;
+        try {
+            object focused = root.accFocus;
+            if (focused is IAccessible) {
+                IAccessible element = (IAccessible)focused;
+                if (Caption(element.get_accName(0), name)) return true;
+                return !Object.ReferenceEquals(root, element) && MatchFocus(element, name, depth + 1);
+            }
+            if (focused is int) return Caption(root.get_accName(focused), name);
+        } catch (COMException) { }
+        return false;
+    }
+
+    private static bool FindFocused(IAccessible node, string name, int depth, ref int budget) {
+        if (node == null || depth > 40 || budget-- <= 0) return false;
+        try {
+            if (NodeFocused(node, 0, name)) return true;
+            int count = Math.Min(node.accChildCount, 384);
+            if (count <= 0) return false;
+            object[] children = new object[count];
+            int read;
+            if (AccessibleChildren(node, 0, count, children, out read) < 0) return false;
+            for (int i = 0; i < Math.Min(read, count) && budget > 0; i++) {
+                object child = children[i];
+                if (child is IAccessible && FindFocused((IAccessible)child, name, depth + 1, ref budget)) return true;
+                if (child is int && NodeFocused(node, child, name)) return true;
+            }
+        } catch (COMException) { }
+        return false;
+    }
+
+    private static bool NodeFocused(IAccessible node, object child, string name) {
+        try {
+            object state = node.get_accState(child);
+            return state is int && ((int)state & 4) != 0 && Caption(node.get_accName(child), name);
+        } catch (COMException) { return false; }
+    }
+
+    private static bool OwnFocusMatches(IntPtr hwnd, uint pid, string name) {
+        int budget = 2500;
+        foreach (IntPtr child in Handles(hwnd)) {
+            IAccessible root = Root(child, pid);
+            if (MatchFocus(root, name, 0) || FindFocused(root, name, 0, ref budget)) return true;
+        }
+        return false;
+    }
+
     private delegate bool ChildWindow(IntPtr hwnd, IntPtr data);
 
     [DllImport("user32.dll")]
