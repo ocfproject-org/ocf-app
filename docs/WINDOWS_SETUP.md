@@ -34,3 +34,11 @@ wrapped in Setup, to the exact released .245 ZIP payload, also wrapped in
 Setup. It runs the Windows application before and after upgrading and verifies
 the installed package files and a synthetic data file through uninstall.
 It does not publish anything or use an owner's Windows profile.
+
+For future main releases, Setup is smoke-tested as a separate candidate after
+the same-run Windows ZIP. Only after the ordinary desktop release is public,
+a separate promotion job checks the exact tag commit, frozen notes, release ID,
+same-run Setup artifact digest, and the matching published portable ZIP.
+It appends only the verified Setup EXE and its sidecar, without replacing
+anything. If Setup or its verification fails, the portable ZIP and other
+installers are unaffected.

@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+import hashlib
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from desktop_promotion import missing_assets, ownership_marker
+from publish_verified_windows_setup import digest, require_public_zip, stage
+
+
+class WindowsSetupPromotionTest(unittest.TestCase):
+    version = "0.1.0-alpha.245"
+    source = "1" * 40
+    zip_hash = "2" * 64
+    basename = f"ocf-preview_{version}_windows-x64"
+    name = basename + "-setup.exe"
+
+    def fixture(self, root, exe=b"MZtest", note=None, extra=False):
+        path = root / "candidate.zip"
+        note = note if note is not None else (
+            f"{hashlib.sha256(exe).hexdigest()}  {self.name}\r\n".encode())
+        with ZipFile(path, "w") as archive:
+            archive.writestr(self.name, exe)
+            archive.writestr(self.name + ".sha256", note)
+            if extra:
+                archive.writestr(self.basename + ".zip", b"unapproved")
+        return path
+
+    def test_stage_exact_pair(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.fixture(root)
+            result = stage(archive, digest(archive), self.version, root)
+            self.assertEqual(result[self.name], digest(root / self.name))
+            self.assertEqual(result[self.name + ".sha256"], digest(root / (self.name + ".sha256")))
+
+    def test_stage_rejects_corruption_wrong_name_extra_file_and_non_exe(self):
+        for kwargs, reason in (
+            ({"note": b"0" * 64 + f"  {self.name}\n".encode()}, "checksum mismatch"),
+            ({"note": b"0" * 64 + b"  replacement.exe\n"}, "checksum sidecar"),
+            ({"extra": True}, "artifact entries"),
+            ({"exe": b"Not PE"}, "Windows executable"),
+        ):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path = self.fixture(root, **kwargs)
+                with self.assertRaisesRegex(ValueError, reason):
+                    stage(path, digest(path), self.version, root)
+
+    def test_stage_rejects_wrong_artifact_digest_before_extracting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.fixture(root)
+            with self.assertRaisesRegex(ValueError, "artifact digest"):
+                stage(archive, "sha256:" + "0" * 64, self.version, root)
+            self.assertFalse((root / self.name).exists())
+
+    def test_requires_public_exact_windows_zip(self):
+        matching = {"name": self.basename + ".zip", "digest": "sha256:" + self.zip_hash,
+                    "state": "uploaded"}
+        ok = {"draft": False, "published_at": "2026-12-21", "assets": [matching]}
+        require_public_zip(ok, self.version, self.zip_hash)
+        for changes in ({"draft": True}, {"assets": []}, {"assets": [matching, matching]},
+                        {"assets": [dict(matching, digest="sha256:" + "a" * 64)]}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "not on the public release"):
+                require_public_zip(dict(ok, **changes), self.version, self.zip_hash)
+
+    def test_refuses_collision_and_is_idempotent(self):
+        expected = {self.name: "sha256:" + "a" * 64}
+        release = {"tag_name": "v" + self.version, "prerelease": True,
+                   "body": ownership_marker(self.source), "assets": []}
+        self.assertEqual(missing_assets(release, release["tag_name"], self.source, expected),
+                         [self.name])
+        release["assets"].append({"name": self.name, "state": "uploaded", "digest": expected[self.name]})
+        self.assertEqual(missing_assets(release, release["tag_name"], self.source, expected), [])
+        release["assets"][0]["digest"] = "sha256:" + "b" * 64
+        with self.assertRaisesRegex(ValueError, "Refusing to replace"):
+            missing_assets(release, release["tag_name"], self.source, expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
