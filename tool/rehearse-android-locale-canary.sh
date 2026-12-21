@@ -6,13 +6,14 @@ umask 077
 export TMPDIR=/tmp FLUTTER_SUPPRESS_ANALYTICS=true PYTHONDONTWRITEBYTECODE=1
 mode=${8-}
 if [[ $mode == --release-input ]]; then
-  [[ $# == 11 && $9 == /* && ${11} == /* && ! -e ${11} && ! -L ${11} ]]
+  [[ $# == 13 && $9 == /* && ${11} == /* && ! -e ${11} && ! -L ${11} && ${12} == /* ]]
   release_notes="$9" release_digest="${10}" release_output="${11}"
   mode=--unsigned-arm64
+  locale_notes="${12}" locale_notes_digest="${13}"
   set -- "${@:1:7}" "$mode"
 fi
 if [[ $# != 7 && $# != 8 ]] || [[ $# == 8 && $mode != --compile && $mode != --unsigned-arm64 ]]; then
-  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile|--unsigned-arm64|--release-input FROZEN_CHANGELOG SHA256 NEW_ABSOLUTE_OUTPUT]" >&2
+  echo "Usage: $0 EXACT_APP_HEAD CORE_GIT AUDIO_GIT VERIFIED_WEBSITE_SHA es|pt-BR|es,pt-BR 0.1.0-alpha.N PUBLIC_PREVIEW_CODE [--compile|--unsigned-arm64|--release-input FROZEN_CHANGELOG SHA256 NEW_ABSOLUTE_OUTPUT LOCALIZED_NOTES_RECEIPT RECEIPT_SHA256]" >&2
   exit 2
 fi
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
@@ -103,6 +104,7 @@ if [[ -n ${release_output-} ]]; then
   "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
     "$app" "$site" "$release_notes" "$release_digest" "$scratch/verified-changelog"
   install -m 600 "$scratch/verified-changelog" "$stage/CHANGELOG.md"
+  "$python" "$root/packaging/stage-paired-release-notes.py" "$version"     "$stage/CHANGELOG.md" "$locale_notes" "$locale_notes_digest"     "$root/assets/help" "$stage/assets/help"
 fi
 for path in assets/personal/en-US.json assets/practice/{affirmations,morning-cues}.json \
   assets/catalog/{documentation-index,function-guides}.json pubspec.lock; do
@@ -208,7 +210,7 @@ with zipfile.ZipFile(apk) as archive:
 print("PASS: exact paired locale assets in the unsigned ARM64 Preview APK; no signing, install, or retention")
 PY2
   if [[ -n ${release_output-} ]]; then
-    "$python" - "$apk" "$scratch/verified-changelog" <<'PY3'
+    "$python" - "$apk" "$scratch/verified-changelog" "$stage/assets/help" <<'PY3'
 from pathlib import Path
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
@@ -216,6 +218,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     entries = [item for item in archive.infolist() if item.filename == name]
     if len(entries) != 1 or archive.read(entries[0]) != Path(sys.argv[2]).read_bytes():
         raise ValueError("APK changelog does not match the independently frozen record")
+    for locale in ("es", "pt-BR"):
+        basename = f"release-notes-{locale}.json"
+        path = "assets/flutter_assets/assets/help/" + basename
+        if archive.namelist().count(path) != 1 or archive.read(path) != (Path(sys.argv[3]) / basename).read_bytes():
+            raise ValueError("APK localized release notes differ from frozen records: " + locale)
 PY3
     "$python" "$root/packaging/paired_preview_release_input.py" "$version" "$public_version" \
       "$app" "$site" "$scratch/verified-changelog" "$release_digest" "$scratch/verified-changelog" \
