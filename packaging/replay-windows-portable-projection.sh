@@ -68,8 +68,7 @@ import re
 import sys
 
 tail = Path(sys.argv[1]).read_bytes()[-16384:].decode("utf-8", errors="replace")
-frames = re.findall(r'  File "[^\"
-]*?([A-Za-z0-9_.-]+[.]py)", line ([0-9]+), in ([A-Za-z_<>]+)', tail)
+frames = re.findall(r'  File "[^"]*?([A-Za-z0-9_.-]+[.]py)", line ([0-9]+), in ([A-Za-z_<>]+)', tail)
 errors = re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception)):", tail)
 for name, line, function in frames[-8:]:
     print(f"  {name}:{line} in {function}")
