@@ -1,6 +1,6 @@
 {
   "assets": {
-    "CHANGELOG.md": "74b7b10cb8de499e914057affdabff0488a673aebddebb99ad34998518d6c774",
+    "CHANGELOG.md": "7da551cb224c65d5197985cd807738653bc77a41893185fe063e6b74b48e5f0d",
     "assets/catalog/catalog.json": "ad49e049bf49964a8ddf300a2352d58a66a4a99ccde553f6f1c1600fd2cc5eee",
     "assets/catalog/documentation-index.json": "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0",
     "assets/catalog/function-guides.json": "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10",
@@ -39,7 +39,7 @@
   ],
   "registry_sha256": "9b679886e766ef57f584713bc779e9e8757f0a77680078b43a9b0495dcd00586",
   "revisions": {
-    "app": "328cb95d48cec20ff4501b7e4db325f546269698",
+    "app": "04a820e41a44fe41686d74bc1626c6f28627c18c",
     "audio": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe",
     "core": "cd221c5d39d21a071419607753f546948287b13e",
     "website": "ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe"

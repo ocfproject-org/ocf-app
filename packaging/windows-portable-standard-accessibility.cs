@@ -77,9 +77,9 @@ public static class OcfWindowsAccessibility {
 
     private static bool SendForegroundKey(IntPtr hwnd, uint pid, ushort key) {
         if (!IsForeground(hwnd, pid)) return false;
-        if (key != 0x09 && key != 0x0D && key != 0x28 && key != 0x1B) return false; // Tab, Enter, Down, Escape
+        if (key != 0x09 && key != 0x0D && key != 0x28 && key != 0x26 && key != 0x1B) return false; // Tab, Enter, Down, Up, Escape
         Input[] events = new Input[2];
-        uint extended = key == 0x28 ? 1u : 0u;
+        uint extended = key == 0x28 || key == 0x26 ? 1u : 0u;
         for (int index = 0; index < events.Length; index++) {
             events[index].type = 1;
             events[index].data.keyboard.key = key;
@@ -88,8 +88,8 @@ public static class OcfWindowsAccessibility {
         return SendInput(2, events, Marshal.SizeOf(typeof(Input))) == 2;
     }
 
-    public static bool AdvanceFocus(IntPtr hwnd, uint pid, bool menu) {
-        return SendForegroundKey(hwnd, pid, (ushort)(menu ? 0x28 : 0x09));
+    public static bool AdvanceFocus(IntPtr hwnd, uint pid, bool menu, bool up) {
+        return SendForegroundKey(hwnd, pid, (ushort)(menu ? (up ? 0x26 : 0x28) : 0x09));
     }
 
     public static bool DismissOwnedMenu(IntPtr hwnd, uint pid, string alternate) {

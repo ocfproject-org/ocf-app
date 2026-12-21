@@ -116,7 +116,11 @@ function Invoke-Named ($App, [string[]]$Names, [string]$Phase) {
                     return
                 }
             }
-            if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $menu)) {
+            # Menu focus starts on the persisted selection. ArrowDown need not
+            # wrap, so examine both directions from this bounded search.
+            $up = $menu -and $step -ge 6
+            if ($menu -and $step -ge 12) { break }
+            if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $menu, $up)) {
                 throw 'Keyboard probe lost verified own-window focus or Windows rejected input.'
             }
             Start-Sleep -Milliseconds 180
@@ -163,7 +167,7 @@ function Search-PackagedCatalog ($App, [string]$Caption, [string]$Term) {
         if ([OcfWindowsAccessibility]::SearchIfFocused($App.MainWindowHandle, [uint32]$App.Id, $Caption, $Term)) {
             return
         }
-        if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $false)) {
+        if (![OcfWindowsAccessibility]::AdvanceFocus($App.MainWindowHandle, [uint32]$App.Id, $false, $false)) {
             throw 'Packaged text route lost verified own-window focus.'
         }
         Start-Sleep -Milliseconds 180

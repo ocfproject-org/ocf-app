@@ -24,7 +24,7 @@ export TMP="$TMPDIR" TEMP="$TMPDIR"
 stage=$(mktemp -d "$work/ocf-private-locale.XXXXXXXX")
 trap 'exit 130' INT
 trap 'exit 143' TERM
-runtime=328cb95d48cec20ff4501b7e4db325f546269698
+runtime=04a820e41a44fe41686d74bc1626c6f28627c18c
 base=ed8075928a30f72289451d0f4186a82ea1b9e443
 core=cd221c5d39d21a071419607753f546948287b13e
 audio=ce595bfba06d16eb0e97ccfc4c93dfa56280d5fe
