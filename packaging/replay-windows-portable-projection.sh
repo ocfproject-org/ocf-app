@@ -7,7 +7,10 @@ umask 077
 [[ "$#" == 1 ]] || exit 2
 root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 work=$(realpath -e -- "$1")
-[[ ${work##*/} == ocf-win-replay.* && -z "$(ls -A -- "$work")" ]]
+if [[ ${work##*/} != ocf-win-replay.* || -n "$(ls -A -- "$work")" ]]; then
+    echo "Use a new, empty ocf-win-replay.* QA directory." >&2
+    exit 2
+fi
 export GIT_LFS_SKIP_SMUDGE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 PIP_NO_CACHE_DIR=1
 # The canonical verifier requires a newly created direct child of its temp root.
 # Bound the Python temp root to this one disposable projection instead of
