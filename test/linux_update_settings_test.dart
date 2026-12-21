@@ -14,6 +14,29 @@ import 'package:ocf_preview/linux_update_settings.dart';
 import 'desktop_update_notice_test.dart' as fixture;
 
 void main() {
+  test('DEB writes cover TLS chunk and fixed-buffer seams without accepting short or oversized payloads', () async {
+    final dir = await Directory.systemTemp.createTemp('ocf-deb-write-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = await File('${dir.path}/download.deb').create();
+    final contents = List.generate(512 * 1024 + 73, (i) => i % 251);
+    final chunks = [
+      contents.sublist(0, 7),
+      contents.sublist(7, 512 * 1024 + 45),
+      <int>[],
+      contents.sublist(512 * 1024 + 45),
+    ].cast<List<int>>();
+    Future<void> write(int size) => writeLinuxDebDownload(
+      Stream.fromIterable(chunks),
+      file,
+      expectedBytes: size,
+      remaining: () => const Duration(seconds: 5),
+    );
+    await write(contents.length);
+    expect(await file.readAsBytes(), contents);
+    await expectLater(write(contents.length - 1), throwsFormatException);
+    await expectLater(write(contents.length + 1), throwsFormatException);
+  });
+
   test('session reservation is exclusive and can be reused only after explicit removal', () async {
     final runtime = await Directory.systemTemp.createTemp('ocf-slot-test-');
     addTearDown(() => runtime.delete(recursive: true));

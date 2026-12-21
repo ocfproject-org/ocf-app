@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -318,6 +319,46 @@ Future<File> reserveLinuxDebStagingSlot(Directory runtime) async {
   });
 }
 
+/// Stream with a fixed-size working buffer and real file-write backpressure.
+Future<void> writeLinuxDebDownload(
+  Stream<List<int>> response,
+  File target, {
+  required int expectedBytes,
+  required Duration Function() remaining,
+}) async {
+  final buffer = Uint8List(512 * 1024);
+  final output = await target
+      .open(mode: FileMode.writeOnly)
+      .timeout(remaining());
+  var pending = 0;
+  var bytes = 0;
+  try {
+    await for (final chunk in response) {
+      remaining();
+      bytes += chunk.length;
+      if (bytes > expectedBytes)
+        throw const FormatException('Oversize update.');
+      var offset = 0;
+      while (offset < chunk.length) {
+        final count = min(buffer.length - pending, chunk.length - offset);
+        buffer.setRange(pending, pending + count, chunk, offset);
+        offset += count;
+        pending += count;
+        if (pending == buffer.length) {
+          await output.writeFrom(buffer).timeout(remaining());
+          pending = 0;
+        }
+      }
+    }
+    if (bytes != expectedBytes) throw const FormatException('Short update.');
+    if (pending > 0)
+      await output.writeFrom(buffer, 0, pending).timeout(remaining());
+    await output.flush().timeout(remaining());
+  } finally {
+    await output.close();
+  }
+}
+
 Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
   DesktopUpdateNotice notice, {
   required bool confirmed,
@@ -395,27 +436,17 @@ Future<StagedLinuxDeb> stageConfirmedLinuxDeb(
         'Unexpected update response or package size.',
       );
     }
-    var bytes = 0;
     await file.create(exclusive: true);
     ownsFile = true;
-    final sink = file.openWrite();
-    try {
-      await for (final chunk in response.timeout(const Duration(seconds: 20))) {
-        remaining();
-        bytes += chunk.length;
-        if (bytes > notice.packageBytes)
-          throw const FormatException('Oversize update.');
-        sink.add(chunk);
-        // Backpressure avoids buffering the entire Debian archive.
-        await sink.flush().timeout(remaining());
-      }
-    } finally {
-      await sink.close();
-    }
-    if (bytes != notice.packageBytes ||
-        (await sha256.bind(file.openRead()).single.timeout(remaining()))
-                .toString() !=
-            notice.sha256) {
+    await writeLinuxDebDownload(
+      response.timeout(const Duration(seconds: 20)),
+      file,
+      expectedBytes: notice.packageBytes,
+      remaining: remaining,
+    );
+    if ((await sha256.bind(file.openRead()).single.timeout(remaining()))
+            .toString() !=
+        notice.sha256) {
       throw const FormatException('Update SHA-256 or size mismatch.');
     }
     if (!await _hasDebMetadata(file, notice.build) ||
