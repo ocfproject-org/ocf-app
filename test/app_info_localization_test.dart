@@ -108,6 +108,11 @@ void main() {
           ])
             path: File(path).readAsBytesSync(),
         };
+        expect(
+          files['assets/help/release-notes-${variant.tag}.json']!.length,
+          greaterThanOrEqualTo(50 * 1024),
+          reason: 'Exercise AssetBundle UTF-8 decoding on its worker isolate',
+        );
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMessageHandler('flutter/assets', (message) async {
@@ -147,6 +152,19 @@ void main() {
           final tile = find.text(label);
           await tester.ensureVisible(tile);
           await tester.tap(tile);
+          if (label == strings.settingsCopyChangelog) {
+            // Bundled release history can cross AssetBundle's background UTF-8
+            // decode threshold. Let the real worker and asset futures finish
+            // before settling the route. No sleeps in the production reader.
+            await tester.runAsync(() async {
+              final ready = find.text(strings.clLatest);
+              for (var i = 0; i < 160 && ready.evaluate().isEmpty; i++) {
+                await Future<void>.delayed(const Duration(milliseconds: 25));
+                await tester.pump(const Duration(milliseconds: 35));
+              }
+              expect(ready, findsOneWidget);
+            });
+          }
           await tester.pumpAndSettle();
         }
 
