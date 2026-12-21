@@ -24,3 +24,18 @@ Start with Spanish. Repeat the same gates independently for Brazilian Portuguese
 On exact App 660b07bdba11a86eaafdfb57fa81f1448438b443, the staged helper runs separate exact draft presentation for guides, cue prose and supplemental fields. It can read prose text but cannot change command literal, status, timing, link destinations, media location or recording identities. Production reviewed metadata paths and public source are unchanged when the source-only tooling patch is applied, and the existing parsers still reject/ignore draft inputs even when privately bundled. The normal App remains English-only without creating a disposable stage and explicitly selecting private mode. No public canary, translated website, physical device run, or whole-app test is implied by that proof.
 
 The private Morning Cue choice path projects 62 current choices across 59 OCF subjects and preserves all 65 separate historical English rows. It verifies the exact English Morning asset and private source receipts, without modifying stable IDs or making the historical English choices a substitute for empty modern translation.
+
+### Package-level acceptance for an Android candidate
+
+The standard Android delivery checker rejects provisional locale payloads.
+For a future Language Test Preview use packaging/check-android-locale-canary.py.
+It checks the final APK, not the staging directory: Preview package ID, distinct
+label, expected signer, monotonic version, one locale's exact receipt and assets,
+and unchanged pinned English catalogs. The embedded receipt must live at
+assets/locale-canary/receipt.json in Flutter assets and use the static shape in
+expected_receipt. The expected App and validated website source commits, public
+version code and expected distribution certificate must come from independently
+verified release evidence, not from the candidate APK itself. The existing native
+delivery and changelog checks still apply. This tool does not implement runtime
+activation, create a candidate, authorize release, or verify installation or
+upgrade retention.

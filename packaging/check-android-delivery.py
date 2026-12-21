@@ -30,7 +30,14 @@ def run(*args):
     ).stdout
 
 
-def check(args):
+PROVISIONAL_LOCALE_ASSET = re.compile(
+    r"assets/flutter_assets/assets/"
+    r"(?:(?:personal/provisional|catalog/function-locales-draft|locale-canary)/.+"
+    r"|practice/(?:affirmations|morning-cues)-[^/]+\.json)\Z"
+)
+
+
+def check(args, *, verified_locale_canary=False):
     version_name = getattr(args, "version_name", None)
     expected = args.cert_sha256.replace(":", "").lower()
     require(re.fullmatch(r"[0-9a-f]{64}", expected), "Invalid SHA-256 certificate fingerprint")
@@ -78,6 +85,10 @@ def check(args):
                         f"{apk.name}: Android app-language settings are not approved")
             run(args.build_tools / "zipalign", "-c", "-P", "16", "4", apk)
             with zipfile.ZipFile(apk) as archive:
+                if not verified_locale_canary:
+                    require(not any(PROVISIONAL_LOCALE_ASSET.fullmatch(name)
+                                    for name in archive.namelist()),
+                            f"{apk.name}: provisional locale payload is not a standard delivery")
                 if not split and (args.package == "org.ocfproject.ocf.preview" or version_name):
                     version = fields.get("versionName", "")
                     require(not version_name or version_name == version,
