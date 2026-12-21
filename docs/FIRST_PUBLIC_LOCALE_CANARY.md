@@ -80,3 +80,32 @@ inside the stage and run that test with the pinned Flutter SDK. It replaces
 only the platform channel with test responses and checks the real local asset
 loaders without networking. Do this independently for each locale; it does not
 replace signed APK verification or an in-place device upgrade/retention test.
+
+### Guarded assembly rehearsal before signing
+
+Run tool/rehearse-android-locale-canary.sh from a clean, exact reviewed App
+checkout with the pinned Core and Audio commits locally available. Pass the
+exact website compatibility revision, one explicit locale, next authorized
+Preview version, and current verified public Preview code. No network fetch is
+performed by the script. It stages an exact one-locale receipt, verifies six
+provisional assets and five unchanged English catalogs, and overlays only
+the Android identity bridge and the independently tested recorder-title fix.
+The old checkout, normal Preview assets, current app, and credentials are
+not modified.
+
+Use --compile with the pinned Flutter, Gradle and cached Android SDK/JDK to
+compile the x64 release code and inspect the compiled receipt, language
+assets and native Gradle marker. This mode supplies an empty signing path
+and rejects an Android task graph containing app packaging, signing or
+installation tasks. There is no package output; the owned scratch is
+removed on exit. Compile each locale independently. A successful run
+neither proves website compatibility nor combines both locales for a
+public rollout. A separately authorized and audited protected workflow must
+produce any signed installable, retaining the established signer, with a
+version above the latest public Preview. Before any handoff, independently
+verify the exact final APK and perform a same-signer upgrade on a disposable
+device profile seeded with recordings, preferences and saved sessions.
+
+The x64 rehearsal targets a software emulator-compatible architecture,
+not the requested physical ARM64 package. Do not reuse generated test
+versions, receipts, or source archives as release artifacts.
