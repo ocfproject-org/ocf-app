@@ -125,6 +125,7 @@ void main() {
       expect(await language.load(), expected);
     }
 
+    const subjectId = 'OCF-FND-002';
     const cueId = 'OCF-CMD-FND-002-PRIMARY';
     const affirmationId = 'public:p-639146321c5e181db5f6';
     const englishAffirmation =
@@ -188,14 +189,19 @@ void main() {
       }
 
       step = '$tag exact saved cue and affirmation on the shelf';
-      await reveal(find.text(cue.text), within: shelf);
-      await reveal(find.text('1. ${cue.title}'), within: shelf);
-      await reveal(find.text(wording), within: shelf);
       final saved = await store.load();
       final rows = saved['routine'] as List;
       expect(rows, hasLength(1), reason: step);
-      expect((rows.single as Map)['command'], cueId, reason: step);
+      final row = rows.single as Map;
+      expect(row['command'], cueId, reason: step);
+      expect(row['subject'], subjectId, reason: step);
       expect(nativeMorningAffirmations(saved), [affirmationId], reason: step);
+      await reveal(find.text(cue.text), within: shelf);
+      // English deliberately keeps the saved subject ID as the list subtitle;
+      // only a verified translated presentation substitutes its full title.
+      final label = tag == 'en-US' ? subjectId : cue.title;
+      await reveal(find.text('1. $label'), within: shelf);
+      await reveal(find.text(wording), within: shelf);
       final wire = canonical([rows, nativeMorningAffirmations(saved)]);
       if (savedWire == null) {
         savedWire = wire;
