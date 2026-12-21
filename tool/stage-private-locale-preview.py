@@ -79,9 +79,11 @@ GUIDE_INDEX_SHA = "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490
 GUIDE_DETAIL_SHA = "8675dcd0a43b435409ce48067f0b31f234e8c326afe250bdda80914f14a4fa10"
 GUIDE_PINS = {
     "es": "8f162e2412a13fc034c799ccfbc69ab958bc94f254c49ec916e60972b8a1b6f1",
+    "browse-cues-es": "2296bdb31e760245a561336146cce6816da40d19fc49f5ec24abf48629c85857",
     "cue-prose-es": "6fa5106d42beb3cd555a9b5dba83ae7ed40dad5a8c35dc181772a2b740e4aeb9",
     "guide-supplement-es": "72e872c62a964a134d831e08bcddeff731625fc3312ec51d9749fbecd657c344",
     "pt-BR": "77ffb70ab6dcd784dc8ecce0b473a4b83afa7dbf0b473f1a35594b134032b2ad",
+    "browse-cues-pt-BR": "75d1972b992c35b9d82d448bd0b77878bd2e977ca8620392f7366c12b34daba2",
     "cue-prose-pt-BR": "d8d26793b1e0367e298ecc6fbbacfb95ecfd1d8d80e77f6d3763fc78b11a1ac2",
     "guide-supplement-pt-BR": "5100dc7acc65ceec7b713dc9e6d6029353e2812cd6ed8168d9ff6ef367d28b79",
 }
@@ -215,7 +217,7 @@ def render_private_guide_source(raw: str) -> str:
 
 
 def render_private_browse_source(raw: str) -> str:
-    return once(raw, """        snapshot == null ||
+    localized = once(raw, """        snapshot == null ||
         full.locales?.sourceSha256 != snapshot.sha256Hex)
       return null;
     return full.translated(offer.functionId, locale)?.guide;""", """        snapshot == null)
@@ -227,6 +229,68 @@ def render_private_browse_source(raw: str) -> str:
     if (full.locales?.sourceSha256 != snapshot.sha256Hex) return null;
     return full.translated(offer.functionId, locale)?.guide;""")
 
+
+    changes = (
+        ("    final offerCues = offer == null",
+         "    String displayTitle(OfficialAudio row) => reviewedFor(row)?.title ?? row.title;\n"
+         "    final localizedBrowse = _fullGuides?.privateGuides?.badge(locale) != null;\n"
+         "    String learnedText(LearnedLabel label) => localizedBrowse\n"
+         "        ? _localizedLearnedLabel(locale, label) : label.text;\n"
+         "    final offerCues = offer == null"),
+        ("title: Text(offer?.title ?? l10n.officialAudio)",
+         "title: Text(offer == null ? l10n.officialAudio : displayTitle(offer))"),
+        ("                    title: Text(\n                      first.title,",
+         "                    title: Text(\n                      displayTitle(first),"),
+        ("browsePlayEdition(first.title, first.edition)", "browsePlayEdition(displayTitle(first), first.edition)"),
+        ("                                first.title,", "                                displayTitle(first),"),
+        ("              [localized.title, localized.description].any(",
+         "              [localized.title, localized.description, localized.category, ...localized.cues].any("),
+        ("message: learned?.text ?? l10n.browseUnlearned,",
+         "message: learned == null ? l10n.browseUnlearned : learnedText(learned),"),
+        ("final summary = _summary(first, showLearned: false);",
+         "final summary = _summary(first, showLearned: false, locale: localizedBrowse ? locale : null, categoryOverride: reviewed?.category);"),
+        ("if (_summary(offer).isNotEmpty) Text(_summary(offer)),",
+         "if (_summary(offer, locale: localizedBrowse ? locale : null, categoryOverride: reviewedFor(offer)?.category).isNotEmpty)\n"
+         "                      Text(_summary(offer, locale: localizedBrowse ? locale : null, categoryOverride: reviewedFor(offer)?.category)),\n"
+         "                    if (localizedBrowse && offer.locale == 'en-US')\n"
+         "                      Text(locale == 'es' ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'),"),
+        ("String _summary(OfficialAudio offer, {bool showLearned = true}) {\n    final category = _guide(offer)?.category ?? '';",
+         "String _summary(OfficialAudio offer, {bool showLearned = true, String? locale, String? categoryOverride}) {\n"
+         "    final category = categoryOverride ?? _guide(offer)?.category ?? '';"),
+        ("        'Introductory session'", "        locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : 'Introductory session'"),
+        ("if (_learnedLabels[offer.assetId] case final label?) label.text,",
+         "if (_learnedLabels[offer.assetId] case final label?) _localizedLearnedLabel(locale, label),"),
+        ("if (_practiceLabel(offer) case final label?) label,",
+         "if (_practiceLabel(offer, locale: locale) case final label?) label,"),
+        ("String? _practiceLabel(OfficialAudio offer) {",
+         "String? _practiceLabel(OfficialAudio offer, {String? locale}) {"),
+        ("    return switch (count) {\n      0 => null,",
+         "    if (count > 0 && locale == 'es') return count == 1 ? '1 escucha completa' : '$count escuchas completas';\n"
+         "    if (count > 0 && locale == 'pt-BR') return count == 1 ? '1 reprodução completa' : '$count reproduções completas';\n"
+         "    return switch (count) {\n      0 => null,"),
+        ("  int _learningRead = 0;", """  static String _localizedLearnedLabel(String? locale, LearnedLabel label) => switch (locale) {
+    'es' => switch (label) {
+      LearnedLabel.exactRecording => 'Grabación aprendida',
+      LearnedLabel.personalFunction => 'Aprendida con tu función personal',
+      LearnedLabel.anotherEdition => 'Otra edición en el historial de aprendizaje',
+      LearnedLabel.guide => 'Guía en el historial de aprendizaje',
+    },
+    'pt-BR' => switch (label) {
+      LearnedLabel.exactRecording => 'Gravação aprendida',
+      LearnedLabel.personalFunction => 'Aprendida com sua função pessoal',
+      LearnedLabel.anotherEdition => 'Outra edição no histórico de aprendizado',
+      LearnedLabel.guide => 'Guia no histórico de aprendizado',
+    },
+    _ => label.text,
+  };
+
+  int _learningRead = 0;"""),
+    )
+    for old, new in changes:
+        localized = once(localized, old, new)
+    if localized.count("browsePlayLatest(first.title)") != 2:
+        raise ValueError("expected exact official Browse accessible title call sites")
+    return localized.replace("browsePlayLatest(first.title)", "browsePlayLatest(displayTitle(first))")
 
 MORNING_SHA = "ff23a290c950895b69ddcb046586f14339ba9256222ae233ec8e1a0235894935"
 MORNING_PINS = {tag: row["morning"] for tag, row in LANGUAGES.items()}
@@ -345,8 +409,12 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
                 or any(not isinstance(text, str) or not text.strip() for text in pack["entries"].values())):
             raise ValueError(f"{locale} affirmation receipt metadata is invalid")
         practice_prepared[locale] = raw
+    browse_payloads = {}
     for basename, digest in guide_pins.items():
-        source = read_regular(drafts / f"{basename}.json", 1024 << 10)
+        source_path = (HERE.parent / "localization/browse-cue-drafts" if basename.startswith("browse-cues-") else drafts) / f"{basename}.json"
+        source = read_regular(source_path, 1024 << 10)
+        if basename.startswith("browse-cues-"):
+            browse_payloads[basename] = source
         if sha256(source) != digest or json.loads(source).get("status") != "translation-draft":
             raise ValueError("unverified guide draft: " + basename)
     guide_preview_template = read_regular(HERE / "private_guide_preview.dart.in", 64 << 10)
@@ -411,6 +479,9 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
             dst.write(canary)
         with bridge.open("xb") as dst:
             dst.write(bridge_source)
+    for basename, payload in browse_payloads.items():
+        with (drafts / f"{basename}.json").open("xb") as dst:
+            dst.write(payload)
     for path, data_with_help in staged_language_help.items():
         path.write_text(data_with_help, encoding="utf-8")
     private.mkdir(mode=0o700)

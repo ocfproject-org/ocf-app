@@ -23,7 +23,7 @@ G = GATE["verify_archive"].__globals__
 class TestLocaleCanary(unittest.TestCase):
     def setUp(self):
         self.receipt = GATE["expected_receipt"]("es", "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
-        self.assertEqual(len(self.receipt["assets"]), 6)
+        self.assertEqual(len(self.receipt["assets"]), 7)
         english = {name: f"English {name}".encode() for name in GATE["ENGLISH"]}
         localized = {name: f"Spanish {name}".encode() for name in self.receipt["assets"]}
         self.receipt["assets"] = {name: self.sha(raw) for name, raw in localized.items()}
@@ -58,7 +58,7 @@ class TestLocaleCanary(unittest.TestCase):
         pair = GATE["expected_receipt"]("es,pt-BR", "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
         self.assertEqual(pair["schema"], 2)
         self.assertEqual(pair["locales"], ["es", "pt-BR"])
-        self.assertEqual(len(pair["assets"]), 12)
+        self.assertEqual(len(pair["assets"]), 14)
         for invalid in ["pt-BR,es", "es,es", "es,pt-PT"]:
             with self.assertRaisesRegex(ValueError, "Unexpected Preview locale marker"):
                 GATE["expected_receipt"](invalid, "a" * 40, "b" * 40, "0.1.0-alpha.239", 2239)
