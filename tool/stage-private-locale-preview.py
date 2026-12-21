@@ -73,6 +73,7 @@ PUBSPEC_SHA = "1148a09281aa6d57712feba2b360cfd5dab39e112da4fe1280fbd1afc1b6dc4f"
 PRACTICE_ENGLISH_SHA = "e1f80fce248609e77c17176909b20f5ef4c70b6c53ea9aecf0495894373ffe9e"
 PRACTICE_SOURCE_SHA = "b2a58a8002829a9e649ad4726bb7d763adf4399a2dae3425b7d620447d1a19c6"
 PRACTICE_PINS = {tag: row["affirmations"] for tag, row in LANGUAGES.items()}
+CANARY_ARB_MAX_BYTES = 256 << 10
 GUIDE_RENDERER_SHA = "e195fd4bc38e9c2fc9c7c9da51a162986e05d7018992b31996d769ad1b760726"
 BROWSE_SHA = "446f3a0d17e702ba713a327c5f06bd5b513db2beabb3995439b652289a046256"
 GUIDE_INDEX_SHA = "7792ab2a8c46cb315b14e2d04d599106639d8534d8445d601945ef7c90490cf0"
@@ -644,7 +645,7 @@ def stage(archive: Path, receipts: Path, practice_receipts: Path,
         )
         for loc in ("en", *locales):
             path = lib / "l10n" / f"app_{loc.replace('-', '_')}.arb"
-            current = read_regular(path, 128 << 10).decode()
+            current = read_regular(path, CANARY_ARB_MAX_BYTES).decode()
             staged_language_help[path] = android_canary_help(loc, current)
         marker_dir = root / "assets/locale-canary"
         bridge = lib / "android_locale_canary.dart"
