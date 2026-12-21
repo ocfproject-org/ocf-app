@@ -104,7 +104,9 @@ device or emulator version, and `result`: `passed` or `not-available`.
 specific installer, not a missing install/test. Each locale's proof must
 match every expected target for the site's platform: sharing a source commit
 does not let different bytes or another installer substitute. Unknown
-locales/targets are rejected. Source-only `check` is unchanged; legacy
+locales/targets are rejected. Every installer must have at least one passed
+site in each locale; acknowledging unavailable individual routes cannot
+stand in for running that locale at all. Source-only `check` is unchanged; legacy
 single-installer schema `1` receipts cannot qualify for strict release.
 
 A tested install payload is not interchangeable with a pre-store upload

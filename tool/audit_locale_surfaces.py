@@ -270,6 +270,7 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
     if unexpected:
         raise ValueError(f"Unknown evidence sites: {sorted(unexpected)[:5]}")
     misses = Counter()
+    exercised = set()
     for site in records:
         reviews = rows.get(site["id"], {})
         if not isinstance(reviews, dict) or (targets is not None and reviews.keys() - set(LOCALES)):
@@ -306,8 +307,17 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
                 if not isinstance(proof, dict) or proof.keys() - expected.keys():
                     raise ValueError(f"Unexpected installed target for {site['id']}/{locale}/{platform}")
                 for target, digest in expected.items():
-                    if not _installed_proof(proof.get(target), commit, digest):
+                    checked = proof.get(target)
+                    if not _installed_proof(checked, commit, digest):
                         misses[f"{locale}/{platform}/{target}"] += 1
+                    elif checked["result"] == "passed":
+                        exercised.add((locale, platform, target))
+    if targets is not None:
+        for locale in LOCALES:
+            for platform, expected in targets.items():
+                for target in expected:
+                    if (locale, platform, target) not in exercised:
+                        misses[f"{locale}/{platform}/{target}/no-passed-site"] += 1
     return misses
 
 def main():

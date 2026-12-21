@@ -178,6 +178,16 @@ class StrictReleaseEvidenceTest(unittest.TestCase):
                 self.assertEqual(self.result(), {"es/android/android-direct-arm64": 1})
                 proof[property] = previous
 
+    def test_all_unavailable_cannot_stand_in_for_exercising_a_locale(self):
+        for site in self.rows:
+            proof = self.evidence["sites"][site["id"]]["pt-BR"]["installed"]["android"]
+            proof["android-direct-x64"].update(
+                result="not-available", availability_reason="Synthetic unavailable surface",
+            )
+        self.assertEqual(self.result(), {
+            "pt-BR/android/android-direct-x64/no-passed-site": 1,
+        })
+
     def test_manifest_cannot_omit_platform_or_change_commit(self):
         self.manifest["targets"].pop("linux-deb-x64")
         with self.assertRaisesRegex(ValueError, "omits inventoried platforms"):
