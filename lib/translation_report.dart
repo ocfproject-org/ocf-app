@@ -127,7 +127,7 @@ class TranslationReportEntry extends StatelessWidget {
                 scope: value,
                 loadBuild: loadBuild,
                 launch: launch,
-                copy: copy,
+                copy: this.copy,
               ),
             ),
           ),
