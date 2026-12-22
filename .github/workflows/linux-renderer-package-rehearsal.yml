@@ -14,6 +14,11 @@ on:
       - packaging/prepare-linux-projectm.sh
       - packaging/linux-projectm-source-status.sh
       - packaging/test/test_linux_renderer_package.py
+      - packaging/check-linux-measured-engine.sh
+      - packaging/test/linux-visualizer-packaged-smoke.sh
+      - packaging/test/linux-visualizer-packaged-smoke.py
+      - lib/labs_measured_stereo.dart
+      - test/labs_measured_capability_test.dart
       - lib/now_playing.dart
       - lib/quick_play.dart
       - 'linux/**'
@@ -31,9 +36,11 @@ jobs:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
       FLUTTER_VERSION: '3.50.1'
       FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      OCF_MEASURED_REHEARSAL: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/regular-linux-visualizer-admission' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/regular-linux-visualizer-admission' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Test Linux Debian package preflight
         run: python3 packaging/test/test_linux_renderer_package.py
@@ -45,6 +52,9 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
+          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
+            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool
+          fi
           clang++ --version
           for module in libcurl libarchive; do
             pkg-config --modversion "$module"
@@ -65,6 +75,21 @@ jobs:
           mkdir "$OCF_LINUX_VISUALIZER_PREFIX"
           bash packaging/prepare-linux-projectm.sh "$OCF_LINUX_VISUALIZER_PREFIX"
           flutter pub get --enforce-lockfile
+          experimental=0
+          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
+            flutter test test/labs_measured_capability_test.dart
+            flutter test --dart-define=OCF_MAIN_PROJECTM_LINUX=true \
+              --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+              test/labs_measured_capability_test.dart
+            flutter test --dart-define=OCF_MAIN_PROJECTM_LINUX=true \
+              --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+              --dart-define=OCF_MAIN_PROJECTM_LINUX_ANALYSIS=true \
+              --dart-define=OCF_TEST_EXPECT_LINUX_MEASURED=true \
+              --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+              test/labs_measured_capability_test.dart test/experimental_visual_source_test.dart \
+              test/visual_focus_reference_test.dart test/labs_projectm_viewer_test.dart
+            experimental=1
+          fi
           # Exercise the same native bundle -> DEB boundary as the release job.
           # No real tag, changelog freeze, credential or release asset is needed.
           deb="$work/rehearsal.deb"
@@ -76,7 +101,28 @@ jobs:
              "$listing" == *'projectM-4.1.8-source.tar.gz'* ]]
           dpkg-deb --field "$deb" Package Version Architecture Depends
           bash packaging/smoke-release-deb.sh "$deb"
+          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
+            dpkg-deb --fsys-tarfile "$deb" |
+              tar -xOf - ./usr/lib/ocf-preview/lib/libocf_engine.so >"$work/baseline-engine.so"
+            symbols=$(nm --dynamic --defined-only "$work/baseline-engine.so")
+            if grep -E '[[:space:]]T[[:space:]]ocf_labs_analysis_(enable|spectrum)"$work/newer.deb"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900002+900002 \
+            OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
+            bash packaging/build-linux-preview.sh "$newer"
+          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
+            bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)"
+          fi
+          bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"
+ <<<"$symbols"; then
+              echo 'Ordinary renderer unexpectedly exports measured analysis.' >&2
+              exit 1
+            fi
+          fi
           newer="$work/newer.deb"
           OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900002+900002 \
+            OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
             bash packaging/build-linux-preview.sh "$newer"
+          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
+            bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)"
+          fi
           bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"

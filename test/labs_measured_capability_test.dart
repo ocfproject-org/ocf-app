@@ -9,9 +9,14 @@ void main() {
       const bool.fromEnvironment('OCF_TEST_EXPECT_REGULAR_MEASURED'),
     );
     expect(
+      regularLinuxMeasuredAnalysisEnabled,
+      const bool.fromEnvironment('OCF_TEST_EXPECT_LINUX_MEASURED'),
+    );
+    expect(
       labsMeasuredAnalysisEnabled,
       const bool.fromEnvironment('OCF_TEST_EXPECT_MEASURED') ||
-          const bool.fromEnvironment('OCF_TEST_EXPECT_REGULAR_MEASURED'),
+          const bool.fromEnvironment('OCF_TEST_EXPECT_REGULAR_MEASURED') ||
+          const bool.fromEnvironment('OCF_TEST_EXPECT_LINUX_MEASURED'),
     );
   });
 }
