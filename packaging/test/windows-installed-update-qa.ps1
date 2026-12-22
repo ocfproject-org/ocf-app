@@ -28,6 +28,12 @@ public static class OcfFixtureWin {
   private static extern bool GetUserObjectInformation(IntPtr h, int index, StringBuilder name, uint length, out uint needed);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder name, int count);
   [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder text, int count);
+  public static IntPtr[] VisibleDesktopWindows() {
+    var windows = new List<IntPtr>();
+    EnumWindows((h,p) => { if (IsWindowVisible(h)) windows.Add(h); return true; }, IntPtr.Zero);
+    return windows.ToArray();
+  }
   [DllImport("oleacc.dll")] private static extern int AccessibleObjectFromWindow(IntPtr h, uint obj, ref Guid iid, out IntPtr result);
   public static string ClientAccessibility(IntPtr h) {
     var iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
@@ -69,7 +75,8 @@ public static class OcfFixtureWin {
   public static string WindowInfo(IntPtr h) {
     var name = new StringBuilder(256); GetClassName(h,name,name.Capacity);
     uint owner; var tid = GetWindowThreadProcessId(h,out owner);
-    return "hwnd=" + h + " class=" + name + " pid=" + owner +
+    var title = new StringBuilder(512); GetWindowText(h,title,title.Capacity);
+    return "hwnd=" + h + " class=" + name + " title=" + title + " pid=" + owner +
       " visible=" + IsWindowVisible(h) + " desktop=" + ObjectName(GetThreadDesktop(tid));
   }
 }
@@ -80,6 +87,9 @@ $data=Join-Path $env:LOCALAPPDATA 'OCF Preview'
 $stage=Join-Path $env:LOCALAPPDATA 'OCF Setup Staging'
 $mode=Join-Path $env:LOCALAPPDATA 'ocf-fixture-mode.txt'
 $status=Join-Path $env:LOCALAPPDATA 'ocf-fixture-status.jsonl'
+$nativeTrace=Join-Path $env:LOCALAPPDATA 'ocf-fixture-native-setup.log'
+$script:observedProcesses=@{}
+$script:observedWindows=@{}
 $actions=Join-Path $env:LOCALAPPDATA 'ocf-fixture-actions'
 $script:sequence=0
 $exe=Join-Path $loc 'ocf_preview.exe'
@@ -216,7 +226,38 @@ function Find-MutexPrompt([Diagnostics.Process]$P) {
   }
   return $null
 }
+# Observe all new processes and visible top-level windows in the disposable
+# session, not only the anticipated Setup process name. Never act on these
+# diagnostic observations and never print arbitrary command lines.
+function Observe-Shell {
+  foreach($w in @(Get-CimInstance Win32_Process -Filter "SessionId=$session" | Where-Object {$_.ProcessId -notin $beforeLaunch})){
+    if($script:observedProcesses.ContainsKey($w.ProcessId)){continue}
+    $script:observedProcesses[$w.ProcessId]=$true
+    try{
+      $sid=(Invoke-CimMethod -InputObject $w -MethodName GetOwnerSid).Sid
+      $same=$sid -ceq $ExpectedSid
+    }catch{$same='unknown'}
+    Write-Host "Observed new process PID=$($w.ProcessId) parent=$($w.ParentProcessId) sameAccount=$same name=$($w.Name)"
+  }
+  foreach($hwnd in [OcfFixtureWin]::VisibleDesktopWindows()){
+    $info=[OcfFixtureWin]::WindowInfo($hwnd)
+    if(!$script:observedWindows.ContainsKey($info)){
+      $script:observedWindows[$info]=$true
+      Write-Host "Observed visible native window: $info"
+    }
+  }
+}
 function Report-CandidateProcesses {
+  Observe-Shell
+  if(Test-Path -LiteralPath $nativeTrace){
+    Write-Host 'Native launcher trace:'
+    Get-Content -LiteralPath $nativeTrace | Write-Host
+  }else{Write-Host 'No native launcher trace was created.'}
+  Write-Host "Reported Explorer owners in session:"
+  foreach($shell in @(Get-CimInstance Win32_Process -Filter "SessionId=$session AND Name='explorer.exe'")){
+    $owner=Invoke-CimMethod -InputObject $shell -MethodName GetOwnerSid
+    Write-Host "Explorer PID=$($shell.ProcessId) sameAccount=$($owner.Sid -ceq $ExpectedSid)"
+  }
   $found=@(Candidate-Processes)
   Write-Host "New same-account candidate processes: $($found.Count)"
   foreach($process in $found){
@@ -295,6 +336,7 @@ try {
   # entry points. Security prompts are never dismissed or bypassed here.
   try {
     $entry=Await {
+      Observe-Shell
       foreach($process in @(Candidate-Processes)){
         $process.Refresh()
         $mutexPrompt=Find-MutexPrompt $process
@@ -305,6 +347,7 @@ try {
       }
     } 'native ShellExecuteEx opened AppMutex prompt or real Setup' 90
   }catch{Report-CandidateProcesses;throw}
+  if(Test-Path -LiteralPath $nativeTrace){Get-Content -LiteralPath $nativeTrace | Write-Host}
   Assert-A
   Write-Host 'Native candidate dialog opened from actual app consent under same account/session.'
   if(!$p.CloseMainWindow() -or !$p.WaitForExit(15000)){throw 'Baseline did not close normally.'}

@@ -32,7 +32,13 @@ jobs:
             $v="0.1.0-alpha.$n"
             $target='lib/main.dart'
             $flag='false'
-            if($n -eq '48001'){$target='packaging/test/windows-installed-update-entry.dart';$flag='true'}
+            if($n -eq '48001'){
+              $target='packaging/test/windows-installed-update-entry.dart'
+              $flag='true'
+              $env:OCF_SETUP_REHEARSAL_TRACE='1'
+            } else {
+              Remove-Item Env:OCF_SETUP_REHEARSAL_TRACE -ErrorAction SilentlyContinue
+            }
             flutter build windows --release --no-pub "--target=$target" "--build-name=$v" "--build-number=$n" "--dart-define=OCF_APP_VERSION=$v" "--dart-define=OCF_APP_BUILD=$n" "--dart-define=OCF_WINDOWS_SETUP_FIXTURE=$flag"
             if($LASTEXITCODE -ne 0){throw "Native build $n failed."}
             $zip=Join-Path $out "ocf-preview_$($v)_windows-x64.zip"

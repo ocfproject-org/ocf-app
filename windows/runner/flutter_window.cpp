@@ -93,6 +93,9 @@ bool FlutterWindow::OnCreate() {
         }
         if (launch) {
           const bool admitted = !local.empty() && local == checked_path;
+#ifdef OCF_SETUP_REHEARSAL_TRACE
+          ocf::setup_update::TraceSetupLaunch("MethodChannelAdmission", admitted ? 1 : 0);
+#endif
           if (admitted) checked_path.clear();
           result->Success(flutter::EncodableValue(admitted && launcher.Begin(owner, local)));
           return;
