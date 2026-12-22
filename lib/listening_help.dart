@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,8 +137,17 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
-List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
+List<HelpArticle> _allAppGuides(
+  AppLocalizations copy, {
+  bool regularLocaleAvailable = false,
+}) => [
   _appGuides.first,
+  if (regularLocaleAvailable)
+    _nativeGuide('app-language', copy.languageLabel, [
+      _nativeSection('personal-practice', copy.helpTopicPractice, [
+        copy.regularLanguageHelp,
+      ]),
+    ]),
   _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
@@ -160,6 +170,13 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpPreviewUpdatesKeepData,
     ]),
   ]),
+  if (Platform.isWindows)
+    _nativeGuide('app-windows-setup-updates', copy.winUpdateHelpTitle, [
+      _nativeSection('windows-setup-check', copy.winUpdateHelpTitle, [
+        copy.winUpdateHelpCheck,
+        copy.winUpdateHelpConsent,
+      ]),
+    ]),
   for (final article in _appGuides.skip(1))
     if (article.id == AppHelpTopic.create.id)
       (
@@ -459,12 +476,14 @@ class ListeningHelpPage extends StatefulWidget {
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
   final Future<bool> Function(Uri) open;
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final bool regularLocaleAvailable;
 
   @override
   State<ListeningHelpPage> createState() => _ListeningHelpPageState();
@@ -549,7 +568,10 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
-            final appGuides = _allAppGuides(l10n);
+            final appGuides = _allAppGuides(
+              l10n,
+              regularLocaleAvailable: widget.regularLocaleAvailable,
+            );
             final searching = query.trim().isNotEmpty;
             final results = searching
                 ? help.search(query, within: [...appGuides, ...references])

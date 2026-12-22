@@ -28,6 +28,19 @@ val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-instal
 check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
     "The GitHub Preview installer cannot be included in a Play or F-Droid build."
 }
+// Ordinary locale builds must be explicitly staged. Empty properties keep
+// the current English distribution unchanged. A partial marker is invalid.
+val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
+val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-sha256").orNull.orEmpty()
+val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
+if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || regularLocaleRevision.isNotEmpty()) {
+    check(
+        !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
+            regularLocaleRevision.matches(Regex("[a-f0-9]{40}")) &&
+            ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
+                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
+    ) { "Regular locale receipt requires an exact ordinary Android distribution." }
+}
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -71,6 +84,9 @@ android {
         buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
         buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
         buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
+        buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")
+        buildConfigField("String", "OCF_REGULAR_LOCALE_RECEIPT_SHA256", "\"$regularLocaleReceipt\"")
+        buildConfigField("String", "OCF_REGULAR_LOCALE_APP_REVISION", "\"$regularLocaleRevision\"")
         minSdk = 24
         targetSdk = 36
         if (storeUnsigned) {
@@ -147,7 +163,7 @@ androidComponents {
         }
     }
     beforeVariants(selector().all()) { variant ->
-        if (githubPreviewInstaller && variant.buildType != "release") variant.enable = false
+        if ((githubPreviewInstaller || regularLocaleChannel.isNotEmpty()) && variant.buildType != "release") variant.enable = false
     }
 }
 kotlin {

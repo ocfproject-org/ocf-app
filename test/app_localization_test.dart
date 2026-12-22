@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,39 @@ class _DelayedLanguage extends _Language {
 }
 
 void main() {
+  test('Spanish and Brazilian Portuguese cover every English UI key', () async {
+    Map<String, dynamic> resource(String locale) =>
+        jsonDecode(File('lib/l10n/app_$locale.arb').readAsStringSync())
+            as Map<String, dynamic>;
+    Set<String> keys(Map<String, dynamic> values) =>
+        values.keys.where((key) => !key.startsWith('@')).toSet();
+    final english = keys(resource('en'));
+    expect(keys(resource('es')), containsAll(english));
+    expect(
+      keys({...resource('pt'), ...resource('pt_BR')}),
+      containsAll(english),
+    );
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final es = await AppLocalizations.delegate.load(const Locale('es'));
+    final pt = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
+    expect(
+      es.helpPreviewUpdatesScreenshot,
+      resource('es')['helpPreviewUpdatesScreenshot'],
+    );
+    expect(
+      pt.helpPreviewUpdatesScreenshot,
+      resource('pt')['helpPreviewUpdatesScreenshot'],
+    );
+    expect(
+      es.helpPreviewUpdatesScreenshot,
+      isNot(en.helpPreviewUpdatesScreenshot),
+    );
+    expect(
+      pt.helpPreviewUpdatesScreenshot,
+      isNot(en.helpPreviewUpdatesScreenshot),
+    );
+  });
+
   test(
     'Spanish draft delegate preserves placeholders and block plurals',
     () async {

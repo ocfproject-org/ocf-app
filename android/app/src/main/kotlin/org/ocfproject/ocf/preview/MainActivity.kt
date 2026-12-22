@@ -347,6 +347,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                     }
+                    "regularLocaleEvidence" -> result.success(AndroidRegularLocaleAdmission.read(this))
                     "appBuildInfo" -> {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(packageName, 0)

@@ -160,6 +160,7 @@ class PracticeReader extends StatefulWidget {
     this.saveRoutine,
     this.saveRoutineWithAffirmations,
     this.loadCueChoices = loadMorningCues,
+    this.loadCuePresentation,
     this.recordAffirmations,
     this.morningPlayback,
     this.openAffirmationLibrary,
@@ -179,6 +180,7 @@ class PracticeReader extends StatefulWidget {
   final SaveMorningRoutine? saveRoutine;
   final SaveMorningWithAffirmations? saveRoutineWithAffirmations;
   final LoadMorningCues loadCueChoices;
+  final LoadMorningCuePresentation? loadCuePresentation;
   final Future<void> Function({String? wording})? recordAffirmations;
   final Widget? morningPlayback;
   final Future<void> Function()? openAffirmationLibrary;
@@ -329,6 +331,7 @@ class _PracticeReaderState extends State<PracticeReader> {
   }
 
   Locale? _catalogLocale;
+  MorningCuePresentation? Function(JsonObject)? _cuePresentation;
 
   @override
   void didChangeDependencies() {
@@ -339,6 +342,7 @@ class _PracticeReaderState extends State<PracticeReader> {
     _catalogLocale = locale;
     // Do not offer old-language lines while a new catalog is loading.
     _catalog = null;
+    _cuePresentation = null;
     _load();
   }
 
@@ -375,7 +379,21 @@ class _PracticeReaderState extends State<PracticeReader> {
       }
     }
 
-    await Future.wait([loadLibrary(), loadCatalog()]);
+    Future<void> loadCuePresentation() async {
+      final load = widget.loadCuePresentation;
+      if (widget.destination != PracticeReaderDestination.morning ||
+          load == null || _cuePresentation != null) return;
+      try {
+        final resolve = await load();
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _cuePresentation = resolve);
+        }
+      } catch (_) {
+        // Unsupported or invalid translation sources cannot rewrite saved cues.
+      }
+    }
+
+    await Future.wait([loadLibrary(), loadCatalog(), loadCuePresentation()]);
     if (mounted && generation == _loadGeneration) {
       setState(() => _loading = false);
     }
@@ -718,7 +736,54 @@ class _PracticeReaderState extends State<PracticeReader> {
     );
   }
 
-  ({String text, String label}) _cue(JsonObject row) {
+  String? _cueKey(JsonObject row) =>
+      row['kind'] != 'function' || _cuePresentation?.call(row) == null
+      ? morningChoiceKey(row)
+      : canonical(['localized-morning-cue', row['subject'], row['command']]);
+
+  Future<List<MorningCueChoice>> _cueChoices() async {
+    final choices = await widget.loadCueChoices(_library ?? {});
+    final resolve = _cuePresentation;
+    if (resolve == null) return choices;
+    final tag = _catalogLocale?.toLanguageTag();
+    final known = <String, MorningCueChoice>{};
+    final historical = <String, MorningCueChoice>{};
+    for (final choice in choices) {
+      final display = resolve(choice.row);
+      if (choice.row['kind'] == 'hplus') {
+        if (display != null) {
+          historical[choice.row['command'] as String] = (
+            title: display.label,
+            text: display.text,
+            group: choice.group,
+            row: choice.row,
+          );
+        }
+        continue;
+      }
+      if (display != null) {
+        final key = _cueKey(choice.row)!;
+        final guide = choice.row['guide'] as JsonObject;
+        if (!known.containsKey(key) || guide['locale'] == tag) {
+          known[key] = choice;
+        }
+      }
+    }
+    final added = <String>{};
+    return [
+      for (final choice in choices)
+        if (choice.row['kind'] == 'hplus')
+          historical[choice.row['command']] ?? choice
+        else if (resolve(choice.row) == null)
+          choice
+        else if (added.add(_cueKey(choice.row)!))
+          known[_cueKey(choice.row)!]!,
+    ];
+  }
+
+  MorningCuePresentation _cue(JsonObject row) {
+    final presentation = _cuePresentation?.call(row);
+    if (presentation != null) return presentation;
     return switch (row['kind']) {
       'function' => (
         text: _guideCue(row) ?? ocfStrings(context).prCueMissing,
@@ -787,8 +852,8 @@ class _PracticeReaderState extends State<PracticeReader> {
                               row['id'] as String: row['text'] as String,
                         },
                         cue: _cue,
-                        loadChoices: () =>
-                            widget.loadCueChoices(_library ?? {}),
+                        cueKey: _cueKey,
+                        loadChoices: _cueChoices,
                       ),
                     ),
                   );

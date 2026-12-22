@@ -276,6 +276,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes the app’s menus and translated controls. Recording language and cue wording do not change.';
 
   @override
+  String get regularLanguageHelp =>
+      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.';
+
+  @override
   String get languageLoadError => 'Could not read the saved app language.';
 
   @override
@@ -5330,4 +5334,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helpTimelineClock =>
       'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.';
+
+  @override
+  String get winUpdateCheck => 'Check for Windows updates';
+
+  @override
+  String get winUpdateNone => 'No newer Windows setup is available.';
+
+  @override
+  String get winUpdateError =>
+      'Could not verify the Windows update. Try again or visit the official releases page.';
+
+  @override
+  String get winUpdateDownload => 'Download setup';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copy installer path';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Installer path copied. Open it in File Explorer and follow Windows prompts.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.';
+
+  @override
+  String get winUpdateOpen => 'Open Windows setup';
+
+  @override
+  String get winUpdateUnsigned =>
+      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Windows update $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Windows Setup updates';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.';
+
+  @override
+  String get winUpdateOpenNotes => 'Open release notes';
 }

@@ -11,6 +11,38 @@ import 'package:ocf_preview/quick_play.dart';
 void main() {
   final asset = File('assets/help/listening-help.json');
 
+  testWidgets('provisional language help appears only for admitted builds', (
+    tester,
+  ) async {
+    final help = ListeningHelp.parse(asset.readAsStringSync());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListeningHelpPage(load: () async => help),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('App language'), findsNothing);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListeningHelpPage(
+          key: const ValueKey('marked'),
+          load: () async => help,
+          regularLocaleAvailable: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App language'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Official recordings remain in their original language.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Quick Play opens its offline guide without losing setup', (
     tester,
   ) async {

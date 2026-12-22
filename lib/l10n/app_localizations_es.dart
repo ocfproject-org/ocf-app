@@ -280,6 +280,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambia los menús y controles traducidos de la aplicación. No cambia el idioma de las grabaciones ni el texto de las frases de activación.';
 
   @override
+  String get regularLanguageHelp =>
+      'El español y el portugués de Brasil incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original.';
+
+  @override
   String get languageLoadError =>
       'No se pudo leer el idioma guardado de la aplicación.';
 
@@ -5130,7 +5134,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+      'Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub.';
 
   @override
   String get helpPreviewUpdatesCheck =>
@@ -5435,4 +5439,59 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get helpTimelineClock =>
       'Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla.';
+
+  @override
+  String get winUpdateCheck => 'Buscar actualizaciones para Windows';
+
+  @override
+  String get winUpdateNone => 'No hay un instalador de Windows más reciente.';
+
+  @override
+  String get winUpdateError =>
+      'No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.';
+
+  @override
+  String get winUpdateDownload => 'Descargar instalador';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copiar la ruta del instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Esperando a Windows. Si aparece un aviso de seguridad, revísalo allí. No abras una segunda copia.';
+
+  @override
+  String get winUpdateOpen => 'Abrir el instalador de Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novedades de $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Actualización de Windows $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Actualizaciones del instalador de Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas de la versión';
 }

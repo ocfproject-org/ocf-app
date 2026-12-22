@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         LicenseEntryWithLineBreaks,
         LicenseRegistry,
+        defaultTargetPlatform,
+        kIsWeb,
         kReleaseMode;
 import 'package:flutter/services.dart';
 
@@ -70,6 +72,9 @@ import 'quick_play.dart';
 import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
+import 'morning_cue_catalog.dart';
+import 'official_function_guide.dart';
+import 'regular_locale_admission.dart';
 import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
@@ -94,8 +99,13 @@ import 'timeline_page.dart';
 import 'welcome.dart';
 import 'web_backup_page.dart';
 import 'web_backup_store.dart';
+import 'windows_setup_update.dart';
 
-void main() {
+Future<void> main() async {
+  if (Platform.isWindows) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await initializeWindowsSetupUpgrade();
+  }
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const DiagnosticRenderFallback();
   }
@@ -124,6 +134,25 @@ void main() {
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
+  if (kReleaseMode && !kIsWeb && Platform.isAndroid &&
+      const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
+    WidgetsFlutterBinding.ensureInitialized();
+    unawaited(resolveInstalledRegularLocales(
+      enabled: true,
+      platform: defaultTargetPlatform,
+      isWeb: kIsWeb,
+      expectedChannel: const bool.fromEnvironment('OCF_STORE_BUILD')
+          ? 'play' : 'github-preview',
+    ).then((admitted) {
+      runApp(admitted == null ? const OcfPreview() : OcfPreview(
+        languageChoices: admitted.languageChoices,
+        personalDraftLoader: admitted.personal,
+        regularLocales: admitted,
+      ));
+      startLinuxStallPulse();
+    }));
+    return;
+  }
   runApp(const OcfPreview());
   startLinuxStallPulse();
 }
@@ -136,15 +165,17 @@ class OcfPreview extends StatefulWidget {
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
     this.personalDraftLoader,
+    this.regularLocales,
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
-  // Release entry point always uses the approved choices. Tests inject drafts.
+  // The default remains English; a verified ordinary Android payload or tests may inject other choices.
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
+  final RegularLocaleContent? regularLocales;
   final WelcomeStore welcome;
 
   @override
@@ -241,7 +272,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     try {
       await widget.language.save(value);
       if (mounted) setState(() => _language = value);
-      if (Platform.isAndroid && OcfLanguage.supportedLocales.length > 1) {
+      if (Platform.isAndroid && widget.regularLocales != null && widget.languageChoices.length > 2) {
         try {
           await const MethodChannel(
             'org.ocfproject.ocf/playback-copy',
@@ -297,6 +328,7 @@ class _OcfPreviewState extends State<OcfPreview> {
             language: _language,
             languageChoices: widget.languageChoices,
             personalDraftLoader: widget.personalDraftLoader,
+            regularLocales: widget.regularLocales,
             onLanguageChanged: _languageBusy ? null : _chooseLanguage,
             languageError: _languageError,
             languageReadFailed: _languageReadFailed,
@@ -318,6 +350,7 @@ class ListeningPage extends StatefulWidget {
     this.language = OcfLanguage.device,
     this.languageChoices = OcfLanguage.approvedChoices,
     this.personalDraftLoader,
+    this.regularLocales,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
@@ -333,6 +366,7 @@ class ListeningPage extends StatefulWidget {
   final OcfLanguage language;
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
+  final RegularLocaleContent? regularLocales;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -1918,9 +1952,8 @@ class _ListeningPageState extends State<ListeningPage>
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
-            await loadPracticeCatalog(
-              locale: Localizations.localeOf(routeContext),
-            ),
+            await (widget.regularLocales?.practice(Localizations.localeOf(routeContext)) ??
+                loadPracticeCatalog(locale: Localizations.localeOf(routeContext))),
           ),
           initialScript: wording,
           useMorningByDefault: useMorningByDefault,
@@ -2115,6 +2148,8 @@ class _ListeningPageState extends State<ListeningPage>
     final route = MaterialPageRoute<void>(
       builder: (_) => OfficialPage(
         offlineDownload: _officialSaveDownload,
+        loadFunctionGuides: () => OfficialFunctionGuides.load(regularGuides: widget.regularLocales?.guides),
+        localizedTranscriptLoader: widget.regularLocales?.personal,
         library: library,
         engine: engine,
         onStarted: _officialStarted,
@@ -2438,9 +2473,12 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (routeContext) => PracticeReader(
         destination: destination,
         loadLibrary: store.load,
-        loadCatalog: () => loadPracticeCatalog(
-          locale: Localizations.localeOf(routeContext),
-        ),
+        loadCatalog: () => widget.regularLocales?.practice(Localizations.localeOf(routeContext)) ??
+            loadPracticeCatalog(locale: Localizations.localeOf(routeContext)),
+        loadCueChoices: (saved) => widget.regularLocales?.morning(saved, Localizations.localeOf(routeContext)) ??
+            loadMorningCues(saved),
+        loadCuePresentation: widget.regularLocales == null ? null : () =>
+            widget.regularLocales!.presentation(Localizations.localeOf(routeContext)),
         importBackup: _openWebsiteBackup,
         openReminders:
             Platform.isAndroid &&
@@ -2802,6 +2840,7 @@ class _ListeningPageState extends State<ListeningPage>
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
                   builder: (helpContext) => ListeningHelpPage(
+                    regularLocaleAvailable: widget.regularLocales != null,
                     openOfficial: browsable
                         ? () => _official(from: l10n.listeningHelp)
                         : null,
@@ -2836,13 +2875,13 @@ class _ListeningPageState extends State<ListeningPage>
                   language: switch (language) {
                     OcfLanguage.device => l10n.systemLanguage,
                     OcfLanguage.english => 'English',
-                    OcfLanguage.spanish => 'Español',
-                    OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
+                    OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
+                    OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
                   },
               },
             ),
           ),
-          Text(l10n.languageHelp),
+          Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
           if (widget.languageError)
             Semantics(
               liveRegion: true,

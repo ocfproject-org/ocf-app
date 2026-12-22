@@ -79,5 +79,22 @@
     ],
     "in_app_screenshot": "docs/screenshots/android-preview-app-update-available.png",
     "capture": "Signed Android Preview ARM64 on a clean API 36 emulator, source 4dea0103126d4c4f5d6be6fa23a49103755fd826, English at 1080×1920, installed build identifies as Alpha.222 and offers public Alpha.224"
+  },
+  "feature-windows-direct-setup-update.txt": {
+    "name": "Windows Setup updates",
+    "help_id": "app-windows-setup-updates",
+    "screenshots": [
+      "docs/screenshots/windows-setup-updates-settings.png"
+    ],
+    "capture": "Actual standard-user Windows Settings About, paired no-publication run 50910377041, fixture Alpha.246; exact updater source 3cfdd6e1cab27db7adf809c5ab639cc3956d0775 and Setup source e98e8dc3e3f4eb12046cef82ac9f3d83846fa1a4. Synthetic test profile; client-only capture."
+  },
+  "feature-regular-android-locale-pair.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/function-detail-linux.png",
+      "docs/screenshots/create-linux.png"
+    ],
+    "capture": "Existing Alpha.147 Linux screenshots of the function detail and Create entry screens; they remain navigation references for reading a guide and building a personal session, not captures of the new Android language picker or translated content. Capture the verified Android release in English, Spanish and Brazilian Portuguese before delivery."
   }
 }
