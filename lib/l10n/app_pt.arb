@@ -1440,5 +1440,7 @@
   "timelineCueHelp": "Toca quando o áudio do próximo bloco começa a entrar ou no horário de início quando não há transição antecipada. Não toca no início da reprodução. Ao avançar para o meio do som, o restante é ignorado.",
   "timelineCueTimingHint": "O som acompanha a transição real, que pode começar antes do início do bloco.",
   "timelineMixEngineUnsupported": "Este mecanismo de áudio não oferece suporte a blocos silenciosos, ruído de fundo ou sons de transição.",
-  "timelineOptionalSounds": "Sons opcionais da sequência"
+  "timelineOptionalSounds": "Sons opcionais da sequência",
+  "helpTimelineSounds": "Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco.",
+  "helpTimelineClock": "Início e Fim mostram os tempos de cada bloco na sequência. O som pode começar antes do início se o fundo seguinte entrar com uma transição antecipada. Não toca ao iniciar a sequência, e ao avançar para o meio do som, o restante é ignorado. A reprodução e a exportação FLAC usam a mesma mistura."
 }

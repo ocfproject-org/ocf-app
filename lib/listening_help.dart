@@ -160,7 +160,22 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpPreviewUpdatesKeepData,
     ]),
   ]),
-  ..._appGuides.skip(1),
+  for (final article in _appGuides.skip(1))
+    if (article.id == AppHelpTopic.create.id)
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
+            copy.helpTimelineSounds,
+            copy.helpTimelineClock,
+          ]),
+        ],
+      )
+    else
+      article,
 ];
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';

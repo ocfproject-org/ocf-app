@@ -5383,6 +5383,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get timelineOptionalSounds => 'Sons opcionais da sequência';
+
+  @override
+  String get helpTimelineSounds =>
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco.';
+
+  @override
+  String get helpTimelineClock =>
+      'Início e Fim mostram os tempos de cada bloco na sequência. O som pode começar antes do início se o fundo seguinte entrar com uma transição antecipada. Não toca ao iniciar a sequência, e ao avançar para o meio do som, o restante é ignorado. A reprodução e a exportação FLAC usam a mesma mistura.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

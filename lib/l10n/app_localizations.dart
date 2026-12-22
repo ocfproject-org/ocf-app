@@ -8901,6 +8901,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional timeline sounds'**
   String get timelineOptionalSounds;
+
+  /// No description provided for @helpTimelineSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.'**
+  String get helpTimelineSounds;
+
+  /// No description provided for @helpTimelineClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.'**
+  String get helpTimelineClock;
 }
 
 class _AppLocalizationsDelegate

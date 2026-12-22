@@ -5415,4 +5415,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timelineOptionalSounds => 'Sonidos opcionales de la secuencia';
+
+  @override
+  String get helpTimelineSounds =>
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque.';
+
+  @override
+  String get helpTimelineClock =>
+      'Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla.';
 }

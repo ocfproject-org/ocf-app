@@ -113,6 +113,22 @@ int main(int argc, char** argv) {
   auto after_seek = TS::reopen(noise->plan(), 12000, code);
   assert(after_seek);
   assert_pcm(*after_seek, 24000, {{0, wanted.at(12000)}, {1, wanted.at(12001)}});
+  for (const auto color : {ocf::NoiseKind::pink, ocf::NoiseKind::brown}) {
+    auto colored = TS::open(empty_holds, 2, code, nullptr, 0, 0, nullptr,
+        false, false, true, false, nullptr, 1, std::nullopt,
+        {color, TS::TransitionCue::none});
+    assert(colored);
+    auto seek = TS::reopen(colored->plan(), 21000, code);
+    assert(seek);
+    ocf::Noise reference_l(0xd8372309), reference_r(0x74a2bf19);
+    std::map<std::uint64_t, ocf::Stereo> expected;
+    for (std::uint64_t i = 0; i <= 21020; ++i) {
+      const auto l = reference_l.sample(color);
+      const auto r = reference_r.sample(color);
+      if (i >= 21000) expected[i - 21000] = {.055f*l, .055f*r};
+    }
+    assert_pcm(*seek, 15000, expected);
+  }
   auto tone = TS::open(empty_holds, 2, code, nullptr, 0, 0, nullptr,
       false, false, true, false, nullptr, 1, std::nullopt,
       {std::nullopt, TS::TransitionCue::chime});

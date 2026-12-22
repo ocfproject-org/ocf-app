@@ -24,6 +24,7 @@ you installed outside this channel.
 - **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Choose an existing Library track, or use **Open an audio file** on Android, Linux or Windows to play a file without adding it to the Library. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Numbered Focus presets are grouped with their variants, including MSS. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have. Keep browsing or play a saved preset while downloads run. A brief on-screen message confirms completion, even if you leave the picker.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers. [Queue editions and resume after a restart](localization/offline-edition-queue.md).
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
+- **Add optional timeline sounds.** In **Create → Timeline**, choose continuous white, pink, or brown noise, or a gentle chime or gong for block transitions. Both are off by default. Fixed-length blocks can be silent, and each block shows In, Out, and duration. The same sounds carry into FLAC export.
 - **Blend timeline backgrounds.** In **Create → Timeline**, choose **Bed transition fade** to adjust the transition between adjacent background beds. Auto keeps the previous behavior; short blocks or limited audio can shorten longer fades. [Timeline bed transitions](docs/timeline-bed-transitions.md).
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
@@ -47,6 +48,10 @@ The Linux examples below are from Alpha.147. Quick Play and the Visualizer are s
 Timeline’s four-second bed transition, shown in a Flutter test with a synthetic session.
 
 <img src="docs/screenshots/timeline-bed-transition.png" alt="Timeline with a four-second bed transition selected" width="420">
+
+Optional timeline sounds and block clocks, shown in a Flutter test with synthetic timed blocks.
+
+<img src="docs/screenshots/timeline-optional-sounds.png" alt="Timeline with pink noise and gentle chime selected, and two timed blocks showing In, Out, and duration" width="420">
 
 ### Quick Play
 <img src="docs/screenshots/quick-play-android.png" alt="Quick Play with an external WAV selected, Ocean surf added, and the loop set to Until stopped" width="300"> <img src="docs/screenshots/quick-play-presets-android.png" alt="The Focus picker places MSS variants beside Focus 10 and Focus 12 and has a Download missing presets action" width="300">

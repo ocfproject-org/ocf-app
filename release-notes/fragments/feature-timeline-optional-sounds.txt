@@ -1,0 +1,1 @@
+Add continuous background noise or a gentle chime or gong between timeline blocks. Create timed silent blocks and see each block’s In, Out and duration. Playback and FLAC exports use the same mix.

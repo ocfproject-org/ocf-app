@@ -1471,5 +1471,7 @@
   "timelineCueHelp": "Suena cuando el audio del bloque siguiente empieza a entrar, o a la hora de inicio si no hay fundido anticipado. No suena al iniciar la reproducción. Al saltar a mitad del sonido, se omite el resto.",
   "timelineCueTimingHint": "El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.",
   "timelineMixEngineUnsupported": "Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.",
-  "timelineOptionalSounds": "Sonidos opcionales de la secuencia"
+  "timelineOptionalSounds": "Sonidos opcionales de la secuencia",
+  "helpTimelineSounds": "En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque.",
+  "helpTimelineClock": "Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla."
 }
