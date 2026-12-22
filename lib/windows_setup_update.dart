@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -233,6 +234,27 @@ Future<T> _transfer<T>(
   Future<T> Function(HttpClientResponse) consume, {
   bool asset = false,
 }) async {
+  // Rehearsal-only transport, never ship this branch.
+  if (const bool.fromEnvironment('OCF_WINDOWS_SETUP_FIXTURE')) {
+    final root = Platform.environment['OCF_WINDOWS_SETUP_FIXTURE_ROOT'];
+    if (root == null) throw const FormatException('Missing fixture root');
+    final local = Platform.environment['LOCALAPPDATA']!;
+    final mode = File('$local\\ocf-fixture-mode.txt').readAsStringSync().trim();
+    final expected = 'ocf-preview_0.1.0-alpha.48002_windows-x64-setup.exe';
+    final File file;
+    if (!asset && uri.toString() == _api) {
+      file = File('$root\\inventory.json');
+    } else if (asset && uri.toString() ==
+        '$_origin/download/v0.1.0-alpha.48002/$expected.sha256') {
+      file = File('$root\\$expected.sha256');
+    } else if (asset && uri.toString() ==
+        '$_origin/download/v0.1.0-alpha.48002/$expected') {
+      file = File('$root\\${mode == 'mismatch' ? 'mismatch.exe' : expected}');
+    } else {
+      throw const FormatException('Unexpected fixture URL');
+    }
+    return consume(_SetupFixtureResponse(file));
+  }
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 15)
     ..autoUncompress = false;
@@ -508,4 +530,19 @@ Future<StagedWindowsSetup> stageWindowsSetup(
     await discard();
     rethrow;
   }
+}
+
+class _SetupFixtureResponse extends Stream<List<int>>
+    implements HttpClientResponse {
+  _SetupFixtureResponse(this.file);
+  final File file;
+  @override
+  int get contentLength => file.lengthSync();
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int>)? onData,
+      {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
+    file.openRead().listen(onData, onError: onError, onDone: onDone,
+      cancelOnError: cancelOnError);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

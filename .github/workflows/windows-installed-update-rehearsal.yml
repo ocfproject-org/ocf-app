@@ -1,0 +1,45 @@
+name: Installed Windows Setup update rehearsal (no publication)
+on:
+  push:
+    branches: [test/windows-installed-update-20261222]
+permissions:
+  contents: read
+jobs:
+  installed-update:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/test/windows-installed-update-20261222'
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'ocf-installed-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') { throw 'Unexpected Flutter revision.' }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Package exact A and B from this source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency verification failed.' }
+          $out=Join-Path $env:RUNNER_TEMP 'ocf-installed-update'
+          $null=New-Item -ItemType Directory -Path $out
+          foreach ($n in @('48001','48002')){
+            $v="0.1.0-alpha.$n"
+            $target='lib/main.dart'
+            $flag='false'
+            if($n -eq '48001'){$target='packaging/test/windows-installed-update-entry.dart';$flag='true'}
+            flutter build windows --release --no-pub "--target=$target" "--build-name=$v" "--build-number=$n" "--dart-define=OCF_APP_VERSION=$v" "--dart-define=OCF_APP_BUILD=$n" "--dart-define=OCF_WINDOWS_SETUP_FIXTURE=$flag"
+            if($LASTEXITCODE -ne 0){throw "Native build $n failed."}
+            $zip=Join-Path $out "ocf-preview_$($v)_windows-x64.zip"
+            Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath $zip
+            .\packaging\build-windows-setup.ps1 -Zip $zip -ZipSha256 (Get-FileHash -LiteralPath $zip).Hash -PlannedVersion "$v+$n" -OutputDirectory $out
+          }
+      - name: Installed About consent, negative controls, native standard-user handoff and upgrade
+        shell: pwsh
+        run: |
+          .\packaging\test\windows-installed-update-host.ps1 -Artifacts (Join-Path $env:RUNNER_TEMP 'ocf-installed-update')
