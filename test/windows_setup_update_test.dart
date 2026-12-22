@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -253,6 +254,36 @@ void main() {
     });
     expect(opened, 0);
     expect(File('${dir.path}/fixture.exe').existsSync(), isFalse);
+    final clipboard = tester.binding.defaultBinaryMessenger;
+    String? copied;
+    clipboard.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => clipboard.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(find.text('Check for Windows updates'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
+    await tester.pumpAndSettle();
+    expect(copied, isNull);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Copy installer path'));
+      for (var i = 0; i < 30 && copied == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(copied, '${dir.path}/fixture.exe');
+    expect(find.textContaining('Installer path copied'), findsOneWidget);
+    expect(find.text('Open Windows setup'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(File(copied!).existsSync(), isTrue);
+    expect(opened, 0);
   });
   testWidgets(
     'ordinary Settings About excludes a portable or unsupported runner',

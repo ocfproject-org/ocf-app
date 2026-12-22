@@ -5142,6 +5142,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get winUpdateDownload => 'Descargar instalador';
 
   @override
+  String get winUpdateCopyInstaller => 'Copiar la ruta del instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Esperando a Windows. Si aparece un aviso de seguridad, revísalo allí. No abras una segunda copia.';
+
+  @override
   String get winUpdateOpen => 'Abrir el instalador de Windows';
 
   @override

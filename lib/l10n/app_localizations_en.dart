@@ -5042,6 +5042,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get winUpdateDownload => 'Download setup';
 
   @override
+  String get winUpdateCopyInstaller => 'Copy installer path';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Installer path copied. Open it in File Explorer and follow Windows prompts.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.';
+
+  @override
   String get winUpdateOpen => 'Open Windows setup';
 
   @override

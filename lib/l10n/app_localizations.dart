@@ -8464,6 +8464,24 @@ abstract class AppLocalizations {
   /// **'Download setup'**
   String get winUpdateDownload;
 
+  /// No description provided for @winUpdateCopyInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy installer path'**
+  String get winUpdateCopyInstaller;
+
+  /// No description provided for @winUpdatePathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer path copied. Open it in File Explorer and follow Windows prompts.'**
+  String get winUpdatePathCopied;
+
+  /// No description provided for @winUpdateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.'**
+  String get winUpdateWaiting;
+
   /// No description provided for @winUpdateOpen.
   ///
   /// In en, this message translates to:

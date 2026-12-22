@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -73,6 +74,9 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
   WindowsSetupOffer? _offer;
   StagedWindowsSetup? _setup;
   var _handoffAttempted = false;
+  var _manualOnly = false;
+  var _copying = false;
+  var _pathCopied = false;
 
   @override
   void initState() {
@@ -124,8 +128,31 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
     }
   }
 
+  Future<void> _copyInstallerPath() async {
+    if (_phase != _UpdatePhase.verified || _copying) return;
+    setState(() => _copying = true);
+    final setup = _setup!;
+    try {
+      if (!await setup.stillVerified()) {
+        throw const FormatException('Windows setup no longer verifies');
+      }
+      if (!mounted) return;
+      _handoffAttempted = true;
+      await Clipboard.setData(ClipboardData(text: setup.file.path));
+      if (!mounted) return;
+      setState(() {
+        _pathCopied = true;
+        _manualOnly = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _phase = _UpdatePhase.failure);
+    } finally {
+      if (mounted) setState(() => _copying = false);
+    }
+  }
+
   Future<void> _open() async {
-    if (_phase != _UpdatePhase.verified) return;
+    if (_phase != _UpdatePhase.verified || _copying || _manualOnly) return;
     setState(() => _phase = _UpdatePhase.opening);
     final action = widget.action;
     try {
@@ -136,7 +163,13 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
       if (!mounted) return;
       _handoffAttempted = true;
       if (!await action.open(setup.file)) {
-        throw StateError('Windows did not open setup');
+        if (mounted) {
+          setState(() {
+            _manualOnly = true;
+            _phase = _UpdatePhase.verified;
+          });
+        }
+        return;
       }
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
@@ -156,16 +189,17 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
     final copy = ocfStrings(context);
     final offer = _offer;
     final phase = _phase;
-    final busy =
-        phase == _UpdatePhase.check ||
-        phase == _UpdatePhase.download ||
-        phase == _UpdatePhase.opening;
+    final busy = phase == _UpdatePhase.check || phase == _UpdatePhase.download;
     final body = switch (phase) {
       _UpdatePhase.offer =>
         offer!.notes.isEmpty
             ? copy.winUpdateDownload
             : '${copy.winUpdateNotes(offer.version)}\n\n${offer.notes}',
-      _UpdatePhase.verified => copy.winUpdateUnsigned,
+      _UpdatePhase.verified =>
+        _pathCopied
+            ? '${copy.winUpdateUnsigned}\n\n${copy.winUpdatePathCopied}'
+            : copy.winUpdateUnsigned,
+      _UpdatePhase.opening => copy.winUpdateWaiting,
       _UpdatePhase.none => copy.winUpdateNone,
       _UpdatePhase.failure => copy.winUpdateError,
       _ => '',
@@ -195,7 +229,7 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
             child: const Text('GitHub'),
           ),
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _copying ? null : () => Navigator.of(context).pop(),
           child: Text(copy.cancel),
         ),
         if (phase == _UpdatePhase.offer)
@@ -204,7 +238,15 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
             child: Text(copy.winUpdateDownload),
           ),
         if (phase == _UpdatePhase.verified)
-          FilledButton(onPressed: _open, child: Text(copy.winUpdateOpen)),
+          TextButton(
+            onPressed: _copying ? null : _copyInstallerPath,
+            child: Text(copy.winUpdateCopyInstaller),
+          ),
+        if (phase == _UpdatePhase.verified && !_manualOnly)
+          FilledButton(
+            onPressed: _copying ? null : _open,
+            child: Text(copy.winUpdateOpen),
+          ),
       ],
     );
   }
