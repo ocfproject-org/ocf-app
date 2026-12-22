@@ -2917,6 +2917,9 @@
   "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
   "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
   "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallOpenSettings": "Open Android install settings",
+  "directInstallSourceReady": "Android now allows OCF Preview to request installation. Tap Download verified update to continue.",
+  "directInstallSettingsFailed": "Couldn’t open Android install settings. You can open the GitHub release instead.",
   "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
   "directInstallCancelled": "Update download cancelled.",
   "@directInstallDownloading": {

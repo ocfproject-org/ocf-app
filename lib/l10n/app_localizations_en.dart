@@ -5156,6 +5156,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.';
 
   @override
+  String get directInstallOpenSettings => 'Open Android install settings';
+
+  @override
+  String get directInstallSourceReady =>
+      'Android now allows OCF Preview to request installation. Tap Download verified update to continue.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Couldn’t open Android install settings. You can open the GitHub release instead.';
+
+  @override
   String get directInstallInvalid =>
       'The package did not pass verification. Nothing was installed.';
 

@@ -5226,6 +5226,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.';
 
   @override
+  String get directInstallOpenSettings =>
+      'Abrir definições de instalação do Android';
+
+  @override
+  String get directInstallSourceReady =>
+      'O Android permite agora que o OCF Preview solicite a instalação. Toque em Transferir atualização verificada para continuar.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Não foi possível abrir as definições de instalação do Android. Pode abrir a versão no GitHub.';
+
+  @override
   String get directInstallInvalid =>
       'O pacote não passou na verificação. Não foi instalado nada.';
 
@@ -5511,6 +5523,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get directInstallNotAllowed =>
       'O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallOpenSettings =>
+      'Abrir configurações de instalação do Android';
+
+  @override
+  String get directInstallSourceReady =>
+      'O Android agora permite que o OCF Preview solicite a instalação. Toque em Baixar atualização verificada para continuar.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Não foi possível abrir as configurações de instalação do Android. Você pode abrir a versão no GitHub.';
 
   @override
   String get directInstallInvalid =>

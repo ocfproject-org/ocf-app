@@ -46,6 +46,9 @@
   "directInstallConfirmAndroid": "O Android vai pedir que você confirme a atualização. Você pode cancelar nessa tela.",
   "directInstallFailed": "Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.",
   "directInstallNotAllowed": "O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.",
+  "directInstallOpenSettings": "Abrir configurações de instalação do Android",
+  "directInstallSourceReady": "O Android agora permite que o OCF Preview solicite a instalação. Toque em Baixar atualização verificada para continuar.",
+  "directInstallSettingsFailed": "Não foi possível abrir as configurações de instalação do Android. Você pode abrir a versão no GitHub.",
   "directInstallInvalid": "O pacote não passou na verificação. Nada foi instalado.",
   "directInstallCancelled": "Download da atualização cancelado."
 }

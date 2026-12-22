@@ -707,6 +707,8 @@ class _ListeningPageState extends State<ListeningPage>
       availableOffer: updates.offer,
       sharedCheckBusy: updates.checking,
       install: _previewInstaller?.prepareAndHandoff,
+      openSourceSettings: _previewInstaller?.openSourceSettings,
+      isSourceReady: _previewInstaller?.isSourceReady,
     );
   }
 
@@ -728,7 +730,11 @@ class _ListeningPageState extends State<ListeningPage>
         ),
         onTap: () async {
           updates.dismissNotice();
-          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease, install: _previewInstaller?.prepareAndHandoff);
+          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease,
+            install: _previewInstaller?.prepareAndHandoff,
+            openSourceSettings: _previewInstaller?.openSourceSettings,
+            isSourceReady: _previewInstaller?.isSourceReady,
+          );
           if (mounted && !opened) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(copy.directUpdateLinkFailed)),

@@ -8,7 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -34,6 +36,29 @@ internal object PreviewSystemInstaller {
             if (context.packageManager.canRequestPackageInstalls()) "ready" else "sourceNotAllowed"
         } catch (_: SecurityException) {
             "sourceNotAllowed"
+        }
+    }
+
+    // Opens only the system-owned permission screen for this installed Preview.
+    // This does not grant the permission or start a download/install.
+    fun openSourceSettings(activity: Activity): Boolean {
+        if (!activity.hasWindowFocus() || activity.isFinishing || activity.isDestroyed ||
+            readiness(activity) != "sourceNotAllowed") return false
+        return try {
+            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                .setData(Uri.fromParts("package", activity.packageName, null))
+            val system = activity.packageManager.resolveActivity(
+                intent, PackageManager.MATCH_DEFAULT_ONLY or PackageManager.MATCH_SYSTEM_ONLY,
+            ) ?: return false
+            intent.component = ComponentName(system.activityInfo.packageName, system.activityInfo.name)
+            activity.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
         }
     }
 

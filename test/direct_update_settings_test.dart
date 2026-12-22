@@ -9,6 +9,7 @@ import 'package:ocf_preview/direct_update_notes.dart';
 import 'package:ocf_preview/direct_update_preferences.dart';
 import 'package:ocf_preview/direct_update_settings.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/local_preview_installer.dart';
 
 final _fingerprint = 'a' * 64;
 const _tag = 'v0.1.0-alpha.224';
@@ -197,6 +198,90 @@ void main() {
       Uri.https('github.com', '/ocfproject-org/ocf-app/releases'),
     );
     expect(checks, 1);
+  });
+
+  testWidgets('permission settings return never starts an install automatically', (
+    tester,
+  ) async {
+    var installCalls = 0;
+    var settingsCalls = 0;
+    var statusCalls = 0;
+    var sourceReady = false;
+    var settingsCanOpen = true;
+    await tester.pumpWidget(
+      host(
+        DirectUpdateSettings(
+          installed: installed(),
+          preferences: _MemoryPreferences(),
+          check: () async => (asset: offer(), changelog: _history),
+          install: (asset, {cancel, onProgress}) async {
+            installCalls++;
+            return sourceReady
+                ? PreviewInstallOutcome.handedOff
+                : PreviewInstallOutcome.sourceNotAllowed;
+          },
+          openSourceSettings: () async {
+            settingsCalls++;
+            return settingsCanOpen;
+          },
+          isSourceReady: () async {
+            statusCalls++;
+            return sourceReady;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    final download = find.text('Download verified update');
+    final settings = find.text('Open Android install settings');
+    expect(settings, findsNothing);
+    await tester.ensureVisible(download);
+    await tester.tap(download);
+    await tester.pumpAndSettle();
+    expect(installCalls, 1);
+    expect(settings, findsOneWidget);
+
+    // A failed settings launch leaves the ordinary denial and retry usable.
+    settingsCanOpen = false;
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Couldn’t open Android install settings'), findsOneWidget);
+    expect(statusCalls, 0);
+    expect(installCalls, 1);
+
+    // Back from Settings without granting permission.
+    settingsCanOpen = true;
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(statusCalls, 1);
+    expect(installCalls, 1);
+    expect(settings, findsOneWidget);
+
+    // Returning after a grant rechecks, but only a fresh tap downloads.
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    sourceReady = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(settingsCalls, 3);
+    expect(statusCalls, 2);
+    expect(installCalls, 1);
+    expect(settings, findsNothing);
+    expect(find.textContaining('Android now allows OCF Preview'), findsOneWidget);
+    await tester.ensureVisible(download);
+    await tester.tap(download);
+    await tester.pumpAndSettle();
+    expect(installCalls, 2);
+    expect(find.textContaining('Android will ask you to confirm'), findsOneWidget);
   });
 
   testWidgets('Play, Labs, and production without checker expose no controls', (

@@ -26,6 +26,8 @@ class DirectUpdateSettings extends StatefulWidget {
     this.availableOffer,
     this.sharedCheckBusy = false,
     this.install,
+    this.openSourceSettings,
+    this.isSourceReady,
   });
 
   final InstalledDirectChannel installed;
@@ -36,6 +38,8 @@ class DirectUpdateSettings extends StatefulWidget {
   final DirectUpdateOffer? availableOffer;
   final bool sharedCheckBusy;
   final RequestPreviewInstall? install;
+  final Future<bool> Function()? openSourceSettings;
+  final Future<bool> Function()? isSourceReady;
 
   @override
   State<DirectUpdateSettings> createState() => _DirectUpdateSettingsState();
@@ -131,6 +135,8 @@ class _DirectUpdateSettingsState extends State<DirectUpdateSettings> {
       offer,
       widget.openLink,
       install: widget.install,
+      openSourceSettings: widget.openSourceSettings,
+      isSourceReady: widget.isSourceReady,
     );
     if (mounted) setState(() => _linkFailed = !opened);
   }
@@ -229,6 +235,8 @@ Future<bool> showDirectUpdateOffer(
   DirectUpdateOffer offer,
   Future<bool> Function(Uri)? openLink, {
   RequestPreviewInstall? install,
+  Future<bool> Function()? openSourceSettings,
+  Future<bool> Function()? isSourceReady,
 }) async {
   final target = await showDialog<Uri>(
     context: context,
@@ -237,6 +245,8 @@ Future<bool> showDirectUpdateOffer(
       offer: offer,
       canOpenLink: openLink != null,
       install: install,
+      openSourceSettings: openSourceSettings,
+      isSourceReady: isSourceReady,
     ),
   );
   if (target == null || !context.mounted) return true;
@@ -252,11 +262,15 @@ class _DirectUpdateOfferDialog extends StatefulWidget {
     required this.offer,
     required this.canOpenLink,
     this.install,
+    this.openSourceSettings,
+    this.isSourceReady,
   });
 
   final DirectUpdateOffer offer;
   final bool canOpenLink;
   final RequestPreviewInstall? install;
+  final Future<bool> Function()? openSourceSettings;
+  final Future<bool> Function()? isSourceReady;
 
   @override
   State<_DirectUpdateOfferDialog> createState() =>
@@ -270,6 +284,11 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
   int _received = 0;
   int _total = 0;
   bool _cancelling = false;
+  bool _settingsPending = false;
+  bool _settingsLeftForeground = false;
+  bool _checkingSource = false;
+  bool _settingsFailed = false;
+  bool _sourceReady = false;
 
   @override
   void initState() {
@@ -290,6 +309,58 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
         state == AppLifecycleState.detached) {
       _cancelDownload();
     }
+    if (_settingsPending &&
+        (state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused)) {
+      _settingsLeftForeground = true;
+    }
+    if (_settingsPending &&
+        _settingsLeftForeground &&
+        state == AppLifecycleState.resumed) {
+      unawaited(_refreshSourcePermission());
+    }
+  }
+
+  Future<void> _openSourceSettings() async {
+    final open = widget.openSourceSettings;
+    if (open == null || _settingsPending || _checkingSource || _cancel != null) {
+      return;
+    }
+    setState(() {
+      _settingsPending = true;
+      _settingsLeftForeground = false;
+      _settingsFailed = false;
+    });
+    var opened = false;
+    try {
+      opened = await open();
+    } on Exception {
+      // Keep the existing GitHub fallback if Android cannot open Settings.
+    }
+    if (!mounted || opened || !_settingsPending) return;
+    setState(() {
+      _settingsPending = false;
+      _settingsFailed = true;
+    });
+  }
+
+  Future<void> _refreshSourcePermission() async {
+    setState(() {
+      _settingsPending = false;
+      _checkingSource = true;
+    });
+    var ready = false;
+    try {
+      ready = await widget.isSourceReady?.call() == true;
+    } on Exception {
+      // Leave the denial visible and require another explicit action.
+    }
+    if (!mounted) return;
+    setState(() {
+      _checkingSource = false;
+      _sourceReady = ready;
+      if (ready) _outcome = null;
+    });
   }
 
   void _signalCancel() {
@@ -305,7 +376,9 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
 
   Future<void> _download() async {
     final install = widget.install;
-    if (install == null || _cancel != null) return;
+    if (install == null || _cancel != null || _settingsPending || _checkingSource) {
+      return;
+    }
     final cancel = Completer<void>();
     setState(() {
       _cancel = cancel;
@@ -313,6 +386,8 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       _received = 0;
       _total = widget.offer.asset.bytes;
       _cancelling = false;
+      _sourceReady = false;
+      _settingsFailed = false;
     });
     PreviewInstallOutcome result;
     try {
@@ -355,6 +430,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
         ? null
         : exactDirectUpdateNotes(asset.tag, changelog);
     final busy = _cancel != null;
+    final settingsBusy = _settingsPending || _checkingSource;
     final fraction = _total <= 0 ? null : (_received / _total).clamp(0.0, 1.0);
     final progress = _cancelling
         ? copy.directInstallCancelling
@@ -371,7 +447,7 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
       PreviewInstallOutcome.sourceNotAllowed => copy.directInstallNotAllowed,
       PreviewInstallOutcome.invalidPackage => copy.directInstallInvalid,
       PreviewInstallOutcome.cancelled => copy.directInstallCancelled,
-      null => null,
+      null => _sourceReady ? copy.directInstallSourceReady : null,
     };
     return PopScope(
       canPop: !busy,
@@ -405,6 +481,11 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
               const SizedBox(height: 12),
               Semantics(liveRegion: true, child: Text(status)),
             ],
+            if (_settingsFailed)
+              Semantics(
+                liveRegion: true,
+                child: Text(copy.directInstallSettingsFailed),
+              ),
           ],
         ),
         actions: [
@@ -431,9 +512,16 @@ class _DirectUpdateOfferDialogState extends State<_DirectUpdateOfferDialog>
                 child: Text(copy.directUpdateRelease),
               ),
             ],
+            if (_outcome == PreviewInstallOutcome.sourceNotAllowed &&
+                widget.openSourceSettings != null &&
+                widget.isSourceReady != null)
+              TextButton(
+                onPressed: settingsBusy ? null : _openSourceSettings,
+                child: Text(copy.directInstallOpenSettings),
+              ),
             if (widget.install != null)
               FilledButton(
-                onPressed: _download,
+                onPressed: settingsBusy ? null : _download,
                 child: Text(copy.directInstallStart),
               ),
           ],

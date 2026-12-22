@@ -321,6 +321,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "previewSystemInstallerAvailable" -> result.success(PreviewSystemInstaller.available(this))
                     "previewSystemInstallerStatus" -> result.success(PreviewSystemInstaller.readiness(this))
+                    "openPreviewInstallSourceSettings" -> result.success(PreviewSystemInstaller.openSourceSettings(this))
                     "cancelPreviewSystemInstallerHandoff" -> {
                         val stage = call.arguments as? String
                         if (stage != null && previewInstallerStage.get() == stage) {
