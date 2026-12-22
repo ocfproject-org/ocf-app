@@ -42,7 +42,15 @@
     "screenshots": [
       "docs/screenshots/visualizer-inline-android.png"
     ],
-    "capture": "Existing Android Preview Alpha.237 screenshot documents the shared Visualizer launch surface and fullscreen controls only. It does not depict the Labs-only Visual source menu or experimental modes; those are explained separately in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
+    "capture": "Existing Android Preview Alpha.237 screenshot documents the shared Visualizer launch surface and fullscreen controls only. It does not depict the experimental Visual source menu or modes; those are explained separately in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
+  },
+  "feature-regular-android-visualizer-admission.txt": {
+    "name": "Eyes Open visuals",
+    "help_id": "app-labs-milkdrop-original",
+    "screenshots": [
+      "docs/screenshots/visualizer-inline-android.png"
+    ],
+    "capture": "Existing signed Android Preview Alpha.237 screenshot is a shared Visualizer launch/control navigation reference only, not a capture of the newly admitted experimental source menu or a regular Play build. Opt-in build and remaining device checks are documented in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
   },
   "feature-edition-download-queue.txt": {
     "name": "Take recordings offline",
