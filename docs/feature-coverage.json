@@ -36,6 +36,14 @@
     ],
     "capture": "Shared Gallery interface reference captured from the earlier signed Android Labs build (9c06e1d, API 36); not a Linux screenshot. The opt-in Linux Preview uses the same searchable Gallery. Linux build scope and test limits are documented in docs/LINUX_EYES_OPEN.md."
   },
+  "feature-experimental-visual-sources.txt": {
+    "name": "Eyes Open visuals",
+    "help_id": "app-labs-milkdrop-original",
+    "screenshots": [
+      "docs/screenshots/visualizer-inline-android.png"
+    ],
+    "capture": "Existing Android Preview Alpha.237 screenshot documents the shared Visualizer launch surface and fullscreen controls only. It does not depict the Labs-only Visual source menu or experimental modes; those are explained separately in docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md."
+  },
   "feature-edition-download-queue.txt": {
     "name": "Take recordings offline",
     "help_id": "app-offline",

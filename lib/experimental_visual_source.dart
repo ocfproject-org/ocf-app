@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-enum ExperimentalVisualSource { audio, independent, flow }
+enum ExperimentalVisualSource { audio, independent, reference, flow }
 
 const experimentalVisualSourcesEnabled = bool.fromEnvironment(
   'OCF_EXPERIMENTAL_VISUAL_SOURCES',

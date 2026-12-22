@@ -11,6 +11,7 @@ import 'experimental_visual_source.dart';
 import 'l10n/strings.dart';
 import 'labs_milkdrop_gallery.dart';
 import 'labs_projectm_viewer.dart';
+import 'visual_focus_reference.dart';
 
 const labsProjectMEnabled =
     bool.fromEnvironment('OCF_PRIVATE_LABS') ||
@@ -92,8 +93,70 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   bool _pcmBusy = false, _presetBusy = false;
   ExperimentalVisualSource _source = ExperimentalVisualSource.audio;
   double _flowPosition = 0;
+  VisualFocusReference? _reference;
+  final _referenceClock = Stopwatch();
   double get _playbackPosition =>
       widget.readPositionSeconds?.call() ?? widget.positionSeconds;
+
+  Future<void> _showVisualSources() async {
+    if (_menuOpen.value) return;
+    final words = ocfStrings(context);
+    _setMenuOpen(true);
+    final source = await showDialog<ExperimentalVisualSource>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(words.labsVisualSource),
+        children: [
+          for (final (source, label) in [
+            (ExperimentalVisualSource.audio, words.labsVisualSourceAudio),
+            (
+              ExperimentalVisualSource.independent,
+              words.labsVisualSourceIndependent,
+            ),
+            (
+              ExperimentalVisualSource.reference,
+              words.labsVisualSourceReference,
+            ),
+            (ExperimentalVisualSource.flow, words.labsVisualSourceFlow),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(source),
+              child: Text(label),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    _setMenuOpen(false);
+    if (source != null) await _chooseSource(source);
+  }
+
+  Future<void> _chooseSource(ExperimentalVisualSource source) async {
+    if (source == ExperimentalVisualSource.reference) {
+      final words = ocfStrings(context);
+      _setMenuOpen(true);
+      final profile = await showDialog<VisualFocusReference>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(words.labsVisualSourceReference),
+          children: [
+            for (final profile in visualFocusReferences)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(profile),
+                child: Text(profile.id),
+              ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      _setMenuOpen(false);
+      if (profile == null) return;
+      _reference = profile;
+      _referenceClock.reset();
+    }
+    if (!mounted) return;
+    _setSource(source);
+  }
 
   void _setSource(ExperimentalVisualSource source) {
     _source = source;
@@ -301,6 +364,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     final id = _texture;
     _texture = null;
     _source = ExperimentalVisualSource.audio;
+    _reference = null;
+    _referenceClock.reset();
     _held = false;
     _failed = false;
     _packPreset = null;
@@ -348,6 +413,13 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         _changed();
       });
     }
+    if (_source == ExperimentalVisualSource.reference &&
+        running &&
+        !_menuOpen.value) {
+      _referenceClock.start();
+    } else {
+      _referenceClock.stop();
+    }
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
@@ -379,9 +451,18 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   Future<void> _frame() async {
     if (!_running || _pcmBusy) return;
     final id = _texture;
-    final pcm = _source == ExperimentalVisualSource.independent
-        ? independentVisualPcm(_playbackPosition)
-        : _audio?.read();
+    final pcm = switch (_source) {
+      ExperimentalVisualSource.independent => independentVisualPcm(
+        _playbackPosition,
+      ),
+      ExperimentalVisualSource.reference =>
+        _reference?.analysisFrame(
+              _referenceClock.elapsedMicroseconds / 1000000,
+            ) ??
+            independentVisualPcm(_playbackPosition),
+      ExperimentalVisualSource.audio => _audio?.read(),
+      ExperimentalVisualSource.flow => null,
+    };
     if (id == null || pcm == null || pcm.isEmpty) return;
     _pcmBusy = true;
     try {
@@ -655,25 +736,10 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             icon: Icon(_held ? Icons.play_arrow : Icons.pause),
           ),
         if (widget.experimentalSources)
-          PopupMenuButton<ExperimentalVisualSource>(
+          IconButton.filledTonal(
             tooltip: words.labsVisualSource,
-            initialValue: _source,
             icon: const Icon(Icons.auto_awesome_outlined),
-            onSelected: _setSource,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: ExperimentalVisualSource.audio,
-                child: Text(words.labsVisualSourceAudio),
-              ),
-              PopupMenuItem(
-                value: ExperimentalVisualSource.independent,
-                child: Text(words.labsVisualSourceIndependent),
-              ),
-              PopupMenuItem(
-                value: ExperimentalVisualSource.flow,
-                child: Text(words.labsVisualSourceFlow),
-              ),
-            ],
+            onPressed: () => unawaited(_showVisualSources()),
           ),
         if (_source != ExperimentalVisualSource.flow)
           PopupMenuButton<String>(

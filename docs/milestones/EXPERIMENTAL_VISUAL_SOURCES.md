@@ -64,3 +64,60 @@ renderer channel. They do not certify on-device frame timing or an audio
 loopback measurement; a real renderer and output device are separate
 acceptance gates. The no-publish CI job builds only Labs and does not touch
 Google Play or GitHub Releases.
+
+### What is needed before a Focus-linked mode
+
+The exact canonical hold indices for Focus 10/11/12/15/21 are zero-based
+`2/0/2/4/4`; each published bed declares a 12-second overlap. The released
+manifest does not specify the source render offset of the first output
+sample, the phase and seed of every synthesized component at the cut, or
+the exact loop seam construction. The upstream YAML describes a session
+timeline, not the phase of the emitted FLAC loop. An audible bed may also
+be mixed with other audio, or replayed with an offset in a custom
+timeline, so the player time alone cannot recover the source phase.
+
+The next safe playback binding is a single managed Quick Play source whose
+actual bytes match the approved FLAC digest. Library names, Focus levels,
+MSS families and cached metadata alone do not prove that binding. Before
+enabling a profile-derived source, verify the opened file once, obtain the
+loop mapping from a public reproducible renderer or verified render receipt,
+and verify that the engine clock corresponds to that loop. Fall back to the
+clearly labeled independent signal when any part of that binding is absent.
+
+## Manual Focus profile reference
+
+The experimental source menu also offers **Focus profile reference (slow,
+not phase-synced)**. Select the exact Farfield preset filename. Cancel keeps
+the previous mode. The reference starts its own clock, pauses with
+rendering, and does not use the currently playing asset's phase. The app
+does not infer a preset from a recording, Focus number or MSS label.
+
+The preset source is [Farfield at its pinned Apache-2.0 revision](https://github.com/txus/farfield/tree/019fb804f3b274359e13e8cc9ca3b8fcaf9701f3) ([license](https://github.com/txus/farfield/blob/019fb804f3b274359e13e8cc9ca3b8fcaf9701f3/LICENSE)). The table is an independently generated visual reference of numeric parameters, not audio or a copy of the synthesis implementation.
+
+The bundled reference data is derived from the five published hold segments
+and records each profile's preset digest, index, duration and distinct
+modulation components. It includes measured-in-the-source pair-rate ramps,
+tremolo rates, SAM rates and stereo noise-bed LFO rates where declared.
+A mono carrier is not a beat. Group gains and depths become visual weights,
+not an audible mix. Rate phases advance at 1/160 of canonical speed, with a
+bounded control envelope sent only to ProjectM analysis. This is not a
+literal brightness modulation, does not add a strobe, and does not remove
+the existing warning about original presets' own motion.
+
+Generate the table using
+`python3 packaging/generate-visual-focus-reference.py DIRECTORY`, where
+`DIRECTORY` contains the official `focus-beds-0.3.0` manifest named
+`manifest.json` and the five upstream preset YAML files. The generator
+verifies the pinned upstream revision/hash and manifest-selected hold index.
+Run the project's Dart formatter on the generated file.
+
+A separate possible approach is a **measured** analysis-sidechain. A rolling
+left/right sample buffer, analyzed in separate channels using windowed
+complex projections near known carrier bands, could report multiple
+candidate frequency separations with a noise floor, fit residual, and
+staleness. First verify with synthetic independent stereo tone pairs and
+controls including mono, nearby competing carriers, fades, dropouts, and
+colored noise. Frequency separations are measured features, not proof of
+modulation type, an intended profile, listener effect, or real acoustic
+delivery. A one-frame FFT or summed stereo envelope cannot disambiguate
+close carriers, route changes, imported audio, or multi-band SAM.

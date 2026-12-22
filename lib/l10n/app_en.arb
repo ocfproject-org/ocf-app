@@ -2984,5 +2984,6 @@
   "labsVisualSource": "Visual source",
   "labsVisualSourceAudio": "Audio (default)",
   "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
-  "labsVisualSourceFlow": "Smooth flow (silent)"
+  "labsVisualSourceFlow": "Smooth flow (silent)",
+  "labsVisualSourceReference": "Focus profile reference (slow, not phase-synced)"
 }

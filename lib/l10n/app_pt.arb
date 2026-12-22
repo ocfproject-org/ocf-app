@@ -1427,5 +1427,6 @@
   "labsVisualSource": "Fonte visual",
   "labsVisualSourceAudio": "Áudio (padrão)",
   "labsVisualSourceIndependent": "Sinal independente (silencioso, sem vínculo com Focus)",
-  "labsVisualSourceFlow": "Fluxo suave (silencioso)"
+  "labsVisualSourceFlow": "Fluxo suave (silencioso)",
+  "labsVisualSourceReference": "Referência de perfil Focus (lenta, sem sincronização de fase)"
 }

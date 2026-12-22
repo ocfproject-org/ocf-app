@@ -7,6 +7,8 @@ on:
       - '.github/workflows/visualizer-labs-rehearsal.yml'
       - 'packaging/rehearse-visualizer-labs-android.sh'
       - 'lib/experimental_visual_source.dart'
+      - 'lib/visual_focus_reference*.dart'
+      - 'test/visual_focus_reference_test.dart'
   workflow_dispatch:
 permissions:
   contents: read
@@ -71,7 +73,7 @@ jobs:
       - name: Linux-hosted offscreen motion and Visualizer lifecycle smoke
         run: |
           "$FLUTTER_SDK/bin/flutter" test --dart-define=OCF_LABS_ORIGINAL_MOTION=true --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
-            test/experimental_visual_source_test.dart test/labs_projectm_viewer_test.dart
+            test/experimental_visual_source_test.dart test/labs_projectm_viewer_test.dart test/visual_focus_reference_test.dart
       - name: Build separate unsigned Android Labs signing input without publishing
         run: |
           bash packaging/rehearse-visualizer-labs-android.sh \

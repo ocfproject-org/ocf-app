@@ -5336,6 +5336,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Referência de perfil Focus (lenta, sem sincronização de fase)';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5544,4 +5548,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Referência de perfil Focus (lenta, sem sincronização de fase)';
 }

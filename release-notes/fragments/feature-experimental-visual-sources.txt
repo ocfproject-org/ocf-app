@@ -1,0 +1,1 @@
+Experimental Labs builds can opt in to two silent Visualizer sources: an independent visual signal and smooth flow driven by playback position. Regular Preview and Play builds are unchanged.

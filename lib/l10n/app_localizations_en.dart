@@ -5264,4 +5264,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labsVisualSourceFlow => 'Smooth flow (silent)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Focus profile reference (slow, not phase-synced)';
 }

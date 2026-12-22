@@ -8823,6 +8823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smooth flow (silent)'**
   String get labsVisualSourceFlow;
+
+  /// No description provided for @labsVisualSourceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus profile reference (slow, not phase-synced)'**
+  String get labsVisualSourceReference;
 }
 
 class _AppLocalizationsDelegate

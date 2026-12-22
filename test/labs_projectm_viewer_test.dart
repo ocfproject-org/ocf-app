@@ -188,6 +188,33 @@ void main() {
   });
 
   testWidgets(
+    'manual Focus reference requires choice and replaces analysis only',
+    (tester) async {
+      await tester.pumpWidget(app(experimental: true, seconds: 4));
+      await open(tester);
+      expect(enabled.last, isTrue);
+      final mode = find.text(
+        'Focus profile reference (slow, not phase-synced)',
+      );
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, mode);
+      expect(find.text('focus-11-gamma-theta-pink.yaml'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(enabled.last, isTrue);
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, mode);
+      await tap(tester, find.text('focus-11-gamma-theta-pink.yaml'));
+      expect(enabled.last, isFalse);
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(last('pcm')?.arguments['samples'], hasLength(1024));
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, find.text('Audio (default)'));
+      expect(enabled.last, isTrue);
+    },
+  );
+
+  testWidgets(
     'closing during accepted pack download does not resume rendering',
     (tester) async {
       const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
