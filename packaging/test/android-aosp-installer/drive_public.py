@@ -52,7 +52,7 @@ def files(ordinal):
     print(result.strip(), flush=True)
     if "Error" in result:
         raise RuntimeError("Stock AOSP Files does not expose its Downloads activity")
-    tap(f"OCF-{ordinal}.apk", FILES, scroll=True)
+    tap(f"OCF-{ordinal}.apk", FILES)
 
 
 def package(ordinal):
@@ -70,6 +70,28 @@ def settings():
 
 a("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 a("shell", "wm", "dismiss-keyguard")
+# ADB's sys.boot_completed alone preceded a System UI ANR last attempt.
+# Observe a stopped boot animation and a stable interactive Home before Files.
+a("shell", "input", "keyevent", "KEYCODE_HOME")
+end = time.monotonic() + 90
+stable = 0
+while time.monotonic() < end:
+    if a("shell", "getprop", "init.svc.bootanim").strip() != "stopped":
+        time.sleep(2)
+        continue
+    ui = nodes()
+    if any("isn't responding" in n.get("text", "") for n in ui):
+        raise RuntimeError("Stock System UI ANR before Files launch")
+    if any(n.get("package") == "com.android.launcher3" for n in ui):
+        stable += 1
+        if stable == 3:
+            break
+    else:
+        stable = 0
+    time.sleep(3)
+else:
+    raise RuntimeError("Stock Home did not become stable after boot")
+print("Stock Home stayed interactive over three UI observations.", flush=True)
 files(245)
 tap("Settings", INSTALLER)
 tap("Allow from this source", "com.android.settings")
