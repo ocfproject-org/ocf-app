@@ -2825,6 +2825,7 @@ class _ListeningPageState extends State<ListeningPage>
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
                   builder: (helpContext) => ListeningHelpPage(
+                    regularLocaleAvailable: widget.regularLocales != null,
                     openOfficial: browsable
                         ? () => _official(from: l10n.listeningHelp)
                         : null,
