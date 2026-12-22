@@ -22,6 +22,13 @@ recipe = dict(schemaVersion=9, title=title, blocks=blocks, limitFrames=0,
               background='white', transitionCue='chime')
 store.parent.mkdir(parents=True)
 store.write_text(json.dumps(dict(schemaVersion=1, timeline=recipe, presets=[])))
+# Configure the real ExportLocation using only this synthetic profile.
+# A precreated absolute target avoids depending on HOME/GSettings defaults.
+export_dir = root / 'exports'
+export_dir.mkdir()
+(store.parent / 'export-location.json').write_text(json.dumps(
+    dict(schemaVersion=1, folder=str(export_dir))))
+
 
 def elements():
     queue = [pyatspi.Registry.getDesktop(0)]
@@ -167,7 +174,7 @@ with (root / 'app.log').open('wb') as log:
     try:
         click('Export timeline or choose cover')
         click('Export combined audio (FLAC)')
-        output = root / 'home/Documents/OCF/synthetic-timeline.flac'
+        output = export_dir / 'synthetic-timeline.flac'
         assert output.parent.is_dir() and not output.exists(), output
         save_flac_via_gtk(output.name)
         find('FLAC audio saved.')
