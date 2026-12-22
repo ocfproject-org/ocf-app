@@ -6,6 +6,9 @@ on:
       - .github/workflows/linux-renderer-package-rehearsal.yml
       - .github/workflows/app-release-candidates.yml
       - packaging/build-deb.sh
+      - packaging/smoke-deb-manual-update.sh
+      - lib/linux_deb_update.dart
+      - lib/linux_update_settings.dart
       - packaging/check-deb-layout.sh
       - packaging/build-linux-preview.sh
       - packaging/prepare-linux-projectm.sh
@@ -65,10 +68,15 @@ jobs:
           # Exercise the same native bundle -> DEB boundary as the release job.
           # No real tag, changelog freeze, credential or release asset is needed.
           deb="$work/rehearsal.deb"
-          bash packaging/build-linux-preview.sh "$deb"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900001+900001 \
+            bash packaging/build-linux-preview.sh "$deb"
           listing=$(dpkg-deb --contents "$deb")
           [[ "$listing" == *'/lib/libprojectM-4.so.4'* &&
              "$listing" == *'LICENSE.projectM'* &&
              "$listing" == *'projectM-4.1.8-source.tar.gz'* ]]
           dpkg-deb --field "$deb" Package Version Architecture Depends
           bash packaging/smoke-release-deb.sh "$deb"
+          newer="$work/newer.deb"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900002+900002 \
+            bash packaging/build-linux-preview.sh "$newer"
+          bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"

@@ -119,6 +119,69 @@ References: [Android app updates](https://developer.android.com/google/play/app-
 [Flutter FAQ](https://docs.flutter.dev/resources/faq), and
 [GitHub release API](https://docs.github.com/en/rest/releases/releases).
 
+### GitHub Debian preview handoff
+
+Settings → About OCF shows the manual GitHub check only for the marked,
+installed Ubuntu/Pop!_OS 24.04 amd64 preview package. Older or unmarked builds
+must first download the compatible preview from GitHub manually. Other Linux
+stores and distributions keep their normal update path. No preferences or
+metadata checks are scheduled in the background by this action.
+
+The check reads the first-party release inventory and receipt, showing only
+the offered version's exact notes. After explicit download approval, the app
+stages the exact downloaded package in a private temporary directory and
+checks its size, SHA-256, Debian identity, target version, and architecture.
+Opening Settings after an app restart within the same login recovers only
+a completed, reverified package. It is not downloaded again. Reopening the
+installer rechecks the exact GitHub release and checksum receipt, the local
+file’s size, SHA-256, Debian metadata, and installed channel; older or already installed builds cannot be reopened. Signing out
+still clears the session's temporary files.
+The installed distribution is checked again before handoff. The normal
+operating-system handler decides whether it can show the package and request
+authorization; the app never runs an elevated command. A GitHub receipt is
+not an independent package signature. Installation success is not inferred
+from the handler's exit status. Use the visible verified path with your system
+installer, or use the exact GitHub release link, if the handler fails.
+
+The release candidate workflow alone supplies the marker through the
+canonical build script. The marker is not a reason to bypass the local
+installed-package and OS checks. The update path does not remove app data. One temporary download is allowed
+per user runtime directory. Validation failures remove the owned staged file
+and reservation; a verified file is kept even if the external process rejects
+handoff so the manual path works. OCF never removes that file automatically
+while another process may need it. After closing the installer, the user can
+explicitly remove the staged copy. The runtime directory is managed by the
+system and is normally removed after sign-out. Hosts without this runtime
+directory use the exact GitHub release fallback.
+
+
+- Settings → About → Check for updates is available for direct builds; a
+  dismissible notification can link to the exact compatible GitHub Release.
+  Never silently download or install. A check uses only public release metadata,
+  without authentication, telemetry, device identifiers or access to user data.
+  An offline or rate-limited check must not interrupt startup or playback.
+- Sort by parsed version, not string order or the repository's newest asset.
+  Stable users see stable releases by default; preview users can opt into
+  prereleases. GitHub's latest endpoint excludes prereleases, so the preview
+  path must explicitly read the release list. A newer tag with no compatible
+  signed installer for the current platform/channel is not an install offer.
+- Show release notes, size and signing compatibility before pointing to the
+  external download. Explain backup/export and migration if the app identity
+  changes. Keep the installed app in place; do not advise uninstalling first.
+- Play builds should link to Play for updates and must not fetch or install
+  replacement APKs. Keep any separate GitHub release information outside the
+  Play update flow. Using a Play app signing identity for an off-store build
+  only makes sense if the authorized signing route is verified independently.
+- Start with full signed installers. Flutter does not ship a cross-platform
+  Electron-style delta updater. Third-party code push is a separate choice, not
+  a substitute for full installers when OCF changes its native audio, plugins
+  or storage integration.
+
+References: [Android app updates](https://developer.android.com/google/play/app-updates),
+[Google Play update policy](https://support.google.com/googleplay/android-developer/answer/16559646),
+[Flutter FAQ](https://docs.flutter.dev/resources/faq), and
+[GitHub release API](https://docs.github.com/en/rest/releases/releases).
+
 ### Android direct Preview update inventory (foundation)
 
 Only a build identified locally as the GitHub-distributed Android Preview is

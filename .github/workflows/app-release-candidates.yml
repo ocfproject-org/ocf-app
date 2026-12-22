@@ -264,7 +264,7 @@ jobs:
           fi
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
-          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' && '1' || '0' }} bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
           candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
           test -f "$candidate"
           listing=$(dpkg-deb --contents "$candidate")

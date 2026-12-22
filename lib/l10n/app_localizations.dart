@@ -8655,6 +8655,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update download cancelled.'**
   String get directInstallCancelled;
+
+  /// No description provided for @linuxUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for GitHub preview updates'**
+  String get linuxUpdateCheck;
+
+  /// No description provided for @linuxUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer compatible GitHub Debian preview was found.'**
+  String get linuxUpdateNone;
+
+  /// No description provided for @linuxUpdateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check GitHub for updates. Try again later.'**
+  String get linuxUpdateUnavailable;
+
+  /// No description provided for @linuxUpdatePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {tag}?'**
+  String linuxUpdatePrompt(String tag);
+
+  /// No description provided for @linuxUpdateExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF will download {bytes} bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.'**
+  String linuxUpdateExplain(String bytes);
+
+  /// No description provided for @linuxUpdateCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get linuxUpdateCancel;
+
+  /// No description provided for @linuxUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and open installer'**
+  String get linuxUpdateDownload;
+
+  /// No description provided for @linuxUpdateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the system handler. Finish in your package installer; OCF has not verified installation.'**
+  String get linuxUpdateSent;
+
+  /// No description provided for @linuxUpdateFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'The system installer didn\'t open. You can open the verified file manually.'**
+  String get linuxUpdateFallback;
+
+  /// No description provided for @linuxUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.'**
+  String get linuxUpdateFailed;
+
+  /// No description provided for @linuxUpdateNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} release notes (as published on GitHub)'**
+  String linuxUpdateNotesTitle(String tag);
+
+  /// No description provided for @linuxUpdateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get linuxUpdateClose;
+
+  /// No description provided for @linuxUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} • {bytes} bytes'**
+  String linuxUpdateVersion(String tag, String bytes);
+
+  /// No description provided for @linuxUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Read exact release notes'**
+  String get linuxUpdateNotes;
+
+  /// No description provided for @linuxUpdateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install this GitHub preview'**
+  String get linuxUpdateInstall;
+
+  /// No description provided for @linuxUpdateGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open exact release on GitHub'**
+  String get linuxUpdateGitHub;
+
+  /// No description provided for @linuxUpdateCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy verified package path'**
+  String get linuxUpdateCopy;
+
+  /// No description provided for @linuxUpdateUseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'If the installer didn\'t open, use this file with your package manager or download the release manually from GitHub.'**
+  String get linuxUpdateUseFile;
+
+  /// No description provided for @linuxUpdateHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.'**
+  String get linuxUpdateHeld;
+
+  /// No description provided for @linuxUpdateCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.'**
+  String get linuxUpdateCleanup;
+
+  /// No description provided for @linuxUpdateRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove temporary package'**
+  String get linuxUpdateRemove;
+
+  /// No description provided for @linuxUpdateReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open verified package again'**
+  String get linuxUpdateReopen;
+
+  /// No description provided for @linuxUpdateReopenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.'**
+  String get linuxUpdateReopenFailed;
+
+  /// No description provided for @linuxUpdateRemoveFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the temporary package. It remains available for this login.'**
+  String get linuxUpdateRemoveFailure;
 }
 
 class _AppLocalizationsDelegate
