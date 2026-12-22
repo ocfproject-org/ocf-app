@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Prepare and check exact provisional locale payloads for ordinary Android builds.
+"""Prepare and check exact provisional locale payloads for ordinary native builds.
 
 This is a data gate, not a runtime admission, signature or publication tool.
 The ordinary target must independently verify native package identity, version,
@@ -20,7 +20,13 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 PIN_FILE = HERE / "regular-locale-pins.json"
 LOCALES = ("es", "pt-BR")
-PACKAGES = {"github-preview": "org.ocfproject.ocf.preview", "play": "org.ocfproject.ocf"}
+PACKAGES = {
+    "github-preview": "org.ocfproject.ocf.preview",
+    "play": "org.ocfproject.ocf",
+    "github-linux-deb": "ocf-preview",
+    "github-windows-preview": "ocf_preview.exe",
+}
+DESKTOP_CHANNELS = {"github-linux-deb", "github-windows-preview"}
 RECEIPT = "assets/locale-package/receipt.json"
 PREFIXES = {"apk": "assets/flutter_assets/", "aab": "base/assets/flutter_assets/"}
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
@@ -105,18 +111,22 @@ def load_pins():
 
 def receipt(pins, channel, app_revision, version_name, version_code):
     validate_pins(pins)
-    require(channel in PACKAGES, "Unknown ordinary Android distribution channel")
+    require(channel in PACKAGES, "Unknown ordinary distribution channel")
     require(isinstance(app_revision, str) and HEX40.fullmatch(app_revision),
             "Expected an exact target App commit")
     require(isinstance(version_name, str) and
             re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?", version_name),
             "Expected the exact Alpha version")
     require(type(version_code) is int and 0 < version_code <= 2100000000,
-            "Invalid Android version code")
+            "Invalid native build number")
     if channel == "github-preview":
         require(version_name.count(".") == 3 and
                 version_code == 2000 + int(version_name.rsplit(".", 1)[-1]),
                 "Unexpected ordinary Preview version code")
+    if channel in DESKTOP_CHANNELS:
+        require(version_name.count(".") == 3 and
+                (channel != "github-windows-preview" or version_code <= 65535),
+                "Invalid desktop version or build number")
     return {
         "schema": 1,
         "channel": channel,
@@ -188,7 +198,8 @@ def archive_file(archive, rows, name, limit):
 
 def verify_archive(archive, archive_format, expected):
     require(archive_format in PREFIXES and
-            (expected["channel"] == "play" or archive_format == "apk"),
+            (expected["channel"] == "play" or
+             (expected["channel"] == "github-preview" and archive_format == "apk")),
             "Expected a Preview APK or Play AAB/base APK")
     prefix = PREFIXES[archive_format]
     allowed = set(expected["localized"]) | {RECEIPT}
@@ -219,6 +230,21 @@ def verify_archive(archive, archive_format, expected):
         require(sha(raw) == digest, "Archive resource differs from reviewed bytes: " + path)
 
 
+def verify_desktop_tree(root, expected):
+    require(expected["channel"] in DESKTOP_CHANNELS, "Expected a desktop channel")
+    allowed = set(expected["localized"]) | {RECEIPT}
+    for path in root.rglob("*"):
+        key = path.relative_to(root).as_posix()
+        if LOCALE_MEMBER.fullmatch(key):
+            require(not path.is_symlink() and
+                    (any(member.startswith(key + "/") for member in allowed)
+                     if path.is_dir() else key in allowed),
+                    "Unexpected desktop locale member: " + key)
+    require(read_regular(root, RECEIPT, MAX_RECEIPT) == encode(expected),
+            "Desktop locale receipt differs from expected exact bytes")
+    verified_bytes(root, {**expected["english"], **expected["localized"]})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", choices=PACKAGES, required=True)
@@ -233,6 +259,8 @@ def main():
     verify = commands.add_parser("verify")
     verify.add_argument("--archive-format", choices=PREFIXES, required=True)
     verify.add_argument("archive", type=Path)
+    desktop = commands.add_parser("verify-desktop-tree")
+    desktop.add_argument("flutter_assets", type=Path)
     args = parser.parse_args()
     try:
         expected = receipt(load_pins(), args.channel, args.app_revision,
@@ -240,6 +268,9 @@ def main():
         if args.command == "stage":
             stage_payload(args.app_root, args.source_root, args.output, expected)
             print("Verified paired text payload staged; ordinary app activation is not verified.")
+        elif args.command == "verify-desktop-tree":
+            verify_desktop_tree(args.flutter_assets, expected)
+            print("Exact desktop locale bytes verified; runtime admission remains separate.")
         else:
             with zipfile.ZipFile(args.archive) as archive:
                 verify_archive(archive, args.archive_format, expected)

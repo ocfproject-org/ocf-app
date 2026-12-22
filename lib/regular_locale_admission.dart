@@ -18,6 +18,7 @@ import 'regular_morning_cues.dart';
 import 'web_backup.dart';
 
 const _channel = MethodChannel('org.ocfproject.ocf.preview/files');
+const _desktopChannel = MethodChannel('org.ocfproject.ocf/desktop-locale');
 const regularLocaleReceiptPath = 'assets/locale-package/receipt.json';
 const _versionLimit = 2100000000;
 const _historicalSourceSha =
@@ -26,9 +27,18 @@ final _shaFormat = RegExp(r'^[a-f0-9]{64}$');
 final _revisionFormat = RegExp(r'^[a-f0-9]{40}$');
 final _versionFormat = RegExp(r'^0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?$');
 
-Future<Map<String, String>?> _readInstalledEvidence() => _channel
-    .invokeMapMethod<String, String>('regularLocaleEvidence')
-    .timeout(const Duration(seconds: 2));
+Future<Map<String, String>?> _readInstalledEvidence() async {
+  final desktop = defaultTargetPlatform != TargetPlatform.android;
+  final evidence = await (desktop ? _desktopChannel : _channel)
+      .invokeMapMethod<String, String>('regularLocaleEvidence')
+      .timeout(const Duration(seconds: 2));
+  if (desktop &&
+      (evidence?['versionName'] != const String.fromEnvironment('OCF_APP_VERSION') ||
+       evidence?['versionCode'] != const String.fromEnvironment('OCF_APP_BUILD'))) {
+    return null;
+  }
+  return evidence;
+}
 
 Never _invalid() => throw const FormatException('Invalid regular locale admission.');
 
@@ -82,7 +92,17 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
   Map<String, String> english = regularEnglishAssets,
   Map<String, String> localized = regularLocalizedAssets,
 }) async {
-  if (!enabled || isWeb || platform != TargetPlatform.android) return null;
+  if (!enabled || isWeb) return null;
+  // Each platform has its own native release marker; no Android evidence
+  // can open a desktop pack (or the reverse).
+  final package = switch ((platform, expectedChannel)) {
+    (TargetPlatform.android, 'github-preview') => 'org.ocfproject.ocf.preview',
+    (TargetPlatform.android, 'play') => 'org.ocfproject.ocf',
+    (TargetPlatform.linux, 'github-linux-deb') => 'ocf-preview',
+    (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
+    _ => null,
+  };
+  if (package == null) return null;
   try {
     if (!_sameKeys(english, regularEnglishAssets) ||
         !_sameKeys(localized, regularLocalizedAssets) ||
@@ -98,12 +118,7 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
         !native.keys.every(required.contains) || native['channel'] != expectedChannel) {
       return null;
     }
-    final package = switch (expectedChannel) {
-      'github-preview' => 'org.ocfproject.ocf.preview',
-      'play' => 'org.ocfproject.ocf',
-      _ => null,
-    };
-    if (package == null || native['package'] != package) return null;
+    if (native['package'] != package) return null;
     final revision = native['appRevision']!;
     final version = native['versionName']!;
     final rawCode = native['versionCode']!;
@@ -115,6 +130,9 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
     if (expectedChannel == 'github-preview' &&
         ('.'.allMatches(version).length != 3 ||
          code != 2000 + int.parse(version.split('.').last))) return null;
+    if (platform != TargetPlatform.android &&
+        ('.'.allMatches(version).length != 3 ||
+         (platform == TargetPlatform.windows && code > 65535))) return null;
     final expected = {
       'schema': 1,
       'channel': expectedChannel,
