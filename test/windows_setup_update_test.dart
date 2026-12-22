@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -187,6 +188,7 @@ void main() {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
     });
     var checked = 0, staged = 0, opened = 0;
+    final pending = Completer<bool>();
     final offer = selectWindowsSetup([release(246)], '0.1.0-alpha.245')!;
     Future<void> mount(bool eligible) async {
       await tester.pumpWidget(
@@ -212,7 +214,7 @@ void main() {
               },
               open: (_) async {
                 opened++;
-                return true;
+                return pending.future;
               },
             ),
           ),
@@ -284,6 +286,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(File(copied!).existsSync(), isTrue);
     expect(opened, 0);
+    await tester.tap(find.text('Check for Windows updates'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Download setup'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Open Windows setup'));
+      for (var i = 0; i < 30 && opened == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(find.textContaining('Waiting for Windows'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    final counts = (checked, staged, opened);
+    await tester.tap(find.text('Check for Windows updates'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Waiting for Windows'), findsOneWidget);
+    expect(find.text('Download setup'), findsNothing);
+    expect(find.text('Copy installer path'), findsNothing);
+    expect((checked, staged, opened), counts);
+    await tester.runAsync(() async {
+      pending.complete(false);
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Copy installer path'), findsOneWidget);
+    expect(find.text('Open Windows setup'), findsNothing);
   });
   testWidgets(
     'ordinary Settings About excludes a portable or unsupported runner',

@@ -55,6 +55,10 @@ class WindowsSetupUpdateAction extends StatelessWidget {
   }
 }
 
+// A dialog can be dismissed without cancelling the Windows shell request.
+({WindowsSetupOffer offer, StagedWindowsSetup setup, Future<bool?> result})?
+_pendingSetupOpen;
+
 enum _UpdatePhase { check, offer, download, verified, opening, none, failure }
 
 class _WindowsSetupUpdateDialog extends StatefulWidget {
@@ -81,7 +85,15 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
   @override
   void initState() {
     super.initState();
-    unawaited(_check());
+    if (_pendingSetupOpen case final pending?) {
+      _offer = pending.offer;
+      _setup = pending.setup;
+      _handoffAttempted = true;
+      _phase = _UpdatePhase.opening;
+      unawaited(_observeOpen(pending.result));
+    } else {
+      unawaited(_check());
+    }
   }
 
   Future<void> _check() async {
@@ -110,7 +122,7 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
   }
 
   Future<void> _download() async {
-    if (_phase != _UpdatePhase.offer) return;
+    if (_phase != _UpdatePhase.offer || _pendingSetupOpen != null) return;
     setState(() => _phase = _UpdatePhase.download);
     final action = widget.action;
     try {
@@ -129,7 +141,10 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
   }
 
   Future<void> _copyInstallerPath() async {
-    if (_phase != _UpdatePhase.verified || _copying) return;
+    if (_phase != _UpdatePhase.verified ||
+        _copying ||
+        _pendingSetupOpen != null)
+      return;
     setState(() => _copying = true);
     final setup = _setup!;
     try {
@@ -152,7 +167,11 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
   }
 
   Future<void> _open() async {
-    if (_phase != _UpdatePhase.verified || _copying || _manualOnly) return;
+    if (_phase != _UpdatePhase.verified ||
+        _copying ||
+        _manualOnly ||
+        _pendingSetupOpen != null)
+      return;
     setState(() => _phase = _UpdatePhase.opening);
     final action = widget.action;
     try {
@@ -161,19 +180,41 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
         throw const FormatException('Windows setup no longer verifies');
       }
       if (!mounted) return;
-      _handoffAttempted = true;
-      if (!await action.open(setup.file)) {
-        if (mounted) {
-          setState(() {
-            _manualOnly = true;
-            _phase = _UpdatePhase.verified;
-          });
-        }
+      if (_pendingSetupOpen != null) {
+        Navigator.of(context).pop();
         return;
       }
-      if (mounted) Navigator.of(context).pop();
+      _handoffAttempted = true;
+      final result = Completer<bool?>();
+      _pendingSetupOpen = (offer: _offer!, setup: setup, result: result.future);
+      unawaited(() async {
+        try {
+          final opened = await action.open(setup.file);
+          _pendingSetupOpen = null;
+          result.complete(opened);
+        } catch (_) {
+          // A broken response is not evidence Windows declined the request.
+          // Keep the process gate closed instead of allowing a second copy.
+          result.complete(null);
+        }
+      }());
+      await _observeOpen(result.future);
     } catch (_) {
       if (mounted) setState(() => _phase = _UpdatePhase.failure);
+    }
+  }
+
+  Future<void> _observeOpen(Future<bool?> result) async {
+    final opened = await result;
+    if (!mounted || opened == null) return;
+    if (opened) {
+      if (ModalRoute.of(context)?.isCurrent == true)
+        Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _manualOnly = true;
+        _phase = _UpdatePhase.verified;
+      });
     }
   }
 
