@@ -30,6 +30,18 @@ class _EmptyTimelineLibrary extends ManagedLibrary {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Load the real bundled manifests outside testWidgets' fake async zone.
+  // Awaiting the platform asset channel from tester.runAsync can strand its
+  // reply in the suspended fake clock before the first UI assertion runs.
+  late List<OfficialFocusBed> officialBeds;
+  setUpAll(() async {
+    officialBeds = await loadTimelineFocusBeds().timeout(
+      const Duration(seconds: 10),
+    );
+  });
+
   testWidgets(
     'narrow timeline shows logical In and Out for silent timed blocks',
     (tester) async {
@@ -192,6 +204,7 @@ void main() {
           home: TimelinePage(
             library: _EmptyTimelineLibrary(root),
             media: [],
+            loadFocusBeds: () async => officialBeds,
             saveFocusBed: (bed, _, _) async {
               expect(bed.preset?.id, 'focus-12-mss');
               expect(bed.title, title);
@@ -215,10 +228,14 @@ void main() {
         ),
       ),
     );
+    await tester.ensureVisible(create);
     await tester.tap(create);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'MSS block');
-    await tester.tap(find.text('Choose an official Focus bed'));
+    final choose = find.text('Choose an official Focus bed');
+    await _waitForWidget(tester, choose);
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
     await tester.pumpAndSettle();
     for (final level in [10, 12, 15, 21]) {
       expect(find.text('Focus $level · MSS variant · Farfield'), findsOneWidget);
@@ -262,7 +279,7 @@ void main() {
       tester.view.physicalSize = const Size(600, 1850);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      final beds = (await tester.runAsync(loadTimelineFocusBeds))!;
+      final beds = officialBeds;
       OfficialFocusBed standard(int level) =>
           beds.singleWhere((bed) => bed.level == level);
       OfficialFocusBed mss(int level) =>
@@ -344,6 +361,7 @@ void main() {
       }
 
       Future<void> save() async {
+        await tester.ensureVisible(saveTimeline);
         await tester.runAsync(() async => tester.tap(saveTimeline));
       }
 
