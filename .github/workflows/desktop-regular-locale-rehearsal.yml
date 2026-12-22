@@ -1,0 +1,189 @@
+name: Desktop regular locale package rehearsal (no publishing)
+on:
+  push:
+    branches:
+      - test/desktop-regular-locale-rehearsal-20261222
+permissions:
+  contents: read
+env:
+  PRODUCT: 839f31456bcb68d6cca32fd87415d9fce0f37887
+  VERSION: 0.1.0-alpha.48003
+  BUILD: '48003'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$PRODUCT"
+          python3 -m unittest discover -s packaging/tests -p 'test_android_regular_locale_payload.py'
+          bash packaging/test/stage-desktop-regular-locales.sh "$PRODUCT" "$RUNNER_TEMP/paired-desktop"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-desktop
+          path: ${{ runner.temp }}/paired-desktop
+          retention-days: 1
+  native:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            channel: github-linux-deb
+          - os: windows-2025
+            channel: github-windows-preview
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CHANNEL: ${{ matrix.channel }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-desktop
+          path: ${{ runner.temp }}/paired-desktop
+      - name: Install pinned Flutter and native deps
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Flutter
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Actual Linux DEB payload and startup admission, corrupt receipt fallback
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-desktop-locale.XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git rev-parse HEAD^)" = "$PRODUCT"
+          mkdir "$work/source"
+          git archive "$PRODUCT" | tar -xf - -C "$work/source"
+          python3 packaging/test/desktop-locale-startup-witness.py "$work/source"
+          cd "$work/source"
+          payload="$RUNNER_TEMP/paired-desktop/$CHANNEL"
+          python3 packaging/register-regular-locale-payload.py "$PWD" "$payload"
+          export OCF_REGULAR_LOCALE_FIXTURES="$payload"
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub --reporter expanded test/regular_locale_admission_test.dart
+          export OCF_DESKTOP_LOCALE_PAYLOAD=1 OCF_DESKTOP_LOCALE_REVISION="$PRODUCT"
+          export OCF_DESKTOP_LOCALE_VERSION="$VERSION" OCF_DESKTOP_LOCALE_BUILD="$BUILD"
+          flutter build linux --release --no-pub --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true --dart-define="OCF_APP_VERSION=$VERSION" --dart-define="OCF_APP_BUILD=$BUILD"
+          bash packaging/build-deb.sh build/linux/x64/release/bundle "0.1.0~alpha.$BUILD-1" "$work/candidate.deb"
+          test "$(dpkg-deb -f "$work/candidate.deb" Package)" = ocf-preview
+          test "$(dpkg-deb -f "$work/candidate.deb" Version)" = "0.1.0~alpha.$BUILD-1"
+          dpkg-deb -x "$work/candidate.deb" "$work/installed"
+          tree="$work/installed/usr/lib/ocf-preview/data/flutter_assets"
+          python3 packaging/regular-locale-payload.py --channel "$CHANNEL" --app-revision "$PRODUCT" --version-name "$VERSION" --version-code "$BUILD" verify-desktop-tree "$tree"
+          export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          export OCF_LOCALE_QA_WITNESS="$work/witness"
+          witness() {
+            rm -f "$OCF_LOCALE_QA_WITNESS"
+            local expected=$1
+            setsid timeout 90 xvfb-run -a "$work/installed/usr/bin/ocf-preview" --safe-graphics > "$work/app.log" 2>&1 &
+            local runner=$!
+            for count in {1..120}; do
+              [[ -f $OCF_LOCALE_QA_WITNESS ]] && break
+              kill -0 "$runner" 2>/dev/null || break
+              sleep 0.5
+            done
+            cat "$work/app.log"
+            local got=""
+            if [[ -f $OCF_LOCALE_QA_WITNESS ]]; then got=$(cat "$OCF_LOCALE_QA_WITNESS"); fi
+            # Only the scratch runner/process group is terminated by timeout.
+            kill -- -"$runner" 2>/dev/null || true
+            wait "$runner" || true
+            test "$got" = "first-frame:$expected"
+            echo "Actual DEB startup admission $got"
+          }
+          witness 4
+          printf '{}\n' > "$tree/assets/locale-package/receipt.json"
+          witness 2
+      - name: Actual Windows ZIP payload and startup admission, corrupt receipt fallback
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD^) -cne $env:PRODUCT) { throw 'Wrong product parent' }
+          $work = Join-Path $env:RUNNER_TEMP "ocf-desktop-locale-$([guid]::NewGuid())"
+          New-Item -ItemType Directory "$work/source" -Force | Out-Null
+          try {
+            git archive --format=zip -o "$work/source.zip" $env:PRODUCT
+            Expand-Archive "$work/source.zip" "$work/source"
+            python packaging/test/desktop-locale-startup-witness.py "$work/source"
+            if ($LASTEXITCODE -ne 0) { throw 'Witness patch failed' }
+            Push-Location "$work/source"
+            try {
+              $payload = Join-Path $env:RUNNER_TEMP "paired-desktop/$env:CHANNEL"
+              python packaging/register-regular-locale-payload.py $PWD $payload
+              if ($LASTEXITCODE -ne 0) { throw 'Payload registration failed' }
+              $env:OCF_DESKTOP_LOCALE_PAYLOAD = '1'
+              $env:OCF_DESKTOP_LOCALE_REVISION = $env:PRODUCT
+              $env:OCF_DESKTOP_LOCALE_VERSION = $env:VERSION
+              $env:OCF_DESKTOP_LOCALE_BUILD = $env:BUILD
+              flutter pub get --enforce-lockfile
+              if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed' }
+              flutter build windows --release --no-pub "--build-name=$env:VERSION" "--build-number=$env:BUILD" --dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true "--dart-define=OCF_APP_VERSION=$env:VERSION" "--dart-define=OCF_APP_BUILD=$env:BUILD"
+              if ($LASTEXITCODE -ne 0) { throw 'Native compile failed' }
+              Compress-Archive 'build/windows/x64/runner/Release/*' "$work/package.zip"
+              Expand-Archive "$work/package.zip" "$work/installed"
+              $exe = "$work/installed/ocf_preview.exe"
+              $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+              if ($v.ProductVersion -cne "$env:VERSION+$env:BUILD" -or $v.OriginalFilename -cne 'ocf_preview.exe') { throw 'Wrong PE package' }
+              $tree = "$work/installed/data/flutter_assets"
+              python packaging/regular-locale-payload.py --channel $env:CHANNEL --app-revision $env:PRODUCT --version-name $env:VERSION --version-code $env:BUILD verify-desktop-tree $tree
+              if ($LASTEXITCODE -ne 0) { throw 'Desktop tree verification failed' }
+              $env:LOCALAPPDATA = "$work/profile"
+              New-Item -ItemType Directory $env:LOCALAPPDATA -Force | Out-Null
+              $env:OCF_LOCALE_QA_WITNESS = "$work/witness"
+              function Assert-Startup([int]$expected) {
+                Remove-Item $env:OCF_LOCALE_QA_WITNESS -ErrorAction SilentlyContinue
+                $process = Start-Process -PassThru -FilePath $exe
+                try {
+                  $deadline = (Get-Date).AddSeconds(60)
+                  while (!(Test-Path $env:OCF_LOCALE_QA_WITNESS) -and (Get-Date) -lt $deadline -and !$process.HasExited) {
+                    Start-Sleep -Milliseconds 500
+                    $process.Refresh()
+                  }
+                  if (!(Test-Path $env:OCF_LOCALE_QA_WITNESS)) { throw 'No actual startup witness' }
+                  $value = Get-Content $env:OCF_LOCALE_QA_WITNESS -Raw
+                  if ($value -cne "first-frame:$expected") { throw "Wrong admission: $value" }
+                  Write-Host "Actual Windows ZIP startup admission $value"
+                } finally {
+                  if (!$process.HasExited) {
+                    $null = $process.CloseMainWindow()
+                    if (!$process.WaitForExit(5000)) { Stop-Process -Id $process.Id -Force }
+                  }
+                }
+              }
+              Assert-Startup 4
+              [IO.File]::WriteAllText("$tree/assets/locale-package/receipt.json", "{}")
+              Assert-Startup 2
+            } finally { Pop-Location }
+          } finally { Remove-Item $work -Force -Recurse -ErrorAction SilentlyContinue }
