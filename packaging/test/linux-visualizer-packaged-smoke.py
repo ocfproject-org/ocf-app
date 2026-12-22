@@ -183,6 +183,71 @@ def sensitive_node(caption):
     return None
 
 
+def action_index(node):
+    try:
+        action = node.queryAction()
+        names = [action.getName(i).lower() for i in range(action.nActions)]
+        return action, next((i for i, name in enumerate(names)
+                             if name in {"click", "activate", "press", "tap"}), None)
+    except (NotImplementedError, LookupError, RuntimeError, GLib.Error):
+        return None, None
+
+
+def field_action(caption):
+    # A Flutter InputDecorator's visible label can be part of the combo
+    # box accessible name or be a static descendant, not a sensitive node.
+    # Resolve the exact known field label to its own actionable node,
+    # or an immediate field ancestor; never select the first generic button.
+    label = re.compile(r"^" + re.escape(caption) + r"(?:$|[.,:;]|\s+(?:button|collapsed|expanded|select)\b)")
+    candidates = []
+    for node, names in elements():
+        if not any(label.match(name.strip()) for name in names):
+            continue
+        current = node
+        for depth in range(3):
+            if current is None:
+                break
+            try:
+                role = current.getRoleName().lower()
+                if depth and role not in {"combo box", "push button", "toggle button",
+                                          "menu item", "radio button"}:
+                    current = current.parent
+                    continue
+                if current.getState().contains(pyatspi.STATE_SHOWING):
+                    action, index = action_index(current)
+                    if index is not None:
+                        if not any(current == item[0] for item in candidates):
+                            candidates.append((current, action, index))
+                        break
+                current = current.parent
+            except (LookupError, AttributeError, RuntimeError, GLib.Error):
+                break
+    assert len(candidates) <= 1, f"Ambiguous accessible field: {caption}"
+    return candidates[0] if candidates else None
+
+
+def report_accessibility_tree():
+    # Synthetic test profile only. Include names/roles/state to show whether
+    # a visible widget is exposed as a label, a control, or both.
+    rows = []
+    for node, names in elements():
+        if not names or not any(names):
+            continue
+        try:
+            state = node.getState()
+            rows.append((names, node.getRoleName(),
+                         state.contains(pyatspi.STATE_SHOWING),
+                         state.contains(pyatspi.STATE_SENSITIVE),
+                         state.contains(pyatspi.STATE_ENABLED)))
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
+            continue
+    print("Accessibility tree (names, role, showing, sensitive, enabled):",
+          rows[:150], flush=True)
+
+
+window_id = None
+
+
 def screenshot_text():
     """Read the real visible X11 pixels, independent of AT-SPI geometry."""
     shot = root / "current-screen.png"
@@ -190,28 +255,52 @@ def screenshot_text():
     # A missing OCR label is not proof of an empty framebuffer. Record
     # actual pixel distribution, which is independent of OCR and AT-SPI.
     from PIL import Image
+    left, top, scale = 0, 0, 1
+    ocr_shot = root / "current-ocr.png"
     with Image.open(shot) as screen:
         pixels = screen.convert("RGB")
         print(f"Screen pixels: size={pixels.size}; "
               f"extrema={pixels.getextrema()}; "
               f"distinct colors={len(pixels.getcolors(pixels.width * pixels.height))}",
               flush=True)
+        if window_id is not None:
+            geometry = subprocess.check_output(
+                ["xdotool", "getwindowgeometry", "--shell", window_id],
+                text=True, timeout=5)
+            values = dict(row.split("=", 1) for row in geometry.splitlines()
+                          if "=" in row)
+            left, top, width, height = (int(values[key]) for key in
+                                         ("X", "Y", "WIDTH", "HEIGHT"))
+            assert 0 <= left < left + width <= pixels.width
+            assert 0 <= top < top + height <= pixels.height
+            pixels = pixels.crop((left, top, left + width, top + height))
+            scale = 2
+            pixels = pixels.resize((width * scale, height * scale),
+                                   Image.Resampling.LANCZOS)
+        pixels.save(ocr_shot)
     result = subprocess.check_output(
-        ["tesseract", str(shot), "stdout", "--psm", "11", "tsv"],
-        text=True, stderr=subprocess.DEVNULL, timeout=10)
+        ["tesseract", str(ocr_shot), "stdout", "--psm", "11", "tsv"],
+        text=True, stderr=subprocess.DEVNULL, timeout=15)
     lines = {}
     for row in csv.DictReader(result.splitlines(), delimiter="\t"):
         if row["level"] != "5" or not row["text"].strip():
             continue
         key = (row["page_num"], row["block_num"], row["par_num"], row["line_num"])
+        # Convert OCR coordinates from the actual cropped/upscaled window
+        # back to X11 root coordinates, preserving the observed box.
+        row["left"] = str(left + int(row["left"]) // scale)
+        row["top"] = str(top + int(row["top"]) // scale)
+        row["width"] = str(max(1, int(row["width"]) // scale))
+        row["height"] = str(max(1, int(row["height"]) // scale))
         lines.setdefault(key, []).append(row)
     return list(lines.values())
 
 
 def visible_text_geometry(caption):
-    # Only fall back when the semantic target is already present and
-    # sensitive but no action is available and its geometry is unusable.
-    # Never guess coordinates or repeat an action whose outcome is unknown.
+    # Only use this when no semantic action has occurred: an identified
+    # control has unusable geometry or the exact field label is not exposed
+    # as an actionable accessibility node. Never guess coordinates or
+    # repeat an action whose outcome is unknown.
     # Match the entire visible line; ambiguity is a failure, not a click.
     def normalize(value):
         return re.findall(r"\w+", value.casefold())
@@ -238,10 +327,37 @@ def visible_text_geometry(caption):
 geometry_unavailable = False
 
 
+def click_field(caption):
+    print(f"Requesting accessible field: {caption}", flush=True)
+    try:
+        node, action, index = until(lambda: field_action(caption), timeout=12)
+    except AssertionError as error:
+        if str(error).startswith("Ambiguous"):
+            raise
+        report_accessibility_tree()
+        # An exact visible label inside the real mapped window is a valid
+        # independent input witness. No action has been attempted yet.
+        x, y = visible_text_geometry(caption)
+        print(f"Native field click on exact visible label: {caption} at {x},{y}",
+              flush=True)
+        subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"],
+                       check=True)
+        return
+    print(f"Accessible field: {node.name!r}; role={node.getRoleName()}", flush=True)
+    assert action.doAction(index), f"Accessible field rejected tap: {caption}"
+
+
 def click(caption):
     global geometry_unavailable
+    if caption in {"Choose from Library", "Visual source"}:
+        click_field(caption)
+        return
     print(f"Requesting accessible control: {caption}", flush=True)
-    node = until(lambda: sensitive_node(caption))
+    try:
+        node = until(lambda: sensitive_node(caption))
+    except AssertionError:
+        report_accessibility_tree()
+        raise
     try:
         actions = node.queryAction()
         names = [actions.getName(i).lower() for i in range(actions.nActions)]
@@ -289,6 +405,7 @@ def stop_process(process):
 
 
 def focus_window():
+    global window_id
     # Xvfb has no window manager. Raise and focus the one real mapped
     # application window (no pointer action) before inspecting it. A visible
     # X window is not sufficient proof of Flutter content.
@@ -301,6 +418,11 @@ def focus_window():
         return windows[0] if windows else None
 
     window = until(mapped)
+    window_id = window
+    # Exercise the same UI at a real desktop height, rather than leaving
+    # playback controls below a 720px window on the 1700px test screen.
+    subprocess.run(["xdotool", "windowsize", "--sync", window, "1280", "1500"],
+                   check=True, timeout=5)
     subprocess.run(["xdotool", "windowraise", window], check=True, timeout=5)
     subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True, timeout=5)
     subprocess.run(["xwininfo", "-id", window], check=True, timeout=5)
@@ -324,9 +446,13 @@ with (root / "app.log").open("wb") as log:
             sys.exit(0)
         click("Audio file")
         click("Choose from Library")
+        find(title)
         click(title)
         click("Start playback")
         find("Pause")
+        find(title)
+        assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
+                                       text=True).strip()
         find("Visualizer")
         click("Visualizer")
         find("Original visuals can flash rapidly")
