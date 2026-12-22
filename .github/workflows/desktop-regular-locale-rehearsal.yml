@@ -18,11 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
+      - name: Prepare pinned projector dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/locale-python"
+          "$RUNNER_TEMP/locale-python/bin/python" -m pip install 'PyYAML>=6.0,<7' 'jsonschema>=4.18,<5' 'referencing>=0.30,<1'
+          echo "$RUNNER_TEMP/locale-python/bin" >> "$GITHUB_PATH"
       - run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$PRODUCT"
+          git merge-base --is-ancestor "$PRODUCT" HEAD
+          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/desktop-regular-locale-rehearsal.yml packaging/test/desktop-locale-startup-witness.py packaging/test/stage-desktop-regular-locales.sh)"
           python3 -m unittest discover -s packaging/tests -p 'test_android_regular_locale_payload.py'
           bash packaging/test/stage-desktop-regular-locales.sh "$PRODUCT" "$RUNNER_TEMP/paired-desktop"
       - uses: actions/upload-artifact@v4
@@ -47,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
@@ -81,7 +87,8 @@ jobs:
           set -euo pipefail
           work=$(mktemp -d "$RUNNER_TEMP/ocf-desktop-locale.XXXXXX")
           trap 'rm -rf -- "$work"' EXIT
-          test "$(git rev-parse HEAD^)" = "$PRODUCT"
+          git merge-base --is-ancestor "$PRODUCT" HEAD
+          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/desktop-regular-locale-rehearsal.yml packaging/test/desktop-locale-startup-witness.py packaging/test/stage-desktop-regular-locales.sh)"
           mkdir "$work/source"
           git archive "$PRODUCT" | tar -xf - -C "$work/source"
           python3 packaging/test/desktop-locale-startup-witness.py "$work/source"
@@ -130,7 +137,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ((git rev-parse HEAD^) -cne $env:PRODUCT) { throw 'Wrong product parent' }
+          git merge-base --is-ancestor $env:PRODUCT HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Wrong product ancestry' }
+          $actual = @(git diff --name-only $env:PRODUCT HEAD | Sort-Object)
+          $expected = @('.github/workflows/desktop-regular-locale-rehearsal.yml','packaging/test/desktop-locale-startup-witness.py','packaging/test/stage-desktop-regular-locales.sh')
+          if (($actual -join '|') -cne ($expected -join '|')) { throw 'Non-test changes on rehearsal head' }
           $work = Join-Path $env:RUNNER_TEMP "ocf-desktop-locale-$([guid]::NewGuid())"
           New-Item -ItemType Directory "$work/source" -Force | Out-Null
           try {
