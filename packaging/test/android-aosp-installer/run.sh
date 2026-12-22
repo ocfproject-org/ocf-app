@@ -66,12 +66,12 @@ include(":app")
 GRADLE
 cat > gradle.properties <<'GRADLE'
 android.useAndroidX=true
-android.builtInKotlin=false
-android.newDsl=false
 org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
 GRADLE
 cat > app/build.gradle.kts <<'GRADLE'
-plugins { id("com.android.application") version "9.3.1"; id("org.jetbrains.kotlin.android") version "2.4.20" }
+// AGP 9.3.1 includes Kotlin support; this disposable native-only fixture
+// does not need the standalone Flutter compatibility plugin marker.
+plugins { id("com.android.application") version "9.3.1" }
 val synthetic = providers.gradleProperty("probeVersion").get().toInt()
 android {
     namespace = "org.ocfproject.ocf.preview"
@@ -101,7 +101,6 @@ android {
     }
     packaging { jniLibs { useLegacyPackaging = true } }
 }
-kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 dependencies { implementation("androidx.core:core:1.17.0") }
 GRADLE
 cp "$repo/android/app/src/main/kotlin/org/ocfproject/ocf/preview/"{InstalledDirectPreview,PreviewApkArchive}.kt "$src/"
