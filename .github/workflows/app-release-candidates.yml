@@ -578,6 +578,89 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android-direct-unsigned:
+    name: Prepare frozen Android Preview signing input
+    needs: [plan, tag, freeze-plan]
+    if: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' }}
+    permissions:
+      contents: read
+    env:
+      SOURCE: ${{ needs.plan.outputs.source }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      BUILD: ${{ needs.plan.outputs.build }}
+      PREVIOUS: ${{ needs.freeze-plan.outputs.previous }}
+      FROZEN_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan }}
+      FROZEN_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot }}
+      FROZEN_BUNDLED_SHA: ${{ needs.freeze-plan.outputs.bundled-sha256 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64, x64]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Verify frozen release-plan outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git merge-base --is-ancestor "$SOURCE" refs/remotes/origin/main
+          test "$(git rev-parse "refs/tags/$TAG")" = "$SOURCE"
+          npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+          PYTHONPATH="$PWD/packaging" python3 - <<'PYTHON'
+          import hashlib
+          from importlib import import_module
+          import os
+          from pathlib import Path
+
+          from bundled_history_snapshot import replay_bundled_changelog
+          from release_plan_receipt import LINE
+
+          marker = os.environ["FROZEN_PLAN"]
+          plan = LINE.fullmatch(marker)
+          tag, source, previous = (os.environ[key] for key in ("TAG", "SOURCE", "PREVIOUS"))
+          if not plan or plan.group(1, 2, 3) != (tag, source, previous):
+              raise SystemExit("Frozen plan does not match the checked out Preview release")
+          if plan[5] != os.environ["FROZEN_BUNDLED_SHA"]:
+              raise SystemExit("Frozen bundled receipt mismatch")
+          bundled = replay_bundled_changelog(os.environ["FROZEN_SNAPSHOT"], marker)
+          notes = import_module("render-github-prerelease-notes")
+          public = notes.render(Path.cwd(), previous, source, tag[1:]).encode("utf-8")
+          if hashlib.sha256(public).hexdigest() != plan[4]:
+              raise SystemExit("Public notes do not match the frozen plan")
+          out = Path(os.environ["RUNNER_TEMP"]) / "frozen"
+          out.mkdir()
+          (out / "bundled-changelog.md").write_bytes(bundled)
+          (out / "release-notes.md").write_bytes(public)
+          PYTHON
+      - name: Materialize shared helper from the trusted workflow revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git --no-replace-objects show "$GITHUB_WORKFLOW_SHA:packaging/android-direct-frozen.sh" > "$RUNNER_TEMP/ocf-android-direct-frozen.sh"
+      - name: Provision pinned build inputs
+        run: bash "$RUNNER_TEMP/ocf-android-direct-frozen.sh" provision
+      - name: Build and verify an unsigned updater-enabled signing input
+        env:
+          ABI: ${{ matrix.abi }}
+        run: bash "$RUNNER_TEMP/ocf-android-direct-frozen.sh" build
+      - name: Retain unsigned signing input only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ocf-direct-unsigned-${{ needs.plan.outputs.tag }}-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/unsigned/
+          retention-days: 3
+          if-no-files-found: error
+
   verify-desktop:
     name: Verify hosted desktop packages for promotion
     needs: [plan, freeze-plan, rehearsal-notes, linux, windows]
