@@ -5,33 +5,146 @@ $ErrorActionPreference='Stop'
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 if($identity.User.Value -cne $ExpectedSid -or $identity.Groups.Value -contains 'S-1-5-32-544' -or !(whoami /groups /fo csv /nh | Select-String 'S-1-16-8192')){throw 'Expected disposable medium-integrity standard account.'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+
+# Flutter exposes accessibility through its client child HWND as well as the
+# top-level runner. Query the actual process windows rather than assume the
+# top-level UIA provider aggregates its complete tree.
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class OcfFixtureWin {
+  private delegate bool EnumProc(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr h, EnumProc cb, IntPtr p);
+  [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr p);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] private static extern IntPtr GetThreadDesktop(uint tid);
+  [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] private static extern IntPtr GetProcessWindowStation();
+  [DllImport("user32.dll", SetLastError=true)] private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+  [DllImport("user32.dll")] private static extern bool CloseDesktop(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  private static extern bool GetUserObjectInformation(IntPtr h, int index, StringBuilder name, uint length, out uint needed);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder name, int count);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("oleacc.dll")] private static extern int AccessibleObjectFromWindow(IntPtr h, uint obj, ref Guid iid, out IntPtr result);
+  public static string ClientAccessibility(IntPtr h) {
+    var iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
+    IntPtr p; var hr = AccessibleObjectFromWindow(h,0xFFFFFFFCU,ref iid,out p);
+    try { return "MSAA OBJID_CLIENT HRESULT=0x" + hr.ToString("X8") + " returned=" + (p != IntPtr.Zero); }
+    finally { if(p != IntPtr.Zero) Marshal.Release(p); }
+  }
+  public static IntPtr[] Windows(IntPtr root, int pid) {
+    var result = new List<IntPtr>();
+    if (root != IntPtr.Zero) result.Add(root);
+    EnumWindows((h,p) => {
+      uint owner; GetWindowThreadProcessId(h,out owner);
+      if (owner == (uint)pid && !result.Contains(h)) result.Add(h);
+      return true;
+    }, IntPtr.Zero);
+    foreach(var top in result.ToArray()) {
+      EnumChildWindows(top, (h,p) => {
+        uint owner; GetWindowThreadProcessId(h,out owner);
+        if (owner == (uint)pid && !result.Contains(h)) result.Add(h);
+        return true;
+      }, IntPtr.Zero);
+    }
+    return result.ToArray();
+  }
+  private static string ObjectName(IntPtr h) {
+    if (h == IntPtr.Zero) return "(unavailable)";
+    uint needed; var name = new StringBuilder(256);
+    return GetUserObjectInformation(h,2,name,512,out needed) ? name.ToString() : "(inaccessible)";
+  }
+  public static string DesktopInfo() {
+    var input = OpenInputDesktop(0,false,1); // DESKTOP_READOBJECTS only.
+    var error = input == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
+    try {
+      return "station=" + ObjectName(GetProcessWindowStation()) +
+        " threadDesktop=" + ObjectName(GetThreadDesktop(GetCurrentThreadId())) +
+        " inputDesktop=" + ObjectName(input) + " inputError=" + error;
+    } finally { if (input != IntPtr.Zero) CloseDesktop(input); }
+  }
+  public static string WindowInfo(IntPtr h) {
+    var name = new StringBuilder(256); GetClassName(h,name,name.Capacity);
+    uint owner; var tid = GetWindowThreadProcessId(h,out owner);
+    return "hwnd=" + h + " class=" + name + " pid=" + owner +
+      " visible=" + IsWindowVisible(h) + " desktop=" + ObjectName(GetThreadDesktop(tid));
+  }
+}
+'@
 $env:OCF_WINDOWS_SETUP_FIXTURE_ROOT=$Root
 $loc=Join-Path $env:LOCALAPPDATA 'Programs\OCF'
 $data=Join-Path $env:LOCALAPPDATA 'OCF Preview'
 $stage=Join-Path $env:LOCALAPPDATA 'OCF Setup Staging'
 $mode=Join-Path $env:LOCALAPPDATA 'ocf-fixture-mode.txt'
+$status=Join-Path $env:LOCALAPPDATA 'ocf-fixture-status.jsonl'
 $exe=Join-Path $loc 'ocf_preview.exe'
 $base=Join-Path $Root 'ocf-preview_0.1.0-alpha.48001_windows-x64-setup.exe'
 $candidate=Join-Path $Root 'ocf-preview_0.1.0-alpha.48002_windows-x64-setup.exe'
 $sentinel=Join-Path $data 'qa-synthetic.txt'
 $uninstaller=Join-Path $loc 'unins000.exe'
-foreach($p in @($loc,$data,$stage,$mode)){if(Test-Path -LiteralPath $p){throw "Existing fixture: $p"}}
+foreach($p in @($loc,$data,$stage,$mode,$status)){if(Test-Path -LiteralPath $p){throw "Existing fixture: $p"}}
 function Await([scriptblock]$Probe,[string]$Label,[int]$Seconds=35) {
   $deadline=[DateTime]::UtcNow.AddSeconds($Seconds)
   do {$value=& $Probe; if($value){return $value}; Start-Sleep -Milliseconds 400}while([DateTime]::UtcNow -lt $deadline)
   throw "Timed out: $Label"
 }
-function Find([Diagnostics.Process]$P,[string]$Name) {
+function Find([Diagnostics.Process]$P,[string]$Name,[bool]$RequireInvoke=$false) {
   $P.Refresh()
-  if($P.HasExited -or $P.MainWindowHandle -eq 0){return $null}
-  $window=[Windows.Automation.AutomationElement]::FromHandle($P.MainWindowHandle)
+  if($P.HasExited){return $null}
   $cond=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$Name)
-  return $window.FindFirst([Windows.Automation.TreeScope]::Descendants,$cond)
+  foreach($hwnd in [OcfFixtureWin]::Windows($P.MainWindowHandle,$P.Id)){
+    try {
+      $window=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+      $matches=$window.FindAll([Windows.Automation.TreeScope]::Subtree,$cond)
+      foreach($el in $matches){
+        if(!$el.Current.IsEnabled){continue}
+        if($RequireInvoke){
+          $testPattern=$null
+          if(!$el.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$testPattern)){continue}
+        }
+        return $el
+      }
+    }catch [Windows.Automation.ElementNotAvailableException]{}
+  }
+  return $null
+}
+function Report-Ui([Diagnostics.Process]$P) {
+  Write-Host ("UserInteractive="+[Environment]::UserInteractive)
+  Write-Host ([OcfFixtureWin]::DesktopInfo())
+  if(Test-Path -LiteralPath $status){
+    Write-Host 'Latest in-process admission and semantic labels:'
+    Get-Content -LiteralPath $status -Tail 2 | Write-Host
+  }else{Write-Host 'Fixture did not create its startup diagnostic.'}
+  $P.Refresh()
+  Write-Host "App PID=$($P.Id) session=$($P.SessionId) exited=$($P.HasExited) title=$($P.MainWindowTitle)"
+  if($P.HasExited){Write-Host "App exit code=$($P.ExitCode)";return}
+  foreach($hwnd in [OcfFixtureWin]::Windows($P.MainWindowHandle,$P.Id)){
+    Write-Host ([OcfFixtureWin]::WindowInfo($hwnd))
+    Write-Host ([OcfFixtureWin]::ClientAccessibility($hwnd))
+    try{
+      $window=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+      $nodes=$window.FindAll([Windows.Automation.TreeScope]::Subtree,[Windows.Automation.Condition]::TrueCondition)
+      Write-Host "UIA nodes=$($nodes.Count)"
+      for($i=0;$i -lt [Math]::Min($nodes.Count,80);$i++){
+        $n=$nodes.Item($i)
+        try{Write-Host ("  name={0}; role={1}; class={2}; offscreen={3}" -f $n.Current.Name,$n.Current.ControlType.ProgrammaticName,$n.Current.ClassName,$n.Current.IsOffscreen)}catch{}
+      }
+    }catch{Write-Host "UIA diagnostic error: $($_.Exception.Message)"}
+  }
 }
 function Click([Diagnostics.Process]$P,[string]$Name) {
-  $el=Await {Find $P $Name} "UI element $Name"
-  $pattern=$null
-  if(!$el.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){throw "Not invokable: $Name"}
+  try{
+    $el=Await {Find $P $Name $true} "UI element $Name"
+    $pattern=$null
+    if(!$el.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){throw "Not invokable: $Name"}
+  }catch{
+    if($P.Id -ne $p.Id){Report-Ui $P}
+    throw
+  }
+  # Do not retry an action: only the read-only control lookup is retried.
   $pattern.Invoke()
 }
 function NoExe {if(Test-Path -LiteralPath $stage){if(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse){throw 'Unexpected staged installer.'}}}
@@ -42,11 +155,31 @@ try {
   $prep=Start-Process -FilePath $base -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
   if($prep.ExitCode -ne 0){throw 'Baseline install failed.'}
   Assert-A
+  $marker=Get-Content -Raw -LiteralPath (Join-Path $loc 'ocf-install-channel.json') | ConvertFrom-Json
+  if($marker.schema -ne 1 -or $marker.channel -cne 'github-install' -or $marker.platform -cne 'windows' -or $marker.scope -cne 'user' -or $marker.app_id -cne 'OCFProject.OCF.Windows.User'){throw 'Installed marker is not the standard per-user channel.'}
+  Write-Host ('Installed marker: '+($marker | ConvertTo-Json -Compress))
   $null=New-Item -ItemType Directory -Force -Path $data
   'Synthetic practice data' | Set-Content -LiteralPath $sentinel
   $saved=(Get-FileHash -LiteralPath $sentinel).Hash
   'valid' | Set-Content -LiteralPath $mode
   $p=Start-Process -FilePath $exe -WorkingDirectory $loc -PassThru
+  try{
+    $startup=Await {
+      if(Test-Path -LiteralPath $status){
+        try{Get-Content -LiteralPath $status -Tail 1 | ConvertFrom-Json}catch{}
+      }
+    } 'fixture initialized'
+    Write-Host ('In-process admission: '+($startup | ConvertTo-Json -Compress))
+    if(!$startup.admitted -or !$startup.mutex -or $startup.version -cne '0.1.0-alpha.48001'){throw 'Actual installed updater admission failed.'}
+    $frame=Await {
+      try{
+        $last=Get-Content -LiteralPath $status -Tail 1 | ConvertFrom-Json
+        if(@($last.labels | ForEach-Object {$_ -split "`n"}) -contains 'Check for Windows updates'){return $last}
+      }catch{}
+    } 'actual About semantics contains update button' 20
+    Write-Host ('Rendered update label: '+($frame.labels | ConvertTo-Json -Compress))
+    Write-Host ([OcfFixtureWin]::DesktopInfo())
+  }catch{throw}
   Click $p 'Check for Windows updates'
   $null=Await {Find $p 'Download setup'} 'actual About update dialog'
   Click $p 'Cancel'
@@ -94,6 +227,9 @@ try {
   $null=Await {$new.Refresh();$new.MainWindowHandle -ne 0} 'new ordinary main window'
   if(!$new.CloseMainWindow() -or !$new.WaitForExit(15000)){throw 'Candidate did not close normally.'}
   Write-Host 'Real same-account B installed, ordinary main opened, synthetic data hash preserved.'
+} catch {
+  if($p){Report-Ui $p}
+  throw
 } finally {
   if($p -and !$p.HasExited){$null=$p.CloseMainWindow()}
   # All state belongs to this disposable hosted account, not a user machine.

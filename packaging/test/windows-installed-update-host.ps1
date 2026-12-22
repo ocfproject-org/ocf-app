@@ -45,9 +45,12 @@ try{
   $argsLine='-NoLogo -NoProfile -NonInteractive -File "{0}\qa.ps1" -Root "{0}" -ExpectedSid {1}' -f $root,$account.SID.Value
   $stdout=Join-Path $root 'standard.log'
   $stderr=Join-Path $root 'standard.err'
+  Write-Host "Host PID=$PID session=$((Get-Process -Id $PID).SessionId) userInteractive=$([Environment]::UserInteractive)"
   $child=Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $argsLine -Credential $creds -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-  if(!$child.WaitForExit(420000)){throw 'Hosted desktop interaction did not complete; no upgrade claim.'}
-  Get-Content -LiteralPath $stdout,$stderr | Write-Host
+  Write-Host "Standard child PID=$($child.Id) session=$($child.SessionId)"
+  $finished=$child.WaitForExit(420000)
+  Get-Content -LiteralPath $stdout,$stderr -ErrorAction SilentlyContinue | Write-Host
+  if(!$finished){throw 'Hosted desktop interaction did not complete; no upgrade claim.'}
   if($child.ExitCode -ne 0){throw "Standard-user installed update rehearsal failed ($($child.ExitCode))."}
 }finally{
   if($child -and !$child.HasExited){Stop-Process -Id $child.Id -Force}
