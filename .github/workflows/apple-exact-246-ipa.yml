@@ -1,0 +1,124 @@
+name: Exact Alpha.246 unsigned iPhone rehearsal
+
+on:
+  push:
+    branches: [ci/apple-exact-246-ipa]
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+      SOURCE: c812a5412f312c127ab607e979e4b1250be20f06
+      TAG: v0.1.0-alpha.246
+      RELEASE_ID: '492292287'
+      BODY_SHA: 6e1696003cedfaf45426f7634f966997d07dff10bd34ac8b195ac9a643d495db
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: c812a5412f312c127ab607e979e4b1250be20f06
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Verify and stage frozen public notes before compilation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse "refs/tags/$TAG")" = "$SOURCE"
+          api=https://api.github.com/repos/ocfproject-org/ocf-app
+          curl --proto '=https' --fail --silent --show-error "$api/git/ref/tags/$TAG" > "$RUNNER_TEMP/tag.json"
+          curl --proto '=https' --fail --silent --show-error "$api/releases/tags/$TAG" |
+            jq -ce 'select(.draft == false and .published_at != null)' > "$RUNNER_TEMP/release.jsonl"
+          npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+          python3 packaging/replay-preview-release.py --source "$SOURCE" --tag "$TAG" \
+            --tag-json "$RUNNER_TEMP/tag.json" --release-jsonl "$RUNNER_TEMP/release.jsonl" \
+            --release-id "$RELEASE_ID" --body-sha256 "$BODY_SHA" --output "$RUNNER_TEMP/frozen"
+          printf '%s  %s\n' 14829a6dcb83063ba76b9906a90d2b9f8ebecd7f396363ea8d8bd7a493f12996 "$RUNNER_TEMP/frozen/bundled-changelog.md" | shasum -a 256 -c -
+          cp "$RUNNER_TEMP/frozen/bundled-changelog.md" CHANGELOG.md
+      - name: Build fresh ARM64 device Release without a developer signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          export PATH="$sdk/bin:$PATH"
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          flutter build ios --release --no-codesign --no-pub --build-name=0.1.0 --build-number=246 \
+            --dart-define=OCF_APP_VERSION=0.1.0-alpha.246 --dart-define=OCF_APP_BUILD=246
+      - name: Package and independently verify extracted IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/checked"
+          stage="$RUNNER_TEMP/stage"
+          extracted="$RUNNER_TEMP/extracted"
+          mkdir -p "$out" "$stage/Payload" "$extracted"
+          ditto build/ios/iphoneos/Runner.app "$stage/Payload/Runner.app"
+          ipa="$out/ocf-v0.1.0-alpha.246-iphone-arm64-personal-signing.ipa"
+          (cd "$stage"; /usr/bin/zip -qyr "$ipa" Payload)
+          unzip -tq "$ipa"
+          ditto -x -k "$ipa" "$extracted"
+          app="$extracted/Payload/Runner.app"
+          plist="$app/Info.plist"
+          plist_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+          test "$(plist_value CFBundleIdentifier)" = org.ocfproject.ocfPreview
+          test "$(plist_value CFBundleShortVersionString)" = 0.1.0
+          test "$(plist_value CFBundleVersion)" = 246
+          test "$(plist_value DTPlatformName)" = iphoneos
+          test -z "$(find "$app" -name embedded.mobileprovision -print -quit)"
+          bundled="$app/Frameworks/App.framework/flutter_assets/CHANGELOG.md"
+          cmp "$bundled" "$RUNNER_TEMP/frozen/bundled-changelog.md"
+          test -f "$app/Frameworks/Flutter.framework/Flutter"
+          test -f "$app/Frameworks/App.framework/App"
+          {
+            printf 'tag=%s\nsource=%s\nrelease_id=%s\nrelease_body_sha256=%s\n' "$TAG" "$SOURCE" "$RELEASE_ID" "$BODY_SHA"
+            printf 'bundle=org.ocfproject.ocfPreview\nversion=0.1.0\nbuild=246\nminimum_ios=%s\n' "$(plist_value MinimumOSVersion)"
+            xcodebuild -version
+            printf 'bundled_changelog_sha256=%s\n' "$(shasum -a 256 "$bundled" | cut -d ' ' -f 1)"
+            while IFS= read -r -d '' executable; do
+              if [[ "$(file -b "$executable")" != *Mach-O* ]]; then continue; fi
+              test "$(xcrun lipo -archs "$executable")" = arm64
+              xcrun vtool -show-build "$executable" | grep -Eq '^[[:space:]]*platform IOS$'
+              signer=$(codesign -dv "$executable" 2>&1 || true)
+              if grep -q '^Authority=' <<< "$signer"; then
+                echo 'Unexpected developer signing authority' >&2
+                exit 1
+              fi
+              printf 'ios-arm64=%s\n' "${executable#"$app/"}"
+            done < <(find "$app" -type f -print0)
+            printf 'Fresh unsigned IPA structure verified; personal signing and physical installation not tested.\n'
+          } | tee "$out/receipt.txt"
+          (cd "$out"; shasum -a 256 ./*.ipa > SHA256SUMS.txt; shasum -a 256 -c SHA256SUMS.txt)
+      - name: Verify exact-version Simulator launch, termination and relaunch
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter build ios --debug --simulator --no-codesign --no-pub --build-name=0.1.0 --build-number=246 --dart-define=OCF_APP_VERSION=0.1.0-alpha.246 --dart-define=OCF_APP_BUILD=246
+          export APPLE_EVIDENCE="$RUNNER_TEMP/checked"
+          app=build/ios/iphonesimulator/Runner.app
+          cmp "$app/Frameworks/App.framework/flutter_assets/CHANGELOG.md" "$RUNNER_TEMP/frozen/bundled-changelog.md"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = 246
+          archive="$APPLE_EVIDENCE/ocf-ios-simulator-debug-$GITHUB_SHA.zip"
+          trap 'rm -f -- "$archive"' EXIT
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
+          bash packaging/apple-preview-evidence.sh simulator
+      - name: Retain the verified personal-signing candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-alpha246-iphone-arm64-personal-signing
+          path: ${{ runner.temp }}/checked/
+          if-no-files-found: error
+          retention-days: 7
