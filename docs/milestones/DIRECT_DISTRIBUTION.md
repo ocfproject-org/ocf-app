@@ -240,9 +240,20 @@ capability. Build each ABI separately; the combined manual APK remains
 available without updater capability. Only the installed authorized Preview
 signer and package can use the updater. Do not use this option to replace an already published build number.
 
-After an authorized signing step, run
-`bash packaging/verify-signed-github-preview-update.sh <tag> <verified-unsigned-apk> <signed-release-apk>`.
-The verifier checks the exact package, installer manifest, app payload,
-version, established signing certificate and ABI; it prints the release's
-`OCF-ANDROID-PREVIEW-UPDATE.json` inventory. Keep stdout as that inventory only
-after verification succeeds. This command does not sign or publish anything.
+After the authorized signing step, use the combined verifier to check both
+final APKs against their exact unsigned inputs and produce a single inventory:
+
+```sh
+bash packaging/verify-paired-github-preview-update.sh TAG \
+  ARM64_UNSIGNED ARM64_SIGNED X64_UNSIGNED X64_SIGNED \
+  > OCF-ANDROID-PREVIEW-UPDATE.json
+```
+
+The verifier checks each package, installer manifest, app payload, version,
+pinned certificate and ABI independently. It then binds the exact tag, ABI,
+filenames, SHA-256 and byte sizes in one inventory. Use the exact release APK
+filenames. Keep the inventory only after verification succeeds. The ordinary
+combined/manual APK is not a receipt entry. This command does not sign, upload
+or publish anything. Expose the paired inventory only once both verified
+APKs have matching public GitHub asset metadata for the exact tag. Never
+amend or reuse a published build number.
