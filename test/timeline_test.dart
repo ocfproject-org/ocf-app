@@ -121,7 +121,7 @@ void main() {
     expect(restored.presets.single.resolveFrames({}), 96000);
     await file.writeAsString(jsonEncode({...raw, 'schemaVersion': 1}));
     await expectLater(store.read(), throwsFormatException);
-    await file.writeAsString(jsonEncode({...raw, 'presets': []}));
+    await file.writeAsString(jsonEncode({...raw, 'presets': <Object?>[]}));
     await expectLater(store.read(), throwsFormatException);
 
     // A standalone v8 preset may coexist with the v7 bed-transition feature.
