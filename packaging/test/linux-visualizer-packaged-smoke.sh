@@ -4,7 +4,10 @@
 # Never install, sign, publish, or touch the host's real audio/configuration.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
-[[ $# == 2 && $2 =~ ^[a-f0-9]{64}$ ]]
+[[ $# == 2 || $# == 3 ]]
+[[ $2 =~ ^[a-f0-9]{64}$ ]]
+mode=${3:-ui}
+[[ $mode == ui || $mode == startup || $mode == startup-diagnostic ]]
 package=$(realpath -e -- "$1")
 printf '%s  %s\n' "$2" "$package" | sha256sum --check
 [[ $(dpkg-deb -f "$package" Package) == ocf-preview ]]
@@ -26,10 +29,12 @@ engine="$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"
 test -x "$app"
 test -x "$work/extracted/usr/lib/ocf-preview/ocf_preview"
 # Use the shipped safe-graphics launcher, including its Mesa EGL vendor choice.
-bash "$here/../check-linux-measured-engine.sh" "$engine"
-mkdir -p "$work"/{home,config,data,cache,runtime}
+if [[ $mode == ui ]]; then
+    bash "$here/../check-linux-measured-engine.sh" "$engine"
+fi
+mkdir -p "$work"/{home,config,data,cache,runtime,state}
 chmod 700 "$work/runtime"
-export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime"
+export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime" XDG_STATE_HOME="$work/state"
 export PULSE_SERVER="unix:$work/pulse.sock" PULSE_SINK=ocf_fixture
 pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --log-target=stderr -n \
     -L "module-native-protocol-unix socket=$work/pulse.sock" \
@@ -53,9 +58,11 @@ export HTTPS_PROXY="$https_proxy" HTTP_PROXY="$http_proxy" NO_PROXY=''
 timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
     # Witness native analysis in a separate process. Its miniaudio/GLib
     # state cannot affect the fresh AT-SPI observer or app child.
-    /usr/bin/python3 "$1" native "$2" "$3" "$4"
+    if [[ $5 == ui ]]; then
+        /usr/bin/python3 "$1" native "$2" "$3" "$4"
+    fi
     /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
-    /usr/bin/python3 "$1" ui "$2" "$3" "$4"
-' -- "$here/linux-visualizer-packaged-smoke.py" "$work" "$app" "$engine" ||
+    /usr/bin/python3 "$1" "$5" "$2" "$3" "$4"
+' -- "$here/linux-visualizer-packaged-smoke.py" "$work" "$app" "$engine" "$mode" ||
     { cat "$work/app.log" "$work/pulse.log" >&2 2>/dev/null || true; exit 1; }
 printf 'Exact Linux Visualizer package SHA256=%s\n' "$2"

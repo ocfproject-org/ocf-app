@@ -15,13 +15,13 @@ import time
 import wave
 
 mode = sys.argv[1]
-assert mode in {"native", "ui"}, mode
+assert mode in {"native", "ui", "startup", "startup-diagnostic"}, mode
 root, app, engine = map(Path, sys.argv[2:])
 title = "Synthetic stereo acceptance"
 rate = 48000
 seconds = 90
 media = root / "data/ocf-preview/media"
-if mode == "native":
+if mode in {"native", "startup", "startup-diagnostic"}:
     media.mkdir(parents=True)
     temporary = root / "stereo.wav"
     with wave.open(str(temporary), "wb") as wav:
@@ -37,7 +37,7 @@ if mode == "native":
     metadata = audio.with_suffix(".wav.json")
     metadata.write_text(json.dumps(dict(sha256=digest, format="wav", title=title,
                                         role="completeRecording", seconds=seconds)))
-else:
+elif mode == "ui":
     # Native witness ran in a separate process and must have exited cleanly.
     # Do not load a native audio library into the AT-SPI observer process.
     (audio,) = media.glob("*.wav")
@@ -187,6 +187,15 @@ def screenshot_text():
     """Read the real visible X11 pixels, independent of AT-SPI geometry."""
     shot = root / "current-screen.png"
     subprocess.run(["scrot", "-z", "-o", str(shot)], check=True, timeout=8)
+    # A missing OCR label is not proof of an empty framebuffer. Record
+    # actual pixel distribution, which is independent of OCR and AT-SPI.
+    from PIL import Image
+    with Image.open(shot) as screen:
+        pixels = screen.convert("RGB")
+        print(f"Screen pixels: size={pixels.size}; "
+              f"extrema={pixels.getextrema()}; "
+              f"distinct colors={len(pixels.getcolors(pixels.width * pixels.height))}",
+              flush=True)
     result = subprocess.check_output(
         ["tesseract", str(shot), "stdout", "--psm", "11", "tsv"],
         text=True, stderr=subprocess.DEVNULL, timeout=10)
@@ -279,12 +288,40 @@ def stop_process(process):
         process.wait(timeout=5)
 
 
+def focus_window():
+    # Xvfb has no window manager. Raise and focus the one real mapped
+    # application window (no pointer action) before inspecting it. A visible
+    # X window is not sufficient proof of Flutter content.
+    def mapped():
+        found = subprocess.run(["xdotool", "search", "--onlyvisible",
+                                "--name", "^OCF Preview$"],
+                               text=True, capture_output=True, timeout=5)
+        windows = found.stdout.splitlines()
+        assert len(windows) <= 1, windows
+        return windows[0] if windows else None
+
+    window = until(mapped)
+    subprocess.run(["xdotool", "windowraise", window], check=True, timeout=5)
+    subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True, timeout=5)
+    subprocess.run(["xwininfo", "-id", window], check=True, timeout=5)
+
+
 with (root / "app.log").open("wb") as log:
-    process = subprocess.Popen([str(app), "--safe-graphics"],
+    launch_flag = "--enable-software-rendering" if mode == "startup-diagnostic" else "--safe-graphics"
+    process = subprocess.Popen([str(app), launch_flag],
                                stdout=log, stderr=subprocess.STDOUT)
     try:
+        focus_window()
         find("Listen")
+        print("Initial visible OCR:", [" ".join(row["text"] for row in line)
+                                       for line in screenshot_text()], flush=True)
         click("Quick Play")
+        find("Audio file")
+        if mode != "ui":
+            # The unmeasured renderer is a same-source control, not a
+            # replacement for the measured package's full acceptance route.
+            print(f"{mode}: packaged renderer reached actual Quick Play.", flush=True)
+            sys.exit(0)
         click("Audio file")
         click("Choose from Library")
         click(title)
@@ -322,13 +359,17 @@ with (root / "app.log").open("wb") as log:
         print("Packaged Linux renderer exposes all five source choices only after "
               "consent; returning to Audio and closing leaves playback available.",
               flush=True)
-    except BaseException:
+    except Exception:
         print(f"Packaged app PID {process.pid}; exit status {process.poll()}", flush=True)
         try:
             print("Failure screenshot OCR:", [" ".join(row["text"] for row in line)
                                                for line in screenshot_text()], flush=True)
         except (OSError, subprocess.SubprocessError):
             print("Could not inspect failure screenshot.", flush=True)
+        for diag in sorted(root.glob("state/ocf-preview/diagnostics/*")):
+            if diag.is_file():
+                print(f"Packaged stall/diagnostic log {diag.name}:",
+                      diag.read_text(errors="replace")[-12000:], flush=True)
         # Distinguish a missing or hung X11 window from an inaccessible
         # semantics node without sending a second native action.
         for command in (["xwininfo", "-root", "-tree"],

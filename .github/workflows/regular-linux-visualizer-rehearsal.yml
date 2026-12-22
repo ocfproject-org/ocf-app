@@ -29,7 +29,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Test Linux Debian package preflight
-        run: python3 packaging/test/test_linux_renderer_package.py
+        run: |
+          python3 packaging/test/test_linux_renderer_package.py
+          python3 -m py_compile packaging/test/linux-visualizer-packaged-smoke.py
+          bash -n packaging/test/linux-visualizer-packaged-smoke.sh
       - name: Install the release runner dependencies
         shell: bash
         run: |
@@ -39,7 +42,7 @@ jobs:
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
           if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool scrot tesseract-ocr
+            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool scrot tesseract-ocr python3-pil
           fi
           clang++ --version
           for module in libcurl libarchive; do
@@ -101,6 +104,22 @@ jobs:
             OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
             bash packaging/build-linux-preview.sh "$newer"
           if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)"
+            # Same source and packaging, no measured capability. Run both
+            # independently to distinguish a failed ordinary GTK render
+            # from a measured-only regression; neither can mask the other.
+            baseline_status=0
+            measured_status=0
+            bash packaging/test/linux-visualizer-packaged-smoke.sh "$deb" "$(sha256sum "$deb" | cut -d' ' -f1)" startup || baseline_status=$?
+            bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" || measured_status=$?
+            printf 'Baseline startup=%s; measured full route=%s\n' "$baseline_status" "$measured_status"
+            if [[ $baseline_status != 0 || $measured_status != 0 ]]; then
+              # Diagnostic only: the launch invocation used in existing
+              # release smoke. A different result cannot pass the safe
+              # graphics startup or the full visualizer acceptance.
+              diagnostic_status=0
+              bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" startup-diagnostic || diagnostic_status=$?
+              printf 'Alternative launch startup diagnostic=%s\n' "$diagnostic_status"
+              exit 1
+            fi
           fi
           bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"
