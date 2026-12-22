@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Real packaged engine and production accessible source picker, synthetic data."""
 import ctypes as C
+import csv
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -12,29 +14,39 @@ import sys
 import time
 import wave
 
-import pyatspi
-from gi.repository import GLib
-
-root, app, engine = map(Path, sys.argv[1:])
+mode = sys.argv[1]
+assert mode in {"native", "ui"}, mode
+root, app, engine = map(Path, sys.argv[2:])
 title = "Synthetic stereo acceptance"
 rate = 48000
 seconds = 90
 media = root / "data/ocf-preview/media"
-media.mkdir(parents=True)
-temporary = root / "stereo.wav"
-with wave.open(str(temporary), "wb") as wav:
-    wav.setparams((2, 2, rate, 0, "NONE", "not compressed"))
-    for second in range(seconds):
-        wav.writeframes(b"".join(struct.pack(
-            "<hh", round(16000 * math.sin(math.tau * 201 * i / rate)),
-            round(8000 * math.sin(math.tau * 205 * i / rate)))
-            for i in range(second * rate, (second + 1) * rate)))
-digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
-audio = media / (digest + ".wav")
-temporary.rename(audio)
-metadata = audio.with_suffix(".wav.json")
-metadata.write_text(json.dumps(dict(sha256=digest, format="wav", title=title,
-                                    role="completeRecording", seconds=seconds)))
+if mode == "native":
+    media.mkdir(parents=True)
+    temporary = root / "stereo.wav"
+    with wave.open(str(temporary), "wb") as wav:
+        wav.setparams((2, 2, rate, 0, "NONE", "not compressed"))
+        for second in range(seconds):
+            wav.writeframes(b"".join(struct.pack(
+                "<hh", round(16000 * math.sin(math.tau * 201 * i / rate)),
+                round(8000 * math.sin(math.tau * 205 * i / rate)))
+                for i in range(second * rate, (second + 1) * rate)))
+    digest = hashlib.sha256(temporary.read_bytes()).hexdigest()
+    audio = media / (digest + ".wav")
+    temporary.rename(audio)
+    metadata = audio.with_suffix(".wav.json")
+    metadata.write_text(json.dumps(dict(sha256=digest, format="wav", title=title,
+                                        role="completeRecording", seconds=seconds)))
+else:
+    # Native witness ran in a separate process and must have exited cleanly.
+    # Do not load a native audio library into the AT-SPI observer process.
+    (audio,) = media.glob("*.wav")
+    digest = hashlib.sha256(audio.read_bytes()).hexdigest()
+    assert audio.stem == digest
+    metadata = audio.with_suffix(".wav.json")
+    assert json.loads(metadata.read_text()) == dict(
+        sha256=digest, format="wav", title=title, role="completeRecording",
+        seconds=seconds)
 original_metadata = metadata.read_bytes()
 
 
@@ -110,6 +122,16 @@ def native_analysis():
         free(handle)
 
 
+if mode == "native":
+    native_analysis()
+    assert hashlib.sha256(audio.read_bytes()).hexdigest() == digest
+    assert metadata.read_bytes() == original_metadata
+    sys.exit(0)
+
+import pyatspi
+from gi.repository import GLib
+
+
 def elements():
     queue = [pyatspi.Registry.getDesktop(0)]
     for _ in range(1000):
@@ -125,13 +147,20 @@ def elements():
 
 
 def locate(caption):
+    fallback = None
     for node, names in elements():
         try:
-            if caption in names and node.getState().contains(pyatspi.STATE_SHOWING):
+            if caption not in names or not node.getState().contains(pyatspi.STATE_SHOWING):
+                continue
+            # As in the established installed-admission observer, prefer an
+            # exact leading label over text merged into an accessibility group.
+            if names[0] == caption:
                 return node
+            if fallback is None:
+                fallback = node
         except (LookupError, AttributeError, RuntimeError, GLib.Error):
             continue
-    return None
+    return fallback
 
 
 def find(caption):
@@ -154,41 +183,91 @@ def sensitive_node(caption):
     return None
 
 
+def screenshot_text():
+    """Read the real visible X11 pixels, independent of AT-SPI geometry."""
+    shot = root / "current-screen.png"
+    subprocess.run(["scrot", "-z", "-o", str(shot)], check=True, timeout=8)
+    result = subprocess.check_output(
+        ["tesseract", str(shot), "stdout", "--psm", "11", "tsv"],
+        text=True, stderr=subprocess.DEVNULL, timeout=10)
+    lines = {}
+    for row in csv.DictReader(result.splitlines(), delimiter="\t"):
+        if row["level"] != "5" or not row["text"].strip():
+            continue
+        key = (row["page_num"], row["block_num"], row["par_num"], row["line_num"])
+        lines.setdefault(key, []).append(row)
+    return list(lines.values())
+
+
+def visible_text_geometry(caption):
+    # Only fall back when the semantic target is already present and
+    # sensitive but no action is available and its geometry is unusable.
+    # Never guess coordinates or repeat an action whose outcome is unknown.
+    # Match the entire visible line; ambiguity is a failure, not a click.
+    def normalize(value):
+        return re.findall(r"\w+", value.casefold())
+
+    lines = screenshot_text()
+    wanted = normalize(caption)
+    candidates = [line for line in lines
+                  if normalize(" ".join(row["text"] for row in line)) == wanted]
+    if len(candidates) != 1:
+        print("Visible screenshot OCR:", [" ".join(row["text"] for row in line)
+                                           for line in lines], flush=True)
+        raise AssertionError(f"Expected one visible line for {caption!r}; found {len(candidates)}")
+    line = candidates[0]
+    left = min(int(row["left"]) for row in line)
+    top = min(int(row["top"]) for row in line)
+    right = max(int(row["left"]) + int(row["width"]) for row in line)
+    bottom = max(int(row["top"]) + int(row["height"]) for row in line)
+    assert right > left and bottom > top
+    print(f"Visible screenshot confirms {caption!r}: {left},{top},{right},{bottom}",
+          flush=True)
+    return left + (right - left) // 2, top + (bottom - top) // 2
+
+
+geometry_unavailable = False
+
+
 def click(caption):
+    global geometry_unavailable
     print(f"Requesting accessible control: {caption}", flush=True)
     node = until(lambda: sensitive_node(caption))
     try:
         actions = node.queryAction()
-        index = next((i for i in range(actions.nActions)
-                      if actions.getName(i).lower() in
-                      {"click", "activate", "press", "tap"}), None)
+        names = [actions.getName(i).lower() for i in range(actions.nActions)]
+        index = next((i for i, name in enumerate(names)
+                      if name in {"click", "activate", "press", "tap"}), None)
+        print(f"Accessible role={node.getRoleName()!r}; actions={names!r}", flush=True)
     except (NotImplementedError, GLib.Error) as error:
         print(f"No readable accessibility action for {caption!r}: {error}", flush=True)
         index = None
-    # Do not retry an action whose outcome is unknown. Only retry the
-    # read-only geometry lookup before issuing exactly one native click.
     if index is not None and actions.doAction(index):
         print(f"Accessibility action accepted: {caption}", flush=True)
         return
 
-    def current_geometry():
-        current = sensitive_node(caption)
-        if current is None:
-            return None
-        try:
-            bounds = current.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-        except GLib.Error as error:
-            print(f"Accessibility geometry for {caption!r}: {error}", flush=True)
-            return None
-        if bounds.width > 0 and bounds.height > 0 and bounds.x >= 0 and bounds.y >= 0:
-            return bounds
-        return None
-
-    box = until(current_geometry, timeout=30)
-    print(f"Native click: {caption} at {box.x},{box.y} "
-          f"({box.width}x{box.height})", flush=True)
-    subprocess.run(["xdotool", "mousemove", str(box.x + box.width // 2),
-                    str(box.y + box.height // 2), "click", "1"], check=True)
+    # A missing geometry reply is not evidence of a render freeze. Use
+    # the actual visible text on the X11 root as an independent witness
+    # before exactly one native click; subsequent route assertions remain.
+    try:
+        if geometry_unavailable:
+            # One real timeout is sufficient evidence to stop issuing that
+            # unavailable observer method. Continue using the visible UI.
+            x, y = visible_text_geometry(caption)
+        else:
+            current = sensitive_node(caption)
+            assert current is not None, caption
+            box = current.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+            if box.width > 0 and box.height > 0 and box.x >= 0 and box.y >= 0:
+                x, y = box.x + box.width // 2, box.y + box.height // 2
+            else:
+                x, y = visible_text_geometry(caption)
+    except (NotImplementedError, GLib.Error) as error:
+        print(f"Accessibility geometry unavailable for {caption!r}: {error}", flush=True)
+        geometry_unavailable = True
+        x, y = visible_text_geometry(caption)
+    print(f"Native click: {caption} at {x},{y}", flush=True)
+    subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"], check=True)
 
 
 def stop_process(process):
@@ -200,7 +279,6 @@ def stop_process(process):
         process.wait(timeout=5)
 
 
-native_analysis()
 with (root / "app.log").open("wb") as log:
     process = subprocess.Popen([str(app), "--safe-graphics"],
                                stdout=log, stderr=subprocess.STDOUT)
@@ -246,6 +324,11 @@ with (root / "app.log").open("wb") as log:
               flush=True)
     except BaseException:
         print(f"Packaged app PID {process.pid}; exit status {process.poll()}", flush=True)
+        try:
+            print("Failure screenshot OCR:", [" ".join(row["text"] for row in line)
+                                               for line in screenshot_text()], flush=True)
+        except (OSError, subprocess.SubprocessError):
+            print("Could not inspect failure screenshot.", flush=True)
         # Distinguish a missing or hung X11 window from an inaccessible
         # semantics node without sending a second native action.
         for command in (["xwininfo", "-root", "-tree"],

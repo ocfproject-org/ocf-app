@@ -39,7 +39,7 @@ jobs:
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
           if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool
+            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool scrot tesseract-ocr
           fi
           clang++ --version
           for module in libcurl libarchive; do

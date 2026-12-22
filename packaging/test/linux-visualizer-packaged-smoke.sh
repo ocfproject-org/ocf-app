@@ -51,8 +51,11 @@ unset LC_ALL LANGUAGE
 export https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy=''
 export HTTPS_PROXY="$https_proxy" HTTP_PROXY="$http_proxy" NO_PROXY=''
 timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
+    # Witness native analysis in a separate process. Its miniaudio/GLib
+    # state cannot affect the fresh AT-SPI observer or app child.
+    /usr/bin/python3 "$1" native "$2" "$3" "$4"
     /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
-    /usr/bin/python3 "$1" "$2" "$3" "$4"
+    /usr/bin/python3 "$1" ui "$2" "$3" "$4"
 ' -- "$here/linux-visualizer-packaged-smoke.py" "$work" "$app" "$engine" ||
     { cat "$work/app.log" "$work/pulse.log" >&2 2>/dev/null || true; exit 1; }
 printf 'Exact Linux Visualizer package SHA256=%s\n' "$2"
