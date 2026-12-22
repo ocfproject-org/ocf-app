@@ -30,6 +30,18 @@ class _EmptyTimelineLibrary extends ManagedLibrary {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Load the real bundled manifests outside testWidgets' fake async zone.
+  // Awaiting the platform asset channel from tester.runAsync can strand its
+  // reply in the suspended fake clock before the first UI assertion runs.
+  late List<OfficialFocusBed> officialBeds;
+  setUpAll(() async {
+    officialBeds = await loadTimelineFocusBeds().timeout(
+      const Duration(seconds: 10),
+    );
+  });
+
   testWidgets(
     'narrow timeline shows logical In and Out for silent timed blocks',
     (tester) async {
@@ -262,7 +274,7 @@ void main() {
       tester.view.physicalSize = const Size(600, 1850);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      final beds = (await tester.runAsync(loadTimelineFocusBeds))!;
+      final beds = officialBeds;
       OfficialFocusBed standard(int level) =>
           beds.singleWhere((bed) => bed.level == level);
       OfficialFocusBed mss(int level) =>
@@ -344,6 +356,7 @@ void main() {
       }
 
       Future<void> save() async {
+        await tester.ensureVisible(saveTimeline);
         await tester.runAsync(() async => tester.tap(saveTimeline));
       }
 
