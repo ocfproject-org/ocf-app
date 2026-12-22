@@ -91,15 +91,7 @@ jobs:
             dpkg-deb --fsys-tarfile "$deb" |
               tar -xOf - ./usr/lib/ocf-preview/lib/libocf_engine.so >"$work/baseline-engine.so"
             symbols=$(nm --dynamic --defined-only "$work/baseline-engine.so")
-            if grep -E '[[:space:]]T[[:space:]]ocf_labs_analysis_(enable|spectrum)"$work/newer.deb"
-          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900002+900002 \
-            OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
-            bash packaging/build-linux-preview.sh "$newer"
-          if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)"
-          fi
-          bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"
- <<<"$symbols"; then
+            if grep -E '[[:space:]]T[[:space:]]ocf_labs_analysis_(enable|spectrum)$' <<<"$symbols"; then
               echo 'Ordinary renderer unexpectedly exports measured analysis.' >&2
               exit 1
             fi
