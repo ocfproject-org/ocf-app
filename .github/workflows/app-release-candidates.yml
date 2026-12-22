@@ -602,6 +602,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
           OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+          REQUIRE_LINUX_NATIVE_ADMISSION: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' }}
           LINUX_RESULT: ${{ needs.linux.result }}
           LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
           LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
@@ -634,6 +635,15 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
               "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md || return 1
+            if [[ "$platform" == linux && "$REQUIRE_LINUX_NATIVE_ADMISSION" == true ]]; then
+              test "$(git rev-parse HEAD)" = "$SOURCE" || return 1
+              local package_name="ocf-preview_${VERSION}_linux_amd64.deb" package_sha
+              read -r package_sha _ < "$work/linux/SHA256SUMS-linux.txt" || return 1
+              sudo apt-get update || return 1
+              sudo apt-get install -y xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11 || return 1
+              env -u GH_TOKEN -u GITHUB_TOKEN bash packaging/test/linux-installed-admission.sh \
+                "$work/linux/$package_name" "$package_sha" "$VERSION" admission-marked || return 1
+            fi
             cat "$work/$platform/SHA256SUMS-$platform.txt" || return 1
             cp -- "$work/$platform/"* "$stage/" || return 1
           }
