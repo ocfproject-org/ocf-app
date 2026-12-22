@@ -1,0 +1,37 @@
+name: Android source settings stock AOSP acceptance (synthetic, no publishing)
+on:
+  pull_request:
+    branches: [fix/android-preview-install-source-settings-20261222]
+    paths:
+      - '.github/workflows/android-source-settings-aosp.yml'
+      - 'packaging/test/android-aosp-installer/**'
+permissions:
+  contents: read
+jobs:
+  android-aosp-source-settings:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/android-source-settings-aosp-20261222'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact product parent and native fixture source
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent=ad4537257eea74ee3af20ba73d0734b51c2cb6f3
+          git merge-base --is-ancestor "$parent" HEAD
+          test "$(git diff --name-only "$parent" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/workflows/android-source-settings-aosp.yml packaging/test/android-aosp-installer/ProbeActivity.kt packaging/test/android-aosp-installer/drive.py packaging/test/android-aosp-installer/run.sh | LC_ALL=C sort)"
+          test "$(git rev-parse "$parent:android/app/src/githubPreview/kotlin/org/ocfproject/ocf/preview/PreviewSystemInstaller.kt")" = "$(git rev-parse HEAD:android/app/src/githubPreview/kotlin/org/ocfproject/ocf/preview/PreviewSystemInstaller.kt)"
+          test "$(git rev-parse "$parent:android/app/src/main/kotlin/org/ocfproject/ocf/preview/InstalledDirectPreview.kt")" = "$(git rev-parse HEAD:android/app/src/main/kotlin/org/ocfproject/ocf/preview/InstalledDirectPreview.kt)"
+      - name: Install Ubuntu Noble emulator audio runtime
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libpulse0
+      - name: Verify native permission denial, return, and upgrade using disposable synthetic Preview fixture
+        shell: bash
+        run: bash packaging/test/android-aosp-installer/run.sh
