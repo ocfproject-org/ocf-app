@@ -10,7 +10,7 @@ expected_sha=$2 version=$3 mode=$4
 [[ $mode == admission-marked || $mode == admission-unmarked ]]
 [[ $(sha256sum "$package" | cut -d' ' -f1) == "$expected_sha" ]]
 [[ $(dpkg-deb --field "$package" Package) == ocf-preview ]]
-[[ $(dpkg-deb --field "$package" Version) == "${version/-/~}-1" ]]
+[[ $(dpkg-deb --field "$package" Version) == "${version/-/\~}-1" ]]
 [[ $(dpkg-deb --field "$package" Architecture) == amd64 ]]
 if dpkg-query -W -f='${db:Status-Status}' ocf-preview 2>/dev/null | grep -qx installed; then exit 1; fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/ocf-linux-admission.XXXXXX")
@@ -19,7 +19,7 @@ mkdir -p "$work"/{home,config,data,cache}
 dpkg-deb --fsys-tarfile "$package" | tar -xOf - ./usr/lib/ocf-preview/ocf_preview >"$work/executable"
 sudo -n apt-get install -y -- "$package"
 cmp -- "$work/executable" /usr/lib/ocf-preview/ocf_preview
-[[ $(dpkg-query -W -f='${Version}' ocf-preview) == "${version/-/~}-1" ]]
+[[ $(dpkg-query -W -f='${Version}' ocf-preview) == "${version/-/\~}-1" ]]
 export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
 unset LC_ALL LANGUAGE
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8
