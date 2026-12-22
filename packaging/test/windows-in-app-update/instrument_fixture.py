@@ -96,3 +96,43 @@ text = text.replace(needle, """      _traceUpdateAction('shell-request-entered')
       _traceUpdateAction(initiated ? 'shell-open-accepted' : 'shell-open-denied');
       if (!initiated) {""")
 action.write_text(text)
+
+probe = Path("windows/runner/setup_update_launch.h")
+s = probe.read_text()
+def exact(old, new):
+    global s
+    if s.count(old) != 1:
+        raise ValueError("Exact STA trace anchor changed")
+    s = s.replace(old, new, 1)
+
+exact("namespace ocf::setup_update {", r'''#include <cstdio>
+#include <cstring>
+namespace ocf::setup_update {
+inline void TraceShell(const char* phase, unsigned long result = 0) {
+  wchar_t path[MAX_PATH + 1]{};
+  const DWORD count = GetEnvironmentVariableW(
+      L"OCF_PRIVATE_UPDATER_QA_TRACE", path, MAX_PATH + 1);
+  if (!count || count > MAX_PATH) return;
+  const HANDLE log = CreateFileW(path, FILE_APPEND_DATA,
+      FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+      FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (log == INVALID_HANDLE_VALUE) return;
+  char line[100]{};
+  const int n = sprintf_s(line, "native-%s-%08lX\n", phase, result);
+  DWORD written = 0;
+  if (n > 0) WriteFile(log, line, static_cast<DWORD>(n), &written, nullptr);
+  CloseHandle(log);
+}''')
+exact("    if (status_ ||", '    TraceShell("begin");\n    if (status_ ||')
+exact("        if (FAILED(apartment))", '        TraceShell("apartment", static_cast<unsigned long>(apartment));\n        if (FAILED(apartment))')
+exact("        const bool opened = ShellExecuteExW(&exec) != FALSE;", '''        TraceShell("before-shell");
+        const bool opened = ShellExecuteExW(&exec) != FALSE;
+        const DWORD error = opened ? ERROR_SUCCESS : GetLastError();
+        TraceShell(opened ? "shell-ok" : "shell-error", error);''')
+exact("  int Poll() {", '''  int Poll() {
+    if (!logged_poll_) {
+      TraceShell("first-poll");
+      logged_poll_ = true;
+    }''')
+exact("  std::shared_ptr<std::atomic<int>> status_;", "  bool logged_poll_ = false;\n  std::shared_ptr<std::atomic<int>> status_;")
+probe.write_text(s)

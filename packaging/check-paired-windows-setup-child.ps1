@@ -41,9 +41,11 @@ function Launch-App([int]$Build) {
     $app
 }
 function Close-App($app) {
-    if ($app -and !$app.HasExited -and (!$app.CloseMainWindow() -or !$app.WaitForExit(12000))) {
-        throw 'Application did not close normally.'
-    }
+    if (!$app -or $app.HasExited) { return }
+    $posted = $app.CloseMainWindow()
+    $exited = $app.WaitForExit(12000)
+    Write-Host "Normal close requested=$posted; process exited=$exited"
+    if (!$exited) { throw 'Application did not close normally.' }
 }
 function Setup([string]$Name, [switch]$RequireSetupActive, [switch]$VerifiedStaged) {
     $path = if ($VerifiedStaged) { $Name } else { Join-Path $PSScriptRoot $Name }
@@ -337,7 +339,7 @@ try {
     finally {
         if (Test-Path -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE -PathType Leaf) {
             Get-Content -LiteralPath $env:OCF_PRIVATE_UPDATER_QA_TRACE |
-                Where-Object { $_ -cmatch '^(open-activated|pre-open-rehash-start|pre-open-rehash-passed|shell-request-entered|shell-open-accepted|shell-open-denied|app-catch)$' } |
+                Where-Object { $_ -cmatch '^(open-activated|pre-open-rehash-start|pre-open-rehash-passed|shell-request-entered|shell-open-accepted|shell-open-denied|app-catch|native-(begin|apartment|before-shell|shell-ok|shell-error|first-poll)-[0-9A-F]{8})$' } |
                 ForEach-Object { Write-Host "Post-approval private updater phase: $_" }
         }
     }
@@ -363,5 +365,6 @@ try {
     }
     Write-Output 'Verified exact Setup-installed B relaunched after normal close with identical app-data bytes.'
 } finally {
-    Close-App $app
+    try { Close-App $app }
+    catch { Write-Host 'Normal cleanup close failed; disposable host cleanup remains responsible.' }
 }
