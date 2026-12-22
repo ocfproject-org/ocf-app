@@ -2847,5 +2847,83 @@
           "format": "decimalPattern"
         }
       }
+    },
+  "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.",
+  "helpPreviewUpdatesCheck": "On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.",
+  "helpPreviewUpdatesPreferences": "Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.",
+  "helpPreviewUpdatesRelease": "The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.",
+  "helpPreviewUpdatesKeepData": "Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.",
+  "directUpdateTitle": "App updates",
+  "directUpdateAutomatic": "Automatically check for updates",
+  "directUpdateNotifications": "Show update notifications",
+  "directUpdateCheck": "Check now",
+  "directUpdateChecking": "Checking for updates…",
+  "directUpdateCurrent": "No compatible update was found.",
+  "directUpdateCheckFailed": "Couldn’t check for updates. Try again.",
+  "directUpdateLinkFailed": "Couldn’t open the link.",
+  "directUpdatePreferencesFailed": "Couldn’t load or save update settings.",
+  "directUpdateRetry": "Try again",
+  "directUpdateAvailable": "Update {version} is available",
+  "directUpdateSize": "Download size: {size}",
+  "directUpdateMiB": "{amount} MiB",
+  "directUpdateKiB": "{amount} KiB",
+  "directUpdateNotesMissing": "Release notes for this version aren’t available.",
+  "directUpdateWhatsNew": "What’s new in {version}",
+  "directUpdateReleaseHistory": "Release history on GitHub",
+  "@directUpdateWhatsNew": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
     }
+  },
+  "directUpdateRelease": "Open GitHub release",
+  "directUpdateClose": "Close",
+  "@directUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateMiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateKiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateOffline": "Couldn’t reach GitHub. Check your connection and try again.",
+  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later.",
+  "directInstallStart": "Download verified update",
+  "directInstallCancel": "Cancel download",
+  "directInstallCancelling": "Cancelling…",
+  "directInstallVerifying": "Verifying the downloaded APK…",
+  "directInstallDownloading": "Downloading update… {percent}",
+  "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
+  "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
+  "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
+  "directInstallCancelled": "Update download cancelled.",
+  "@directInstallDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  }
 }

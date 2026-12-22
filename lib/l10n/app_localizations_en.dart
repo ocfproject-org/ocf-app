@@ -5027,4 +5027,138 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineBedTransitionHelp =>
       'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
+
+  @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.';
+
+  @override
+  String get directUpdateTitle => 'App updates';
+
+  @override
+  String get directUpdateAutomatic => 'Automatically check for updates';
+
+  @override
+  String get directUpdateNotifications => 'Show update notifications';
+
+  @override
+  String get directUpdateCheck => 'Check now';
+
+  @override
+  String get directUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get directUpdateCurrent => 'No compatible update was found.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'Couldn’t check for updates. Try again.';
+
+  @override
+  String get directUpdateLinkFailed => 'Couldn’t open the link.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'Couldn’t load or save update settings.';
+
+  @override
+  String get directUpdateRetry => 'Try again';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'Update $version is available';
+  }
+
+  @override
+  String directUpdateSize(String size) {
+    return 'Download size: $size';
+  }
+
+  @override
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
+  }
+
+  @override
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
+  }
+
+  @override
+  String get directUpdateNotesMissing =>
+      'Release notes for this version aren’t available.';
+
+  @override
+  String directUpdateWhatsNew(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Release history on GitHub';
+
+  @override
+  String get directUpdateRelease => 'Open GitHub release';
+
+  @override
+  String get directUpdateClose => 'Close';
+
+  @override
+  String get directUpdateOffline =>
+      'Couldn’t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub is limiting update checks right now. Try again later.';
+
+  @override
+  String get directInstallStart => 'Download verified update';
+
+  @override
+  String get directInstallCancel => 'Cancel download';
+
+  @override
+  String get directInstallCancelling => 'Cancelling…';
+
+  @override
+  String get directInstallVerifying => 'Verifying the downloaded APK…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Downloading update… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'Android will ask you to confirm the update. You can cancel there.';
+
+  @override
+  String get directInstallFailed =>
+      'Couldn’t prepare this update. Try again or open its GitHub release.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.';
+
+  @override
+  String get directInstallInvalid =>
+      'The package did not pass verification. Nothing was installed.';
+
+  @override
+  String get directInstallCancelled => 'Update download cancelled.';
 }

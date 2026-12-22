@@ -30,6 +30,8 @@ jobs:
         run: python3 packaging/check-release-fragments.py
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
+      - name: Verify Android Preview manifests and paired update receipts
+        run: python3 -m unittest discover -s packaging/tests -p 'test_android*.py'
       - name: Check Android download ownership with the runner Kotlin CLI
         run: tool/check-android-download-leases.sh
       - name: Install pinned Flutter

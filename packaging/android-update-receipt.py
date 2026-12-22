@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Emit the Android Preview update receipt only from verified signed APKs."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+PACKAGE = "org.ocfproject.ocf.preview"
+ARCH = {"arm64": "arm64-v8a", "x64": "x86_64"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-tools", type=Path, required=True)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--build", type=int, required=True)
+    parser.add_argument("--cert-sha256", required=True)
+    parser.add_argument("apk", nargs="+", type=Path)
+    args = parser.parse_args()
+
+    if not re.fullmatch(r"v\d{1,8}\.\d{1,8}\.\d{1,8}-alpha\.\d{1,8}", args.tag):
+        parser.error("Android Preview requires an exact alpha tag")
+    if not 0 < args.build <= 2100000000:
+        parser.error("Invalid Android build code")
+    signer = args.cert_sha256.replace(":", "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", signer):
+        parser.error("Expected Preview signer must be SHA-256")
+
+    assets = {}
+    for path in args.apk:
+        path = path.resolve(strict=True)
+        architecture = next(
+            (
+                arch for arch in ARCH
+                if path.name == f"ocf-preview_{args.tag[1:]}_android_{arch}.apk"
+            ),
+            None,
+        )
+        if architecture is None or architecture in assets:
+            parser.error(f"Invalid or repeated APK filename: {path.name}")
+        size = path.stat().st_size
+        if not 0 < size <= 512 * 1024 * 1024:
+            parser.error(f"Invalid APK size: {path.name}")
+        abi = ARCH[architecture]
+        subprocess.run(
+            [
+                "python3", str(Path(__file__).with_name("check-android-delivery.py")),
+                "--build-tools", str(args.build_tools), "--package", PACKAGE,
+                "--version-code", str(args.build), "--cert-sha256", signer,
+                "--abi", abi, str(path),
+            ],
+            check=True, stdout=sys.stderr,
+        )
+        badging = subprocess.check_output(
+            [args.build_tools / "aapt2", "dump", "badging", path], text=True,
+        )
+        version = re.search(r"^package: .* versionName='([^']+)'", badging, re.M)
+        sdk = re.search(r"^(?:minSdkVersion|sdkVersion):'([0-9]+)'$", badging, re.M)
+        if not version or version[1] != args.tag[1:]:
+            parser.error(f"APK version name does not match tag: {path.name}")
+        if not sdk or not 0 < int(sdk[1]) <= 1000:
+            parser.error(f"Missing or invalid minimum SDK: {path.name}")
+        digest = hashlib.sha256()
+        with path.open("rb") as data:
+            for chunk in iter(lambda: data.read(1024 * 1024), b""):
+                digest.update(chunk)
+        assets[architecture] = {
+            "file": path.name, "package": PACKAGE, "abi": abi,
+            "build": args.build, "minimumSdk": int(sdk[1]), "signerSha256": signer,
+            "bytes": size, "sha256": digest.hexdigest(),
+        }
+    print(json.dumps({
+        "schema": 1, "tag": args.tag,
+        "assets": [assets[key] for key in sorted(assets)],
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()

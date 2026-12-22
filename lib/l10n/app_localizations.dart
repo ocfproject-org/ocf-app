@@ -8439,6 +8439,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.'**
   String get timelineBedTransitionHelp;
+
+  /// No description provided for @helpPreviewUpdatesScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.'**
+  String get helpPreviewUpdatesScreenshot;
+
+  /// No description provided for @helpPreviewUpdatesCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.'**
+  String get helpPreviewUpdatesCheck;
+
+  /// No description provided for @helpPreviewUpdatesPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.'**
+  String get helpPreviewUpdatesPreferences;
+
+  /// No description provided for @helpPreviewUpdatesRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.'**
+  String get helpPreviewUpdatesRelease;
+
+  /// No description provided for @helpPreviewUpdatesKeepData.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.'**
+  String get helpPreviewUpdatesKeepData;
+
+  /// No description provided for @directUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get directUpdateTitle;
+
+  /// No description provided for @directUpdateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically check for updates'**
+  String get directUpdateAutomatic;
+
+  /// No description provided for @directUpdateNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show update notifications'**
+  String get directUpdateNotifications;
+
+  /// No description provided for @directUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get directUpdateCheck;
+
+  /// No description provided for @directUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get directUpdateChecking;
+
+  /// No description provided for @directUpdateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible update was found.'**
+  String get directUpdateCurrent;
+
+  /// No description provided for @directUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check for updates. Try again.'**
+  String get directUpdateCheckFailed;
+
+  /// No description provided for @directUpdateLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get directUpdateLinkFailed;
+
+  /// No description provided for @directUpdatePreferencesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or save update settings.'**
+  String get directUpdatePreferencesFailed;
+
+  /// No description provided for @directUpdateRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get directUpdateRetry;
+
+  /// No description provided for @directUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {version} is available'**
+  String directUpdateAvailable(String version);
+
+  /// No description provided for @directUpdateSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}'**
+  String directUpdateSize(String size);
+
+  /// No description provided for @directUpdateMiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MiB'**
+  String directUpdateMiB(String amount);
+
+  /// No description provided for @directUpdateKiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} KiB'**
+  String directUpdateKiB(String amount);
+
+  /// No description provided for @directUpdateNotesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes for this version aren’t available.'**
+  String get directUpdateNotesMissing;
+
+  /// No description provided for @directUpdateWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String directUpdateWhatsNew(String version);
+
+  /// No description provided for @directUpdateReleaseHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Release history on GitHub'**
+  String get directUpdateReleaseHistory;
+
+  /// No description provided for @directUpdateRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub release'**
+  String get directUpdateRelease;
+
+  /// No description provided for @directUpdateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get directUpdateClose;
+
+  /// No description provided for @directUpdateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach GitHub. Check your connection and try again.'**
+  String get directUpdateOffline;
+
+  /// No description provided for @directUpdateRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is limiting update checks right now. Try again later.'**
+  String get directUpdateRateLimited;
+
+  /// No description provided for @directInstallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download verified update'**
+  String get directInstallStart;
+
+  /// No description provided for @directInstallCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get directInstallCancel;
+
+  /// No description provided for @directInstallCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get directInstallCancelling;
+
+  /// No description provided for @directInstallVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the downloaded APK…'**
+  String get directInstallVerifying;
+
+  /// No description provided for @directInstallDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update… {percent}'**
+  String directInstallDownloading(String percent);
+
+  /// No description provided for @directInstallConfirmAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm the update. You can cancel there.'**
+  String get directInstallConfirmAndroid;
+
+  /// No description provided for @directInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t prepare this update. Try again or open its GitHub release.'**
+  String get directInstallFailed;
+
+  /// No description provided for @directInstallNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
+  String get directInstallNotAllowed;
+
+  /// No description provided for @directInstallInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The package did not pass verification. Nothing was installed.'**
+  String get directInstallInvalid;
+
+  /// No description provided for @directInstallCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download cancelled.'**
+  String get directInstallCancelled;
 }
 
 class _AppLocalizationsDelegate
