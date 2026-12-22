@@ -49,6 +49,34 @@ if a shell pm path com.android.vending | grep -q '^package:' ||
 fi
 a shell getprop ro.build.fingerprint
 
+
+if [[ ${OCF_AOSP_PUBLIC_RELEASE:-0} == 1 ]]; then
+  cd "$scratch"
+  package=org.ocfproject.ocf.preview
+  signer=768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c
+  for ordinal in 245 246; do
+    if [[ $ordinal == 245 ]]; then
+      arch=arm64-x64
+      sha=3f11dfc1dd69b127af114b3c1105c99707320b3df23b41b328150e9b9dcb3392
+    else
+      arch=x64
+      sha=5d4c7adcbae8efcc0eb594af6202b560a54101d605654a7022e37fed43c9845a
+    fi
+    name="ocf-preview_0.1.0-alpha.${ordinal}_android_$arch.apk"
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 "https://github.com/ocfproject-org/ocf-app/releases/download/v0.1.0-alpha.$ordinal/$name" -o "$name"
+    printf '%s  %s\n' "$sha" "$name" | sha256sum -c -
+    build_tools="$ANDROID_HOME/build-tools/36.0.0"
+    test "$("$build_tools/apksigner" verify --print-certs "$name" | grep '^Signer #[0-9]* certificate SHA-256 digest:')" = "Signer #1 certificate SHA-256 digest: $signer"
+    "$build_tools/aapt2" dump badging "$name" >"$name.badging"
+    grep -F "package: name='$package' versionCode='$((2000+ordinal))' versionName='0.1.0-alpha.$ordinal'" "$name.badging"
+    grep -E "^native-code:.*'x86_64'" "$name.badging"
+    a push "$name" "/sdcard/Download/OCF-$ordinal.apk"
+  done
+  export OCF_PROBE_ADB="$adb"
+  python3 "$repo/packaging/test/android-aosp-installer/drive_public.py"
+  exit
+fi
+
 cd "$scratch"
 curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.5.0-all.zip -o gradle.zip
 printf '%s  %s\n' a3c4ba4aca8f0075688b9c5b18939fd28e8cb4357c227da5c1d9f38343791439 gradle.zip | sha256sum -c
