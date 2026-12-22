@@ -13,11 +13,12 @@ import time
 import wave
 
 import pyatspi
+from gi.repository import GLib
 
 root, app, engine = map(Path, sys.argv[1:])
 title = "Synthetic stereo acceptance"
 rate = 48000
-seconds = 24
+seconds = 90
 media = root / "data/ocf-preview/media"
 media.mkdir(parents=True)
 temporary = root / "stereo.wav"
@@ -119,7 +120,7 @@ def elements():
             yield node, (node.name or "").splitlines()
             queue.extend(reversed([node.getChildAtIndex(i)
                                    for i in range(node.childCount)]))
-        except (LookupError, AttributeError, RuntimeError):
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
             continue
 
 
@@ -128,7 +129,7 @@ def locate(caption):
         try:
             if caption in names and node.getState().contains(pyatspi.STATE_SHOWING):
                 return node
-        except (LookupError, AttributeError, RuntimeError):
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
             continue
     return None
 
@@ -141,19 +142,51 @@ def find(caption):
         raise AssertionError(caption) from exc
 
 
+def sensitive_node(caption):
+    # Flutter can rebuild its semantics while loading. Never retain a stale
+    # accessible proxy across readiness polls.
+    node = locate(caption)
+    try:
+        if node is not None and node.getState().contains(pyatspi.STATE_SENSITIVE):
+            return node
+    except GLib.Error as error:
+        print(f"Accessibility state for {caption!r}: {error}", flush=True)
+    return None
+
+
 def click(caption):
-    node = find(caption)
-    until(lambda: node.getState().contains(pyatspi.STATE_SENSITIVE), timeout=10)
+    print(f"Requesting accessible control: {caption}", flush=True)
+    node = until(lambda: sensitive_node(caption))
     try:
         actions = node.queryAction()
-        for i in range(actions.nActions):
-            if actions.getName(i).lower() in {"click", "activate", "press", "tap"}:
-                if actions.doAction(i):
-                    return
-    except NotImplementedError:
-        pass
-    box = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-    assert box.width > 0 and box.height > 0, (caption, box)
+        index = next((i for i in range(actions.nActions)
+                      if actions.getName(i).lower() in
+                      {"click", "activate", "press", "tap"}), None)
+    except (NotImplementedError, GLib.Error) as error:
+        print(f"No readable accessibility action for {caption!r}: {error}", flush=True)
+        index = None
+    # Do not retry an action whose outcome is unknown. Only retry the
+    # read-only geometry lookup before issuing exactly one native click.
+    if index is not None and actions.doAction(index):
+        print(f"Accessibility action accepted: {caption}", flush=True)
+        return
+
+    def current_geometry():
+        current = sensitive_node(caption)
+        if current is None:
+            return None
+        try:
+            bounds = current.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+        except GLib.Error as error:
+            print(f"Accessibility geometry for {caption!r}: {error}", flush=True)
+            return None
+        if bounds.width > 0 and bounds.height > 0 and bounds.x >= 0 and bounds.y >= 0:
+            return bounds
+        return None
+
+    box = until(current_geometry, timeout=30)
+    print(f"Native click: {caption} at {box.x},{box.y} "
+          f"({box.width}x{box.height})", flush=True)
     subprocess.run(["xdotool", "mousemove", str(box.x + box.width // 2),
                     str(box.y + box.height // 2), "click", "1"], check=True)
 
@@ -211,6 +244,18 @@ with (root / "app.log").open("wb") as log:
         print("Packaged Linux renderer exposes all five source choices only after "
               "consent; returning to Audio and closing leaves playback available.",
               flush=True)
+    except BaseException:
+        print(f"Packaged app PID {process.pid}; exit status {process.poll()}", flush=True)
+        # Distinguish a missing or hung X11 window from an inaccessible
+        # semantics node without sending a second native action.
+        for command in (["xwininfo", "-root", "-tree"],
+                        ["ps", "-L", "-p", str(process.pid),
+                         "-o", "pid,tid,stat,wchan:32,comm"]):
+            try:
+                subprocess.run(command, timeout=5, check=False)
+            except subprocess.TimeoutExpired:
+                print(f"Diagnostic timed out: {command}", flush=True)
+        raise
     finally:
         stop_process(process)
 assert hashlib.sha256(audio.read_bytes()).hexdigest() == digest

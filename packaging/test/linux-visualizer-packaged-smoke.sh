@@ -21,9 +21,11 @@ cleanup() {
 }
 trap cleanup EXIT
 dpkg-deb -x "$package" "$work/extracted"
-app="$work/extracted/usr/lib/ocf-preview/ocf_preview"
+app="$work/extracted/usr/bin/ocf-preview"
 engine="$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"
 test -x "$app"
+test -x "$work/extracted/usr/lib/ocf-preview/ocf_preview"
+# Use the shipped safe-graphics launcher, including its Mesa EGL vendor choice.
 bash "$here/../check-linux-measured-engine.sh" "$engine"
 mkdir -p "$work"/{home,config,data,cache,runtime}
 chmod 700 "$work/runtime"
