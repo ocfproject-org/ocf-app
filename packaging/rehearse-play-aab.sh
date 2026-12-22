@@ -2,7 +2,29 @@
 # SPDX-License-Identifier: Apache-2.0
 # Builds a diagnostic unsigned bundle. Never signs, uploads, or allocates a release version.
 set -euo pipefail
-[[ $# == 1 || ( $# == 2 && $2 == --offline ) ]] || exit 2
+[[ $# -ge 1 && $# -le 4 ]] || {
+  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--experimental-visualizer-stage STAGE]" >&2
+  exit 2
+}
+source_dir=$1
+shift
+offline=()
+renderer_stage=
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --offline)
+      [[ ${#offline[@]} == 0 ]]
+      offline=(--offline)
+      shift
+      ;;
+    --experimental-visualizer-stage)
+      [[ $# -ge 2 && -z $renderer_stage ]]
+      renderer_stage=$(realpath -e -- "$2")
+      shift 2
+      ;;
+    *) exit 2 ;;
+  esac
+done
 : "${FLUTTER_SDK:?Set the pinned Flutter SDK path}"
 : "${ANDROID_HOME:?Set the Android SDK path}"
 : "${GRADLE_BIN:?Set the pinned Gradle executable}"
@@ -17,12 +39,24 @@ done
 [[ "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" == ae9b586f34a8443573f82ef57c3bf914a908cbf7 ]]
 [[ "$("$GRADLE_BIN" --version)" == *'Gradle 9.5.0'* ]]
 packaging=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-cd "$(realpath -e -- "$1")"
+cd "$(realpath -e -- "$source_dir")"
 [[ ! -e .git && ! -e build && ! -L build && ! -e android/local.properties && ! -L android/local.properties ]]
 export SOURCE_DATE_EPOCH ANDROID_HOME CI=true FLUTTER_SUPPRESS_ANALYTICS=true
-unset OCF_ANDROID_SIGNING_DIR
-offline=()
-if [[ ${2-} == --offline ]]; then offline=(--offline); fi
+unset OCF_ANDROID_SIGNING_DIR OCF_ANDROID_DIRECT_GITHUB_INSTALL OCF_LABS_NATIVE_LIBS OCF_PROJECTM_NOTICES
+encode() { printf '%s' "$1" | base64 -w0; }
+defines="$(encode OCF_STORE_BUILD=true)"
+renderer=()
+if [[ -n $renderer_stage ]]; then
+  (cd "$renderer_stage" && sha256sum --strict -c SHA256SUMS.txt)
+  for abi in arm64-v8a x86_64; do
+    bash "$packaging/check-android-measured-engine.sh" "$renderer_stage/libs/$abi/libocf_engine.so"
+  done
+  export OCF_LABS_NATIVE_LIBS="$renderer_stage/libs"
+  export OCF_PROJECTM_NOTICES="$renderer_stage/assets"
+  renderer=(-Pocf-main-projectm=true)
+  defines+=",$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
+  defines+=",$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_MAIN_PROJECTM_ANALYSIS=true)"
+fi
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
 [[ "$(sha256sum pubspec.lock)" == "$lock" ]]
@@ -34,35 +68,63 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+      "-Pdart-defines=$defines" "${renderer[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      -Pdart-defines=T0NGX1NUT1JFX0JVSUxEPXRydWU= :app:bundleRelease
+      "-Pdart-defines=$defines" "${renderer[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
-python3 - "$bundle" <<'PY'
-from pathlib import PurePosixPath
+verify=$(mktemp -d)
+trap 'rm -rf -- "$verify"' EXIT
+python3 - "$bundle" "$renderer_stage" "$verify" <<'PY'
+from pathlib import Path, PurePosixPath
 import re
 import sys
 from zipfile import ZipFile
 
-with ZipFile(sys.argv[1]) as bundle:
+bundle_path, stage, verify = sys.argv[1:]
+with ZipFile(bundle_path) as bundle:
     paths = bundle.namelist()
     assert len(paths) == len(set(paths)), "Duplicate bundle paths"
     assert "base/manifest/AndroidManifest.xml" in paths, "Missing packaged manifest"
     assert not any(re.fullmatch(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)", p, re.I) for p in paths), "Unexpected signature"
     assert not any(PurePosixPath(p).suffix.lower() in {".p12", ".jks", ".keystore", ".pass", ".pem", ".ocfbackup"} for p in paths), "Unexpected private-file type"
     required = {"libapp.so", "libflutter.so", "libocf_engine.so"}
+    if stage:
+        required |= {"libocf_labs_projectm.so", "libprojectM-4.so", "libc++_shared.so"}
+        prefix = "assets/ocf-eyes-open-notices/"
+        notices = Path(stage) / prefix
+        assert notices.is_dir() and any(notices.iterdir()), "Missing renderer notices"
+        for notice in notices.iterdir():
+            assert notice.is_file() and bundle.read("base/" + prefix + notice.name) == notice.read_bytes(), f"Notice mismatch {notice.name}"
     libraries = set(p for p in paths if re.fullmatch(r"base/lib/[^/]+/[^/]+\.so", p))
     abis = {p.split("/")[2] for p in libraries}
     assert abis == {"arm64-v8a", "x86_64"}, f"Unexpected ABI set: {abis}"
     for abi in abis:
         present = {p.rsplit("/", 1)[-1] for p in libraries if p.split("/")[2] == abi}
         assert required <= present, f"{abi} missing {required - present}"
+        if stage:
+            out = Path(verify, abi)
+            out.mkdir()
+            for name in present:
+                (out / name).write_bytes(bundle.read(f"base/lib/{abi}/{name}"))
     assert bundle.testzip() is None, "Corrupt bundle ZIP entry"
 PY
+if [[ -n $renderer_stage ]]; then
+  readelf="$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+  for abi in arm64-v8a x86_64; do
+    machine=AArch64
+    if [[ $abi == x86_64 ]]; then machine='Advanced Micro Devices X86-64'; fi
+    for library in "$verify/$abi/"*.so; do
+      "$readelf" -hW "$library" | grep -Eq "Machine:[[:space:]]+$machine$"
+      "$readelf" -lW "$library" |
+        awk '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1} END {exit (!n || bad)}'
+    done
+    bash "$packaging/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
+  done
+fi
 sha256sum "$bundle"

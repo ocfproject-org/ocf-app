@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
+// Measured analysis is a separate packaged capability. Regular Android
+// builds must explicitly admit both the renderer and the analysis symbols;
+// neither the ordinary Visualizer nor the Labs identity alone enables it.
+const regularAndroidMeasuredAnalysisEnabled =
+    bool.fromEnvironment('OCF_MAIN_PROJECTM_ANDROID') &&
+    bool.fromEnvironment('OCF_EXPERIMENTAL_VISUAL_SOURCES') &&
+    bool.fromEnvironment('OCF_MAIN_PROJECTM_ANALYSIS');
+
 const labsMeasuredAnalysisEnabled =
-    bool.fromEnvironment('OCF_PRIVATE_LABS') &&
-    bool.fromEnvironment('OCF_LABS_MEASURED_ANALYSIS');
+    (bool.fromEnvironment('OCF_PRIVATE_LABS') &&
+        bool.fromEnvironment('OCF_LABS_MEASURED_ANALYSIS')) ||
+    regularAndroidMeasuredAnalysisEnabled;
 
 typedef MeasuredStereoPair = ({double leftHz, double rightHz});
 typedef MeasuredStereoAm = ({int channel, double rateHz});

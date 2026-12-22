@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
-[[ $# -ge 5 && $# -le 7 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input]" >&2
+[[ $# -ge 5 && $# -le 8 ]] || {
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input] [--experimental-visual-sources]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -26,6 +26,7 @@ case "$5" in
 esac
 offline=()
 direct=()
+experimental=()
 manifest_channel=preview
 for option in "${@:6}"; do
   case "$option" in
@@ -38,6 +39,10 @@ for option in "${@:6}"; do
       direct=(-Pocf-github-preview-installer=true)
       manifest_channel=github-preview
       ;;
+    --experimental-visual-sources)
+      [[ ${#experimental[@]} == 0 ]]
+      experimental=(--experimental-visual-sources)
+      ;;
     *) exit 2 ;;
   esac
 done
@@ -49,6 +54,16 @@ test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf91
 [[ ! -e $root/.git && ! -e $root/build && ! -L $root/build &&
    ! -e $root/android/local.properties && ! -L $root/android/local.properties ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
+if [[ ${#experimental[@]} -ne 0 ]]; then
+  case "$5" in
+    arm64) measured_abis=(arm64-v8a) ;;
+    x64) measured_abis=(x86_64) ;;
+    arm64-x64) measured_abis=(arm64-v8a x86_64) ;;
+  esac
+  for abi in "${measured_abis[@]}"; do
+    bash "$root/packaging/check-android-measured-engine.sh" "$stage/libs/$abi/libocf_engine.so"
+  done
+fi
 
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true SOURCE_DATE_EPOCH ANDROID_HOME
 export OCF_LABS_NATIVE_LIBS="$stage/libs"
@@ -63,6 +78,9 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
+if [[ ${#experimental[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_MAIN_PROJECTM_ANALYSIS=true)"
+fi
 gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
@@ -78,4 +96,4 @@ gradle=(
   fi
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
-  "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$5" "$manifest_channel"
+  "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$5" "$manifest_channel" "${experimental[@]}"

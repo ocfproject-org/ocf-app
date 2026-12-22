@@ -3,12 +3,16 @@
 # Stages only the linked feature libraries and third-party notices; no presets.
 set -euo pipefail
 [[ ( $# == 3 || $# == 4 ) && ( $2 == arm64 || $2 == x64 || $2 == arm64-x64 ) ]] || {
-  echo "Usage: $0 NEW_OUTPUT_DIR arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs]" >&2
+  echo "Usage: $0 NEW_OUTPUT_DIR arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs|--measured-regular]" >&2
   exit 2
 }
 analysis=OFF
 if [[ $# == 4 ]]; then
-  [[ $4 == --measured-labs && $2 == arm64 ]]
+  case "$4" in
+    --measured-labs) [[ $2 == arm64 ]] ;;
+    --measured-regular) ;;
+    *) exit 2 ;;
+  esac
   analysis=ON
 fi
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -123,6 +127,9 @@ for abi in "${abis[@]}"; do
     grep -E ' ocf_labs_visual_(enable|read)$' > "$work/engine-exports"
   grep -q 'ocf_labs_visual_enable' "$work/engine-exports"
   grep -q 'ocf_labs_visual_read' "$work/engine-exports"
+  if [[ $analysis == ON ]]; then
+    bash "$repo/packaging/check-android-measured-engine.sh" "$target/libocf_engine.so"
+  fi
 done
 (cd "$stage" && find libs assets -type f -print0 | LC_ALL=C sort -z |
   xargs -0 sha256sum) > "$stage/SHA256SUMS.txt"
