@@ -227,11 +227,13 @@ final class AndroidPreviewUpdateChecker {
 }
 
 final _source = RegExp(r'^Source: [0-9a-f]{40}$');
+const _maintenanceNote = '- Maintenance release. No user-facing app changes.';
+const _maintenanceHeading = '## Installation and updates';
 const _noteHeadings = {
   '## New features',
   '## Fixes',
   '## Language updates',
-  '## Installation and updates',
+  _maintenanceHeading,
 };
 
 /// Only the project generator's version-bound sections, ending before the
@@ -241,14 +243,24 @@ String? _notes(String tag, Object? body) {
   final lines = const LineSplitter().convert(body);
   final version = tag.substring(1);
   if (lines.isEmpty || lines.first != '# OCF App $version') return null;
+  final sourceIndex = lines.indexWhere(_source.hasMatch, 1);
+  if (sourceIndex < 0) return null;
+  final noteLines = lines.sublist(1, sourceIndex);
+  if (noteLines.contains(_maintenanceNote)) {
+    // Historical maintenance releases had no section heading. Accept only
+    // the generator's exact standalone message, never a mixed changelog.
+    final content = noteLines.where((line) => line.isNotEmpty).join('\n');
+    if (content != 'Test release.\n$_maintenanceNote' &&
+        content != 'Test release.\n$_maintenanceHeading\n$_maintenanceNote') {
+      return null;
+    }
+    return '## $version\n\nInstallation and updates\n\n$_maintenanceNote';
+  }
   final output = <String>[];
   var section = false;
   var bullets = 0;
   var chars = 0;
-  for (final line in lines.skip(1)) {
-    if (_source.hasMatch(line)) {
-      return bullets == 0 ? null : '## $version\n${output.join('\n')}';
-    }
+  for (final line in noteLines) {
     if (line.isEmpty || (!section && line == 'Test release.')) continue;
     if (_noteHeadings.contains(line)) {
       section = true;
@@ -264,5 +276,5 @@ String? _notes(String tag, Object? body) {
     bullets++;
     output.add(line);
   }
-  return null;
+  return bullets == 0 ? null : '## $version\n${output.join('\n')}';
 }
