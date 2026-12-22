@@ -1236,9 +1236,8 @@ class _SegmentEditorState extends State<_SegmentEditor> {
                 _bed = item.key;
                 _bedOffset.text = '0';
                 _repeat = true;
-                _focus = selectableFocusLevels.contains(bed.level)
-                    ? bed.level
-                    : 0;
+                final level = bed.preset?.relatedFocusLevel ?? bed.level;
+                _focus = selectableFocusLevels.contains(level) ? level : 0;
                 if (_focus == 0 || _focus == 20) _sweep = false;
               }),
             ),

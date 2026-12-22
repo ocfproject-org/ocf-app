@@ -228,6 +228,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(used, isNotNull);
     expect(find.text(title), findsOneWidget);
+    expect(find.text('Focus 12'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(SwitchListTile, 'Stereo sweep into next block'),
+          )
+          .value,
+      isFalse,
+    );
     final add = find.widgetWithText(FilledButton, 'Keep block and add to play order');
     await tester.ensureVisible(add);
     await tester.tap(add);
@@ -237,8 +246,170 @@ void main() {
       find.text('Timeline and reusable blocks saved on this device.'));
     final saved = (await tester.runAsync(TimelineStore(root).read))!;
     expect(saved.timeline.blocks.single.bedKey, used!.key);
+    expect(saved.timeline.blocks.single.focusLevel, 12);
     expect(saved.timeline.blocks.single.loopBed, isTrue);
+    expect(saved.timeline.blocks.single.sweepToNext, isFalse);
   });
+
+  testWidgets(
+    'official MSS replacements preserve an eligible sweep and its validation',
+    (tester) async {
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('ocf-timeline-mss-sweep-'),
+      ))!;
+      addTearDown(() => root.delete(recursive: true));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(600, 1850);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final beds = (await tester.runAsync(loadTimelineFocusBeds))!;
+      OfficialFocusBed standard(int level) =>
+          beds.singleWhere((bed) => bed.level == level);
+      OfficialFocusBed mss(int level) =>
+          beds.singleWhere((bed) => bed.preset?.id == 'focus-$level-mss');
+      LocalAudio audio(OfficialFocusBed bed) => LocalAudio(
+        bed.sha,
+        'flac',
+        bed.title,
+        MediaRole.signalBed,
+        bed.seconds.toDouble(),
+      );
+      final first = SessionSegment(
+        title: 'First',
+        bedKey: standard(12).key,
+        focusLevel: 12,
+        fixedFrames: 60 * timelineRate,
+        loopBed: true,
+        sweepToNext: true,
+        voices: [],
+      );
+      final second = SessionSegment(
+        title: 'Second',
+        bedKey: standard(15).key,
+        focusLevel: 15,
+        fixedFrames: 60 * timelineRate,
+        loopBed: true,
+        voices: [],
+      );
+      final store = TimelineStore(root);
+      await tester.runAsync(
+        () => store.write(
+          SessionTimeline(title: 'Sweep', blocks: [first, second]),
+          [],
+        ),
+      );
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          MaterialApp(
+            home: TimelinePage(
+              library: _EmptyTimelineLibrary(root),
+              media: [audio(standard(12)), audio(standard(15))],
+              loadFocusBeds: () async => beds,
+              saveFocusBed: (bed, _, _) async => audio(bed),
+            ),
+          ),
+        ),
+      );
+      final sweep = find.widgetWithText(
+        SwitchListTile,
+        'Stereo sweep into next block',
+      );
+      final saveBlock = find.widgetWithText(FilledButton, 'Save block');
+      final saveTimeline = find.text('Save timeline');
+      final savedMessage =
+          find.text('Timeline and reusable blocks saved on this device.');
+
+      Future<void> edit(int index) async {
+        final button = find.byTooltip('Edit block $index');
+        await _waitForWidget(tester, button);
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> selectMss(int level) async {
+        final choose = find.text('Choose an official Focus bed');
+        await tester.ensureVisible(choose);
+        await tester.tap(choose);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(mss(level).title));
+        await tester.pumpAndSettle();
+        expect(find.text('Focus $level'), findsOneWidget);
+      }
+
+      Future<void> finishBlock() async {
+        await tester.ensureVisible(saveBlock);
+        await tester.tap(saveBlock);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> save() async {
+        await tester.runAsync(() async => tester.tap(saveTimeline));
+      }
+
+      await edit(1);
+      expect(tester.widget<SwitchListTile>(sweep).value, isTrue);
+      await selectMss(12);
+      expect(tester.widget<SwitchListTile>(sweep).value, isTrue);
+      await finishBlock();
+      await edit(2);
+      await selectMss(15);
+      expect(tester.widget<SwitchListTile>(sweep).value, isFalse);
+      await finishBlock();
+      await save();
+      await _waitForWidget(tester, savedMessage);
+      final saved = (await tester.runAsync(store.read))!;
+      expect(saved.timeline.blocks.map((b) => b.bedKey), [
+        mss(12).key,
+        mss(15).key,
+      ]);
+      expect(saved.timeline.blocks.map((b) => b.focusLevel), [12, 15]);
+      expect(saved.timeline.blocks.map((b) => b.loopBed), [true, true]);
+      expect(saved.timeline.blocks.map((b) => b.sweepToNext), [true, false]);
+      expect(
+        saved.timeline.resolveSweeps([60 * timelineRate, 60 * timelineRate]),
+        [(start: 30 * timelineRate, upward: true)],
+      );
+
+      // The inferred destination cannot make a same-level sweep valid.
+      await edit(2);
+      await selectMss(12);
+      await finishBlock();
+      await save();
+      await _waitForWidget(
+        tester,
+        find.text(
+          'For the stereo sweep after “First”, choose a different Focus level '
+          'for the next block: 10, 11, 12, 15, or 21.',
+        ),
+      );
+      final unchanged = (await tester.runAsync(store.read))!;
+      expect(unchanged.timeline.toJson(), saved.timeline.toJson());
+
+      // Manually selecting an ineligible level still hides and clears sweep.
+      await edit(1);
+      Future<void> selectLevel(int from, String label) async {
+        final field = find.byKey(ValueKey(('focus-level', from)));
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+        expect(sweep, findsNothing);
+      }
+
+      await selectLevel(12, 'Unspecified');
+      await selectLevel(0, 'Focus 20 (sleep)');
+      await finishBlock();
+      await save();
+      await _waitForWidget(tester, savedMessage);
+      final finalSaved = (await tester.runAsync(store.read))!;
+      expect(finalSaved.timeline.blocks.first.focusLevel, 20);
+      expect(finalSaved.timeline.blocks.first.sweepToNext, isFalse);
+      expect(finalSaved.timeline.blocks.first.bedKey, mss(12).key);
+      expect(finalSaved.timeline.blocks.first.loopBed, isTrue);
+    },
+  );
 
   testWidgets('sets bulk levels on Play order without modifying presets', (
     tester,
