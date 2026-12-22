@@ -131,3 +131,20 @@ the saved session. Show an explicit English fallback when a translation
 is missing and do not fill missing speech from another language. Keep
 the current recording language and learned cue intact. No automatic
 localized-template picker is included in this PR.
+
+
+### Complete provisional text packages for ordinary Android builds
+
+The explicitly marked ordinary Android Preview and Play package-admission
+path is separate from reviewed content promotion above. It admits the
+complete pinned Spanish and Brazilian Portuguese text pair only after
+validating package identity, version, source and every English and
+localized asset in its receipt. Unmarked builds and incomplete or invalid
+packages retain their original English-only startup. Keep the provisional
+labels, official recording language, original historical cues and user text
+intact. Use the selected locale's full stable-ID cue, guide, Personal
+Function and practice assets, not a hardcoded English phrase or a translated
+transcript of existing English audio. This path does not confer native
+speaker review or create a localized recording. The ordinary Android
+packaging and installed acceptance gates remain prerequisites to shipping;
+see the [app test matrix](../docs/APP_TEST_MATRIX.md).

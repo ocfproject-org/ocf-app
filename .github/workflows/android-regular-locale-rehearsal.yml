@@ -81,4 +81,6 @@ jobs:
         env:
           SOURCE: ${{ github.event.pull_request.head.sha }}
           TARGET: ${{ matrix.target }}
-        run: bash packaging/rehearse-regular-android-locales.sh "$SOURCE" "$TARGET"
+        run: |
+          python3 -m unittest discover -s packaging/tests -p test_android_regular_gradle_plan.py
+          bash packaging/rehearse-regular-android-locales.sh "$SOURCE" "$TARGET"

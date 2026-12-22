@@ -110,15 +110,13 @@ if [[ $channel == github-preview ]]; then
 else
   defines+=",$(encode OCF_STORE_BUILD=true)"
   flags=(-Pocf-store-unsigned=true)
-  task=:app:bundleRelease
+  # Stop before AGP's signReleaseBundle finalization task.
+  task=:app:packageReleaseBundle
 fi
 gradle=("$GRADLE_BIN" --no-daemon --no-build-cache --console=plain "${flags[@]}" -Pdisable-abi-filtering=true "-Ptarget-platform=$platform" "-Pdart-defines=$defines" "-Pocf-regular-locale-channel=$channel" "-Pocf-regular-locale-receipt-sha256=$digest" "-Pocf-regular-locale-app-revision=$source_sha" "$task")
 cd android
 "${gradle[@]}" --dry-run > "$scratch/tasks"
-if grep -Eq '^:app:(sign[[:alnum:]]*|validateSigning[[:alnum:]]*|install[[:alnum:]]*)[[:space:]]' "$scratch/tasks"; then
-  echo 'Unexpected signing or installation task.' >&2; exit 1
-fi
-for required in compileFlutterBuildRelease compileReleaseKotlin compileReleaseJavaWithJavac; do grep -q "^:app:$required[[:space:]]" "$scratch/tasks"; done
+python3 "$work/packaging/check-regular-gradle-plan.py" "$channel" "$scratch/tasks"
 bash "$work/packaging/retry-gradle-maven-429.sh" "${gradle[@]}"
 cd "$work"
 # Gradle also generates dependency BuildConfig.java files. Select only our
@@ -144,7 +142,13 @@ if [[ $channel == github-preview ]]; then
   format=apk
   bash packaging/check-android-eyes-open-apk.sh "$archive" "$scratch/renderer" "$version" "$code" "$abi" github-preview
 else
-  archive=build/app/outputs/bundle/release/app-release.aab
+  mapfile -t bundles < <(find build/app -type f -name '*.aab' -print)
+  if [[ ${#bundles[@]} != 1 || ${bundles[0]-} != build/app/intermediates/intermediary_bundle/release/* ]]; then
+    printf 'Expected exclusively the unsigned intermediary Play bundle, found:\n%s\n' "${bundles[@]}" >&2
+    exit 1
+  fi
+  archive=${bundles[0]}
+  printf 'Validating pre-finalization Play-format archive: %s\n' "$archive"
   format=aab
   python3 packaging/check-regular-play-archive.py "$archive"
   # Inspect the actual packaged AAB manifest using the existing build dependency.
@@ -160,4 +164,4 @@ assert root.get(a + "versionCode") == sys.argv[3]
 PY
 fi
 python3 "$gate" --channel "$channel" --app-revision "$source_sha" --version-name "$version" --version-code "$code" verify --archive-format "$format" "$archive"
-echo 'Unsigned package and embedded locale bytes verified; signed/installed runtime not claimed. Temporary package will be deleted.'
+echo 'Unsigned package and embedded locale bytes verified; final signed/installed runtime not claimed. Temporary package will be deleted.'
