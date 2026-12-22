@@ -80,12 +80,14 @@ $data=Join-Path $env:LOCALAPPDATA 'OCF Preview'
 $stage=Join-Path $env:LOCALAPPDATA 'OCF Setup Staging'
 $mode=Join-Path $env:LOCALAPPDATA 'ocf-fixture-mode.txt'
 $status=Join-Path $env:LOCALAPPDATA 'ocf-fixture-status.jsonl'
+$actions=Join-Path $env:LOCALAPPDATA 'ocf-fixture-actions'
+$script:sequence=0
 $exe=Join-Path $loc 'ocf_preview.exe'
 $base=Join-Path $Root 'ocf-preview_0.1.0-alpha.48001_windows-x64-setup.exe'
 $candidate=Join-Path $Root 'ocf-preview_0.1.0-alpha.48002_windows-x64-setup.exe'
 $sentinel=Join-Path $data 'qa-synthetic.txt'
 $uninstaller=Join-Path $loc 'unins000.exe'
-foreach($p in @($loc,$data,$stage,$mode,$status)){if(Test-Path -LiteralPath $p){throw "Existing fixture: $p"}}
+foreach($p in @($loc,$data,$stage,$mode,$status,$actions)){if(Test-Path -LiteralPath $p){throw "Existing fixture: $p"}}
 function Await([scriptblock]$Probe,[string]$Label,[int]$Seconds=35) {
   $deadline=[DateTime]::UtcNow.AddSeconds($Seconds)
   do {$value=& $Probe; if($value){return $value}; Start-Sleep -Milliseconds 400}while([DateTime]::UtcNow -lt $deadline)
@@ -147,6 +149,38 @@ function Click([Diagnostics.Process]$P,[string]$Name) {
   # Do not retry an action: only the read-only control lookup is retried.
   $pattern.Invoke()
 }
+# The exact previous run proved this hosted UIA bridge exposes only the
+# Flutter window and FLUTTERVIEW, not its rendered controls. Use the real
+# rendered Flutter semantics tap for app dialog actions. This is an installed
+# Flutter semantics test, not external Windows accessibility certification.
+# The candidate OS Setup wizard below still uses native UI automation.
+function Find-AppLabel([string]$Name) {
+  $p.Refresh()
+  if($p.HasExited){throw 'Installed app exited during the rehearsal.'}
+  if(!(Test-Path -LiteralPath $status)){return $false}
+  try {
+    $last=Get-Content -LiteralPath $status -Tail 1 | ConvertFrom-Json
+    return @($last.tapLabels | Where-Object {$_ -ceq $Name}).Count -eq 1
+  }catch{return $false}
+}
+function Click-App([string]$Name) {
+  $null=Await { Find-AppLabel $Name } "rendered tap action $Name"
+  $script:sequence++
+  $seq=$script:sequence
+  $request=Join-Path $actions "$seq.json"
+  $reply=Join-Path $actions "$seq.reply"
+  if((Test-Path -LiteralPath $request) -or (Test-Path -LiteralPath $reply)){
+    throw 'Repeated UI command is not allowed.'
+  }
+  @{sequence=$seq;label=$Name} | ConvertTo-Json -Compress | Set-Content -LiteralPath "$request.tmp" -Encoding utf8NoBOM
+  Move-Item -LiteralPath "$request.tmp" -Destination $request
+  # Never repeat the command or call an updater service directly.
+  $ack=Await {
+    if(Test-Path -LiteralPath $reply){Get-Content -Raw -LiteralPath $reply | ConvertFrom-Json}
+  } "rendered tap acknowledgement $Name"
+  if($ack.sequence -ne $seq -or !$ack.ok -or $null -eq $ack.node){throw "Tap rejected: $($ack.reason)"}
+  Write-Host "Installed Flutter semantics action #$seq node=$($ack.node): $Name"
+}
 function NoExe {if(Test-Path -LiteralPath $stage){if(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse){throw 'Unexpected staged installer.'}}}
 function Assert-A {if([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -cne '0.1.0-alpha.48001+48001'){throw 'Baseline changed before setup consent.'}}
 $p=$null
@@ -162,6 +196,7 @@ try {
   'Synthetic practice data' | Set-Content -LiteralPath $sentinel
   $saved=(Get-FileHash -LiteralPath $sentinel).Hash
   'valid' | Set-Content -LiteralPath $mode
+  $null=New-Item -ItemType Directory -Path $actions
   $p=Start-Process -FilePath $exe -WorkingDirectory $loc -PassThru
   try{
     $startup=Await {
@@ -174,38 +209,38 @@ try {
     $frame=Await {
       try{
         $last=Get-Content -LiteralPath $status -Tail 1 | ConvertFrom-Json
-        if(@($last.labels | ForEach-Object {$_ -split "`n"}) -contains 'Check for Windows updates'){return $last}
+        if(@($last.tapLabels | Where-Object {$_ -ceq 'Check for Windows updates'}).Count -eq 1){return $last}
       }catch{}
     } 'actual About semantics contains update button' 20
     Write-Host ('Rendered update label: '+($frame.labels | ConvertTo-Json -Compress))
     Write-Host ([OcfFixtureWin]::DesktopInfo())
   }catch{throw}
-  Click $p 'Check for Windows updates'
-  $null=Await {Find $p 'Download setup'} 'actual About update dialog'
-  Click $p 'Cancel'
+  Click-App 'Check for Windows updates'
+  $null=Await {Find-AppLabel 'Download setup'} 'actual About update dialog'
+  Click-App 'Cancel'
   NoExe
   Assert-A
   'mismatch' | Set-Content -LiteralPath $mode
-  Click $p 'Check for Windows updates'
-  Click $p 'Download setup'
-  $null=Await {Find $p 'GitHub'} 'rejected mismatch fallback'
+  Click-App 'Check for Windows updates'
+  Click-App 'Download setup'
+  $null=Await {Find-AppLabel 'GitHub'} 'rejected mismatch fallback'
   NoExe
   Assert-A
-  Click $p 'Cancel'
+  Click-App 'Cancel'
   'valid' | Set-Content -LiteralPath $mode
-  Click $p 'Check for Windows updates'
-  Click $p 'Download setup'
-  $null=Await {Find $p 'Open Windows setup'} 'verified setup prompt' 90
+  Click-App 'Check for Windows updates'
+  Click-App 'Download setup'
+  $null=Await {Find-AppLabel 'Open Windows setup'} 'verified setup prompt' 90
   $files=@(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse)
   if($files.Count -ne 1 -or (Get-FileHash -LiteralPath $files[0].FullName).Hash -ne (Get-FileHash -LiteralPath $candidate).Hash){throw 'Staged payload differs.'}
-  Click $p 'Cancel'
+  Click-App 'Cancel'
   $null=Await {!(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse)} 'discard after cancellation'
   NoExe
   Assert-A
-  Write-Host 'Verified actual About dialog cancellation and mismatch negative controls.'
-  Click $p 'Check for Windows updates'
-  Click $p 'Download setup'
-  Click $p 'Open Windows setup'
+  Write-Host 'Verified actual installed About dialog cancellation and mismatch negative controls via Flutter semantics.'
+  Click-App 'Check for Windows updates'
+  Click-App 'Download setup'
+  Click-App 'Open Windows setup'
   # Only the real candidate wizard, in this standard user/session, is admissible.
   $setup=Await {
     Get-Process | Where-Object {$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq 'Setup - OCF Preview'} | Select-Object -First 1
@@ -214,7 +249,7 @@ try {
   if($owner.Sid -cne $ExpectedSid -or $setup.SessionId -ne $p.SessionId){throw 'Setup owner/session differs from installed app.'}
   $session=$setup.SessionId
   Assert-A
-  Write-Host 'Native installer wizard opened from actual app consent under same account/session.'
+  Write-Host 'Native installer wizard opened from actual app Flutter semantics consent under same account/session.'
   if(!$p.CloseMainWindow() -or !$p.WaitForExit(15000)){throw 'Baseline did not close normally.'}
   # Inno ready page. No silent flags or security-prompt bypass.
   if(Find $setup 'Next >'){Click $setup 'Next >'}
