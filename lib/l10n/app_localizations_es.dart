@@ -5130,7 +5130,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+      'Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub.';
 
   @override
   String get helpPreviewUpdatesCheck =>

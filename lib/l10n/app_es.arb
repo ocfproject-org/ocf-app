@@ -1454,5 +1454,6 @@
   "linuxUpdateRemove": "Eliminar el paquete temporal",
   "linuxUpdateReopen": "Volver a abrir el paquete verificado",
   "linuxUpdateReopenFailed": "No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.",
-  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión."
+  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.",
+  "helpPreviewUpdatesScreenshot": "Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub."
 }
