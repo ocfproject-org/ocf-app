@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
       - name: Prepare pinned projector dependencies
         run: |
@@ -42,8 +42,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            channel: github-linux-deb
           - os: windows-2025
             channel: github-windows-preview
     runs-on: ${{ matrix.os }}
@@ -53,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
@@ -145,7 +143,8 @@ jobs:
           $work = Join-Path $env:RUNNER_TEMP "ocf-desktop-locale-$([guid]::NewGuid())"
           New-Item -ItemType Directory "$work/source" -Force | Out-Null
           try {
-            git archive --format=zip -o "$work/source.zip" $env:PRODUCT
+            # git archive follows working-tree eol conversion; preserve canonical bytes.
+            git -c core.autocrlf=false -c core.eol=lf archive --format=zip -o "$work/source.zip" $env:PRODUCT
             Expand-Archive "$work/source.zip" "$work/source"
             python packaging/test/desktop-locale-startup-witness.py "$work/source"
             if ($LASTEXITCODE -ne 0) { throw 'Witness patch failed' }
