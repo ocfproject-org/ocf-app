@@ -1,0 +1,88 @@
+name: Joint regular Android locale and Visualizer no-publish rehearsal
+
+on:
+  push:
+    branches: [test/joint-regular-android-20261222]
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  PYTHONDONTWRITEBYTECODE: '1'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+
+jobs:
+  unsigned-ordinary-locales:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/test/joint-regular-android-20261222'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        target: [preview-arm64, preview-x64, play]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+      - name: Validate isolated scripts before provisioning
+        run: |
+          bash -n packaging/rehearse-joint-regular-android.sh
+          python3 -m unittest discover -s packaging/tests -p test_android_regular_gradle_plan.py
+          python3 -m unittest discover -s packaging/tests -p test_android_regular_locale_register.py
+          python3 -m unittest discover -s packaging/tests -p test_joint_play_visualizer.py
+      - name: Provision pinned build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$android_sdk/cmdline-tools"
+          sdkmanager="$android_sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$android_sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$android_sdk" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          # The public repository deliberately does not track a wrapper JAR.
+          properties=android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip' "$properties"
+          digest=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/gradle-9.5.0-all.zip"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip --output "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/ocf-gradle"
+          gradle="$RUNNER_TEMP/ocf-gradle/gradle-9.5.0/bin/gradle"
+          test -x "$gradle"
+          {
+            echo "ANDROID_HOME=$android_sdk"
+            echo "FLUTTER_SDK=$sdk"
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "GRADLE_BIN=$gradle"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+            echo "PUB_CACHE=$HOME/.pub-cache"
+          } >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Prepare public projector dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/locale-python"
+          "$RUNNER_TEMP/locale-python/bin/python" -m pip install 'PyYAML>=6.0,<7' 'jsonschema>=4.18,<5' 'referencing>=0.30,<1'
+          echo "$RUNNER_TEMP/locale-python/bin" >> "$GITHUB_PATH"
+      - name: Verify exact product locale and measured renderer package
+        env:
+          SOURCE: 59c46841e12bfd3d35c45bcbecb4bd79d4adea2b
+          TARGET: ${{ matrix.target }}
+        run: |
+          git cat-file -e "$SOURCE^{commit}"
+          bash packaging/rehearse-joint-regular-android.sh "$SOURCE" "$TARGET"
