@@ -74,8 +74,58 @@ jobs:
         run: |
           "$FLUTTER_SDK/bin/flutter" test --dart-define=OCF_LABS_ORIGINAL_MOTION=true --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
             test/experimental_visual_source_test.dart test/labs_projectm_viewer_test.dart test/visual_focus_reference_test.dart
+      - name: Opt in to measured Labs in the independent Dart tests
+        run: |
+          "$FLUTTER_SDK/bin/flutter" test \
+            --dart-define=OCF_PRIVATE_LABS=true \
+            --dart-define=OCF_LABS_ORIGINAL_MOTION=true \
+            --dart-define=OCF_EXPERIMENTAL_VISUAL_SOURCES=true \
+            --dart-define=OCF_LABS_MEASURED_ANALYSIS=true \
+            test/experimental_visual_source_test.dart test/labs_projectm_viewer_test.dart test/visual_focus_reference_test.dart
+      - name: Native measured estimator, feed, and lifecycle checks
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-measured-native.XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          for case in spectrum feed worker_lifecycle; do
+            g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror \
+              "native/tests/labs_analysis_${case}_test.cpp" -o "$work/$case"
+            "$work/$case"
+          done
+          cmake -S native -B "$work/native" -DCMAKE_BUILD_TYPE=Release \
+            -DOCF_LABS_CONTINUOUS_ANALYSIS=ON -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+          cmake --build "$work/native" --parallel 2
+          g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror \
+            -DOCF_LABS_CONTINUOUS_ANALYSIS -DOCF_TEST_PACED_NULL_AUDIO \
+            native/tests/labs_analysis_engine_test.cpp -L"$work/native" -locf_engine \
+            -Wl,-rpath,"$work/native" -o "$work/engine-test"
+          python3 - "$work/stereo.wav" <<'PY_FIXTURE'
+          import math, struct, sys, wave
+          rate = 48000
+          with wave.open(sys.argv[1], "wb") as wav:
+              wav.setparams((2, 2, rate, 0, "NONE", "not compressed"))
+              for second in range(24):
+                  wav.writeframes(b"".join(struct.pack("<hh",
+                      round(16000 * math.sin(math.tau * 201 * i / rate)),
+                      round(8000 * math.sin(math.tau * 205 * i / rate)))
+                      for i in range(second * rate, (second + 1) * rate)))
+          PY_FIXTURE
+          "$work/engine-test" "$work/stereo.wav"
       - name: Build separate unsigned Android Labs signing input without publishing
         run: |
           bash packaging/rehearse-visualizer-labs-android.sh \
             "$RUNNER_TEMP/OCF-Labs-unsigned-arm64.apk" --unsigned 0.1.0-alpha.990031 992031
           rm -f -- "$RUNNER_TEMP/OCF-Labs-unsigned-arm64.apk"
+      - name: Build and verify unsigned ARM64 Labs.9 measured rehearsal
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-labs9.XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          bash packaging/rehearse-visualizer-labs-android.sh \
+            "$work/OCF-Labs.9-measured-unsigned-arm64.apk" \
+            --unsigned 0.1.0-labs.9 5009 --measured
+          unzip -p "$work/OCF-Labs.9-measured-unsigned-arm64.apk" \
+            lib/arm64-v8a/libocf_engine.so > "$work/engine.so"
+          "$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" \
+            --dynamic --defined-only "$work/engine.so" > "$work/engine.symbols"
+          grep -E '[[:space:]]T[[:space:]]ocf_labs_analysis_spectrum$' "$work/engine.symbols"
