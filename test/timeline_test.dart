@@ -32,6 +32,44 @@ void main() {
     for (final audio in [bed, bed2, clip, clip2]) audio.key: audio,
   };
   int f(num seconds) => timelineFramesForSeconds(seconds.toDouble());
+  test('mix settings are explicit v9 and do not affect legacy documents', () {
+    final hold = SessionSegment(title: 'Preparation', fixedFrames: 96000, voices: []);
+    final legacy = SessionTimeline(title: 'Practice', blocks: [hold]).toJson();
+    expect(legacy['schemaVersion'], 1);
+    expect(legacy.containsKey('background'), false);
+    final doc = SessionTimeline(title: 'Practice', blocks: [hold],
+      background: TimelineBackground.brown,
+      transitionCue: TimelineTransitionCue.gong,
+      bedTransitionFrames: timelineRate,
+    ).toJson();
+    expect(doc['schemaVersion'], 9);
+    final restored = SessionTimeline.fromJson(doc);
+    expect(restored.toJson(), doc);
+    expect(restored.sources, isEmpty);
+    expect(() => SessionTimeline.fromJson({...legacy, 'transitionCue': 'chime'}), throwsFormatException);
+    expect(() => SessionTimeline.fromJson({...doc, 'background': null}), throwsFormatException);
+    expect(() => SessionTimeline.fromJson({...legacy, 'schemaVersion': 9}), throwsFormatException);
+  });
+
+  test(
+    'a fixed silent block has no media and keeps its duration on round trip',
+    () {
+      final hold = SessionSegment(
+        title: 'Preparation',
+        fixedFrames: 12345,
+        voices: [],
+      );
+      final session = SessionTimeline(title: 'Practice', blocks: [hold]);
+      final restored = SessionTimeline.fromJson(session.toJson());
+      expect(restored.sources, isEmpty);
+      expect(restored.resolveDurations({}), [12345]);
+      expect(
+        () => SessionSegment(title: 'Cannot fit silence', voices: []),
+        throwsFormatException,
+      );
+    },
+  );
+
   test('bulk levels replace only the selected gains on present lanes', () {
     final block = SessionSegment(
       title: 'Portable block',

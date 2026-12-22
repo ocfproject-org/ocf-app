@@ -2980,5 +2980,42 @@
   "linuxUpdateRemove": "Remove temporary package",
   "linuxUpdateReopen": "Open verified package again",
   "linuxUpdateReopenFailed": "Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.",
-  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login."
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login.",
+  "timelineBlockClock": "In {start} · Out {end} · {duration} long",
+  "timelineBlockDuration": "Duration {duration}",
+  "timelineSilentBlockHint": "With no audio selected, this is a timed silent block.",
+  "@timelineBlockClock": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@timelineBlockDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBackgroundLabel": "Continuous background noise",
+  "timelineBackgroundOff": "None",
+  "timelineBackgroundWhite": "White noise",
+  "timelineBackgroundPink": "Pink noise",
+  "timelineBackgroundBrown": "Brown noise",
+  "timelineBackgroundHelp": "Plays underneath the entire timeline, including timed blocks with no audio.",
+  "timelineCueLabel": "Block transition sound",
+  "timelineCueOff": "None",
+  "timelineCueChime": "Gentle chime",
+  "timelineCueGong": "Soft gong",
+  "timelineCueHelp": "Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.",
+  "timelineCueTimingHint": "Transition sound follows the actual bed join, which can start before In.",
+  "timelineMixEngineUnsupported": "This audio engine does not support silent blocks, background noise, or transition sounds.",
+  "timelineOptionalSounds": "Optional timeline sounds"
 }

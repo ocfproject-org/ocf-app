@@ -21,6 +21,14 @@ String _time(int frames) {
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
+String _blockClock(int frames) {
+  final whole = _time(frames);
+  final rem = frames % timelineRate;
+  if (rem == 0) return whole;
+  final millis = (rem * 1000 ~/ timelineRate).toString().padLeft(3, '0');
+  return '$whole.$millis';
+}
+
 String _seconds(int frames) => (frames / timelineRate)
     .toStringAsFixed(6)
     .replaceFirst(RegExp(r'\.?0+$'), '');
@@ -111,6 +119,8 @@ class _TimelinePageState extends State<TimelinePage> {
       widget.starter != null || widget.imported != null;
   TimelineEnding _ending = TimelineEnding.unchanged;
   int? _bedTransitionFrames;
+  TimelineBackground? _background;
+  TimelineTransitionCue? _transitionCue;
   final _blocks = <SessionSegment>[];
   final _presets = <SessionSegment>[];
   WorkingTimeline? _reviewedDraft;
@@ -143,6 +153,8 @@ class _TimelinePageState extends State<TimelinePage> {
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
         _bedTransitionFrames = timeline.bedTransitionFrames;
+        _background = timeline.background;
+        _transitionCue = timeline.transitionCue;
         _templateOrigin = timeline.templateOrigin;
         _personalFunctionId = timeline.personalFunctionId;
         _legacyC1 = timeline.wakingMarkers != null;
@@ -201,6 +213,8 @@ class _TimelinePageState extends State<TimelinePage> {
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
     bedTransitionFrames: _bedTransitionFrames,
+    background: _background,
+    transitionCue: _transitionCue,
     wakingTailFrames: _ending == TimelineEnding.wakingC1 && !_legacyC1
         ? _parseTime(_c1Tail.text)
         : null,
@@ -572,6 +586,8 @@ class _TimelinePageState extends State<TimelinePage> {
         _personalFunctionId = null;
         _ending = TimelineEnding.unchanged;
         _bedTransitionFrames = null;
+        _background = null;
+        _transitionCue = null;
         _importPreview = false;
         _status = copy.workingTimelineResetDone;
       });
@@ -615,8 +631,12 @@ class _TimelinePageState extends State<TimelinePage> {
         final d = entry.resolveFrames(_media);
         timing.add(
           known
-              ? 'Starts ${_time(running)} · ${_time(d)} long'
-              : 'Duration ${_time(d)}',
+              ? transitionCopy.timelineBlockClock(
+                  _blockClock(running),
+                  _blockClock(running + d),
+                  _blockClock(d),
+                )
+              : transitionCopy.timelineBlockDuration(_blockClock(d)),
         );
         running += d;
       } on FormatException catch (e) {
@@ -758,6 +778,44 @@ class _TimelinePageState extends State<TimelinePage> {
             ],
           ),
           Text(transitionCopy.timelineBedTransitionHelp),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(transitionCopy.timelineOptionalSounds),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<int>(
+                key: ValueKey(('timeline-background', _background)),
+                initialValue: _background?.index ?? -1,
+                decoration: InputDecoration(labelText: transitionCopy.timelineBackgroundLabel),
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem(value: -1, child: Text(transitionCopy.timelineBackgroundOff)),
+                  DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineBackgroundWhite)),
+                  DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineBackgroundPink)),
+                  DropdownMenuItem(value: 2, child: Text(transitionCopy.timelineBackgroundBrown)),
+                ],
+                onChanged: !enabled ? null : (value) {
+                  if (value != null) setState(() => _background = value < 0 ? null : TimelineBackground.values[value]);
+                },
+              ),
+              Text(transitionCopy.timelineBackgroundHelp),
+              DropdownButtonFormField<int>(
+                key: ValueKey(('timeline-transition-cue', _transitionCue)),
+                initialValue: _transitionCue?.index ?? -1,
+                decoration: InputDecoration(labelText: transitionCopy.timelineCueLabel),
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem(value: -1, child: Text(transitionCopy.timelineCueOff)),
+                  DropdownMenuItem(value: 0, child: Text(transitionCopy.timelineCueChime)),
+                  DropdownMenuItem(value: 1, child: Text(transitionCopy.timelineCueGong)),
+                ],
+                onChanged: !enabled ? null : (value) {
+                  if (value != null) setState(() => _transitionCue = value < 0 ? null : TimelineTransitionCue.values[value]);
+                },
+              ),
+              Text(transitionCopy.timelineCueHelp),
+            ],
+          ),
           const SizedBox(height: 12),
           DropdownMenu<TimelineEnding>(
             key: ValueKey(_ending),
@@ -851,6 +909,8 @@ class _TimelinePageState extends State<TimelinePage> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(timing[i]),
+                    if (i > 0 && _transitionCue != null)
+                      Text(transitionCopy.timelineCueTimingHint),
                     if (block.focusLevel case final level?)
                       Text(
                         'Focus $level${block.sweepToNext ? ' · ${ocfStrings(context).segSweep}' : ''}',
@@ -1301,6 +1361,8 @@ class _SegmentEditorState extends State<_SegmentEditor> {
               value: _fit,
               onChanged: (value) => setState(() => _fit = value),
             ),
+            if (!_fit && _bed == null && _voices.isEmpty && !_sweep && !_exit)
+              Text(copy.timelineSilentBlockHint),
             if (_fit)
               TextField(
                 controller: _tail,

@@ -96,6 +96,8 @@ void main() {
     );
     final timeline = SessionTimeline(
       title: 'Portable timeline proof',
+      background: TimelineBackground.pink,
+      transitionCue: TimelineTransitionCue.chime,
       blocks: [first, follow, first],
       limitFrames: 13 * timelineRate,
     );

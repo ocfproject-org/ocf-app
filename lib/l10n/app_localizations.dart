@@ -8799,6 +8799,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove the temporary package. It remains available for this login.'**
   String get linuxUpdateRemoveFailure;
+
+  /// No description provided for @timelineBlockClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In {start} · Out {end} · {duration} long'**
+  String timelineBlockClock(String start, String end, String duration);
+
+  /// No description provided for @timelineBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String timelineBlockDuration(String duration);
+
+  /// No description provided for @timelineSilentBlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With no audio selected, this is a timed silent block.'**
+  String get timelineSilentBlockHint;
+
+  /// No description provided for @timelineBackgroundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous background noise'**
+  String get timelineBackgroundLabel;
+
+  /// No description provided for @timelineBackgroundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineBackgroundOff;
+
+  /// No description provided for @timelineBackgroundWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White noise'**
+  String get timelineBackgroundWhite;
+
+  /// No description provided for @timelineBackgroundPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink noise'**
+  String get timelineBackgroundPink;
+
+  /// No description provided for @timelineBackgroundBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown noise'**
+  String get timelineBackgroundBrown;
+
+  /// No description provided for @timelineBackgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays underneath the entire timeline, including timed blocks with no audio.'**
+  String get timelineBackgroundHelp;
+
+  /// No description provided for @timelineCueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block transition sound'**
+  String get timelineCueLabel;
+
+  /// No description provided for @timelineCueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineCueOff;
+
+  /// No description provided for @timelineCueChime.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle chime'**
+  String get timelineCueChime;
+
+  /// No description provided for @timelineCueGong.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft gong'**
+  String get timelineCueGong;
+
+  /// No description provided for @timelineCueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.'**
+  String get timelineCueHelp;
+
+  /// No description provided for @timelineCueTimingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition sound follows the actual bed join, which can start before In.'**
+  String get timelineCueTimingHint;
+
+  /// No description provided for @timelineMixEngineUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio engine does not support silent blocks, background noise, or transition sounds.'**
+  String get timelineMixEngineUnsupported;
+
+  /// No description provided for @timelineOptionalSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional timeline sounds'**
+  String get timelineOptionalSounds;
 }
 
 class _AppLocalizationsDelegate

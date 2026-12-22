@@ -5323,6 +5323,66 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'Início $start · Fim $end · Duração $duration';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duração $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'Sem áudio selecionado, este bloco fica em silêncio pelo tempo definido.';
+
+  @override
+  String get timelineBackgroundLabel => 'Ruído de fundo contínuo';
+
+  @override
+  String get timelineBackgroundOff => 'Nenhum';
+
+  @override
+  String get timelineBackgroundWhite => 'Ruído branco';
+
+  @override
+  String get timelineBackgroundPink => 'Ruído rosa';
+
+  @override
+  String get timelineBackgroundBrown => 'Ruído marrom';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Toca ao fundo durante toda a sequência, inclusive nos blocos cronometrados sem áudio.';
+
+  @override
+  String get timelineCueLabel => 'Som de transição entre blocos';
+
+  @override
+  String get timelineCueOff => 'Nenhum';
+
+  @override
+  String get timelineCueChime => 'Sino suave';
+
+  @override
+  String get timelineCueGong => 'Gongo suave';
+
+  @override
+  String get timelineCueHelp =>
+      'Toca quando o áudio do próximo bloco começa a entrar ou no horário de início quando não há transição antecipada. Não toca no início da reprodução. Ao avançar para o meio do som, o restante é ignorado.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'O som acompanha a transição real, que pode começar antes do início do bloco.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'Este mecanismo de áudio não oferece suporte a blocos silenciosos, ruído de fundo ou sons de transição.';
+
+  @override
+  String get timelineOptionalSounds => 'Sons opcionais da sequência';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

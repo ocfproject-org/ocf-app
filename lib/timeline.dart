@@ -32,6 +32,10 @@ int _bedTransition(Object? value) {
   return value;
 }
 
+enum TimelineBackground { white, pink, brown }
+
+enum TimelineTransitionCue { chime, gong }
+
 enum TimelineEnding { unchanged, leaveAsleep, wakingC1 }
 
 typedef WakingC1Markers = ({int returned, int closer, int lastWord});
@@ -150,7 +154,7 @@ class SessionSegment {
        exitSignalFrames = exitSignalFrames == null
            ? null
            : _frames(exitSignalFrames, min: timelineRate) {
-    if (bedKey == null && (loopBed || voices.isEmpty) ||
+    if (bedKey == null && loopBed ||
         fixedFrames == null && voices.isEmpty ||
         fixedFrames != null && tailFrames != 0 ||
         bedKey == null && hasBedRange ||
@@ -337,6 +341,8 @@ class SessionTimeline {
     this.templateOrigin,
     this.personalFunctionId,
     this.bedTransitionFrames,
+    this.background,
+    this.transitionCue,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
@@ -380,6 +386,10 @@ class SessionTimeline {
 
   /// An explicit maximum for joins between adjacent beds. Null keeps Auto.
   final int? bedTransitionFrames;
+
+  /// Optional mix lanes. Null keeps existing recipes and playback unchanged.
+  final TimelineBackground? background;
+  final TimelineTransitionCue? transitionCue;
 
   /// Optional learning metadata for sessions created without an official
   /// recording source. It has no effect on playback format or eligibility.
@@ -557,13 +567,32 @@ class SessionTimeline {
         version != 5 &&
         version != 6 &&
         version != 7 &&
-        version != 8) {
+        version != 8 &&
+        version != 9) {
       throw const FormatException('This timeline format is not supported.');
     }
     final hasBedTransition = data.containsKey('bedTransitionFrames');
-    if ((version == 8) != hasBedTransition) {
+    if (version != 9 && (version == 8) != hasBedTransition) {
       throw const FormatException('Invalid timeline bed transition format.');
     }
+    final hasBackground = data.containsKey('background');
+    final hasCue = data.containsKey('transitionCue');
+    if ((version == 9) != (hasBackground || hasCue)) {
+      throw const FormatException('Invalid timeline mix settings format.');
+    }
+    final background = switch (data['background']) {
+      null when !hasBackground => null,
+      'white' => TimelineBackground.white,
+      'pink' => TimelineBackground.pink,
+      'brown' => TimelineBackground.brown,
+      _ => throw const FormatException('Unknown timeline background.'),
+    };
+    final transitionCue = switch (data['transitionCue']) {
+      null when !hasCue => null,
+      'chime' => TimelineTransitionCue.chime,
+      'gong' => TimelineTransitionCue.gong,
+      _ => throw const FormatException('Unknown timeline transition cue.'),
+    };
     final ending = switch (data['ending']) {
       null => TimelineEnding.unchanged,
       'leaveAsleep' => TimelineEnding.leaveAsleep,
@@ -577,13 +606,15 @@ class SessionTimeline {
             version != 6 &&
             version != 7 &&
             version != 8 &&
+            version != 9 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
         (hasTail &&
             version != 5 &&
             version != 6 &&
             version != 7 &&
-            version != 8) ||
+            version != 8 &&
+            version != 9) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -596,11 +627,13 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if (version != 8 && (version == 7) != hasOrigin) {
+    if (version != 8 && version != 9 && (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
       personalFunctionId: personalId as String?,
+      background: background,
+      transitionCue: transitionCue,
       bedTransitionFrames: hasBedTransition
           ? _bedTransition(data['bedTransitionFrames'])
           : null,
@@ -633,6 +666,7 @@ class SessionTimeline {
     }
     if (version != 7 &&
         version != 8 &&
+        version != 9 &&
         ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
@@ -640,7 +674,9 @@ class SessionTimeline {
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': bedTransitionFrames != null
+    'schemaVersion': background != null || transitionCue != null
+        ? 9
+        : bedTransitionFrames != null
         ? 8
         : templateOrigin != null
         ? 7
@@ -659,6 +695,8 @@ class SessionTimeline {
     if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
     if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
     if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
+    if (background != null) 'background': background!.name,
+    if (transitionCue != null) 'transitionCue': transitionCue!.name,
     'blocks': blocks.map((b) => b.toJson()).toList(),
     'limitFrames': limitFrames,
     if (hasEndingSettings) 'ending': ending.name,

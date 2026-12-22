@@ -5355,4 +5355,64 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'Inicio $start · Fin $end · Duración $duration';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duración $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'Sin audio seleccionado, este bloque queda en silencio durante el tiempo indicado.';
+
+  @override
+  String get timelineBackgroundLabel => 'Ruido de fondo continuo';
+
+  @override
+  String get timelineBackgroundOff => 'Ninguno';
+
+  @override
+  String get timelineBackgroundWhite => 'Ruido blanco';
+
+  @override
+  String get timelineBackgroundPink => 'Ruido rosa';
+
+  @override
+  String get timelineBackgroundBrown => 'Ruido marrón';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Suena de fondo durante toda la secuencia, incluso en los bloques cronometrados sin audio.';
+
+  @override
+  String get timelineCueLabel => 'Sonido de transición entre bloques';
+
+  @override
+  String get timelineCueOff => 'Ninguno';
+
+  @override
+  String get timelineCueChime => 'Campanilla suave';
+
+  @override
+  String get timelineCueGong => 'Gong suave';
+
+  @override
+  String get timelineCueHelp =>
+      'Suena cuando el audio del bloque siguiente empieza a entrar, o a la hora de inicio si no hay fundido anticipado. No suena al iniciar la reproducción. Al saltar a mitad del sonido, se omite el resto.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.';
+
+  @override
+  String get timelineOptionalSounds => 'Sonidos opcionales de la secuencia';
 }

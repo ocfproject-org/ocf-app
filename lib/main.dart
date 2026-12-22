@@ -1674,6 +1674,7 @@ class _ListeningPageState extends State<ListeningPage>
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
         bedTransitionFrames: plan.bedTransitionFrames,
+        mixFlags: plan.mixFlags,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,
@@ -1693,6 +1694,9 @@ class _ListeningPageState extends State<ListeningPage>
       _read();
       if (_playerRoute?.isCurrent != true) _closeNowPlaying();
       _openNowPlaying();
+    } on TimelineMixUnsupported {
+      if (!mounted) rethrow;
+      throw FormatException(ocfStrings(context).timelineMixEngineUnsupported);
     } finally {
       if (mounted) {
         setState(() => _preparing = false);

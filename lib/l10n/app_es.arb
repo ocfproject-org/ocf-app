@@ -1454,5 +1454,22 @@
   "linuxUpdateRemove": "Eliminar el paquete temporal",
   "linuxUpdateReopen": "Volver a abrir el paquete verificado",
   "linuxUpdateReopenFailed": "No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.",
-  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión."
+  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.",
+  "timelineBlockClock": "Inicio {start} · Fin {end} · Duración {duration}",
+  "timelineBlockDuration": "Duración {duration}",
+  "timelineSilentBlockHint": "Sin audio seleccionado, este bloque queda en silencio durante el tiempo indicado.",
+  "timelineBackgroundLabel": "Ruido de fondo continuo",
+  "timelineBackgroundOff": "Ninguno",
+  "timelineBackgroundWhite": "Ruido blanco",
+  "timelineBackgroundPink": "Ruido rosa",
+  "timelineBackgroundBrown": "Ruido marrón",
+  "timelineBackgroundHelp": "Suena de fondo durante toda la secuencia, incluso en los bloques cronometrados sin audio.",
+  "timelineCueLabel": "Sonido de transición entre bloques",
+  "timelineCueOff": "Ninguno",
+  "timelineCueChime": "Campanilla suave",
+  "timelineCueGong": "Gong suave",
+  "timelineCueHelp": "Suena cuando el audio del bloque siguiente empieza a entrar, o a la hora de inicio si no hay fundido anticipado. No suena al iniciar la reproducción. Al saltar a mitad del sonido, se omite el resto.",
+  "timelineCueTimingHint": "El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.",
+  "timelineMixEngineUnsupported": "Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.",
+  "timelineOptionalSounds": "Sonidos opcionales de la secuencia"
 }
