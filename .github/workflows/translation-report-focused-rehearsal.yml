@@ -22,7 +22,11 @@ jobs:
           fetch-depth: 3
       - name: Verify feature documentation and notes
         run: |
-          python3 packaging/check-feature-coverage.py --base 1ee9e54305f8c40e2429361af65c1c31a0920bab --title 'feat(locale): provisional correction'
+          base=1ee9e54305f8c40e2429361af65c1c31a0920bab
+          if ! git cat-file -e "$base^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$base"
+          fi
+          python3 packaging/check-feature-coverage.py --base "$base" --title 'feat(locale): provisional correction'
           python3 packaging/check-release-fragments.py
       - name: Install pinned Flutter
         run: |
@@ -32,6 +36,7 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - name: Generate localized resources
+        id: gen
         run: |
           flutter pub get --enforce-lockfile
           git diff --exit-code -- pubspec.lock
@@ -39,8 +44,8 @@ jobs:
       - name: Test actual routes and explicit report actions
         run: flutter test --no-pub --concurrency=1 --reporter expanded test/translation_report_test.dart test/regular_locale_admission_test.dart
       - name: Verify source analysis
-        if: always()
+        if: ${{ !cancelled() && steps.gen.conclusion == 'success' }}
         run: flutter analyze --no-pub
       - name: Compare generated localization source
-        if: always()
+        if: ${{ !cancelled() && steps.gen.conclusion == 'success' }}
         run: git diff --exit-code -- lib/l10n/
