@@ -33,7 +33,7 @@ you installed outside this channel.
 
 ## Screenshots
 
-For developers testing optional visual sources, see the [isolated Visualizer Labs build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). These options are not in the standard Preview or Play build.
+For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). Regular Android Preview and Play rehearsal helpers and the pinned-renderer [Linux rehearsal](docs/LINUX_EYES_OPEN.md#experimental-visual-source-rehearsal) can explicitly opt in; standard public builds do not enable these options.
 
 The Linux examples below are from Alpha.147. Quick Play and the Visualizer are shown on Android Preview Alpha.237 with a sample recording on a clean API 35 emulator. Older captures are labeled separately.
 

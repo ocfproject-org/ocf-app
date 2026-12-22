@@ -62,7 +62,8 @@ existing users to uninstall a different-signer Labs build.
 The offscreen checks compare real Flutter pixels and inspect the mocked
 renderer channel. They do not certify on-device frame timing or an audio
 loopback measurement; a real renderer and output device are separate
-acceptance gates. The no-publish CI job builds only Labs and does not touch
+acceptance gates. The Labs no-publish CI job builds only Labs. The separate regular Android
+rehearsal below builds unsigned Preview and Play inputs without touching
 Google Play or GitHub Releases.
 
 ### What is needed before a Focus-linked mode
@@ -122,11 +123,12 @@ modulation type, an intended profile, listener effect, or real acoustic
 delivery. A one-frame FFT or summed stereo envelope cannot disambiguate
 close carriers, route changes, imported audio, or multi-band SAM.
 
-## Measured stereo (Labs-only experiment)
+## Measured stereo (opt-in experiment)
 
-A build must explicitly opt in to both the Labs native diagnostic and its
-Dart UI. Regular Preview, Play, and default Labs builds do not expose this
-source. Open **Now Playing → Visualizer → Visual source → Measured stereo
+A build must explicitly opt in to both the native diagnostic and its Dart
+UI. The ordinary renderer and default Preview, Play, and Labs builds do
+not expose this source. Regular Android and Linux rehearsal builds require
+their packaged renderer, experimental source and measured analysis capabilities together. Open **Now Playing → Visualizer → Visual source → Measured stereo
 (experimental)** while playing one clean stereo source. Wait for four
 seconds of continuous output. A single unambiguous candidate shows left
 and right carriers, their absolute difference, and optionally a candidate
@@ -146,3 +148,32 @@ script with `--unsigned 0.1.0-labs.9 5009 --measured`. The input needs
 the established Labs signer for an in-place upgrade; do not use a debug
 build as a replacement. Synthetic Dart widget and paced-null native
 verification do not substitute for device rendering and audible checks.
+
+## Regular Android unsigned build rehearsal
+
+Stage the measured renderer for the matching ABI or both ABIs using
+`packaging/stage-android-projectm.sh NEW_STAGE arm64-x64 --fetch --measured-regular`.
+The helper verifies both exported analysis entry points in every staged
+engine. With the pinned Flutter/Android/Gradle tools, invoke
+`packaging/build-android-eyes-open-preview.sh CLEAN_SOURCE_DIR NEW_STAGE VERSION_NAME ALPHA_ORDINAL arm64-x64 --experimental-visual-sources`
+for a regular unsigned Preview rehearsal, or
+`packaging/rehearse-play-aab.sh CLEAN_SOURCE_DIR --experimental-visualizer-stage NEW_STAGE`
+for a separate unsigned Play rehearsal. Use clean source directories and
+the matching source date/revisions; do not reuse a Labs signing identity
+for the Play app.
+
+Both helpers verify the actual packaged native measured symbols and
+matching ABI inventory. The existing consent, default Audio source and
+original preset behavior remain unchanged. Official release workflows are
+not enabled by these rehearsal options. The shared Alpha.237 screenshot
+shows only navigation to the ordinary Visualizer. A real regular
+Preview/Play source-menu capture, device playback and Play-derived split
+checks are still outstanding.
+
+## Regular Linux unsigned build rehearsal
+
+The Linux opt-in package uses the existing pinned-renderer build helper
+with `OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1`. See
+[Linux Eyes Open](../LINUX_EYES_OPEN.md#experimental-visual-source-rehearsal)
+for the exact configuration and packaged acceptance scope. This does not
+enable the experimental modes in ordinary releases or on Windows or Apple.
