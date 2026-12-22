@@ -1454,5 +1454,9 @@
   "linuxUpdateRemove": "Eliminar el paquete temporal",
   "linuxUpdateReopen": "Volver a abrir el paquete verificado",
   "linuxUpdateReopenFailed": "No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.",
-  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión."
+  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.",
+  "labsVisualSource": "Fuente visual",
+  "labsVisualSourceAudio": "Audio (predeterminado)",
+  "labsVisualSourceIndependent": "Señal independiente (silenciosa, sin vínculo con Focus)",
+  "labsVisualSourceFlow": "Flujo suave (silencioso)"
 }

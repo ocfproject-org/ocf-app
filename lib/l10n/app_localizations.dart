@@ -8799,6 +8799,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove the temporary package. It remains available for this login.'**
   String get linuxUpdateRemoveFailure;
+
+  /// No description provided for @labsVisualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual source'**
+  String get labsVisualSource;
+
+  /// No description provided for @labsVisualSourceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio (default)'**
+  String get labsVisualSourceAudio;
+
+  /// No description provided for @labsVisualSourceIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent signal (silent, not Focus-linked)'**
+  String get labsVisualSourceIndependent;
+
+  /// No description provided for @labsVisualSourceFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth flow (silent)'**
+  String get labsVisualSourceFlow;
 }
 
 class _AppLocalizationsDelegate

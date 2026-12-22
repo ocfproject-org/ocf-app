@@ -5323,6 +5323,19 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
+
+  @override
+  String get labsVisualSource => 'Fonte visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Áudio (padrão)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Sinal independente (silencioso, sem vínculo com Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5518,4 +5531,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get directInstallCancelled => 'Download da atualização cancelado.';
+
+  @override
+  String get labsVisualSource => 'Fonte visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Áudio (padrão)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Sinal independente (silencioso, sem vínculo com Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
 }

@@ -9,7 +9,10 @@ plugins {
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
 val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
-check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
+val labsUnsigned = providers.gradleProperty("ocf-labs-unsigned").orNull == "true"
+check(listOf(storeUnsigned, previewUnsigned, labsUnsigned).count { it } <= 1) {
+    "Select a single unsigned package identity."
+}
 val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
 val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
 check(!mainProjectM || labsNativeLibs != null) {
@@ -21,6 +24,11 @@ check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
 }
 val privateLabs = labsNativeLibs != null && !mainProjectM
 check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+check(!labsUnsigned || (privateLabs &&
+    providers.gradleProperty("disable-abi-filtering").orNull == "true" &&
+    providers.gradleProperty("target-platform").orNull == "android-arm64")) {
+    "Unsigned Labs is limited to the separate Labs identity and explicit ARM64."
+}
 
 // Explicit opt-in only for public GitHub Preview; never a generic Preview default.
 val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
@@ -82,6 +90,7 @@ android {
             }
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
+        if (labsUnsigned) ndk { abiFilters += "arm64-v8a" }
         if (previewUnsigned) {
             val targets = providers.gradleProperty("target-platform").orNull
             val abis = when (targets) {
@@ -119,7 +128,7 @@ android {
         sourceSets.getByName("main").assets.srcDir(projectMNotices)
     }
     signingConfigs {
-        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned && !labsUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -131,7 +140,7 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned && !labsUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
     }

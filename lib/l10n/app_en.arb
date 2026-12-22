@@ -2980,5 +2980,9 @@
   "linuxUpdateRemove": "Remove temporary package",
   "linuxUpdateReopen": "Open verified package again",
   "linuxUpdateReopenFailed": "Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.",
-  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login."
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login.",
+  "labsVisualSource": "Visual source",
+  "labsVisualSourceAudio": "Audio (default)",
+  "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
+  "labsVisualSourceFlow": "Smooth flow (silent)"
 }

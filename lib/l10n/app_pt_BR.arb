@@ -47,5 +47,9 @@
   "directInstallFailed": "Não foi possível preparar a atualização. Tente novamente ou abra a versão no GitHub.",
   "directInstallNotAllowed": "O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.",
   "directInstallInvalid": "O pacote não passou na verificação. Nada foi instalado.",
-  "directInstallCancelled": "Download da atualização cancelado."
+  "directInstallCancelled": "Download da atualização cancelado.",
+  "labsVisualSource": "Fonte visual",
+  "labsVisualSourceAudio": "Áudio (padrão)",
+  "labsVisualSourceIndependent": "Sinal independente (silencioso, sem vínculo com Focus)",
+  "labsVisualSourceFlow": "Fluxo suave (silencioso)"
 }

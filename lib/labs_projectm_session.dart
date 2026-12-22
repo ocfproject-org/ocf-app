@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'experimental_visual_source.dart';
 import 'l10n/strings.dart';
 import 'labs_milkdrop_gallery.dart';
 import 'labs_projectm_viewer.dart';
@@ -24,8 +25,10 @@ bool canShowEyesOpen({
   required bool hasPlayback,
   bool enabled = labsProjectMEnabled,
   bool hasLinuxBackend = false,
-}) => ((enabled && isAndroid) || hasLinuxBackend) &&
-    hasAudioEngine && hasPlayback;
+}) =>
+    ((enabled && isAndroid) || hasLinuxBackend) &&
+    hasAudioEngine &&
+    hasPlayback;
 const _renderer = MethodChannel('org.ocfproject.ocf.labs/visualizer');
 const _presets = ['square', 'orbit', 'ribbons'];
 Object? _rendererHandlerOwner;
@@ -43,9 +46,15 @@ class LabsProjectMInline extends StatefulWidget {
     super.key,
     required this.audioPlaying,
     required this.openAudio,
+    this.positionSeconds = 0,
+    this.readPositionSeconds,
+    this.experimentalSources = experimentalVisualSourcesEnabled,
   });
 
   final bool audioPlaying;
+  final double positionSeconds;
+  final double Function()? readPositionSeconds;
+  final bool experimentalSources;
   final LabsVisualAudio Function() openAudio;
 
   @override
@@ -61,7 +70,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   ScrollPosition? _scroll;
   bool _inlineVisible = true, _visibilityQueued = false;
   Route<void>? _fullScreen;
-  Timer? _frames, _rotation;
+  Timer? _frames, _rotation, _flowFrames;
   LabsVisualAudio? _audio;
   int? _texture;
   int _seconds = 0;
@@ -81,6 +90,18 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   bool _foreground = true, _reduced = false;
   bool _running = false, _keepScreenOn = false;
   bool _pcmBusy = false, _presetBusy = false;
+  ExperimentalVisualSource _source = ExperimentalVisualSource.audio;
+  double _flowPosition = 0;
+  double get _playbackPosition =>
+      widget.readPositionSeconds?.call() ?? widget.positionSeconds;
+
+  void _setSource(ExperimentalVisualSource source) {
+    _source = source;
+    _flowPosition = _playbackPosition;
+    _audio?.enable(_running && source == ExperimentalVisualSource.audio);
+    _sync();
+    _changed();
+  }
 
   @override
   void initState() {
@@ -114,6 +135,17 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   void didUpdateWidget(covariant LabsProjectMInline oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.audioPlaying != widget.audioPlaying) _sync();
+    if (_source == ExperimentalVisualSource.flow &&
+        _foreground &&
+        !_reduced &&
+        !_held &&
+        (_fullScreen != null || _inlineVisible) &&
+        oldWidget.positionSeconds != widget.positionSeconds) {
+      _flowPosition = _playbackPosition;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _fullScreen != null) _changes.value++;
+      });
+    }
   }
 
   @override
@@ -268,6 +300,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   void _close() {
     final id = _texture;
     _texture = null;
+    _source = ExperimentalVisualSource.audio;
     _held = false;
     _failed = false;
     _packPreset = null;
@@ -289,6 +322,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     final available = _texture != null && !_failed;
     final playing = available && _foreground && widget.audioPlaying;
     final running =
+        _source != ExperimentalVisualSource.flow &&
         playing &&
         (_fullScreen != null || _inlineVisible) &&
         !_reduced &&
@@ -297,11 +331,28 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         !_preparingOriginals &&
         !_originalSetupFailed &&
         (_packPreset == null || labsOriginalMotion);
+    final renderFlow =
+        _source == ExperimentalVisualSource.flow &&
+        playing &&
+        (_fullScreen != null || _inlineVisible) &&
+        !_reduced &&
+        !_held;
+    if (!renderFlow) {
+      _flowFrames?.cancel();
+      _flowFrames = null;
+    } else {
+      _flowFrames ??= Timer.periodic(const Duration(milliseconds: 33), (_) {
+        final position = _playbackPosition;
+        if (position == _flowPosition) return;
+        _flowPosition = position;
+        _changed();
+      });
+    }
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
       _running = running;
-      _audio?.enable(running);
+      _audio?.enable(running && _source == ExperimentalVisualSource.audio);
       _frames?.cancel();
       if (running) {
         _frames = Timer.periodic(
@@ -328,7 +379,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   Future<void> _frame() async {
     if (!_running || _pcmBusy) return;
     final id = _texture;
-    final pcm = _audio?.read();
+    final pcm = _source == ExperimentalVisualSource.independent
+        ? independentVisualPcm(_playbackPosition)
+        : _audio?.read();
     if (id == null || pcm == null || pcm.isEmpty) return;
     _pcmBusy = true;
     try {
@@ -554,6 +607,12 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         ),
       );
     }
+    if (_source == ExperimentalVisualSource.flow) {
+      return CustomPaint(
+        painter: ExperimentalVisualFlow(_flowPosition),
+        child: const SizedBox.expand(),
+      );
+    }
     return id == null
         ? const SizedBox.expand()
         : Texture(key: _textureKey, textureId: id);
@@ -595,24 +654,46 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             },
             icon: Icon(_held ? Icons.play_arrow : Icons.pause),
           ),
-        PopupMenuButton<String>(
-          tooltip: words.labsSelectPreset,
-          initialValue: _packPreset == null ? _preset : null,
-          icon: const Icon(Icons.palette_outlined),
-          style: menuStyle,
-          onOpened: () => _setMenuOpen(true),
-          onCanceled: () => _setMenuOpen(false),
-          onSelected: (preset) {
-            if (!mounted) return;
-            _setMenuOpen(false);
-            unawaited(_select(preset));
-          },
-          itemBuilder: (_) => [
-            for (final preset in _presets)
-              PopupMenuItem(value: preset, child: Text(names[preset]!)),
-          ],
-        ),
-        if (_galleryAvailable)
+        if (widget.experimentalSources)
+          PopupMenuButton<ExperimentalVisualSource>(
+            tooltip: words.labsVisualSource,
+            initialValue: _source,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onSelected: _setSource,
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: ExperimentalVisualSource.audio,
+                child: Text(words.labsVisualSourceAudio),
+              ),
+              PopupMenuItem(
+                value: ExperimentalVisualSource.independent,
+                child: Text(words.labsVisualSourceIndependent),
+              ),
+              PopupMenuItem(
+                value: ExperimentalVisualSource.flow,
+                child: Text(words.labsVisualSourceFlow),
+              ),
+            ],
+          ),
+        if (_source != ExperimentalVisualSource.flow)
+          PopupMenuButton<String>(
+            tooltip: words.labsSelectPreset,
+            initialValue: _packPreset == null ? _preset : null,
+            icon: const Icon(Icons.palette_outlined),
+            style: menuStyle,
+            onOpened: () => _setMenuOpen(true),
+            onCanceled: () => _setMenuOpen(false),
+            onSelected: (preset) {
+              if (!mounted) return;
+              _setMenuOpen(false);
+              unawaited(_select(preset));
+            },
+            itemBuilder: (_) => [
+              for (final preset in _presets)
+                PopupMenuItem(value: preset, child: Text(names[preset]!)),
+            ],
+          ),
+        if (_galleryAvailable && _source != ExperimentalVisualSource.flow)
           IconButton.filledTonal(
             tooltip: labsMilkDropGalleryLabel(context),
             onPressed: _preparingOriginals
@@ -620,7 +701,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
                 : () => unawaited(_chooseFromPack(context)),
             icon: const Icon(Icons.collections_outlined),
           ),
-        if (_packPreset == null || labsOriginalMotion)
+        if (_source != ExperimentalVisualSource.flow &&
+            (_packPreset == null || labsOriginalMotion))
           PopupMenuButton<int>(
             tooltip: words.labsPresetRotation,
             initialValue: _packPreset == null ? _seconds : _packSeconds,
@@ -653,7 +735,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             ],
           ),
         if (!full) ...[
-          Text(_packPreset ?? names[_preset]!),
+          Text(
+            _source == ExperimentalVisualSource.flow
+                ? words.labsVisualSourceFlow
+                : _packPreset ?? names[_preset]!,
+          ),
           IconButton(
             tooltip: words.labsCloseVisual,
             onPressed: () {

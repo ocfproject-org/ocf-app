@@ -101,10 +101,14 @@ void main() {
     bool playing = true,
     bool reduced = false,
     bool accessible = false,
+    bool experimental = false,
+    double seconds = 0,
     ScrollController? scroll,
   }) {
     final inline = LabsProjectMInline(
       audioPlaying: playing,
+      experimentalSources: experimental,
+      positionSeconds: seconds,
       openAudio: () {
         taps++;
         return (
@@ -149,6 +153,39 @@ void main() {
     await tap(tester, find.text('Visualizer'));
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
+
+  testWidgets('experimental visual source is off by default', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(find.byTooltip('Visual source'), findsNothing);
+  });
+
+  testWidgets('independent analysis disables passive tap; flow stops PCM', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(experimental: true, seconds: 4));
+    await open(tester);
+    expect(enabled.last, isTrue);
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(
+      tester,
+      find.text('Independent signal (silent, not Focus-linked)'),
+    );
+    expect(enabled.last, isFalse);
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(last('pcm')?.arguments['samples'], hasLength(1024));
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Smooth flow (silent)'));
+    expect(enabled.last, isFalse);
+    final count = calls.where((call) => call.method == 'pcm').length;
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(calls.where((call) => call.method == 'pcm'), hasLength(count));
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(find.byTooltip('Exit full screen'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(disposals, 1);
+  });
 
   testWidgets(
     'closing during accepted pack download does not resume rendering',

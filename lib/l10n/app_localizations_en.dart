@@ -5251,4 +5251,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Couldn\'t remove the temporary package. It remains available for this login.';
+
+  @override
+  String get labsVisualSource => 'Visual source';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (default)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Independent signal (silent, not Focus-linked)';
+
+  @override
+  String get labsVisualSourceFlow => 'Smooth flow (silent)';
 }

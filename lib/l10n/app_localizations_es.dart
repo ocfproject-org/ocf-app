@@ -5355,4 +5355,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
+
+  @override
+  String get labsVisualSource => 'Fuente visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (predeterminado)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Señal independiente (silenciosa, sin vínculo con Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Flujo suave (silencioso)';
 }

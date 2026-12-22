@@ -3188,6 +3188,13 @@ class _ListeningPageState extends State<ListeningPage>
                 padding: const EdgeInsets.only(bottom: 12),
                 child: LabsProjectMInline(
                   audioPlaying: _state == PlaybackState.playing,
+                  positionSeconds: _elapsed,
+                  readPositionSeconds: () {
+                    final engine = _engine;
+                    if (engine == null) return _elapsed;
+                    final track = engine.trackElapsed;
+                    return track < 0 ? engine.timelineElapsed : track;
+                  },
                   openAudio: () {
                     final tap = _engine!.openLabsVisualAudio();
                     return (

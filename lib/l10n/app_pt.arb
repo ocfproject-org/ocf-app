@@ -1423,5 +1423,9 @@
   "linuxUpdateRemove": "Remover pacote temporário",
   "linuxUpdateReopen": "Abrir novamente o pacote verificado",
   "linuxUpdateReopenFailed": "Não foi possível verificar novamente este pacote para a versão de prévia instalada. Nada foi enviado ao instalador.",
-  "linuxUpdateRemoveFailure": "Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão."
+  "linuxUpdateRemoveFailure": "Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.",
+  "labsVisualSource": "Fonte visual",
+  "labsVisualSourceAudio": "Áudio (padrão)",
+  "labsVisualSourceIndependent": "Sinal independente (silencioso, sem vínculo com Focus)",
+  "labsVisualSourceFlow": "Fluxo suave (silencioso)"
 }
