@@ -181,6 +181,50 @@ function Click-App([string]$Name) {
   if($ack.sequence -ne $seq -or !$ack.ok -or $null -eq $ack.node){throw "Tap rejected: $($ack.reason)"}
   Write-Host "Installed Flutter semantics action #$seq node=$($ack.node): $Name"
 }
+# Inno's AppMutex gate can precede the wizard. A native dialog called
+# "Setup" asks the user to close OCF before the ready page can exist.
+# Restrict all interaction to newly created same-account candidate processes.
+function Candidate-Processes {
+  $stem=[IO.Path]::GetFileNameWithoutExtension($candidate)
+  foreach($w in @(Get-CimInstance Win32_Process | Where-Object {
+    $_.SessionId -eq $session -and $_.ProcessId -notin $beforeLaunch -and
+    ($_.Name -ieq "$stem.exe" -or $_.Name -ieq "$stem.tmp" -or
+      ($_.Name -like '*.tmp' -and $_.CommandLine -and
+       $_.CommandLine.IndexOf($stagedPath,[StringComparison]::OrdinalIgnoreCase) -ge 0))
+  })){
+    $owner=Invoke-CimMethod -InputObject $w -MethodName GetOwnerSid
+    if($owner.Sid -cne $ExpectedSid){continue}
+    $process=Get-Process -Id $w.ProcessId -ErrorAction SilentlyContinue
+    if($process -and !$process.HasExited){$process}
+  }
+}
+function Find-MutexPrompt([Diagnostics.Process]$P) {
+  $expected='Setup has detected that OCF Preview is currently running.'
+  foreach($hwnd in [OcfFixtureWin]::Windows($P.MainWindowHandle,$P.Id)){
+    try {
+      $window=[Windows.Automation.AutomationElement]::FromHandle($hwnd)
+      $nodes=$window.FindAll([Windows.Automation.TreeScope]::Subtree,[Windows.Automation.Condition]::TrueCondition)
+      $names=@(for($i=0;$i -lt $nodes.Count;$i++){$nodes.Item($i).Current.Name})
+      if(($names -join "`n").Contains($expected) -and ($names -join "`n").Contains('Please close all instances of it now')){
+        $condition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'OK')
+        $ok=$window.FindFirst([Windows.Automation.TreeScope]::Subtree,$condition)
+        $invoke=$null
+        if($ok -and $ok.Current.IsEnabled -and
+           $ok.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$invoke)){return $ok}
+      }
+    }catch [Windows.Automation.ElementNotAvailableException]{}
+  }
+  return $null
+}
+function Report-CandidateProcesses {
+  $found=@(Candidate-Processes)
+  Write-Host "New same-account candidate processes: $($found.Count)"
+  foreach($process in $found){
+    $process.Refresh()
+    Write-Host "Candidate PID=$($process.Id) session=$($process.SessionId) title=$($process.MainWindowTitle)"
+    Report-Ui $process
+  }
+}
 function NoExe {if(Test-Path -LiteralPath $stage){if(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse){throw 'Unexpected staged installer.'}}}
 function Assert-A {if([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -cne '0.1.0-alpha.48001+48001'){throw 'Baseline changed before setup consent.'}}
 $p=$null
@@ -240,17 +284,45 @@ try {
   Write-Host 'Verified actual installed About dialog cancellation and mismatch negative controls via Flutter semantics.'
   Click-App 'Check for Windows updates'
   Click-App 'Download setup'
+  $null=Await {Find-AppLabel 'Open Windows setup'} 'verified setup prompt' 90
+  $files=@(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -Recurse)
+  if($files.Count -ne 1 -or (Get-FileHash -LiteralPath $files[0].FullName).Hash -ne (Get-FileHash -LiteralPath $candidate).Hash){throw 'Staged payload differs before handoff.'}
+  $stagedPath=$files[0].FullName
+  $session=$p.SessionId
+  $beforeLaunch=@(Get-CimInstance Win32_Process -Filter "SessionId=$session" | Select-Object -ExpandProperty ProcessId)
   Click-App 'Open Windows setup'
-  # Only the real candidate wizard, in this standard user/session, is admissible.
-  $setup=Await {
-    Get-Process | Where-Object {$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq 'Setup - OCF Preview'} | Select-Object -First 1
-  } 'native ShellExecuteEx opened real Setup; security policy remains in place' 90
-  $owner=Invoke-CimMethod -InputObject (Get-CimInstance Win32_Process -Filter "ProcessId=$($setup.Id)") -MethodName GetOwnerSid
-  if($owner.Sid -cne $ExpectedSid -or $setup.SessionId -ne $p.SessionId){throw 'Setup owner/session differs from installed app.'}
-  $session=$setup.SessionId
+  # Both the initial AppMutex dialog and ready wizard are legitimate native
+  # entry points. Security prompts are never dismissed or bypassed here.
+  try {
+    $entry=Await {
+      foreach($process in @(Candidate-Processes)){
+        $process.Refresh()
+        $mutexPrompt=Find-MutexPrompt $process
+        if($mutexPrompt){return @{process=$process;mutexPrompt=$mutexPrompt}}
+        if($process.MainWindowHandle -ne 0 -and $process.MainWindowTitle -eq 'Setup - OCF Preview'){
+          return @{process=$process;mutexPrompt=$null}
+        }
+      }
+    } 'native ShellExecuteEx opened AppMutex prompt or real Setup' 90
+  }catch{Report-CandidateProcesses;throw}
   Assert-A
-  Write-Host 'Native installer wizard opened from actual app Flutter semantics consent under same account/session.'
+  Write-Host 'Native candidate dialog opened from actual app consent under same account/session.'
   if(!$p.CloseMainWindow() -or !$p.WaitForExit(15000)){throw 'Baseline did not close normally.'}
+  if($entry.mutexPrompt){
+    # The verified app is now closed normally. Accept only Inno's explicit
+    # close-app request, not any unknown-publisher/security dialog.
+    Write-Host 'Inno AppMutex close request verified; baseline exited normally.'
+    $pattern=$null
+    if(!$entry.mutexPrompt.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){throw 'Mutex prompt OK is not invokable.'}
+    $pattern.Invoke()
+  }
+  try {
+    $setup=Await {
+      Candidate-Processes | Where-Object {$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq 'Setup - OCF Preview'} | Select-Object -First 1
+    } 'real candidate wizard after normal app close' 45
+  }catch{Report-CandidateProcesses;throw}
+  Assert-A
+  Write-Host 'Native installer wizard ready after explicit consent and normal close.'
   # Inno ready page. No silent flags or security-prompt bypass.
   if(Find $setup 'Next >'){Click $setup 'Next >'}
   Click $setup 'Install'
