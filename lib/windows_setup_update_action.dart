@@ -15,7 +15,7 @@ class WindowsSetupUpdateAction extends StatelessWidget {
     this.eligible,
     this.check = checkWindowsSetup,
     this.stage = stageWindowsSetup,
-    this.open = _openSetup,
+    this.open = openVerifiedWindowsSetup,
     this.openReleasePage = _openReleasePage,
     this.openNotes = _openNotes,
   });
@@ -35,11 +35,6 @@ class WindowsSetupUpdateAction extends StatelessWidget {
 
   static Future<bool> _openNotes(Uri uri) =>
       launchUrl(uri, mode: LaunchMode.externalApplication);
-
-  static Future<bool> _openSetup(File file) => launchUrl(
-    Uri.file(file.path, windows: true),
-    mode: LaunchMode.externalApplication,
-  );
 
   @override
   Widget build(BuildContext context) {

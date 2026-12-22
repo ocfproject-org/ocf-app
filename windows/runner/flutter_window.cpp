@@ -10,6 +10,7 @@
 #include "flutter/generated_plugin_registrant.h"
 
 #include "setup_update_cleanup.h"
+#include "setup_update_launch.h"
 
 
 
@@ -38,7 +39,12 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "ocf/windows-setup-update",
       &flutter::StandardMethodCodec::GetInstance());
   setup_channel.SetMethodCallHandler(
-      [](const auto& call, auto result) {
+      [owner = GetHandle(), launcher = ocf::setup_update::SetupLaunch(),
+       checked_path = std::wstring{}](const auto& call, auto result) mutable {
+        if (call.method_name() == "pollSetupOpen") {
+          result->Success(flutter::EncodableValue(launcher.Poll()));
+          return;
+        }
         if (call.method_name() == "holdInstallMutex") {
           // Inno Setup checks for this exact session-local object. Keep the
           // handle until process exit, including any shutdown work.
@@ -48,7 +54,8 @@ bool FlutterWindow::OnCreate() {
           return;
         }
         const bool reclaim = call.method_name() == "reclaimCompletedSetup";
-        if (call.method_name() != "attachmentSave" && !reclaim) {
+        const bool launch = call.method_name() == "beginSetupOpen";
+        if (call.method_name() != "attachmentSave" && !reclaim && !launch) {
           result->NotImplemented();
           return;
         }
@@ -65,7 +72,7 @@ bool FlutterWindow::OnCreate() {
         const auto* path = string_value("path");
         const auto* source = string_value("source");
         if (!path || path->find('\0') != std::string::npos ||
-            (!reclaim && (!source || source->find('\0') != std::string::npos))) {
+            (!reclaim && !launch && (!source || source->find('\0') != std::string::npos))) {
           result->Success(flutter::EncodableValue(false));
           return;
         }
@@ -84,6 +91,13 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(ocf::setup_update::ReclaimCompletedSetup(local)));
           return;
         }
+        if (launch) {
+          const bool admitted = !local.empty() && local == checked_path;
+          if (admitted) checked_path.clear();
+          result->Success(flutter::EncodableValue(admitted && launcher.Begin(owner, local)));
+          return;
+        }
+        checked_path.clear();
         const auto origin = wide(*source);
         IAttachmentExecute* attachment = nullptr;
         HRESULT hr = CoCreateInstance(CLSID_AttachmentServices, nullptr,
@@ -99,6 +113,7 @@ bool FlutterWindow::OnCreate() {
           if (SUCCEEDED(hr)) hr = attachment->Save();
           attachment->Release();
         }
+        if (SUCCEEDED(hr)) checked_path = local;
         result->Success(flutter::EncodableValue(SUCCEEDED(hr)));
       });
 

@@ -7,6 +7,22 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
 const _attachment = MethodChannel('ocf/windows-setup-update');
+
+Future<bool> openVerifiedWindowsSetup(File file) async {
+  if (!Platform.isWindows || !windowsSetupUpgradeReady) return false;
+  final began = await _attachment.invokeMethod<bool>('beginSetupOpen', {
+    'path': file.path,
+  });
+  if (began != true) return false;
+  // The owning dialog's cancellation never cancels a pending native policy
+  // prompt and never releases its staged file. Avoid opening a second copy.
+  while (true) {
+    final status = await _attachment.invokeMethod<int>('pollSetupOpen');
+    if (status != 0) return status == 1;
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+  }
+}
+
 bool _installMutexHeld = false;
 bool get windowsSetupUpgradeReady => _installMutexHeld;
 
