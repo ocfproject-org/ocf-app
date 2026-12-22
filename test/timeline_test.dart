@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,12 +33,40 @@ void main() {
     for (final audio in [bed, bed2, clip, clip2]) audio.key: audio,
   };
   int f(num seconds) => timelineFramesForSeconds(seconds.toDouble());
-  test('mix settings are explicit v9 and do not affect legacy documents', () {
-    final hold = SessionSegment(title: 'Preparation', fixedFrames: 96000, voices: []);
-    final legacy = SessionTimeline(title: 'Practice', blocks: [hold]).toJson();
-    expect(legacy['schemaVersion'], 1);
-    expect(legacy.containsKey('background'), false);
-    final doc = SessionTimeline(title: 'Practice', blocks: [hold],
+  test('v9 admits mix settings or silent blocks without changing legacy bytes', () {
+    final hold = SessionSegment(
+      title: 'Preparation',
+      fixedFrames: 96000,
+      voices: [],
+    );
+    final audible = SessionSegment(
+      title: 'Bed',
+      bedKey: bed.key,
+      fixedFrames: 96000,
+      voices: [],
+    );
+    final legacy = SessionTimeline(title: 'Practice', blocks: [audible]).toJson();
+    // Exact released v1 representation, including the JSON field order.
+    expect(jsonEncode(legacy),
+      '{"schemaVersion":1,"title":"Practice","blocks":[{"title":"Bed",'
+      '"bed":"${bed.key}","loopBed":false,"bedGain":0.65,"voices":[],'
+      '"fixedFrames":96000,"tailFrames":0}],"limitFrames":0}');
+    expect(jsonEncode(SessionTimeline.fromJson(legacy).toJson()), jsonEncode(legacy));
+
+    final silent = SessionTimeline(title: 'Practice', blocks: [hold]).toJson();
+    expect(silent['schemaVersion'], 9);
+    expect(silent.containsKey('background'), false);
+    expect(silent.containsKey('transitionCue'), false);
+    expect(SessionTimeline.fromJson(silent).toJson(), silent);
+    for (final oldVersion in [1, 2, 3, 4, 5, 6, 7, 8]) {
+      expect(
+        () => SessionTimeline.fromJson({...silent, 'schemaVersion': oldVersion}),
+        throwsFormatException,
+      );
+    }
+    final doc = SessionTimeline(
+      title: 'Practice',
+      blocks: [hold],
       background: TimelineBackground.brown,
       transitionCue: TimelineTransitionCue.gong,
       bedTransitionFrames: timelineRate,
@@ -69,6 +98,48 @@ void main() {
       );
     },
   );
+
+  test('working store versions standalone silent presets independently', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-silent-preset-');
+    addTearDown(() => root.delete(recursive: true));
+    final store = TimelineStore(root);
+    final file = File('${root.path}/session-timeline.json');
+    final hold = SessionSegment(title: 'Hold', fixedFrames: 96000, voices: []);
+    final empty = SessionTimeline(title: 'Practice', blocks: []);
+    await store.write(empty, []);
+    final legacy = await file.readAsString();
+    expect(legacy,
+      '{"schemaVersion":1,"timeline":{"schemaVersion":1,"title":"Practice",'
+      '"blocks":[],"limitFrames":0},"presets":[]}');
+
+    await store.write(empty, [hold]);
+    final raw = jsonDecode(await file.readAsString()) as Map<String, Object?>;
+    expect(raw['schemaVersion'], 8);
+    expect(raw['timeline'], empty.toJson());
+    final restored = await store.read();
+    expect(restored.presets.single.toJson(), hold.toJson());
+    expect(restored.presets.single.resolveFrames({}), 96000);
+    await file.writeAsString(jsonEncode({...raw, 'schemaVersion': 1}));
+    await expectLater(store.read(), throwsFormatException);
+    await file.writeAsString(jsonEncode({...raw, 'presets': []}));
+    await expectLater(store.read(), throwsFormatException);
+
+    // A standalone v8 preset may coexist with the v7 bed-transition feature.
+    final transitioned = SessionTimeline(
+      title: 'Practice', blocks: [hold], bedTransitionFrames: timelineRate,
+    );
+    await store.write(transitioned, [hold]);
+    expect((await store.read()).timeline.toJson(), transitioned.toJson());
+    // Removing the preset restores the previous outer version. The nested
+    // timeline retains v9 because it still contains the silent block.
+    await store.write(transitioned, []);
+    final withoutPreset =
+        jsonDecode(await file.readAsString()) as Map<String, Object?>;
+    expect(withoutPreset['schemaVersion'], 7);
+    expect((await store.read()).timeline.toJson(), transitioned.toJson());
+    await store.write(empty, []);
+    expect(await file.readAsString(), legacy);
+  });
 
   test('bulk levels replace only the selected gains on present lanes', () {
     final block = SessionSegment(

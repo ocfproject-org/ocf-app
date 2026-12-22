@@ -196,6 +196,9 @@ class SessionSegment {
   final int? fixedFrames;
   final int tailFrames;
 
+  // Construction requires a fixed duration when no source is selected.
+  bool get isSourceFree => bedKey == null && voices.isEmpty;
+
   SessionSegment rename(String name) => _copy(title: name);
 
   /// Sets absolute gains only on audio lanes present in this block.
@@ -399,6 +402,9 @@ class SessionTimeline {
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
+  bool get hasSourceFreeBlocks => blocks.any((b) => b.isSourceFree);
+  bool get _usesV9 =>
+      background != null || transitionCue != null || hasSourceFreeBlocks;
   Set<String> get sources => {for (final block in blocks) ...block.sources};
 
   List<int> resolveDurations(Map<String, LocalAudio> library) {
@@ -577,9 +583,6 @@ class SessionTimeline {
     }
     final hasBackground = data.containsKey('background');
     final hasCue = data.containsKey('transitionCue');
-    if ((version == 9) != (hasBackground || hasCue)) {
-      throw const FormatException('Invalid timeline mix settings format.');
-    }
     final background = switch (data['background']) {
       null when !hasBackground => null,
       'white' => TimelineBackground.white,
@@ -658,6 +661,9 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
+    if ((version == 9) != timeline._usesV9) {
+      throw const FormatException('Invalid timeline mix settings format.');
+    }
     if (version == 1 && timeline.hasBedRanges) {
       throw const FormatException('Bed ranges require timeline format 2.');
     }
@@ -674,7 +680,7 @@ class SessionTimeline {
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': background != null || transitionCue != null
+    'schemaVersion': _usesV9
         ? 9
         : bedTransitionFrames != null
         ? 8
@@ -775,7 +781,8 @@ class TimelineStore {
         data['schemaVersion'] != 4 &&
         data['schemaVersion'] != 5 &&
         data['schemaVersion'] != 6 &&
-        data['schemaVersion'] != 7) {
+        data['schemaVersion'] != 7 &&
+        data['schemaVersion'] != 8) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -791,8 +798,18 @@ class TimelineStore {
       await verifyPortableArtwork(artwork);
     }
     final timeline = SessionTimeline.fromJson(_object(data['timeline']));
-    if ((data['schemaVersion'] == 7) !=
-        (timeline.bedTransitionFrames != null)) {
+    final presets = List<SessionSegment>.unmodifiable(
+      _list(
+        data['presets'],
+        timelineMaxBlocks,
+      ).map((value) => SessionSegment.fromJson(_object(value))),
+    );
+    final version = data['schemaVersion'];
+    if ((version == 8) != presets.any((p) => p.isSourceFree)) {
+      throw const FormatException('Invalid saved empty block preset format.');
+    }
+    if (version != 8 &&
+        (version == 7) != (timeline.bedTransitionFrames != null)) {
       throw const FormatException(
         'Invalid saved timeline bed transition format.',
       );
@@ -800,12 +817,7 @@ class TimelineStore {
     return (
       timeline: timeline,
       artwork: artwork,
-      presets: List<SessionSegment>.unmodifiable(
-        _list(
-          data['presets'],
-          timelineMaxBlocks,
-        ).map((value) => SessionSegment.fromJson(_object(value))),
-      ),
+      presets: presets,
     );
   }
 
@@ -823,7 +835,9 @@ class TimelineStore {
   ) async {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
-      'schemaVersion': timeline.bedTransitionFrames != null
+      'schemaVersion': presets.any((p) => p.isSourceFree)
+          ? 8
+          : timeline.bedTransitionFrames != null
           ? 7
           : timeline.templateOrigin != null
           ? 6
