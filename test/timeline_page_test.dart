@@ -204,6 +204,7 @@ void main() {
           home: TimelinePage(
             library: _EmptyTimelineLibrary(root),
             media: [],
+            loadFocusBeds: () async => officialBeds,
             saveFocusBed: (bed, _, _) async {
               expect(bed.preset?.id, 'focus-12-mss');
               expect(bed.title, title);
@@ -227,10 +228,14 @@ void main() {
         ),
       ),
     );
+    await tester.ensureVisible(create);
     await tester.tap(create);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'MSS block');
-    await tester.tap(find.text('Choose an official Focus bed'));
+    final choose = find.text('Choose an official Focus bed');
+    await _waitForWidget(tester, choose);
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
     await tester.pumpAndSettle();
     for (final level in [10, 12, 15, 21]) {
       expect(find.text('Focus $level · MSS variant · Farfield'), findsOneWidget);
