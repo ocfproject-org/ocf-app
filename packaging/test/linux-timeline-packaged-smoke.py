@@ -63,6 +63,55 @@ def click(caption):
     subprocess.run(args + ['mousemove', str(ext.x + ext.width // 2),
                            str(ext.y + ext.height // 2), 'click', '1'], check=True)
 
+def active_save_dialog():
+    return next((node for node, names in elements()
+                 if 'Save File' in names and
+                 node.getRole() in (pyatspi.ROLE_FILE_CHOOSER, pyatspi.ROLE_DIALOG) and
+                 node.getState().contains(pyatspi.STATE_SHOWING)), None)
+
+def inside(node, ancestor):
+    while node is not None:
+        if node == ancestor:
+            return True
+        node = node.parent
+    return False
+
+def save_flac_via_gtk(filename):
+    dialog = until(active_save_dialog)
+
+    def current_filename():
+        for node, _ in elements():
+            if not inside(node, dialog):
+                continue
+            state = node.getState()
+            if not (state.contains(pyatspi.STATE_SHOWING) and
+                    state.contains(pyatspi.STATE_EDITABLE)):
+                continue
+            try:
+                text = node.queryText().getText(0, -1)
+            except NotImplementedError:
+                continue
+            if text.lower().endswith('.flac'):
+                return node
+        return None
+
+    # GTK Save already opens in the configured folder. Ctrl+L enters a
+    # location/search mode, not the named save field; keep the folder intact.
+    entry = until(current_filename)
+    assert entry.queryEditableText().setTextContents(filename), 'GTK rejected a valid filename'
+    assert entry.queryText().getText(0, -1) == filename, 'GTK filename did not change'
+    button = until(lambda: next((node for node, names in elements()
+        if 'Save' in names and inside(node, dialog) and
+        node.getRole() == pyatspi.ROLE_PUSH_BUTTON and
+        node.getState().contains(pyatspi.STATE_SHOWING) and
+        node.getState().contains(pyatspi.STATE_SENSITIVE)), None))
+    ext = button.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+    assert ext.width > 0 and ext.height > 0, ext
+    subprocess.run(args + ['mousemove', str(ext.x + ext.width // 2),
+                           str(ext.y + ext.height // 2), 'click', '1'], check=True)
+    until(lambda: active_save_dialog() is None)
+    print(f'GTK confirmed save of named file {filename}.', flush=True)
+
 def start():
     proc = subprocess.Popen([sys.argv[2], '--safe-graphics'],
                             stdout=log, stderr=subprocess.STDOUT)
@@ -118,12 +167,9 @@ with (root / 'app.log').open('wb') as log:
     try:
         click('Export timeline or choose cover')
         click('Export combined audio (FLAC)')
-        until(lambda: any('Save File' in entry or 'Save As' in entry
-                          or 'Save' in entry for _, entry in elements()))
-        output = root / 'synthetic-timeline.flac'
-        subprocess.run(args + ['key', 'ctrl+l'], check=True)
-        subprocess.run(args + ['type', '--clearmodifiers', str(output)], check=True)
-        subprocess.run(args + ['key', 'Return'], check=True)
+        output = root / 'home/Documents/OCF/synthetic-timeline.flac'
+        assert output.parent.is_dir() and not output.exists(), output
+        save_flac_via_gtk(output.name)
         find('FLAC audio saved.')
         assert output.is_file()
     finally:
