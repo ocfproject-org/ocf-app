@@ -64,6 +64,37 @@ def requests():
     log = work / 'requests'
     return log.read_text() if log.exists() else ''
 
+staged_file = Path(sys.argv[3])
+verified_journal = staged_file.parent / 'verified.json'
+expected_size = int(sys.argv[4])
+
+def await_staging(begin):
+    deadline = begin + 75
+    last_change = begin
+    last_progress = None
+    next_report = begin
+    while time.monotonic() < deadline:
+        now = time.monotonic()
+        try:
+            size = staged_file.stat().st_size
+        except FileNotFoundError:
+            size = 0
+        verified = verified_journal.exists()
+        progress = size, verified
+        if progress != last_progress:
+            last_change, last_progress = now, progress
+        if verified:
+            assert size == expected_size, (size, expected_size)
+            print(f'Verified staging after {now - begin:.3f}s: {size}/{expected_size} bytes.', flush=True)
+            return
+        if now >= next_report:
+            print(f'Staging wait {now - begin:.1f}s: {size}/{expected_size} bytes; journal not yet verified.', flush=True)
+            next_report = now + 5
+        if now - last_change > 20:
+            raise AssertionError(f'Staging stalled at {size}/{expected_size}; see TLS and app logs.')
+        time.sleep(.20)
+    raise AssertionError(f'Staging deadline elapsed at {last_progress}; no handler conclusion.')
+
 mode = sys.argv[2]
 find('Listen')
 click('Settings')
@@ -83,10 +114,11 @@ else:
     click('Install this GitHub preview')
     begin = time.monotonic()
     click('Download and open installer')
+    await_staging(begin)
 if mode in ('witness', 'restart'):
     capture = work / 'handler.log'
     try:
-        poll(capture.exists)
+        poll(capture.exists, seconds=35)
     except AssertionError:
         print('Available UI:', [name for _, name in walk(pyatspi.Registry.getDesktop(0)) if name])
         raise
@@ -130,7 +162,7 @@ elif mode == 'gdebi':
                 return pid, title
         return None
 
-    pid, title = poll(installer_window)
+    pid, title = poll(installer_window, seconds=35)
     print(f'Native unprivileged Ubuntu GDebi window {title!r} (PID {pid}) opened the exact staged B path.', flush=True)
 else:
     raise AssertionError('Unknown handler fixture')

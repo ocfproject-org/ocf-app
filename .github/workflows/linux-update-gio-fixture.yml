@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gdebi
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth strace xdotool python3-pyatspi at-spi2-core dbus-x11
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth xdotool python3-pyatspi at-spi2-core dbus-x11
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
           clang++ --version
@@ -67,7 +67,17 @@ jobs:
           deb="$work/rehearsal.deb"
           OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900001+900001 \
             bash packaging/build-linux-preview.sh "$deb"
+          # B is a small, genuine, deliberately non-installable-as-an-app
+          # Debian archive. The 720 KiB inert file crosses the write-buffer
+          # boundary while keeping this transport/authorization fixture fast.
           newer="$work/newer.deb"
-          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900002+900002 \
-            bash packaging/build-linux-preview.sh "$newer"
+          tree="$work/deb-b"
+          mkdir -p "$tree/DEBIAN" "$tree/usr/share/doc/ocf-preview"
+          printf '%s\n' 'Package: ocf-preview' 'Version: 0.1.0~alpha.900002-1' \
+            'Architecture: amd64' 'Maintainer: OCF CI <ci@example.invalid>' \
+            'Description: OCF CI fixture; not an app release' > "$tree/DEBIAN/control"
+          dd if=/dev/zero of="$tree/usr/share/doc/ocf-preview/synthetic.bin" bs=1024 count=720 status=none
+          dpkg-deb -Znone --root-owner-group --build "$tree" "$newer"
+          dpkg-deb --show "$newer"
+          sha256sum "$newer"
           bash packaging/smoke-deb-gio-handoff.sh "$work" "$deb" "$newer"

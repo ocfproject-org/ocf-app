@@ -91,7 +91,7 @@ rehearse() {
     /usr/bin/ocf-preview --safe-graphics > "$1/app-$3.log" 2>&1 &
     child=$!
     trap "kill \"$child\" 2>/dev/null || true; wait \"$child\" 2>/dev/null || true" EXIT
-    /usr/bin/python3 "$2" "$1" "$3" "$4"
+    /usr/bin/python3 "$2" "$1" "$3" "$4" "$(stat -c %s "$5")"
   ' -- "$work" "$(realpath packaging/test/linux_update_fixture_ui.py)" "$handler" "$staged" "$new" || {
     find "${staged%/*}" -maxdepth 1 -printf '%f %s bytes\n' >&2 || true
     if [[ -f "$staged" ]]; then

@@ -6,6 +6,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import socket
 import ssl
 import sys
 from urllib.parse import urlsplit
@@ -47,6 +48,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if self.path != f'{host}:443' or host not in allowed:
             self.send_error(403)
             return
+        self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.send_response_only(200, 'Connection established')
         self.end_headers()
         self.wfile.flush()
@@ -88,6 +90,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             with artifact.open('rb') as f:
                 while chunk := f.read(65536):
                     self.connection.sendall(chunk)
+            print(f'Fixture CDN completed {artifact.stat().st_size} bytes', flush=True)
         else:
             self.send_error(404)
 
