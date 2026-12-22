@@ -98,3 +98,26 @@ jobs:
           apk="$work/build/app/outputs/flutter-apk/app-release.apk"
           printf 'Direct Preview unsigned %s (%s), exact source %s, rehearsal only\n' "$version" "$ABI" "$SOURCE"
           sha256sum "$apk"
+          # Exercise the production metadata boundary with actual unsigned bytes.
+          # Give the candidate its real shape/name so the rejection is from the
+          # signer gate rather than from a deliberately incorrect asset name.
+          candidate="$temp/ocf-preview_${version}_android_${ABI}.apk"
+          cp -- "$apk" "$candidate"
+          if bash "$work/packaging/verify-signed-github-preview-update.sh" \
+            "v$version" "$apk" "$candidate" >"$temp/single.json" 2>"$temp/signer.log"; then
+            echo "::error::Unsigned staging unexpectedly emitted update metadata"
+            exit 1
+          fi
+          test ! -s "$temp/single.json"
+          grep -q apksigner "$temp/signer.log"
+          if bash "$work/packaging/verify-paired-github-preview-update.sh" \
+            "v$version" "$apk" "$candidate" "$apk" "$candidate" \
+            >"$temp/paired.json" 2>"$temp/pair.log"; then
+            echo "::error::Unsigned staging unexpectedly emitted paired update metadata"
+            exit 1
+          fi
+          test ! -s "$temp/paired.json"
+          if [[ "$ABI" == arm64 ]]; then
+            grep -q apksigner "$temp/pair.log"
+          fi
+          echo "Unsigned $ABI candidate cannot emit update metadata; no candidate retained."
