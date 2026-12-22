@@ -1459,5 +1459,12 @@
   "labsVisualSourceAudio": "Audio (predeterminado)",
   "labsVisualSourceIndependent": "Señal independiente (silenciosa, sin vínculo con Focus)",
   "labsVisualSourceFlow": "Flujo suave (silencioso)",
-  "labsVisualSourceReference": "Referencia de perfil Focus (lenta, sin sincronización de fase)"
+  "labsVisualSourceReference": "Referencia de perfil Focus (lenta, sin sincronización de fase)",
+  "labsVisualSourceMeasured": "Estéreo medido (experimental)",
+  "labsMeasuredUnavailable": "El análisis medido no está disponible en esta compilación.",
+  "labsMeasuredWaiting": "Esperando cuatro segundos de audio estéreo continuo…",
+  "labsMeasuredAmbiguous": "Hay señales múltiples o ambiguas. No se aplica el control visual medido.",
+  "labsMeasuredNoSignal": "No se detectó un par estéreo fiable.",
+  "labsMeasuredCandidate": "Un candidato: izquierda {left} Hz, derecha {right} Hz, diferencia {difference} Hz.",
+  "labsMeasuredModulation": "Posible modulación de amplitud: {rate} Hz."
 }

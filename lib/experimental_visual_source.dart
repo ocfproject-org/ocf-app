@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-enum ExperimentalVisualSource { audio, independent, reference, flow }
+enum ExperimentalVisualSource { audio, independent, reference, measured, flow }
 
 const experimentalVisualSourcesEnabled = bool.fromEnvironment(
   'OCF_EXPERIMENTAL_VISUAL_SOURCES',
@@ -64,4 +64,20 @@ class ExperimentalVisualFlow extends CustomPainter {
   @override
   bool shouldRepaint(ExperimentalVisualFlow oldDelegate) =>
       seconds != oldDelegate.seconds;
+}
+
+/// Deliberately independent, slow and bounded visual control. The measured
+/// gap changes only the envelope's gentle multi-second period, not the
+/// synthetic carrier, brightness, or audible samples.
+Float32List measuredVisualPcm(double elapsed, double gapHz) {
+  final period = 20.0 - gapHz.clamp(0.65, 20.0) * 0.4;
+  final envelope =
+      0.17 + 0.035 * math.sin(2 * math.pi * _position(elapsed) / period);
+  final samples = Float32List(1024);
+  for (var frame = 0; frame < samples.length ~/ 2; frame++) {
+    final sample = envelope * math.sin(2 * math.pi * 160 * frame / 48000);
+    samples[frame * 2] = sample;
+    samples[frame * 2 + 1] = sample;
+  }
+  return samples;
 }

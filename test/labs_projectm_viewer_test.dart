@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/labs_measured_stereo.dart';
 import 'package:ocf_preview/labs_projectm_session.dart';
 import 'package:ocf_preview/labs_projectm_viewer.dart';
 
@@ -103,12 +104,16 @@ void main() {
     bool accessible = false,
     bool experimental = false,
     double seconds = 0,
+    LabsMeasuredStereoTap? Function()? openMeasured,
+    bool seeking = false,
     ScrollController? scroll,
   }) {
     final inline = LabsProjectMInline(
       audioPlaying: playing,
       experimentalSources: experimental,
       positionSeconds: seconds,
+      openMeasured: openMeasured,
+      measuredSeeking: seeking,
       openAudio: () {
         taps++;
         return (
@@ -213,6 +218,111 @@ void main() {
       expect(enabled.last, isTrue);
     },
   );
+
+  testWidgets('measured UI never drives PCM without one current candidate', (
+    tester,
+  ) async {
+    final activity = <bool>[];
+    var disposed = 0;
+    LabsMeasuredStereoReading? sample;
+    LabsMeasuredStereoTap openMeasured() => (
+      enable: (value) {
+        activity.add(value);
+        return true;
+      },
+      read: () => sample,
+      dispose: () {
+        disposed++;
+      },
+    );
+    Widget measured({bool seeking = false, bool playing = true}) => app(
+      experimental: true,
+      openMeasured: openMeasured,
+      seeking: seeking,
+      playing: playing,
+    );
+    await tester.pumpWidget(measured());
+    await open(tester);
+    expect(activity, isEmpty);
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Measured stereo (experimental)'));
+    expect(activity, [true]);
+    expect(enabled.last, isFalse);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    expect(last('pcm'), isNull);
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205)],
+      am: (channel: 0, rateHz: 3.75),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(
+      find.textContaining(
+        'left 201.00 Hz, right 205.00 Hz, difference 4.00 Hz',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Possible amplitude modulation: 3.75 Hz'),
+      findsOneWidget,
+    );
+    expect(last('pcm')?.arguments['samples'], hasLength(1024));
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205), (leftHz: 333, rightHz: 336)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    final emitted = last('pcm');
+    expect(
+      find.text('Multiple or ambiguous signals. No measured visual control.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(identical(last('pcm'), emitted), isTrue);
+    sample = const LabsMeasuredStereoReading();
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.text('No reliable stereo pair was measured.'), findsOneWidget);
+    await tester.pumpWidget(measured(seeking: true));
+    await tester.pump();
+    expect(disposed, 1);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(measured());
+    await tester.pump();
+    expect(activity, [true, true]);
+    await tester.pumpWidget(measured(playing: false));
+    await tester.pump();
+    expect(disposed, 2);
+    await tester.pumpWidget(measured());
+    await tester.pump();
+    await tap(tester, find.byTooltip('Open full screen'));
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    expect(find.textContaining('left 201.00 Hz'), findsOneWidget);
+    await tester.pumpWidget(measured(seeking: true));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    expect(disposed, 3);
+    await tester.pumpWidget(measured());
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Exit full screen'));
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Audio (default)'));
+    expect(disposed, 4);
+    expect(enabled.last, isTrue);
+  });
 
   testWidgets(
     'closing during accepted pack download does not resume rendering',

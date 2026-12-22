@@ -2,10 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Stages only the linked feature libraries and third-party notices; no presets.
 set -euo pipefail
-[[ $# == 3 && ( $2 == arm64 || $2 == x64 || $2 == arm64-x64 ) ]] || {
-  echo "Usage: $0 NEW_OUTPUT_DIR arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch" >&2
+[[ ( $# == 3 || $# == 4 ) && ( $2 == arm64 || $2 == x64 || $2 == arm64-x64 ) ]] || {
+  echo "Usage: $0 NEW_OUTPUT_DIR arm64|x64|arm64-x64 PINNED_PROJECTM_CHECKOUT|--fetch [--measured-labs]" >&2
   exit 2
 }
+analysis=OFF
+if [[ $# == 4 ]]; then
+  [[ $4 == --measured-labs && $2 == arm64 ]]
+  analysis=ON
+fi
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
 : "${SOURCE_DATE_EPOCH:?Set SOURCE_DATE_EPOCH to the source commit timestamp}"
 [[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ ]]
@@ -96,7 +101,7 @@ for abi in "${abis[@]}"; do
     -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_shared \
     -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release \
     "-DCMAKE_C_FLAGS=$map_flags" "-DCMAKE_CXX_FLAGS=$map_flags" \
-    -DOCF_LABS_VISUAL_AUDIO=ON -DOCF_LABS_PROJECTM_SOURCE="$pm_source" \
+    -DOCF_LABS_VISUAL_AUDIO=ON -DOCF_LABS_CONTINUOUS_ANALYSIS="$analysis" -DOCF_LABS_PROJECTM_SOURCE="$pm_source" \
     -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DENABLE_DEBUG_POSTFIX=OFF \
     '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384'
   "$cmake" --build "$build" --parallel "$jobs" --target ocf_engine ocf_labs_projectm

@@ -17,6 +17,20 @@ OCF_API void ocf_labs_visual_enable(ocf_engine* e, int enabled);
 OCF_API uint32_t ocf_labs_visual_read(ocf_engine* e, float* interleaved,
                                    uint32_t max_frames);
 #endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+// Experimental native diagnostic only; no UI binding or playback change.
+OCF_API int ocf_labs_analysis_enable(ocf_engine* e, int enabled);
+OCF_API int ocf_labs_analysis_latest(ocf_engine* e, uint64_t* first_frame,
+                                    double* left_rms, double* right_rms);
+typedef struct ocf_labs_spectrum {
+  uint64_t first_frame;
+  uint32_t sample_rate, pair_count, modulation_count, ambiguous;
+  double left_hz[24], right_hz[24];
+  uint32_t modulation_channel[2];
+  double modulation_carrier_hz[2], modulation_rate_hz[2], modulation_depth[2];
+} ocf_labs_spectrum;
+OCF_API int ocf_labs_analysis_spectrum(ocf_engine* e, ocf_labs_spectrum* output);
+#endif
 enum { OCF_IDLE, OCF_PLAYING, OCF_PAUSED, OCF_EXPIRED, OCF_FAILED };
 // File lanes: ambience, recorded bed or complete recording, scheduled speech.
 // gains[3] is generic noise. noise_color is -1 for none. File flags use the

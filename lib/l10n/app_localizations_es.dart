@@ -5372,4 +5372,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get labsVisualSourceReference =>
       'Referencia de perfil Focus (lenta, sin sincronización de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'El análisis medido no está disponible en esta compilación.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Esperando cuatro segundos de audio estéreo continuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Hay señales múltiples o ambiguas. No se aplica el control visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'No se detectó un par estéreo fiable.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Un candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Posible modulación de amplitud: $rate Hz.';
+  }
 }

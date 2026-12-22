@@ -3,7 +3,7 @@
 # Invoke in a disposable source checkout: never builds the Preview/Play app.
 set -euo pipefail
 : "${ANDROID_HOME:?}" "${FLUTTER_SDK:?}" "${GRADLE_BIN:?}"
-[[ $# == 1 || $# == 4 ]]
+[[ $# == 1 || $# == 4 || $# == 5 ]]
 [[ ! -e $1 ]]
 out=$(realpath -m "$1")
 mode=debug
@@ -11,7 +11,12 @@ task=Debug
 version=0.1.0-alpha.990031
 build=992031
 flags=()
-if [[ $# == 4 ]]; then
+stage_flags=()
+if [[ $# == 5 ]]; then
+  [[ $5 == --measured ]]
+  stage_flags=(--measured-labs)
+fi
+if [[ $# -ge 4 ]]; then
   [[ $2 == --unsigned && $4 =~ ^[1-9][0-9]{0,8}$ ]]
   if [[ $3 =~ ^0[.]1[.]0-labs[.]([1-9][0-9]{0,6})$ ]]; then
     [[ $4 == "$((5000 + 10#${BASH_REMATCH[1]}))" ]]
@@ -31,13 +36,16 @@ mkdir -p "$OCF_ANDROID_SIGNING_DIR" "$ANDROID_USER_HOME"
 unset OCF_PROJECTM_NOTICES OCF_ANDROID_DIRECT_GITHUB_INSTALL
 SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
 export SOURCE_DATE_EPOCH
-bash packaging/stage-android-projectm.sh "$scratch/labs-abi" arm64 --fetch
+bash packaging/stage-android-projectm.sh "$scratch/labs-abi" arm64 --fetch "${stage_flags[@]}"
 export OCF_LABS_NATIVE_LIBS="$scratch/labs-abi/libs"
 test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile
 printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=%s\nflutter.versionName=%s\nflutter.versionCode=%s\n' "$FLUTTER_SDK" "$ANDROID_HOME" "$mode" "$version" "$build" > android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_PRIVATE_LABS=true),$(encode OCF_LABS_ORIGINAL_MOTION=true),$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true)"
+if [[ ${#stage_flags[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_LABS_MEASURED_ANALYSIS=true)"
+fi
 (cd android && "$GRADLE_BIN" --no-daemon --no-build-cache -Pdisable-abi-filtering=true -Ptarget-platform=android-arm64 "-Pdart-defines=$defines" "${flags[@]}" ":app:assemble$task")
 apk="build/app/outputs/flutter-apk/app-$mode.apk"
 tools="$ANDROID_HOME/build-tools/36.0.0"

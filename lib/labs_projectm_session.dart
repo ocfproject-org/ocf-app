@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'experimental_visual_source.dart';
 import 'l10n/strings.dart';
+import 'labs_measured_stereo.dart';
 import 'labs_milkdrop_gallery.dart';
 import 'labs_projectm_viewer.dart';
 import 'visual_focus_reference.dart';
@@ -50,12 +51,16 @@ class LabsProjectMInline extends StatefulWidget {
     this.positionSeconds = 0,
     this.readPositionSeconds,
     this.experimentalSources = experimentalVisualSourcesEnabled,
+    this.openMeasured,
+    this.measuredSeeking = false,
   });
 
   final bool audioPlaying;
   final double positionSeconds;
   final double Function()? readPositionSeconds;
   final bool experimentalSources;
+  final LabsMeasuredStereoTap? Function()? openMeasured;
+  final bool measuredSeeking;
   final LabsVisualAudio Function() openAudio;
 
   @override
@@ -95,6 +100,74 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   double _flowPosition = 0;
   VisualFocusReference? _reference;
   final _referenceClock = Stopwatch();
+  final _measuredClock = Stopwatch();
+  LabsMeasuredStereoTap? _measuredTap;
+  LabsMeasuredStereoReading? _measurement;
+  Timer? _measuredPoll;
+  bool _measuredUnavailable = false;
+
+  void _refreshMeasuredFullscreen() {
+    if (_fullScreen == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _fullScreen != null) _changes.value++;
+    });
+  }
+
+  void _syncMeasured(bool shouldRun) {
+    if (!shouldRun) {
+      final hadStatus = _measurement != null || _measuredUnavailable;
+      _measuredPoll?.cancel();
+      _measuredPoll = null;
+      _measuredTap?.dispose();
+      _measuredTap = null;
+      _measurement = null;
+      _measuredUnavailable = false;
+      _measuredClock
+        ..stop()
+        ..reset();
+      if (hadStatus) _refreshMeasuredFullscreen();
+      return;
+    }
+    if (_measuredPoll != null || _measuredUnavailable) return;
+    final tap = widget.openMeasured?.call();
+    if (tap == null || !tap.enable(true)) {
+      tap?.dispose();
+      _measuredUnavailable = true;
+      _refreshMeasuredFullscreen();
+      return;
+    }
+    _measuredTap = tap;
+    _measuredClock.start();
+    _measuredPoll = Timer.periodic(const Duration(milliseconds: 220), (_) {
+      final reading = tap.read();
+      if (!mounted || !identical(_measuredTap, tap)) return;
+      if (identical(reading, _measurement)) return;
+      _measurement = reading;
+      _changed();
+    });
+  }
+
+  String _measuredStatus(BuildContext context) {
+    final words = ocfStrings(context);
+    if (_measuredUnavailable) return words.labsMeasuredUnavailable;
+    final value = _measurement;
+    if (value == null) return words.labsMeasuredWaiting;
+    if (value.ambiguous || value.pairs.length > 1) {
+      return words.labsMeasuredAmbiguous;
+    }
+    final pair = value.reliablePair;
+    if (pair == null) return words.labsMeasuredNoSignal;
+    final difference = (pair.rightHz - pair.leftHz).abs();
+    final candidate = words.labsMeasuredCandidate(
+      pair.leftHz.toStringAsFixed(2),
+      pair.rightHz.toStringAsFixed(2),
+      difference.toStringAsFixed(2),
+    );
+    final am = value.am;
+    if (am == null) return candidate;
+    return '$candidate\n${words.labsMeasuredModulation(am.rateHz.toStringAsFixed(2))}';
+  }
+
   double get _playbackPosition =>
       widget.readPositionSeconds?.call() ?? widget.positionSeconds;
 
@@ -117,6 +190,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
               ExperimentalVisualSource.reference,
               words.labsVisualSourceReference,
             ),
+            if (widget.openMeasured != null)
+              (
+                ExperimentalVisualSource.measured,
+                words.labsVisualSourceMeasured,
+              ),
             (ExperimentalVisualSource.flow, words.labsVisualSourceFlow),
           ])
             SimpleDialogOption(
@@ -197,7 +275,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   @override
   void didUpdateWidget(covariant LabsProjectMInline oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.audioPlaying != widget.audioPlaying) _sync();
+    if (oldWidget.audioPlaying != widget.audioPlaying ||
+        oldWidget.measuredSeeking != widget.measuredSeeking)
+      _sync();
     if (_source == ExperimentalVisualSource.flow &&
         _foreground &&
         !_reduced &&
@@ -420,6 +500,11 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     } else {
       _referenceClock.stop();
     }
+    _syncMeasured(
+      _source == ExperimentalVisualSource.measured &&
+          running &&
+          !widget.measuredSeeking,
+    );
     final keepScreenOn = playing && _fullScreen != null;
     if (_running == running && _keepScreenOn == keepScreenOn) return;
     if (_running != running) {
@@ -451,7 +536,15 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   Future<void> _frame() async {
     if (!_running || _pcmBusy) return;
     final id = _texture;
+    final pair = _measurement?.reliablePair;
     final pcm = switch (_source) {
+      ExperimentalVisualSource.measured =>
+        pair == null
+            ? null
+            : measuredVisualPcm(
+                _measuredClock.elapsedMicroseconds / 1000000,
+                (pair.rightHz - pair.leftHz).abs(),
+              ),
       ExperimentalVisualSource.independent => independentVisualPcm(
         _playbackPosition,
       ),
@@ -800,6 +893,8 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
                 ),
             ],
           ),
+        if (_source == ExperimentalVisualSource.measured)
+          Text(_measuredStatus(context)),
         if (!full) ...[
           Text(
             _source == ExperimentalVisualSource.flow

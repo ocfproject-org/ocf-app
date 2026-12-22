@@ -5340,6 +5340,34 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get labsVisualSourceReference =>
       'Referência de perfil Focus (lenta, sem sincronização de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'A análise medida não está disponível nesta versão.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Aguardando quatro segundos de áudio estéreo contínuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possível modulação de amplitude: $rate Hz.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5552,4 +5580,32 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get labsVisualSourceReference =>
       'Referência de perfil Focus (lenta, sem sincronização de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'A análise medida não está disponível nesta versão.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Aguardando quatro segundos de áudio estéreo contínuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possível modulação de amplitude: $rate Hz.';
+  }
 }

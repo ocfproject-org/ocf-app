@@ -67,6 +67,7 @@ import 'now_playing.dart';
 import 'playback_intent.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
+import 'labs_measured_stereo.dart';
 import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
@@ -3189,6 +3190,10 @@ class _ListeningPageState extends State<ListeningPage>
                 child: LabsProjectMInline(
                   audioPlaying: _state == PlaybackState.playing,
                   positionSeconds: _elapsed,
+                  measuredSeeking: _seekStatus == 1,
+                  openMeasured: labsMeasuredAnalysisEnabled
+                      ? () => _engine?.openLabsMeasuredStereo()
+                      : null,
                   readPositionSeconds: () {
                     final engine = _engine;
                     if (engine == null) return _elapsed;

@@ -121,3 +121,28 @@ colored noise. Frequency separations are measured features, not proof of
 modulation type, an intended profile, listener effect, or real acoustic
 delivery. A one-frame FFT or summed stereo envelope cannot disambiguate
 close carriers, route changes, imported audio, or multi-band SAM.
+
+## Measured stereo (Labs-only experiment)
+
+A build must explicitly opt in to both the Labs native diagnostic and its
+Dart UI. Regular Preview, Play, and default Labs builds do not expose this
+source. Open **Now Playing → Visualizer → Visual source → Measured stereo
+(experimental)** while playing one clean stereo source. Wait for four
+seconds of continuous output. A single unambiguous candidate shows left
+and right carriers, their absolute difference, and optionally a candidate
+amplitude modulation rate. Silence, indistinct peaks, overlapping matches,
+or more than one pair do not drive the measured visual signal.
+
+The detected difference controls only a gentle independent 12–20-second
+ProjectM envelope; it is not reproduced as a beat, brightness flash,
+audible signal, or playback phase. Existing MilkDrop presets retain their
+own motion and the disclosure still applies. Pause, seek, hiding or
+closing the visualizer discards any displayed result. This is an analysis
+of synthetic-test-validated features in the engine's output, not proof of
+which Focus profile or frequencies reached anyone's ears.
+
+For an unsigned, separate ARM64 Labs test, invoke the Labs rehearsal
+script with `--unsigned 0.1.0-labs.9 5009 --measured`. The input needs
+the established Labs signer for an in-place upgrade; do not use a debug
+build as a replacement. Synthetic Dart widget and paced-null native
+verification do not substitute for device rendering and audible checks.
