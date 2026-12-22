@@ -1,0 +1,28 @@
+name: Android stock AOSP installer acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-aosp-installer.yml'
+      - 'packaging/test/android-aosp-installer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-aosp-installer:
+    if: github.repository == 'ocfproject-org/ocf-app' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Ubuntu Noble emulator audio runtime
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libpulse0
+      - name: Exercise exact public Preview APKs through the stock Files installer
+        shell: bash
+        env:
+          OCF_AOSP_PUBLIC_RELEASE: '1'
+        run: bash packaging/test/android-aosp-installer/run.sh
