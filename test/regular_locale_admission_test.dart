@@ -13,7 +13,6 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/listening_help.dart';
 import 'package:ocf_preview/official_function_guide.dart';
 import 'package:ocf_preview/regular_function_transcript.dart';
-import 'package:ocf_preview/translation_report.dart';
 import 'package:ocf_preview/morning_cue_catalog.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_plan.dart';
