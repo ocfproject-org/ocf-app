@@ -121,10 +121,24 @@ fi
 for required in compileFlutterBuildRelease compileReleaseKotlin compileReleaseJavaWithJavac; do grep -q "^:app:$required[[:space:]]" "$scratch/tasks"; done
 bash "$work/packaging/retry-gradle-maven-429.sh" "${gradle[@]}"
 cd "$work"
-config=$(find build -path '*/buildConfig/release/*/BuildConfig.java' -print -quit)
-grep -F "OCF_REGULAR_LOCALE_CHANNEL = \"$channel\";" "$config"
-grep -F "OCF_REGULAR_LOCALE_RECEIPT_SHA256 = \"$digest\";" "$config"
-grep -F "OCF_REGULAR_LOCALE_APP_REVISION = \"$source_sha\";" "$config"
+# Gradle also generates dependency BuildConfig.java files. Select only our
+# actual application namespace, and make missing/ambiguous evidence explicit.
+mapfile -t configs < <(find build/app -type f -name BuildConfig.java -exec grep -lFx 'package org.ocfproject.ocf.preview;' {} +)
+if [[ ${#configs[@]} != 1 ]]; then
+  printf 'Expected one generated app BuildConfig, found %s\n' "${#configs[@]}" >&2
+  find build/app -type f -name BuildConfig.java >&2
+  exit 1
+fi
+config=${configs[0]}
+for marker in "OCF_REGULAR_LOCALE_CHANNEL = \"$channel\";" \
+  "OCF_REGULAR_LOCALE_RECEIPT_SHA256 = \"$digest\";" \
+  "OCF_REGULAR_LOCALE_APP_REVISION = \"$source_sha\";"; do
+  if ! grep -F "$marker" "$config"; then
+    printf 'Missing expected marker in %s: %s\n' "$config" "$marker" >&2
+    grep -F 'OCF_REGULAR_LOCALE_' "$config" >&2 || true
+    exit 1
+  fi
+done
 if [[ $channel == github-preview ]]; then
   archive=build/app/outputs/flutter-apk/app-release.apk
   format=apk
