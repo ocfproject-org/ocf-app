@@ -5355,4 +5355,59 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
+
+  @override
+  String get winUpdateCheck => 'Buscar actualizaciones para Windows';
+
+  @override
+  String get winUpdateNone => 'No hay un instalador de Windows más reciente.';
+
+  @override
+  String get winUpdateError =>
+      'No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.';
+
+  @override
+  String get winUpdateDownload => 'Descargar instalador';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copiar la ruta del instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Esperando a Windows. Si aparece un aviso de seguridad, revísalo allí. No abras una segunda copia.';
+
+  @override
+  String get winUpdateOpen => 'Abrir el instalador de Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novedades de $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Actualización de Windows $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Actualizaciones del instalador de Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas de la versión';
 }

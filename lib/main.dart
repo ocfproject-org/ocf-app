@@ -94,8 +94,13 @@ import 'timeline_page.dart';
 import 'welcome.dart';
 import 'web_backup_page.dart';
 import 'web_backup_store.dart';
+import 'windows_setup_update.dart';
 
-void main() {
+Future<void> main() async {
+  if (Platform.isWindows) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await initializeWindowsSetupUpgrade();
+  }
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const DiagnosticRenderFallback();
   }

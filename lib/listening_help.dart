@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -160,6 +161,13 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpPreviewUpdatesKeepData,
     ]),
   ]),
+  if (Platform.isWindows)
+    _nativeGuide('app-windows-setup-updates', copy.winUpdateHelpTitle, [
+      _nativeSection('windows-setup-check', copy.winUpdateHelpTitle, [
+        copy.winUpdateHelpCheck,
+        copy.winUpdateHelpConsent,
+      ]),
+    ]),
   ..._appGuides.skip(1),
 ];
 

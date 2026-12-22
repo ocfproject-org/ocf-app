@@ -1454,5 +1454,20 @@
   "linuxUpdateRemove": "Eliminar el paquete temporal",
   "linuxUpdateReopen": "Volver a abrir el paquete verificado",
   "linuxUpdateReopenFailed": "No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.",
-  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión."
+  "linuxUpdateRemoveFailure": "No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.",
+  "winUpdateCheck": "Buscar actualizaciones para Windows",
+  "winUpdateNone": "No hay un instalador de Windows más reciente.",
+  "winUpdateError": "No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.",
+  "winUpdateDownload": "Descargar instalador",
+  "winUpdateCopyInstaller": "Copiar la ruta del instalador",
+  "winUpdatePathCopied": "Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.",
+  "winUpdateWaiting": "Esperando a Windows. Si aparece un aviso de seguridad, revísalo allí. No abras una segunda copia.",
+  "winUpdateOpen": "Abrir el instalador de Windows",
+  "winUpdateUnsigned": "Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.",
+  "winUpdateNotes": "Novedades de {version}",
+  "winUpdateVersion": "Actualización de Windows {version}",
+  "winUpdateHelpTitle": "Actualizaciones del instalador de Windows",
+  "winUpdateHelpCheck": "En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.",
+  "winUpdateHelpConsent": "Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.",
+  "winUpdateOpenNotes": "Abrir notas de la versión"
 }

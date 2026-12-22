@@ -20,6 +20,8 @@ you installed outside this channel.
 
 ## What you can do
 
+- **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
+
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
 - **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Choose an existing Library track, or use **Open an audio file** on Android, Linux or Windows to play a file without adding it to the Library. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Numbered Focus presets are grouped with their variants, including MSS. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have. Keep browsing or play a saved preset while downloads run. A brief on-screen message confirms completion, even if you leave the picker.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers. [Queue editions and resume after a restart](localization/offline-edition-queue.md).
@@ -79,9 +81,11 @@ Start with the [official installation guide](https://ocfproject.org/native-apps/
 | --- | --- |
 | [Android](https://ocfproject.org/native-apps/#android) | The signed **OCF Preview** APK requires Android 7 or later and an ARM64 device. It installs separately from the [Google Play Closed Alpha](https://ocfproject.org/native-apps/#closed-alpha-on-google-play), which requires opting in with a tester account and is not a public production listing. An F-Droid listing is not yet available. |
 | [Linux](https://ocfproject.org/native-apps/#linux) | DEB for Ubuntu or Pop!_OS 24.04, x86-64. Open it in your software installer, or run `sudo apt install ./<downloaded-file>.deb` from the download folder. |
-| [Windows](https://ocfproject.org/native-apps/#windows) | Portable ZIP for Windows 11 x64. Extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
+| [Windows](https://ocfproject.org/native-apps/#windows) | Unsigned Setup EXE (when listed) or portable ZIP for Windows 11 x64. Setup installs for your Windows user and may show an unknown-publisher warning. Check the published SHA-256 before opening it. For the ZIP, extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
 | [iPhone and iPad](https://ocfproject.org/native-apps/#iphone-and-ipad) | Some releases include an ARM64 device IPA for iOS or iPadOS 15 or later. This is an advanced preview: it requires your own Apple development signing identity and separate install tooling. No one-tap Safari installation, TestFlight, or App Store download. Physical-device installation hasn’t been verified. |
 | [macOS](https://ocfproject.org/native-apps/#macos) | No public macOS installer or Mac App Store listing yet. |
+
+In Setup builds that include the updater, use **Settings → About OCF → Check for Windows updates** when a newer Setup is published. Review its release notes and Windows warnings; OCF does not bypass security prompts. [Windows Setup update details](docs/milestones/WINDOWS_SETUP_UPDATES.md) · [See Settings in the older Windows test fixture](docs/screenshots/windows-setup-updates-settings.png).
 
 **Android, Linux, and Windows:** Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
 

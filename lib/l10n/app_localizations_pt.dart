@@ -5323,6 +5323,62 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
+
+  @override
+  String get winUpdateCheck => 'Verificar atualizações para Windows';
+
+  @override
+  String get winUpdateNone =>
+      'Não há um instalador do Windows mais recente disponível.';
+
+  @override
+  String get winUpdateError =>
+      'Não foi possível verificar a atualização do Windows. Tente novamente ou visite a página oficial de versões.';
+
+  @override
+  String get winUpdateDownload => 'Baixar instalador';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copiar caminho do instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Caminho copiado. Abra o instalador no Explorador de Arquivos e siga as instruções do Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Aguardando o Windows. Se aparecer um aviso de segurança, confira-o lá. Não abra uma segunda cópia.';
+
+  @override
+  String get winUpdateOpen => 'Abrir o instalador do Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Atualização do Windows $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Atualizações do instalador do Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'Na edição instalada para seu usuário do Windows, abra Configurações → Sobre o OCF → Verificar atualizações para Windows. Você decide se quer baixar uma versão mais recente. Não há verificações nem downloads automáticos. As edições portáteis e da loja são atualizadas pelos próprios canais.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Depois de verificar o download, decida se quer abrir o instalador. Ele não é assinado e o Windows pode mostrar um aviso. Salve seu trabalho e feche o OCF normalmente se o instalador pedir. Cancele para continuar usando sua versão atual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas da versão';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
