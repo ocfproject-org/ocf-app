@@ -279,6 +279,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Muda os menus e controles traduzidos do aplicativo. Não muda o idioma das gravações nem o texto dos comandos de ativação.';
 
   @override
+  String get regularLanguageHelp =>
+      'O espanhol e o português do Brasil incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original.';
+
+  @override
   String get languageLoadError =>
       'Não foi possível ler o idioma salvo do aplicativo.';
 

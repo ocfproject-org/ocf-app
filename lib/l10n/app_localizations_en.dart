@@ -276,6 +276,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes the app’s menus and translated controls. Recording language and cue wording do not change.';
 
   @override
+  String get regularLanguageHelp =>
+      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.';
+
+  @override
   String get languageLoadError => 'Could not read the saved app language.';
 
   @override

@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'Changes the app’s menus and translated controls. Recording language and cue wording do not change.'**
   String get languageHelp;
 
+  /// No description provided for @regularLanguageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.'**
+  String get regularLanguageHelp;
+
   /// No description provided for @languageLoadError.
   ///
   /// In en, this message translates to:

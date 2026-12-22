@@ -87,3 +87,49 @@ Existing App UI CI discovers this test. It checks the actual immutable English
 and committed guide assets plus synthetic negative archive/staging cases.
 It does not substitute for exercising the full generated locale payload in a
 real package; the installed route still needs its own exact evidence.
+
+## Current runtime adapter (stacked development change)
+
+The ordinary Android receipt enables the paired locale runtime only when a
+release build explicitly opts in with `OCF_REGULAR_LOCALE_PAYLOAD=true`, the
+native manifest package and distribution BuildConfig match, Android returns
+the actual installed version and exact embedded receipt digest, and every
+pinned asset and model validates. The Preview route retains its independently
+verified public distribution certificate. Play uses its actual compiled
+ordinary channel and package identity; the existing external delivery gate
+must independently verify its real app-signing certificate, not the upload
+certificate or Preview pin. No new uncertified Play key is inferred.
+
+A later packaging integration must pass these exact Gradle properties while
+registering the staged receipt and assets in the target's disposable Flutter
+manifest (no old app source overlay):
+
+- `-Pocf-regular-locale-channel=github-preview` or `play`;
+- `-Pocf-regular-locale-receipt-sha256=<staged receipt hash>`;
+- `-Pocf-regular-locale-app-revision=<exact integrated source commit>`.
+
+Unmarked ordinary builds keep their original English startup. A missing or
+failed full-pair check offers neither regional locale and never overwrites a
+saved language choice. The admitted content is shared by the Personal
+Function recorder, affirmation reading/recording, My Morning cue projection,
+guides, preparation text and localized script reader; recording identities
+and original English audio transcripts remain distinct. Historical cue
+display text does not replace saved source words. The exact source-preparation
+and Browse-cue fixture bytes are imported from the existing #308 draft;
+the historical fixture is the exact Audio #129 display translation. They
+remain outside the ordinary pubspec until deliberate stage admission.
+
+The runtime test exercises synthetic complete-byte pair fixtures for both
+channel receipts, negative byte/identity cases, actual pinned guide and
+historical assets, and the existing recorder/affirmation model readers. For
+a complete semantic rehearsal, supply the exact staged locale asset root:
+
+```sh
+OCF_REGULAR_LOCALE_FIXTURES="$NEW_LOCALE_PAYLOAD_DIR" flutter test \
+  test/regular_locale_admission_test.dart
+```
+
+The full-payload case is otherwise skipped. Actual Android build, derived
+Play base package, installed Settings/recording/cues/offline and update
+verification, and release readiness remain separate; neither this draft nor
+its fixture tests is a signed installer.
