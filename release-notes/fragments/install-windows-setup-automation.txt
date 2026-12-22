@@ -1,0 +1,1 @@
+Adds a separately verified per-user Windows Setup installer to the automatic release workflow, without changing the portable ZIP.
