@@ -8,76 +8,33 @@ permissions:
   contents: read
 
 jobs:
-  native:
-    name: Noble installed app and registered GIO fixture
+  public-unmarked:
+    name: Public Alpha.246 installed Linux updater absence
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      CI: 'true'
-      FLUTTER_SUPPRESS_ANALYTICS: 'true'
-      FLUTTER_VERSION: '3.50.1'
-      FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: 5b19e61c85b2326cc1532cc8f41aea528b73367b
-          path: app-under-test
-          persist-credentials: false
-      - name: Test Linux Debian package preflight
-        working-directory: app-under-test
-        run: python3 packaging/test/test_linux_renderer_package.py
-      - name: Install the release runner dependencies
-        shell: bash
+      - name: Install isolated accessibility test dependencies
         run: |
-          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gdebi
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb x11-utils xauth xdotool python3-pyatspi at-spi2-core dbus-x11
-          # Exercise clean pinned-source builds even when lexer/parser generators are installed.
-          sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
-          clang++ --version
-          for module in libcurl libarchive; do
-            pkg-config --modversion "$module"
-            pkg-config --variable=pcfiledir "$module"
-            pkg-config --libs "$module"
-          done
-      - name: Compile, validate and smoke the renderer package
-        working-directory: app-under-test
-        shell: bash
+          sudo apt-get install -y xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11
+      - name: Verify exact public DEB and inspect normal installed Settings
+        env:
+          VERSION: 0.1.0-alpha.246
+          DEB_SHA: e8bac39cf77bacd1dd504a930f870b5a24036bd4d356b865662f326d1fcb8536
+          RECEIPT_SHA: 73a832c743b1324ef766160d11417e4e7c188421da269facc96c16113a78725d
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 5b19e61c85b2326cc1532cc8f41aea528b73367b
-          cp ../packaging/smoke-deb-gio-handoff.sh packaging/
-          cp ../packaging/test/linux_update_fixture_*.py packaging/test/
-          work=$(mktemp -d "$RUNNER_TEMP/ocf-linux-rehearsal.XXXXXX")
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-alpha246-deb.XXXXXX")
           trap 'rm -rf -- "$work"' EXIT
-          sdk="$work/flutter"
-          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
-          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
-          export PATH="$sdk/bin:$PATH"
-          export OCF_LINUX_VISUALIZER_PREFIX="$work/projectm"
-          mkdir "$OCF_LINUX_VISUALIZER_PREFIX"
-          bash packaging/prepare-linux-projectm.sh "$OCF_LINUX_VISUALIZER_PREFIX"
-          flutter pub get --enforce-lockfile
-          # Exercise the same native bundle -> DEB boundary as the release job.
-          # No real tag, changelog freeze, credential or release asset is needed.
-          deb="$work/rehearsal.deb"
-          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900001+900001 \
-            bash packaging/build-linux-preview.sh "$deb"
-          # B is a small, genuine, deliberately non-installable-as-an-app
-          # Debian archive. The 720 KiB inert file crosses the write-buffer
-          # boundary while keeping this transport/authorization fixture fast.
-          newer="$work/newer.deb"
-          tree="$work/deb-b"
-          mkdir -p "$tree/DEBIAN" "$tree/usr/share/doc/ocf-preview"
-          printf '%s\n' 'Package: ocf-preview' 'Version: 0.1.0~alpha.900002-1' \
-            'Architecture: amd64' 'Maintainer: OCF CI <ci@example.invalid>' \
-            'Description: OCF CI fixture; not an app release' > "$tree/DEBIAN/control"
-          dd if=/dev/zero of="$tree/usr/share/doc/ocf-preview/synthetic.bin" bs=1024 count=720 status=none
-          dpkg-deb -Znone --root-owner-group --build "$tree" "$newer"
-          dpkg-deb --show "$newer"
-          sha256sum "$newer"
-          bash packaging/smoke-deb-gio-handoff.sh "$work" "$deb" "$newer"
+          chmod 755 "$work"
+          asset="ocf-preview_${VERSION}_linux_amd64.deb"
+          base="https://github.com/ocfproject-org/ocf-app/releases/download/v${VERSION}"
+          for name in "$asset" SHA256SUMS-linux.txt; do
+            curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 --retry 2 "$base/$name" -o "$work/$name"
+          done
+          printf '%s  %s\n' "$RECEIPT_SHA" "$work/SHA256SUMS-linux.txt" | sha256sum --check
+          printf '%s  %s\n' "$DEB_SHA" "$asset" | cmp - "$work/SHA256SUMS-linux.txt"
+          bash packaging/test/linux-installed-admission.sh "$work/$asset" "$DEB_SHA" "$VERSION" admission-unmarked

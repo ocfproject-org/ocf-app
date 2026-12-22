@@ -64,6 +64,40 @@ def requests():
     log = work / 'requests'
     return log.read_text() if log.exists() else ''
 
+if sys.argv[2] in ('admission-marked', 'admission-unmarked'):
+    version = sys.argv[3]
+    marked = sys.argv[2] == 'admission-marked'
+    find('Listen')
+    click('Settings')
+
+    def about_ready():
+        names = [name for _, name in walk(pyatspi.Registry.getDesktop(0))]
+        return any(
+            'About OCF' in name.splitlines() and f'Version: {version}' in name.splitlines()
+            for name in names
+        ) and 'Copy build details' in names
+
+    def admission_controls():
+        return [item for item, name in walk(pyatspi.Registry.getDesktop(0))
+                if name.partition("\n")[0] == 'Check for GitHub preview updates']
+
+    poll(about_ready, seconds=30)
+    if marked:
+        choices = poll(admission_controls, seconds=15)
+        assert len(choices) == 1
+        state = choices[0].getState()
+        assert state.contains(pyatspi.STATE_SHOWING)
+        assert state.contains(pyatspi.STATE_SENSITIVE)
+    else:
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            assert about_ready(), 'Installed Settings stopped responding'
+            assert not admission_controls(), 'Unmarked build exposes the direct updater'
+            time.sleep(.25)
+    assert not requests(), 'Settings unexpectedly contacted the updater fixture'
+    print(f'Installed {version}: Settings admission matched marked={marked}; no update action selected.')
+    sys.exit(0)
+
 staged_file = Path(sys.argv[3])
 verified_journal = staged_file.parent / 'verified.json'
 expected_size = int(sys.argv[4])
