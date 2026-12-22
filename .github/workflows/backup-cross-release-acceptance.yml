@@ -1,0 +1,70 @@
+name: Exact cross-release full-backup acceptance (source only)
+
+on:
+  push:
+    branches: ['test/backup-cross-release-20261222']
+    paths:
+      - '.github/workflows/backup-cross-release-acceptance.yml'
+      - 'packaging/test/backup-cross-release-fixture.dart'
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  OLD_SHA: 26fe7ade4106cdd4c9662d9685bcaaefaec92efe
+  COMBINED_SHA: 1ee9e54305f8c40e2429361af65c1c31a0920bab
+
+jobs:
+  cross-release:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/test/backup-cross-release-20261222'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact released and integrated source; full UI review and real native playback
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=$(mktemp -d "$RUNNER_TEMP/ocf-backup-cross-release.XXXXXXXX")
+          trap 'rm -rf -- "$runner"' EXIT
+          test "$(git rev-parse v0.1.0-alpha.247^{commit})" = "$OLD_SHA"
+          test "$(git rev-parse HEAD^)" = "$COMBINED_SHA"
+          test "$(git diff --name-only "$COMBINED_SHA" HEAD | sort)" = "$(printf '%s\n' .github/workflows/backup-cross-release-acceptance.yml packaging/test/backup-cross-release-fixture.dart)"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$runner/flutter"
+          test "$(git -C "$runner/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          export PATH="$runner/flutter/bin:$PATH"
+          export OCF_BACKUP_FIXTURE_ROOT="$runner/shared"
+          mkdir -p "$OCF_BACKUP_FIXTURE_ROOT" "$runner/old" "$runner/new"
+          git archive "$OLD_SHA" | tar -xf - -C "$runner/old"
+          git archive "$COMBINED_SHA" | tar -xf - -C "$runner/new"
+          fixture="$GITHUB_WORKSPACE/packaging/test/backup-cross-release-fixture.dart"
+          for side in old new; do
+            cp "$fixture" "$runner/$side/test/backup_cross_release_fixture_test.dart"
+            (
+              cd "$runner/$side"
+              flutter pub get --enforce-lockfile
+              cmake -S native -B "$runner/engine-$side" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-DOCF_TEST_PACED_NULL_AUDIO
+              cmake --build "$runner/engine-$side" --target ocf_engine --parallel 2
+            )
+          done
+          run_fixture() (
+            side=$1
+            stage=$2
+            cd "$runner/$side"
+            export LD_LIBRARY_PATH="$runner/engine-$side${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            export OCF_BACKUP_FIXTURE_MODE="$stage"
+            printf '\nCross-release source fixture: %s\n' "$stage"
+            flutter test --no-pub --reporter expanded test/backup_cross_release_fixture_test.dart
+          )
+          run_fixture old old-produce
+          run_fixture new new-produce
+          run_fixture old old-read
+          run_fixture new new-read
+          echo 'Exact-source widget/FFI acceptance only. No APK was signed or installed and no Play availability is claimed.'
