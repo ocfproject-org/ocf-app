@@ -9,7 +9,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
-    $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/feat/windows-per-user-installer') {
+    $env:GITHUB_EVENT_NAME -cne 'push' -or $env:GITHUB_REF -cne 'refs/heads/qa/windows-alpha246-setup') {
     throw 'Create a standard account only on the dedicated ephemeral hosted job.'
 }
 $unique = [Guid]::NewGuid().ToString('N')
@@ -34,7 +34,7 @@ try {
         $a.SID, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
     Set-Acl -LiteralPath $root -AclObject $acl
     $creds = [PSCredential]::new("$env:COMPUTERNAME\$name", $pass)
-    $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\qa.ps1" -BaselineSetup "{0}\baseline.exe" -CandidateSetup "{0}\candidate.exe" -CandidateZip "{0}\candidate.zip" -BaselineVersion 0.1.0-alpha.238+238 -CandidateVersion 0.1.0-alpha.245+245 -ExpectedStandardSid {1}' -f $root, $a.SID.Value
+    $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\qa.ps1" -BaselineSetup "{0}\baseline.exe" -CandidateSetup "{0}\candidate.exe" -CandidateZip "{0}\candidate.zip" -BaselineVersion 0.1.0-alpha.245+245 -CandidateVersion 0.1.0-alpha.246+246 -ExpectedStandardSid {1}' -f $root, $a.SID.Value
     $stdout = Join-Path $root 'standard.log'
     $stderr = Join-Path $root 'standard.err'
     $child = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $argsLine -Credential $creds -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
