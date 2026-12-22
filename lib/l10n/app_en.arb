@@ -3040,5 +3040,21 @@
   "winUpdateHelpTitle": "Windows Setup updates",
   "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
   "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
-  "winUpdateOpenNotes": "Open release notes"
+  "winUpdateOpenNotes": "Open release notes",
+  "translationReportReport": "Report a translation problem",
+  "translationReportLabel": "Provisional community translation",
+  "translationReportDraftButton": "Open email draft",
+  "translationReportDiscordButton": "Open official OCF Discord",
+  "translationReportCopyButton": "Copy template",
+  "translationReportPrivacy": "Review the template and add your correction in your email or on Discord. The app sends nothing.",
+  "translationReportEmailFailure": "Could not open email. You can copy the template.",
+  "translationReportDiscordFailure": "Could not open Discord. You can copy the link shown here.",
+  "translationReportCopied": "Template copied.",
+  "translationReportCopyFailure": "Could not copy the template. You can select the text.",
+  "translationReportLanguage": "Language",
+  "translationReportReference": "Reference",
+  "translationReportSurface": "Surface",
+  "translationReportVersion": "App version",
+  "translationReportUnknown": "Not available",
+  "translationReportCorrection": "Suggested correction"
 }

@@ -9027,6 +9027,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open release notes'**
   String get winUpdateOpenNotes;
+
+  /// No description provided for @translationReportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a translation problem'**
+  String get translationReportReport;
+
+  /// No description provided for @translationReportLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional community translation'**
+  String get translationReportLabel;
+
+  /// No description provided for @translationReportDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email draft'**
+  String get translationReportDraftButton;
+
+  /// No description provided for @translationReportDiscordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open official OCF Discord'**
+  String get translationReportDiscordButton;
+
+  /// No description provided for @translationReportCopyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy template'**
+  String get translationReportCopyButton;
+
+  /// No description provided for @translationReportPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the template and add your correction in your email or on Discord. The app sends nothing.'**
+  String get translationReportPrivacy;
+
+  /// No description provided for @translationReportEmailFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open email. You can copy the template.'**
+  String get translationReportEmailFailure;
+
+  /// No description provided for @translationReportDiscordFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Discord. You can copy the link shown here.'**
+  String get translationReportDiscordFailure;
+
+  /// No description provided for @translationReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Template copied.'**
+  String get translationReportCopied;
+
+  /// No description provided for @translationReportCopyFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the template. You can select the text.'**
+  String get translationReportCopyFailure;
+
+  /// No description provided for @translationReportLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get translationReportLanguage;
+
+  /// No description provided for @translationReportReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get translationReportReference;
+
+  /// No description provided for @translationReportSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface'**
+  String get translationReportSurface;
+
+  /// No description provided for @translationReportVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get translationReportVersion;
+
+  /// No description provided for @translationReportUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get translationReportUnknown;
+
+  /// No description provided for @translationReportCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested correction'**
+  String get translationReportCorrection;
 }
 
 class _AppLocalizationsDelegate

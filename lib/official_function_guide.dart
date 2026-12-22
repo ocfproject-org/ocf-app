@@ -14,6 +14,7 @@ import 'official.dart';
 import 'official_transcript.dart';
 import 'official_guides.dart';
 import 'regular_guide_preview.dart';
+import 'translation_report.dart';
 
 const _spokenCueLocale = Locale('en', 'US');
 
@@ -432,6 +433,17 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                     !anyLocalized
                         ? l10n.guideEnglishOnly
                         : l10n.guideEnglishProse,
+                  ),
+                if (regularGuide != null)
+                  TranslationReportEntry(
+                    scope: TranslationReviewScope.forView(
+                      locale: uiTag,
+                      resolvedLocale: uiTag,
+                      provisional: true,
+                      contextId: id!,
+                      surface: TranslationSurface.guide,
+                    ),
+                    showLabel: false,
                   ),
                 const SizedBox(height: 16),
                 Text(l10n.guideHowTo, style: styles.titleLarge),

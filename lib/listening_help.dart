@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
+import 'translation_report.dart';
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -499,6 +500,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         builder: (_) => _ArticlePage(
           article: article,
           fragment: fragment,
+          regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
           openRelated: switch (article.id) {
@@ -634,6 +636,7 @@ class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
     this.fragment,
+    this.regularLocaleAvailable = false,
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
@@ -642,6 +645,7 @@ class _ArticlePage extends StatelessWidget {
   });
   final HelpArticle article;
   final String? fragment;
+  final bool regularLocaleAvailable;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
@@ -687,6 +691,16 @@ class _ArticlePage extends StatelessWidget {
             if (article.id != AppHelpTopic.quickPlay.id &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
+            if (article.id == 'app-language' && regularLocaleAvailable)
+              TranslationReportEntry(
+                scope: TranslationReviewScope.forView(
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                  resolvedLocale: Localizations.localeOf(context).toLanguageTag(),
+                  provisional: true,
+                  contextId: 'app-language',
+                  surface: TranslationSurface.help,
+                ),
+              ),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
                 Semantics(

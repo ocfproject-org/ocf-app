@@ -8,6 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/historical_morning_display.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/listening_help.dart';
+import 'package:ocf_preview/official_function_guide.dart';
+import 'package:ocf_preview/regular_function_transcript.dart';
+import 'package:ocf_preview/translation_report.dart';
 import 'package:ocf_preview/morning_cue_catalog.dart';
 import 'package:ocf_preview/personal_draft_catalog.dart';
 import 'package:ocf_preview/personal_plan.dart';
@@ -252,6 +257,121 @@ void main() {
       expect(jsonEncode(row), saved);
     }
   });
+
+  for (final locale in const [Locale('es'), Locale('pt', 'BR'), Locale('en')]) {
+    final tag = locale.toLanguageTag();
+    final copy = lookupAppLocalizations(locale);
+
+    Widget app(Widget page) => MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: page,
+    );
+
+    testWidgets('actual guide report follows resolved content: $tag', (t) async {
+      final files = {
+        for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
+        for (final path in regularLocalizedAssets.keys)
+          if (path.startsWith('assets/catalog/'))
+            path: File(path.contains('/browse-cues-')
+              ? path.replaceFirst('assets/catalog/function-locales-draft/', 'localization/browse-cue-drafts/')
+              : path).readAsStringSync(),
+      };
+      final detail = files['assets/catalog/function-guides.json']!;
+      final regular = await t.runAsync(() =>
+        RegularGuidePreview.load(_Bundle(files), detail));
+      expect(regular, isNotNull);
+      for (final admitted in [false, true]) {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(app(OfficialFunctionGuidePage(
+          content: OfficialFunctionGuides.read(detail, regularGuides: admitted ? regular : null),
+          id: 'OCF-FND-001',
+          preparationId: 'preparation-learning',
+          hasRecording: const {},
+        )));
+        await t.pumpAndSettle();
+        final report = find.text(copy.translationReportReport);
+        if (!admitted || tag == 'en') {
+          expect(report, findsNothing);
+        } else {
+          expect(report, findsOneWidget);
+          await t.tap(report);
+          await t.pumpAndSettle();
+          expect(find.textContaining('function-guide', findRichText: true), findsOneWidget);
+        }
+      }
+    });
+
+    testWidgets('actual Help article report requires admitted matching locale: $tag', (t) async {
+      final raw = File('assets/help/listening-help.json').readAsStringSync();
+      for (final admitted in [false, true]) {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(app(ListeningHelpPage(
+          load: () async => ListeningHelp.parse(raw),
+          regularLocaleAvailable: admitted,
+        )));
+        await t.pumpAndSettle();
+        final article = find.text(copy.languageLabel);
+        if (!admitted) {
+          expect(article, findsNothing);
+          continue;
+        }
+        await t.tap(article);
+        await t.pumpAndSettle();
+        final report = find.text(copy.translationReportReport);
+        if (tag == 'en') {
+          expect(report, findsNothing);
+        } else {
+          expect(report, findsOneWidget);
+          await t.tap(report);
+          await t.pumpAndSettle();
+          expect(find.textContaining('app-language-help', findRichText: true), findsOneWidget);
+        }
+      }
+    });
+
+    if (tag != 'en') {
+      testWidgets('reading script report appears after valid load only: $tag', (t) async {
+        final fixture = _Fixture(channel: 'play');
+        final timing = PersonalFunctionCatalog.decode(
+          fixture.files['assets/personal/en-US.json']!,
+        );
+        final original = timing.functions.first;
+        final bundle = (await t.runAsync(fixture.verify))!;
+        final loader = PersonalDraftLoader(
+          bundle: bundle,
+          receipts: {
+            tag: (sha256: fixture.localized['assets/personal/provisional/$tag.json']!,
+                  coreRevision: regularLocaleProvenance['core']!),
+          },
+        );
+        final report = find.text(copy.translationReportReport);
+        Future<void> show(PersonalDraftLoader selected, String requestedTag) async {
+          await t.pumpWidget(const SizedBox.shrink());
+          await t.pumpWidget(app(RegularFunctionTranscriptPage(
+            id: original.id,
+            title: original.title,
+            locale: requestedTag,
+            loader: selected,
+          )));
+        }
+
+        await show(const PersonalDraftLoader(receipts: {}), tag);
+        await t.pumpAndSettle();
+        expect(report, findsNothing);
+        await show(loader, tag == 'es' ? 'pt-BR' : 'es');
+        await t.pumpAndSettle();
+        expect(report, findsNothing);
+        await show(loader, tag);
+        await t.pumpAndSettle();
+        expect(report, findsOneWidget);
+        await t.tap(report);
+        await t.pumpAndSettle();
+        expect(find.textContaining('reading-script', findRichText: true), findsOneWidget);
+      });
+    }
+  }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
   test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for both channels', () async {

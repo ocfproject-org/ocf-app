@@ -28,6 +28,7 @@ import 'official_function_guide.dart';
 import 'official_transcript.dart';
 import 'personal_draft_catalog.dart';
 import 'regular_function_transcript.dart';
+import 'translation_report.dart';
 import 'official_edition_transcripts.dart';
 import 'imported_learning.dart';
 import 'web_backup_store.dart';
@@ -1425,6 +1426,16 @@ class _OfficialPageState extends State<OfficialPage> {
                                 Text(locale == 'es'
                                   ? 'Guion provisional. No es la transcripción sincronizada de la grabación oficial en inglés.'
                                   : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
+                                TranslationReportEntry(
+                                  scope: TranslationReviewScope.forView(
+                                    locale: locale,
+                                    resolvedLocale: locale,
+                                    provisional: true,
+                                    contextId: 'preparation-learning',
+                                    surface: TranslationSurface.preparationScript,
+                                  ),
+                                  showLabel: false,
+                                ),
                                 const SizedBox(height: 16),
                                 SelectableText(preparation.transcript),
                               ],

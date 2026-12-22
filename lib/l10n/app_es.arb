@@ -1493,5 +1493,21 @@
   "winUpdateHelpCheck": "En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.",
   "winUpdateHelpConsent": "Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.",
   "winUpdateOpenNotes": "Abrir notas de la versión",
-  "helpPreviewUpdatesScreenshot": "Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub."
+  "helpPreviewUpdatesScreenshot": "Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub.",
+  "translationReportReport": "Informar de un problema de traducción",
+  "translationReportLabel": "Traducción comunitaria (provisional)",
+  "translationReportDraftButton": "Abrir borrador de correo",
+  "translationReportDiscordButton": "Abrir Discord oficial de OCF",
+  "translationReportCopyButton": "Copiar plantilla",
+  "translationReportPrivacy": "Revisa la plantilla y añade la corrección en tu correo o en Discord. La app no envía nada.",
+  "translationReportEmailFailure": "No se pudo abrir el correo. Puedes copiar la plantilla.",
+  "translationReportDiscordFailure": "No se pudo abrir Discord. Puedes copiar el enlace que aparece aquí.",
+  "translationReportCopied": "Plantilla copiada.",
+  "translationReportCopyFailure": "No se pudo copiar la plantilla. Puedes seleccionar el texto.",
+  "translationReportLanguage": "Idioma",
+  "translationReportReference": "Referencia",
+  "translationReportSurface": "Sección",
+  "translationReportVersion": "Versión de la app",
+  "translationReportUnknown": "No disponible",
+  "translationReportCorrection": "Corrección sugerida"
 }

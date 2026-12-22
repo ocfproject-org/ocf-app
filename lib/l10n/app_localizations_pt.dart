@@ -5463,6 +5463,58 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get winUpdateOpenNotes => 'Abrir notas da versão';
+
+  @override
+  String get translationReportReport => 'Relatar um problema de tradução';
+
+  @override
+  String get translationReportLabel => 'Tradução da comunidade (provisória)';
+
+  @override
+  String get translationReportDraftButton => 'Abrir rascunho de e-mail';
+
+  @override
+  String get translationReportDiscordButton => 'Abrir Discord oficial do OCF';
+
+  @override
+  String get translationReportCopyButton => 'Copiar modelo';
+
+  @override
+  String get translationReportPrivacy =>
+      'Revise o modelo e acrescente a correção no seu e-mail ou no Discord. O app não envia nada.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'Não foi possível abrir o e-mail. Você pode copiar o modelo.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'Não foi possível abrir o Discord. Você pode copiar o link exibido aqui.';
+
+  @override
+  String get translationReportCopied => 'Modelo copiado.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'Não foi possível copiar o modelo. Você pode selecionar o texto.';
+
+  @override
+  String get translationReportLanguage => 'Idioma';
+
+  @override
+  String get translationReportReference => 'Referência';
+
+  @override
+  String get translationReportSurface => 'Seção';
+
+  @override
+  String get translationReportVersion => 'Versão do app';
+
+  @override
+  String get translationReportUnknown => 'Não disponível';
+
+  @override
+  String get translationReportCorrection => 'Sugestão de correção';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

@@ -5494,4 +5494,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get winUpdateOpenNotes => 'Abrir notas de la versión';
+
+  @override
+  String get translationReportReport => 'Informar de un problema de traducción';
+
+  @override
+  String get translationReportLabel => 'Traducción comunitaria (provisional)';
+
+  @override
+  String get translationReportDraftButton => 'Abrir borrador de correo';
+
+  @override
+  String get translationReportDiscordButton => 'Abrir Discord oficial de OCF';
+
+  @override
+  String get translationReportCopyButton => 'Copiar plantilla';
+
+  @override
+  String get translationReportPrivacy =>
+      'Revisa la plantilla y añade la corrección en tu correo o en Discord. La app no envía nada.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'No se pudo abrir el correo. Puedes copiar la plantilla.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'No se pudo abrir Discord. Puedes copiar el enlace que aparece aquí.';
+
+  @override
+  String get translationReportCopied => 'Plantilla copiada.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'No se pudo copiar la plantilla. Puedes seleccionar el texto.';
+
+  @override
+  String get translationReportLanguage => 'Idioma';
+
+  @override
+  String get translationReportReference => 'Referencia';
+
+  @override
+  String get translationReportSurface => 'Sección';
+
+  @override
+  String get translationReportVersion => 'Versión de la app';
+
+  @override
+  String get translationReportUnknown => 'No disponible';
+
+  @override
+  String get translationReportCorrection => 'Corrección sugerida';
 }
