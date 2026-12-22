@@ -25,6 +25,9 @@ class SetupLaunch {
         }
         SHELLEXECUTEINFOW exec{};
         exec.cbSize = sizeof(exec);
+        // This one-shot STA has no message loop. Let the shell complete its
+        // asynchronous launch work before this thread exits.
+        exec.fMask = SEE_MASK_NOASYNC;
         // Keep default OS checks, UI and open verb. No runas, NOZONECHECKS,
         // warning suppression, command line, or alternate process launcher.
         exec.hwnd = owner;
