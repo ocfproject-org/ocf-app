@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import 'labs_measured_stereo.dart';
+
 typedef NativeTimelineSweep = ({String path, int start});
 typedef NativeTimelineC1 = ({int start, int end});
 
@@ -686,6 +688,17 @@ final class NativeEngine {
   void setVolume(double volume) => _master(_ptr, volume);
 
   LabsVisualAudioTap openLabsVisualAudio() => LabsVisualAudioTap._(this);
+
+  LabsMeasuredStereoTap? openLabsMeasuredStereo() {
+    if (!labsMeasuredAnalysisEnabled || _closed) return null;
+    try {
+      final tap = _NativeMeasuredStereoTap(this);
+      return (enable: tap.enable, read: tap.read, dispose: tap.dispose);
+    } on ArgumentError {
+      return null; // Optional symbols may be absent on other platforms.
+    }
+  }
+
   void dispose() {
     if (!_closed && _ownsEngine) _free(_ptr);
     _closed = true;
@@ -698,14 +711,16 @@ final class _Recorder extends Opaque {}
 /// Normal builds never resolve the optional native symbols.
 final class LabsVisualAudioTap {
   LabsVisualAudioTap._(this._engine)
-    : _enable = _engine._lib.lookupFunction<
-        Void Function(Pointer<_Engine>, Int32),
-        void Function(Pointer<_Engine>, int)
-      >('ocf_labs_visual_enable'),
-      _read = _engine._lib.lookupFunction<
-        Uint32 Function(Pointer<_Engine>, Pointer<Float>, Uint32),
-        int Function(Pointer<_Engine>, Pointer<Float>, int)
-      >('ocf_labs_visual_read'),
+    : _enable = _engine._lib
+          .lookupFunction<
+            Void Function(Pointer<_Engine>, Int32),
+            void Function(Pointer<_Engine>, int)
+          >('ocf_labs_visual_enable'),
+      _read = _engine._lib
+          .lookupFunction<
+            Uint32 Function(Pointer<_Engine>, Pointer<Float>, Uint32),
+            int Function(Pointer<_Engine>, Pointer<Float>, int)
+          >('ocf_labs_visual_read'),
       _buffer = calloc<Float>(1024);
 
   final NativeEngine _engine;
@@ -731,6 +746,91 @@ final class LabsVisualAudioTap {
     enable(false);
     _closed = true;
     calloc.free(_buffer);
+  }
+}
+
+final class _NativeMeasuredSpectrum extends Struct {
+  @Uint64()
+  external int firstFrame;
+  @Uint32()
+  external int sampleRate;
+  @Uint32()
+  external int pairCount;
+  @Uint32()
+  external int modulationCount;
+  @Uint32()
+  external int ambiguous;
+  @Array(24)
+  external Array<Double> leftHz;
+  @Array(24)
+  external Array<Double> rightHz;
+  @Array(2)
+  external Array<Uint32> modulationChannel;
+  @Array(2)
+  external Array<Double> modulationCarrierHz;
+  @Array(2)
+  external Array<Double> modulationRateHz;
+  @Array(2)
+  external Array<Double> modulationDepth;
+}
+
+final class _NativeMeasuredStereoTap {
+  _NativeMeasuredStereoTap(this.engine)
+    : enableNative = engine._lib
+          .lookupFunction<
+            Int32 Function(Pointer<_Engine>, Int32),
+            int Function(Pointer<_Engine>, int)
+          >('ocf_labs_analysis_enable'),
+      readNative = engine._lib
+          .lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>),
+            int Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>)
+          >('ocf_labs_analysis_spectrum'),
+      buffer = calloc<_NativeMeasuredSpectrum>();
+
+  final NativeEngine engine;
+  final int Function(Pointer<_Engine>, int) enableNative;
+  final int Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>)
+  readNative;
+  final Pointer<_NativeMeasuredSpectrum> buffer;
+  bool closed = false;
+
+  bool enable(bool enabled) =>
+      !closed &&
+      !engine._closed &&
+      enableNative(engine._ptr, enabled ? 1 : 0) == 0;
+
+  LabsMeasuredStereoReading? read() {
+    if (closed || engine._closed || readNative(engine._ptr, buffer) != 1)
+      return null;
+    final row = buffer.ref;
+    if (row.sampleRate != 48000 ||
+        row.pairCount > 24 ||
+        row.modulationCount > 2) {
+      return null;
+    }
+    return LabsMeasuredStereoReading(
+      pairs: [
+        for (var i = 0; i < row.pairCount; i++)
+          (leftHz: row.leftHz[i], rightHz: row.rightHz[i]),
+      ],
+      ambiguous: row.ambiguous != 0,
+      am:
+          row.modulationCount == 1 &&
+              row.modulationChannel[0] <= 1 &&
+              row.modulationRateHz[0].isFinite &&
+              row.modulationRateHz[0] >= .65 &&
+              row.modulationRateHz[0] <= 20
+          ? (channel: row.modulationChannel[0], rateHz: row.modulationRateHz[0])
+          : null,
+    );
+  }
+
+  void dispose() {
+    if (closed) return;
+    enable(false);
+    closed = true;
+    calloc.free(buffer);
   }
 }
 

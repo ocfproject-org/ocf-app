@@ -9123,6 +9123,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suggested correction'**
   String get translationReportCorrection;
+
+  /// No description provided for @labsVisualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual source'**
+  String get labsVisualSource;
+
+  /// No description provided for @labsVisualSourceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio (default)'**
+  String get labsVisualSourceAudio;
+
+  /// No description provided for @labsVisualSourceIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent signal (silent, not Focus-linked)'**
+  String get labsVisualSourceIndependent;
+
+  /// No description provided for @labsVisualSourceFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth flow (silent)'**
+  String get labsVisualSourceFlow;
+
+  /// No description provided for @labsVisualSourceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus profile reference (slow, not phase-synced)'**
+  String get labsVisualSourceReference;
+
+  /// No description provided for @labsVisualSourceMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured stereo (experimental)'**
+  String get labsVisualSourceMeasured;
+
+  /// No description provided for @labsMeasuredUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured analysis is unavailable on this build.'**
+  String get labsMeasuredUnavailable;
+
+  /// No description provided for @labsMeasuredWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for four seconds of continuous stereo audio…'**
+  String get labsMeasuredWaiting;
+
+  /// No description provided for @labsMeasuredAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple or ambiguous signals. No measured visual control.'**
+  String get labsMeasuredAmbiguous;
+
+  /// No description provided for @labsMeasuredNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No reliable stereo pair was measured.'**
+  String get labsMeasuredNoSignal;
+
+  /// No description provided for @labsMeasuredCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.'**
+  String labsMeasuredCandidate(String left, String right, String difference);
+
+  /// No description provided for @labsMeasuredModulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible amplitude modulation: {rate} Hz.'**
+  String labsMeasuredModulation(String rate);
 }
 
 class _AppLocalizationsDelegate

@@ -3056,5 +3056,37 @@
   "translationReportSurface": "Surface",
   "translationReportVersion": "App version",
   "translationReportUnknown": "Not available",
-  "translationReportCorrection": "Suggested correction"
+  "translationReportCorrection": "Suggested correction",
+  "labsVisualSource": "Visual source",
+  "labsVisualSourceAudio": "Audio (default)",
+  "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
+  "labsVisualSourceFlow": "Smooth flow (silent)",
+  "labsVisualSourceReference": "Focus profile reference (slow, not phase-synced)",
+  "labsVisualSourceMeasured": "Measured stereo (experimental)",
+  "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
+  "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
+  "labsMeasuredAmbiguous": "Multiple or ambiguous signals. No measured visual control.",
+  "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
+  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
+  "@labsMeasuredCandidate": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "@labsMeasuredModulation": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  }
 }

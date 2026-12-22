@@ -1478,5 +1478,17 @@
   "translationReportSurface": "Seção",
   "translationReportVersion": "Versão do app",
   "translationReportUnknown": "Não disponível",
-  "translationReportCorrection": "Sugestão de correção"
+  "translationReportCorrection": "Sugestão de correção",
+  "labsVisualSource": "Fonte visual",
+  "labsVisualSourceAudio": "Áudio (padrão)",
+  "labsVisualSourceIndependent": "Sinal independente (silencioso, sem vínculo com Focus)",
+  "labsVisualSourceFlow": "Fluxo suave (silencioso)",
+  "labsVisualSourceReference": "Referência de perfil Focus (lenta, sem sincronização de fase)",
+  "labsVisualSourceMeasured": "Estéreo medido (experimental)",
+  "labsMeasuredUnavailable": "A análise medida não está disponível nesta versão.",
+  "labsMeasuredWaiting": "Aguardando quatro segundos de áudio estéreo contínuo…",
+  "labsMeasuredAmbiguous": "Sinais múltiplos ou ambíguos. Sem controle visual medido.",
+  "labsMeasuredNoSignal": "Não foi medido um par estéreo confiável.",
+  "labsMeasuredCandidate": "Um candidato: esquerda {left} Hz, direita {right} Hz, diferença {difference} Hz.",
+  "labsMeasuredModulation": "Possível modulação de amplitude: {rate} Hz."
 }

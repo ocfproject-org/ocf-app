@@ -50,5 +50,17 @@
   "directInstallSourceReady": "O Android agora permite que o OCF Preview solicite a instalação. Toque em Baixar atualização verificada para continuar.",
   "directInstallSettingsFailed": "Não foi possível abrir as configurações de instalação do Android. Você pode abrir a versão no GitHub.",
   "directInstallInvalid": "O pacote não passou na verificação. Nada foi instalado.",
-  "directInstallCancelled": "Download da atualização cancelado."
+  "directInstallCancelled": "Download da atualização cancelado.",
+  "labsVisualSource": "Fonte visual",
+  "labsVisualSourceAudio": "Áudio (padrão)",
+  "labsVisualSourceIndependent": "Sinal independente (silencioso, sem vínculo com Focus)",
+  "labsVisualSourceFlow": "Fluxo suave (silencioso)",
+  "labsVisualSourceReference": "Referência de perfil Focus (lenta, sem sincronização de fase)",
+  "labsVisualSourceMeasured": "Estéreo medido (experimental)",
+  "labsMeasuredUnavailable": "A análise medida não está disponível nesta versão.",
+  "labsMeasuredWaiting": "Aguardando quatro segundos de áudio estéreo contínuo…",
+  "labsMeasuredAmbiguous": "Sinais múltiplos ou ambíguos. Sem controle visual medido.",
+  "labsMeasuredNoSignal": "Não foi medido um par estéreo confiável.",
+  "labsMeasuredCandidate": "Um candidato: esquerda {left} Hz, direita {right} Hz, diferença {difference} Hz.",
+  "labsMeasuredModulation": "Possível modulação de amplitude: {rate} Hz."
 }

@@ -5441,4 +5441,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translationReportCorrection => 'Suggested correction';
+
+  @override
+  String get labsVisualSource => 'Visual source';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (default)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Independent signal (silent, not Focus-linked)';
+
+  @override
+  String get labsVisualSourceFlow => 'Smooth flow (silent)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Focus profile reference (slow, not phase-synced)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Measured stereo (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'Measured analysis is unavailable on this build.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Waiting for four seconds of continuous stereo audio…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Multiple or ambiguous signals. No measured visual control.';
+
+  @override
+  String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'One candidate: left $left Hz, right $right Hz, difference $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possible amplitude modulation: $rate Hz.';
+  }
 }

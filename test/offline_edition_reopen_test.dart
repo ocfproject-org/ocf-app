@@ -308,6 +308,22 @@ void main() {
         ),
         isNull,
       );
+      // The job reports verified transcripts before its service teardown
+      // and asynchronous edition reload finish. Add Smart Play was already
+      // visible before the transfer, so wait for the refreshed controls.
+      await tester.runAsync(() async {
+        for (var i = 0; i < 100; i++) {
+          if (addText.evaluate().isEmpty &&
+              copy.evaluate().length == 1 &&
+              remove.evaluate().length == 1 &&
+              tester.widget<FilledButton>(copy).onPressed != null &&
+              tester.widget<OutlinedButton>(remove).onPressed != null) {
+            return;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      });
       await tickUntil(tester, find.text('Add Smart Play'));
       expect(addText, findsNothing);
       expect(tester.widget<FilledButton>(copy).onPressed, isNotNull);
