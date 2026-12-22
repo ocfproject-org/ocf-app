@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
@@ -39,6 +40,13 @@ class _Bundle extends CachingAssetBundle {
     if (!files.containsKey(key)) throw FormatException('Missing fixture: $key');
     return ByteData.sublistView(Uint8List.fromList(utf8.encode(files[key]!)));
   }
+}
+
+class _DelayedDraftLoader extends PersonalDraftLoader {
+  const _DelayedDraftLoader(this.pending);
+  final Future<PersonalDraftCatalog> pending;
+  @override
+  Future<PersonalDraftCatalog> load(String locale) => pending;
 }
 
 class _Fixture {
@@ -264,7 +272,10 @@ void main() {
 
     Widget app(Widget page) => MaterialApp(
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: page,
     );
@@ -363,7 +374,12 @@ void main() {
         await show(loader, tag == 'es' ? 'pt-BR' : 'es');
         await t.pumpAndSettle();
         expect(report, findsNothing);
-        await show(loader, tag);
+        final pending = Completer<PersonalDraftCatalog>();
+        await show(_DelayedDraftLoader(pending.future), tag);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(report, findsNothing);
+        final resolved = await t.runAsync(() => loader.load(tag));
+        pending.complete(resolved!);
         await t.pumpAndSettle();
         expect(report, findsOneWidget);
         await t.tap(report);

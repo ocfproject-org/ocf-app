@@ -96,5 +96,13 @@
       "docs/screenshots/create-linux.png"
     ],
     "capture": "Existing Alpha.147 Linux screenshots of the function detail and Create entry screens; they remain navigation references for reading a guide and building a personal session, not captures of the new Android language picker or translated content. Capture the verified Android release in English, Spanish and Brazilian Portuguese before delivery."
+  },
+  "feature-translation-report.txt": {
+    "name": "Report a translation problem",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/function-detail-linux.png"
+    ],
+    "capture": "Existing Alpha.147 Linux function detail screenshot is a navigation reference only; it does not show the new provisional report action. Capture the localized Android report dialog from a verified installed build before delivery."
   }
 }

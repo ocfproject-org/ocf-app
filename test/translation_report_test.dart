@@ -56,7 +56,10 @@ void main() {
       final copies = <String>[];
       await t.pumpWidget(MaterialApp(
         locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: TranslationReportEntry(
           scope: report,
