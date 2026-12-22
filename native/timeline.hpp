@@ -39,10 +39,19 @@ class TimelineStream {
   static constexpr std::uint64_t natural_fade = 4ull * rate;
   static constexpr std::uint64_t waking_tail = 30ull * rate;
 
+  enum class TransitionCue { none, chime, gong };
+  struct OptionalMix {
+    std::optional<NoiseKind> noise;
+    TransitionCue cue;
+  };
+
   struct Plan;
   using PlanPtr = std::shared_ptr<const Plan>;
   PlanPtr plan() const noexcept { return plan_; }
   std::uint64_t length() const noexcept { return plan_->limit; }
+  const std::vector<std::uint64_t>& transition_starts() const noexcept {
+    return plan_->transition_starts;
+  }
 
   static std::unique_ptr<TimelineStream> open(const ocf_timeline_block* input,
                                               std::size_t count,
@@ -57,7 +66,8 @@ class TimelineStream {
                                               bool offline = false,
                                               const ocf_timeline_c1_window* windows = nullptr,
                                               std::size_t window_count = 1,
-                                              std::optional<std::uint64_t> bed_transition_frames = std::nullopt) {
+                                              std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
+                                              OptionalMix mix = {std::nullopt, TransitionCue::none}) {
     result = MA_INVALID_ARGS;
     if (!input || count == 0 || count > block_limit ||
         sweep_count >= count || (sweep_count && !sweeps)) return {};
@@ -65,6 +75,7 @@ class TimelineStream {
         (!live_timeline_mix || *bed_transition_frames < minimum_requested_blend ||
          *bed_transition_frames > maximum_requested_blend)) return {};
     auto plan = std::make_shared<Plan>();
+    plan->mix = mix;
     auto stream = std::unique_ptr<TimelineStream>(new TimelineStream(plan));
     std::uint64_t length = 0;
     for (std::size_t i = 0; i < count; ++i) {
@@ -72,7 +83,7 @@ class TimelineStream {
       if (src.frames == 0 || src.frames > frame_limit - length ||
           src.bed_repeat > 1 || (!src.bed && src.bed_repeat) ||
           src.voice_count > voice_limit || (src.voice_count && !src.voices) ||
-          (!src.bed && !src.voice_count) || !valid_gain(src.bed_gain) ||
+          !valid_gain(src.bed_gain) ||
           (!src.bed && (src.bed_offset || src.bed_window_start || src.bed_original_frames)) ||
           src.bed_offset >= frame_limit || src.bed_original_frames > frame_limit ||
           (src.bed_window_start &&
@@ -196,6 +207,12 @@ class TimelineStream {
         }
       }
     }
+    std::uint64_t boundary = 0;
+    for (std::size_t i = 0; i + 1 < count; ++i) {
+      boundary += plan->blocks[i].frames;
+      const auto onset = boundary - plan->joins[i].early;
+      if (onset > 0 && onset < limit) plan->transition_starts.push_back(onset);
+    }
     return start_at(std::move(stream), 0, result, offline);
   }
 
@@ -278,6 +295,8 @@ class TimelineStream {
     std::uint64_t limit = 0;
     bool soft_ending = false;
     bool live_mix = false;
+    OptionalMix mix{std::nullopt, TransitionCue::none};
+    std::vector<std::uint64_t> transition_starts;
   };
 
  private:
@@ -287,6 +306,17 @@ class TimelineStream {
       std::unique_ptr<TimelineStream> p, std::uint64_t frame, ma_result& result, bool offline = false) {
     p->offline_ = offline;
     p->global_frame_ = frame;
+    p->opened_at_ = frame;
+    if (p->plan_->mix.noise) {
+      const auto color = *p->plan_->mix.noise;
+      const auto warm = color == NoiseKind::white ? 0 : std::min<std::uint64_t>(frame, 16384);
+      p->noise_left_.skip_white(frame - warm);
+      p->noise_right_.skip_white(frame - warm);
+      for (std::uint64_t i = 0; i < warm; ++i) {
+        p->noise_left_.sample(color);
+        p->noise_right_.sample(color);
+      }
+    }
     p->frame_ = frame;
     while (p->frame_ >= p->plan_->blocks[p->index_].frames) {
       p->frame_ -= p->plan_->blocks[p->index_++].frames;
@@ -617,6 +647,53 @@ class TimelineStream {
     done_.store(true, std::memory_order_release);
   }
 
+  void mix_optional(std::uint32_t count) noexcept {
+    const auto& mix = plan_->mix;
+    if (!mix.noise && mix.cue == TransitionCue::none) return;
+    if (mix.noise) {
+      for (std::uint32_t j = 0; j < count; ++j) {
+        const auto frame = global_frame_ + j;
+        const auto edge = std::min({1.f, frame / (rate * .15f),
+            (plan_->limit - std::min(frame, plan_->limit)) / (rate * .15f)});
+        buffer_[j].left += .055f * edge * noise_left_.sample(*mix.noise);
+        buffer_[j].right += .055f * edge * noise_right_.sample(*mix.noise);
+      }
+    }
+    if (mix.cue != TransitionCue::none) {
+      const bool gong = mix.cue == TransitionCue::gong;
+      const auto span = static_cast<std::uint64_t>(gong ? 0.7 * rate : 0.38 * rate);
+      const auto earliest = global_frame_ > span ? global_frame_ - span : 0;
+      auto cue = std::lower_bound(plan_->transition_starts.begin(),
+          plan_->transition_starts.end(), std::max(opened_at_, earliest));
+      const auto end = global_frame_ + count;
+      for (; cue != plan_->transition_starts.end() && *cue < end; ++cue) {
+        for (auto f = std::max(global_frame_, *cue);
+             f < std::min({end, *cue + span, plan_->limit}); ++f) {
+          const auto x = f - *cue;
+          const auto t = static_cast<float>(x) / rate;
+          constexpr float tau = 6.28318530718f;
+          const auto fundamental = gong ? 237.f : 523.25f;
+          const auto env = std::min(1.f, t / .016f) *
+              (1.f - static_cast<float>(x) / span) * std::exp(-7.f * t);
+          const auto wave = std::sin(tau * fundamental * t) +
+              .25f * std::sin(tau * fundamental * (gong ? 2.71f : 2.f) * t);
+          const auto sample = wave * env * .055f;
+          buffer_[f-global_frame_].left += sample;
+          buffer_[f-global_frame_].right += sample;
+        }
+      }
+    }
+    for (std::uint32_t j = 0; j < count; ++j) {
+      auto& sample = buffer_[j];
+      const auto peak = std::max(std::abs(sample.left), std::abs(sample.right));
+      if (peak > live_mix_peak) {
+        const auto gain = live_mix_peak / peak;
+        sample.left *= gain;
+        sample.right *= gain;
+      }
+    }
+  }
+
   void produce_once() {
     const auto& b = plan_->blocks[index_];
     const auto count = static_cast<std::uint32_t>(
@@ -710,6 +787,7 @@ class TimelineStream {
     const auto sweep_result = mix_sweep(count);
     if (sweep_result != MA_SUCCESS) return finish(sweep_result);
     mix_waking(count);
+    mix_optional(count);
     queue_.push(buffer_.data(), count);
     global_frame_ += count;
     frame_ += count;
@@ -735,7 +813,8 @@ class TimelineStream {
   std::unique_ptr<Prepared> active_, next_;
   std::unique_ptr<Decoder> sweep_, outgoing_, incoming_;
   std::size_t sweep_index_ = 0;
-  std::uint64_t global_frame_ = 0;
+  std::uint64_t global_frame_ = 0, opened_at_ = 0;
+  Noise noise_left_{0xd8372309}, noise_right_{0x74a2bf19};
   std::size_t index_ = 0;
   std::uint64_t frame_ = 0;
   PcmQueue<32768> queue_;

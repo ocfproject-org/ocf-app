@@ -44,6 +44,14 @@
     ],
     "capture": "Existing Linux Browse official recordings screenshot, showing the entry screen for Offline editions. This is a navigation reference, not a capture of the queue controls."
   },
+  "feature-timeline-optional-sounds.txt": {
+    "name": "Add optional timeline sounds",
+    "help_id": "app-create",
+    "screenshots": [
+      "docs/screenshots/timeline-optional-sounds.png"
+    ],
+    "capture": "Actual Timeline widget rendered from draft 74794115 in a Linux-hosted Flutter test at 580×1250 logical pixels, using two synthetic timed blocks, pink noise and a gentle chime. Not an installed app capture."
+  },
   "feature-timeline-bed-transition.txt": {
     "name": "Blend timeline backgrounds",
     "help_id": "app-create",

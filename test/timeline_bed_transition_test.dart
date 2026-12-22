@@ -138,17 +138,18 @@ void main() {
     final cover = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQ1sAAAAASUVORK5CYII=',
     );
-    Future<File> render(String name, int? transition) async {
+    Future<File> render(String name, int? transition, {int flags = 0, List<NativeTimelineBlock>? content}) async {
       final output = File('${exportRoot.path}/$name.flac');
       final marks = <(int, int)>[];
       expect(
         await NativeFlacExport().render(
-          blocks: plan,
+          blocks: content ?? plan,
           sweeps: const [],
           waking: null,
           stop: 0,
           fade: 0,
           bedTransitionFrames: transition,
+          mixFlags: flags,
           path: output.path,
           title: 'Same title',
           cover: cover,
@@ -166,6 +167,27 @@ void main() {
     expect(await auto.readAsBytes(), await explicitAuto.readAsBytes());
     expect(await longer.readAsBytes(), isNot(await auto.readAsBytes()));
     expect(ascii.decode((await longer.readAsBytes()).take(4).toList()), 'fLaC');
+    final holds = <NativeTimelineBlock>[
+      for (var i = 0; i < 2; i++)
+        (bed: null, frames: 20 * timelineRate, bedGain: 0.0, bedOffset: 0,
+          bedWindowStart: 0, bedOriginalFrames: 0, bedRepeat: false,
+          voices: <NativeTimelineVoice>[]),
+    ];
+    final quiet = await render('silence', null, content: holds);
+    final withMix = await render('noise-and-cue', null, flags: 0x11, content: holds);
+    expect(await quiet.readAsBytes(), isNot(await withMix.readAsBytes()));
+    expect(ascii.decode((await withMix.readAsBytes()).take(4).toList()), 'fLaC');
+    engine.playTimeline(holds, 0, 0, mixFlags: 0x11);
+    for (var i = 0; i < 100 && engine.timelineElapsed <= 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(engine.timelineElapsed, greaterThan(0));
+    engine.pause();
+    final paused = engine.timelineElapsed;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(engine.timelineElapsed, paused);
+    engine.resume();
+    engine.stop();
     final source = await Directory('${exportRoot.path}/backup-source').create();
     final target = await Directory('${exportRoot.path}/backup-target').create();
     final work = await Directory('${exportRoot.path}/backup-work').create();
@@ -187,6 +209,8 @@ void main() {
           ),
       ],
       bedTransitionFrames: requested,
+      background: TimelineBackground.pink,
+      transitionCue: TimelineTransitionCue.gong,
     );
     await TimelineStore(source).write(stored, []);
     final backup = await prepareNativeBackup(source: source, workParent: work);

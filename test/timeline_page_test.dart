@@ -31,6 +31,52 @@ class _EmptyTimelineLibrary extends ManagedLibrary {
 
 void main() {
   testWidgets(
+    'narrow timeline shows logical In and Out for silent timed blocks',
+    (tester) async {
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('ocf-silent-clock-'),
+      ))!;
+      addTearDown(() => root.delete(recursive: true));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 2000);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final starter = SessionTimeline(
+        title: 'Quiet preparation',
+        bedTransitionFrames: timelineRate,
+        blocks: [
+          SessionSegment(
+            title: 'Quiet preparation',
+            fixedFrames: 2 * timelineRate,
+            voices: [],
+          ),
+          SessionSegment(
+            title: 'Quiet reflection',
+            fixedFrames: 4 * timelineRate,
+            voices: [],
+          ),
+        ],
+      );
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          MaterialApp(
+            home: TimelinePage(
+              library: _EmptyTimelineLibrary(root),
+              media: [],
+              starter: starter,
+              loadFocusBeds: () async => [],
+            ),
+          ),
+        ),
+      );
+      final first = find.text('In 0:00 · Out 0:02 · 0:02 long');
+      await _waitForWidget(tester, first);
+      expect(find.text('In 0:02 · Out 0:06 · 0:04 long'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'an empty Library can add and save a looping official Focus 21 block',
     (tester) async {
       final root = (await tester.runAsync(

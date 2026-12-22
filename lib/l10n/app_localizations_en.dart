@@ -5262,4 +5262,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Couldn\'t remove the temporary package. It remains available for this login.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'In $start · Out $end · $duration long';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'With no audio selected, this is a timed silent block.';
+
+  @override
+  String get timelineBackgroundLabel => 'Continuous background noise';
+
+  @override
+  String get timelineBackgroundOff => 'None';
+
+  @override
+  String get timelineBackgroundWhite => 'White noise';
+
+  @override
+  String get timelineBackgroundPink => 'Pink noise';
+
+  @override
+  String get timelineBackgroundBrown => 'Brown noise';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Plays underneath the entire timeline, including timed blocks with no audio.';
+
+  @override
+  String get timelineCueLabel => 'Block transition sound';
+
+  @override
+  String get timelineCueOff => 'None';
+
+  @override
+  String get timelineCueChime => 'Gentle chime';
+
+  @override
+  String get timelineCueGong => 'Soft gong';
+
+  @override
+  String get timelineCueHelp =>
+      'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'Transition sound follows the actual bed join, which can start before In.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'This audio engine does not support silent blocks, background noise, or transition sounds.';
+
+  @override
+  String get timelineOptionalSounds => 'Optional timeline sounds';
+
+  @override
+  String get helpTimelineSounds =>
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.';
+
+  @override
+  String get helpTimelineClock =>
+      'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.';
 }

@@ -5367,4 +5367,72 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'Inicio $start · Fin $end · Duración $duration';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duración $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'Sin audio seleccionado, este bloque queda en silencio durante el tiempo indicado.';
+
+  @override
+  String get timelineBackgroundLabel => 'Ruido de fondo continuo';
+
+  @override
+  String get timelineBackgroundOff => 'Ninguno';
+
+  @override
+  String get timelineBackgroundWhite => 'Ruido blanco';
+
+  @override
+  String get timelineBackgroundPink => 'Ruido rosa';
+
+  @override
+  String get timelineBackgroundBrown => 'Ruido marrón';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Suena de fondo durante toda la secuencia, incluso en los bloques cronometrados sin audio.';
+
+  @override
+  String get timelineCueLabel => 'Sonido de transición entre bloques';
+
+  @override
+  String get timelineCueOff => 'Ninguno';
+
+  @override
+  String get timelineCueChime => 'Campanilla suave';
+
+  @override
+  String get timelineCueGong => 'Gong suave';
+
+  @override
+  String get timelineCueHelp =>
+      'Suena cuando el audio del bloque siguiente empieza a entrar, o a la hora de inicio si no hay fundido anticipado. No suena al iniciar la reproducción. Al saltar a mitad del sonido, se omite el resto.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.';
+
+  @override
+  String get timelineOptionalSounds => 'Sonidos opcionales de la secuencia';
+
+  @override
+  String get helpTimelineSounds =>
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque.';
+
+  @override
+  String get helpTimelineClock =>
+      'Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla.';
 }
