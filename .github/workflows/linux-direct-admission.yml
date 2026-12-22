@@ -38,6 +38,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11 flac
+          if [[ "$MODE" == admission-marked && "${GITHUB_HEAD_REF:-}" == feat/timeline-background-transition-cues ]]; then
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
       - name: Build exact release AOT DEB and inspect installed About
         run: |
           set -euo pipefail

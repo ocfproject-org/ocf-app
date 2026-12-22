@@ -9,16 +9,38 @@ printf '%s  %s\n' "$2" "$package" | sha256sum --check
 [[ $(dpkg-deb -f "$package" Package) == ocf-preview ]]
 [[ $(dpkg-deb -f "$package" Architecture) == amd64 ]]
 work=$(mktemp -d "${RUNNER_TEMP:?}/ocf-timeline-package.XXXXXX")
-trap 'rm -rf -- "$work"' EXIT
+pulse_pid=
+cleanup() {
+  if [[ -n "$pulse_pid" ]]; then
+    kill "$pulse_pid" 2>/dev/null || true
+    wait "$pulse_pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
 dpkg-deb -x "$package" "$work/extracted"
 mkdir -p "$work"/{home,config,data,cache,runtime}
 chmod 700 "$work/runtime"
 export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" XDG_RUNTIME_DIR="$work/runtime"
-printf '%s\n' 'pcm.!default { type null }' >"$work/asound.conf"
-export ALSA_CONFIG_PATH="$work/asound.conf" PULSE_SERVER="unix:$work/no-pulse"
+# The production miniaudio engine deliberately disables its null backend.
+# Give the exact package a real Pulse protocol endpoint on a private socket.
+# The synthetic sink has no physical output; no user session/config is used.
+export PULSE_SERVER="unix:$work/pulse.sock" PULSE_SINK=ocf_fixture
+pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --log-target=stderr -n \
+  -L "module-native-protocol-unix socket=$work/pulse.sock" \
+  -L "module-null-sink sink_name=ocf_fixture" >"$work/pulse.log" 2>&1 &
+pulse_pid=$!
+for attempt in {1..30}; do
+  if [[ -S "$work/pulse.sock" ]] && pactl list short sinks | grep -q ocf_fixture; then
+    break
+  fi
+  kill -0 "$pulse_pid" || { cat "$work/pulse.log" >&2; exit 1; }
+  sleep .2
+done
+pactl list short sinks | grep ocf_fixture || { cat "$work/pulse.log" >&2; exit 1; }
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
 timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
   /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
   /usr/bin/python3 "$1" "$2" "$3"
 ' -- "$(realpath "$(dirname "$0")/linux-timeline-packaged-smoke.py")" "$work" "$work/extracted/usr/bin/ocf-preview" ||
-  { cat "$work/app.log" >&2; exit 1; }
+  { cat "$work/app.log" "$work/pulse.log" >&2; exit 1; }

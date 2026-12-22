@@ -104,6 +104,8 @@ with (root / 'app.log').open('wb') as log:
     try:
         click('Play timeline')
         find('Pause')
+        streams = subprocess.check_output(['pactl', 'list', 'short', 'sink-inputs'], text=True)
+        assert streams.strip(), 'Expected packaged app stream on the isolated Pulse sink'
         click('Pause')
         find('Resume')
         click('Resume')
