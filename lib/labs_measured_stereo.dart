@@ -8,10 +8,18 @@ const regularAndroidMeasuredAnalysisEnabled =
     bool.fromEnvironment('OCF_EXPERIMENTAL_VISUAL_SOURCES') &&
     bool.fromEnvironment('OCF_MAIN_PROJECTM_ANALYSIS');
 
+// The Linux renderer is separately packaged and admitted by its CMake
+// checks. No renderer or measured option is inferred on Windows or Apple.
+const regularLinuxMeasuredAnalysisEnabled =
+    bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX') &&
+    bool.fromEnvironment('OCF_EXPERIMENTAL_VISUAL_SOURCES') &&
+    bool.fromEnvironment('OCF_MAIN_PROJECTM_LINUX_ANALYSIS');
+
 const labsMeasuredAnalysisEnabled =
     (bool.fromEnvironment('OCF_PRIVATE_LABS') &&
         bool.fromEnvironment('OCF_LABS_MEASURED_ANALYSIS')) ||
-    regularAndroidMeasuredAnalysisEnabled;
+    regularAndroidMeasuredAnalysisEnabled ||
+    regularLinuxMeasuredAnalysisEnabled;
 
 typedef MeasuredStereoPair = ({double leftHz, double rightHz});
 typedef MeasuredStereoAm = ({int channel, double rateHz});

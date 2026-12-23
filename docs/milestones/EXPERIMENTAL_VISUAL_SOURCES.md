@@ -127,8 +127,8 @@ close carriers, route changes, imported audio, or multi-band SAM.
 
 A build must explicitly opt in to both the native diagnostic and its Dart
 UI. The ordinary renderer and default Preview, Play, and Labs builds do
-not expose this source. Regular Android rehearsal builds require the
-renderer, experimental source and measured analysis capabilities together. Open **Now Playing → Visualizer → Visual source → Measured stereo
+not expose this source. Regular Android and Linux rehearsal builds require
+their packaged renderer, experimental source and measured analysis capabilities together. Open **Now Playing → Visualizer → Visual source → Measured stereo
 (experimental)** while playing one clean stereo source. Wait for four
 seconds of continuous output. A single unambiguous candidate shows left
 and right carriers, their absolute difference, and optionally a candidate
@@ -169,3 +169,11 @@ not enabled by these rehearsal options. The shared Alpha.237 screenshot
 shows only navigation to the ordinary Visualizer. A real regular
 Preview/Play source-menu capture, device playback and Play-derived split
 checks are still outstanding.
+
+## Regular Linux unsigned build rehearsal
+
+The Linux opt-in package uses the existing pinned-renderer build helper
+with `OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1`. See
+[Linux Eyes Open](../LINUX_EYES_OPEN.md#experimental-visual-source-rehearsal)
+for the exact configuration and packaged acceptance scope. This does not
+enable the experimental modes in ordinary releases or on Windows or Apple.

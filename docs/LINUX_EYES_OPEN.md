@@ -59,3 +59,32 @@ manual workflow dispatch can choose **Renderer-free Linux diagnostic**;
 historical replays keep their original capabilities. Manual dispatches do
 not publish packages. Windows, Android and Apple are not affected by this
 Linux wrapper.
+
+## Experimental Visual source rehearsal
+
+A development package that includes the pinned ProjectM renderer can
+add the **Visual source** menu explicitly. In a clean prepared source
+checkout, with the same renderer prefix and pinned tools:
+
+```sh
+OCF_LINUX_VISUALIZER_PREFIX="$PROJECTM_PREFIX" \
+  OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1 \
+  bash packaging/build-linux-preview.sh "$OUTPUT_DEB"
+```
+
+The ordinary build stays unchanged when the experimental switch is absent.
+CMake requires the matching renderer/experimental/analysis capability flags;
+the package helper checks the native dynamic symbols before packaging.
+The existing first-use choice, original preset behavior, and Audio default
+remain intact. No visual source changes the audible signal or adds an
+audible overlay. Measured stereo reports a candidate only for one reliable
+pair and does not establish the listener's acoustic signal or a Focus
+profile.
+
+The same-repository no-publish rehearsal checks default/opt-in Dart flags,
+ordinary package symbols, and the exact measured DEB's native symbols.
+A synthetic 201/205 Hz stereo fixture uses a private Pulse sink, and the
+packaged accessibility check exercises the five source labels after consent,
+returns to Audio, closes Visualizer and checks playback remains available.
+This is proposed hosted acceptance, not a physical-device result or a
+Linux source-menu screenshot. The normal release workflow remains unchanged.
