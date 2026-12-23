@@ -1,0 +1,74 @@
+name: Android Quick Play picker diagnostic
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['.github/workflows/android-quick-play-diagnostic.yml', 'tool/android-quick-play-diagnostic.py']
+permissions:
+  contents: read
+concurrency:
+  group: quick-play-stock-diagnostic-cumulative-20261223
+  cancel-in-progress: true
+jobs:
+  stock-debug:
+    if: github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/android-stock-cumulative-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Build scope and pinned Flutter
+        run: |
+          set -euxo pipefail
+          base=e3a24ce6116e01c9ee39c338999b604251b37ea5
+          git fetch --no-tags --depth=1 origin "$base"
+          test "$(git rev-parse HEAD^)" = "$base"
+          git diff --exit-code "$base" HEAD -- . ":!.github/workflows/android-audio-focus-diagnostic.yml" ":!tool/android-audio-focus-diagnostic.py" ":!tool/android-focus-fixture/" ":!.github/workflows/android-quick-play-diagnostic.yml" ":!tool/android-quick-play-diagnostic.py"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build same-source debug APK
+        run: |
+          set -euxo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'ndk;27.1.12297006' 'system-images;android-35;google_apis;x86_64'
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          flutter build apk --debug --no-pub --target-platform android-x64
+      - name: Stock API35 Documents picker and native playback
+        run: |
+          set -euxo pipefail
+          adb="$ANDROID_HOME/platform-tools/adb"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/ocf-stock-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -c /dev/kvm
+          sudo chown "$USER" /dev/kvm
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n ocf_stock_35 -k 'system-images;android-35;google_apis;x86_64' --device pixel_7
+          "$adb" start-server
+          "$ANDROID_HOME/emulator/emulator" @ocf_stock_35 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 >"$RUNNER_TEMP/ocf-emulator.log" 2>&1 &
+          pid=$!
+          cleanup() {
+            result=$?
+            if [ "$result" != 0 ]; then tail -60 "$RUNNER_TEMP/ocf-emulator.log"; fi
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" || true
+            "$adb" kill-server || true
+            rm -rf -- "$ANDROID_AVD_HOME"
+          }
+          trap cleanup EXIT
+          export ANDROID_SERIAL=emulator-5554
+          timeout 200 "$adb" wait-for-device
+          for i in {1..70}; do
+            [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ] || break
+            kill -0 "$pid"
+            sleep 2
+          done
+          test "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          sleep 10
+          "$adb" shell input keyevent 82
+          "$adb" install --no-incremental build/app/outputs/flutter-apk/app-debug.apk
+          timeout 210 python3 tool/android-quick-play-diagnostic.py "$adb" "$RUNNER_TEMP"
