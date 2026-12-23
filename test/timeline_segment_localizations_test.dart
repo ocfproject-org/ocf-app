@@ -261,9 +261,13 @@ void main() {
         expect(saved.presets.first.fixedFrames, 12 * timelineRate);
         expect(Directory('${root.path}/media').existsSync(), isFalse);
 
-        await _tap(tester, find.byTooltip('Remove block 1'));
+        final options = TimelineOptionsCopy(locale.toLanguageTag());
+        await _tap(tester, find.byTooltip(options.timelineRemoveBlock(1)));
         await _reveal(tester, find.text(blockName));
-        await _reveal(tester, find.text('1. ${copy.segDefaultBlockName(1)}'));
+        await _reveal(
+          tester,
+          find.text(options.timelineNumberedBlock(1, copy.segDefaultBlockName(1))),
+        );
         expect(tester.takeException(), isNull);
       },
     );
