@@ -356,6 +356,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -372,6 +373,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function()? openLibrary;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -838,7 +840,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await (widget.openLibrary ?? ManagedLibrary.open)();
       try {
         await WebBackupStore(library.root).initializePracticeCountingDefault();
       } on Exception {
