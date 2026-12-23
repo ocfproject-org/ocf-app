@@ -218,7 +218,8 @@ assert (root / 'pulse.sock').is_socket()
 assert root.name.startswith('ocf-timeline-package.')
 assert root.resolve().is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve())
 sink = 'ocf_fixture'
-source = root / 'Quick Play A-B.wav'
+source = root / 'home' / 'Quick Play A-B.wav'
+assert source.parent == Path(os.environ['HOME'])
 with wave.open(str(source), 'wb') as out:
     out.setparams((2, 2, rate, 0, 'NONE', 'not compressed'))
     period = b''.join(struct.pack(
@@ -237,6 +238,8 @@ def stream_present():
     return bool(pulse('list', 'short', 'sink-inputs').strip())
 
 def audio_metrics():
+    assert pulse('get-sink-volume', sink).count('100%') == 2
+    assert pulse('get-sink-mute', sink).strip().endswith('no')
     # The source must already be playing steadily. Capture one full period
     # many times at the tail, avoiding monitor startup and UI ramps.
     with tempfile.TemporaryFile() as output:
@@ -343,6 +346,7 @@ try:
         # Actual resampled reference must have the intended asymmetric
         # polarity and RMS before comparing application gain.
         assert all(abs(a - b) < .01 for a, b in zip(reference[ch], expected)), (ch, reference)
+    print(f'Pulse reference signed peaks/RMS verified: {reference}', flush=True)
 finally:
     stop(reference_player)
 until(lambda: not stream_present())
@@ -356,11 +360,23 @@ with (root / 'app.log').open('ab') as log:
         find('Play or loop audio without creating a session.')
         click('Audio file')
         click('Open an audio file')
-        until(open_audio_dialog)
-        subprocess.run(args + ['key', 'ctrl+l'], check=True)
-        subprocess.run(args + ['type', '--clearmodifiers', '--delay', '1', str(source)], check=True)
-        subprocess.run(args + ['key', 'Return'], check=True)
+        dialog = until(open_audio_dialog)
+        # Select the source using the actual GTK folder sidebar and file
+        # list, not a key chord whose target can be the search entry.
+        def dialog_click(caption, role=None):
+            node = until(lambda: next((item for item, names in elements()
+                if caption in names and inside(item, dialog)
+                and item.getState().contains(pyatspi.STATE_SHOWING)
+                and (role is None or item.getRole() == role)), None))
+            extent = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+            assert extent.width > 0 and extent.height > 0, (caption, extent)
+            subprocess.run(args + ['mousemove', str(extent.x + extent.width // 2),
+                                   str(extent.y + extent.height // 2), 'click', '1'], check=True)
+        dialog_click('Home')
+        dialog_click(source.name)
+        dialog_click('Open', pyatspi.ROLE_PUSH_BUTTON)
         until(lambda: open_audio_dialog() is None)
+        print(f'GTK selected {source.name} from isolated Home folder.', flush=True)
         find('Until stopped')
         click('Until stopped')
         find('No background')
