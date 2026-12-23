@@ -735,6 +735,13 @@ class TimelineStore {
 
   Future<WorkingTimeline> read() => PortableStoreAccess.read(root, _read);
 
+  /// Only a synthesized draft is eligible for localized default title copy.
+  Future<({WorkingTimeline draft, bool isNew})> readForEditor() =>
+      PortableStoreAccess.read(root, () async {
+        final exists = await _file.exists();
+        return (draft: await _read(exists: exists), isNew: !exists);
+      });
+
   /// Commit only against the exact reviewed draft, never against a named
   /// session. Exclusive access prevents a competing save, removal or backup
   /// from changing the data between review validation and atomic write.
@@ -763,8 +770,8 @@ class TimelineStore {
         clearArtwork: true,
       );
 
-  Future<WorkingTimeline> _read() async {
-    if (!await _file.exists()) {
+  Future<WorkingTimeline> _read({bool? exists}) async {
+    if (!(exists ?? await _file.exists())) {
       return (
         timeline: SessionTimeline(title: 'My timeline', blocks: []),
         presets: <SessionSegment>[],

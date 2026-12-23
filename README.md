@@ -36,7 +36,7 @@ you installed outside this channel.
 
 - **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below distinguish Android Preview from the older Labs gallery reference. Builds that explicitly include experimental sources also offer independent visual input, smooth flow, a manual Focus profile reference, and measured stereo where the packaged native analyzer is available; audio playback is unchanged.
 
-For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). Regular Android Preview and Play rehearsal helpers and the pinned-renderer [Linux rehearsal](docs/LINUX_EYES_OPEN.md#experimental-visual-source-rehearsal) can explicitly opt in; standard public builds do not enable these options.
+For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). The [ordinary release capability plan](docs/ORDINARY_RELEASE_CAPABILITIES.md) prepares these sources for future Android Preview, Play signing inputs and pinned-renderer Linux candidates; its workflow change still requires review. Older builds do not gain these options automatically; actual signed or installed-device validation remains separate.
 
 ## Screenshots
 
@@ -121,6 +121,7 @@ App source and original synthetic fixtures are Apache-2.0. See the [license](LIC
 - New features need matching [app guide, README, and screenshot evidence](docs/FEATURE_COVERAGE.md) before merge.
 - See the [milestone plan](docs/milestones/M1_PLAN.md), [acceptance checks](docs/milestones/M1_ACCEPTANCE.md), and [portable session format](docs/SESSION_PACKS.md).
 - Translating? Start with the [translation contributor guide](localization/CONTRIBUTING.md). Keep existing English wording and behavior unchanged.
+- Preparing ordinary Android or desktop release inputs? See the [source-local package capabilities and signing boundaries](docs/ORDINARY_RELEASE_CAPABILITIES.md).
 
 ### Set up and test
 
