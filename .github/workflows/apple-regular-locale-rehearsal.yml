@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  PRODUCT: 036dec7064aa01df9ba7ac32b9b86bee6128d273
+  PRODUCT: 19b3b6aa1fa7fc4fe6dde9cc3c3dfcc13a6432e8
   VERSION: 0.1.0-alpha.9003
   BUILD: '9003'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'

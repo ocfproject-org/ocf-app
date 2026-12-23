@@ -4,7 +4,7 @@ Ordinary Linux and Windows builds can opt in to the same ES/PT-BR provisional te
 
 ## Building a marked native target
 
-Use a disposable source archive and the same pinned source projection used for Android. Stage with `packaging/regular-locale-payload.py --channel <channel> --app-revision <source> --version-name <version> --version-code <build> stage ...` and register it with `packaging/register-regular-locale-payload.py`, never in the developer's checkout. Use `github-linux-deb` for the DEB and `github-windows-preview` for the Windows ZIP/Setup payload (both contain the same PE runner). The release version is Alpha and build number matches the normal desktop release; Windows PE build fields must fit 16 bits. Set all four build-only environment variables for configuring the native runner:
+Use a disposable source archive and the same pinned source projection used for Android. Stage with `packaging/regular-locale-payload.py --channel <channel> --app-revision <source> --version-name <version> --version-code <build> stage ...` and register it with `packaging/register-regular-locale-payload.py` using the same explicit `--channel`, `--app-revision`, `--version-name` and `--version-code`, never in the developer's checkout. Test-only receipt-derived registration requires the explicit `--test-use-receipt-identity` option and is not a release input. Use `github-linux-deb` for the DEB and `github-windows-preview` for the Windows ZIP/Setup payload (both contain the same PE runner). The release version is Alpha and build number matches the normal desktop release; Windows PE build fields must fit 16 bits. Set all four build-only environment variables for configuring the native runner:
 
 - `OCF_DESKTOP_LOCALE_PAYLOAD=1`
 - `OCF_DESKTOP_LOCALE_REVISION=<source>`

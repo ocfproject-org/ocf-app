@@ -1,1 +1,1 @@
-Add release-bound provisional Spanish and Brazilian Portuguese text packs to eligible macOS and iOS preview builds; official recordings remain English.
+Prepare opt-in, release-bound provisional Spanish and Brazilian Portuguese text packs for macOS and iOS previews. Native and installed acceptance remains pending; existing public Apple behavior is unchanged.

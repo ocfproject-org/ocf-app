@@ -18,6 +18,15 @@ git -c core.autocrlf=false -c core.eol=lf archive "$PRODUCT" | tar -xf - -C "$so
 python3 "$repo/packaging/test/apple-locale-startup-witness.py" "$source_tmp/source"
 cd "$source_tmp/source"
 payload="$RUNNER_TEMP/paired-apple/$CHANNEL"
+# Independently assert the target identity before the native marker is written.
+python3 - "$payload" "$CHANNEL" "$PRODUCT" "$VERSION" "$BUILD" <<'PY'
+import runpy, sys
+from pathlib import Path
+payload, channel, revision, version, code = sys.argv[1:]
+gate = runpy.run_path("packaging/regular-locale-payload.py")
+expected = gate["receipt"](gate["load_pins"](), channel, revision, version, int(code))
+assert Path(payload, gate["RECEIPT"]).read_bytes() == gate["encode"](expected)
+PY
 python3 packaging/prepare-apple-regular-locale.py "$PWD" "$payload"
 export OCF_REGULAR_LOCALE_FIXTURES="$payload"
 flutter pub get --enforce-lockfile

@@ -49,6 +49,82 @@ class LinuxRendererPackageTest(unittest.TestCase):
                 else:
                     self.assertEqual(0, result.returncode, result)
 
+    def test_unwind_response_depends_on_exact_engine_exports(self):
+        script = SCRIPT.parents[1] / "linux/runner/linux_unwind_options.cmake"
+        for mode in ("leaked", "private", "invalid", "failed"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as scratch:
+                root = Path(scratch)
+                engine = root / "libflutter_linux_gtk.so"
+                engine.touch()
+                nm = root / "nm"
+                nm.write_text(
+                    "#!/bin/bash\n"
+                    "case \"$MODE\" in\n"
+                    "failed) exit 1 ;;\n"
+                    "invalid) echo '000 T unrelated_symbol' ;;\n"
+                    "*) echo '000 T fl_dart_project_new'; "
+                    "[[ \"$MODE\" != leaked ]] || echo '100 T _Unwind_RaiseException' ;;\n"
+                    "esac\n",
+                    encoding="utf-8",
+                )
+                nm.chmod(0o700)
+                output = root / "unwind.rsp"
+                result = subprocess.run(
+                    ["cmake", f"-DENGINE={engine}", f"-DNM={nm}",
+                     f"-DOUTPUT={output}", "-P", script],
+                    text=True, capture_output=True, check=False,
+                    env={**os.environ, "MODE": mode},
+                )
+                if mode in ("invalid", "failed"):
+                    self.assertNotEqual(0, result.returncode, result)
+                    self.assertFalse(output.exists())
+                else:
+                    self.assertEqual(0, result.returncode, result)
+                    expected = ("-Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state\n"
+                                if mode == "leaked" else "")
+                    self.assertEqual(expected, output.read_text())
+                    # A compiler-driver response file must accept all flags
+                    # as one linker option, not pass stray flags to clang.
+                    source = root / "probe.cc"
+                    source.write_text("int main() { return 0; }\n", encoding="utf-8")
+                    binary = root / "probe"
+                    subprocess.run(
+                        ["clang++", f"@{output}", source, "-o", binary],
+                        check=True, capture_output=True,
+                    )
+                    if mode == "leaked":
+                        dynamic = subprocess.check_output(
+                            ["readelf", "-d", binary], text=True,
+                        )
+                        first = next(line for line in dynamic.splitlines()
+                                     if "(NEEDED)" in line)
+                        self.assertIn("[libgcc_s.so.1]", first)
+
+    def test_leaked_unwinder_rejects_wrong_runner_order_before_probe(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            bundle = root / "bundle"
+            (bundle / "lib").mkdir(parents=True)
+            (bundle / "lib/libflutter_linux_gtk.so").touch()
+            (bundle / "ocf_preview").touch()
+            tools = root / "tools"
+            tools.mkdir()
+            bodies = {
+                "nm": "echo '000 T fl_dart_project_new'; echo '100 T _Unwind_RaiseException'\n",
+                "readelf": "echo ' (NEEDED) [libflutter_linux_gtk.so]'; echo ' (NEEDED) [libgcc_s.so.1]'\n",
+            }
+            for name, body in bodies.items():
+                tool = tools / name
+                tool.write_text("#!/bin/bash\n" + body, encoding="utf-8")
+                tool.chmod(0o700)
+            result = subprocess.run(
+                ["bash", SCRIPT.with_name("check-linux-unwinder.sh"), bundle],
+                text=True, capture_output=True, check=False,
+                env={**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"},
+            )
+            self.assertNotEqual(0, result.returncode, result)
+            self.assertIn("not the first runner dependency", result.stderr)
+
     def test_invalid_renderer_preserves_release_boundary(self):
         cases = {
             "cmp": "differs byte-for-byte",

@@ -3030,7 +3030,7 @@
   "winUpdateDownload": "Download setup",
   "winUpdateCopyInstaller": "Copy installer path",
   "winUpdatePathCopied": "Installer path copied. Open it in File Explorer and follow Windows prompts.",
-  "winUpdateWaiting": "Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.",
+  "winUpdateWaiting": "Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.",
   "winUpdateOpen": "Open Windows setup",
   "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
   "winUpdateNotes": "What’s new in {version}",
@@ -3088,5 +3088,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "playbackEffectsTitle": "Audio effect detected",
+  "playbackEffectsSpatial": "Spatial Audio is on for this output.",
+  "playbackEffectsMono": "Mono Audio is on.",
+  "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
+  "playbackEffectsContinue": "Play anyway"
 }

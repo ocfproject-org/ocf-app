@@ -8977,7 +8977,7 @@ abstract class AppLocalizations {
   /// No description provided for @winUpdateWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.'**
+  /// **'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.'**
   String get winUpdateWaiting;
 
   /// No description provided for @winUpdateOpen.
@@ -9195,6 +9195,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Possible amplitude modulation: {rate} Hz.'**
   String labsMeasuredModulation(String rate);
+
+  /// No description provided for @playbackEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio effect detected'**
+  String get playbackEffectsTitle;
+
+  /// No description provided for @playbackEffectsSpatial.
+  ///
+  /// In en, this message translates to:
+  /// **'Spatial Audio is on for this output.'**
+  String get playbackEffectsSpatial;
+
+  /// No description provided for @playbackEffectsMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono Audio is on.'**
+  String get playbackEffectsMono;
+
+  /// No description provided for @playbackEffectsRecommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'For OCF, turn these effects off to preserve the original left and right channels.'**
+  String get playbackEffectsRecommendation;
+
+  /// No description provided for @playbackEffectsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Play anyway'**
+  String get playbackEffectsContinue;
 }
 
 class _AppLocalizationsDelegate
