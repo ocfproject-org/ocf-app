@@ -18,7 +18,7 @@ int main() {
   mix.transport().start(4);
   mix.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
   for (int i = 0; i < 4; ++i) {
-    assert(result[i].left == Mixer::lane_headroom && result[i].right == 0);
+    assert(result[i].left == 1.f && result[i].right == 0);
   }
   for (int i = 4; i < 8; ++i) {
     assert(result[i].left == 0 && result[i].right == 0);
@@ -27,9 +27,9 @@ int main() {
   mix.gain(1, 1, 4);
   mix.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
   for (int i = 0; i < 8; ++i) {
-    assert(result[i].left == Mixer::lane_headroom);
-    assert(std::fabs(result[i].right - Mixer::lane_headroom *
-                     std::min(i + 1, 4) / 4) < 1e-6f);
+    const auto g = std::min(i + 1, 4) / 4.f;
+    assert(std::fabs(result[i].left - 1.f / (1.f + g)) < 1e-6f);
+    assert(std::fabs(result[i].right - g / (1.f + g)) < 1e-6f);
   }
   mix.gain(2, 1, 0);
   mix.gain(3, 1, 0);
@@ -63,6 +63,30 @@ int main() {
   mix.transport().resume();
   mix.render(result.data(), result.size(), {left.data(), right.data(), speech.data()});
   for (const auto frame : result) assert(frame.left == 0 && frame.right == 0);
+
+  // Quick Play without a background has the same unity gain; a second
+  // active source reserves headroom but keeps the selected stereo ratio.
+  Mixer quick;
+  quick.master(1.f, 0);
+  quick.gain(0, 1.f, 0);
+  left.fill({.99f, -.73f});
+  right.fill({.99f, -.73f});
+  quick.transport().start();
+  quick.render(result.data(), result.size(), {left.data(), nullptr, nullptr});
+  for (const auto frame : result)
+    assert(frame.left == .99f && frame.right == -.73f);
+  quick.gain(0, .4f, 0);
+  quick.gain(1, .2f, 0);
+  quick.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
+  for (const auto frame : result) {
+    assert(std::fabs(frame.left - .99f * .6f) < 1e-6f);
+    assert(std::fabs(frame.right + .73f * .6f) < 1e-6f);
+  }
+  quick.gain(0, 1.f, 0);
+  quick.gain(1, 1.f, 0);
+  quick.render(result.data(), result.size(), {left.data(), right.data(), nullptr});
+  for (const auto frame : result)
+    assert(frame.left == .99f && frame.right == -.73f);
 
   // Full recordings should retain decoded samples at 100%, including
   // asymmetric channels and nearly full-scale peaks.

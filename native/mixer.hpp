@@ -116,19 +116,25 @@ class Mixer {
     const auto part = transport_.take(frames);
     for (std::uint32_t i = 0; i < part.frames; ++i) {
       Stereo mix{};
+      float active_gain = 0.f;
       for (std::size_t lane = 0; lane < file_lanes; ++lane) {
         const auto g = levels_[lane].advance();
         if (const auto* samples = files[lane]) {
+          active_gain += g;
           mix.left += safe(samples[i].left) * g;
           mix.right += safe(samples[i].right) * g;
         }
       }
       const auto g = levels_[noise_lane].advance();
       if (noise_enabled_) {
+        active_gain += g;
         mix.left += noise_left_.sample(noise_kind_) * g;
         mix.right += noise_right_.sample(noise_kind_) * g;
       }
-      const auto out = lane_headroom * master_.advance() *
+      // No signal-dependent gain: preserve the configured relative lane
+      // levels and use headroom only when their combined bound exceeds unity.
+      // Both channels use the same gain; inactive lanes reserve nothing.
+      const auto out = master_.advance() / std::max(1.f, active_gain) *
                        transport_.timer_gain(part.first + i);
       output[i] = {mix.left * out, mix.right * out};
     }
