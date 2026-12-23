@@ -37,6 +37,15 @@ class OfficialSaveDownload extends ChangeNotifier {
   final bool _android;
   OfficialTransfer? _transfer;
   bool _disposed = false;
+  AppLocalizations? _notificationCopy;
+  VoidCallback? _refreshAndroidCopy;
+
+  void updateNotificationCopy(AppLocalizations copy) {
+    if (_disposed || _notificationCopy?.localeName == copy.localeName) return;
+    _notificationCopy = copy;
+    _refreshAndroidCopy?.call();
+  }
+
   bool _draining = false;
   String? _handoffToken;
   final _queue = <_SaveKey, _SaveRequest>{};
@@ -168,13 +177,15 @@ class OfficialSaveDownload extends ChangeNotifier {
         ) ?? false;
     Future<void> publish() async {
       final value = token;
-      if (value == null || transfer.cancelled) return;
+      if (value == null || transfer.cancelled || _disposed ||
+          !identical(_transfer, transfer)) return;
+      final notificationCopy = _notificationCopy ?? copy;
       try {
         await ManagedLibrary.channel.invokeMethod<void>(
           'progressOfficialPackDownloadService',
           {
             'token': value,
-            'status': status?.call(copy) ?? '',
+            'status': status?.call(notificationCopy) ?? '',
             'percent': progress == null || progress == 1
                 ? null : (progress! * 100).round(),
           },
@@ -184,13 +195,18 @@ class OfficialSaveDownload extends ChangeNotifier {
       }
     }
 
+    _refreshAndroidCopy = () => unawaited(publish());
     try {
       if (_android) {
         try {
+          final startingCopy = _notificationCopy ?? copy;
           token = await ManagedLibrary.channel.invokeMethod<String>(
             'startOfficialPackDownloadService',
-            {'title': offer.title, 'status': status?.call(copy)},
+            {'title': offer.title, 'status': status?.call(startingCopy)},
           );
+          if ((_notificationCopy ?? copy).localeName != startingCopy.localeName) {
+            unawaited(publish());
+          }
           if (_disposed) transfer.cancel();
           final value = token;
           if (value != null) {
@@ -255,6 +271,7 @@ class OfficialSaveDownload extends ChangeNotifier {
               : copy.officialStatusReleaseFailed;
       return false;
     } finally {
+      _refreshAndroidCopy = null;
       monitor?.cancel();
       if (!_disposed && _queue.isNotEmpty && token != null) {
         _handoffToken = token;

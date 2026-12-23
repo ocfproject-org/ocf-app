@@ -64,6 +64,7 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_save_download.dart';
+import 'offline_editions_page.dart';
 import 'official_audio_preference.dart';
 import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
@@ -398,6 +399,15 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final copy = ocfStrings(context);
+    _quickPresetDownloads.updateNotificationCopy(copy);
+    _officialSaveDownload.updateNotificationCopy(copy);
+    refreshOfflineEditionNotificationCopy(copy);
+  }
+
   ForegroundDirectUpdates? _directUpdates;
   LocalPreviewInstaller? _previewInstaller;
   NativeEngine? _engine;
