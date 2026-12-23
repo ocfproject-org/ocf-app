@@ -145,6 +145,6 @@
       "docs/screenshots/function-detail-linux.png",
       "docs/screenshots/create-linux.png"
     ],
-    "capture": "Existing Linux screenshots are shared guide/Create navigation references only, not Apple captures or a supported Apple multilingual release. Apple native and installed acceptance is pending; capture the verified Mac/iOS interface after those checks."
+    "capture": "Existing Linux screenshots are shared guide/Create navigation references only, not Apple captures or a supported Apple multilingual release. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
   }
 }
