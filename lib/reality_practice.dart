@@ -14,6 +14,8 @@ const realityNightmareTip =
     'A recurring nightmare or an impossible scene can be a cue to wonder whether you’re dreaming. If you become lucid and feel ready, try changing one small detail or imagining a calmer place. You don’t have to stay in a frightening scene, and noticing doesn’t guarantee control.';
 
 typedef RealityGuideCopy = ({
+  String question,
+  String intro,
   String choose,
   String heading,
   String other,
@@ -23,6 +25,8 @@ typedef RealityGuideCopy = ({
 /// Localizes the native guide, not saved checks or scheduled notifications.
 RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
   'es' => (
+    question: '¿Estoy soñando?',
+    intro: 'Haz una pausa y fíjate en lo que observas de verdad. Haz una comprobación solo cuando sea seguro parar y prestar atención.',
     choose: 'Elegir una comprobación y recordatorios',
     heading: 'Crea el hábito',
     other: 'Otras comprobaciones que puedes probar',
@@ -36,6 +40,8 @@ RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
     ],
   ),
   'pt-BR' => (
+    question: 'Estou sonhando?',
+    intro: 'Faça uma pausa e preste atenção ao que você realmente observa. Só faça uma checagem quando for seguro parar e prestar atenção.',
     choose: 'Escolher uma checagem e lembretes',
     heading: 'Crie o hábito',
     other: 'Outras checagens para experimentar',
@@ -49,6 +55,8 @@ RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
     ],
   ),
   _ => (
+    question: 'Am I dreaming?',
+    intro: 'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',
     choose: 'Choose check and reminders',
     heading: 'Build the habit',
     other: 'Other checks to try',
