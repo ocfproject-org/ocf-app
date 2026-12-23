@@ -5,8 +5,12 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/about.dart';
 import 'package:ocf_preview/app_changelog_page.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+
+Future<AppBuildInfo> _installedBuild() async =>
+    const AppBuildInfo(version: version);
 
 const version = '0.1.0-alpha.247';
 const english = 'Maintenance release. No user-facing app changes.';
@@ -35,6 +39,10 @@ void main() {
                 ? utf8.encode('{')
                 : File(notesPath).readAsBytesSync()
             : null;
+        final aboutRoute = state == 'exact' && locale.languageCode != 'en';
+        if (aboutRoute) {
+          expect(notes!.length, greaterThanOrEqualTo(50 * 1024));
+        }
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         var requestedTranslation = false;
@@ -68,14 +76,27 @@ void main() {
               AppLocalizations.delegate,
               ...GlobalMaterialLocalizations.delegates,
             ],
-            home: const AppChangelogPage(installedVersion: version),
+            home: aboutRoute
+                ? Scaffold(
+                    body: SingleChildScrollView(
+                      child: AppBuildInfoCard(load: _installedBuild),
+                    ),
+                  )
+                : const AppChangelogPage(installedVersion: version),
           ),
         );
+        if (aboutRoute) {
+          await tester.pumpAndSettle();
+          final changelog = find.text(strings.settingsCopyChangelog);
+          await tester.ensureVisible(changelog);
+          await tester.tap(changelog);
+        }
         await tester.runAsync(() async {
           final ready = find.text(strings.clLatest);
           for (var i = 0; i < 160 && ready.evaluate().isEmpty; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 25));
             await tester.pump(const Duration(milliseconds: 35));
+            if (aboutRoute) expect(find.text(strings.clNoNotes), findsNothing);
           }
           expect(ready, findsOneWidget);
         });
