@@ -184,7 +184,9 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         await _tap(tester, keep);
-        final edit = find.byTooltip('Edit block 1');
+        final edit = find.byTooltip(
+          TimelineOptionsCopy(locale.toLanguageTag()).timelineEditBlock(1),
+        );
         await _tap(tester, edit, before: true);
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         expect(tester.widget<TextField>(title).controller!.text, blockName);
