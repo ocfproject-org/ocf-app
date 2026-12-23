@@ -44,7 +44,10 @@ void main() {
           home: PracticeReader(
             destination: PracticeReaderDestination.reality,
             loadLibrary: () async => {},
-            loadCatalog: () async => (categories: {}, lines: []),
+            loadCatalog: () async => (
+              categories: <String, String>{},
+              lines: <Map<String, Object?>>[],
+            ),
             importBackup: () async {},
             openRealitySettings: () async {},
           ),
