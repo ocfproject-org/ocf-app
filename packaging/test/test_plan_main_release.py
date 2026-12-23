@@ -84,6 +84,46 @@ class ReleaseTrainTest(unittest.TestCase):
                 NEWER, [self.release(121), android]
             ), MOD.ANCHOR)
 
+    def test_personal_signing_iphone_receipt_requires_exact_unique_pair(self):
+        tag = f"{MOD.TAG}122"
+        legacy = f"ocf-preview_{tag[1:]}_iphoneos_arm64_personal-signing.ipa"
+        current = f"ocf-{tag}-iphone-arm64-personal-signing.ipa"
+
+        def release_pair(ipa, checksum):
+            row = self.release(122)
+            row["assets"][0]["name"] = ipa
+            row["assets"][1]["name"] = checksum
+            return row
+
+        with self.fake_git({tag: OLDER}):
+            for pair in ((legacy, "SHA256SUMS-ios.txt"),
+                         (legacy, "SHA256SUMS-iphone.txt"),
+                         (current, f"{current}.sha256")):
+                with self.subTest(pair=pair):
+                    row = release_pair(*pair)
+                    self.assertEqual(MOD.published_baseline(
+                        NEWER, [self.release(121), row]), OLDER)
+                    for index in (0, 1):
+                        duplicate = release_pair(*pair)
+                        duplicate["assets"].append(dict(duplicate["assets"][index]))
+                        self.assertEqual(MOD.published_baseline(
+                            NEWER, [self.release(121), duplicate]), MOD.ANCHOR)
+                        for key, value in (("digest", None), ("state", "new")):
+                            damaged = release_pair(*pair)
+                            damaged["assets"][index][key] = value
+                            self.assertEqual(MOD.published_baseline(
+                                NEWER, [self.release(121), damaged]), MOD.ANCHOR)
+            for pair in ((legacy, f"{current}.sha256"),
+                         (current, "SHA256SUMS-ios.txt"),
+                         (legacy.replace("iphoneos", "iphonesimulator"), "SHA256SUMS-ios.txt"),
+                         (legacy.replace("arm64", "x64"), "SHA256SUMS-ios.txt"),
+                         (legacy.replace("iphoneos_arm64_personal-signing",
+                                         "ios_arm64_requires-signing"), "SHA256SUMS-ios.txt"),
+                         (current.replace("personal-signing", "unsigned"), f"{current}.sha256")):
+                with self.subTest(pair=pair):
+                    self.assertEqual(MOD.published_baseline(
+                        NEWER, [self.release(121), release_pair(*pair)]), MOD.ANCHOR)
+
     def test_published_moved_tag_does_not_silently_fall_back(self):
         with self.fake_git({f"{MOD.TAG}122": INVALID}):
             with self.assertRaisesRegex(ValueError, "tag does not match"):

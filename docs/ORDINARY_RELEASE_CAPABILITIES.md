@@ -61,3 +61,7 @@ are checked in the packaged DEB. The normal desktop publication and checksum
 gates remain unchanged.
 
 The proposed automatic locale attachment remains Android-specific. The cumulative source already contains independent Linux, Windows and opt-in Apple native locale evidence and verified first-frame package rehearsals. Their ordinary workflow staging and signing inputs are not enabled by this patch. Use the explicit native channel/identity described in [desktop packaging](DESKTOP_LOCALE_PAYLOAD.md) and [Apple packaging](APPLE_LOCALE_PAYLOAD.md), not a fictitious Android receipt. Mac signing and notarization remain separate.
+
+## Apple release-history receipts
+
+The version allocator accepts only exact, uniquely uploaded personal-signing IPA receipt pairs on an eligible published first-parent release: historical `ocf-preview_<version>_iphoneos_arm64_personal-signing.ipa` with `SHA256SUMS-ios.txt` or `SHA256SUMS-iphone.txt`, and the newer `ocf-v<version>-iphone-arm64-personal-signing.ipa` with its exact `.sha256` sidecar. These observed public asset names are release-history metadata, not an assertion of Apple signing, installation, or locale acceptance. Simulator, mismatched sidecar, duplicate or undigested assets do not qualify. Other independently verified installer channels retain their existing receipt checks.
