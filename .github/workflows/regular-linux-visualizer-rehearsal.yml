@@ -42,7 +42,7 @@ jobs:
           # Exercise clean pinned-source builds even when lexer/parser generators are installed.
           sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev flex bison
           if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool scrot tesseract-ocr python3-pil
+            sudo apt-get install -y pulseaudio python3-pyatspi dbus-x11 at-spi2-core xdotool scrot tesseract-ocr python3-pil gdb
           fi
           clang++ --version
           for module in libcurl libarchive; do
@@ -113,12 +113,12 @@ jobs:
             bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" || measured_status=$?
             printf 'Baseline startup=%s; measured full route=%s\n' "$baseline_status" "$measured_status"
             if [[ $baseline_status != 0 || $measured_status != 0 ]]; then
-              # Diagnostic only: the launch invocation used in existing
-              # release smoke. A different result cannot pass the safe
-              # graphics startup or the full visualizer acceptance.
+              # Diagnostic only: re-exercise the actual full route against
+              # the same exact measured DEB under GDB. Even if timing changes
+              # the outcome, the original failing required route stays red.
               diagnostic_status=0
-              bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" startup-diagnostic || diagnostic_status=$?
-              printf 'Alternative launch startup diagnostic=%s\n' "$diagnostic_status"
+              OCF_VISUALIZER_DEBUG=1 bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" || diagnostic_status=$?
+              printf 'Full-route native crash diagnostic=%s\n' "$diagnostic_status"
               exit 1
             fi
           fi

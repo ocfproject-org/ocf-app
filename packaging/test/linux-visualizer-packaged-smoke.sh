@@ -65,4 +65,5 @@ timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e 
     /usr/bin/python3 "$1" "$5" "$2" "$3" "$4"
 ' -- "$here/linux-visualizer-packaged-smoke.py" "$work" "$app" "$engine" "$mode" ||
     { cat "$work/app.log" "$work/pulse.log" >&2 2>/dev/null || true; exit 1; }
+if [[ ${OCF_VISUALIZER_DEBUG:-0} == 1 ]]; then cat "$work/app.log"; fi
 printf 'Exact Linux Visualizer package SHA256=%s\n' "$2"

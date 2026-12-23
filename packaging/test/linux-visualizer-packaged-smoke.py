@@ -6,7 +6,9 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
+import signal
 from pathlib import Path
 import struct
 import subprocess
@@ -15,6 +17,7 @@ import time
 import wave
 
 mode = sys.argv[1]
+debug_native = mode == "ui" and os.environ.get("OCF_VISUALIZER_DEBUG") == "1"
 assert mode in {"native", "ui", "startup", "startup-diagnostic"}, mode
 root, app, engine = map(Path, sys.argv[2:])
 title = "Synthetic stereo acceptance"
@@ -476,6 +479,22 @@ def click(caption):
 
 
 def stop_process(process):
+    if debug_native:
+        # The diagnostic debugger owns an isolated process group with the
+        # disposable app. Never leave a stopped inferior or debugger behind.
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait(timeout=5)
+        return
     process.terminate()
     try:
         process.wait(timeout=5)
@@ -506,8 +525,39 @@ def focus_window():
 
 with (root / "app.log").open("wb") as log:
     launch_flag = "--enable-software-rendering" if mode == "startup-diagnostic" else "--safe-graphics"
-    process = subprocess.Popen([str(app), launch_flag],
-                               stdout=log, stderr=subprocess.STDOUT)
+    command = [str(app), launch_flag]
+    if debug_native:
+        # Run the exact packaged launcher (its own Mesa safe-graphics env)
+        # under GDB. Continue every throw, including expected download errors,
+        # and dump all native thread stacks on the actual fatal signal.
+        # This is failure diagnosis only; it cannot turn the normal job green.
+        commands = root / "native-diagnostic.gdb"
+        commands.write_text("""set pagination off
+set confirm off
+set debuginfod enabled off
+set disable-randomization off
+set follow-fork-mode parent
+set detach-on-fork on
+set follow-exec-mode same
+set breakpoint pending on
+catch throw
+commands
+silent
+printf "\\nOCF native C++ throw witness\\n"
+bt 14
+continue
+end
+handle SIGABRT stop print pass
+run
+printf "\\nOCF native termination witness\\n"
+thread apply all bt 24
+info sharedlibrary
+quit
+""")
+        command = ["gdb", "-q", "-nx", "-batch", "-x", str(commands),
+                   "--args", "/bin/sh", *command]
+    process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
+                               start_new_session=debug_native)
     try:
         focus_window()
         find("Listen")
