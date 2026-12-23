@@ -98,15 +98,15 @@ void main() {
         }
 
         Future<SessionTimeline> saveAndRead() async {
-          await tester.ensureVisible(find.text('Save timeline'));
-          await tester.tap(find.text('Save timeline'));
+          await tester.ensureVisible(find.text(copy.timelineSave));
+          await tester.tap(find.text(copy.timelineSave));
           await tester.pump();
           await waitUntil(
             tester,
             () =>
                 tester
                     .widget<OutlinedButton>(
-                      find.widgetWithText(OutlinedButton, 'Save timeline'),
+                      find.widgetWithText(OutlinedButton, copy.timelineSave),
                     )
                     .onPressed !=
                 null,

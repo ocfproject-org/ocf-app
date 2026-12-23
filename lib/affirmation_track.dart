@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/practice_boundary_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'navigation_path.dart';
@@ -42,6 +43,14 @@ SessionTimeline buildAffirmationTrack({
   );
   track.resolveDurations({voice.key: voice, if (bed != null) bed.key: bed});
   return track;
+}
+
+/// The session is already saved; pinning is a separate, failed operation.
+class AffirmationTrackPinFailure extends FormatException {
+  const AffirmationTrackPinFailure()
+    : super(
+        'Track saved, but it could not be pinned. You can add it from My Morning.',
+      );
 }
 
 enum _ScriptSource { none, morning, custom }
@@ -137,7 +146,11 @@ class _AffirmationTrackPageState extends State<AffirmationTrackPage> {
     try {
       await work();
     } on FormatException catch (e) {
-      if (mounted) setState(() => _status = e.message);
+      if (mounted) {
+        setState(() {
+          _status = affirmationTrackError(ocfStrings(context), e);
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _status = ocfStrings(context).atFailed);
     } finally {
