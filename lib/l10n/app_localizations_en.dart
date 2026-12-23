@@ -276,6 +276,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes the app’s menus and translated controls. Recording language and cue wording do not change.';
 
   @override
+  String get regularLanguageHelp =>
+      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.';
+
+  @override
   String get languageLoadError => 'Could not read the saved app language.';
 
   @override
@@ -5156,6 +5160,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.';
 
   @override
+  String get directInstallOpenSettings => 'Open Android install settings';
+
+  @override
+  String get directInstallSourceReady =>
+      'Android now allows OCF Preview to request installation. Tap Download verified update to continue.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Couldn’t open Android install settings. You can open the GitHub release instead.';
+
+  @override
   String get directInstallInvalid =>
       'The package did not pass verification. Nothing was installed.';
 
@@ -5251,4 +5266,240 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Couldn\'t remove the temporary package. It remains available for this login.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'In $start · Out $end · $duration long';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'With no audio selected, this is a timed silent block.';
+
+  @override
+  String get timelineBackgroundLabel => 'Continuous background noise';
+
+  @override
+  String get timelineBackgroundOff => 'None';
+
+  @override
+  String get timelineBackgroundWhite => 'White noise';
+
+  @override
+  String get timelineBackgroundPink => 'Pink noise';
+
+  @override
+  String get timelineBackgroundBrown => 'Brown noise';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Plays underneath the entire timeline, including timed blocks with no audio.';
+
+  @override
+  String get timelineCueLabel => 'Block transition sound';
+
+  @override
+  String get timelineCueOff => 'None';
+
+  @override
+  String get timelineCueChime => 'Gentle chime';
+
+  @override
+  String get timelineCueGong => 'Soft gong';
+
+  @override
+  String get timelineCueHelp =>
+      'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'Transition sound follows the actual bed join, which can start before In.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'This audio engine does not support silent blocks, background noise, or transition sounds.';
+
+  @override
+  String get timelineOptionalSounds => 'Optional timeline sounds';
+
+  @override
+  String get helpTimelineSounds =>
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.';
+
+  @override
+  String get helpTimelineClock =>
+      'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.';
+
+  @override
+  String get winUpdateCheck => 'Check for Windows updates';
+
+  @override
+  String get winUpdateNone => 'No newer Windows setup is available.';
+
+  @override
+  String get winUpdateError =>
+      'Could not verify the Windows update. Try again or visit the official releases page.';
+
+  @override
+  String get winUpdateDownload => 'Download setup';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copy installer path';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Installer path copied. Open it in File Explorer and follow Windows prompts.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.';
+
+  @override
+  String get winUpdateOpen => 'Open Windows setup';
+
+  @override
+  String get winUpdateUnsigned =>
+      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Windows update $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Windows Setup updates';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.';
+
+  @override
+  String get winUpdateOpenNotes => 'Open release notes';
+
+  @override
+  String get translationReportReport => 'Report a translation problem';
+
+  @override
+  String get translationReportLabel => 'Provisional community translation';
+
+  @override
+  String get translationReportDraftButton => 'Open email draft';
+
+  @override
+  String get translationReportDiscordButton => 'Open official OCF Discord';
+
+  @override
+  String get translationReportCopyButton => 'Copy template';
+
+  @override
+  String get translationReportPrivacy =>
+      'Review the template and add your correction in your email or on Discord. The app sends nothing.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'Could not open email. You can copy the template.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'Could not open Discord. You can copy the link shown here.';
+
+  @override
+  String get translationReportCopied => 'Template copied.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'Could not copy the template. You can select the text.';
+
+  @override
+  String get translationReportLanguage => 'Language';
+
+  @override
+  String get translationReportReference => 'Reference';
+
+  @override
+  String get translationReportSurface => 'Surface';
+
+  @override
+  String get translationReportVersion => 'App version';
+
+  @override
+  String get translationReportUnknown => 'Not available';
+
+  @override
+  String get translationReportCorrection => 'Suggested correction';
+
+  @override
+  String get labsVisualSource => 'Visual source';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (default)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Independent signal (silent, not Focus-linked)';
+
+  @override
+  String get labsVisualSourceFlow => 'Smooth flow (silent)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Focus profile reference (slow, not phase-synced)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Measured stereo (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'Measured analysis is unavailable on this build.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Waiting for four seconds of continuous stereo audio…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Multiple or ambiguous signals. No measured visual control.';
+
+  @override
+  String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'One candidate: left $left Hz, right $right Hz, difference $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possible amplitude modulation: $rate Hz.';
+  }
+
+  @override
+  String get playbackEffectsTitle => 'Audio effect detected';
+
+  @override
+  String get playbackEffectsSpatial => 'Spatial Audio is on for this output.';
+
+  @override
+  String get playbackEffectsMono => 'Mono Audio is on.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'For OCF, turn these effects off to preserve the original left and right channels.';
+
+  @override
+  String get playbackEffectsContinue => 'Play anyway';
 }

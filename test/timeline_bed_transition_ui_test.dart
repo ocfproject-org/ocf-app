@@ -64,6 +64,10 @@ void main() {
         );
         await tester.runAsync(() => store.write(legacy, []));
         final copy = await AppLocalizations.delegate.load(locale);
+        Finder menuWith(String label) => find.byWidgetPredicate(
+          (widget) => widget is DropdownMenu<int> && (widget.label as Text?)?.data == label,
+        );
+        final bedMenu = menuWith(copy.timelineBedTransitionLabel);
         Future<void> mount() async {
           await tester.pumpWidget(
             MaterialApp(
@@ -79,21 +83,22 @@ void main() {
           await waitUntil(
             tester,
             () => tester
-                .widget<DropdownMenu<int>>(find.byType(DropdownMenu<int>))
+                .widget<DropdownMenu<int>>(bedMenu)
                 .enabled,
           );
         }
 
-        Future<void> select(String label) async {
-          final menu = find.byType(DropdownMenu<int>);
+        Future<void> select(String label, {Finder? from}) async {
+          final menu = from ?? bedMenu;
           await tester.ensureVisible(menu);
           await tester.tap(menu);
           await tester.pumpAndSettle();
-          await tester.tap(find.text(label).last);
+          await tester.tap(find.text(label).hitTestable().last);
           await tester.pumpAndSettle();
         }
 
         Future<SessionTimeline> saveAndRead() async {
+          await tester.ensureVisible(find.text('Save timeline'));
           await tester.tap(find.text('Save timeline'));
           await tester.pump();
           await waitUntil(
@@ -112,7 +117,7 @@ void main() {
         await mount();
         expect(
           (tester
-                      .widget<DropdownMenu<int>>(find.byType(DropdownMenu<int>))
+                      .widget<DropdownMenu<int>>(bedMenu)
                       .label
                   as Text)
               .data,
@@ -120,7 +125,7 @@ void main() {
         );
         expect(
           tester
-              .widget<DropdownMenu<int>>(find.byType(DropdownMenu<int>))
+              .widget<DropdownMenu<int>>(bedMenu)
               .initialSelection,
           0,
         );
@@ -135,12 +140,36 @@ void main() {
         await mount();
         expect(
           tester
-              .widget<DropdownMenu<int>>(find.byType(DropdownMenu<int>))
+              .widget<DropdownMenu<int>>(bedMenu)
               .initialSelection,
           4 * timelineRate,
         );
         await select(copy.timelineBedTransitionAuto);
         expect((await saveAndRead()).toJson(), legacy.toJson());
+        tester.view.physicalSize = const Size(320, 1700);
+        await tester.pump();
+        Future<void> expandSounds() async {
+          final title = find.text(copy.timelineOptionalSounds);
+          await tester.ensureVisible(title);
+          await tester.tap(title);
+          await tester.pumpAndSettle();
+        }
+        await expandSounds();
+        final noise = find.widgetWithText(DropdownButtonFormField<int>, copy.timelineBackgroundLabel);
+        final cue = find.widgetWithText(DropdownButtonFormField<int>, copy.timelineCueLabel);
+        expect(tester.state<FormFieldState<int>>(noise).value, -1);
+        expect(tester.state<FormFieldState<int>>(cue).value, -1);
+        await select(copy.timelineBackgroundPink, from: noise);
+        await select(copy.timelineCueGong, from: cue);
+        final mixed = await saveAndRead();
+        expect(mixed.background, TimelineBackground.pink);
+        expect(mixed.transitionCue, TimelineTransitionCue.gong);
+        await tester.pumpWidget(const SizedBox());
+        await mount();
+        await expandSounds();
+        expect(tester.state<FormFieldState<int>>(noise).value, 1);
+        expect(tester.state<FormFieldState<int>>(cue).value, 1);
+        expect(tester.takeException(), isNull);
       },
     );
   }

@@ -279,6 +279,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Muda os menus e controles traduzidos do aplicativo. Não muda o idioma das gravações nem o texto dos comandos de ativação.';
 
   @override
+  String get regularLanguageHelp =>
+      'O espanhol e o português do Brasil incluem textos e comandos de ativação provisórios traduzidos para a prática pessoal. As gravações oficiais mantêm seu idioma original.';
+
+  @override
   String get languageLoadError =>
       'Não foi possível ler o idioma salvo do aplicativo.';
 
@@ -5100,7 +5104,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+      'Caixa de diálogo de atualização do Android Preview com as notas dessa versão, o histórico de versões e um botão para abrir a versão no GitHub.';
 
   @override
   String get helpPreviewUpdatesCheck =>
@@ -5226,6 +5230,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.';
 
   @override
+  String get directInstallOpenSettings =>
+      'Abrir definições de instalação do Android';
+
+  @override
+  String get directInstallSourceReady =>
+      'O Android permite agora que o OCF Preview solicite a instalação. Toque em Transferir atualização verificada para continuar.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Não foi possível abrir as definições de instalação do Android. Pode abrir a versão no GitHub.';
+
+  @override
   String get directInstallInvalid =>
       'O pacote não passou na verificação. Não foi instalado nada.';
 
@@ -5323,6 +5339,244 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get linuxUpdateRemoveFailure =>
       'Não foi possível remover o pacote temporário. Ele continua disponível nesta sessão.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'Início $start · Fim $end · Duração $duration';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duração $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'Sem áudio selecionado, este bloco fica em silêncio pelo tempo definido.';
+
+  @override
+  String get timelineBackgroundLabel => 'Ruído de fundo contínuo';
+
+  @override
+  String get timelineBackgroundOff => 'Nenhum';
+
+  @override
+  String get timelineBackgroundWhite => 'Ruído branco';
+
+  @override
+  String get timelineBackgroundPink => 'Ruído rosa';
+
+  @override
+  String get timelineBackgroundBrown => 'Ruído marrom';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Toca ao fundo durante toda a sequência, inclusive nos blocos cronometrados sem áudio.';
+
+  @override
+  String get timelineCueLabel => 'Som de transição entre blocos';
+
+  @override
+  String get timelineCueOff => 'Nenhum';
+
+  @override
+  String get timelineCueChime => 'Sino suave';
+
+  @override
+  String get timelineCueGong => 'Gongo suave';
+
+  @override
+  String get timelineCueHelp =>
+      'Toca quando o áudio do próximo bloco começa a entrar ou no horário de início quando não há transição antecipada. Não toca no início da reprodução. Ao avançar para o meio do som, o restante é ignorado.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'O som acompanha a transição real, que pode começar antes do início do bloco.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'Este mecanismo de áudio não oferece suporte a blocos silenciosos, ruído de fundo ou sons de transição.';
+
+  @override
+  String get timelineOptionalSounds => 'Sons opcionais da sequência';
+
+  @override
+  String get helpTimelineSounds =>
+      'Em Criar → Sequência → Sons opcionais da sequência, você pode adicionar ruído branco, rosa ou marrom contínuo e escolher um sino ou gongo para as transições. As duas opções vêm desativadas. Para criar um bloco silencioso, defina uma duração fixa e deixe o fundo e a voz vazios. Se ativar o ruído contínuo, ele continua tocando durante esse bloco.';
+
+  @override
+  String get helpTimelineClock =>
+      'Início e Fim mostram os tempos de cada bloco na sequência. O som pode começar antes do início se o fundo seguinte entrar com uma transição antecipada. Não toca ao iniciar a sequência, e ao avançar para o meio do som, o restante é ignorado. A reprodução e a exportação FLAC usam a mesma mistura.';
+
+  @override
+  String get winUpdateCheck => 'Verificar atualizações para Windows';
+
+  @override
+  String get winUpdateNone =>
+      'Não há um instalador do Windows mais recente disponível.';
+
+  @override
+  String get winUpdateError =>
+      'Não foi possível verificar a atualização do Windows. Tente novamente ou visite a página oficial de versões.';
+
+  @override
+  String get winUpdateDownload => 'Baixar instalador';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copiar caminho do instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Caminho copiado. Abra o instalador no Explorador de Arquivos e siga as instruções do Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Aguardando o Windows. Verifique na barra de tarefas se há um aviso de segurança ou do instalador e confira-o lá. Você pode fechar esta janela e continuar usando o OCF enquanto o Windows responde. Não abra uma segunda cópia.';
+
+  @override
+  String get winUpdateOpen => 'Abrir o instalador do Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novidades da versão $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Atualização do Windows $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Atualizações do instalador do Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'Na edição instalada para seu usuário do Windows, abra Configurações → Sobre o OCF → Verificar atualizações para Windows. Você decide se quer baixar uma versão mais recente. Não há verificações nem downloads automáticos. As edições portáteis e da loja são atualizadas pelos próprios canais.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Depois de verificar o download, decida se quer abrir o instalador. Ele não é assinado e o Windows pode mostrar um aviso. Salve seu trabalho e feche o OCF normalmente se o instalador pedir. Cancele para continuar usando sua versão atual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas da versão';
+
+  @override
+  String get translationReportReport => 'Relatar um problema de tradução';
+
+  @override
+  String get translationReportLabel => 'Tradução da comunidade (provisória)';
+
+  @override
+  String get translationReportDraftButton => 'Abrir rascunho de e-mail';
+
+  @override
+  String get translationReportDiscordButton => 'Abrir Discord oficial do OCF';
+
+  @override
+  String get translationReportCopyButton => 'Copiar modelo';
+
+  @override
+  String get translationReportPrivacy =>
+      'Revise o modelo e acrescente a correção no seu e-mail ou no Discord. O app não envia nada.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'Não foi possível abrir o e-mail. Você pode copiar o modelo.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'Não foi possível abrir o Discord. Você pode copiar o link exibido aqui.';
+
+  @override
+  String get translationReportCopied => 'Modelo copiado.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'Não foi possível copiar o modelo. Você pode selecionar o texto.';
+
+  @override
+  String get translationReportLanguage => 'Idioma';
+
+  @override
+  String get translationReportReference => 'Referência';
+
+  @override
+  String get translationReportSurface => 'Seção';
+
+  @override
+  String get translationReportVersion => 'Versão do app';
+
+  @override
+  String get translationReportUnknown => 'Não disponível';
+
+  @override
+  String get translationReportCorrection => 'Sugestão de correção';
+
+  @override
+  String get labsVisualSource => 'Fonte visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Áudio (padrão)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Sinal independente (silencioso, sem vínculo com Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Referência de perfil Focus (lenta, sem sincronização de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'A análise medida não está disponível nesta versão.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Aguardando quatro segundos de áudio estéreo contínuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possível modulação de amplitude: $rate Hz.';
+  }
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5513,9 +5767,83 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.';
 
   @override
+  String get directInstallOpenSettings =>
+      'Abrir configurações de instalação do Android';
+
+  @override
+  String get directInstallSourceReady =>
+      'O Android agora permite que o OCF Preview solicite a instalação. Toque em Baixar atualização verificada para continuar.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Não foi possível abrir as configurações de instalação do Android. Você pode abrir a versão no GitHub.';
+
+  @override
   String get directInstallInvalid =>
       'O pacote não passou na verificação. Nada foi instalado.';
 
   @override
   String get directInstallCancelled => 'Download da atualização cancelado.';
+
+  @override
+  String get labsVisualSource => 'Fonte visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Áudio (padrão)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Sinal independente (silencioso, sem vínculo com Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Fluxo suave (silencioso)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Referência de perfil Focus (lenta, sem sincronização de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'A análise medida não está disponível nesta versão.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Aguardando quatro segundos de áudio estéreo contínuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Sinais múltiplos ou ambíguos. Sem controle visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possível modulação de amplitude: $rate Hz.';
+  }
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }

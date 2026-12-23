@@ -391,6 +391,8 @@ class ReplaceAudioReferences {
         wakingMarkers: timeline.wakingMarkers,
         wakingTailFrames: timeline.wakingTailFrames,
         bedTransitionFrames: timeline.bedTransitionFrames,
+        background: timeline.background,
+        transitionCue: timeline.transitionCue,
         templateOrigin: timeline.templateOrigin,
         personalFunctionId: timeline.personalFunctionId,
       );

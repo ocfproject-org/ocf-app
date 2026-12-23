@@ -13,6 +13,7 @@ import 'diagnostics_page.dart';
 import 'direct_update_settings.dart';
 import 'privacy_policy_page.dart';
 import 'project_links.dart';
+import 'windows_setup_update_action.dart';
 
 class AppBuildInfo {
   const AppBuildInfo({this.version, this.number, this.dateUtc});
@@ -112,6 +113,8 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                 ),
                 if (widget.directUpdates case final updates?)
                   updates,
+                if (info.version case final version?)
+                  WindowsSetupUpdateAction(version: version),
                 Text(
                   copy.settingsCopyBuildNumber(
                     info.number ?? copy.settingsCopyBuildMissing,

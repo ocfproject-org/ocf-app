@@ -1,0 +1,16 @@
+# Desktop locale payload admission
+
+Ordinary Linux and Windows builds can opt in to the same ES/PT-BR provisional text pair as the Android release. Existing English resources, stable IDs, translated cue data and local user recordings are unchanged. The native channel identifies the compiled target and binds the exact staged receipt; the Dart loader verifies the receipt, all 17 localized assets, 5 English assets and the complete semantic model before exposing either locale. Unmarked, malformed, cross-platform, partial and version-mismatched payloads remain on the existing English path. The marker is a build binding, not a publisher signature or a claim about the current OS installation method.
+
+## Building a marked native target
+
+Use a disposable source archive and the same pinned source projection used for Android. Stage with `packaging/regular-locale-payload.py --channel <channel> --app-revision <source> --version-name <version> --version-code <build> stage ...` and register it with `packaging/register-regular-locale-payload.py` using the same explicit `--channel`, `--app-revision`, `--version-name` and `--version-code`, never in the developer's checkout. Test-only receipt-derived registration requires the explicit `--test-use-receipt-identity` option and is not a release input. Use `github-linux-deb` for the DEB and `github-windows-preview` for the Windows ZIP/Setup payload (both contain the same PE runner). The release version is Alpha and build number matches the normal desktop release; Windows PE build fields must fit 16 bits. Set all four build-only environment variables for configuring the native runner:
+
+- `OCF_DESKTOP_LOCALE_PAYLOAD=1`
+- `OCF_DESKTOP_LOCALE_REVISION=<source>`
+- `OCF_DESKTOP_LOCALE_VERSION=<version>`
+- `OCF_DESKTOP_LOCALE_BUILD=<build>`
+
+Build Release with `--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true`, `--dart-define=OCF_APP_VERSION=<version>` and `--dart-define=OCF_APP_BUILD=<build>`. On Windows pass matching native `--build-name` and `--build-number` as usual. Do not set the flag for a plain English target. Existing desktop updater authorization remains independent. After packaging, extract in scratch and apply `verify-desktop-tree` to the actual Flutter assets with the same receipt arguments, verify native executable/version/layout and exercise Settings and English fallback in the packaged app. This is a nonpublication packaging capability; it does not automatically enable locale packs in existing release workflows.
+
+macOS/iOS use the separate [Apple native bundle binding](APPLE_LOCALE_PAYLOAD.md), not the Linux or Windows native evidence channels. No localized official audio is implied.

@@ -60,6 +60,60 @@ final _receiptBody = utf8.encode(
   }),
 );
 
+// Exact published Alpha.247 visible notes and receipt marker (the unrelated
+// compressed bundled history footer is omitted). Reconstruct the public
+// 844-byte two-ABI receipt from the release metadata and verify its digest.
+const _maintenance247Body = '''
+# OCF App 0.1.0-alpha.247
+
+Test release.
+
+- Maintenance release. No user-facing app changes.
+
+Source: 26fe7ade4106cdd4c9662d9685bcaaefaec92efe
+Previous release source: c812a5412f312c127ab607e979e4b1250be20f06
+
+## Desktop downloads
+Only packages listed under Assets are available for this version. Check the corresponding SHA-256 file before installing.
+- **Linux:** unsigned Debian package for Ubuntu/Pop!_OS 24.04 x86-64. Install or upgrade with `sudo apt install ./<downloaded-file>.deb`; do not uninstall first.
+- **Windows:** unsigned Windows 11 x64 portable ZIP. Extract the entire archive to a new folder and launch `ocf_preview.exe`. Keep your existing app data.
+- Back up from OCF Settings before switching channels. These are preview builds, not store updates.
+
+<!-- ocf-desktop-release-source:26fe7ade4106cdd4c9662d9685bcaaefaec92efe -->
+<!-- ocf-release-plan:v1 v0.1.0-alpha.247 26fe7ade4106cdd4c9662d9685bcaaefaec92efe c812a5412f312c127ab607e979e4b1250be20f06 171b6a56f8ccc010ea99b4dc5f348cccba79f8c396715f25415d8866624318e3 f4b4c1a786db97a257f622e0ed3f6f1bf31734d34804b60e4b0e4e49b36c529b -->
+''';
+const _maintenance247Receipt = '''
+{
+  "schema": 1,
+  "tag": "v0.1.0-alpha.247",
+  "assets": [
+    {
+      "file": "ocf-preview_0.1.0-alpha.247_android_arm64.apk",
+      "package": "org.ocfproject.ocf.preview",
+      "abi": "arm64-v8a",
+      "build": 2247,
+      "minimumSdk": 24,
+      "signerSha256": "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c",
+      "bytes": 35752035,
+      "sha256": "89184146c20e5b2562756c5df3688235ba3699806163ab06efe962018d5eb9bb"
+    },
+    {
+      "file": "ocf-preview_0.1.0-alpha.247_android_x64.apk",
+      "package": "org.ocfproject.ocf.preview",
+      "abi": "x86_64",
+      "build": 2247,
+      "minimumSdk": 24,
+      "signerSha256": "768a3401447d67b780010c0b2cd14b12cd294fd5f4fe9a3c3935b6894672e88c",
+      "bytes": 37279825,
+      "sha256": "2b2b9cda13c1e9ba9a0b0c05f2a8f9c59f25011311a4a9243f1f0fa88d866098"
+    }
+  ]
+}
+''';
+const _maintenance247ReceiptHash =
+    '973a66614495f959d56a06057950623f7b700d4bfc1bcd10090beb0e91c5be81';
+const _maintenanceLine = '- Maintenance release. No user-facing app changes.';
+
 Map<String, Object?> _asset(String file, String hash, int bytes) => {
   'name': file,
   'browser_download_url': '$_releaseHost/$_tag/$file',
@@ -144,6 +198,104 @@ void main() {
       expect(result?.changelog, contains('Correctly scoped'));
       expect(result?.changelog, isNot(contains('Other history')));
       expect(requests, hasLength(2));
+    },
+  );
+
+  test(
+    'Alpha.247 maintenance update shows only its own release notes',
+    () async {
+      final installed = parseInstalledAndroidPreview({
+        ..._device,
+        'version': '0.1.0-alpha.246',
+        'build': 2246,
+      })!.channel;
+      const tag = 'v0.1.0-alpha.247';
+      final receipt = utf8.encode(_maintenance247Receipt);
+      expect(receipt, hasLength(844));
+      expect(sha256.convert(receipt).toString(), _maintenance247ReceiptHash);
+
+      Map<String, Object?> asset(String file, String hash, int bytes) => {
+        ..._asset(file, hash, bytes),
+        'browser_download_url': '$_releaseHost/$tag/$file',
+      };
+      Future<DirectUpdateOffer?> check(String body) async {
+        final checker = AndroidPreviewUpdateChecker(
+          get: (uri, _, _) async => uri.host == 'api.github.com'
+              ? _inventory([
+                  {
+                    ..._release(tag, [
+                      asset(
+                        'ocf-preview_0.1.0-alpha.247_android_arm64.apk',
+                        '89184146c20e5b2562756c5df3688235ba3699806163ab06efe962018d5eb9bb',
+                        35752035,
+                      ),
+                      asset(
+                        'ocf-preview_0.1.0-alpha.247_android_x64.apk',
+                        '2b2b9cda13c1e9ba9a0b0c05f2a8f9c59f25011311a4a9243f1f0fa88d866098',
+                        37279825,
+                      ),
+                      asset(
+                        androidUpdateReceiptName,
+                        _maintenance247ReceiptHash,
+                        receipt.length,
+                      ),
+                    ], body: body),
+                    'prerelease': true,
+                  },
+                ])
+              : _reply(body: receipt),
+        );
+        return checker.check(installed);
+      }
+
+      final grouped = _maintenance247Body.replaceFirst(
+        _maintenanceLine,
+        '## Installation and updates\n\n$_maintenanceLine',
+      );
+      for (final body in [_maintenance247Body, grouped]) {
+        final offer = await check(body);
+        expect(offer?.asset.tag, tag);
+        expect(offer?.asset.build, 2247);
+        expect(
+          offer?.changelog,
+          '## 0.1.0-alpha.247\n\nInstallation and updates\n\n$_maintenanceLine',
+        );
+      }
+      // No arbitrary headerless text, mixed notes, wrong version/source, or
+      // cumulative changelog is accepted. Valid receipt eligibility is unchanged.
+      for (final body in [
+        _maintenance247Body.replaceFirst(_maintenanceLine, '- Other content.'),
+        _maintenance247Body.replaceFirst(
+          _maintenanceLine,
+          '$_maintenanceLine\n- Extra.',
+        ),
+        _maintenance247Body.replaceFirst(
+          _maintenanceLine,
+          '## Fixes\n$_maintenanceLine',
+        ),
+        _maintenance247Body.replaceFirst(
+          _maintenanceLine,
+          '- Extra.\n$_maintenanceLine',
+        ),
+        _maintenance247Body.replaceFirst(
+          'OCF App 0.1.0-alpha.247',
+          'OCF App 0.1.0-alpha.246',
+        ),
+        _maintenance247Body.replaceFirst('Source: 26fe7ade', 'Source: invalid'),
+        grouped.replaceFirst(
+          _maintenanceLine,
+          '$_maintenanceLine\n## Fixes\n- Extra.',
+        ),
+        grouped.replaceFirst(
+          _maintenanceLine,
+          '$_maintenanceLine\n- **Full Changelog**',
+        ),
+        grouped.replaceFirst(_maintenanceLine, '$_maintenanceLine\n- /compare/'),
+      ]) {
+        final offer = await check(body);
+        expect(offer?.asset.build, 2247);
+        expect(offer?.changelog, isNull, reason: body.split('Source:').first);
+      }
     },
   );
 

@@ -165,8 +165,23 @@ def published_baseline(source, releases):
                    "SHA256SUMS-windows.txt"} <= digested
         android = (f"ocf-preview_{tag[1:]}_android_arm64.apk" in digested
                    and bool({"SHA256SUMS", "SHA256SUMS-android.txt"} & digested))
-        iphone = {f"ocf-preview_{tag[1:]}_ios_arm64_requires-signing.ipa",
-                  "SHA256SUMS-ios.txt"} <= digested
+        # Historical personal-signing IPA receipt pairs, not signing or
+        # device-install evidence. Newer releases use a per-file sidecar.
+        legacy_ipa = f"ocf-preview_{tag[1:]}_iphoneos_arm64_personal-signing.ipa"
+        current_ipa = f"ocf-{tag}-iphone-arm64-personal-signing.ipa"
+        iphone_pairs = (
+            (legacy_ipa, "SHA256SUMS-ios.txt"),
+            (legacy_ipa, "SHA256SUMS-iphone.txt"),
+            (current_ipa, f"{current_ipa}.sha256"),
+        )
+        iphone = any(
+            set(pair) <= digested and all(
+                sum(isinstance(asset, dict) and asset.get("name") == name
+                    for asset in assets) == 1
+                for name in pair
+            )
+            for pair in iphone_pairs
+        )
         if not (linux or windows or android or iphone):
             continue
         if git("rev-parse", f"refs/tags/{tag}^{{commit}}") != eligible[tag]:

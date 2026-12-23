@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'Changes the app’s menus and translated controls. Recording language and cue wording do not change.'**
   String get languageHelp;
 
+  /// No description provided for @regularLanguageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.'**
+  String get regularLanguageHelp;
+
   /// No description provided for @languageLoadError.
   ///
   /// In en, this message translates to:
@@ -8644,6 +8650,24 @@ abstract class AppLocalizations {
   /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
   String get directInstallNotAllowed;
 
+  /// No description provided for @directInstallOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android install settings'**
+  String get directInstallOpenSettings;
+
+  /// No description provided for @directInstallSourceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Android now allows OCF Preview to request installation. Tap Download verified update to continue.'**
+  String get directInstallSourceReady;
+
+  /// No description provided for @directInstallSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open Android install settings. You can open the GitHub release instead.'**
+  String get directInstallSettingsFailed;
+
   /// No description provided for @directInstallInvalid.
   ///
   /// In en, this message translates to:
@@ -8799,6 +8823,408 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove the temporary package. It remains available for this login.'**
   String get linuxUpdateRemoveFailure;
+
+  /// No description provided for @timelineBlockClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In {start} · Out {end} · {duration} long'**
+  String timelineBlockClock(String start, String end, String duration);
+
+  /// No description provided for @timelineBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String timelineBlockDuration(String duration);
+
+  /// No description provided for @timelineSilentBlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With no audio selected, this is a timed silent block.'**
+  String get timelineSilentBlockHint;
+
+  /// No description provided for @timelineBackgroundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous background noise'**
+  String get timelineBackgroundLabel;
+
+  /// No description provided for @timelineBackgroundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineBackgroundOff;
+
+  /// No description provided for @timelineBackgroundWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White noise'**
+  String get timelineBackgroundWhite;
+
+  /// No description provided for @timelineBackgroundPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink noise'**
+  String get timelineBackgroundPink;
+
+  /// No description provided for @timelineBackgroundBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown noise'**
+  String get timelineBackgroundBrown;
+
+  /// No description provided for @timelineBackgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays underneath the entire timeline, including timed blocks with no audio.'**
+  String get timelineBackgroundHelp;
+
+  /// No description provided for @timelineCueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block transition sound'**
+  String get timelineCueLabel;
+
+  /// No description provided for @timelineCueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineCueOff;
+
+  /// No description provided for @timelineCueChime.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle chime'**
+  String get timelineCueChime;
+
+  /// No description provided for @timelineCueGong.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft gong'**
+  String get timelineCueGong;
+
+  /// No description provided for @timelineCueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.'**
+  String get timelineCueHelp;
+
+  /// No description provided for @timelineCueTimingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition sound follows the actual bed join, which can start before In.'**
+  String get timelineCueTimingHint;
+
+  /// No description provided for @timelineMixEngineUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio engine does not support silent blocks, background noise, or transition sounds.'**
+  String get timelineMixEngineUnsupported;
+
+  /// No description provided for @timelineOptionalSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional timeline sounds'**
+  String get timelineOptionalSounds;
+
+  /// No description provided for @helpTimelineSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.'**
+  String get helpTimelineSounds;
+
+  /// No description provided for @helpTimelineClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.'**
+  String get helpTimelineClock;
+
+  /// No description provided for @winUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Windows updates'**
+  String get winUpdateCheck;
+
+  /// No description provided for @winUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer Windows setup is available.'**
+  String get winUpdateNone;
+
+  /// No description provided for @winUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Windows update. Try again or visit the official releases page.'**
+  String get winUpdateError;
+
+  /// No description provided for @winUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download setup'**
+  String get winUpdateDownload;
+
+  /// No description provided for @winUpdateCopyInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy installer path'**
+  String get winUpdateCopyInstaller;
+
+  /// No description provided for @winUpdatePathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer path copied. Open it in File Explorer and follow Windows prompts.'**
+  String get winUpdatePathCopied;
+
+  /// No description provided for @winUpdateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.'**
+  String get winUpdateWaiting;
+
+  /// No description provided for @winUpdateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Windows setup'**
+  String get winUpdateOpen;
+
+  /// No description provided for @winUpdateUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.'**
+  String get winUpdateUnsigned;
+
+  /// No description provided for @winUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String winUpdateNotes(String version);
+
+  /// No description provided for @winUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows update {version}'**
+  String winUpdateVersion(String version);
+
+  /// No description provided for @winUpdateHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Setup updates'**
+  String get winUpdateHelpTitle;
+
+  /// No description provided for @winUpdateHelpCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.'**
+  String get winUpdateHelpCheck;
+
+  /// No description provided for @winUpdateHelpConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.'**
+  String get winUpdateHelpConsent;
+
+  /// No description provided for @winUpdateOpenNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release notes'**
+  String get winUpdateOpenNotes;
+
+  /// No description provided for @translationReportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a translation problem'**
+  String get translationReportReport;
+
+  /// No description provided for @translationReportLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional community translation'**
+  String get translationReportLabel;
+
+  /// No description provided for @translationReportDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email draft'**
+  String get translationReportDraftButton;
+
+  /// No description provided for @translationReportDiscordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open official OCF Discord'**
+  String get translationReportDiscordButton;
+
+  /// No description provided for @translationReportCopyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy template'**
+  String get translationReportCopyButton;
+
+  /// No description provided for @translationReportPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the template and add your correction in your email or on Discord. The app sends nothing.'**
+  String get translationReportPrivacy;
+
+  /// No description provided for @translationReportEmailFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open email. You can copy the template.'**
+  String get translationReportEmailFailure;
+
+  /// No description provided for @translationReportDiscordFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Discord. You can copy the link shown here.'**
+  String get translationReportDiscordFailure;
+
+  /// No description provided for @translationReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Template copied.'**
+  String get translationReportCopied;
+
+  /// No description provided for @translationReportCopyFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the template. You can select the text.'**
+  String get translationReportCopyFailure;
+
+  /// No description provided for @translationReportLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get translationReportLanguage;
+
+  /// No description provided for @translationReportReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get translationReportReference;
+
+  /// No description provided for @translationReportSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface'**
+  String get translationReportSurface;
+
+  /// No description provided for @translationReportVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get translationReportVersion;
+
+  /// No description provided for @translationReportUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get translationReportUnknown;
+
+  /// No description provided for @translationReportCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested correction'**
+  String get translationReportCorrection;
+
+  /// No description provided for @labsVisualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual source'**
+  String get labsVisualSource;
+
+  /// No description provided for @labsVisualSourceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio (default)'**
+  String get labsVisualSourceAudio;
+
+  /// No description provided for @labsVisualSourceIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent signal (silent, not Focus-linked)'**
+  String get labsVisualSourceIndependent;
+
+  /// No description provided for @labsVisualSourceFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth flow (silent)'**
+  String get labsVisualSourceFlow;
+
+  /// No description provided for @labsVisualSourceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus profile reference (slow, not phase-synced)'**
+  String get labsVisualSourceReference;
+
+  /// No description provided for @labsVisualSourceMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured stereo (experimental)'**
+  String get labsVisualSourceMeasured;
+
+  /// No description provided for @labsMeasuredUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured analysis is unavailable on this build.'**
+  String get labsMeasuredUnavailable;
+
+  /// No description provided for @labsMeasuredWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for four seconds of continuous stereo audio…'**
+  String get labsMeasuredWaiting;
+
+  /// No description provided for @labsMeasuredAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple or ambiguous signals. No measured visual control.'**
+  String get labsMeasuredAmbiguous;
+
+  /// No description provided for @labsMeasuredNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No reliable stereo pair was measured.'**
+  String get labsMeasuredNoSignal;
+
+  /// No description provided for @labsMeasuredCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.'**
+  String labsMeasuredCandidate(String left, String right, String difference);
+
+  /// No description provided for @labsMeasuredModulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible amplitude modulation: {rate} Hz.'**
+  String labsMeasuredModulation(String rate);
+
+  /// No description provided for @playbackEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio effect detected'**
+  String get playbackEffectsTitle;
+
+  /// No description provided for @playbackEffectsSpatial.
+  ///
+  /// In en, this message translates to:
+  /// **'Spatial Audio is on for this output.'**
+  String get playbackEffectsSpatial;
+
+  /// No description provided for @playbackEffectsMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono Audio is on.'**
+  String get playbackEffectsMono;
+
+  /// No description provided for @playbackEffectsRecommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'For OCF, turn these effects off to preserve the original left and right channels.'**
+  String get playbackEffectsRecommendation;
+
+  /// No description provided for @playbackEffectsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Play anyway'**
+  String get playbackEffectsContinue;
 }
 
 class _AppLocalizationsDelegate

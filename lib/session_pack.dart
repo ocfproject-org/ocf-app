@@ -501,6 +501,8 @@ class SessionPack {
       wakingMarkers: timeline.wakingMarkers,
       wakingTailFrames: timeline.wakingTailFrames,
       bedTransitionFrames: timeline.bedTransitionFrames,
+      background: timeline.background,
+      transitionCue: timeline.transitionCue,
       blocks: blocks,
     );
     if (planned.sources.length > _maxTimelineMedia) return null;

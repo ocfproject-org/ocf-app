@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/custom_presentation.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
+import 'package:ocf_preview/native_backup_export.dart';
+import 'package:ocf_preview/native_backup_import.dart';
 import 'package:ocf_preview/session_pack.dart';
 import 'package:ocf_preview/session_zip.dart';
 import 'package:ocf_preview/timeline.dart';
@@ -59,6 +61,61 @@ void main() {
     }
   });
 
+  test('silent timeline and standalone preset survive pack and backup', () async {
+    final root = await Directory.systemTemp.createTemp('ocf-silent-portable-');
+    addTearDown(() => root.delete(recursive: true));
+    final source = await Directory('${root.path}/source').create();
+    final target = await Directory('${root.path}/target').create();
+    final work = await Directory('${root.path}/work').create();
+    final hold = SessionSegment(
+      title: 'Hold',
+      fixedFrames: 96000,
+      voices: [],
+    );
+    final timeline = SessionTimeline(title: 'Silent session', blocks: [hold]);
+    final recipe = PackRecipe(
+      timeline.title,
+      MixDraft()..noise = null,
+      [],
+      {},
+      {},
+      timeline,
+    );
+    final encoded = recipe.encode();
+    expect(encoded['schemaVersion'], 1);
+    final nested = encoded['timeline'] as Map<String, Object?>;
+    expect(nested['schemaVersion'], 9);
+    expect(PackRecipe.decode(encoded).encode(), encoded);
+    expect(
+      () => PackRecipe.decode({
+        ...encoded,
+        'timeline': {...nested, 'schemaVersion': 1},
+      }),
+      throwsFormatException,
+    );
+
+    await TimelineStore(source).write(timeline, [hold]);
+    final sourceBytes =
+        await File('${source.path}/session-timeline.json').readAsString();
+    final backup = await prepareNativeBackup(source: source, workParent: work);
+    addTearDown(backup.dispose);
+    final reviewed = await prepareNativeRestore(
+      archive: backup.file,
+      target: target,
+      workParent: work,
+    );
+    addTearDown(reviewed.dispose);
+    expect(reviewed.unresolvedMedia, 0);
+    final targetFile = File('${target.path}/session-timeline.json');
+    expect(await targetFile.exists(), false);
+    await reviewed.apply();
+    final restored = await TimelineStore(target).read();
+    expect(restored.timeline.toJson(), timeline.toJson());
+    expect(restored.presets.single.toJson(), hold.toJson());
+    expect(restored.timeline.resolveDurations({}), [96000]);
+    expect(await targetFile.readAsString(), sourceBytes);
+  });
+
   test('full ZIP keeps exact bytes, repeated inputs once, cues, cover and cap offline', () async {
     final root = await Directory.systemTemp.createTemp('ocf-timeline-pack-');
     addTearDown(() async {
@@ -96,6 +153,8 @@ void main() {
     );
     final timeline = SessionTimeline(
       title: 'Portable timeline proof',
+      background: TimelineBackground.pink,
+      transitionCue: TimelineTransitionCue.chime,
       blocks: [first, follow, first],
       limitFrames: 13 * timelineRate,
     );

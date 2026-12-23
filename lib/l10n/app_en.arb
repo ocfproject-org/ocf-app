@@ -123,6 +123,7 @@
   "@languageHelp": {
     "description": "Explains that app interface language does not replace recordings or cue wording."
   },
+  "regularLanguageHelp": "Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.",
   "languageLoadError": "Could not read the saved app language.",
   "languageSaveError": "Could not save the app language. Try again.",
   "couldNotSavePreference": "Could not save that preference. Try again.",
@@ -2917,6 +2918,9 @@
   "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
   "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
   "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallOpenSettings": "Open Android install settings",
+  "directInstallSourceReady": "Android now allows OCF Preview to request installation. Tap Download verified update to continue.",
+  "directInstallSettingsFailed": "Couldn’t open Android install settings. You can open the GitHub release instead.",
   "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
   "directInstallCancelled": "Update download cancelled.",
   "@directInstallDownloading": {
@@ -2980,5 +2984,114 @@
   "linuxUpdateRemove": "Remove temporary package",
   "linuxUpdateReopen": "Open verified package again",
   "linuxUpdateReopenFailed": "Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.",
-  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login."
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login.",
+  "timelineBlockClock": "In {start} · Out {end} · {duration} long",
+  "timelineBlockDuration": "Duration {duration}",
+  "timelineSilentBlockHint": "With no audio selected, this is a timed silent block.",
+  "@timelineBlockClock": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@timelineBlockDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBackgroundLabel": "Continuous background noise",
+  "timelineBackgroundOff": "None",
+  "timelineBackgroundWhite": "White noise",
+  "timelineBackgroundPink": "Pink noise",
+  "timelineBackgroundBrown": "Brown noise",
+  "timelineBackgroundHelp": "Plays underneath the entire timeline, including timed blocks with no audio.",
+  "timelineCueLabel": "Block transition sound",
+  "timelineCueOff": "None",
+  "timelineCueChime": "Gentle chime",
+  "timelineCueGong": "Soft gong",
+  "timelineCueHelp": "Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.",
+  "timelineCueTimingHint": "Transition sound follows the actual bed join, which can start before In.",
+  "timelineMixEngineUnsupported": "This audio engine does not support silent blocks, background noise, or transition sounds.",
+  "timelineOptionalSounds": "Optional timeline sounds",
+  "helpTimelineSounds": "In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.",
+  "helpTimelineClock": "In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.",
+  "winUpdateCheck": "Check for Windows updates",
+  "winUpdateNone": "No newer Windows setup is available.",
+  "winUpdateError": "Could not verify the Windows update. Try again or visit the official releases page.",
+  "winUpdateDownload": "Download setup",
+  "winUpdateCopyInstaller": "Copy installer path",
+  "winUpdatePathCopied": "Installer path copied. Open it in File Explorer and follow Windows prompts.",
+  "winUpdateWaiting": "Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.",
+  "winUpdateOpen": "Open Windows setup",
+  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
+  "winUpdateNotes": "What’s new in {version}",
+  "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateVersion": "Windows update {version}",
+  "@winUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateHelpTitle": "Windows Setup updates",
+  "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
+  "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
+  "winUpdateOpenNotes": "Open release notes",
+  "translationReportReport": "Report a translation problem",
+  "translationReportLabel": "Provisional community translation",
+  "translationReportDraftButton": "Open email draft",
+  "translationReportDiscordButton": "Open official OCF Discord",
+  "translationReportCopyButton": "Copy template",
+  "translationReportPrivacy": "Review the template and add your correction in your email or on Discord. The app sends nothing.",
+  "translationReportEmailFailure": "Could not open email. You can copy the template.",
+  "translationReportDiscordFailure": "Could not open Discord. You can copy the link shown here.",
+  "translationReportCopied": "Template copied.",
+  "translationReportCopyFailure": "Could not copy the template. You can select the text.",
+  "translationReportLanguage": "Language",
+  "translationReportReference": "Reference",
+  "translationReportSurface": "Surface",
+  "translationReportVersion": "App version",
+  "translationReportUnknown": "Not available",
+  "translationReportCorrection": "Suggested correction",
+  "labsVisualSource": "Visual source",
+  "labsVisualSourceAudio": "Audio (default)",
+  "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
+  "labsVisualSourceFlow": "Smooth flow (silent)",
+  "labsVisualSourceReference": "Focus profile reference (slow, not phase-synced)",
+  "labsVisualSourceMeasured": "Measured stereo (experimental)",
+  "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
+  "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
+  "labsMeasuredAmbiguous": "Multiple or ambiguous signals. No measured visual control.",
+  "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
+  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
+  "@labsMeasuredCandidate": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "@labsMeasuredModulation": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "playbackEffectsTitle": "Audio effect detected",
+  "playbackEffectsSpatial": "Spatial Audio is on for this output.",
+  "playbackEffectsMono": "Mono Audio is on.",
+  "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
+  "playbackEffectsContinue": "Play anyway"
 }

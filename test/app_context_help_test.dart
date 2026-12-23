@@ -142,4 +142,24 @@ void main() {
       },
     );
   }
+  for (final locale in const [Locale('en'), Locale('es'), Locale('pt', 'BR')]) {
+    testWidgets('Timeline sounds help uses installed locale $locale', (tester) async {
+      final copy = await AppLocalizations.delegate.load(locale);
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        home: Scaffold(appBar: AppBar(actions: const [AppHelpButton(AppHelpTopic.create)])),
+      ));
+      await tester.tap(find.byType(AppHelpButton));
+      await tester.pumpAndSettle();
+      final title = find.text(copy.timelineOptionalSounds);
+      await tester.scrollUntilVisible(title, 220);
+      expect(title, findsOneWidget);
+      await tester.scrollUntilVisible(find.text(copy.helpTimelineClock), 220);
+      expect(find.text(copy.helpTimelineSounds), findsOneWidget);
+      expect(find.text(copy.helpTimelineClock), findsOneWidget);
+    });
+  }
+
 }

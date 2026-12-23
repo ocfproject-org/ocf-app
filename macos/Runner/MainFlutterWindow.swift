@@ -1,6 +1,11 @@
 import Cocoa
 import FlutterMacOS
 
+// Replaced only by the verified payload builder in a disposable source archive.
+// Ordinary builds have no locale capability. This is a native build binding,
+// not an assertion of a publisher signature.
+private let regularLocaleBuild: (revision: String, version: String, build: String, digest: String)? = nil
+
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -10,8 +15,37 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerAppDataChannel(messenger: flutterViewController.engine.binaryMessenger)
+    registerRegularLocaleChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
+  }
+
+  private func registerRegularLocaleChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "org.ocfproject.ocf/apple-locale", binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "regularLocaleEvidence" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let mark = regularLocaleBuild,
+            Bundle.main.bundleIdentifier == "org.ocfproject.ocfPreview",
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundlePackageType") as? String) == "APPL",
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) == "0.1.0",
+            (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) == mark.build else {
+        result(nil)
+        return
+      }
+      result([
+        "channel": "apple-macos-preview",
+        "package": "org.ocfproject.ocfPreview",
+        "appRevision": mark.revision,
+        "versionName": mark.version,
+        "versionCode": mark.build,
+        "receiptSha256": mark.digest,
+      ])
+    }
   }
 
   // Keep this channel aligned with the Android/Dart appData contract. Do not

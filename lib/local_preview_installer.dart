@@ -75,6 +75,32 @@ final class LocalPreviewInstaller {
     }
   }
 
+  /// User-triggered only. Android owns the settings screen and permission.
+  Future<bool> openSourceSettings() async {
+    if (!Platform.isAndroid || _busy) return false;
+    try {
+      return await _channel.invokeMethod<bool>(
+            'openPreviewInstallSourceSettings',
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Readiness is only a status check; it never starts an installation.
+  Future<bool> isSourceReady() async {
+    try {
+      return await _sourceStatus() == 'ready';
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   Future<PreviewInstallOutcome> prepareAndHandoff(
     DirectReleaseAsset asset, {
     Future<void>? cancel,

@@ -37,7 +37,10 @@ jobs:
       - name: Install hosted runner dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11 flac
+          if [[ "$MODE" == admission-marked ]]; then
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
       - name: Build exact release AOT DEB and inspect installed About
         run: |
           set -euo pipefail
@@ -54,4 +57,7 @@ jobs:
             bash packaging/build-linux-preview.sh "$package"
           digest=$(sha256sum "$package" | cut -d' ' -f1)
           bash packaging/test/linux-installed-admission.sh "$package" "$digest" "$VERSION" "$MODE"
+          if [[ "$MARKER" == 1 ]]; then
+            bash packaging/test/linux-timeline-packaged-smoke.sh "$package" "$digest"
+          fi
           printf 'Source=%s DEB=%s SHA256=%s version=%s mode=%s\n' "$(git rev-parse HEAD)" "${package##*/}" "$digest" "$VERSION" "$MODE" >> "$GITHUB_STEP_SUMMARY"

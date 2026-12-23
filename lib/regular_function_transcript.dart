@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+// Only an admitted complete text projection is passed to this reader.
+import 'package:material_ui/material_ui.dart';
+
+import 'personal_draft_catalog.dart';
+import 'translation_report.dart';
+
+class RegularFunctionTranscriptPage extends StatefulWidget {
+  const RegularFunctionTranscriptPage({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.locale,
+    required this.loader,
+  });
+
+  final String id, title, locale;
+  final PersonalDraftLoader loader;
+
+  @override
+  State<RegularFunctionTranscriptPage> createState() => _RegularFunctionTranscriptPageState();
+}
+
+class _RegularFunctionTranscriptPageState extends State<RegularFunctionTranscriptPage> {
+  late Future<String> _transcript;
+
+  @override
+  void initState() {
+    super.initState();
+    _transcript = _read();
+  }
+
+  Future<String> _read() async {
+    final draft = await widget.loader.load(widget.locale);
+    if (draft.locale != widget.locale) {
+      throw const PersonalDraftUnavailable(PersonalDraftFailure.invalid);
+    }
+    return draft.require(widget.id).events.map((event) => event.prompt.text).join('\n\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spanish = widget.locale == 'es';
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: FutureBuilder<String>(
+        future: _transcript,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(spanish ? 'No se pudo abrir el guion localizado.' : 'Não foi possível abrir o roteiro localizado.'),
+                TextButton(
+                  onPressed: () => setState(() => _transcript = _read()),
+                  child: Text(spanish ? 'Volver a intentar' : 'Tentar novamente'),
+                ),
+              ],
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(spanish
+                  ? 'Guion completo provisional, sin marcas de tiempo. La grabación oficial y su transcripción de edición siguen en inglés.'
+                  : 'Roteiro completo provisório, sem marcações de tempo. A gravação oficial e a transcrição da edição continuam em inglês.'),
+              TranslationReportEntry(
+                scope: TranslationReviewScope.forView(
+                  locale: widget.locale,
+                  resolvedLocale: widget.locale,
+                  provisional: true,
+                  contextId: widget.id,
+                  surface: TranslationSurface.readingScript,
+                ),
+                showLabel: false,
+              ),
+              const SizedBox(height: 16),
+              SelectableText(snapshot.requireData),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

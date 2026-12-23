@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
+import 'translation_report.dart';
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -136,8 +138,17 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
-List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
+List<HelpArticle> _allAppGuides(
+  AppLocalizations copy, {
+  bool regularLocaleAvailable = false,
+}) => [
   _appGuides.first,
+  if (regularLocaleAvailable)
+    _nativeGuide('app-language', copy.languageLabel, [
+      _nativeSection('personal-practice', copy.helpTopicPractice, [
+        copy.regularLanguageHelp,
+      ]),
+    ]),
   _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
@@ -160,7 +171,29 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpPreviewUpdatesKeepData,
     ]),
   ]),
-  ..._appGuides.skip(1),
+  if (Platform.isWindows)
+    _nativeGuide('app-windows-setup-updates', copy.winUpdateHelpTitle, [
+      _nativeSection('windows-setup-check', copy.winUpdateHelpTitle, [
+        copy.winUpdateHelpCheck,
+        copy.winUpdateHelpConsent,
+      ]),
+    ]),
+  for (final article in _appGuides.skip(1))
+    if (article.id == AppHelpTopic.create.id)
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
+            copy.helpTimelineSounds,
+            copy.helpTimelineClock,
+          ]),
+        ],
+      )
+    else
+      article,
 ];
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
@@ -444,12 +477,14 @@ class ListeningHelpPage extends StatefulWidget {
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
   final Future<bool> Function(Uri) open;
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final bool regularLocaleAvailable;
 
   @override
   State<ListeningHelpPage> createState() => _ListeningHelpPageState();
@@ -465,6 +500,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         builder: (_) => _ArticlePage(
           article: article,
           fragment: fragment,
+          regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
           openRelated: switch (article.id) {
@@ -534,7 +570,10 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
-            final appGuides = _allAppGuides(l10n);
+            final appGuides = _allAppGuides(
+              l10n,
+              regularLocaleAvailable: widget.regularLocaleAvailable,
+            );
             final searching = query.trim().isNotEmpty;
             final results = searching
                 ? help.search(query, within: [...appGuides, ...references])
@@ -597,6 +636,7 @@ class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
     this.fragment,
+    this.regularLocaleAvailable = false,
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
@@ -605,6 +645,7 @@ class _ArticlePage extends StatelessWidget {
   });
   final HelpArticle article;
   final String? fragment;
+  final bool regularLocaleAvailable;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
@@ -650,6 +691,16 @@ class _ArticlePage extends StatelessWidget {
             if (article.id != AppHelpTopic.quickPlay.id &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
+            if (article.id == 'app-language' && regularLocaleAvailable)
+              TranslationReportEntry(
+                scope: TranslationReviewScope.forView(
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                  resolvedLocale: Localizations.localeOf(context).toLanguageTag(),
+                  provisional: true,
+                  contextId: 'app-language',
+                  surface: TranslationSurface.help,
+                ),
+              ),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
                 Semantics(
