@@ -2888,57 +2888,65 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           AppBuildInfoCard(directUpdates: _directUpdateSettings()),
-          Text(
-            l10n.languageLabel,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          Semantics(
-            label: l10n.languageLabel,
-            child: SettingsDropdown<OcfLanguage>(
-              value: widget.language,
-              onChanged: widget.onLanguageChanged,
-              options: {
-                for (final language in widget.languageChoices)
-                  language: switch (language) {
-                    OcfLanguage.device => l10n.systemLanguage,
-                    OcfLanguage.english => 'English',
-                    OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
-                    OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
-                  },
-              },
-            ),
-          ),
-          Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
-          if (widget.languageError)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                widget.languageReadFailed
-                    ? l10n.languageLoadError
-                    : l10n.languageSaveError,
+          // Keep adjacent preferences mounted for narrow-window key traversal.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.languageLabel,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ),
-          const SizedBox(height: 12),
-          Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
-          Semantics(
-            label: l10n.appTheme,
-            child: SettingsDropdown<ThemeMode>(
-              value: widget.themeMode,
-              onChanged: widget.onThemeChanged,
-              options: {
-                ThemeMode.system: l10n.systemTheme,
-                ThemeMode.light: l10n.lightTheme,
-                ThemeMode.dark: l10n.darkTheme,
-              },
-            ),
+              Semantics(
+                label: l10n.languageLabel,
+                child: SettingsDropdown<OcfLanguage>(
+                  value: widget.language,
+                  onChanged: widget.onLanguageChanged,
+                  options: {
+                    for (final language in widget.languageChoices)
+                      language: switch (language) {
+                        OcfLanguage.device => l10n.systemLanguage,
+                        OcfLanguage.english => 'English',
+                        OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
+                        OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
+                      },
+                  },
+                ),
+              ),
+              Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
+              if (widget.languageError)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    widget.languageReadFailed
+                        ? l10n.languageLoadError
+                        : l10n.languageSaveError,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
+              Semantics(
+                label: l10n.appTheme,
+                child: SettingsDropdown<ThemeMode>(
+                  value: widget.themeMode,
+                  onChanged: widget.onThemeChanged,
+                  options: {
+                    ThemeMode.system: l10n.systemTheme,
+                    ThemeMode.light: l10n.lightTheme,
+                    ThemeMode.dark: l10n.darkTheme,
+                  },
+                ),
+              ),
+              Text(l10n.themeDescription),
+              if (_library case final library?) ...[
+                const SizedBox(height: 12),
+                OfficialAudioPreferenceSetting(
+                  key: ValueKey(library.root.path),
+                  root: library.root,
+                ),
+              ],
+            ],
           ),
-          Text(l10n.themeDescription),
           if (_library case final library?) ...[
-            const SizedBox(height: 12),
-            OfficialAudioPreferenceSetting(
-              key: ValueKey(library.root.path),
-              root: library.root,
-            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(

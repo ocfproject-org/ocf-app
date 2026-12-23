@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  PRODUCT: e3a24ce6116e01c9ee39c338999b604251b37ea5
+  PRODUCT: 19b3b6aa1fa7fc4fe6dde9cc3c3dfcc13a6432e8
   VERSION: 0.1.0-alpha.48003
   BUILD: '48003'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
@@ -94,7 +94,7 @@ jobs:
           python3 packaging/test/desktop-locale-startup-witness.py "$work/source"
           cd "$work/source"
           payload="$RUNNER_TEMP/paired-desktop/$CHANNEL"
-          python3 packaging/register-regular-locale-payload.py "$PWD" "$payload"
+          python3 packaging/register-regular-locale-payload.py "$PWD" "$payload" --channel "$CHANNEL" --app-revision "$PRODUCT" --version-name "$VERSION" --version-code "$BUILD"
           export OCF_REGULAR_LOCALE_FIXTURES="$payload"
           flutter pub get --enforce-lockfile
           flutter test --no-pub --reporter expanded test/regular_locale_admission_test.dart
@@ -153,7 +153,7 @@ jobs:
             Push-Location "$work/source"
             try {
               $payload = Join-Path $env:RUNNER_TEMP "paired-desktop/$env:CHANNEL"
-              python packaging/register-regular-locale-payload.py $PWD $payload
+              python packaging/register-regular-locale-payload.py $PWD $payload --channel $env:CHANNEL --app-revision $env:PRODUCT --version-name $env:VERSION --version-code $env:BUILD
               if ($LASTEXITCODE -ne 0) { throw 'Payload registration failed' }
               $env:OCF_DESKTOP_LOCALE_PAYLOAD = '1'
               $env:OCF_DESKTOP_LOCALE_REVISION = $env:PRODUCT
