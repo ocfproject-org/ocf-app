@@ -14,6 +14,7 @@ import time
 import wave
 
 import pyatspi
+from gi.repository import GLib
 
 root = Path(sys.argv[1])
 store = root / 'data/ocf-preview/session-timeline.json'
@@ -45,7 +46,7 @@ def elements():
             yield node, (node.name or '').splitlines()
             queue.extend(reversed([node.getChildAtIndex(i)
                                    for i in range(node.childCount)]))
-        except (LookupError, AttributeError, RuntimeError):
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
             continue
 
 def until(predicate, seconds=30):
@@ -60,18 +61,53 @@ def find(caption):
     return until(lambda: next((node for node, names in elements()
                               if caption in names), None))
 
+def visible_matches(caption, role=None, parent=None):
+    for node, names in elements():
+        try:
+            if (caption in names and (role is None or node.getRole() == role)
+                    and (parent is None or inside(node, parent))
+                    and node.getState().contains(pyatspi.STATE_SHOWING)):
+                yield node
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
+            continue
+
+def fresh_extent(caption, role=None, parent_lookup=None):
+    # A just-restarted Flutter window can briefly expose a stale AT-SPI
+    # proxy. Re-read the *current visible* node before each bounds query;
+    # never replay a click that might already have invoked the action.
+    failures = []
+    for attempt in range(3):
+        try:
+            parent = parent_lookup() if parent_lookup else None
+            if parent_lookup and parent is None:
+                raise LookupError('Accessible dialog no longer visible')
+            for node in visible_matches(caption, role, parent):
+                ext = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+                if ext.width > 0 and ext.height > 0:
+                    return ext
+            failures.append('no visible nonempty extents')
+        except (LookupError, AttributeError, RuntimeError, GLib.Error) as exc:
+            failures.append(str(exc))
+            print(f'AT-SPI extent reacquisition {caption!r} attempt {attempt + 1}: {exc}', flush=True)
+        time.sleep(.3)
+    # An independent fresh traversal on persistent transport/visibility
+    # failure preserves diagnostics instead of using guessed coordinates.
+    raise AssertionError((caption, failures, [names for _, names in elements() if names]))
+
 def click(caption):
-    node = find(caption)
+    node = until(lambda: next(visible_matches(caption), None))
+    # Preserve the existing accessible action path where supported. Only
+    # retry bounds acquisition before physical click; an action that
+    # raises after dispatch is not safe to replay.
     try:
         actions = node.queryAction()
-        for i in range(actions.nActions):
-            if actions.getName(i).lower() in {'click', 'activate', 'press', 'tap'}:
-                if actions.doAction(i):
-                    return
-    except NotImplementedError:
-        pass
-    ext = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-    assert ext.width > 0 and ext.height > 0, (caption, ext)
+        index = next((i for i in range(actions.nActions)
+                      if actions.getName(i).lower() in {'click', 'activate', 'press', 'tap'}), None)
+    except (NotImplementedError, GLib.Error):
+        index = None
+    if index is not None and actions.doAction(index):
+        return
+    ext = fresh_extent(caption)
     subprocess.run(args + ['mousemove', str(ext.x + ext.width // 2),
                            str(ext.y + ext.height // 2), 'click', '1'], check=True)
 
@@ -293,8 +329,8 @@ def set_volume(percent):
     # A click at the right end selects full output through the actual
     # Flutter control. Its native accessible decrease action (or keyboard
     # Left) then selects the exact lower displayed percentage.
-    node = volume_slider()
-    ext = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+    volume_slider()
+    ext = fresh_extent('Volume', pyatspi.ROLE_SLIDER)
     assert ext.width > 20 and ext.height > 0, ext
     subprocess.run(args + ['mousemove', str(ext.x + ext.width - 2),
                            str(ext.y + ext.height // 2), 'click', '1'], check=True)
@@ -360,16 +396,12 @@ with (root / 'app.log').open('ab') as log:
         find('Play or loop audio without creating a session.')
         click('Audio file')
         click('Open an audio file')
-        dialog = until(open_audio_dialog)
+        until(open_audio_dialog)
         # Select the source using the actual GTK folder sidebar and file
         # list, not a key chord whose target can be the search entry.
         def dialog_click(caption, role=None):
-            node = until(lambda: next((item for item, names in elements()
-                if caption in names and inside(item, dialog)
-                and item.getState().contains(pyatspi.STATE_SHOWING)
-                and (role is None or item.getRole() == role)), None))
-            extent = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-            assert extent.width > 0 and extent.height > 0, (caption, extent)
+            until(lambda: next(visible_matches(caption, role, open_audio_dialog()), None))
+            extent = fresh_extent(caption, role, open_audio_dialog)
             subprocess.run(args + ['mousemove', str(extent.x + extent.width // 2),
                                    str(extent.y + extent.height // 2), 'click', '1'], check=True)
         dialog_click('Home')
