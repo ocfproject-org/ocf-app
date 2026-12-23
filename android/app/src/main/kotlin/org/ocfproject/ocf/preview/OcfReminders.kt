@@ -428,6 +428,49 @@ internal class OcfReminders(private val context: Context) {
             .build())
     }
 
+    fun postBackupSaved(name: String, provider: String?) {
+        if (!enabled()) return
+        val text = OcfNotificationText.forApp(context)
+        val title = text.getString(R.string.ocf_backup_complete_title)
+        val destination = provider ?: text.getString(R.string.ocf_backup_selected_location)
+        val detail = text.getString(R.string.ocf_backup_complete_location, name, destination)
+        val open = Intent(context, MainActivity::class.java)
+            .setAction(OPEN)
+            .setData(Uri.parse("ocf-reminder://tap/restore-review"))
+            .putExtra(EXTRA_ACTION, RESTORE_ACTION)
+            .putExtra(EXTRA_TOKEN, routeToken())
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val tap = PendingIntent.getActivity(context, BACKUP_COMPLETE_ID, open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun builder(): Notification.Builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(context, BACKUP_COMPLETE_CHANNEL)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context).setPriority(Notification.PRIORITY_LOW)
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            notifications.createNotificationChannel(NotificationChannel(
+                BACKUP_COMPLETE_CHANNEL, text.getString(R.string.ocf_backup_complete_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ))
+        }
+        val publicNotice = builder()
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(title)
+            .build()
+        notifications.notify(BACKUP_COMPLETE_ID, builder()
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(title)
+            .setContentText(detail)
+            .setStyle(Notification.BigTextStyle().bigText(detail))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicNotice)
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build())
+    }
+
     fun clearRestoreReviewReady() = notifications.cancel(RESTORE_ID)
 
     private fun routeToken(): String {
@@ -465,6 +508,8 @@ internal class OcfReminders(private val context: Context) {
         private const val BED_CONSUMED = "bedtime-v1-consumed"
         private const val NOTIFICATION_ID = 9721
         private const val RESTORE_ID = 9722
+        private const val BACKUP_COMPLETE_ID = 68319
+        private const val BACKUP_COMPLETE_CHANNEL = "ocf-backup-complete-v1"
         private const val RESTORE_CHANNEL = "ocf-backup-review-v1"
         private const val RESTORE_ACTION = "restore-review"
         internal fun previewResource(tone: String?) =

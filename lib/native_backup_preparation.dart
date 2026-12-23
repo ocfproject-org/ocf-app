@@ -10,8 +10,6 @@ import 'native_backup_selection.dart';
 import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
 
-enum NativeBackupPreparationFailure { cancelled, busy, invalid, unavailable }
-
 /// Owns one restore preparation and its review independently of any route.
 /// Retained mode can reopen a verified stage. It never applies data.
 final class NativeBackupPreparation extends ChangeNotifier {
@@ -28,7 +26,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
   SelectiveBackupPhase? _phase;
   String? _reviewName;
   String? _failure;
-  NativeBackupPreparationFailure? _failureKind;
 
   bool get running => _running;
   bool get cancelling => _running && _cancelled;
@@ -37,7 +34,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
   PreparedNativeRestore? get review => _review;
   String? get reviewName => _reviewName;
   String? get failure => _failure;
-  NativeBackupPreparationFailure? get failureKind => _failureKind;
   bool get pending => _pending;
 
   void _publish() {
@@ -227,7 +223,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
     await (NativeBackupReadyReceipt(await workParent())).discardPending();
     _pending = false;
     _failure = null;
-    _failureKind = null;
     _publish();
   }
 
@@ -251,7 +246,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _progress = null;
     _phase = initialPhase;
     _failure = null;
-    _failureKind = null;
     _publish();
     try {
       final review = await prepare(() => _closed || _cancelled, (event) {
@@ -271,12 +265,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
       if (review != null) _pending = false;
       _reviewName = review == null ? null : name ?? fallbackName;
     } catch (error) {
-      _failureKind = switch (error) {
-        NativeBackupCancelled() => NativeBackupPreparationFailure.cancelled,
-        PortableStoreBusy() => NativeBackupPreparationFailure.busy,
-        FormatException() => NativeBackupPreparationFailure.invalid,
-        _ => NativeBackupPreparationFailure.unavailable,
-      };
       _failure = switch (error) {
         NativeBackupCancelled() => 'Backup operation cancelled.',
         PortableStoreBusy() =>
@@ -316,7 +304,6 @@ final class NativeBackupPreparation extends ChangeNotifier {
     _review = null;
     _reviewName = null;
     _failure = null;
-    _failureKind = null;
     _publish();
     return review;
   }

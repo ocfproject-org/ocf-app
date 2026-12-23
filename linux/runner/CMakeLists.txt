@@ -23,6 +23,22 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 find_package(Threads REQUIRED)
 target_link_libraries(${BINARY_NAME} PRIVATE Threads::Threads)
 
+# Flutter 3.50 can export its private LLVM unwinder (flutter/flutter#196402).
+# Inspect the exact engine AFTER flutter_assemble copies it; put GCC unwinding
+# first only when the engine leaks _Unwind_* symbols. No environment override.
+# Remove this temporary link workaround after the pinned engine incorporates
+# flutter/flutter#196451 and the Linux native exception probe passes without it.
+set(OCF_UNWIND_LINK_RESPONSE "${CMAKE_CURRENT_BINARY_DIR}/ocf-unwind-link.rsp")
+add_custom_target(ocf_unwind_link_options
+  COMMAND "${CMAKE_COMMAND}" "-DENGINE=${FLUTTER_LIBRARY}" "-DNM=${CMAKE_NM}"
+    "-DOUTPUT=${OCF_UNWIND_LINK_RESPONSE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/linux_unwind_options.cmake"
+  BYPRODUCTS "${OCF_UNWIND_LINK_RESPONSE}"
+  VERBATIM)
+add_dependencies(ocf_unwind_link_options flutter_assemble)
+add_dependencies(${BINARY_NAME} ocf_unwind_link_options)
+set_property(TARGET ${BINARY_NAME} APPEND PROPERTY LINK_DEPENDS "${OCF_UNWIND_LINK_RESPONSE}")
+target_link_options(${BINARY_NAME} PRIVATE "@${OCF_UNWIND_LINK_RESPONSE}")
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
@@ -41,3 +57,6 @@ if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
   target_link_libraries(${BINARY_NAME} PRIVATE
     "${OCF_PM_PREFIX}/build/src/libprojectM/libprojectM-4.so" EGL GLESv2 PkgConfig::OCF_ORIGINAL)
 endif()
+
+include("${CMAKE_SOURCE_DIR}/../native/desktop_locale_evidence.cmake")
+ocf_desktop_locale_evidence(${BINARY_NAME} "github-linux-deb" "ocf-preview")

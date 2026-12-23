@@ -13,7 +13,7 @@ void main() {
     const Locale('pt', 'BR'),
   ]) {
     testWidgets(
-      'document viewer chrome follows ${locale.toLanguageTag()} and reads the bundled localized assets',
+      'document viewer chrome follows ${locale.toLanguageTag()} with verified release notes and localized privacy policy',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(412, 915);
@@ -57,18 +57,25 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(copy.clNoInstalledNotes), findsOneWidget);
+        final (release, intro) = switch (locale.languageCode) {
+          'es' => (
+            '0.1.0-alpha.139 — prelanzamiento público',
+            'Versión de prueba.',
+          ),
+          'pt' => (
+            '0.1.0-alpha.139 — pré-lançamento público',
+            'Versão de teste.',
+          ),
+          _ => ('0.1.0-alpha.139 — public prerelease', 'Test release.'),
+        };
+        expect(find.text(release), findsOneWidget);
+        expect(find.text(intro), findsOneWidget);
         expect(find.text(copy.clEnglishNotes), findsNothing);
         expect(find.text(copy.clLatest), findsOneWidget);
-        expect(
-          find.text(switch (locale.languageCode) {
-            'es' => '0.1.0-alpha.139 — prelanzamiento público',
-            'pt' => '0.1.0-alpha.139 — pré-lançamento público',
-            _ => '0.1.0-alpha.139 — public prerelease',
-          }),
-          findsOneWidget,
-        );
         expect(tester.takeException(), isNull);
-        rootBundle.evict('assets/legal/android-privacy.md');
+        for (final asset in ['assets/legal/android-privacy.md', 'assets/legal/android-privacy-es.md', 'assets/legal/android-privacy-pt-BR.md']) {
+          rootBundle.evict(asset);
+        }
         await open(const PrivacyPolicyPage());
         expect(find.text(copy.settingsCopyAndroidPrivacy), findsOneWidget);
         expect(find.text(copy.privacyEnglishPolicy), findsNothing);

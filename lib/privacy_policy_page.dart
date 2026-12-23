@@ -41,7 +41,8 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
         child: FutureBuilder<String>(
           future: _policy,
           builder: (context, snapshot) {
-            if (snapshot.hasError) {
+            if (snapshot.connectionState == ConnectionState.done &&
+                snapshot.hasError) {
               return Center(
                 child: TextButton(
                   onPressed: () => setState(

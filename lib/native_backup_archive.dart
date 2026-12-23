@@ -41,6 +41,59 @@ final class NativeBackupArchive {
     bool Function()? cancelled,
     NativeBackupByteProgress? onProgress,
   }) async {
+    return _write(
+      payload: payload,
+      inventory: inventory,
+      workParent: workParent,
+      cancelled: cancelled,
+      onProgress: onProgress,
+    );
+  }
+
+  /// The write is private until readback validates every entry and computes
+  /// the published whole-file digest. Do not hash the same entry again
+  /// during the private copy: the independent readback is the authority.
+  static Future<({File file, int bytes, String sha256Hex})> writeVerified({
+    required Directory payload,
+    required NativeBackupInventory inventory,
+    required Directory workParent,
+    bool Function()? cancelled,
+    NativeBackupByteProgress? onWriteProgress,
+    void Function()? onVerify,
+    NativeBackupByteProgress? onVerifyProgress,
+  }) async {
+    final file = await _write(
+      payload: payload,
+      inventory: inventory,
+      workParent: workParent,
+      cancelled: cancelled,
+      onProgress: onWriteProgress,
+      verifyPayloadOnCopy: false,
+    );
+    try {
+      onVerify?.call();
+      final checked = await verifyWritten(
+        archive: file,
+        expected: inventory,
+        workParent: workParent,
+        cancelled: cancelled,
+        onProgress: onVerifyProgress,
+      );
+      return (file: file, bytes: checked.bytes, sha256Hex: checked.sha256Hex);
+    } catch (_) {
+      await file.parent.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static Future<File> _write({
+    required Directory payload,
+    required NativeBackupInventory inventory,
+    required Directory workParent,
+    bool Function()? cancelled,
+    NativeBackupByteProgress? onProgress,
+    bool verifyPayloadOnCopy = true,
+  }) async {
     _checkCancel(cancelled);
     await inventory.verifyStageLayout(payload);
     final manifest = utf8.encode(
@@ -84,6 +137,7 @@ final class NativeBackupArchive {
               output,
               item.value,
               cancelled,
+              verifyPayload: verifyPayloadOnCopy,
               onBytesCopied: onProgress == null
                   ? null
                   : (bytes) {
@@ -323,21 +377,22 @@ final class NativeBackupArchive {
     ({int size, String hash}) expected,
     bool Function()? cancelled, {
     void Function(int)? onBytesCopied,
+    bool verifyPayload = true,
   }) async {
     final digest = _DigestResult();
-    final hash = sha256.startChunkedConversion(digest);
+    final hash = verifyPayload ? sha256.startChunkedConversion(digest) : null;
     var left = expected.size;
     while (left > 0) {
       _checkCancel(cancelled);
       final data = await read(left > _chunkBytes ? _chunkBytes : left);
       if (data.isEmpty) _bad();
-      hash.add(data);
+      hash?.add(data);
       if (output != null) await output.writeFrom(data);
       left -= data.length;
       onBytesCopied?.call(data.length);
     }
-    hash.close();
-    if (digest.value.toString() != expected.hash) _bad();
+    hash?.close();
+    if (verifyPayload && digest.value.toString() != expected.hash) _bad();
   }
 }
 

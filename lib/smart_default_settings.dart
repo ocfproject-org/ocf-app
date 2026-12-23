@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
-import 'l10n/playback_copy.dart';
 import 'smart_choice_store.dart';
 
 class SmartDefaultSettings extends StatefulWidget {
@@ -64,7 +63,8 @@ class _SmartDefaultSettingsState extends State<SmartDefaultSettings> {
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
-    final words = PlaybackCopy(copy);
+    String label(String id) =>
+        '${id[0].toUpperCase()}${id.substring(1).replaceAll('-', ' ')}';
     return Scaffold(
       appBar: AppBar(title: Text(copy.smartDefaultTitle)),
       body: SafeArea(
@@ -79,8 +79,7 @@ class _SmartDefaultSettingsState extends State<SmartDefaultSettings> {
             else if (_choices.isEmpty)
               Text(copy.smartDefaultNone),
             for (final entry in _choices.entries)
-              Text('${words.smartControl(entry.key, english: smartSlugLabel(entry.key))}: '
-                  '${words.smartOption(entry.value)}'),
+              Text('${label(entry.key)}: ${label(entry.value)}'),
             if (_choices.isNotEmpty)
               OutlinedButton(
                 onPressed: _busy ? null : _clear,

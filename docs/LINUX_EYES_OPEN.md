@@ -12,8 +12,8 @@ or choose a rotation interval. Rotation and the last preset are saved locally.
 Fullscreen controls hide on idle; click the image to show them. Closing Eyes
 Open leaves the track playing. Reduce Motion remains effective.
 
-This is the opt-in Linux build on Ubuntu/Pop!_OS 24.04; standard builds omit
-projectM and do not download presets. The optional renderer is not part of
+This is the pinned-renderer Linux build on Ubuntu/Pop!_OS 24.04; local
+renderer-free builds omit projectM and do not download presets. The optional renderer is not part of
 this Linux change on any other operating system. No Original presets/textures
 are bundled. Use the existing safe graphics launcher if the GPU path stalls.
 
@@ -42,8 +42,8 @@ libcurl and libarchive development headers. The official direct DEB script
 checks that the enabled executable actually links to projectM, both exact
 source pins match, and the bundled library matches the pinned build. It
 includes the renderer/evaluator source and notices alongside the dynamically
-replaceable projectM library. Do not pass the prefix to package a standard
-build, and never bundle downloaded preset or texture assets. Start a separate
+replaceable projectM library. Omit the prefix for a renderer-free local
+diagnostic, and never bundle downloaded preset or texture assets. Start a separate
 build directory when switching optional renderer flags.
 
 Automated QA uses synthetic stereo audio with a null audio sink and actual
@@ -53,9 +53,40 @@ audio behavior.
 ## Main release candidates
 
 The hosted Linux job builds the pinned projectM renderer for current main
-release candidates. It uses the same canonical DEB filename, release version,
+release candidates. The [proposed source-local capability policy](ORDINARY_RELEASE_CAPABILITIES.md)
+would also enable the experimental sources once its workflow change is approved. It uses the same canonical DEB filename, release version,
 frozen changelog, and checksum verification as other direct previews. A
 manual workflow dispatch can choose **Renderer-free Linux diagnostic**;
 historical replays keep their original capabilities. Manual dispatches do
 not publish packages. Windows, Android and Apple are not affected by this
 Linux wrapper.
+
+## Experimental Visual source rehearsal
+
+A development package that includes the pinned ProjectM renderer can
+add the **Visual source** menu explicitly. In a clean prepared source
+checkout, with the same renderer prefix and pinned tools:
+
+```sh
+OCF_LINUX_VISUALIZER_PREFIX="$PROJECTM_PREFIX" \
+  OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES=1 \
+  bash packaging/build-linux-preview.sh "$OUTPUT_DEB"
+```
+
+The ordinary build stays unchanged when the experimental switch is absent.
+CMake requires the matching renderer/experimental/analysis capability flags;
+the package helper checks the native dynamic symbols before packaging.
+The existing first-use choice, original preset behavior, and Audio default
+remain intact. No visual source changes the audible signal or adds an
+audible overlay. Measured stereo reports a candidate only for one reliable
+pair and does not establish the listener's acoustic signal or a Focus
+profile.
+
+The same-repository no-publish rehearsal checks default/opt-in Dart flags,
+ordinary package symbols, and the exact measured DEB's native symbols.
+A synthetic 201/205 Hz stereo fixture uses a private Pulse sink, and the
+packaged accessibility check exercises the five source labels after consent,
+returns to Audio, closes Visualizer and checks playback remains available.
+This is proposed hosted acceptance, not a physical-device result or a
+Linux source-menu screenshot. The proposed normal release policy would enable these packaged modes;
+older exact replays and renderer-free diagnostics retain their original capabilities.

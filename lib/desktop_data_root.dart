@@ -5,7 +5,6 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-import 'app_shell_issue.dart';
 import 'native_backup_files.dart';
 import 'storage_action_issue.dart';
 
@@ -45,14 +44,14 @@ class DesktopDataRoot {
     final type = await FileSystemEntity.type(_state.path, followLinks: false);
     if (type == FileSystemEntityType.notFound) return {'schema': 1};
     if (type != FileSystemEntityType.file || await _state.length() > 16384) {
-      throw AppShellFormatException(
-        const AppShellIssue(AppShellIssueKind.dataLocationUnreadable),
+      throw const FormatException(
+        'The app data location record is unreadable.',
       );
     }
     final payload = jsonDecode(await _state.readAsString());
     if (payload is! Map<String, Object?> || payload['schema'] != 1) {
-      throw AppShellFormatException(
-        const AppShellIssue(AppShellIssueKind.dataLocationUnreadable),
+      throw const FormatException(
+        'The app data location record is unreadable.',
       );
     }
     return payload;
@@ -89,8 +88,8 @@ class DesktopDataRoot {
     if (value is! Map ||
         value['path'] is! String ||
         value['token'] is! String) {
-      throw AppShellFormatException(
-        const AppShellIssue(AppShellIssueKind.dataLocationUnreadable),
+      throw const FormatException(
+        'The app data location record is unreadable.',
       );
     }
     final path = value['path'] as String;
@@ -98,8 +97,8 @@ class DesktopDataRoot {
     if (!path.startsWith('/') ||
         path.length > 4096 ||
         !_token.hasMatch(token)) {
-      throw AppShellFormatException(
-        const AppShellIssue(AppShellIssueKind.dataLocationUnreadable),
+      throw const FormatException(
+        'The app data location record is unreadable.',
       );
     }
     return (path: path, token: token);
@@ -117,8 +116,7 @@ class DesktopDataRoot {
     return await marker.readAsString() == token;
   }
 
-  AppShellIssue? startupFeedback;
-  String? get startupNotice => startupFeedback?.english;
+  String? startupNotice;
   String? pendingPath;
   String? previousPath;
 
@@ -139,11 +137,8 @@ class DesktopDataRoot {
       final entry = _entry(active);
       source = Directory(entry.path);
       if (!await _matches(source, entry.token)) {
-        throw AppShellFormatException(
-          AppShellIssue(
-            AppShellIssueKind.dataFolderUnavailable,
-            path: entry.path,
-          ),
+        throw FormatException(
+          'App data folder unavailable: ${entry.path}. Reconnect its drive and restart OCF.',
         );
       }
       await hold(source);
@@ -162,16 +157,12 @@ class DesktopDataRoot {
       await _write({'schema': 1, 'active': pending, 'previous': source.path});
       previousPath = source.path;
       pendingPath = null;
-      startupFeedback = AppShellIssue(
-        AppShellIssueKind.dataFolderCopied,
-        path: source.path,
-      );
+      startupNotice =
+          'App data copied. Your previous folder was kept at ${source.path}.';
       return destination;
     } on Exception {
-      startupFeedback = AppShellIssue(
-        AppShellIssueKind.dataFolderSwitchFailed,
-        path: source.path,
-      );
+      startupNotice =
+          'Could not switch app data folders. OCF is still using ${source.path}. Check the destination and restart, or cancel the change.';
       return source;
     }
   }
@@ -205,7 +196,7 @@ class DesktopDataRoot {
       'pending': {'path': path, 'token': token},
     });
     pendingPath = path;
-    startupFeedback = null;
+    startupNotice = null;
     return path;
   }
 
@@ -213,7 +204,7 @@ class DesktopDataRoot {
     final before = await _read();
     await _write({...before}..remove('pending'));
     pendingPath = null;
-    startupFeedback = null;
+    startupNotice = null;
   }
 
   Future<void> _install(Directory source, String path, String token) async {

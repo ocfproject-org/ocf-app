@@ -46,4 +46,8 @@
     <plurals name="ocf_reminder_reality_count">
         <item quantity="other">%1$d verificações · Expanda para vê-las</item>
     </plurals>
+    <string name="ocf_backup_complete_channel">Conclusão do backup</string>
+    <string name="ocf_backup_complete_title">Backup concluído</string>
+    <string name="ocf_backup_selected_location">Local escolhido</string>
+    <string name="ocf_backup_complete_location">%1$s · %2$s</string>
 </resources>

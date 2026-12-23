@@ -1,1 +1,0 @@
-Translate Smart Play controls and status, Quick Play preset labels, and playback details when Spanish or Brazilian Portuguese is enabled. The original audio and existing English text are unchanged.

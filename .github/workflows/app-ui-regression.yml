@@ -28,12 +28,10 @@ jobs:
           persist-credentials: false
       - name: Check release fragments
         run: python3 packaging/check-release-fragments.py
-      - name: Check localization surface inventory
-        run: |
-          python3 tool/audit_locale_surfaces.py check
-          python3 -m unittest discover -s tool -p test_audit_locale_surfaces.py
       - name: Verify bounded Android Maven retry
         run: python3 -m unittest discover -s packaging/test -p test_gradle_maven_retry.py
+      - name: Verify Android Preview manifests and paired update receipts
+        run: python3 -m unittest discover -s packaging/tests -p 'test_android*.py'
       - name: Check Android download ownership with the runner Kotlin CLI
         run: tool/check-android-download-leases.sh
       - name: Install pinned Flutter
@@ -52,7 +50,7 @@ jobs:
         run: |
           cmake -S native -B "$RUNNER_TEMP/ocf-engine" -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/ocf-engine" --target ocf_engine --parallel 2
-      - name: Verify native playback recovery after transient audio focus loss
+      - name: Verify native playback recovery after audio focus loss and output changes
         run: |
           set -euo pipefail
           # Compile this test separately. Normal layout tests still use the real engine above.

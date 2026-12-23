@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Build only an unsigned OCF Preview signing input; never read a key.
 set -euo pipefail
-[[ $# == 5 || ( $# == 6 && $6 == --offline ) ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|arm64-x64 [--offline]" >&2
+[[ $# -ge 5 ]] || {
+  echo "Usage: $0 CLEAN_SOURCE_DIR RENDERER_STAGE VERSION_NAME ALPHA_ORDINAL arm64|x64|arm64-x64 [--offline] [--github-direct-signing-input] [--experimental-visual-sources] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 : "${FLUTTER_SDK:?Set FLUTTER_SDK to the pinned Flutter checkout}"
@@ -18,13 +18,56 @@ stage=$(realpath -e -- "$2")
 version=$3
 # Preview upgrades already follow 2000 + alpha; Store has its own identity.
 build=$((2000 + 10#$4))
-case "$5" in
+abi=$5
+case "$abi" in
   arm64) platform=android-arm64 ;;
+  x64) platform=android-x64 ;;
   arm64-x64) platform=android-arm64,android-x64 ;;
   *) exit 2 ;;
 esac
 offline=()
-if [[ ${6-} == --offline ]]; then offline=(--offline); fi
+direct=()
+experimental=()
+manifest_channel=preview
+locale_payload=
+locale_revision=
+shift 5
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --offline) [[ ${#offline[@]} == 0 ]]; offline=(--offline) ;;
+    --github-direct-signing-input)
+      [[ ( $platform == android-arm64 || $platform == android-x64 ) && ${#direct[@]} == 0 ]] || {
+        echo 'GitHub direct updater signing requires a separate single-ABI input.' >&2
+        exit 2
+      }
+      direct=(-Pocf-github-preview-installer=true)
+      manifest_channel=github-preview
+      ;;
+    --experimental-visual-sources)
+      [[ ${#experimental[@]} == 0 ]]
+      experimental=(--experimental-visual-sources)
+      ;;
+    --regular-locale-payload)
+      [[ $# -ge 2 && -z $locale_payload ]]
+      locale_payload=$(realpath -e -- "$2")
+      shift
+      ;;
+    --source-revision)
+      [[ $# -ge 2 && -z $locale_revision && $2 =~ ^[0-9a-f]{40}$ ]]
+      locale_revision=$2
+      shift
+      ;;
+    *) exit 2 ;;
+  esac
+  shift
+done
+if [[ -n $locale_payload || -n $locale_revision ]]; then
+  [[ -n $locale_payload && -n $locale_revision && ${#experimental[@]} -ne 0 &&
+     $manifest_channel == github-preview ]] || {
+    echo 'Ordinary locale Preview requires its exact revision, measured renderer and single-ABI GitHub admission.' >&2
+    exit 2
+  }
+fi
 for dir in "$ANDROID_HOME" "$FLUTTER_SDK" "$GRADLE_BIN"; do
   [[ $dir == /* && $dir != *[$'\r\n\\']* ]]
 done
@@ -33,6 +76,16 @@ test "$(git -C "$FLUTTER_SDK" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf91
 [[ ! -e $root/.git && ! -e $root/build && ! -L $root/build &&
    ! -e $root/android/local.properties && ! -L $root/android/local.properties ]]
 (cd "$stage" && sha256sum --strict -c SHA256SUMS.txt)
+if [[ ${#experimental[@]} -ne 0 ]]; then
+  case "$abi" in
+    arm64) measured_abis=(arm64-v8a) ;;
+    x64) measured_abis=(x86_64) ;;
+    arm64-x64) measured_abis=(arm64-v8a x86_64) ;;
+  esac
+  for native_abi in "${measured_abis[@]}"; do
+    bash "$root/packaging/check-android-measured-engine.sh" "$stage/libs/$native_abi/libocf_engine.so"
+  done
+fi
 
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true SOURCE_DATE_EPOCH ANDROID_HOME
 export OCF_LABS_NATIVE_LIBS="$stage/libs"
@@ -40,6 +93,16 @@ export OCF_PROJECTM_NOTICES="$stage/assets"
 unset OCF_ANDROID_SIGNING_DIR
 unset OCF_ANDROID_DIRECT_GITHUB_INSTALL
 cd "$root"
+locale_args=()
+if [[ -n $locale_payload ]]; then
+  locale_digest=$(PYTHONDONTWRITEBYTECODE=1 python3 packaging/register-regular-locale-payload.py \
+    "$root" "$locale_payload" --channel github-preview --app-revision "$locale_revision" \
+    --version-name "$version" --version-code "$build")
+  [[ $locale_digest =~ ^[0-9a-f]{64}$ ]]
+  locale_args=("-Pocf-regular-locale-channel=github-preview"
+    "-Pocf-regular-locale-receipt-sha256=$locale_digest"
+    "-Pocf-regular-locale-app-revision=$locale_revision")
+fi
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get "${offline[@]}" --enforce-lockfile
 [[ $(sha256sum pubspec.lock) == "$lock" ]]
@@ -47,11 +110,17 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
   "$FLUTTER_SDK" "$ANDROID_HOME" "$version" "$build" >android/local.properties
 encode() { printf '%s' "$1" | base64 -w0; }
 defines="$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
+if [[ ${#experimental[@]} -ne 0 ]]; then
+  defines+=",$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_MAIN_PROJECTM_ANALYSIS=true)"
+fi
+if [[ -n $locale_payload ]]; then
+  defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
+fi
 gradle=(
   "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache
   -Pocf-preview-unsigned=true -Pocf-main-projectm=true
   -Pdisable-abi-filtering=true "-Ptarget-platform=$platform"
-  "-Pdart-defines=$defines" :app:assembleRelease
+  "-Pdart-defines=$defines" "${direct[@]}" "${locale_args[@]}" :app:assembleRelease
 )
 (
   cd android
@@ -62,4 +131,9 @@ gradle=(
   fi
 )
 bash "$root/packaging/check-android-eyes-open-apk.sh" \
-  "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$5"
+  "$root/build/app/outputs/flutter-apk/app-release.apk" "$stage" "$version" "$build" "$abi" "$manifest_channel" "${experimental[@]}"
+if [[ -n $locale_payload ]]; then
+  bash "$root/packaging/check-regular-android-package.sh" "$root" \
+    "$root/build/app/outputs/flutter-apk/app-release.apk" apk github-preview \
+    "$locale_revision" "$version" "$build" "$locale_digest"
+fi

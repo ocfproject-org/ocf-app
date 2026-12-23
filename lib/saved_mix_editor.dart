@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'mix.dart';
@@ -62,15 +61,7 @@ class _SavedMixEditorState extends State<SavedMixEditor> {
       await widget.onSave(_title.trim(), MixDraft.decode(_draft.encode()));
       if (mounted) Navigator.of(context).pop();
     } on FormatException catch (error) {
-      if (mounted) {
-        setState(
-          () => _error = sessionUiError(
-            l10n,
-            error.message,
-            l10n.savedMixSaveError,
-          ),
-        );
-      }
+      if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) setState(() => _error = l10n.savedMixSaveError);
     } finally {

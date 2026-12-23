@@ -37,13 +37,22 @@ class _NativeBackupInputError implements Exception {
 
 typedef NativeBackupSelection = ({File file, String name, bool disposable});
 
+typedef NativeBackupSaveReceipt = ({String name, String? location});
+
+typedef NativeBackupDestination = ({
+  Future<NativeBackupSaveReceipt> Function(PreparedNativeBackup) write,
+  Future<void> Function() close,
+});
+
 class NativeBackupPage extends StatefulWidget {
   const NativeBackupPage({
     super.key,
     required this.root,
     required this.onRestored,
     this.pick,
-    this.save,
+    this.chooseDestination,
+    this.lastSaved,
+    this.onSaved,
     this.playbackBusy,
     this.preparation,
   });
@@ -51,7 +60,9 @@ class NativeBackupPage extends StatefulWidget {
   final Directory root;
   final Future<void> Function() onRestored;
   final Future<NativeBackupSelection?> Function()? pick;
-  final Future<String?> Function(PreparedNativeBackup)? save;
+  final Future<NativeBackupDestination?> Function(String)? chooseDestination;
+  final NativeBackupSaveReceipt? lastSaved;
+  final void Function(NativeBackupSaveReceipt)? onSaved;
   final bool Function()? playbackBusy;
   final NativeBackupPreparation? preparation;
 
@@ -70,6 +81,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
   bool _remindersReady = false;
   late final _job =
       widget.preparation ?? NativeBackupPreparation(target: widget.root);
+  late NativeBackupSaveReceipt? _lastSaved = widget.lastSaved;
   _BackupCopy? _status;
   _BackupCopy? _busy;
   bool _canCancel = false;
@@ -122,13 +134,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = error.copy;
     } on FormatException catch (error) {
       final message = error.message;
-      _status = (copy) =>
-          copy.localeName == 'en' ? message : copy.maintenanceBackupInvalid;
+      _status = (_) => message;
     } on PlatformException catch (error) {
       final message = error.message;
-      _status = (copy) => copy.localeName == 'en' && message != null
-          ? message
-          : copy.backupPickerFailed;
+      _status = (messages) => message ?? messages.backupPickerFailed;
     } catch (_) {
       _status = (messages) => messages.backupOperationFailed;
     } finally {
@@ -151,15 +160,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         : (file: File(result.path), name: result.name, disposable: false);
   }
 
-  Future<String?> _save(PreparedNativeBackup backup) async {
+  Future<NativeBackupDestination?> _chooseDestination(String name) async {
+    if (Platform.isAndroid) {
+      final target = await _android.chooseDestination(name);
+      if (target == null) return null;
+      return (write: target.write, close: target.close);
+    }
     final type = _fileType;
-    final name = nativeBackupFilename(
-      backup.capturedAt,
-      selective: _exportCategories != null,
-    );
-    if (Platform.isAndroid) return _android.save(backup, name: name);
-    final initial = await ExportLocation(widget.root)
-        .desktopInitial(createDefault: true);
+    final initial = await ExportLocation(widget.root).desktopInitial();
+    if (!mounted) throw const NativeBackupCancelled();
     final result = await desktopFileSelector().getSaveLocation(
       acceptedTypeGroups: [type],
       options: SaveDialogOptions(
@@ -168,11 +177,17 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       ),
     );
     if (result == null) return null;
-    final saved = await saveNativeBackupDesktop(
-      backup: backup,
-      destination: File(result.path),
+    final file = await checkNativeBackupDesktopDestination(File(result.path));
+    return (
+      write: (PreparedNativeBackup backup) async {
+        final saved = await saveNativeBackupDesktop(
+          backup: backup,
+          destination: file,
+        );
+        return (name: saved.uri.pathSegments.last, location: saved.parent.path);
+      },
+      close: () async {},
     );
-    return saved.uri.pathSegments.last;
   }
 
   Future<void> _clearReviews() async {
@@ -187,13 +202,34 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     }
   }
 
-  Future<void> _prepare({Set<BackupCategory>? categories}) =>
-      _run((messages) => messages.backupPreparing, () async {
+  Future<void> _prepare({Set<BackupCategory>? categories}) => _run(
+    (messages) => messages.backupChoosingDestination,
+    () async {
+      final capturedAt = DateTime.now();
+      final suggested = nativeBackupFilename(
+        capturedAt,
+        selective: categories != null,
+      );
+      final target = await (widget.chooseDestination ?? _chooseDestination)(
+        suggested,
+      );
+      if (target == null) {
+        _status = (messages) => messages.backupSaveCancelled;
+        return;
+      }
+      PreparedNativeBackup? prepared;
+      try {
+        _checkCancel();
         await _clearReviews();
-        final work = await _workParent(export: true);
-        final prepared = await prepareNativeBackup(
+        _checkCancel();
+        setState(() {
+          _busy = (messages) => messages.backupPreparing;
+          _canCancel = true;
+        });
+        prepared = await prepareNativeBackup(
           source: widget.root,
-          workParent: work,
+          workParent: await _workParent(export: true),
+          capturedAt: capturedAt,
           categories: categories,
           captureReminders: Platform.isAndroid ? _captureReminders : null,
           cancelled: () => _cancelled || !mounted,
@@ -201,13 +237,26 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
             if (mounted && !_cancelled) setState(() => _exportProgress = event);
           },
         );
-        if (!mounted || _cancelled) {
-          await prepared.dispose();
-          _checkCancel();
-        }
+        _checkCancel();
+        setState(() {
+          _busy = (messages) => messages.backupSaving;
+          _exportProgress = null;
+          _canCancel = false;
+        });
+        final saved = await target.write(prepared);
         _export = prepared;
         _exportCategories = categories;
-      }, canCancel: true);
+        _lastSaved = saved;
+        widget.onSaved?.call(saved);
+      } finally {
+        try {
+          await prepared?.dispose();
+        } finally {
+          await target.close();
+        }
+      }
+    },
+  );
 
   Future<ReminderBackupPayload?> _captureReminders() async {
     final rules = await LocalReminderRules(widget.root).load();
@@ -223,17 +272,6 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
         : await const NativeReminderPlatform().readBedtimeSoundForBackup(tone);
     return ReminderBackupPayload.create(rules, sound: sound);
   }
-
-  Future<void> _savePrepared(PreparedNativeBackup backup) =>
-      _run((messages) => messages.backupSaving, () async {
-        final name = await (widget.save ?? _save)(backup);
-        if (name == null) {
-          _status = (messages) => messages.backupSaveCancelled;
-          return;
-        }
-        await _clearReviews();
-        _status = (messages) => messages.backupSaved(name);
-      });
 
   Future<void> _prepareSelection() async {
     final choice = await showDialog<Set<BackupCategory>>(
@@ -409,17 +447,6 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
     super.dispose();
   }
 
-  String? _preparationFailure(AppLocalizations copy) {
-    if (copy.localeName == 'en') return _job.failure;
-    return switch (_job.failureKind) {
-      NativeBackupPreparationFailure.cancelled => copy.backupOperationCancelled,
-      NativeBackupPreparationFailure.busy => copy.backupLocalBusy,
-      NativeBackupPreparationFailure.invalid => copy.maintenanceBackupInvalid,
-      NativeBackupPreparationFailure.unavailable => copy.backupOperationFailed,
-      null => null,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final messages = ocfStrings(context);
@@ -477,6 +504,15 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                     : null,
                 child: Text(messages.backupPrepare),
               ),
+              if (_lastSaved case final saved?)
+                Semantics(
+                  liveRegion: true,
+                  child: SelectableText(
+                    saved.location == null
+                        ? messages.backupSaved(saved.name)
+                        : messages.backupSavedAt(saved.name, saved.location!),
+                  ),
+                ),
               const SizedBox(height: 14),
               Semantics(
                 header: true,
@@ -546,7 +582,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               if (_export case final backup?) ...[
                 const SizedBox(height: 12),
                 Text(
-                  messages.backupReadyToSave(
+                  messages.backupSavedSummary(
                     backup.sessions,
                     backup.reusableTakes,
                   ),
@@ -595,10 +631,6 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                   Text(messages.backupSessionsAudio),
                 if (backup.unresolvedMedia != 0)
                   Text(messages.backupMediaNotIncluded(backup.unresolvedMedia)),
-                FilledButton(
-                  onPressed: busy == null ? () => _savePrepared(backup) : null,
-                  child: Text(messages.backupSaveAs),
-                ),
               ],
               if (_remindersReady && restore == null) ...[
                 Text(messages.reminderBackupPending),
@@ -672,8 +704,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
                       : null,
                   child: Text(messages.backupDiscardReview),
                 ),
-              if ((_status?.call(messages) ?? _preparationFailure(messages))
-                  case final status?)
+              if ((_status?.call(messages) ?? _job.failure) case final status?)
                 Semantics(liveRegion: true, child: Text(status)),
             ],
           ),
@@ -772,7 +803,7 @@ class _BackupCategoryDialogState extends State<_BackupCategoryDialog> {
                   Navigator.of(context).pop(Set<BackupCategory>.of(_selected)),
         child: Text(
           widget.export
-              ? _messages.backupPrepareSelected
+              ? _messages.backupChooseDestination
               : _messages.backupChooseFile,
         ),
       ),

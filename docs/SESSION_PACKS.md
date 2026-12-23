@@ -19,6 +19,12 @@ relative to playing frames, pauses with the session, and cuts all layers with
 an optional final fade ending at the chosen deadline. Restored recipes never
 auto-start.
 
+A timeline with an explicitly chosen background-bed transition carries
+`ocf.timeline.bed-transition.v1` and a version 8 nested timeline recipe. An
+older reader rejects that recipe rather than silently playing it with Auto.
+Choosing Auto keeps the older recipe representation. This setting is
+independent of the looping ambience crossfade or the end-of-session fade.
+
 Recipe JSON omits bytes. The import preview names missing sources; add the same
 original audio to make its hash available again. Verified media is staged and
 committed in one directory rename. Existing local audio is never replaced by an
