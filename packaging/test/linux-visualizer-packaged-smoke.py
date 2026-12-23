@@ -18,6 +18,7 @@ import wave
 
 mode = sys.argv[1]
 debug_native = mode == "ui" and os.environ.get("OCF_VISUALIZER_DEBUG") == "1"
+pack_online = mode == "ui" and os.environ.get("OCF_VISUALIZER_PACK_ONLINE") == "1"
 assert mode in {"native", "ui", "startup", "startup-diagnostic"}, mode
 root, app, engine = map(Path, sys.argv[2:])
 title = "Synthetic stereo acceptance"
@@ -126,7 +127,8 @@ def native_analysis():
 
 
 if mode == "native":
-    native_analysis()
+    if os.environ.get("OCF_VISUALIZER_NO_MEASURED") != "1":
+        native_analysis()
     assert hashlib.sha256(audio.read_bytes()).hexdigest() == digest
     assert metadata.read_bytes() == original_metadata
     sys.exit(0)
@@ -588,29 +590,95 @@ quit
         click("Visualizer")
         find("Original visuals can flash rapidly")
         click("Start visuals")
-        click("Visual source")
-        for caption in (
-            "Audio (default)",
-            "Independent signal (silent, not Focus-linked)",
-            "Focus profile reference (slow, not phase-synced)",
-            "Measured stereo (experimental)",
-            "Smooth flow (silent)",
-        ):
-            find(caption)
-        click("Smooth flow (silent)")
-        find("Smooth flow (silent)")
-        click("Visual source")
-        click("Audio (default)")
-        find("Pause")
-        assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
-                                       text=True).strip()
-        click("Close Eyes Open")
-        find("Visualizer")
-        find("Pause")
-        click("Stop")
-        print("Packaged Linux renderer exposes all five source choices only after "
-              "consent; returning to Audio and closing leaves playback available.",
-              flush=True)
+        if not pack_online:
+            # Deliberately unavailable network: the actual download worker
+            # must report a recoverable failure and leave audio running.
+            find("Retry MilkDrop setup")
+            find("Pause")
+            assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
+                                           text=True).strip()
+            click("Close Eyes Open")
+            find("Visualizer")
+            find("Pause")
+            assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
+                                           text=True).strip()
+            click("Stop")
+            print("Unavailable preset download showed retry; closing kept real audio running.",
+                  flush=True)
+        else:
+            pack = root / "data/ocf-preview/visualizer-pack"
+            active = pack / ".milkdrop-active-v1"
+            settings = pack / "visualizer-state"
+
+            def accepted_original():
+                # The product writes lastOriginal only after the native
+                # renderer selected the original and read a successful frame.
+                if not settings.is_file():
+                    return None
+                lines = settings.read_text().splitlines()
+                return lines[0] if lines and lines[0] else None
+
+            preset = until(accepted_original, timeout=105)
+            presets = {entry.name for entry in (active / "Milkdrop-Original").iterdir()
+                       if entry.is_file() and entry.suffix.lower() == ".milk"}
+            textures = [entry for entry in (active / "textures").iterdir()
+                        if entry.is_file()]
+            assert len(presets) == 552 and len(textures) == 67
+            assert preset in presets, preset
+            find(preset)
+            assert locate("Retry MilkDrop setup") is None
+            assert locate("Getting MilkDrop presets ready…") is None
+            find("Pause")
+            assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
+                                           text=True).strip()
+            print(f"Native accepted and read an Original frame: {preset}; "
+                  f"{len(presets)} verified presets and {len(textures)} textures.", flush=True)
+            click("Visual source")
+            for caption in (
+                "Audio (default)",
+                "Independent signal (silent, not Focus-linked)",
+                "Focus profile reference (slow, not phase-synced)",
+                "Measured stereo (experimental)",
+                "Smooth flow (silent)",
+            ):
+                find(caption)
+            click("Measured stereo (experimental)")
+
+            def measured_candidate():
+                pattern = re.compile(r"One candidate: left ([0-9.]+) Hz, "
+                                     r"right ([0-9.]+) Hz, difference ([0-9.]+) Hz\.")
+                for node, names in elements():
+                    try:
+                        if not node.getState().contains(pyatspi.STATE_SHOWING):
+                            continue
+                        for name in names:
+                            match = pattern.search(name)
+                            if match:
+                                return tuple(map(float, match.groups()))
+                    except (LookupError, AttributeError, RuntimeError, GLib.Error):
+                        continue
+                return None
+
+            left_hz, right_hz, difference = until(measured_candidate, timeout=20)
+            assert abs(left_hz - 201) < .1 and abs(right_hz - 205) < .1
+            assert abs(difference - 4) < .2
+            print(f"Actual player measured {left_hz:.2f}/{right_hz:.2f} Hz, "
+                  f"difference {difference:.2f} Hz.", flush=True)
+            click("Visual source")
+            click("Smooth flow (silent)")
+            find("Smooth flow (silent)")
+            click("Visual source")
+            click("Audio (default)")
+            find("Pause")
+            assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
+                                           text=True).strip()
+            click("Close Eyes Open")
+            find("Visualizer")
+            find("Pause")
+            click("Stop")
+            print("Packaged Linux renderer exposes all five source choices only after "
+                  "consent; returning to Audio and closing leaves playback available.",
+                  flush=True)
     except Exception:
         print(f"Packaged app PID {process.pid}; exit status {process.poll()}", flush=True)
         try:

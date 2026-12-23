@@ -29,7 +29,7 @@ engine="$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"
 test -x "$app"
 test -x "$work/extracted/usr/lib/ocf-preview/ocf_preview"
 # Use the shipped safe-graphics launcher, including its Mesa EGL vendor choice.
-if [[ $mode == ui ]]; then
+if [[ $mode == ui && ${OCF_VISUALIZER_NO_MEASURED:-0} != 1 ]]; then
     bash "$here/../check-linux-measured-engine.sh" "$engine"
 fi
 mkdir -p "$work"/{home,config,data,cache,runtime,state}
@@ -50,11 +50,13 @@ done
 pactl list short sinks | grep ocf_fixture || { cat "$work/pulse.log" >&2; exit 1; }
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
 unset LC_ALL LANGUAGE
-# Do not depend on the external original preset download; the package
-# must expose its source menu itself. Neither source selection nor this
-# synthetic check changes the audio or downloads any input file.
-export https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy=''
-export HTTPS_PROXY="$https_proxy" HTTP_PROXY="$http_proxy" NO_PROXY=''
+# Exercise both deliberate download failure and normal first-use acquisition.
+# Only the hosted positive route can use the normal network environment;
+# the application's own checksum-verified, pinned public archives are used.
+if [[ ${OCF_VISUALIZER_PACK_ONLINE:-0} != 1 ]]; then
+    export https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy=''
+    export HTTPS_PROXY="$https_proxy" HTTP_PROXY="$http_proxy" NO_PROXY=''
+fi
 timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
     # Witness native analysis in a separate process. Its miniaudio/GLib
     # state cannot affect the fresh AT-SPI observer or app child.

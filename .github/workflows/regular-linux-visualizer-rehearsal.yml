@@ -104,14 +104,14 @@ jobs:
             OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
             bash packaging/build-linux-preview.sh "$newer"
           if [[ "$OCF_MEASURED_REHEARSAL" == true ]]; then
-            # Same source and packaging, no measured capability. Run both
-            # independently to distinguish a failed ordinary GTK render
-            # from a measured-only regression; neither can mask the other.
+            # Same source and packaging, ordinary and measured variants.
+            # Both must survive the actual first-use network failure without
+            # interrupting playback; neither can mask the other's result.
             baseline_status=0
             measured_status=0
-            bash packaging/test/linux-visualizer-packaged-smoke.sh "$deb" "$(sha256sum "$deb" | cut -d' ' -f1)" startup || baseline_status=$?
+            OCF_VISUALIZER_NO_MEASURED=1 bash packaging/test/linux-visualizer-packaged-smoke.sh "$deb" "$(sha256sum "$deb" | cut -d' ' -f1)" || baseline_status=$?
             bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)" || measured_status=$?
-            printf 'Baseline startup=%s; measured full route=%s\n' "$baseline_status" "$measured_status"
+            printf 'Ordinary offline recovery=%s; measured offline recovery=%s\n' "$baseline_status" "$measured_status"
             if [[ $baseline_status != 0 || $measured_status != 0 ]]; then
               # Diagnostic only: re-exercise the actual full route against
               # the same exact measured DEB under GDB. Even if timing changes
@@ -121,5 +121,10 @@ jobs:
               printf 'Full-route native crash diagnostic=%s\n' "$diagnostic_status"
               exit 1
             fi
+            # A separate fresh profile must also acquire the genuine pinned
+            # Original pack, render a real frame, and expose measured/flow
+            # options while playback remains active. No simulated renderer
+            # or cached archive is substituted for first-use acquisition.
+            OCF_VISUALIZER_PACK_ONLINE=1 bash packaging/test/linux-visualizer-packaged-smoke.sh "$newer" "$(sha256sum "$newer" | cut -d' ' -f1)"
           fi
           bash packaging/smoke-deb-manual-update.sh "$work" "$deb" "$newer"
