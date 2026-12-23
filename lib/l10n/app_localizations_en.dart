@@ -2745,6 +2745,60 @@ class AppLocalizationsEn extends AppLocalizations {
       'This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.';
 
   @override
+  String get maintenanceDiagSubject => 'OCF app issue';
+
+  @override
+  String get maintenanceDiagGitHubBody =>
+      'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.';
+
+  @override
+  String get maintenanceDiagNotRecorded => 'Not recorded';
+
+  @override
+  String get maintenanceDiagOther => 'Other';
+
+  @override
+  String get maintenanceDiagWhatHappened => 'What happened:';
+
+  @override
+  String get maintenanceDiagWhatExpected => 'What I expected:';
+
+  @override
+  String get maintenanceDiagSteps => 'Steps to reproduce:';
+
+  @override
+  String maintenanceDiagVersion(String version, String build) {
+    return 'OCF version: $version (build $build)';
+  }
+
+  @override
+  String maintenanceDiagOS(String platform, String release) {
+    return 'OS: $platform $release';
+  }
+
+  @override
+  String maintenanceDiagArch(String arch) {
+    return 'Architecture: $arch';
+  }
+
+  @override
+  String get maintenanceDiagRecent =>
+      'Recent diagnostic events (newest first):';
+
+  @override
+  String get maintenanceDiagNoEvents => 'No events recorded.';
+
+  @override
+  String maintenanceDiagNote(String note) {
+    return 'What I was trying to do:\n$note\n';
+  }
+
+  @override
+  String maintenanceDiagDevice(String device) {
+    return 'Device make/model: $device';
+  }
+
+  @override
   String get recMicDenied =>
       'Microphone permission was not granted. Playback is still available.';
 

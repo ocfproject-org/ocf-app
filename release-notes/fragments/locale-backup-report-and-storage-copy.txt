@@ -1,0 +1,1 @@
+Spanish and Brazilian Portuguese now cover saved website backup preferences, diagnostic report headings and drafts, and storage error feedback. Existing English messages, technical event identifiers, and backup data are unchanged.

@@ -1634,6 +1634,61 @@
   "diagEmail": "Open email draft",
   "diagGithub": "Open GitHub draft",
   "diagFallback": "This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.",
+  "maintenanceDiagSubject": "OCF app issue",
+  "maintenanceDiagGitHubBody": "Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.",
+  "maintenanceDiagNotRecorded": "Not recorded",
+  "maintenanceDiagOther": "Other",
+  "maintenanceDiagWhatHappened": "What happened:",
+  "maintenanceDiagWhatExpected": "What I expected:",
+  "maintenanceDiagSteps": "Steps to reproduce:",
+  "maintenanceDiagVersion": "OCF version: {version} (build {build})",
+  "@maintenanceDiagVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagOS": "OS: {platform} {release}",
+  "@maintenanceDiagOS": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagArch": "Architecture: {arch}",
+  "@maintenanceDiagArch": {
+    "placeholders": {
+      "arch": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagRecent": "Recent diagnostic events (newest first):",
+  "maintenanceDiagNoEvents": "No events recorded.",
+  "maintenanceDiagNote": "What I was trying to do:\n{note}\n",
+  "@maintenanceDiagNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceDiagDevice": "Device make/model: {device}",
+  "@maintenanceDiagDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "recMicDenied": "Microphone permission was not granted. Playback is still available.",
   "recStartFailed": "Could not start recording. Check the microphone and free space.",
   "recFinishFailed": "Recording did not finish cleanly. Your draft was kept.",

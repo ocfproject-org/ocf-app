@@ -13,7 +13,9 @@ import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'listening_help.dart';
 
-Future<WebBackup?> pickWebBackup() async {
+Future<WebBackup?> pickWebBackup({
+  String fileType = 'OCF website backups',
+}) async {
   if (Platform.isAndroid) {
     final bytes = await ManagedLibrary.channel.invokeMethod<Uint8List>(
       'pickWebBackup',
@@ -21,8 +23,8 @@ Future<WebBackup?> pickWebBackup() async {
     return bytes == null ? null : WebBackup.parse(utf8.decode(bytes));
   }
   final file = await desktopFileSelector().openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'OCF website backups', extensions: ['json']),
+    acceptedTypeGroups: [
+      XTypeGroup(label: fileType, extensions: const ['json']),
     ],
   );
   return file == null ? null : await WebBackup.read(File(file.path));
@@ -32,12 +34,12 @@ class WebBackupPage extends StatefulWidget {
   const WebBackupPage({
     super.key,
     required this.store,
-    this.pick = pickWebBackup,
+    this.pick,
     this.applyTheme,
   });
 
   final WebBackupStore store;
-  final Future<WebBackup?> Function() pick;
+  final Future<WebBackup?> Function()? pick;
   final ValueChanged<ThemeMode?>? applyTheme;
   @override
   State<WebBackupPage> createState() => _WebBackupPageState();
@@ -50,7 +52,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
 
   bool _busy = false;
   bool _replace = false;
-  String? _status;
+  String Function(MixWebsiteBackupCopy)? _status;
   WebImportPreview? _preview;
   JsonObject _saved = const {};
   String? _show;
@@ -70,12 +72,11 @@ class _WebBackupPageState extends State<WebBackupPage> {
     try {
       await action();
     } on FormatException {
-      _status = 'Could not import this backup. Check the file or review it again. Saved data was not replaced.';
+      _status = (copy) => copy.web('Could not import this backup. Check the file or review it again. Saved data was not replaced.');
     } on PlatformException catch (error) {
-      _status =
-          error.message ?? 'The document picker could not read the backup.';
+      _status = (copy) => copy.pickerFailure(error.message);
     } catch (_) {
-      _status = 'Could not finish the backup action.';
+      _status = (copy) => copy.web('Could not finish the backup action.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -84,7 +85,8 @@ class _WebBackupPageState extends State<WebBackupPage> {
   Future<void> _choose() => _run(() async {
     _preview = null;
     _replace = false;
-    final backup = await widget.pick();
+    final backup = await (widget.pick?.call() ??
+        pickWebBackup(fileType: _copy.web('OCF website backups')));
     if (backup != null) _preview = await widget.store.preview(backup);
   });
 
@@ -92,7 +94,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
     await widget.store.apply(preview, replace: _replace);
     _preview = null;
     _saved = await widget.store.load();
-    _status = 'Website backup reviewed and saved on this device.';
+    _status = (copy) => copy.web('Website backup reviewed and saved on this device.');
   });
 
   List<JsonObject> _rows(String key) =>
@@ -179,7 +181,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
             if (_busy)
               LinearProgressIndicator(semanticsLabel: _copy.web('Checking backup')),
             if (_status case final status?)
-              Semantics(liveRegion: true, child: Text(_copy.web(status))),
+              Semantics(liveRegion: true, child: Text(status(_copy))),
             if (preview != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -242,7 +244,11 @@ class _WebBackupPageState extends State<WebBackupPage> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
-                'Theme: ${site['theme']} · Edition: ${site['edition']} · Format: ${site['format']}',
+                _copy.savedPreferences(
+                  site['theme'],
+                  site['edition'],
+                  site['format'],
+                ),
               ),
               if (mode == null)
                 Text(
@@ -262,7 +268,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
                 _copy.web('Saved website Smart Play selections (not active in the player)'),
               ),
               Text(
-                'Default: ${(smart['default'] as JsonObject?)?['mode'] ?? _copy.web('None')}',
+                _copy.smartDefault((smart['default'] as JsonObject?)?['mode']),
               ),
               _section(
                 'smart',
@@ -272,7 +278,7 @@ class _WebBackupPageState extends State<WebBackupPage> {
                     ListTile(
                       title: Text(row.key.toString()),
                       subtitle: Text(
-                        (row.value as JsonObject)['mode'].toString(),
+                        _copy.smartMode((row.value as JsonObject)['mode']),
                       ),
                     ),
                 ],
@@ -298,7 +304,10 @@ class _WebBackupPageState extends State<WebBackupPage> {
                             ].whereType<String>().join(' · '),
                           if (row['guide'] case final JsonObject guide)
                             if (row['recording'] == null)
-                              'Guide · ${guide['locale']} · ${(guide['fingerprint'] as String).substring(0, 10)}',
+                              _copy.guideReference(
+                                '${guide['locale']}',
+                                (guide['fingerprint'] as String).substring(0, 10),
+                              ),
                           '${(row['markedAt'] as String).substring(0, 10)}',
                         ].where((s) => s.isNotEmpty).join('\n'),
                       ),
@@ -335,7 +344,9 @@ class _WebBackupPageState extends State<WebBackupPage> {
                     ListTile(
                       title: Text(_label(row['subject'])),
                       subtitle: Text(
-                        row['kind'] == 'favorite' ? 'Favorite' : _copy.web('To do'),
+                        row['kind'] == 'favorite'
+                            ? _copy.web('Favorite')
+                            : _copy.web('To do'),
                       ),
                     ),
                 ],
