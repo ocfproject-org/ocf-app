@@ -18,6 +18,11 @@ cleanup() {
   rm -rf -- "$work"
 }
 trap cleanup EXIT
+# Validate both installed test entry points before starting any device or app.
+export PYTHONPYCACHEPREFIX="$work/pycache"
+/usr/bin/python3 -m py_compile "$(realpath "$(dirname "$0")/linux-timeline-packaged-smoke.py")" \
+  "$(realpath "$(dirname "$0")/../../native/tests/recording_gain_test.py")"
+bash -n "$0"
 dpkg-deb -x "$package" "$work/extracted"
 mkdir -p "$work"/{home,config,data,cache,runtime}
 chmod 700 "$work/runtime"

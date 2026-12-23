@@ -45,6 +45,7 @@ recording = bind("ocf_play_recording", [ptr, text, integer, real, real])
 preview = bind("ocf_play_file", [ptr, text, integer, real, real])
 practice = bind("ocf_play_practice_file", [ptr, text, c.c_uint64])
 receipt = bind("ocf_take_practice_receipt", [ptr], c.c_uint64)
+whole_timeline_receipt = bind("ocf_take_whole_timeline_receipt", [ptr])
 state = bind("ocf_state", [ptr])
 timeline_elapsed = bind("ocf_timeline_elapsed", [ptr], real)
 excerpt = bind("ocf_play_file_excerpt", [ptr, text, real, real])
@@ -107,7 +108,7 @@ def export_and_check(blocks, folder, name, decoded, expected, second_window=(288
                      for i in range(ch*3, len(pcm), 6)) for ch in (0, 1))
 
 
-def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=()):
+def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(), expires=True):
     first = new()
     assert first
     with tempfile.TemporaryFile() as capture:
@@ -127,16 +128,28 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=()):
             if timeline_seconds is None:
                 time.sleep(2.2)
             else:
-                # Wall-clock sleeps are not evidence that the sink actually
-                # received the late block. The Pulse backend can start late
-                # or buffer output; wait for the production consumed-frame
-                # counter, then allow its monitor to drain.
+                # Observe progress while playing. Expiry is asynchronous:
+                # the cleanup worker may clear the elapsed counter before the
+                # next poll. Accept a reaped terminal state only with a real
+                # near-end progress witness; all existing PCM gates still run.
                 deadline = time.monotonic() + 8
-                while timeline_elapsed(first) < timeline_seconds - 1 / 48000:
-                    assert state(first) == 1, (state(first), timeline_elapsed(first), timeline_seconds)
-                    assert time.monotonic() < deadline, (state(first), timeline_elapsed(first), timeline_seconds)
-                    time.sleep(.02)
-                print(f"Timeline consumed {timeline_elapsed(first):.5f}s; state {state(first)}", flush=True)
+                last_playing = 0.
+                while True:
+                    elapsed = timeline_elapsed(first)
+                    current = state(first)
+                    if current == 1 and elapsed >= 0:
+                        last_playing = max(last_playing, elapsed)
+                    if expires and current == 3:
+                        assert last_playing >= timeline_seconds - .25, (current, elapsed, last_playing)
+                        assert elapsed == -1 or elapsed >= timeline_seconds - 1 / 48000, (current, elapsed)
+                        break
+                    assert current == 1, (current, elapsed, timeline_seconds)
+                    if not expires and elapsed >= timeline_seconds - 1 / 48000:
+                        break
+                    assert time.monotonic() < deadline, (current, elapsed, timeline_seconds)
+                    time.sleep(.01)
+                assert whole_timeline_receipt(first) == 0, "A timed cutoff/prefix is not a natural EOF"
+                print(f"Timeline live counter {last_playing:.5f}s; final state {current}, elapsed {elapsed:.5f}s", flush=True)
                 time.sleep(.5)
             assert state(first) != 4, (state(first), timeline_elapsed(first))
             assert process.poll() is None
@@ -148,9 +161,11 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=()):
                     token = receipt(first)
         finally:
             stop(first)
+            stopped_receipt = whole_timeline_receipt(first) if timeline_seconds is not None else 0
             free(first)
             process.terminate()
             process.wait(timeout=3)
+            assert stopped_receipt == 0, 'Explicit stop must not earn whole-timeline credit'
         capture.seek(0)
         data = capture.read()
     samples = array.array("f")
@@ -301,7 +316,7 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     sweep_block = (Block * 2)(Block(source, 30*48000, None, 0, 1, 1),
                               Block(source, 6*48000, None, 0, 1, 1))
     swept_live, token = measure(lambda e: effects(e, sweep_block, 2, 34, 0,
-                                    c.byref(sweep), 1, None, 0, 0, 0), 1, False, timeline_seconds=2)
+                                    c.byref(sweep), 1, None, 0, 0, 0), 1, False, timeline_seconds=2, expires=False)
     assert token == 0
     swept_path = Path(folder) / "sweep-timeline.flac"
     assert render_effects(sweep_block, 2, c.byref(sweep), 1, 34*48000, 0, None, 0,
