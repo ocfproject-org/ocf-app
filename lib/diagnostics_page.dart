@@ -67,9 +67,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   void _review(List<DiagnosticEntry> entries) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (routeContext) => _ReviewReportPage(
+        builder: (_) => _ReviewReportPage(
           report: _makeReport(
-            ocfStrings(routeContext),
             widget.version,
             widget.buildNumber,
             entries.take(8),
@@ -180,13 +179,13 @@ Future<String?> _readDevice() async {
   return _deviceChannel.invokeMethod<String>('diagnosticsDeviceModel');
 }
 
-Future<String> _osRelease(AppLocalizations copy) async {
+Future<String> _osRelease() async {
   final raw = Platform.isAndroid
       ? await _deviceChannel
             .invokeMethod<String>('diagnosticsOsRelease')
             .catchError((Object _) => null)
       : Platform.operatingSystemVersion;
-  if (raw == null) return copy.maintenanceDiagNotRecorded;
+  if (raw == null) return 'Not recorded';
   final pattern = switch (Platform.operatingSystem) {
     'android' => RegExp(r'^(\d+(?:\.\d+){0,3})'),
     'ios' || 'macos' => RegExp(r'(?:^|Version )(\d+(?:\.\d+){0,3})'),
@@ -197,10 +196,10 @@ Future<String> _osRelease(AppLocalizations copy) async {
     ),
     _ => null,
   };
-  return pattern?.firstMatch(raw)?.group(1) ?? copy.maintenanceDiagNotRecorded;
+  return pattern?.firstMatch(raw)?.group(1) ?? 'Not recorded';
 }
 
-String _architecture(AppLocalizations copy) {
+String _architecture() {
   final abi = Abi.current().toString().toLowerCase();
   if (abi.endsWith('arm64e')) return 'arm64e';
   if (abi.endsWith('arm64')) return 'arm64';
@@ -209,11 +208,10 @@ String _architecture(AppLocalizations copy) {
   if (abi.endsWith('arm')) return 'arm';
   if (abi.endsWith('riscv64')) return 'riscv64';
   if (abi.endsWith('riscv32')) return 'riscv32';
-  return copy.maintenanceDiagOther;
+  return 'Other';
 }
 
 Future<String> _makeReport(
-  AppLocalizations copy,
   String? version,
   String? buildNumber,
   Iterable<DiagnosticEntry> entries,
@@ -221,7 +219,7 @@ Future<String> _makeReport(
   String known(String? value, RegExp format) =>
       value != null && value.length <= 48 && format.hasMatch(value)
       ? value
-      : copy.maintenanceDiagNotRecorded;
+      : 'Not recorded';
 
   final platform = switch (Platform.operatingSystem) {
     'android' => 'Android',
@@ -229,7 +227,7 @@ Future<String> _makeReport(
     'linux' => 'Linux',
     'macos' => 'macOS',
     'windows' => 'Windows',
-    _ => copy.maintenanceDiagOther,
+    _ => 'Other',
   };
   final appVersion = known(
     version,
@@ -237,17 +235,17 @@ Future<String> _makeReport(
   );
   final build = known(buildNumber, RegExp(r'^[0-9]{1,12}$'));
   return [
-    copy.maintenanceDiagWhatHappened,
+    'What happened:',
     '',
-    copy.maintenanceDiagWhatExpected,
+    'What I expected:',
     '',
-    copy.maintenanceDiagSteps,
+    'Steps to reproduce:',
     '',
-    copy.maintenanceDiagVersion(appVersion, build),
-    copy.maintenanceDiagOS(platform, await _osRelease(copy)),
-    copy.maintenanceDiagArch(_architecture(copy)),
-    copy.maintenanceDiagRecent,
-    if (entries.isEmpty) copy.maintenanceDiagNoEvents,
+    'OCF version: $appVersion (build $build)',
+    'OS: $platform ${await _osRelease()}',
+    'Architecture: ${_architecture()}',
+    'Recent diagnostic events (newest first):',
+    if (entries.isEmpty) 'No events recorded.',
     for (final entry in entries) '- ${entry.summary}',
   ].join('\n');
 }
@@ -329,6 +327,10 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
     }
   }
 
+  static const _subject = 'OCF app issue';
+  static const _githubBody =
+      'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.';
+
   Future<void> _setIncludeDevice(bool value) async {
     setState(() {
       _includeDevice = value;
@@ -407,7 +409,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
       scheme: 'mailto',
       path: support,
       query:
-          'subject=${Uri.encodeComponent(copy.maintenanceDiagSubject)}'
+          'subject=${Uri.encodeComponent(_subject)}'
           '&body=${Uri.encodeComponent(report)}',
     );
     if (await widget.launch(draft)) {
@@ -421,10 +423,7 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
     final draft = Uri.https(
       'github.com',
       '/ocfproject-org/ocf-app/issues/new',
-      {
-        'title': copy.maintenanceDiagSubject,
-        'body': copy.maintenanceDiagGitHubBody,
-      },
+      {'title': _subject, 'body': _githubBody},
     );
     if (await widget.launch(draft)) {
       return copy.diagGithubOpened;
@@ -450,10 +449,11 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
             );
           }
           final report = [
-            if (_note.trim().isNotEmpty) copy.maintenanceDiagNote(_note.trim()),
+            if (_note.trim().isNotEmpty)
+              'What I was trying to do:\n${_note.trim()}\n',
             body,
             if (_includeDevice && _device != null)
-              copy.maintenanceDiagDevice(_device!),
+              'Device make/model: $_device',
           ].join('\n');
           final disabled = _busy || _readingDevice;
           return Align(
@@ -501,17 +501,13 @@ class _ReviewReportPageState extends State<_ReviewReportPage> {
                   SelectableText(
                     copy.diagEmailRecipient('ocf-app@ocfproject.org'),
                   ),
-                  SelectableText(
-                    copy.diagDraftSubject(copy.maintenanceDiagSubject),
-                  ),
+                  SelectableText(copy.diagDraftSubject(_subject)),
                   SelectableText(
                     copy.diagGithubAddress(
                       'github.com/ocfproject-org/ocf-app/issues',
                     ),
                   ),
-                  SelectableText(
-                    copy.diagGithubDraft(copy.maintenanceDiagGitHubBody),
-                  ),
+                  SelectableText(copy.diagGithubDraft(_githubBody)),
                   const SizedBox(height: 12),
                   Text(copy.diagScreenshotHelp),
                   if (widget.pickScreenshot != null)

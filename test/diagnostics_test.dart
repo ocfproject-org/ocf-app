@@ -159,8 +159,7 @@ void main() {
       await _show(tester, copy.diagReportText);
       final reportWidget = find.byWidgetPredicate(
         (w) =>
-            w is SelectableText &&
-            (w.data?.contains(copy.maintenanceDiagArch('')) ?? false),
+            w is SelectableText && (w.data?.contains('Architecture:') ?? false),
       );
       await tester.scrollUntilVisible(
         reportWidget,
@@ -168,15 +167,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final report = tester.widget<SelectableText>(reportWidget).data!;
-      expect(
-        report,
-        contains(
-          locale.languageCode == 'es'
-              ? 'Versión de OCF: 0.1.0-alpha.98 (compilación 98)'
-              : 'Versão do OCF: 0.1.0-alpha.98 (build 98)',
-        ),
-      );
-      expect(report, isNot(contains('What happened:')));
+      expect(report, contains('OCF version: 0.1.0-alpha.98 (build 98)'));
       expect(report, contains('official-detail / open / requested'));
       expect(report, isNot(contains('Synthetic device')));
       await _tapVisible(tester, copy.diagCopy);

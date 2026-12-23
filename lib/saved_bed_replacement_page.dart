@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'media.dart';
 import 'official_focus_beds.dart';
@@ -48,12 +47,6 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
   List<SavedBedBlock> _doesNotFit = const [];
   bool _saving = false;
 
-  String _displayError(FormatException error) => bedSwapMessage(
-    ocfStrings(context),
-    error.message,
-    titles: widget.timeline.blocks.map((block) => block.title),
-  );
-
   void _select(String? key) {
     setState(() {
       _newKey = key;
@@ -65,7 +58,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
       } on SavedBedDoesNotFit catch (error) {
         _doesNotFit = error.blocks;
       } on FormatException catch (error) {
-        _error = _displayError(error);
+        _error = error.message;
       }
     });
   }
@@ -83,7 +76,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
     } on SavedBedDoesNotFit catch (error) {
       if (mounted) setState(() => _doesNotFit = error.blocks);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = _displayError(error));
+      if (mounted) setState(() => _error = error.message);
     } on Exception {
       if (mounted)
         setState(() => _error = ocfStrings(context).savedBedSwapFailed);
@@ -170,7 +163,7 @@ class _SavedBedReplacementPageState extends State<SavedBedReplacementPage> {
               ),
               if (choices.isEmpty) Text(l10n.savedBedSwapNoBeds),
               OfficialFocusBedButton(
-                quickDownloads: widget.focusDownloads,
+              quickDownloads: widget.focusDownloads,
                 library: widget.library,
                 enabled: !_saving,
                 load: widget.loadFocusBeds,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
@@ -14,6 +14,7 @@ import 'package:ocf_preview/listening_help.dart';
 void main() {
   final bundled = File('assets/help/listening-help.json').readAsStringSync();
   final english = appHelpGuides(AppLocalizationsEn());
+  const dynamicGuides = {'app-quick-play', 'app-preview-updates', 'app-windows-setup-updates'};
   final referenceFiles = {
     for (final tag in ['es', 'pt-BR'])
       tag: File('assets/help/listening-help-$tag.json').readAsStringSync(),
@@ -46,75 +47,6 @@ void main() {
       queue: 'Colocar download na fila',
     ),
   ];
-  for (final (locale, tag, search, name, result) in [
-    (
-      const Locale('en'),
-      'en',
-      'energy ball',
-      'Search listening help',
-      'Energy Ball',
-    ),
-    (
-      const Locale('es'),
-      'es',
-      'temporizadores',
-      'Buscar en la ayuda',
-      'Reproducción y temporizadores',
-    ),
-    (
-      const Locale('pt', 'BR'),
-      'pt-BR',
-      'temporizadores',
-      'Pesquisar na ajuda',
-      'Reprodução e temporizadores',
-    ),
-  ]) {
-    testWidgets('Help search exposes only one localized editable name: $tag', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          home: ListeningHelpPage(
-            load: () async => ListeningHelp.parse(bundled),
-            loadReference: (tag) async => referenceFiles[tag]!,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final field = find.byType(TextField);
-      final editable = find.descendant(
-        of: field,
-        matching: find.byType(EditableText),
-      );
-      SemanticsData data() => tester.getSemantics(editable).getSemanticsData();
-      expect(find.text(name), findsOneWidget);
-      expect(data().label, name);
-      expect(data().value, isEmpty);
-      expect(data().flagsCollection.isTextField, isTrue);
-      await tester.tap(field);
-      await tester.pumpAndSettle();
-      expect(data().label, name);
-      expect(data().hasAction(SemanticsAction.setText), isTrue);
-      await tester.enterText(field, search);
-      await tester.pumpAndSettle();
-      expect(data().label, name);
-      expect(data().value, search);
-      expect(find.bySemanticsLabel(name, skipOffstage: false), findsOneWidget);
-      final matches = find.widgetWithText(ListTile, result);
-      expect(matches, findsWidgets);
-      await tester.enterText(field, '');
-      await tester.pumpAndSettle();
-      expect(data().label, name);
-      expect(data().value, isEmpty);
-      expect(find.bySemanticsLabel(name, skipOffstage: false), findsOneWidget);
-    });
-  }
   for (final variant in variants) {
     final tag = variant.copy.localeName.replaceAll('_', '-');
     final raw = referenceFiles[tag]!;
@@ -184,7 +116,7 @@ void main() {
         registry.keys,
         unorderedEquals(
           english
-              .where((article) => article.id != AppHelpTopic.quickPlay.id)
+              .where((article) => !dynamicGuides.contains(article.id))
               .map((article) => article.id),
         ),
       );
@@ -195,17 +127,22 @@ void main() {
       for (var index = 0; index < english.length; index++) {
         final en = english[index];
         final localized = translated[index];
-        if (en.id == AppHelpTopic.quickPlay.id) {
+        if (dynamicGuides.contains(en.id)) {
           continue;
         }
         expect(localized.title, isNot(en.title), reason: en.id);
         expect(
           registry[en.id]!.sections.keys,
-          unorderedEquals(en.sections.map((section) => section.id)),
+          unorderedEquals(en.sections.where((section) => section.id != 'timeline-sounds').map((section) => section.id)),
         );
         for (var i = 0; i < en.sections.length; i++) {
           final original = en.sections[i];
           final section = localized.sections[i];
+          if (original.id == 'timeline-sounds') {
+            expect(section.title, variant.copy.timelineOptionalSounds);
+            expect(section.blocks.map((block) => block.text), [variant.copy.helpTimelineSounds, variant.copy.helpTimelineClock]);
+            continue;
+          }
           expect(section.id, original.id, reason: en.id);
           expect(section.title, isNot(original.title), reason: section.id);
           expect(section.blocks.length, original.blocks.length);
@@ -240,6 +177,14 @@ void main() {
         expect(edition.blocks.last.text, contains(variant.queue));
       },
     );
+
+    test('backup guide mirrors destination-first labels in ${variant.locale}', () {
+      final backup = appHelpGuides(variant.copy).singleWhere((article) => article.id == AppHelpTopic.appBackup.id);
+      final text = backup.sections.single.blocks.map((block) => block.text).join(' ');
+      for (final label in [variant.copy.backupPrepare, variant.copy.backupChooseDestination, variant.copy.backupAllPortable, variant.copy.myMorning, variant.copy.recAffirmations]) {
+        expect(text, contains(label));
+      }
+    });
 
     testWidgets(
       'a rejected reference pack leaves the native ${variant.locale} guide usable',
@@ -330,4 +275,36 @@ void main() {
       },
     );
   }
+  testWidgets('switching Help locale hides the previous document until ready', (tester) async {
+    final pendingPortuguese = Completer<String>();
+    Future<void> open(Locale locale) async {
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: ListeningHelpPage(
+          load: () async => ListeningHelp.parse(bundled),
+          loadReference: (tag) => tag == 'pt-BR'
+              ? pendingPortuguese.future
+              : Future.value(referenceFiles[tag]!),
+        ),
+      ));
+      await tester.pump();
+    }
+    await open(const Locale('es'));
+    await tester.pumpAndSettle();
+    expect(find.text('Empieza aquí en la app'), findsOneWidget);
+    await open(const Locale('pt', 'BR'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Empieza aquí en la app'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    pendingPortuguese.complete(referenceFiles['pt-BR']!);
+    await tester.pumpAndSettle();
+    expect(find.text('Empieza aquí en la app'), findsNothing);
+    expect(find.text('Comece aqui no app'), findsOneWidget);
+  });
+
 }

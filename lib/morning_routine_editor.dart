@@ -2,7 +2,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'function_cue_style.dart';
-import 'l10n/practice_surface_copy.dart';
 import 'l10n/strings.dart';
 import 'web_backup.dart';
 import 'morning_cue_catalog.dart';
@@ -27,8 +26,8 @@ class MorningRoutineEditor extends StatefulWidget {
     required this.initial,
     required this.save,
     required this.cue,
-    this.cueKey = morningChoiceKey,
     this.loadChoices,
+    this.cueKey = morningChoiceKey,
     this.saveWithAffirmations,
     this.affirmationBaseline,
     this.initialAffirmations = const [],
@@ -157,7 +156,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = PracticeSurfaceCopy(ocfStrings(context)).morningSaveError(error.message);
+        _error = error.message;
       });
     } catch (_) {
       if (!mounted) return;

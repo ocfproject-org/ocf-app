@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/download_completion_notice.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/local_storage.dart';
 import 'package:ocf_preview/media.dart';
@@ -121,6 +122,20 @@ void main() {
     addTearDown(queue.dispose);
     final gate = Completer<void>();
     OfficialFocusBed? selected;
+    // Disk-backed library reads and checksum verification run in real time.
+    // Wait for observable UI/selection state rather than a fixed scheduler delay.
+    Future<void> driveUntil(bool Function() ready) async {
+      final deadline = Stopwatch()..start();
+      while (!ready() && deadline.elapsed < const Duration(seconds: 5)) {
+        await tester.pump(const Duration(milliseconds: 30));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(ready(), isTrue, reason: 'expected asynchronous operation did not finish');
+    }
+
+    final choose = find.text('Choose an official Focus bed');
+    final savedTile = find.widgetWithText(ListTile, saved.title);
+    final missingTile = find.widgetWithText(ListTile, missing.title);
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [
         QuickPresetDownloadStatus(downloads: queue, showResult: true),
@@ -136,25 +151,27 @@ void main() {
           },
         ),
       ]))));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await driveUntil(() => choose.evaluate().isNotEmpty);
     });
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('Choose an official Focus bed'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await tester.tap(choose);
+      await driveUntil(() => missingTile.hitTestable().evaluate().isNotEmpty);
     });
     await tester.pumpAndSettle();
-    await tester.tap(find.text(missing.title));
+    await tester.tap(missingTile);
     await tester.pump();
     expect(queue.busy, isTrue);
     final search = find.byType(TextField);
     expect(tester.widget<TextField>(search).enabled, isTrue);
     await tester.enterText(search, saved.title);
     await tester.pump();
+    expect(savedTile, findsOneWidget);
+    expect(tester.widget<ListTile>(savedTile).enabled, isTrue);
+    expect(find.descendant(of: savedTile, matching: find.byIcon(Icons.check_circle_outline)), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(ListTile, saved.title));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await tester.tap(savedTile);
+      await driveUntil(() => selected != null);
     });
     await tester.pumpAndSettle();
     expect(selected, saved);
@@ -216,18 +233,19 @@ void main() {
     });
   }
 
-  testWidgets('completion is announced once over a different route', (tester) async {
+  testWidgets('completion appears on the current route and dismisses on the next', (tester) async {
     late BuildContext home;
     final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
     final copy = lookupAppLocalizations(const Locale('en'));
+    final completion = DownloadCompletionNotice();
+    addTearDown(completion.dismiss);
     final queue = QuickPresetDownloads(
       android: false,
-      onCompleted: (notice) => ScaffoldMessenger.of(home)
-          .showSnackBar(SnackBar(content: Text(notice(copy)))),
+      onCompleted: (notice) => completion.show(notice(copy)),
     );
     addTearDown(queue.dispose);
     final gate = Completer<void>();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
+    await tester.pumpWidget(MaterialApp(navigatorObservers: [completion], home: Scaffold(body: Builder(
       builder: (context) {
         home = context;
         return QuickPresetDownloadStatus(downloads: queue, showResult: true);
@@ -249,6 +267,15 @@ void main() {
     await task;
     expect(queue.result, isNull, reason: 'do not duplicate the global cue inline');
     expect(find.text('Saved for offline use: ${bed.title}'), findsOneWidget);
+    unawaited(Navigator.of(home).push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Another screen')),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Another screen'), findsOneWidget);
+    expect(find.text('Saved for offline use: ${bed.title}'), findsNothing);
+    Navigator.of(home).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Saved for offline use: ${bed.title}'), findsNothing);
   });
 
   test('a cache hit alone does not advertise a new download', () async {

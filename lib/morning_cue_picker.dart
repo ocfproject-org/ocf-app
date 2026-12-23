@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'function_cue_style.dart';
 import 'l10n/strings.dart';
-import 'l10n/practice_surface_copy.dart';
 import 'morning_cue_catalog.dart';
+import 'official_guide_search.dart';
 import 'web_backup.dart';
 
 class MorningCuePicker extends StatefulWidget {
@@ -27,19 +27,43 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
   bool _historical = false;
   String _query = '';
 
-  String _search(String value) =>
-      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
-  bool _matches(MorningCueChoice choice) {
-    final value = _search('${choice.title} ${choice.text} ${choice.group}');
-    final query = _search(_query);
-    return query.split(' ').every(value.contains) ||
-        value.replaceAll(' ', '').contains(query.replaceAll(' ', ''));
+  static final _asciiTokenBreak = RegExp(r'[^a-z0-9]+');
+  static final _priorityTokenBreak = RegExp(r'[^a-zñ0-9]+');
+
+  String _search(String value, {required bool foldAccents}) {
+    final text = foldAccents
+        ? foldPriorityGuideSearch(value)
+        : value.toLowerCase();
+    return text
+        .replaceAll(foldAccents ? _priorityTokenBreak : _asciiTokenBreak, ' ')
+        .trim();
+  }
+
+  bool _matches(
+    MorningCueChoice choice,
+    List<String> terms,
+    String compactQuery, {
+    required bool foldAccents,
+  }) {
+    if (compactQuery.isEmpty) return true;
+    final value = _search(
+      '${choice.title} ${choice.text} ${choice.group}',
+      foldAccents: foldAccents,
+    );
+    return terms.every(value.contains) ||
+        value.replaceAll(' ', '').contains(compactQuery);
   }
 
   @override
   Widget build(BuildContext context) {
     final copy = ocfStrings(context);
-    final words = PracticeSurfaceCopy(copy);
+    final locale = Localizations.localeOf(context);
+    final foldAccents =
+        _historical &&
+        (locale.languageCode == 'es' || locale.toLanguageTag() == 'pt-BR');
+    final query = _search(_query, foldAccents: foldAccents);
+    final terms = query.split(' ');
+    final compactQuery = query.replaceAll(' ', '');
     return Scaffold(
       appBar: AppBar(title: Text(copy.morningCuePickerTitle)),
       body: SafeArea(
@@ -98,7 +122,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                       .where(
                         (x) =>
                             (x.row['kind'] == 'hplus') == _historical &&
-                            _matches(x),
+                            _matches(x, terms, compactQuery, foldAccents: foldAccents),
                       )
                       .toList();
                   if (visible.isEmpty)
@@ -123,7 +147,7 @@ class _MorningCuePickerState extends State<MorningCuePicker> {
                           style: added ? null : functionCueStyle(context),
                         ),
                         subtitle: Text(
-                          '${choice.title} · ${words.morningCueGroup(choice.group)}${added ? ' · ${copy.morningCuePickerAlreadyAdded}' : ''}',
+                          '${choice.title} · ${choice.group}${added ? ' · ${copy.morningCuePickerAlreadyAdded}' : ''}',
                         ),
                         enabled: !added,
                         trailing: Icon(added ? Icons.check : Icons.add),

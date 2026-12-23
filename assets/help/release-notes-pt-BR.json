@@ -2,6 +2,41 @@
   "schema": 1,
   "locale": "pt-BR",
   "notes": {
+    "0.1.0-alpha.245": {
+      "source_sha256": "0f19a3f4e9a3e9bb942a3087278b697bcca7871f0a3fef762876a3a83a86397b",
+      "title": "0.1.0-alpha.245 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Ajuste o fade entre fundos consecutivos em Criar → Linha do tempo. Salve o ajuste com a sessão e ouça a mesma transição na reprodução e nas exportações em FLAC.",
+        "Correções",
+        "• Depois de trocar o dispositivo de áudio no Android, Retomar abre uma nova saída. Se não conseguir iniciá-la, a sessão continua pausada no mesmo ponto para você tentar novamente.",
+        "• Escolha onde salvar o backup antes de começar a preparação. O OCF salva o arquivo nesse local e mostra onde ele ficou. A preparação evita trabalho redundante e continua verificando o arquivo salvo.",
+        "• Os avisos de download concluído somem ao mudar de tela. Os downloads e o progresso em segundo plano não mudam.",
+        "• Uma edição offline pausada lembra as opções originais de fundo de Foco e de Smart Play. Restaurar essas opções não inicia uma transferência, e Tentar novamente respeita sua configuração atual de dados móveis.",
+        "• Se não der nome a um novo bloco da linha do tempo, o OCF atribui o próximo número de bloco disponível. Você ainda pode digitar seu próprio nome.",
+        "• Nos novos blocos da linha do tempo, você pode escolher os fundos MSS de Foco 10, 12, 15 e 21, além dos fundos padrão de Foco.",
+        "• A ajuda da varredura na linha do tempo agora lista os níveis de Foco compatíveis e explica a diferença entre a varredura e o fade entre fundos."
+      ]
+    },
+    "0.1.0-alpha.246": {
+      "source_sha256": "4e183c1c7df4b7e7903add7ec1423435eb1786967d3d1c82c8b435f1628e3a2e",
+      "title": "0.1.0-alpha.246 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• No Android Preview, procure uma versão compatível no GitHub em Configurações. O app mostra só as mudanças da versão oferecida e abre a página dela. Ele não baixa nem instala a atualização.",
+        "• O Android Preview pode procurar novas versões quando você abre o app ou volta para ele. A verificação automática e os avisos de atualização no app são opções independentes que você pode ativar."
+      ]
+    },
+    "0.1.0-alpha.247": {
+      "source_sha256": "0f7d32af555aa87f109adcd1fe9fd40ca0027eeffabdef1f36f1defc04ed4975",
+      "title": "0.1.0-alpha.247 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
     "0.1.0-alpha.139": {
       "source_sha256": "8a2ef92fc328d7dddd8f4db869b379ca2360944fca4a40d9898f155397c199b9",
       "title": "0.1.0-alpha.139 — pré-lançamento público",

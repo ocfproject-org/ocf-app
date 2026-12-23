@@ -6,8 +6,6 @@ This is the regression map for maintainers. The [installed acceptance record](mi
 
 | Feature | Existing shared checks (examples in `test/`) | Installed coverage to maintain or add |
 | --- | --- | --- |
-| Spanish and Brazilian Portuguese app guidance | `native_help_localization_test.dart`, `app_info_localization_test.dart`; packaged release-note receipt checker | Open the first-listen contextual help, use Settings → Listening help to search localized references, open Quick Tour, About, privacy and the exact installed release notes offline. Verify the unchanged English screenshot and behavior separately. |
-| Startup and save feedback in Spanish/Brazilian Portuguese | `app_shell_localized_feedback_test.dart`, `welcome_test.dart`, `desktop_data_root_test.dart` | Inject startup failures and a failed dismissal; check locale switch, literal data paths, save retry, and learned-progress storage failure routing. |
 | First launch, navigation, Settings, Help, diagnostics | `welcome_test.dart`, `adaptive_shell_test.dart`, `app_context_help_test.dart`, `diagnostics_test.dart` | Cold start; back/escape, resizing, keyboard and screen reader. Review sanitized issue report and cancel without sending. |
 | Browse, cue, guide, function stacks and learning | `official_browse_accessibility_test.dart`, `official_cue_contrast_test.dart`, `personal_learning_clear_ui_test.dart` | Search by cue, finish a saved Personal Function, see the canonical function’s learned badge, verify official playback history stays distinct. Check partial and complete stack progress. |
 | Player, Smart Play, stereo, timers and audio quality | `now_playing_accessibility_test.dart`, `smart_offline_test.dart`, `stereo_check_test.dart`, native mixer/clock fixtures | Start, pause, seek, finish, interrupt and restore; check channel isolation and route effects on real hardware. |
@@ -15,12 +13,15 @@ This is the regression map for maintainers. The [installed acceptance record](mi
 | Android playback interruptions | Native track test verifies focus recovery, including explicit pause and stop. | While playing with the screen locked, take and release transient Android audio focus, then confirm the same track advances from its paused position. Repeat with Call Screen and Do Not Disturb on a real Pixel; verify an ordinary duckable notification leaves playback running, and headset removal, permanent focus loss and timer expiry do not restart playback. |
 | iPhone/iPad playback interruptions | Shared native playback recovery test; unsigned iPhone and Simulator compile. | Lock screen during playback; test incoming banner (unanswered), answered and full-screen calls, Focus on/off, and headset loss. An interruption may resume only after Apple recommends it and the original session is still eligible. |
 | Android download notification ownership | `tool/check-android-download-leases.sh` (JDK and Kotlin CLI) | Start a Focus bed and a whole edition or individual save; press Home, verify each named progress line, cancel one, and check that the other keeps progressing. Repeat with notifications disabled to distinguish Android permission from transfer ownership. |
+| Timeline bed transitions | `timeline_bed_transition_ui_test.dart`, `timeline_bed_transition_test.dart`, `timeline_join_duration_test.cpp` | Choose Auto/custom in the real editor; save, reopen, and verify the exact transition in playback, FLAC export, and a portable backup on the tested target. |
 | Create, recording, timelines and saved sessions | `personal_recording_ui_test.dart`, `timeline_page_test.dart`, `saved_bed_replacement_page_test.dart`, `working_timeline_reset_widget_test.dart` | Deny and grant microphone access; record, save, reopen, replace all matching uses, copy or delete with correct references. |
 | Imports, backups, local storage and upgrades | `native_backup_page_test.dart`, `native_backup_selective_restore_test.dart`, `recording_removal_test.dart`, `storage_page_test.dart` | Choose categories before preparing; verify settings coverage, progress, and cancellation. Save with the OS picker; import selected data, reopen, compare retained recording hashes and verify a full restore can play the same My Morning pin; upgrade without losing data. |
 | My Morning, affirmations and reminders | `morning_audio_ui_test.dart`, `practice_custom_affirmations_test.dart`, `reminder_settings_page_test.dart`, `reminder_backup_test.dart` | Record from a chosen script; reorder after reopen; verify an enabled reminder fires and disabled reminders stay off. |
-| Reality checks and sleep cues | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`, `practice_followthrough_locale_test.dart` | Preview custom and built-in tones, check lock-screen privacy, and verify saved check prompts. A journal and dream-entry/lucidity controls are not shipped in this app source. |
+| Reality checks, sleep cues and journals where shipped | `custom_reality_check_test.dart`, `reminder_schedule_test.dart`; journal coverage to inventory separately | Preview custom and built-in tones, check lock-screen privacy, and exercise journal creation/edit/restore where available. Do not count unshipped features as passing. |
 | Locale and accessibility | `app_localization_test.dart`, `official_browse_locales_test.dart`, `long_screen_layout_test.dart` | Follow OS locale, override then restart; check large text, small screens, landscape and translated assets offline without changing English. |
+| Ordinary Android provisional locale package | `regular_locale_admission_test.dart`, `packaging/tests/test_android_regular_locale_payload.py`, `packaging/tests/test_android_regular_locale_runtime_pins.py`, `listening_help_test.dart` | Verify the exact Preview and Play identities and full language package; reject partial or corrupt packages. Test language choices, Preparation Learning and guides, My Morning official/historical/personal rows, affirmations and a localized Personal Function recording offline; export and restore a synthetic session and pin. Capture both themes for all three languages on the actual Android candidate. |
 | Install, version and updates | `direct_release_selection_test.dart`, `about_test.dart`, packaging contracts | Verify exact release identity and signer, launch installer output, check in-place upgrade and changelog, distinguish direct and store channels. |
+| GitHub Android Preview update help | `direct_update_settings_test.dart`, `direct_update_foreground_test.dart`, `app_context_help_test.dart` | Clean profile: both options off; verify manual check, exact-version notes and release-history links. Confirm that the CTA opens GitHub and that Play installs do not show Preview controls. |
 
 Use generated catalog inputs to check all stable function IDs, cue mappings and available assets in one pass. Use representative UI journeys for different function shapes (single cue, multi-cue, a shared preparation, a stack and a Personal Function) rather than launching the same screen for every ID.
 
@@ -63,14 +64,6 @@ English controls and canonical recording/preset IDs remain unchanged.
 Installed notification, hardware playback and current signed Preview
 acceptance still require platform runs; widget success does not replace them.
 
-### Reality Check and affirmation locale paths
-
-`practice_followthrough_locale_test.dart` covers Spanish and Brazilian
-Portuguese Reality Check guidance, all 12 affirmation category labels, category
-filter and editor state, an empty and a selected recording script, and the
-partial success message when a track is saved but cannot be pinned. Stable
-category and audio IDs, personal wording, and existing English remain unchanged.
-An installed microphone, file-picker, and pin/restore pass is a separate gate.
 
 `local_playback_locales_test.dart` opens the same setup from a retained WAV
 in Library and the Create menu at 200% text in English, Spanish, and

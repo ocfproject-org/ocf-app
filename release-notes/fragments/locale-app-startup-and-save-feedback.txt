@@ -1,1 +1,0 @@
-Startup storage and native audio notices, Quick Tour choice errors, and failed writes of learned progress now follow Spanish or Brazilian Portuguese when selected in builds that offer those languages.

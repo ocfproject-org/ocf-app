@@ -123,6 +123,7 @@
   "@languageHelp": {
     "description": "Explains that app interface language does not replace recordings or cue wording."
   },
+  "regularLanguageHelp": "Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.",
   "languageLoadError": "Could not read the saved app language.",
   "languageSaveError": "Could not save the app language. Try again.",
   "couldNotSavePreference": "Could not save that preference. Try again.",
@@ -1930,6 +1931,8 @@
   "ofbedExceededSize": "The audio exceeded the release size.",
   "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
+  "segDefaultBlockName": "Block {number}",
+  "@segDefaultBlockName": {"placeholders": {"number": {"type": "int"}}},
   "segBlockName": "Block name",
   "segBed": "Sound bed",
   "segNone": "None",
@@ -1952,7 +1955,7 @@
   },
   "segSleepFocus": "Focus 20 (sleep)",
   "segSweep": "Stereo sweep into next block",
-  "segSweepHelp": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+  "segSweepHelp": "Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.",
   "segExit": "Exit signal",
   "segExitHelp": "Play the waking C1 tone near the end of this block. The next block still plays.",
   "segExitDuration": "Exit signal duration (seconds or mm:ss)",
@@ -2004,7 +2007,9 @@
   "segNeedVoice": "Pick an audio file for each voice clip.",
   "segTimeInvalid": "Use seconds or minutes:seconds, for example 5:00.",
   "segItemsInvalid": "This timeline has too many items or is invalid.",
-  "segSweepInvalid": "Choose a supported awake Focus level for the outgoing sweep.",
+  "segSweepInvalid": "Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.",
+  "segSweepNextInvalid": "For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.",
+  "@segSweepNextInvalid": {"placeholders": {"block": {"type": "String"}}},
   "segSweepOrExit": "Choose either an exit signal or a stereo sweep at this block’s end.",
   "segMissingBed": "Restore the missing bed for “{title}”.",
   "@segMissingBed": {
@@ -2803,238 +2808,192 @@
       }
     }
   },
+  "offlineEditionRestoreParkedOptions": "Restore paused download options",
+  "offlineEditionResumeTranscripts": "Resume transcript download",
+  "offlineEditionFileActionsQueued": "Copy and Remove are unavailable while downloads are in the queue.",
   "offlineEditionQueueSession": "Waiting downloads stay queued while the app is open. After restart only the active edition can resume.",
   "offlineEditionQueueAdd": "Queue download",
-  "webBackupTitle": "Website backups",
-  "webBackupFileType": "OCF website backups",
-  "webBackupIntro": "Bring your OCF website data into the app from a backup file. Nothing is uploaded.",
-  "webBackupChoose": "Choose website backup",
-  "webBackupChecking": "Checking backup",
-  "webBackupInvalid": "Could not import this backup. Check the file or review it again. Saved data was not replaced.",
-  "webBackupPickerFailed": "The document picker could not read the backup.",
-  "webBackupActionFailed": "Could not finish the backup action.",
-  "webBackupSaved": "Website backup reviewed and saved on this device.",
-  "webBackupHumanPlusPrep": "Official Human Plus preparation",
-  "webBackupOcfPrep": "OCF Preparation Learning",
-  "webBackupUnknown": "Unknown entry",
-  "webBackupShow": "Show {name} ({count})",
-  "@webBackupShow": {
+  "backupChooseDestination": "Choose save location",
+  "backupChoosingDestination": "Opening the save picker…",
+  "backupSavedSummary": "Backup contains {sessions} sessions and {takes} reusable voice takes.",
+  "backupSavedAt": "Saved and verified {name}. Location: {location}.",
+  "@backupSavedSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedAt": {
     "placeholders": {
       "name": {
         "type": "String"
       },
-      "count": {
+      "location": {
         "type": "String"
       }
     }
   },
-  "webBackupHide": "Hide {name} ({count})",
-  "@webBackupHide": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "count": {
-        "type": "String"
+    "timelineBedTransitionLabel": "Bed transition fade",
+    "timelineBedTransitionAuto": "Auto",
+    "timelineBedTransitionDuration": "{seconds} s",
+    "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
+    "@timelineBedTransitionDuration": {
+      "placeholders": {
+        "seconds": {
+          "type": "double",
+          "format": "decimalPattern"
+        }
       }
-    }
-  },
-  "webBackupScopeLibrary": "Private library",
-  "webBackupScopeSite": "Site and audio preferences",
-  "webBackupScopeSmart": "Smart Play settings",
-  "webBackupScopeUnified": "Site backup",
-  "webBackupCounts": "{added} new · {duplicates} already saved · {conflicts} conflicts",
-  "@webBackupCounts": {
-    "placeholders": {
-      "added": {
-        "type": "String"
-      },
-      "duplicates": {
-        "type": "String"
-      },
-      "conflicts": {
-        "type": "String"
-      }
-    }
-  },
-  "webBackupLibraryReview": "Existing items stay. A conflicting personal line is kept as a separate copy.",
-  "webBackupSiteReview": "Site and audio preferences are kept for review. You can apply a supported theme separately. Edition and format will not change.",
-  "webBackupSmartReview": "Web Smart Play selections are kept for review, not automatically applied to the player.",
-  "webBackupReplace": "Replace conflicting copies of imported website settings",
-  "webBackupReplaceHelp": "Does not replace native audio settings or learned history.",
-  "webBackupConfirm": "Confirm import",
-  "webBackupCancel": "Cancel import",
-  "webBackupSummary": "This is a backup summary. Edit your cues in Play → My Morning and your personal lines in Play → Affirmations.",
-  "webBackupSavedSettings": "Saved website settings",
-  "webBackupSavedPreferences": "Theme: {theme} · Edition: {edition} · Format: {format}",
-  "@webBackupSavedPreferences": {
-    "placeholders": {
-      "theme": {
-        "type": "String"
-      },
-      "edition": {
-        "type": "String"
-      },
-      "format": {
-        "type": "String"
-      }
-    }
-  },
-  "webBackupThemeUnavailable": "This theme is saved as a preference from the website. It is not available in the app.",
-  "webBackupUseTheme": "Use this theme in the app",
-  "webBackupSavedSmart": "Saved website Smart Play selections (not active in the player)",
-  "webBackupDefault": "Default: {mode}",
-  "@webBackupDefault": {
-    "placeholders": {
-      "mode": {
-        "type": "String"
-      }
-    }
-  },
-  "webBackupNone": "None",
-  "webBackupSessionSettings": "session settings",
-  "webBackupLearned": "learned history",
-  "webBackupGuideReference": "Guide · {locale} · {fingerprint}",
-  "@webBackupGuideReference": {
-    "placeholders": {
-      "locale": {
-        "type": "String"
-      },
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
-  "webBackupAffirmations": "affirmations",
-  "webBackupFavorite": "Favorite",
-  "webBackupSavedFavorite": "Saved website favorite",
-  "webBackupFlags": "favorite and to-do sessions",
-  "webBackupTodo": "To do",
-  "webBackupRoutine": "routine cues",
-  "webBackupHistorical": "Historical Human Plus",
-  "webBackupCustomCue": "Custom cue",
-  "maintenanceDiagSubject": "OCF app issue",
-  "maintenanceDiagGitHubBody": "Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.",
-  "maintenanceDiagNotRecorded": "Not recorded",
-  "maintenanceDiagOther": "Other",
-  "maintenanceDiagWhatHappened": "What happened:",
-  "maintenanceDiagWhatExpected": "What I expected:",
-  "maintenanceDiagSteps": "Steps to reproduce:",
-  "maintenanceDiagVersion": "OCF version: {version} (build {build})",
-  "@maintenanceDiagVersion": {
+    },
+  "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.",
+  "helpPreviewUpdatesCheck": "On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.",
+  "helpPreviewUpdatesPreferences": "Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.",
+  "helpPreviewUpdatesRelease": "The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.",
+  "helpPreviewUpdatesKeepData": "Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.",
+  "directUpdateTitle": "App updates",
+  "directUpdateAutomatic": "Automatically check for updates",
+  "directUpdateNotifications": "Show update notifications",
+  "directUpdateCheck": "Check now",
+  "directUpdateChecking": "Checking for updates…",
+  "directUpdateCurrent": "No compatible update was found.",
+  "directUpdateCheckFailed": "Couldn’t check for updates. Try again.",
+  "directUpdateLinkFailed": "Couldn’t open the link.",
+  "directUpdatePreferencesFailed": "Couldn’t load or save update settings.",
+  "directUpdateRetry": "Try again",
+  "directUpdateAvailable": "Update {version} is available",
+  "directUpdateSize": "Download size: {size}",
+  "directUpdateMiB": "{amount} MiB",
+  "directUpdateKiB": "{amount} KiB",
+  "directUpdateNotesMissing": "Release notes for this version aren’t available.",
+  "directUpdateWhatsNew": "What’s new in {version}",
+  "directUpdateReleaseHistory": "Release history on GitHub",
+  "@directUpdateWhatsNew": {
     "placeholders": {
       "version": {
         "type": "String"
+      }
+    }
+  },
+  "directUpdateRelease": "Open GitHub release",
+  "directUpdateClose": "Close",
+  "@directUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateMiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateKiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateOffline": "Couldn’t reach GitHub. Check your connection and try again.",
+  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later.",
+  "directInstallStart": "Download verified update",
+  "directInstallCancel": "Cancel download",
+  "directInstallCancelling": "Cancelling…",
+  "directInstallVerifying": "Verifying the downloaded APK…",
+  "directInstallDownloading": "Downloading update… {percent}",
+  "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
+  "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
+  "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallOpenSettings": "Open Android install settings",
+  "directInstallSourceReady": "Android now allows OCF Preview to request installation. Tap Download verified update to continue.",
+  "directInstallSettingsFailed": "Couldn’t open Android install settings. You can open the GitHub release instead.",
+  "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
+  "directInstallCancelled": "Update download cancelled.",
+  "@directInstallDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCheck": "Check for GitHub preview updates",
+  "linuxUpdateNone": "No newer compatible GitHub Debian preview was found.",
+  "linuxUpdateUnavailable": "Couldn't check GitHub for updates. Try again later.",
+  "linuxUpdatePrompt": "Download {tag}?",
+  "@linuxUpdatePrompt": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateExplain": "OCF will download {bytes} bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.",
+  "@linuxUpdateExplain": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCancel": "Cancel",
+  "linuxUpdateDownload": "Download and open installer",
+  "linuxUpdateSent": "Sent to the system handler. Finish in your package installer; OCF has not verified installation.",
+  "linuxUpdateFallback": "The system installer didn't open. You can open the verified file manually.",
+  "linuxUpdateFailed": "Couldn't stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.",
+  "linuxUpdateNotesTitle": "{tag} release notes (as published on GitHub)",
+  "@linuxUpdateNotesTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateClose": "Close",
+  "linuxUpdateVersion": "{tag} • {bytes} bytes",
+  "@linuxUpdateVersion": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
       },
-      "build": {
+      "bytes": {
         "type": "String"
       }
     }
   },
-  "maintenanceDiagOS": "OS: {platform} {release}",
-  "@maintenanceDiagOS": {
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "release": {
-        "type": "String"
-      }
-    }
-  },
-  "maintenanceDiagArch": "Architecture: {arch}",
-  "@maintenanceDiagArch": {
-    "placeholders": {
-      "arch": {
-        "type": "String"
-      }
-    }
-  },
-  "maintenanceDiagRecent": "Recent diagnostic events (newest first):",
-  "maintenanceDiagNoEvents": "No events recorded.",
-  "maintenanceDiagNote": "What I was trying to do:\n{note}\n",
-  "@maintenanceDiagNote": {
-    "placeholders": {
-      "note": {
-        "type": "String"
-      }
-    }
-  },
-  "maintenanceDiagDevice": "Device make/model: {device}",
-  "@maintenanceDiagDevice": {
-    "placeholders": {
-      "device": {
-        "type": "String"
-      }
-    }
-  },
-  "webBackupBlack": "Black",
-  "webBackupLatest": "Latest",
-  "webBackupStandard": "Standard",
-  "webBackupFull": "Full",
-  "webBackupExperienced": "Experienced",
-  "webBackupAdvanced": "Advanced",
-  "maintenanceBackupInvalid": "Could not verify this backup. Check the file and review it again.",
-  "timelineTitle": "Session timeline",
-  "timelineDefaultName": "My timeline",
-  "timelineChangedBlock": "This block changed. Go back to Library and check the recording again.",
-  "timelineOpenFailed": "Could not open the saved timeline. The existing file was not changed.",
-  "timelineNeedBlockNamed": "Add a block before saving a session.",
-  "timelineUpdated": "Saved session updated.",
-  "timelineNamedSaved": "Named session saved. Add it in My Morning when you want.",
-  "timelineSaveNamedFailed": "Could not save the named session. Your draft was kept.",
-  "timelineNeedBlockPlay": "Add a building block before playing.",
-  "timelineBlocksSaved": "Building blocks saved. Add them to Play order to listen.",
-  "timelineDraftSaved": "Timeline and reusable blocks saved on this device.",
-  "timelineSaveFailed": "Could not save the timeline.",
-  "timelineNeedBlockExport": "Add a building block before exporting.",
-  "timelineCoverNamed": "Cover and name updated. Use Save changes to keep them.",
-  "timelineCoverWorking": "Cover and name updated. Save timeline to keep them on this device.",
-  "timelineBlockKept": "Block kept in your library. Add it to Play order to listen.",
-  "timelineBrowseSaved": "Browse saved blocks",
-  "timelineVoiceCount": "{count} voice clips",
-  "@timelineVoiceCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineBlockAdded": "Added {title} to play order.",
-  "@timelineBlockAdded": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineSetLevels": "Set timeline levels",
-  "timelineSetLevelsHelp": "Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.",
-  "timelineSetBedLevel": "Set background bed level",
-  "timelineBedLevel": "Background bed: {number}%",
-  "@timelineBedLevel": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineSetVoiceLevel": "Set voice clip level",
-  "timelineVoiceLevel": "Voice clips: {number}%",
-  "@timelineVoiceLevel": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineApplyLevels": "Apply levels",
-  "timelineLevelsNamed": "Play order levels updated. Use Save changes to keep them.",
-  "timelineLevelsWorking": "Play order levels updated. Save timeline to keep them.",
-  "timelineBlockTiming": "Starts {start} · {duration} long",
-  "@timelineBlockTiming": {
+  "linuxUpdateNotes": "Read exact release notes",
+  "linuxUpdateInstall": "Install this GitHub preview",
+  "linuxUpdateGitHub": "Open exact release on GitHub",
+  "linuxUpdateCopy": "Copy verified package path",
+  "linuxUpdateUseFile": "If the installer didn't open, use this file with your package manager or download the release manually from GitHub.",
+  "linuxUpdateHeld": "A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.",
+  "linuxUpdateCleanup": "Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.",
+  "linuxUpdateRemove": "Remove temporary package",
+  "linuxUpdateReopen": "Open verified package again",
+  "linuxUpdateReopenFailed": "Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.",
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login.",
+  "timelineBlockClock": "In {start} · Out {end} · {duration} long",
+  "timelineBlockDuration": "Duration {duration}",
+  "timelineSilentBlockHint": "With no audio selected, this is a timed silent block.",
+  "@timelineBlockClock": {
     "placeholders": {
       "start": {
+        "type": "String"
+      },
+      "end": {
         "type": "String"
       },
       "duration": {
@@ -3042,7 +3001,6 @@
       }
     }
   },
-  "timelineBlockDuration": "Duration {duration}",
   "@timelineBlockDuration": {
     "placeholders": {
       "duration": {
@@ -3050,416 +3008,90 @@
       }
     }
   },
-  "timelineAddSavedHint": "Add a saved block to Play order to enable playback.",
-  "timelineKeepCurrent": "Keep as current timeline",
-  "timelineSave": "Save timeline",
-  "timelineSaveNamed": "Save as named session",
-  "timelinePlay": "Play timeline",
-  "timelineTemplate": "Custom based on {title}",
-  "@timelineTemplate": {
+  "timelineBackgroundLabel": "Continuous background noise",
+  "timelineBackgroundOff": "None",
+  "timelineBackgroundWhite": "White noise",
+  "timelineBackgroundPink": "Pink noise",
+  "timelineBackgroundBrown": "Brown noise",
+  "timelineBackgroundHelp": "Plays underneath the entire timeline, including timed blocks with no audio.",
+  "timelineCueLabel": "Block transition sound",
+  "timelineCueOff": "None",
+  "timelineCueChime": "Gentle chime",
+  "timelineCueGong": "Soft gong",
+  "timelineCueHelp": "Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.",
+  "timelineCueTimingHint": "Transition sound follows the actual bed join, which can start before In.",
+  "timelineMixEngineUnsupported": "This audio engine does not support silent blocks, background noise, or transition sounds.",
+  "timelineOptionalSounds": "Optional timeline sounds",
+  "helpTimelineSounds": "In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.",
+  "helpTimelineClock": "In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.",
+  "winUpdateCheck": "Check for Windows updates",
+  "winUpdateNone": "No newer Windows setup is available.",
+  "winUpdateError": "Could not verify the Windows update. Try again or visit the official releases page.",
+  "winUpdateDownload": "Download setup",
+  "winUpdateCopyInstaller": "Copy installer path",
+  "winUpdatePathCopied": "Installer path copied. Open it in File Explorer and follow Windows prompts.",
+  "winUpdateWaiting": "Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.",
+  "winUpdateOpen": "Open Windows setup",
+  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
+  "winUpdateNotes": "What’s new in {version}",
+  "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateVersion": "Windows update {version}",
+  "@winUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateHelpTitle": "Windows Setup updates",
+  "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
+  "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
+  "winUpdateOpenNotes": "Open release notes",
+  "translationReportReport": "Report a translation problem",
+  "translationReportLabel": "Provisional community translation",
+  "translationReportDraftButton": "Open email draft",
+  "translationReportDiscordButton": "Open official OCF Discord",
+  "translationReportCopyButton": "Copy template",
+  "translationReportPrivacy": "Review the template and add your correction in your email or on Discord. The app sends nothing.",
+  "translationReportEmailFailure": "Could not open email. You can copy the template.",
+  "translationReportDiscordFailure": "Could not open Discord. You can copy the link shown here.",
+  "translationReportCopied": "Template copied.",
+  "translationReportCopyFailure": "Could not copy the template. You can select the text.",
+  "translationReportLanguage": "Language",
+  "translationReportReference": "Reference",
+  "translationReportSurface": "Surface",
+  "translationReportVersion": "App version",
+  "translationReportUnknown": "Not available",
+  "translationReportCorrection": "Suggested correction",
+  "labsVisualSource": "Visual source",
+  "labsVisualSourceAudio": "Audio (default)",
+  "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
+  "labsVisualSourceFlow": "Smooth flow (silent)",
+  "labsVisualSourceReference": "Focus profile reference (slow, not phase-synced)",
+  "labsVisualSourceMeasured": "Measured stereo (experimental)",
+  "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
+  "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
+  "labsMeasuredAmbiguous": "Multiple or ambiguous signals. No measured visual control.",
+  "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
+  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
+  "@labsMeasuredCandidate": {
     "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineIntro": "Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.",
-  "timelineImported": "Imported timeline. Play it without replacing your current draft.",
-  "timelineCustomCopy": "Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.",
-  "timelineName": "Timeline name",
-  "timelineLimit": "Overall time limit (optional)",
-  "timelineLimitExample": "For example 15:00",
-  "timelineLimitHelp": "Leave blank to play every block in full.",
-  "timelineEnding": "Ending",
-  "timelineNoSignal": "No extra signal",
-  "timelineLeaveAsleep": "Leave asleep",
-  "timelineWakingSignal": "Waking C1 signal",
-  "timelineWakingTail": "Play waking signal for the last",
-  "timelineTimeFormat": "Seconds or minutes:seconds",
-  "timelineWakingHelp": "For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.",
-  "timelineLegacyHelp": "This timeline already has exact timing markers. Keep them or switch to a duration from the end.",
-  "timelineUseLastDuration": "Use last-block duration instead",
-  "timelineWakingReturnComplete": "Waking return complete",
-  "timelineCloserStarts": "First closer word starts",
-  "timelineCloserEnds": "Last closer word ends",
-  "timelineMarkerExample": "For example 1:35",
-  "timelinePortability": "Export timeline or choose cover",
-  "timelineOrder": "Play order",
-  "timelineNoBlocks": "Nothing is queued. Create a block or choose one from your library.",
-  "timelineTotal": "Total before time limit: {duration}",
-  "@timelineTotal": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineNumberedBlock": "{number}. {title}",
-  "@timelineNumberedBlock": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineFocusSweep": "Focus {number} · Stereo sweep into next block",
-  "@timelineFocusSweep": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineMoveUp": "Move block {number} up",
-  "@timelineMoveUp": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineMoveDown": "Move block {number} down",
-  "@timelineMoveDown": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineEditBlock": "Edit block {number}",
-  "@timelineEditBlock": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineRemoveBlock": "Remove block {number}",
-  "@timelineRemoveBlock": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineReusable": "Reusable building blocks",
-  "timelineSavedStay": "Saved blocks stay in your library until you choose one.",
-  "timelineEditsLocal": "Edits here do not change blocks already added to your timeline.",
-  "timelineNewBlock": "New building block",
-  "timelineNoMedia": "Choose an official Focus bed in a new block, or add local audio to your Library.",
-  "timelineEditSaved": "Edit saved block {title}",
-  "@timelineEditSaved": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineAddedNumber": "Added {title} as block {number}.",
-  "@timelineAddedNumber": {
-    "placeholders": {
-      "title": {
+      "left": {
         "type": "String"
       },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineAddSaved": "Add {title} to play order",
-  "@timelineAddSaved": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineRemoveSaved": "Remove saved {title}",
-  "@timelineRemoveSaved": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorTimingMethod": "Choose one Waking C1 timing method.",
-  "timelineErrorMarkerOrder": "Put the closer after the waking return, and its last word after the closer starts.",
-  "timelineErrorIncomplete": "The timeline timing is incomplete.",
-  "timelineErrorNeedAwake": "“{title}” needs a different awake Focus level in the next block for its sweep.",
-  "@timelineErrorNeedAwake": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorSweepLength": "“{title}” needs 30 seconds before the join and 4 seconds in the next block for its sweep.",
-  "@timelineErrorSweepLength": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorSweepOverlap": "The sweep after “{title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.",
-  "@timelineErrorSweepOverlap": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorFinalExit": "Turn off the last block’s exit signal to leave the session asleep.",
-  "timelineErrorExitSweep": "The exit signal in “{title}” overlaps a stereo sweep.",
-  "@timelineErrorExitSweep": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorExitWaking": "The exit signal in “{title}” overlaps the session’s waking return.",
-  "@timelineErrorExitWaking": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorSleepBlock": "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
-  "timelineErrorWakingSweep": "The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.",
-  "timelineErrorFinalBlock": "Add a final block for the Waking C1 signal.",
-  "timelineErrorNeedTail": "Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {duration} more seconds, or turn the signal off.",
-  "@timelineErrorNeedTail": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
-  "timelineErrorC1Sleep": "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
-  "timelineErrorC1Sweep": "Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.",
-  "timelineErrorTooLarge": "The timeline library is too large.",
-  "timelineErrorInvalid": "This timeline item has an invalid format.",
-  "timelineErrorIdentity": "Invalid Personal Function identity.",
-  "timelinePercent": "{number}%",
-  "@timelinePercent": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "timelineLocation": "Location: {area}, {page}",
-  "@timelineLocation": {
-    "placeholders": {
-      "area": {
+      "right": {
         "type": "String"
       },
-      "page": {
+      "difference": {
         "type": "String"
       }
     }
   },
-  "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
-  "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
-  "timelineErrorNamedSize": "This session recipe is too large.",
-  "timelineErrorNamedIdentity": "Saved session does not match its ID.",
-  "settingsLocationSemantics": "Location: {path}",
-  "reminderCustomEditTitle": "Edit custom check",
-  "reminderCustomEditorHelp": "Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.",
-  "reminderCustomNameLabel": "Check name",
-  "reminderCustomPromptLabel": "What to check",
-  "reminderCustomUse": "Use this check",
-  "reminderCustomInvalid": "Enter a short name and a one-line instruction for your check.",
-  "@settingsLocationSemantics": {
+  "@labsMeasuredModulation": {
     "placeholders": {
-      "path": {
+      "rate": {
         "type": "String"
       }
     }
   },
-  "sessionUiNeedName": "Enter a session name.",
-  "sessionUiPickerFile": "The system picker returned an unexpected file.",
-  "sessionUiCoverImage": "Cover image",
-  "sessionUiCoverReady": "Cover ready. Apply it or include it in a session ZIP.",
-  "sessionUiCoverOpenFailed": "Could not open that cover image.",
-  "sessionUiCompactExported": "Compact session exported: {size} instead of {fullSize}.",
-  "@sessionUiCompactExported": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      },
-      "fullSize": {
-        "type": "String"
-      }
-    }
-  },
-  "sessionUiFullExported": "Session exported with full sources ({size}). No verified smaller copy was available.",
-  "@sessionUiFullExported": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "sessionUiExported": "Session exported.",
-  "sessionUiRestoreSources": "Restore every source before exporting the current session.",
-  "sessionUiZipCoverFailed": "Could not create the cover for this ZIP.",
-  "sessionUiFileType": "OCF session",
-  "sessionUiExportCancelled": "Export cancelled.",
-  "sessionUiExportFailed": "Could not finish exporting the session. Check the destination and free space.",
-  "sessionUiAudioNeedBlock": "Add a block to Play order before exporting audio.",
-  "sessionUiCoverPrepareFailed": "Could not prepare the session cover.",
-  "sessionUiFlacType": "FLAC audio",
-  "sessionUiAudioCancelled": "Audio export cancelled.",
-  "sessionUiNameExists": "A file already has that name. Choose a new name.",
-  "sessionUiFlacSaved": "FLAC audio saved.",
-  "sessionUiAudioSaveFailed": "Could not save the audio.",
-  "sessionUiAudioExportFailed": "Could not export the audio. Check the sources and free space.",
-  "sessionUiImportCancelled": "Import cancelled.",
-  "sessionUiChoosePack": "Choose a session JSON or ZIP.",
-  "sessionUiVerifiedFiles": "{count} verified audio file(s) in this session.",
-  "@sessionUiVerifiedFiles": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sessionUiOrderedBlocks": "{count} ordered timeline blocks",
-  "@sessionUiOrderedBlocks": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sessionUiImportedCover": "Imported session cover",
-  "sessionUiRelinkSources": "Missing sources. Add matching files in Library to relink them:",
-  "sessionUiNoAutoPlay": "This will open the session without starting playback.",
-  "sessionUiImport": "Import session",
-  "sessionUiImportFailed": "Could not import this session. Nothing in your library was replaced.",
-  "sessionUiMixRecipe": "A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.",
-  "sessionUiTimelineRecipe": "A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.",
-  "sessionUiSelectedCover": "Selected session cover",
-  "sessionUiGeneratedCover": "Cover: generated from this session",
-  "sessionUiChooseCover": "Choose cover image",
-  "sessionUiWillGenerateCover": "This session will use a generated cover.",
-  "sessionUiUseGeneratedCover": "Use generated cover",
-  "sessionUiApply": "Apply to current session",
-  "sessionUiInclude": "Include this audio in ZIP",
-  "sessionUiPreferCompact": "Prefer a smaller session ZIP",
-  "sessionUiCompactHelp": "Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.",
-  "sessionUiNeedFullAudio": "Include all session audio to use this option.",
-  "sessionUiExportJson": "Export recipe JSON",
-  "sessionUiExportZip": "Export session ZIP",
-  "sessionUiExportFlac": "Export combined audio (FLAC)",
-  "sessionUiFlacHelp": "One audio file with the session cover. Use a ZIP to keep the session editable.",
-  "sessionUiAudioCancelling": "Cancelling audio export…",
-  "sessionUiCancelAudio": "Cancel audio export",
-  "sessionUiOpenPack": "Open recipe JSON or session ZIP",
-  "sessionUiWorking": "Working on session file",
-  "sessionUiRendering": "Rendering combined audio",
-  "sessionUiSaveSession": "Save session",
-  "sessionUiNamedMixFailed": "Could not save the named mix. Your draft was kept.",
-  "sessionUiMissingToPlay": "Restore the missing audio to play this session.",
-  "sessionUiSavedMissing": "This saved session is missing.",
-  "sessionUiPlayerNotReady": "The player is not ready. Try again in a moment.",
-  "sessionUiNeedMixSource": "Add a source before saving this mix.",
-  "sessionUiProtectedImport": "This session has protected imported files.",
-  "sessionUiUnsafeRemoval": "This session contains files that could not be safely removed.",
-  "sessionUiStorageUnavailable": "Saved session storage is unavailable.",
-  "sessionUiRecipeUnavailable": "Saved session recipe is unavailable.",
-  "sessionUiUnsupportedRecipe": "Unsupported OCF session recipe.",
-  "sessionUiInvalidRecipe": "Invalid OCF session recipe.",
-  "sessionUiInvalidZip": "Invalid or unsupported OCF session ZIP.",
-  "sessionUiArtworkSize": "Choose an image smaller than 8 MB.",
-  "sessionUiArtworkType": "Choose a PNG or JPEG image under 8 MB.",
-  "sessionUiSavedMixDuplicate": "An identical saved mix already exists. Change the name or mix settings.",
-  "mixUiRecorded": "Recorded bed or complete recording",
-  "mixUiSpoken": "Spoken clip",
-  "mixUiGenerated": "Generated noise",
-  "mixUiSource": "Audio source",
-  "mixUiLevel": "Layer level: {amount}",
-  "@mixUiLevel": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "mixUiLevelMuted": "Layer level: {amount} (muted)",
-  "@mixUiLevelMuted": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "mixUiLayerLevel": "{layer} level",
-  "@mixUiLayerLevel": {
-    "placeholders": {
-      "layer": {
-        "type": "String"
-      }
-    }
-  },
-  "mixUiMute": "Mute {layer}",
-  "@mixUiMute": {
-    "placeholders": {
-      "layer": {
-        "type": "String"
-      }
-    }
-  },
-  "mixUiUnmute": "Unmute {layer}",
-  "@mixUiUnmute": {
-    "placeholders": {
-      "layer": {
-        "type": "String"
-      }
-    }
-  },
-  "mixUiOff": "Off",
-  "mixUiMissing": "Missing source",
-  "mixUiRepeatGap": "Repeat after gap",
-  "mixUiLoopWhole": "Loop whole file",
-  "mixUiCrossfade": "Crossfade ambience loop",
-  "mixUiCrossfadeHelp": "Blend up to 0.2 seconds at each wrap.",
-  "mixUiFirstClip": "First spoken clip after (seconds)",
-  "mixUiGap": "Gap after the clip ends (seconds)",
-  "mixUiSecondsRange": "0 to 86,400 seconds",
-  "mixUiInvalidSeconds": "Enter valid seconds.",
-  "mixUiInstructions": "Add files above and choose a source for each layer. Complete recordings are not split into stems.",
-  "mixUiNextMix": "Layer levels apply to the next custom mix you play.",
-  "mixUiLiveMix": "Layer levels update the playing mix and your draft.",
-  "mixUiSaveDevice": "Save mix on this device",
-  "workingMixSaved": "Mix saved on this device.",
-  "workingMixTimingInvalid": "Check the spoken clip timing before saving.",
-  "workingMixSaveFailed": "Could not save the mix.",
-  "mixUiWhite": "white",
-  "mixUiPink": "pink",
-  "mixUiBrown": "brown",
-  "mixUiPercent": "{number}%",
-  "@mixUiPercent": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "mixUiPercentSpoken": "{number} percent",
-  "@mixUiPercentSpoken": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "sessionUiTrimPreview": "Trim preview",
-  "sessionUiBedChanged": "The selected bed or saved session changed."
+  "playbackEffectsTitle": "Audio effect detected",
+  "playbackEffectsSpatial": "Spatial Audio is on for this output.",
+  "playbackEffectsMono": "Mono Audio is on.",
+  "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
+  "playbackEffectsContinue": "Play anyway"
 }

@@ -13,6 +13,7 @@ typedef MorningCueChoice = ({
   JsonObject row,
 });
 typedef LoadMorningCues = Future<List<MorningCueChoice>> Function(JsonObject);
+
 typedef MorningCuePresentation = ({String text, String label});
 typedef LoadMorningCuePresentation =
     Future<MorningCuePresentation? Function(JsonObject)> Function();

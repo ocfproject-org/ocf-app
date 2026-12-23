@@ -232,8 +232,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'safe-restore': (
           title: 'Revisa antes de restaurar',
           paragraphs: [
-            'Crea una copia de seguridad de la app y guárdala en un lugar donde puedas encontrarla. Mantén el archivo en privado porque puede contener tus ajustes y grabaciones.',
-            'Para restaurar, elige una copia y deja que la app la compruebe. Revisa qué se añadirá a tu Biblioteca antes de confirmar. Abrir la revisión no restaura nada.',
+            'Toca {{backupPrepare}} y revisa qué incluir. Selecciona {{backupChooseDestination}} antes de preparar la copia. OCF prepara, guarda y verifica el archivo allí, sin abrir un segundo selector, y luego te muestra su ubicación. Mantén el archivo en privado porque puede contener tus propios ajustes y grabaciones.',
+            'Elige {{backupAllPortable}} cuando quieras restaurar los elementos fijados en {{myMorning}} desde una copia completa. Revisa qué se añadirá a tu Biblioteca antes de confirmar. Si una copia antigua solo recuperó el audio, elige esa grabación de voz en {{recAffirmations}} y guárdala con la opción de fijarla en {{myMorning}} activada.',
           ],
         ),
       },
@@ -474,8 +474,8 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
         'safe-restore': (
           title: 'Confira antes de restaurar',
           paragraphs: [
-            'Crie um backup do app e guarde uma cópia em um lugar fácil de encontrar. Mantenha o arquivo privado: ele pode conter seus ajustes e gravações.',
-            'Para restaurar, escolha um backup e deixe o app conferi-lo. Veja o que será importado para a Biblioteca antes de confirmar. Abrir a revisão não restaura nada.',
+            'Toque em {{backupPrepare}} e confira o que incluir. Selecione {{backupChooseDestination}} antes da preparação. OCF prepara, salva e verifica o arquivo nesse local sem abrir um segundo seletor, depois mostra onde ele foi salvo. Mantenha o arquivo privado, pois ele pode conter seus próprios ajustes e gravações.',
+            'Escolha {{backupAllPortable}} quando quiser restaurar os itens fixados em {{myMorning}} de um backup completo. Confira o que entrará na Biblioteca antes de confirmar. Se um backup antigo trouxe apenas o áudio, escolha essa gravação de voz em {{recAffirmations}} e salve-a com a opção de fixar em {{myMorning}} ativada.',
           ],
         ),
       },

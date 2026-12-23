@@ -213,40 +213,62 @@ void main() {
   );
 
   test(
-    'save accepts only exact byte/hash receipt and returns actual name',
+    'one picker token, verified receipt, explicit close, no retry after write',
     () async {
+      const id = '11111111-2222-3333-4444-555555555555';
+      const name = 'OCF-backup.ocfbackup';
+      const renamed = 'OCF-backup (1).ocfbackup';
       final work = await documents.exportWorkParent.create(recursive: true);
       await File('${root.path}/appearance-v1.txt').writeAsString('dark\n');
       final backup = await prepareNativeBackup(source: root, workParent: work);
       addTearDown(backup.dispose);
-      const name = 'OCF-backup.ocfbackup';
+      final calls = <String>[];
+      var lying = false;
       reply((call) async {
-        expect(call.method, 'saveNativeBackup');
-        expect(call.arguments, {
-          'path': backup.file.path,
-          'name': name,
-          'bytes': backup.bytes,
-          'sha256': backup.sha256Hex,
-        });
-        return {
-          'name': 'OCF-backup (1).ocfbackup',
-          'bytes': backup.bytes,
-          'sha256': backup.sha256Hex,
-        };
+        calls.add(call.method);
+        switch (call.method) {
+          case 'chooseNativeBackupDestination':
+            expect(call.arguments, {'name': name});
+            return {'id': id};
+          case 'writeNativeBackupDestination':
+            expect(call.arguments, {
+              'id': id,
+              'path': backup.file.path,
+              'bytes': backup.bytes,
+              'sha256': backup.sha256Hex,
+            });
+            return {
+              'name': renamed,
+              'location': 'Files',
+              'bytes': backup.bytes,
+              'sha256': lying ? 'bad' : backup.sha256Hex,
+            };
+          case 'closeNativeBackupDestination':
+            expect(call.arguments, {'id': id});
+            return null;
+          default:
+            fail('Unexpected platform method: ${call.method}');
+        }
       });
-      expect(
-        await documents.save(backup, name: name),
-        'OCF-backup (1).ocfbackup',
-      );
+      final destination = (await documents.chooseDestination(name))!;
+      expect(await destination.write(backup), (
+        name: renamed,
+        location: 'Files',
+      ));
+      await expectLater(destination.write(backup), throwsFormatException);
+      await destination.close();
+      await destination.close();
+      expect(calls, [
+        'chooseNativeBackupDestination',
+        'writeNativeBackupDestination',
+        'closeNativeBackupDestination',
+      ]);
+      lying = true;
+      final invalidReceipt = (await documents.chooseDestination(name))!;
+      await expectLater(invalidReceipt.write(backup), throwsFormatException);
+      await invalidReceipt.close();
       reply((_) async => null);
-      expect(await documents.save(backup, name: name), isNull);
-      reply(
-        (_) async => {'name': name, 'bytes': backup.bytes, 'sha256': 'bad'},
-      );
-      await expectLater(
-        documents.save(backup, name: name),
-        throwsFormatException,
-      );
+      expect(await documents.chooseDestination(name), isNull);
     },
   );
 }

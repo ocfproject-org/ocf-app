@@ -1,0 +1,1 @@
+A paused offline edition remembers its original Focus-bed and Smart Play choices. Restoring those choices does not start a transfer, and Retry respects your current mobile-data setting.

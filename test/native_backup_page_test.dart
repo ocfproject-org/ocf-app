@@ -10,6 +10,7 @@ import 'package:ocf_preview/native_backup_archive.dart';
 import 'package:ocf_preview/native_backup_export.dart';
 import 'package:ocf_preview/native_backup_page.dart';
 import 'package:ocf_preview/native_backup_preparation.dart';
+import 'package:ocf_preview/native_backup_selection.dart';
 import 'package:ocf_preview/web_backup.dart';
 import 'package:ocf_preview/web_backup_store.dart';
 
@@ -232,7 +233,7 @@ void main() {
   );
 
   testWidgets(
-    'choose backup categories and review before saving at 200% text',
+    'choose backup categories, choose destination once, then save selected data automatically at 200% text',
     (tester) async {
       final root = Directory.systemTemp.createTempSync(
         'ocf-selective-export-ui-',
@@ -253,25 +254,35 @@ void main() {
         tester,
         NativeBackupPage(
           root: root,
-          save: (backup) async {
-            saved++;
-            final read = await NativeBackupArchive.read(
-              archive: backup.file,
-              workParent: root,
+          chooseDestination: (name) async {
+            expect(
+              name,
+              matches(RegExp(r'^OCF-selected-backup-.*_.*\.ocfbackup$')),
             );
-            entries = read.inventory.entries.keys.toList();
-            await read.stage.delete(recursive: true);
-            return 'small.ocfbackup';
+            expect(
+              Directory('${root.path}/native-backup').existsSync(),
+              isFalse,
+            );
+            return (
+              close: () async {},
+              write: (PreparedNativeBackup backup) async {
+                saved++;
+                final read = await NativeBackupArchive.read(
+                  archive: backup.file,
+                  workParent: root,
+                );
+                entries = read.inventory.entries.keys.toList();
+                await read.stage.delete(recursive: true);
+                return (name: 'small.ocfbackup', location: 'Local Documents');
+              },
+            );
           },
           onRestored: () async => fail('Export must not change the library'),
         ),
       );
       await _press(tester, 'Prepare an app backup');
       await tester.pumpAndSettle();
-      final choose = find.widgetWithText(
-        FilledButton,
-        'Prepare selected backup',
-      );
+      final choose = find.widgetWithText(FilledButton, 'Choose save location');
       expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
       final all = find.text('All portable data');
       await tester.ensureVisible(all);
@@ -289,7 +300,7 @@ void main() {
       await tester.tap(choose);
       await _finish(tester);
       await tester.pumpAndSettle();
-      expect(saved, 0);
+      expect(saved, 1);
       final summary = find.text(
         'Selected categories: Affirmations and favorites.',
       );
@@ -299,8 +310,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(summary, findsOneWidget);
-      await _press(tester, 'Save backup as…');
-      expect(saved, 1);
+      expect(find.text('Save backup as…'), findsNothing);
       expect(entries, ['website-library.json']);
       expect(themeFile.readAsStringSync(), 'light\n');
       expect(tester.takeException(), isNull);
@@ -548,46 +558,55 @@ void main() {
   });
 
   testWidgets(
-    'prepare, cancel Save As, retry and verify success at 200% text',
+    'picker cancellation does zero work, then one selection auto-saves and shows actual location at 200%',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('ocf-native-export-ui-');
       addTearDown(() => root.deleteSync(recursive: true));
       final original = File('${root.path}/appearance-v1.txt')
         ..writeAsStringSync('light\n');
       await tester.runAsync(() => MixDraft().save(root));
-      var saves = 0;
-      String? suggested;
+      var choices = 0, writes = 0, closes = 0;
       File? prepared;
       await _show(
         tester,
         NativeBackupPage(
           root: root,
           onRestored: () async => fail('Export may not restore'),
-          save: (backup) async {
-            expect(backup.file.lengthSync(), backup.bytes);
-            prepared = backup.file;
-            final name = nativeBackupFilename(
-              backup.capturedAt,
-              selective: false,
+          chooseDestination: (name) async {
+            expect(
+              Directory('${root.path}/native-backup').existsSync(),
+              isFalse,
             );
-            suggested ??= name;
-            expect(name, suggested);
-            if (++saves == 1) {
-              final check = await NativeBackupArchive.read(
-                archive: backup.file,
-                workParent: root,
-              );
-              expect(check.inventory.entries, contains('saved-mix.json'));
-              await check.stage.delete(recursive: true);
-              return null;
-            }
-            return 'OCF-backup (1).ocfbackup';
+            if (++choices == 1) return null;
+            return (
+              close: () async {
+                closes++;
+              },
+              write: (PreparedNativeBackup backup) async {
+                writes++;
+                expect(backup.file.lengthSync(), backup.bytes);
+                expect(
+                  name,
+                  nativeBackupFilename(backup.capturedAt, selective: false),
+                );
+                prepared = backup.file;
+                final check = await NativeBackupArchive.read(
+                  archive: backup.file,
+                  workParent: root,
+                );
+                expect(check.inventory.entries, contains('saved-mix.json'));
+                await check.stage.delete(recursive: true);
+                return (
+                  name: 'OCF-backup (1).ocfbackup',
+                  location: 'Local Documents',
+                );
+              },
+            );
           },
         ),
       );
       await _press(tester, 'Prepare an app backup');
       await tester.pumpAndSettle();
-      expect(find.text('All portable data'), findsOneWidget);
       expect(
         tester
             .widget<CheckboxListTile>(
@@ -596,23 +615,86 @@ void main() {
             .value,
         isTrue,
       );
-      expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
-      await _press(tester, 'Prepare selected backup');
-      expect(find.byType(AlertDialog), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('Settings included: Appearance.'),
-        100,
+      final scope = find.text(
+        'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.',
       );
-      expect(find.text('Settings included: Appearance.'), findsOneWidget);
-      await _press(tester, 'Save backup as…');
-      expect(prepared?.existsSync(), isTrue);
+      expect(scope, findsOneWidget);
+      expect(
+        find.text(
+          'Selecting everything also includes your working mix, timeline, and imported audio.',
+        ),
+        findsOneWidget,
+      );
+      final dialog = find.byType(AlertDialog);
+      final categories = tester.widgetList<CheckboxListTile>(
+        find.descendant(of: dialog, matching: find.byType(CheckboxListTile)),
+      );
+      expect(categories, hasLength(BackupCategory.values.length + 1));
+      expect(categories.every((category) => category.value == true), isTrue);
+      expect((choices, writes, closes), (0, 0, 0));
+      expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
+      await _press(tester, 'Choose save location');
       expect(find.textContaining('Save cancelled'), findsOneWidget);
-      await _press(tester, 'Save backup as…');
-      expect(saves, 2);
+      expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
+      expect((choices, writes, closes), (1, 0, 0));
+      await _press(tester, 'Prepare an app backup');
+      await tester.pumpAndSettle();
+      await _press(tester, 'Choose save location');
+      expect((choices, writes, closes), (2, 1, 1));
       expect(prepared?.existsSync(), isFalse);
-      expect(find.textContaining('Saved and verified'), findsOneWidget);
+      final location = find.widgetWithText(
+        SelectableText,
+        'Saved and verified OCF-backup (1).ocfbackup. Location: Local Documents.',
+      );
+      await tester.scrollUntilVisible(
+        location,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(location, findsOneWidget);
+      final settings = find.text('Settings included: Appearance.');
+      await tester.scrollUntilVisible(
+        settings,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(settings, findsOneWidget);
+      expect(find.text('Save backup as…'), findsNothing);
       expect(original.readAsStringSync(), 'light\n');
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'archive preparation failure closes the selected destination and never writes',
+    (tester) async {
+      final root = Directory.systemTemp.createTempSync(
+        'ocf-export-failed-stage-',
+      );
+      addTearDown(() => root.deleteSync(recursive: true));
+      final outside = File('${root.path}/native-backup')
+        ..writeAsStringSync('keep');
+      var closes = 0;
+      await _show(
+        tester,
+        NativeBackupPage(
+          root: root,
+          onRestored: () async => fail('Export may not restore'),
+          chooseDestination: (_) async => (
+            close: () async {
+              closes++;
+            },
+            write: (_) async =>
+                fail('An invalid archive must not be published'),
+          ),
+        ),
+      );
+      await _press(tester, 'Prepare an app backup');
+      await tester.pumpAndSettle();
+      await _press(tester, 'Choose save location');
+      expect(closes, 1);
+      expect(outside.readAsStringSync(), 'keep');
+      expect(find.byType(SelectableText), findsNothing);
     },
   );
 

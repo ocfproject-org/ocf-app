@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Independently verify the exact unsigned OCF Preview APK before any signing.
 set -euo pipefail
-[[ $# == 5 || ( $# == 6 && $6 == --locale-canary ) ]] || {
-  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|arm64-x64 [--locale-canary]" >&2
+[[ $# == 5 || $# == 6 || ( $# == 7 && ${7-} == --experimental-visual-sources ) ]] || {
+  echo "Usage: $0 APK RENDERER_STAGE VERSION_NAME PREVIEW_VERSION_CODE arm64|x64|arm64-x64 [preview|github-preview] [--experimental-visual-sources]" >&2
   exit 2
 }
 : "${ANDROID_HOME:?Set ANDROID_HOME to the prepared Android SDK}"
@@ -15,6 +15,7 @@ build=$4
 [[ $build == "$((2000 + 10#${version##*.}))" ]]
 case "$5" in
   arm64) abis=(arm64-v8a) ;;
+  x64) abis=(x86_64) ;;
   arm64-x64) abis=(arm64-v8a x86_64) ;;
   *) exit 2 ;;
 esac
@@ -25,13 +26,26 @@ first=${badging%%$'\n'*}
 [[ $first == "package: name='org.ocfproject.ocf.preview' versionCode='$build' versionName='$version' "* ]]
 grep -Ex "(minSdkVersion|sdkVersion):'24'" <<<"$badging"
 grep -Fx "targetSdkVersion:'36'" <<<"$badging"
-label="OCF Preview"
-if [[ ${6-} == --locale-canary ]]; then label="OCF Preview (Language Test)"; fi
-grep -Fx "application-label:'$label'" <<<"$badging"
-if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
-  echo 'Unexpected installer permission on Eyes Open Preview.' >&2
-  exit 1
-fi
+grep -Fx "application-label:'OCF Preview'" <<<"$badging"
+channel=${6-preview}
+manifest=
+case "$channel" in
+  preview)
+    if grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$badging"; then
+      echo 'Unexpected installer permission on Eyes Open Preview.' >&2
+      exit 1
+    fi
+    ;;
+  github-preview)
+    [[ $5 == arm64 || $5 == x64 ]]
+    analyzer=${APKANALYZER:-"$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"}
+    manifest=$(mktemp)
+    trap 'rm -f -- "$manifest"' EXIT
+    "$analyzer" manifest print "$apk" >"$manifest"
+    python3 "$(dirname "$0")/check-android-installer-manifest.py" --channel github-preview "$manifest"
+    ;;
+  *) exit 2 ;;
+esac
 "$tools/zipalign" -c -P 16 4 "$apk"
 if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
   echo 'Unexpected signed APK.' >&2
@@ -39,7 +53,7 @@ if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then
 fi
 
 verify=$(mktemp -d "${TMPDIR:-/tmp}/ocf-eyes-open-apk.XXXXXXXX")
-trap 'rm -rf -- "$verify"' EXIT
+trap 'rm -rf -- "$verify"; if [[ -n $manifest ]]; then rm -f -- "$manifest"; fi' EXIT
 python3 - "$apk" "$stage" "$verify" "${abis[@]}" <<'PY'
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
@@ -86,5 +100,8 @@ for abi in "${abis[@]}"; do
     "$readelf" -lW "$library" |
       awk '$1=="LOAD" {n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1} END {exit (!n || bad)}'
   done
+  if [[ ${7-} == --experimental-visual-sources ]]; then
+    bash "$(dirname "$0")/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
+  fi
 done
 sha256sum "$apk"

@@ -1,1 +1,0 @@
-Screen readers now have a consistent name for the listening Help search field, even when it is empty.

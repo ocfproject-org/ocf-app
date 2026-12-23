@@ -1,0 +1,1 @@
+Choose where your backup goes before preparation starts. OCF saves it there and shows its location. Preparation avoids redundant work and still verifies the saved file.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'app_localizations.dart';
+import 'language_store.dart';
 
 /// Presentation-only words for stable Smart Play and Farfield registry IDs.
 /// Never use a localized label as a storage, recording, or catalog key.
@@ -10,11 +11,16 @@ class PlaybackCopy {
 
   String _pick(String en, String es, String ptBr) {
     final tag = core.localeName.replaceAll('_', '-');
-    if (tag == 'es' || tag.startsWith('es-')) return es;
-    if (tag == 'pt-BR') return ptBr;
+    if (tag == OcfLanguage.spanish.locale!.toLanguageTag()) return es;
+    if (tag == OcfLanguage.brazilianPortuguese.locale!.toLanguageTag()) {
+      return ptBr;
+    }
     return en;
   }
 
+  String get localOff => _pick('Off', 'Desactivado', 'Desativado');
+  String get localSource => _pick('Audio source', 'Fuente de audio', 'Fonte de áudio');
+  String get localGenerated => _pick('Generated noise', 'Ruido generado', 'Ruído gerado');
   String get localPlay => _pick('Play', 'Reproducir', 'Reproduzir');
   String get localSleepTimer =>
       _pick('Sleep timer', 'Temporizador de sueño', 'Temporizador de sono');
@@ -23,7 +29,7 @@ class PlaybackCopy {
 
   /// Preserve the setup's exact timer choices and any imported durations.
   String localTimerChoice(int seconds) => switch (seconds) {
-    0 => core.mixUiOff,
+    0 => localOff,
     10 => _pick(
       '10 seconds (test)',
       '10 segundos (prueba)',
