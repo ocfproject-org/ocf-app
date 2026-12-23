@@ -6179,4 +6179,29 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'La sesión guardada no coincide con su identificador.';
+
+  @override
+  String settingsLocationSemantics(String path) {
+    return 'Ubicación: $path';
+  }
+
+  @override
+  String get reminderCustomEditTitle => 'Editar prueba personalizada';
+
+  @override
+  String get reminderCustomEditorHelp =>
+      'Elige una prueba segura que puedas hacer sin fuerza ni riesgo. El texto personalizado se queda en este dispositivo. Android decide si se ven los detalles de las notificaciones en la pantalla de bloqueo.';
+
+  @override
+  String get reminderCustomNameLabel => 'Nombre de la prueba';
+
+  @override
+  String get reminderCustomPromptLabel => 'Qué comprobar';
+
+  @override
+  String get reminderCustomUse => 'Usar esta prueba';
+
+  @override
+  String get reminderCustomInvalid =>
+      'Escribe un nombre corto y una instrucción de una sola línea para la prueba.';
 }
