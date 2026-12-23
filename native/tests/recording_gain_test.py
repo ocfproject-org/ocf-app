@@ -45,6 +45,8 @@ recording = bind("ocf_play_recording", [ptr, text, integer, real, real])
 preview = bind("ocf_play_file", [ptr, text, integer, real, real])
 practice = bind("ocf_play_practice_file", [ptr, text, c.c_uint64])
 receipt = bind("ocf_take_practice_receipt", [ptr], c.c_uint64)
+state = bind("ocf_state", [ptr])
+timeline_elapsed = bind("ocf_timeline_elapsed", [ptr], real)
 excerpt = bind("ocf_play_file_excerpt", [ptr, text, real, real])
 
 class Mix(c.Structure):
@@ -105,7 +107,7 @@ def export_and_check(blocks, folder, name, decoded, expected, second_window=(288
                      for i in range(ch*3, len(pcm), 6)) for ch in (0, 1))
 
 
-def measure(start, volume, wait_for_receipt):
+def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=()):
     first = new()
     assert first
     with tempfile.TemporaryFile() as capture:
@@ -122,7 +124,21 @@ def measure(start, volume, wait_for_receipt):
             time.sleep(.2)
             linked = subprocess.check_output(["pactl", "list", "short", "sink-inputs"])
             assert linked.strip(), "OCF engine did not reach the isolated sink"
-            time.sleep(2.2)
+            if timeline_seconds is None:
+                time.sleep(2.2)
+            else:
+                # Wall-clock sleeps are not evidence that the sink actually
+                # received the late block. The Pulse backend can start late
+                # or buffer output; wait for the production consumed-frame
+                # counter, then allow its monitor to drain.
+                deadline = time.monotonic() + 8
+                while timeline_elapsed(first) < timeline_seconds - 1 / 48000:
+                    assert state(first) == 1, (state(first), timeline_elapsed(first), timeline_seconds)
+                    assert time.monotonic() < deadline, (state(first), timeline_elapsed(first), timeline_seconds)
+                    time.sleep(.02)
+                print(f"Timeline consumed {timeline_elapsed(first):.5f}s; state {state(first)}", flush=True)
+                time.sleep(.5)
+            assert state(first) != 4, (state(first), timeline_elapsed(first))
             assert process.poll() is None
             token = receipt(first)
             if wait_for_receipt:
@@ -140,6 +156,20 @@ def measure(start, volume, wait_for_receipt):
     samples = array.array("f")
     samples.frombytes(data[:len(data) // 8 * 8])
     assert len(samples) >= 4800, len(samples)
+    if windows:
+        # Locate the first actual tone, not parecord's leading silence.
+        # A sub-10ms startup taper cannot shift these interior windows
+        # across a block or voice boundary.
+        onset = next(i for i in range(len(samples)//2)
+                     if max(abs(samples[2*i]), abs(samples[2*i+1])) > .001)
+        for first_frame, last_frame, expected, source_peaks in windows:
+            assert onset + last_frame <= len(samples)//2
+            actual = tuple(max(abs(samples[2*i+ch])
+                               for i in range(onset+first_frame, onset+last_frame))
+                           for ch in (0, 1))
+            assert all(abs(a - b * expected) < .002
+                       for a, b in zip(actual, source_peaks)), ("live timeline window", first_frame, actual, expected)
+            print(f"Live window {first_frame}:{last_frame}: stereo peaks {actual}; gain {expected:.5f}", flush=True)
     return tuple(max(abs(v) for v in samples[ch::2]) for ch in (0, 1)), token
 
 with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
@@ -174,6 +204,13 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
                              Block(source, 2*48000, None, 0, 1, 1))
     unity_early = (Block * 2)(Block(source, 36000, None, 0, 0, 1),
                               Block(source, 2*48000, None, 0, 1, 1))
+    # Independently decode both windows before measuring the live path.
+    # The early bed is .8/1.3 and the later coherent bed + voice is 1;
+    # comparing only the session maximum could conceal an incorrect join.
+    joined_render = export_and_check(joined, folder, "joined-timeline", decoded,
+                                     (.8 / 1.3, 1), (76800, 81600))
+    print(f"Joined timeline: offline window gains verified, peaks {joined_render}", flush=True)
+
     runs = [
         ("original", lambda e: practice(e, source, 73), 1, 1, 73),
         ("imported loop", lambda e: recording(e, source, 1, 0, 0), .4, .4, 0),
@@ -193,7 +230,10 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     ]
     measured = {}
     for label, play, knob, expected, expected_token in runs:
-        peaks, token = measure(play, knob, expected_token != 0)
+        is_timeline = label.startswith("timeline") or "unity beds" in label
+        windows = ((4800, 9600, .8/1.3, decoded), (76800, 81600, 1, decoded)) if label == "timeline joined beds and later voice" else ()
+        peaks, token = measure(play, knob, expected_token != 0,
+                               timeline_seconds=2 if is_timeline else None, windows=windows)
         assert all(abs(actual - source_peak * expected) < .002
                    for actual, source_peak in zip(peaks, decoded)), (label, peaks, decoded, expected)
         assert token == expected_token, (label, token)
@@ -209,8 +249,6 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
         assert all(abs(a - b) < .002 for a, b in zip(measured[label], rendered)), (label, rendered)
         print(f"{label}: live/FLAC matched; constant source gain before overlap {expected[0]:.5f}")
 
-    joined_render = export_and_check(joined, folder, "joined-timeline", decoded,
-                                     (.8 / 1.3, 1), (76800, 81600))
     assert all(abs(a - b) < .002 for a, b in zip(measured["timeline joined beds and later voice"], joined_render))
     print("Joined timeline: same constant gain across bed transition and later voice; live/export peaks match")
 
@@ -227,7 +265,7 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     window = Window(9600, 86400)
     flags = 1 | (1 << 4)
     live, token = measure(lambda e: effects(e, unity_join, 2, 2, .25,
-                                 None, 0, c.byref(window), 1, 0, flags), 1, False)
+                                 None, 0, c.byref(window), 1, 0, flags), 1, False, timeline_seconds=2)
     assert token == 0
     effect_path = Path(folder) / "effect-timeline.flac"
     assert render_effects(unity_join, 2, None, 0, 96000, 12000, c.byref(window), 1,
@@ -258,12 +296,15 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
         wanted = 34 * 48000 * 4
         out.writeframes((source_pcm * (wanted // len(source_pcm) + 1))[:wanted])
     sweep = Sweep(os.fsencode(sweep_path), 0)
-    sweep_block = (Block * 1)(Block(source, 36*48000, None, 0, 1, 1))
-    swept_live, token = measure(lambda e: effects(e, sweep_block, 1, 34, 0,
-                                    c.byref(sweep), 1, None, 0, 0, 0), 1, False)
+    # The production API admits at most one sweep per transition, so
+    # use two actual blocks with the sweep tied to the 30s boundary.
+    sweep_block = (Block * 2)(Block(source, 30*48000, None, 0, 1, 1),
+                              Block(source, 6*48000, None, 0, 1, 1))
+    swept_live, token = measure(lambda e: effects(e, sweep_block, 2, 34, 0,
+                                    c.byref(sweep), 1, None, 0, 0, 0), 1, False, timeline_seconds=2)
     assert token == 0
     swept_path = Path(folder) / "sweep-timeline.flac"
-    assert render_effects(sweep_block, 1, c.byref(sweep), 1, 34*48000, 0, None, 0,
+    assert render_effects(sweep_block, 2, c.byref(sweep), 1, 34*48000, 0, None, 0,
                          os.fsencode(swept_path), b"Sweep gain fixture", cover,
                          len(cover), Progress(lambda *_: 1), None, 0, 0) == 0
     pcm = subprocess.check_output(["flac", "-d", "--silent", "-c",
