@@ -297,6 +297,7 @@ final _appGuides = [
     _nativeSection('timeline', 'Build a mix or timeline', [
       'Open Create → Build a custom mix to layer audio, or Create → Build a session timeline to put blocks in order. Add your own audio from Library or choose an official Focus bed in an editable block.',
       'Some official recording details offer Build an editable copy. This opens a separate custom template; the original recording is unchanged. For one-off changes to an eligible recording’s guidance, use Smart Play settings instead.',
+      'Leave a new timeline block unnamed to give it the next available Block number, or enter your own name. From Library, replace a background bed across the working timeline in one step. Reset only the working timeline to start again without deleting saved sessions, reusable blocks, or recordings.',
     ]),
   ]),
   _nativeGuide('app-player', 'Playback and timers', [
@@ -332,6 +333,7 @@ final _appGuides = [
       'Open Create → Record a spoken clip to make audio for a mix. Stop and audition your draft before saving it; discard it if you want another take.',
       'Open Create → Set up shared voice to record standard prompts in advance or pick up where you left off. You can stop at any time and accepted takes stay available. Build a Personal Function also guides you through prompts. Accepted shared takes can be reused where the same prompt is offered. Function-specific wording stays separate.',
       'After recording a guided take, open Optional voice adjustments. Reduce low rumble and Even out take volume work separately. Listen through the selected version before accepting. The app keeps the original in Library if you accept an adjusted copy.',
+      'Completing an eligible Personal Function built from a recording template can mark the underlying function learned. This also works for a complete saved Personal Function; it does not count an official recording as played.',
     ]),
   ]),
   _nativeGuide('app-practice', 'Use Affirmations and My Morning', [

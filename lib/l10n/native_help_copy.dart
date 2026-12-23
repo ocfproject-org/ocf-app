@@ -72,6 +72,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abre Crear → Crear una mezcla personalizada para superponer audio, o Crear → Crear una línea de tiempo de sesión para ordenar los bloques. Añade tu propio audio desde la Biblioteca o elige una base oficial de Enfoque en un bloque editable.',
             'Los detalles de algunas grabaciones oficiales ofrecen Crear una copia editable. Esto abre una plantilla personalizada aparte y no modifica la grabación original. Para cambiar la guía de una sola reproducción compatible, usa los ajustes de Smart Play.',
+            'Deja sin nombre un bloque nuevo de la línea de tiempo para asignarle el siguiente número de bloque disponible, o escribe tu propio nombre. Desde la Biblioteca, reemplaza una base de fondo en toda la línea de tiempo de trabajo de una sola vez. Restablece solo la línea de tiempo de trabajo para empezar de nuevo sin borrar sesiones guardadas, bloques reutilizables ni grabaciones.',
           ],
         ),
       },
@@ -140,6 +141,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Abre Crear → Grabar un fragmento hablado para preparar audio para una mezcla. Detén la grabación y escucha el borrador antes de guardarlo. Descártalo si prefieres grabar otra toma.',
             'Abre Crear → {{sharedVoice}} para grabar las indicaciones comunes con antelación o retomar donde lo dejaste. Puedes parar en cualquier momento y las tomas aceptadas seguirán disponibles. {{buildPersonalFunction}} también te guía por las indicaciones. Las tomas compartidas aceptadas se pueden reutilizar cuando se ofrece la misma indicación. El texto específico de cada función se guarda aparte.',
             'Tras grabar una toma guiada, abre {{settingsTab}} de voz opcionales. Reducir el ruido grave y Nivelar el volumen de la toma funcionan por separado. Escucha hasta el final la versión que elijas antes de aceptarla. Si aceptas una copia ajustada, la app conserva el original en la Biblioteca.',
+            'Al completar una Función personal compatible creada a partir de una plantilla de grabación, la app puede marcar como aprendida la función en la que se basa. Esto también funciona con una Función personal guardada completa; no cuenta como una reproducción de la grabación oficial.',
           ],
         ),
       },
@@ -314,6 +316,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
           paragraphs: [
             'Abra Criar → Montar uma mixagem personalizada para sobrepor áudios ou Criar → Montar uma linha do tempo de sessão para organizar os blocos. Adicione seu áudio da Biblioteca ou escolha uma base oficial de Foco em um bloco editável.',
             'Os detalhes de algumas gravações oficiais oferecem Montar uma cópia editável. Isso abre um modelo personalizado separado e não muda a gravação original. Para mudar a orientação de uma única reprodução compatível, use os ajustes do Smart Play.',
+            'Deixe um novo bloco da linha do tempo sem nome para receber o próximo número de bloco disponível, ou digite um nome próprio. Na Biblioteca, substitua uma base de fundo em toda a linha do tempo de trabalho de uma só vez. Redefina apenas a linha do tempo de trabalho para recomeçar sem apagar sessões salvas, blocos reutilizáveis ou gravações.',
           ],
         ),
       },
@@ -382,6 +385,7 @@ const nativeHelpCopy = <String, Map<String, NativeHelpArticleCopy>>{
             'Abra Criar → Gravar um trecho falado para preparar áudio para uma mixagem. Pare a gravação e ouça o rascunho antes de salvar. Descarte-o se preferir gravar outra tomada.',
             'Abra Criar → {{sharedVoice}} para gravar as orientações comuns com antecedência ou retomar de onde parou. Você pode parar a qualquer momento; as tomadas aceitas continuam disponíveis. {{buildPersonalFunction}} também orienta você durante a gravação. As tomadas compartilhadas aceitas podem ser reaproveitadas onde aparece a mesma orientação. O texto específico de cada função fica separado.',
             'Depois de gravar uma tomada guiada, abra {{settingsTab}} opcionais de voz. Reduzir ruído grave e Uniformizar o volume da tomada funcionam separadamente. Ouça a versão escolhida até o final antes de aceitar. O app mantém o original na Biblioteca quando você aceita uma cópia ajustada.',
+            'Ao concluir uma Função pessoal compatível criada a partir de um modelo de gravação, o app pode marcar como aprendida a função na qual ela se baseia. Isso também funciona com uma Função pessoal salva completa; não conta como reprodução da gravação oficial.',
           ],
         ),
       },
