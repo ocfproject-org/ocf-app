@@ -109,7 +109,19 @@ typedef TimelinePlayback = ({SessionTimeline timeline, Uint8List? artwork});
 
 class _TimelinePageState extends State<TimelinePage> {
   late final _store = TimelineStore(widget.library.root);
-  final _title = TextEditingController(text: 'My timeline');
+  static const _defaultWorkingTitle = 'My timeline';
+  final _title = TextEditingController(text: _defaultWorkingTitle);
+  bool _usesSynthesizedTitle = false;
+
+  String get _workingTitle =>
+      _usesSynthesizedTitle ? _defaultWorkingTitle : _title.text;
+
+  String _newTitle(BuildContext context) =>
+      switch (Localizations.localeOf(context).toLanguageTag()) {
+        'es' => 'Mi línea de tiempo',
+        'pt-BR' => 'Minha linha do tempo',
+        _ => _defaultWorkingTitle,
+      };
   final _limit = TextEditingController();
   final _returned = TextEditingController();
   final _closer = TextEditingController();
@@ -142,14 +154,15 @@ class _TimelinePageState extends State<TimelinePage> {
 
   Future<void> _load() async {
     try {
-      final data = await _store.read();
+      final (draft: data, :isNew) = await _store.readForEditor();
       if (!mounted) return;
       _reviewedDraft = data;
       final incoming = widget.imported;
       final timeline =
           widget.starter ?? incoming?.recipe.timeline ?? data.timeline;
       setState(() {
-        _title.text = timeline.title;
+        _usesSynthesizedTitle = !_separateLibrary && isNew;
+        _title.text = _usesSynthesizedTitle ? _newTitle(context) : timeline.title;
         final limit = timeline.limitFrames;
         _limit.text = limit == 0 ? '' : _seconds(limit);
         _ending = timeline.ending;
@@ -181,7 +194,7 @@ class _TimelinePageState extends State<TimelinePage> {
           if (!mounted) return;
           final inDraft = reference.timelineTitle != null;
           final items = inDraft ? _blocks : _presets;
-          if ((inDraft && reference.timelineTitle != _title.text) ||
+          if ((inDraft && reference.timelineTitle != _workingTitle) ||
               reference.index < 0 ||
               reference.index >= items.length ||
               jsonEncode(items[reference.index].toJson()) != reference.recipe) {
@@ -206,10 +219,10 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  SessionTimeline _document() => SessionTimeline(
+  SessionTimeline _document({bool creatingNamed = false}) => SessionTimeline(
     templateOrigin: _templateOrigin,
     personalFunctionId: _personalFunctionId,
-    title: _title.text,
+    title: creatingNamed ? _title.text : _workingTitle,
     blocks: _blocks,
     limitFrames: _limit.text.trim().isEmpty ? 0 : _parseTime(_limit.text),
     ending: _ending,
@@ -236,7 +249,7 @@ class _TimelinePageState extends State<TimelinePage> {
       _status = null;
     });
     try {
-      final saved = _document();
+      final saved = _document(creatingNamed: !widget.editingNamedSession);
       if (saved.blocks.isEmpty)
         throw const FormatException('Add a block before saving a session.');
       saved.resolveDurations(_media);
@@ -346,6 +359,7 @@ class _TimelinePageState extends State<TimelinePage> {
       );
       if (selected == null || !mounted) return;
       setState(() {
+        _usesSynthesizedTitle = false;
         _title.text = selected.recipe.title;
         _artwork = selected.artwork;
         _status = widget.editingNamedSession
@@ -572,6 +586,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (!mounted) return;
       setState(() {
         _reviewedDraft = fresh;
+        _usesSynthesizedTitle = false;
         _title.text = fresh.timeline.title;
         _limit.clear();
         _returned.clear();
@@ -737,6 +752,7 @@ class _TimelinePageState extends State<TimelinePage> {
           const SizedBox(height: 12),
           TextField(
             controller: _title,
+            onChanged: (_) => _usesSynthesizedTitle = false,
             enabled: enabled,
             maxLength: 120,
             decoration: InputDecoration(labelText: optionCopy.timelineName),
