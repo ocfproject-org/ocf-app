@@ -946,15 +946,19 @@ class _PracticeReaderState extends State<PracticeReader> {
     }
   }
 
-  Widget _reality(BuildContext context) => ListView(
+  Widget _reality(BuildContext context) =>
+      _realityGuide(
+        context,
+        realityGuideCopy(Localizations.localeOf(context).toLanguageTag()),
+      );
+
+  Widget _realityGuide(BuildContext context, RealityGuideCopy copy) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     children: [
       _header(context),
-      Text('Am I dreaming?', style: Theme.of(context).textTheme.headlineSmall),
+      Text(copy.question, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      const Text(
-        'Pause and notice what you actually observe. Try a check only when it is safe to stop and pay attention.',
-      ),
+      Text(copy.intro),
       const SizedBox(height: 12),
       if (_realitySelection case final selection?)
         for (final id in selection.ids)
@@ -992,20 +996,16 @@ class _PracticeReaderState extends State<PracticeReader> {
               if (mounted) await _loadRealityCheck();
             },
             icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Choose check and reminders'),
+            label: Text(copy.choose),
           ),
         ),
       const SizedBox(height: 12),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('Build the habit'),
+        title: Text(copy.heading),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (title, tip) in const [
-            (realityHabitHeading, realityHabitTip),
-            (realityFlightHeading, realityFlightTip),
-            (realityNightmareHeading, realityNightmareTip),
-          ])
+          for (final (title, tip) in copy.tips)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(title),
@@ -1015,7 +1015,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       ),
       const SizedBox(height: 12),
       Text(
-        'Other checks to try',
+        copy.other,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       for (final check in RealityCheckType.values.where(
