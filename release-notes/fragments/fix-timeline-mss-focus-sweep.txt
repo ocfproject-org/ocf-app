@@ -1,0 +1,1 @@
+Choosing an official numbered MSS bed now retains its Focus level and an eligible, previously enabled stereo sweep instead of clearing the Focus setting.

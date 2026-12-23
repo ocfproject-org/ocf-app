@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'l10n/strings.dart';
 import 'l10n/reality_check_strings.dart';
-import 'l10n/practice_surface_copy.dart';
 
 import 'dart:convert';
 
@@ -15,6 +14,7 @@ import 'morning_routine_editor.dart';
 import 'morning_cue_catalog.dart';
 import 'web_backup.dart';
 import 'listening_help.dart';
+import 'reality_practice.dart';
 
 enum PracticeReaderDestination {
   affirmations,
@@ -160,6 +160,7 @@ class PracticeReader extends StatefulWidget {
     this.saveRoutine,
     this.saveRoutineWithAffirmations,
     this.loadCueChoices = loadMorningCues,
+    this.loadCuePresentation,
     this.recordAffirmations,
     this.morningPlayback,
     this.openAffirmationLibrary,
@@ -179,6 +180,7 @@ class PracticeReader extends StatefulWidget {
   final SaveMorningRoutine? saveRoutine;
   final SaveMorningWithAffirmations? saveRoutineWithAffirmations;
   final LoadMorningCues loadCueChoices;
+  final LoadMorningCuePresentation? loadCuePresentation;
   final Future<void> Function({String? wording})? recordAffirmations;
   final Widget? morningPlayback;
   final Future<void> Function()? openAffirmationLibrary;
@@ -234,26 +236,19 @@ class _PracticeReaderState extends State<PracticeReader> {
     super.dispose();
   }
 
-  Map<String, String> _categoryLabels(BuildContext context) {
-    final words = PracticeSurfaceCopy(ocfStrings(context));
-    final labels = {
-      ...?_catalog?.categories,
-      for (final row in _savedRows('custom'))
-        if (_catalog?.categories.containsKey(row['category']) != true)
-          row['category'] as String: _categoryLabel(
-            row['category'] as String,
-            {},
-          ),
-    };
-    return {
-      for (final entry in labels.entries)
-        entry.key: words.category(entry.key, entry.value),
-    };
-  }
+  Map<String, String> get _categoryLabels => {
+    ...?_catalog?.categories,
+    for (final row in _savedRows('custom'))
+      if (_catalog?.categories.containsKey(row['category']) != true)
+        row['category'] as String: _categoryLabel(
+          row['category'] as String,
+          {},
+        ),
+  };
 
   Future<void> _editAffirmation([JsonObject? row, bool copy = false]) async {
     final save = widget.saveAffirmation;
-    final labels = _categoryLabels(context);
+    final labels = _categoryLabels;
     if (save == null || labels.isEmpty || _mutating) return;
     final result = await showDialog<String>(
       context: context,
@@ -336,6 +331,7 @@ class _PracticeReaderState extends State<PracticeReader> {
   }
 
   Locale? _catalogLocale;
+  MorningCuePresentation? Function(JsonObject)? _cuePresentation;
 
   @override
   void didChangeDependencies() {
@@ -346,6 +342,7 @@ class _PracticeReaderState extends State<PracticeReader> {
     _catalogLocale = locale;
     // Do not offer old-language lines while a new catalog is loading.
     _catalog = null;
+    _cuePresentation = null;
     _load();
   }
 
@@ -382,7 +379,21 @@ class _PracticeReaderState extends State<PracticeReader> {
       }
     }
 
-    await Future.wait([loadLibrary(), loadCatalog()]);
+    Future<void> loadCuePresentation() async {
+      final load = widget.loadCuePresentation;
+      if (widget.destination != PracticeReaderDestination.morning ||
+          load == null || _cuePresentation != null) return;
+      try {
+        final resolve = await load();
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _cuePresentation = resolve);
+        }
+      } catch (_) {
+        // Unsupported or invalid translation sources cannot rewrite saved cues.
+      }
+    }
+
+    await Future.wait([loadLibrary(), loadCatalog(), loadCuePresentation()]);
     if (mounted && generation == _loadGeneration) {
       setState(() => _loading = false);
     }
@@ -408,7 +419,7 @@ class _PracticeReaderState extends State<PracticeReader> {
           context,
         ).affirmations,
         PracticeReaderDestination.morning => ocfStrings(context).myMorning,
-        PracticeReaderDestination.reality => ocfStrings(context).reminderRealityPath,
+        PracticeReaderDestination.reality => widget.destination.title,
       };
 
   Widget _header(BuildContext context) => Column(
@@ -439,7 +450,7 @@ class _PracticeReaderState extends State<PracticeReader> {
         (_library?['favorites'] as List?)?.whereType<String>().toSet() ??
         <String>{};
     final catalog = _catalog;
-    final labels = _categoryLabels(context);
+    final labels = _categoryLabels;
     String label(String category) => _categoryLabel(category, labels);
     final usableCategory = labels.containsKey(_category) ? _category : null;
     final categories = labels.keys.toList()
@@ -725,7 +736,54 @@ class _PracticeReaderState extends State<PracticeReader> {
     );
   }
 
-  ({String text, String label}) _cue(JsonObject row) {
+  String? _cueKey(JsonObject row) =>
+      row['kind'] != 'function' || _cuePresentation?.call(row) == null
+      ? morningChoiceKey(row)
+      : canonical(['localized-morning-cue', row['subject'], row['command']]);
+
+  Future<List<MorningCueChoice>> _cueChoices() async {
+    final choices = await widget.loadCueChoices(_library ?? {});
+    final resolve = _cuePresentation;
+    if (resolve == null) return choices;
+    final tag = _catalogLocale?.toLanguageTag();
+    final known = <String, MorningCueChoice>{};
+    final historical = <String, MorningCueChoice>{};
+    for (final choice in choices) {
+      final display = resolve(choice.row);
+      if (choice.row['kind'] == 'hplus') {
+        if (display != null) {
+          historical[choice.row['command'] as String] = (
+            title: display.label,
+            text: display.text,
+            group: choice.group,
+            row: choice.row,
+          );
+        }
+        continue;
+      }
+      if (display != null) {
+        final key = _cueKey(choice.row)!;
+        final guide = choice.row['guide'] as JsonObject;
+        if (!known.containsKey(key) || guide['locale'] == tag) {
+          known[key] = choice;
+        }
+      }
+    }
+    final added = <String>{};
+    return [
+      for (final choice in choices)
+        if (choice.row['kind'] == 'hplus')
+          historical[choice.row['command']] ?? choice
+        else if (resolve(choice.row) == null)
+          choice
+        else if (added.add(_cueKey(choice.row)!))
+          known[_cueKey(choice.row)!]!,
+    ];
+  }
+
+  MorningCuePresentation _cue(JsonObject row) {
+    final presentation = _cuePresentation?.call(row);
+    if (presentation != null) return presentation;
     return switch (row['kind']) {
       'function' => (
         text: _guideCue(row) ?? ocfStrings(context).prCueMissing,
@@ -794,8 +852,8 @@ class _PracticeReaderState extends State<PracticeReader> {
                               row['id'] as String: row['text'] as String,
                         },
                         cue: _cue,
-                        loadChoices: () =>
-                            widget.loadCueChoices(_library ?? {}),
+                        cueKey: _cueKey,
+                        loadChoices: _cueChoices,
                       ),
                     ),
                   );
@@ -889,15 +947,18 @@ class _PracticeReaderState extends State<PracticeReader> {
   }
 
   Widget _reality(BuildContext context) =>
-      _realityWithCopy(context, PracticeSurfaceCopy(ocfStrings(context)));
+      _realityGuide(
+        context,
+        realityGuideCopy(Localizations.localeOf(context).toLanguageTag()),
+      );
 
-  Widget _realityWithCopy(BuildContext context, PracticeSurfaceCopy words) => ListView(
+  Widget _realityGuide(BuildContext context, RealityGuideCopy copy) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
     children: [
       _header(context),
-      Text(words.dreamingQuestion, style: Theme.of(context).textTheme.headlineSmall),
+      Text(copy.question, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 12),
-      Text(words.realityIntro),
+      Text(copy.intro),
       const SizedBox(height: 12),
       if (_realitySelection case final selection?)
         for (final id in selection.ids)
@@ -935,16 +996,16 @@ class _PracticeReaderState extends State<PracticeReader> {
               if (mounted) await _loadRealityCheck();
             },
             icon: const Icon(Icons.notifications_outlined),
-            label: Text(words.realityOpenSettings),
+            label: Text(copy.choose),
           ),
         ),
       const SizedBox(height: 12),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: Text(words.realityHabit),
+        title: Text(copy.heading),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (title, tip) in words.realityTips)
+          for (final (title, tip) in copy.tips)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(title),
@@ -954,7 +1015,7 @@ class _PracticeReaderState extends State<PracticeReader> {
       ),
       const SizedBox(height: 12),
       Text(
-        words.realityOther,
+        copy.other,
         style: Theme.of(context).textTheme.titleMedium,
       ),
       for (final check in RealityCheckType.values.where(
@@ -1051,7 +1112,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
       if (mounted)
         setState(() {
           _saving = false;
-          _error = PracticeSurfaceCopy(ocfStrings(context)).affirmationEditorError(error.message);
+          _error = error.message;
         });
     } catch (_) {
       if (mounted)

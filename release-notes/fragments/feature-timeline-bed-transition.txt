@@ -1,0 +1,1 @@
+Set the fade between neighboring background beds in Create → Timeline. Save the choice with the session and hear the same transition in playback and FLAC exports.

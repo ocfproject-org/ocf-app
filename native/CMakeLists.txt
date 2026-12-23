@@ -36,6 +36,11 @@ if(OCF_LABS_VISUAL_AUDIO)
   target_compile_definitions(ocf_engine PUBLIC OCF_LABS_VISUAL_AUDIO)
 endif()
 
+option(OCF_LABS_CONTINUOUS_ANALYSIS "Enable experimental contiguous stereo diagnostics" OFF)
+if(OCF_LABS_CONTINUOUS_ANALYSIS)
+  target_compile_definitions(ocf_engine PUBLIC OCF_LABS_CONTINUOUS_ANALYSIS)
+endif()
+
 set(OCF_LABS_PROJECTM_SOURCE "" CACHE PATH "Verified libprojectM source for private Android Labs")
 if(OCF_LABS_PROJECTM_SOURCE)
   if(NOT ANDROID)

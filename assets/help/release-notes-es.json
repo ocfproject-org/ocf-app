@@ -2,6 +2,41 @@
   "schema": 1,
   "locale": "es",
   "notes": {
+    "0.1.0-alpha.245": {
+      "source_sha256": "0f19a3f4e9a3e9bb942a3087278b697bcca7871f0a3fef762876a3a83a86397b",
+      "title": "0.1.0-alpha.245 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• Ajusta el fundido entre pistas de fondo consecutivas en Crear → Línea de tiempo. Guarda el ajuste con la sesión y escucha la misma transición al reproducirla y al exportarla en FLAC.",
+        "Correcciones",
+        "• Después de cambiar de dispositivo de audio en Android, Reanudar abre una nueva salida. Si no puede iniciarla, la sesión sigue en pausa en el mismo punto para que puedas volver a intentarlo.",
+        "• Elige dónde guardar la copia de seguridad antes de que empiece la preparación. OCF la guarda allí y muestra su ubicación. La preparación evita trabajo redundante y sigue verificando el archivo guardado.",
+        "• Los avisos de descarga completada desaparecen al cambiar de pantalla. Las descargas y su progreso en segundo plano no cambian.",
+        "• Una edición sin conexión en pausa recuerda tus opciones originales de fondo de Enfoque y Smart Play. Restaurarlas no inicia una transferencia y Reintentar respeta tu ajuste actual de datos móviles.",
+        "• Si no das nombre a un nuevo bloque de la línea de tiempo, OCF le asigna el siguiente número de bloque disponible. Puedes seguir introduciendo tu propio nombre.",
+        "• Al crear un bloque de la línea de tiempo, puedes elegir los fondos MSS de Enfoque 10, 12, 15 y 21 además de los fondos de Enfoque estándar.",
+        "• La ayuda del barrido de la línea de tiempo ahora enumera los niveles de Enfoque compatibles y explica en qué se diferencia el barrido del fundido entre pistas de fondo."
+      ]
+    },
+    "0.1.0-alpha.246": {
+      "source_sha256": "4e183c1c7df4b7e7903add7ec1423435eb1786967d3d1c82c8b435f1628e3a2e",
+      "title": "0.1.0-alpha.246 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "Novedades",
+        "• En Android Preview, busca compilaciones compatibles en GitHub desde Ajustes. La app muestra solo los cambios de la versión ofrecida y abre su publicación. No descarga ni instala la actualización.",
+        "• Android Preview puede buscar nuevas versiones cuando abres la app o vuelves a ella. Las búsquedas automáticas y los avisos de actualización dentro de la app son opciones independientes que puedes activar."
+      ]
+    },
+    "0.1.0-alpha.247": {
+      "source_sha256": "0f7d32af555aa87f109adcd1fe9fd40ca0027eeffabdef1f36f1defc04ed4975",
+      "title": "0.1.0-alpha.247 — prelanzamiento público",
+      "blocks": [
+        "Versión de prueba.",
+        "• Versión de mantenimiento. No hay cambios visibles para los usuarios."
+      ]
+    },
     "0.1.0-alpha.139": {
       "source_sha256": "8a2ef92fc328d7dddd8f4db869b379ca2360944fca4a40d9898f155397c199b9",
       "title": "0.1.0-alpha.139 — prelanzamiento público",

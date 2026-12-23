@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/language_store.dart';
 import 'l10n/strings.dart';
 
 class AppChangelogPage extends StatefulWidget {
@@ -23,8 +24,15 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final selected = ocfStrings(context).localeName.replaceAll('_', '-');
-    final next = selected == 'es' || selected == 'pt-BR' ? selected : null;
+    // The app-root resolver supplies the admitted locale. Use the existing
+    // language registry to derive its asset tag, never an OS preference.
+    final active = Localizations.localeOf(context);
+    final choice = OcfLanguage.values
+        .where((language) => language.locale == active)
+        .firstOrNull;
+    final next = choice == OcfLanguage.english
+        ? null
+        : choice?.locale?.toLanguageTag();
     if (_notes == null || _tag != next) {
       _tag = next;
       _notes = _load(next);
@@ -38,7 +46,10 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     if (tag == null) return source;
     try {
       final data = jsonDecode(
-        await rootBundle.loadString('assets/help/release-notes-$tag.json'),
+        await rootBundle.loadString(
+          'assets/help/release-notes-$tag.json',
+          cache: false,
+        ),
       );
       if (data is Map<String, dynamic> &&
           data['schema'] == 1 &&
@@ -77,8 +88,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
               );
             }
             final notes = snapshot.data;
-            if (notes == null ||
-                snapshot.connectionState != ConnectionState.done) {
+            if (notes == null || snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: copy.clOpening,

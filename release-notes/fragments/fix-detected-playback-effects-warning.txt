@@ -1,0 +1,1 @@
+Before starting playback, OCF warns only when the operating system reports an active spatial or mono audio effect; unknown states and resume remain uninterrupted.

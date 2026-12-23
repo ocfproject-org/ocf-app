@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import 'labs_measured_stereo.dart';
+
 typedef NativeTimelineSweep = ({String path, int start});
 typedef NativeTimelineC1 = ({int start, int end});
 
@@ -154,6 +156,11 @@ typedef NativeTimelineBlock = ({
 });
 
 enum PlaybackState { stopped, playing, paused, expired, failed }
+
+final class TimelineMixUnsupported extends FormatException {
+  const TimelineMixUnsupported()
+      : super('This audio engine does not support silent blocks, background noise, or transition sounds.');
+}
 
 enum NoiseColor { white, pink, brown }
 
@@ -530,45 +537,134 @@ final class NativeEngine {
     List<({String path, int start})> sweeps = const [],
     NativeTimelineC1? wakingC1,
     List<NativeTimelineC1> wakingWindows = const [],
+    int? bedTransitionFrames,
+    int mixFlags = 0,
   }) {
-    final play = _lib
-        .lookupFunction<
-          Int32 Function(
-            Pointer<_Engine>,
-            Pointer<_TimelineBlock>,
-            Uint32,
-            Double,
-            Double,
-            Pointer<_TimelineSweep>,
-            Uint32,
-            Pointer<_TimelineC1>,
-            Uint32,
-          ),
-          int Function(
-            Pointer<_Engine>,
-            Pointer<_TimelineBlock>,
-            int,
-            double,
-            double,
-            Pointer<_TimelineSweep>,
-            int,
-            Pointer<_TimelineC1>,
-            int,
-          )
-        >('ocf_play_timeline_effects_v3');
+    final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+    if (needsV5 && !_lib.providesSymbol('ocf_play_timeline_effects_v5')) {
+      throw const TimelineMixUnsupported();
+    }
+    if (bedTransitionFrames != null &&
+        !_lib.providesSymbol('ocf_play_timeline_effects_v4')) {
+      throw const FormatException(
+        'This playback engine does not support adjustable bed transitions.',
+      );
+    }
+    final play = bedTransitionFrames == null
+        ? _lib.lookupFunction<
+            Int32 Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              Uint32,
+              Double,
+              Double,
+              Pointer<_TimelineSweep>,
+              Uint32,
+              Pointer<_TimelineC1>,
+              Uint32,
+            ),
+            int Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              int,
+              double,
+              double,
+              Pointer<_TimelineSweep>,
+              int,
+              Pointer<_TimelineC1>,
+              int,
+            )
+          >('ocf_play_timeline_effects_v3')
+        : null;
+    final playWithTransition = bedTransitionFrames != null
+        ? _lib.lookupFunction<
+            Int32 Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              Uint32,
+              Double,
+              Double,
+              Pointer<_TimelineSweep>,
+              Uint32,
+              Pointer<_TimelineC1>,
+              Uint32,
+              Uint64,
+            ),
+            int Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              int,
+              double,
+              double,
+              Pointer<_TimelineSweep>,
+              int,
+              Pointer<_TimelineC1>,
+              int,
+              int,
+            )
+          >('ocf_play_timeline_effects_v4')
+        : null;
+    final playWithMix = needsV5
+        ? _lib.lookupFunction<
+            Int32 Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              Uint32,
+              Double,
+              Double,
+              Pointer<_TimelineSweep>,
+              Uint32,
+              Pointer<_TimelineC1>,
+              Uint32,
+              Uint64,
+              Uint32,
+            ),
+            int Function(
+              Pointer<_Engine>,
+              Pointer<_TimelineBlock>,
+              int,
+              double,
+              double,
+              Pointer<_TimelineSweep>,
+              int,
+              Pointer<_TimelineC1>,
+              int,
+              int,
+              int,
+            )
+          >('ocf_play_timeline_effects_v5')
+        : null;
     final windows = [if (wakingC1 != null) wakingC1, ...wakingWindows];
     _withTimeline(blocks, sweeps, windows, (arena, config, effects, waking) {
-      final code = play(
-        _ptr,
-        config,
-        blocks.length,
-        limit,
-        fade,
-        effects,
-        sweeps.length,
-        waking,
-        windows.length,
-      );
+      final code = needsV5
+          ? playWithMix!(
+              _ptr, config, blocks.length, limit, fade, effects, sweeps.length,
+              waking, windows.length, bedTransitionFrames ?? 0, mixFlags,
+            )
+          : bedTransitionFrames == null
+          ? play!(
+              _ptr,
+              config,
+              blocks.length,
+              limit,
+              fade,
+              effects,
+              sweeps.length,
+              waking,
+              windows.length,
+            )
+          : playWithTransition!(
+              _ptr,
+              config,
+              blocks.length,
+              limit,
+              fade,
+              effects,
+              sweeps.length,
+              waking,
+              windows.length,
+              bedTransitionFrames,
+            );
       if (code != 0) {
         throw StateError(
           'Could not play the timeline (code $code). Check the audio files and block timing.',
@@ -592,6 +688,17 @@ final class NativeEngine {
   void setVolume(double volume) => _master(_ptr, volume);
 
   LabsVisualAudioTap openLabsVisualAudio() => LabsVisualAudioTap._(this);
+
+  LabsMeasuredStereoTap? openLabsMeasuredStereo() {
+    if (!labsMeasuredAnalysisEnabled || _closed) return null;
+    try {
+      final tap = _NativeMeasuredStereoTap(this);
+      return (enable: tap.enable, read: tap.read, dispose: tap.dispose);
+    } on ArgumentError {
+      return null; // Optional symbols may be absent on other platforms.
+    }
+  }
+
   void dispose() {
     if (!_closed && _ownsEngine) _free(_ptr);
     _closed = true;
@@ -604,14 +711,16 @@ final class _Recorder extends Opaque {}
 /// Normal builds never resolve the optional native symbols.
 final class LabsVisualAudioTap {
   LabsVisualAudioTap._(this._engine)
-    : _enable = _engine._lib.lookupFunction<
-        Void Function(Pointer<_Engine>, Int32),
-        void Function(Pointer<_Engine>, int)
-      >('ocf_labs_visual_enable'),
-      _read = _engine._lib.lookupFunction<
-        Uint32 Function(Pointer<_Engine>, Pointer<Float>, Uint32),
-        int Function(Pointer<_Engine>, Pointer<Float>, int)
-      >('ocf_labs_visual_read'),
+    : _enable = _engine._lib
+          .lookupFunction<
+            Void Function(Pointer<_Engine>, Int32),
+            void Function(Pointer<_Engine>, int)
+          >('ocf_labs_visual_enable'),
+      _read = _engine._lib
+          .lookupFunction<
+            Uint32 Function(Pointer<_Engine>, Pointer<Float>, Uint32),
+            int Function(Pointer<_Engine>, Pointer<Float>, int)
+          >('ocf_labs_visual_read'),
       _buffer = calloc<Float>(1024);
 
   final NativeEngine _engine;
@@ -637,6 +746,91 @@ final class LabsVisualAudioTap {
     enable(false);
     _closed = true;
     calloc.free(_buffer);
+  }
+}
+
+final class _NativeMeasuredSpectrum extends Struct {
+  @Uint64()
+  external int firstFrame;
+  @Uint32()
+  external int sampleRate;
+  @Uint32()
+  external int pairCount;
+  @Uint32()
+  external int modulationCount;
+  @Uint32()
+  external int ambiguous;
+  @Array(24)
+  external Array<Double> leftHz;
+  @Array(24)
+  external Array<Double> rightHz;
+  @Array(2)
+  external Array<Uint32> modulationChannel;
+  @Array(2)
+  external Array<Double> modulationCarrierHz;
+  @Array(2)
+  external Array<Double> modulationRateHz;
+  @Array(2)
+  external Array<Double> modulationDepth;
+}
+
+final class _NativeMeasuredStereoTap {
+  _NativeMeasuredStereoTap(this.engine)
+    : enableNative = engine._lib
+          .lookupFunction<
+            Int32 Function(Pointer<_Engine>, Int32),
+            int Function(Pointer<_Engine>, int)
+          >('ocf_labs_analysis_enable'),
+      readNative = engine._lib
+          .lookupFunction<
+            Int32 Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>),
+            int Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>)
+          >('ocf_labs_analysis_spectrum'),
+      buffer = calloc<_NativeMeasuredSpectrum>();
+
+  final NativeEngine engine;
+  final int Function(Pointer<_Engine>, int) enableNative;
+  final int Function(Pointer<_Engine>, Pointer<_NativeMeasuredSpectrum>)
+  readNative;
+  final Pointer<_NativeMeasuredSpectrum> buffer;
+  bool closed = false;
+
+  bool enable(bool enabled) =>
+      !closed &&
+      !engine._closed &&
+      enableNative(engine._ptr, enabled ? 1 : 0) == 0;
+
+  LabsMeasuredStereoReading? read() {
+    if (closed || engine._closed || readNative(engine._ptr, buffer) != 1)
+      return null;
+    final row = buffer.ref;
+    if (row.sampleRate != 48000 ||
+        row.pairCount > 24 ||
+        row.modulationCount > 2) {
+      return null;
+    }
+    return LabsMeasuredStereoReading(
+      pairs: [
+        for (var i = 0; i < row.pairCount; i++)
+          (leftHz: row.leftHz[i], rightHz: row.rightHz[i]),
+      ],
+      ambiguous: row.ambiguous != 0,
+      am:
+          row.modulationCount == 1 &&
+              row.modulationChannel[0] <= 1 &&
+              row.modulationRateHz[0].isFinite &&
+              row.modulationRateHz[0] >= .65 &&
+              row.modulationRateHz[0] <= 20
+          ? (channel: row.modulationChannel[0], rateHz: row.modulationRateHz[0])
+          : null,
+    );
+  }
+
+  void dispose() {
+    if (closed) return;
+    enable(false);
+    closed = true;
+    calloc.free(buffer);
   }
 }
 
@@ -722,6 +916,77 @@ typedef _RenderFlacDart = int Function(
   Pointer<NativeFunction<_ExportProgress>>,
   Pointer<Void>,
 );
+typedef _RenderFlacTransitionNative = Int32 Function(
+  Pointer<_TimelineBlock>,
+  Uint32,
+  Pointer<_TimelineSweep>,
+  Uint32,
+  Uint64,
+  Uint64,
+  Pointer<_TimelineC1>,
+  Uint32,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  Uint32,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  Uint64,
+);
+typedef _RenderFlacTransitionDart = int Function(
+  Pointer<_TimelineBlock>,
+  int,
+  Pointer<_TimelineSweep>,
+  int,
+  int,
+  int,
+  Pointer<_TimelineC1>,
+  int,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  int,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  int,
+);
+
+typedef _RenderFlacMixNative = Int32 Function(
+  Pointer<_TimelineBlock>,
+  Uint32,
+  Pointer<_TimelineSweep>,
+  Uint32,
+  Uint64,
+  Uint64,
+  Pointer<_TimelineC1>,
+  Uint32,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  Uint32,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  Uint64,
+  Uint32,
+);
+typedef _RenderFlacMixDart = int Function(
+  Pointer<_TimelineBlock>,
+  int,
+  Pointer<_TimelineSweep>,
+  int,
+  int,
+  int,
+  Pointer<_TimelineC1>,
+  int,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  int,
+  Pointer<NativeFunction<_ExportProgress>>,
+  Pointer<Void>,
+  int,
+  int,
+);
 
 final class NativeFlacExport {
   NativeFlacExport() : _lib = NativeEngine._openLibrary() {
@@ -786,6 +1051,8 @@ final class NativeFlacExport {
     List<NativeTimelineC1> wakingWindows = const [],
     required int stop,
     required int fade,
+    int? bedTransitionFrames,
+    int mixFlags = 0,
     required String path,
     required String title,
     required Uint8List cover,
@@ -795,6 +1062,16 @@ final class NativeFlacExport {
     _started = true;
     final port = ReceivePort();
     try {
+      final needsV5 = mixFlags != 0 || blocks.any((b) => b.bed == null && b.voices.isEmpty);
+      if (needsV5 && !_lib.providesSymbol('ocf_render_timeline_flac_v5')) {
+        throw const TimelineMixUnsupported();
+      }
+      if (bedTransitionFrames != null &&
+          !_lib.providesSymbol('ocf_render_timeline_flac_v4')) {
+        throw const FormatException(
+          'This audio exporter does not support adjustable bed transitions.',
+        );
+      }
       await Isolate.spawn(
         _renderFlac,
         (
@@ -804,6 +1081,9 @@ final class NativeFlacExport {
           waking: [if (waking != null) waking, ...wakingWindows],
           stop: stop,
           fade: fade,
+          bedTransitionFrames: bedTransitionFrames,
+          mixFlags: mixFlags,
+          needsV5: needsV5,
           path: path,
           title: title,
           cover: TransferableTypedData.fromList([cover]),
@@ -847,6 +1127,9 @@ typedef _FlacWork = ({
   List<NativeTimelineC1> waking,
   int stop,
   int fade,
+  int? bedTransitionFrames,
+  int mixFlags,
+  bool needsV5,
   String path,
   String title,
   TransferableTypedData cover,
@@ -860,9 +1143,23 @@ void _renderFlac(_FlacWork job) {
         Int32 Function(Pointer<Void>),
         int Function(Pointer<Void>)
       >('ocf_export_cancel_active');
-  final render = lib.lookupFunction<_RenderFlacNative, _RenderFlacDart>(
-    'ocf_render_timeline_flac_v3',
-  );
+  final bedTransitionFrames = job.bedTransitionFrames;
+  final render = bedTransitionFrames == null
+      ? lib.lookupFunction<_RenderFlacNative, _RenderFlacDart>(
+          'ocf_render_timeline_flac_v3',
+        )
+      : null;
+  final renderWithTransition = bedTransitionFrames != null
+      ? lib.lookupFunction<
+          _RenderFlacTransitionNative,
+          _RenderFlacTransitionDart
+        >('ocf_render_timeline_flac_v4')
+      : null;
+  final renderWithMix = job.needsV5
+      ? lib.lookupFunction<_RenderFlacMixNative, _RenderFlacMixDart>(
+          'ocf_render_timeline_flac_v5',
+        )
+      : null;
   final token = Pointer<Void>.fromAddress(job.token);
   final cover = job.cover.materialize().asUint8List();
   final interval = Stopwatch()..start();
@@ -888,22 +1185,48 @@ void _renderFlac(_FlacWork job) {
     ) {
       final art = arena<Uint8>(cover.length);
       art.asTypedList(cover.length).setAll(0, cover);
-      return render(
-        config,
-        job.blocks.length,
-        effects,
-        job.sweeps.length,
-        job.stop,
-        job.fade,
-        waking,
-        job.waking.length,
-        job.path.toNativeUtf8(allocator: arena),
-        job.title.toNativeUtf8(allocator: arena),
-        art,
-        cover.length,
-        progress.nativeFunction,
-        token,
-      );
+      return job.needsV5
+          ? renderWithMix!(
+              config, job.blocks.length, effects, job.sweeps.length, job.stop,
+              job.fade, waking, job.waking.length,
+              job.path.toNativeUtf8(allocator: arena), job.title.toNativeUtf8(allocator: arena),
+              art, cover.length, progress.nativeFunction, token, bedTransitionFrames ?? 0,
+              job.mixFlags,
+            )
+          : bedTransitionFrames == null
+          ? render!(
+              config,
+              job.blocks.length,
+              effects,
+              job.sweeps.length,
+              job.stop,
+              job.fade,
+              waking,
+              job.waking.length,
+              job.path.toNativeUtf8(allocator: arena),
+              job.title.toNativeUtf8(allocator: arena),
+              art,
+              cover.length,
+              progress.nativeFunction,
+              token,
+            )
+          : renderWithTransition!(
+              config,
+              job.blocks.length,
+              effects,
+              job.sweeps.length,
+              job.stop,
+              job.fade,
+              waking,
+              job.waking.length,
+              job.path.toNativeUtf8(allocator: arena),
+              job.title.toNativeUtf8(allocator: arena),
+              art,
+              cover.length,
+              progress.nativeFunction,
+              token,
+              bedTransitionFrames,
+            );
     });
     job.announce.send(code);
   } finally {

@@ -141,13 +141,13 @@ void main() {
         await tester.tap(find.text(title).hitTestable());
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, copy.localPlayback), findsOneWidget);
-        await reveal(find.text(copy.mixUiSource));
+        await reveal(find.text(words.localSource));
         expect(find.text(title), findsWidgets);
         final source = find.byType(DropdownButtonFormField<String>);
         await reveal(source);
         await tester.tap(source.hitTestable());
         await tester.pumpAndSettle();
-        await tester.tap(find.text(copy.mixUiGenerated).last);
+        await tester.tap(find.text(words.localGenerated).last);
         await tester.pumpAndSettle();
         await reveal(find.text(words.localNoiseColor));
         final noise = find.byWidgetPredicate(
@@ -161,7 +161,7 @@ void main() {
         await tester.tap(find.text(copy.quickBrownNoise).last);
         await tester.pumpAndSettle();
         await reveal(find.text(words.localSleepTimer));
-        expect(find.text(copy.mixUiOff), findsOneWidget);
+        expect(find.text(words.localOff), findsOneWidget);
         final timer = find.byType(DropdownButtonFormField<int>);
         await reveal(timer);
         await tester.tap(timer.hitTestable());

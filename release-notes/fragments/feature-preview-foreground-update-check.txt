@@ -1,0 +1,1 @@
+Android Preview can check for new releases when you open or return to the app. Automatic checks and in-app update notices are separate opt-in settings.

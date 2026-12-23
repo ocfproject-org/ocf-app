@@ -15,6 +15,7 @@ import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'local_storage.dart';
 import 'media.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'smart_choice_store.dart';
@@ -196,13 +197,13 @@ class _SmartPageState extends State<SmartPage> {
     final words = PlaybackCopy(copy);
     String? token;
     var attempted = false;
-    String downloadLabel(SmartSourceDownload event) {
+    String downloadLabel(SmartSourceDownload event, PlaybackCopy labels) {
       final key = event.key;
       // Use the function name rather than the internal recording ID.
       final asset = key.startsWith('original-')
-          ? _title(copy)
-          : words.sharedSource(key);
-      return copy.smartDownloadAudio(asset);
+          ? _title(labels.core)
+          : labels.sharedSource(key);
+      return labels.core.smartDownloadAudio(asset);
     }
     Future<void> closeNotice() async {
       final active = token;
@@ -250,7 +251,7 @@ class _SmartPageState extends State<SmartPage> {
         catalog,
         choices,
         offline: offline,
-        progress: (source) {
+        sourceProgress: (source) {
           String status(PlaybackCopy labels) => source == null
               ? labels.smartAssembly
               : source.startsWith('original-')
@@ -260,12 +261,13 @@ class _SmartPageState extends State<SmartPage> {
             _status = status;
             _downloadPercent = null;
           });
-          unawaited(nativeProgress(status(words), null));
+          unawaited(nativeProgress(status(mounted ? PlaybackCopy(ocfStrings(context)) : words), null));
         },
         downloadStarted: (event) async {
-          final status = downloadLabel(event);
+          final currentWords = mounted ? PlaybackCopy(ocfStrings(context)) : words;
+          final status = downloadLabel(event, currentWords);
           if (mounted) setState(() {
-            _status = (_) => status;
+            _status = (labels) => downloadLabel(event, labels);
             _downloadPercent = 0;
           });
           if (!attempted && Platform.isAndroid && mounted && !transfer.cancelled) {
@@ -273,7 +275,7 @@ class _SmartPageState extends State<SmartPage> {
             try {
               token = await ManagedLibrary.channel.invokeMethod<String>(
                 'startOfficialPackDownloadService',
-                {'title': _title(copy), 'status': status},
+                {'title': _title(currentWords.core), 'status': status},
               );
             } catch (_) {
               // Another transfer or system settings can prevent a notice.
@@ -285,12 +287,13 @@ class _SmartPageState extends State<SmartPage> {
         downloadProgress: (event) {
           final next = event.received * 100 ~/ event.total;
           if (!mounted || next == _downloadPercent) return;
-          final status = next == 100 ? copy.ofbedVerifying : downloadLabel(event);
+          String status(PlaybackCopy labels) => next == 100
+              ? labels.core.ofbedVerifying : downloadLabel(event, labels);
           setState(() {
-            _status = (_) => status;
+            _status = status;
             _downloadPercent = next;
           });
-          unawaited(nativeProgress(status, next == 100 ? null : next));
+          unawaited(nativeProgress(status(PlaybackCopy(ocfStrings(context))), next == 100 ? null : next));
         },
       );
       await closeNotice();
@@ -301,8 +304,11 @@ class _SmartPageState extends State<SmartPage> {
         if (mounted) setState(() => _hasOverride = true);
       }
       if (!mounted || transfer.cancelled) return;
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || transfer.cancelled ||
+          ModalRoute.of(context)?.isCurrent != true) return;
       final metadataToken = await preparePlayback(
-        title: _title(copy),
+        title: _title(ocfStrings(context)),
         subtitle: '${widget.offer.voice} · Smart Play',
       );
       if (!mounted || transfer.cancelled) return;

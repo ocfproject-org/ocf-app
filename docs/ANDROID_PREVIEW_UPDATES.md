@@ -1,0 +1,30 @@
+# App updates for Android Preview
+
+These controls are for the **OCF Preview APK from GitHub**. If you installed
+OCF from Google Play, update it through Google Play instead.
+
+1. Open **Settings → About OCF → App updates**.
+2. Tap **Check now** to look for a compatible build. This works even if both
+   switches are off and needs an internet connection.
+3. If an update is available, **What’s new in [version]** shows notes for that
+   exact version when available. **Release history on GitHub** opens the list
+   of releases; it is not a substitute for the version’s notes.
+4. **Open GitHub release** opens that exact release in your browser. It does
+   not download or install the update inside OCF.
+
+The screenshots show the default Preview workflow. An extra direct-install
+control is available only in explicitly opted-in Android GitHub Preview test
+builds. The final public behavior of that control has not been verified. It
+requires a separate user action and Android confirmation; opening the GitHub
+release does not trigger it.
+
+**Automatically check for updates** and **Show update notifications** are
+independent and both off by default. Automatic checks run roughly once a day
+when you open or return to OCF, not in the background. Notices appear within
+OCF, not as Android system notifications.
+
+Before updating, use **Settings → App backup and restore** to make and verify
+a backup of your local data. Follow the exact release’s install notes and check
+its checksum. Install the signed Preview APK over the copy you already have.
+If Android refuses an in-place update, stop. Do not uninstall OCF or clear
+its data. Preview and Google Play are separate installs.

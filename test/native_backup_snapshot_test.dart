@@ -135,6 +135,33 @@ void main() {
     },
   );
 
+  test(
+    'same-size live edit during copy fails and leaves no snapshot',
+    () async {
+      final sourceFile = await put('appearance-v1.txt', 'dark\n');
+      final previous = await sourceFile.lastModified();
+      var edited = false;
+      await expectLater(
+        NativeBackupSnapshot.capture(
+          source: source,
+          workParent: work,
+          onProgress: (copied, total) {
+            if (copied == 0 || edited) return;
+            edited = true;
+            sourceFile.writeAsStringSync('light');
+            sourceFile.setLastModifiedSync(
+              previous.subtract(const Duration(seconds: 1)),
+            );
+          },
+        ),
+        throwsFormatException,
+      );
+      expect(edited, isTrue);
+      expect(await work.list().length, 0);
+      expect(await sourceFile.readAsString(), 'light');
+    },
+  );
+
   test('rejects a portable link instead of reading through it', () async {
     if (Platform.isWindows) return;
     final ignored = await put('ignored', 'not portable');

@@ -1,0 +1,1 @@
+Completes the Spanish and Brazilian Portuguese Help screenshot description for the Android Preview update dialog.

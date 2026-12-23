@@ -17,6 +17,20 @@ OCF_API void ocf_labs_visual_enable(ocf_engine* e, int enabled);
 OCF_API uint32_t ocf_labs_visual_read(ocf_engine* e, float* interleaved,
                                    uint32_t max_frames);
 #endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+// Experimental native diagnostic only; no UI binding or playback change.
+OCF_API int ocf_labs_analysis_enable(ocf_engine* e, int enabled);
+OCF_API int ocf_labs_analysis_latest(ocf_engine* e, uint64_t* first_frame,
+                                    double* left_rms, double* right_rms);
+typedef struct ocf_labs_spectrum {
+  uint64_t first_frame;
+  uint32_t sample_rate, pair_count, modulation_count, ambiguous;
+  double left_hz[24], right_hz[24];
+  uint32_t modulation_channel[2];
+  double modulation_carrier_hz[2], modulation_rate_hz[2], modulation_depth[2];
+} ocf_labs_spectrum;
+OCF_API int ocf_labs_analysis_spectrum(ocf_engine* e, ocf_labs_spectrum* output);
+#endif
 enum { OCF_IDLE, OCF_PLAYING, OCF_PAUSED, OCF_EXPIRED, OCF_FAILED };
 // File lanes: ambience, recorded bed or complete recording, scheduled speech.
 // gains[3] is generic noise. noise_color is -1 for none. File flags use the
@@ -94,6 +108,16 @@ OCF_API int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block
                                         uint32_t count, double seconds, double fade,
                                         const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                                         const ocf_timeline_c1_window* windows, uint32_t window_count);
+OCF_API int ocf_play_timeline_effects_v4(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count,
+    uint64_t bed_transition_frames);
+OCF_API int ocf_play_timeline_effects_v5(ocf_engine* e, const ocf_timeline_block* blocks,
+                                        uint32_t count, double seconds, double fade,
+                                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                        const ocf_timeline_c1_window* windows, uint32_t window_count,
+    uint64_t bed_transition_frames, uint32_t mix_flags);
 // Offline export uses a fresh staging path, canonical PNG cover and 48 kHz
 // stereo timeline frames. Never overwrites the destination; removes partial
 // output on error/cancel. Callback runs on the caller's thread, nonzero to
@@ -117,6 +141,20 @@ OCF_API int ocf_render_timeline_flac_v3(
     uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
     const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
     ocf_export_progress progress, void* context);
+OCF_API int ocf_render_timeline_flac_v4(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context,
+    uint64_t bed_transition_frames);
+OCF_API int ocf_render_timeline_flac_v5(
+    const ocf_timeline_block* blocks, uint32_t count,
+    const ocf_timeline_sweep* sweeps, uint32_t sweep_count, uint64_t stop,
+    uint64_t fade, const ocf_timeline_c1_window* windows, uint32_t window_count,
+    const char* destination, const char* title, const uint8_t* png, uint32_t png_size,
+    ocf_export_progress progress, void* context,
+    uint64_t bed_transition_frames, uint32_t mix_flags);
 // The caller owns this token until the render worker exits. Cancellation may
 // be requested from a separate thread, including an app's UI isolate.
 typedef struct ocf_export_cancel ocf_export_cancel;
@@ -164,6 +202,11 @@ OCF_API double ocf_file_duration(const char* path);
 OCF_API double ocf_inspect_file(const char* path);
 OCF_API int ocf_pause(ocf_engine* e);
 OCF_API int ocf_resume(ocf_engine* e);
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+// Test-only: return the open attempts and inject one resume failure
+// (1: open, 2: start). This is absent from the production ABI.
+OCF_API int ocf_test_resume_output(ocf_engine* e, int fail_next);
+#endif
 // Paired OS focus transitions, never an explicit user play/pause.
 OCF_API int ocf_pause_for_audio_focus(ocf_engine* e);
 OCF_API int ocf_resume_from_audio_focus(ocf_engine* e);

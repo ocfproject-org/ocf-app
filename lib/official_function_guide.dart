@@ -12,6 +12,9 @@ import 'guide_supplement_locales.dart';
 import 'l10n/strings.dart';
 import 'official.dart';
 import 'official_transcript.dart';
+import 'official_guides.dart';
+import 'regular_guide_preview.dart';
+import 'translation_report.dart';
 
 const _spokenCueLocale = Locale('en', 'US');
 
@@ -52,6 +55,7 @@ class OfficialFunctionGuides {
     this.locales,
     this.cueLocales,
     this.supplementLocales,
+    this.regularGuides,
   );
 
   final String source, preparation;
@@ -61,6 +65,11 @@ class OfficialFunctionGuides {
   final FunctionGuideLocales? locales;
   final CueProseLocales? cueLocales;
   final GuideSupplementLocales? supplementLocales;
+  final RegularGuidePreview? regularGuides;
+
+  OfficialGuide? regularGuide(String id, String locale, {String? sourceSnapshotSha}) =>
+      sourceSnapshotSha != null && sourceSnapshotSha != regularGuideIndexSha
+          ? null : regularGuides?.guide(id, locale);
 
   LocalizedFunctionGuide? translated(String id, String locale) {
     final match = locales?.resolve(id, locale);
@@ -109,7 +118,7 @@ class OfficialFunctionGuides {
   }
 
 
-  static Future<OfficialFunctionGuides> load() async {
+  static Future<OfficialFunctionGuides> load({RegularGuidePreview? regularGuides}) async {
     final raw = await rootBundle.loadString(
       'assets/catalog/function-guides.json',
     );
@@ -133,6 +142,7 @@ class OfficialFunctionGuides {
     }
     return OfficialFunctionGuides.read(
       raw,
+      regularGuides: regularGuides,
       locales: locales,
       cueLocales: cueLocales,
       supplementLocales: supplementLocales,
@@ -144,6 +154,7 @@ class OfficialFunctionGuides {
     FunctionGuideLocales? locales,
     CueProseLocales? cueLocales,
     GuideSupplementLocales? supplementLocales,
+    RegularGuidePreview? regularGuides,
   }) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
     if (data['schema'] != 1) {
@@ -229,6 +240,7 @@ class OfficialFunctionGuides {
       locales?.sourceCommit == data['source'] ? locales : null,
       cueLocales,
       supplementLocales?.matches(raw) == true ? supplementLocales : null,
+      regularGuides,
     );
   }
 }
@@ -277,6 +289,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
   }
 
   String _title(BuildContext context, String id) =>
+      content.regularGuide(id, Localizations.localeOf(context).toLanguageTag())?.title ??
       content
           .translated(id, Localizations.localeOf(context).toLanguageTag())
           ?.guide
@@ -291,15 +304,15 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     bool showCue = false,
     bool showLearned = false,
   }) {
-    final cue = showCue
-        ? link.cue ??
-              content.guides[link.id]?.commands
-                  .where((command) => command.primary)
-                  .firstOrNull
-                  ?.cue
+    final linkCommand = showCue
+        ? content.guides[link.id]?.commands.where((command) =>
+            link.cue == null ? command.primary : command.cue == link.cue).firstOrNull
         : null;
+    final localCue = content.regularGuides?.displayCue(
+      linkCommand?.id, Localizations.localeOf(context).toLanguageTag());
+    final cue = showCue ? localCue ?? link.cue ?? linkCommand?.cue : null;
     final mixedLanguage =
-        cue != null &&
+        cue != null && localCue == null &&
         Localizations.localeOf(context).languageCode !=
             _spokenCueLocale.languageCode;
     return ListTile(
@@ -354,6 +367,8 @@ class OfficialFunctionGuidePage extends StatelessWidget {
             id!,
             Localizations.localeOf(context).toLanguageTag(),
           );
+    final regularGuide = id == null ? null : content.regularGuide(id!, uiTag);
+    final regularBadge = content.regularGuides?.badge(uiTag);
     final commands = [
       if (stackCue != null)
         ...?guide?.commands.where((command) => command.cue == stackCue),
@@ -361,9 +376,11 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     ];
     final prose = {
       for (final command in commands)
-        command: content.cueLocales?.resolve(command.id, uiTag),
+        command: content.regularGuides?.prose(command.id, uiTag) ??
+            content.cueLocales?.resolve(command.id, uiTag),
     };
     final supplement =
+        content.regularGuides?.supplemental(uiTag) ??
         content.supplementLocales?.resolve(uiTag) ?? const <String, String>{};
     final guideAddress = '/guides/$id';
     _GuideLink translatedLink(_GuideLink link, String address) => (
@@ -372,9 +389,14 @@ class OfficialFunctionGuidePage extends StatelessWidget {
       cue: link.cue,
     );
     final anyLocalized =
+        regularGuide != null ||
         localized != null ||
         prose.values.any((v) => v != null) ||
         supplement.keys.any((address) => address.startsWith('$guideAddress/'));
+    final localPreparation = content.regularGuides?.preparationInstructions(uiTag);
+    final closeCue = id == 'OCF-FND-001'
+        ? content.regularGuides?.displayCue('OCF-CMD-FND-001-ACCESS-CLOSE', uiTag)
+        : null;
     final styles = Theme.of(context).textTheme;
     final functions = content.guides.entries.toList()
       ..sort(
@@ -390,6 +412,10 @@ class OfficialFunctionGuidePage extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(
+        bottom: regularBadge == null ? null : PreferredSize(
+          preferredSize: const Size.fromHeight(24),
+          child: Padding(padding: const EdgeInsets.all(4), child: Text(regularBadge)),
+        ),
         title: Text(
           guide == null ? l10n.guideIndexTitle : _title(context, id!),
         ),
@@ -401,12 +427,23 @@ class OfficialFunctionGuidePage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               if (guide != null) ...[
-                Text(localized?.guide.description ?? guide.description),
-                if (uiLanguage != 'en')
+                Text(regularGuide?.description ?? localized?.guide.description ?? guide.description),
+                if (uiLanguage != 'en' && regularGuide == null)
                   Text(
                     !anyLocalized
                         ? l10n.guideEnglishOnly
                         : l10n.guideEnglishProse,
+                  ),
+                if (regularGuide != null)
+                  TranslationReportEntry(
+                    scope: TranslationReviewScope.forView(
+                      locale: uiTag,
+                      resolvedLocale: uiTag,
+                      provisional: true,
+                      contextId: id!,
+                      surface: TranslationSurface.guide,
+                    ),
+                    showLabel: false,
                   ),
                 const SizedBox(height: 16),
                 Text(l10n.guideHowTo, style: styles.titleLarge),
@@ -421,11 +458,11 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                     style: styles.titleMedium,
                   ),
                   Text(
-                    command.cue,
+                    content.regularGuides?.displayCue(command.id, uiTag) ?? command.cue,
                     style: functionCueStyle(context, styles.titleSmall),
-                    locale: uiLanguage == _spokenCueLocale.languageCode
-                        ? null
-                        : _spokenCueLocale,
+                    locale: uiLanguage == _spokenCueLocale.languageCode ||
+                        content.regularGuides?.displayCue(command.id, uiTag) != null
+                        ? null : _spokenCueLocale,
                   ),
                   if (command.usage.isNotEmpty)
                     Text(prose[command]?.usage ?? command.usage),
@@ -444,6 +481,11 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                           ? l10n.guideStepsPending
                           : l10n.guideStepsAbsent,
                     ),
+                ],
+                if (closeCue != null) ...[
+                  const SizedBox(height: 12),
+                  Text(l10n.guideSecondaryCue, style: styles.titleMedium),
+                  Text(closeCue, style: functionCueStyle(context, styles.titleSmall)),
                 ],
                 if (guide.duration.isNotEmpty)
                   ExpansionTile(
@@ -478,7 +520,7 @@ class OfficialFunctionGuidePage extends StatelessWidget {
                 initiallyExpanded: !preparationAcknowledged,
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(content.preparation),
+                  Text(localPreparation ?? content.preparation),
                   if (hasRecording.contains(preparationId))
                     Align(
                       alignment: Alignment.centerLeft,

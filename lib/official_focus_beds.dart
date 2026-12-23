@@ -98,9 +98,19 @@ Future<List<OfficialFocusBed>> loadOfficialFocusBeds() async =>
       await rootBundle.loadString('assets/focus/official-beds.json'),
     );
 
-/// Keep the original numbered Focus catalog and its offline-edition behavior
-/// unchanged. Quick Play can additionally offer these pinned named presets.
-Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
+/// Keep the original numbered catalog for offline editions and expose pinned
+/// derivatives separately in surfaces that let listeners choose a bed.
+Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: true);
+
+/// Timelines can use derivatives of the existing numbered beds, but the
+/// unrelated Quick Play presets remain in their own picker.
+Future<List<OfficialFocusBed>> loadTimelineFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: false);
+
+Future<List<OfficialFocusBed>> _loadFocusBedChoices({
+  required bool includeAllPresets,
+}) async {
   final focus = await loadOfficialFocusBeds();
   try {
     final raw = await rootBundle.loadString('assets/focus/farfield-presets.json');
@@ -110,7 +120,9 @@ Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
     };
     final named = <OfficialFocusBed>[];
     for (final preset in presets) {
-      // Keep the variant's own asset identity; this grouping is Quick Play only.
+      final level = preset.relatedFocusLevel;
+      if (!includeAllPresets && !numbered.containsKey(level)) continue;
+      // Keep the variant's own asset identity independently of its grouping.
       final bed = OfficialFocusBed._(
         0,
         officialPresetReleaseTag,
@@ -119,7 +131,6 @@ Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
         OfficialFarfieldPreset.seconds,
         preset,
       );
-      final level = preset.relatedFocusLevel;
       if (level == null) {
         named.add(bed);
       } else {

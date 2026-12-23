@@ -280,6 +280,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambia los menús y controles traducidos de la aplicación. No cambia el idioma de las grabaciones ni el texto de las frases de activación.';
 
   @override
+  String get regularLanguageHelp =>
+      'El español y el portugués de Brasil incluyen textos y frases de activación provisionales traducidos para la práctica personal. Las grabaciones oficiales conservan su idioma original.';
+
+  @override
   String get languageLoadError =>
       'No se pudo leer el idioma guardado de la aplicación.';
 
@@ -3477,6 +3481,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get segName => 'Bloque de construcción';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Bloque $number';
+  }
+
+  @override
   String get segBlockName => 'Nombre del bloque';
 
   @override
@@ -3528,7 +3537,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'Para pasar de un nivel de Foco en vigilia a otro. Mezcla los fondos en la transición y el barrido se desvanece en los 4 segundos siguientes.';
+      'Entre dos niveles de Foco distintos: 10, 11, 12, 15 o 21. El barrido empieza 30 segundos antes de la transición y se desvanece durante los primeros 4 segundos del siguiente bloque. Esto es independiente del fundido entre pistas de fondo.';
 
   @override
   String get segExit => 'Señal de salida';
@@ -3605,7 +3614,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Elige un nivel compatible de Foco en vigilia para el barrido de salida.';
+      'Elige Foco 10, 11, 12, 15 o 21 para el barrido estéreo de este bloque.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'Para el barrido estéreo después de «$block», elige un nivel de Foco distinto para el siguiente bloque: 10, 11, 12, 15 o 21.';
+  }
 
   @override
   String get segSweepOrExit =>
@@ -5065,6 +5079,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restaurar las opciones de la descarga en pausa';
+
+  @override
+  String get offlineEditionResumeTranscripts =>
+      'Reanudar la descarga de transcripciones';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copiar y Eliminar no están disponibles mientras haya descargas en cola.';
+
+  @override
   String get offlineEditionQueueSession =>
       'Las descargas en espera siguen en cola mientras la aplicación está abierta. Al reiniciar, solo se puede reanudar la edición activa.';
 
@@ -5072,1029 +5098,514 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineEditionQueueAdd => 'Poner descarga en cola';
 
   @override
-  String get webBackupTitle => 'Copias de seguridad del sitio web';
+  String get backupChooseDestination => 'Elegir dónde guardar';
 
   @override
-  String get webBackupFileType => 'Copias de seguridad del sitio web de OCF';
+  String get backupChoosingDestination => 'Abriendo el selector para guardar…';
 
   @override
-  String get webBackupIntro =>
-      'Importa a la app los datos del sitio web de OCF desde una copia de seguridad. No se sube nada.';
-
-  @override
-  String get webBackupChoose => 'Elegir copia de seguridad del sitio web';
-
-  @override
-  String get webBackupChecking => 'Revisando la copia de seguridad';
-
-  @override
-  String get webBackupInvalid =>
-      'No se pudo importar esta copia de seguridad. Comprueba el archivo o vuelve a revisarlo. Los datos guardados no se reemplazaron.';
-
-  @override
-  String get webBackupPickerFailed =>
-      'El selector de documentos no pudo leer la copia de seguridad.';
-
-  @override
-  String get webBackupActionFailed =>
-      'No se pudo completar la operación de copia de seguridad.';
-
-  @override
-  String get webBackupSaved =>
-      'Copia de seguridad del sitio web revisada y guardada en este dispositivo.';
-
-  @override
-  String get webBackupHumanPlusPrep => 'Preparación oficial de Human Plus';
-
-  @override
-  String get webBackupOcfPrep => 'Aprendizaje de preparación de OCF';
-
-  @override
-  String get webBackupUnknown => 'Elemento desconocido';
-
-  @override
-  String webBackupShow(String name, String count) {
-    return 'Mostrar $name ($count)';
+  String backupSavedSummary(int sessions, int takes) {
+    return 'La copia contiene $sessions sesiones y $takes tomas de voz reutilizables.';
   }
 
   @override
-  String webBackupHide(String name, String count) {
-    return 'Ocultar $name ($count)';
+  String backupSavedAt(String name, String location) {
+    return 'Se guardó y verificó $name. Ubicación: $location.';
   }
 
   @override
-  String get webBackupScopeLibrary => 'Biblioteca privada';
+  String get timelineBedTransitionLabel => 'Fundido entre fondos';
 
   @override
-  String get webBackupScopeSite => 'Preferencias del sitio y del audio';
+  String get timelineBedTransitionAuto => 'Automático';
 
   @override
-  String get webBackupScopeSmart => 'Ajustes de Smart Play';
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
 
-  @override
-  String get webBackupScopeUnified => 'Copia de seguridad del sitio';
-
-  @override
-  String webBackupCounts(String added, String duplicates, String conflicts) {
-    return '$added nuevos · $duplicates ya guardados · $conflicts conflictos';
+    return '$secondsString s';
   }
 
   @override
-  String get webBackupLibraryReview =>
-      'Los elementos existentes se conservan. Si hay un conflicto con una frase personal, se guarda una copia aparte.';
+  String get timelineBedTransitionHelp =>
+      'Mezcla los fondos de bloques consecutivos. Los bloques cortos o la falta de audio pueden acortar el fundido. La voz, los barridos de enfoque y el final no cambian.';
 
   @override
-  String get webBackupSiteReview =>
-      'Las preferencias del sitio y del audio se conservan para revisarlas. Puedes aplicar por separado un tema compatible. La edición y el formato no cambiarán.';
+  String get helpPreviewUpdatesScreenshot =>
+      'Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub.';
 
   @override
-  String get webBackupSmartReview =>
-      'Las selecciones de Smart Play del sitio se conservan para revisarlas y no se aplican automáticamente al reproductor.';
+  String get helpPreviewUpdatesCheck =>
+      'En la versión Preview de Android de GitHub, abre Ajustes → Acerca de OCF → Actualizaciones de la app y toca Buscar ahora. Si instalaste OCF desde Google Play, busca las actualizaciones allí.';
 
   @override
-  String get webBackupReplace =>
-      'Reemplazar copias en conflicto de los ajustes importados del sitio';
+  String get helpPreviewUpdatesPreferences =>
+      'La búsqueda automática y los avisos de actualización son opciones separadas y ambas están desactivadas al inicio. Si activas la búsqueda automática, se realiza aproximadamente una vez al día al abrir OCF o volver a la app. Los avisos solo aparecen dentro de OCF. Puedes buscar manualmente aunque ambas opciones estén desactivadas.';
 
   @override
-  String get webBackupReplaceHelp =>
-      'No reemplaza los ajustes de audio de la app ni el historial de aprendizaje.';
+  String get helpPreviewUpdatesRelease =>
+      'El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. El historial de versiones en GitHub se consulta por separado. Al abrir la versión en GitHub, se abre esa versión en el navegador; OCF no descarga ni instala la actualización.';
 
   @override
-  String get webBackupConfirm => 'Confirmar importación';
+  String get helpPreviewUpdatesKeepData =>
+      'Primero, crea y verifica una copia de seguridad de tus datos locales. Descarga el APK firmado de Preview de esa versión y actualiza la app instalada. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos.';
 
   @override
-  String get webBackupCancel => 'Cancelar importación';
+  String get directUpdateTitle => 'Actualizaciones de la app';
 
   @override
-  String get webBackupSummary =>
-      'Este es un resumen de la copia de seguridad. Edita tus indicaciones en Reproducir → Mi mañana y tus frases personales en Reproducir → Afirmaciones.';
+  String get directUpdateAutomatic => 'Buscar actualizaciones automáticamente';
 
   @override
-  String get webBackupSavedSettings => 'Ajustes guardados del sitio web';
+  String get directUpdateNotifications =>
+      'Mostrar notificaciones de actualizaciones';
 
   @override
-  String webBackupSavedPreferences(
-    String theme,
-    String edition,
-    String format,
-  ) {
-    return 'Tema: $theme · Edición: $edition · Formato: $format';
+  String get directUpdateCheck => 'Buscar ahora';
+
+  @override
+  String get directUpdateChecking => 'Buscando actualizaciones…';
+
+  @override
+  String get directUpdateCurrent =>
+      'No se encontró ninguna actualización compatible.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'No se pudo buscar actualizaciones. Inténtalo de nuevo.';
+
+  @override
+  String get directUpdateLinkFailed => 'No se pudo abrir el enlace.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'No se pudieron cargar o guardar los ajustes de actualización.';
+
+  @override
+  String get directUpdateRetry => 'Reintentar';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'Ya está disponible la versión $version';
   }
 
   @override
-  String get webBackupThemeUnavailable =>
-      'Este tema se guarda como preferencia del sitio web. No está disponible en la app.';
-
-  @override
-  String get webBackupUseTheme => 'Usar este tema en la app';
-
-  @override
-  String get webBackupSavedSmart =>
-      'Selecciones guardadas de Smart Play del sitio web (no están activas en el reproductor)';
-
-  @override
-  String webBackupDefault(String mode) {
-    return 'Predeterminado: $mode';
+  String directUpdateSize(String size) {
+    return 'Tamaño de descarga: $size';
   }
 
   @override
-  String get webBackupNone => 'Ninguno';
-
-  @override
-  String get webBackupSessionSettings => 'ajustes de sesión';
-
-  @override
-  String get webBackupLearned => 'historial de aprendizaje';
-
-  @override
-  String webBackupGuideReference(String locale, String fingerprint) {
-    return 'Guía · $locale · $fingerprint';
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
   }
 
   @override
-  String get webBackupAffirmations => 'afirmaciones';
-
-  @override
-  String get webBackupFavorite => 'Favorito';
-
-  @override
-  String get webBackupSavedFavorite => 'Favorito guardado del sitio web';
-
-  @override
-  String get webBackupFlags => 'sesiones favoritas y pendientes';
-
-  @override
-  String get webBackupTodo => 'Pendiente';
-
-  @override
-  String get webBackupRoutine => 'indicaciones de la rutina';
-
-  @override
-  String get webBackupHistorical => 'Human Plus histórico';
-
-  @override
-  String get webBackupCustomCue => 'Indicación personalizada';
-
-  @override
-  String get maintenanceDiagSubject => 'Problema en la app de OCF';
-
-  @override
-  String get maintenanceDiagGitHubBody =>
-      'Pega aquí el informe que revisaste en OCF. Añade los pasos y comprueba que no haya datos privados antes de publicarlo.';
-
-  @override
-  String get maintenanceDiagNotRecorded => 'No se registró';
-
-  @override
-  String get maintenanceDiagOther => 'Otro';
-
-  @override
-  String get maintenanceDiagWhatHappened => 'Qué pasó:';
-
-  @override
-  String get maintenanceDiagWhatExpected => 'Qué esperaba:';
-
-  @override
-  String get maintenanceDiagSteps => 'Pasos para reproducir el problema:';
-
-  @override
-  String maintenanceDiagVersion(String version, String build) {
-    return 'Versión de OCF: $version (compilación $build)';
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
   }
 
   @override
-  String maintenanceDiagOS(String platform, String release) {
-    return 'Sistema operativo: $platform $release';
+  String get directUpdateNotesMissing =>
+      'No hay notas de la versión disponibles para esta actualización.';
+
+  @override
+  String directUpdateWhatsNew(String version) {
+    return 'Novedades de la versión $version';
   }
 
   @override
-  String maintenanceDiagArch(String arch) {
-    return 'Arquitectura: $arch';
+  String get directUpdateReleaseHistory => 'Historial de versiones en GitHub';
+
+  @override
+  String get directUpdateRelease => 'Abrir la versión en GitHub';
+
+  @override
+  String get directUpdateClose => 'Cerrar';
+
+  @override
+  String get directUpdateOffline =>
+      'No se pudo conectar con GitHub. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub está limitando las búsquedas de actualizaciones. Inténtalo más tarde.';
+
+  @override
+  String get directInstallStart => 'Descargar actualización verificada';
+
+  @override
+  String get directInstallCancel => 'Cancelar descarga';
+
+  @override
+  String get directInstallCancelling => 'Cancelando…';
+
+  @override
+  String get directInstallVerifying => 'Verificando el APK descargado…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Descargando actualización… $percent';
   }
 
   @override
-  String get maintenanceDiagRecent =>
-      'Eventos recientes de diagnóstico (primero los más recientes):';
+  String get directInstallConfirmAndroid =>
+      'Android te pedirá que confirmes la actualización. Puedes cancelarla allí.';
 
   @override
-  String get maintenanceDiagNoEvents => 'No hay eventos registrados.';
+  String get directInstallFailed =>
+      'No se pudo preparar esta actualización. Inténtalo de nuevo o abre su versión en GitHub.';
 
   @override
-  String maintenanceDiagNote(String note) {
-    return 'Qué intentaba hacer:\n$note\n';
+  String get directInstallNotAllowed =>
+      'Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.';
+
+  @override
+  String get directInstallOpenSettings =>
+      'Abrir ajustes de instalación de Android';
+
+  @override
+  String get directInstallSourceReady =>
+      'Android ya permite que OCF Preview solicite la instalación. Pulsa Descargar actualización verificada para continuar.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'No se pudieron abrir los ajustes de instalación de Android. Puedes abrir la versión en GitHub.';
+
+  @override
+  String get directInstallInvalid =>
+      'El paquete no superó la verificación. No se instaló nada.';
+
+  @override
+  String get directInstallCancelled =>
+      'Se canceló la descarga de la actualización.';
+
+  @override
+  String get linuxUpdateCheck =>
+      'Buscar actualizaciones de la versión preliminar de GitHub';
+
+  @override
+  String get linuxUpdateNone =>
+      'No se encontró una versión preliminar de Debian compatible más reciente en GitHub.';
+
+  @override
+  String get linuxUpdateUnavailable =>
+      'No se pudo buscar actualizaciones en GitHub. Inténtalo más tarde.';
+
+  @override
+  String linuxUpdatePrompt(String tag) {
+    return '¿Descargar $tag?';
   }
 
   @override
-  String maintenanceDiagDevice(String device) {
-    return 'Marca y modelo del dispositivo: $device';
+  String linuxUpdateExplain(String bytes) {
+    return 'OCF descargará $bytes bytes de GitHub, verificará el paquete de Debian y pedirá al instalador del sistema que lo abra. Las sumas de verificación de GitHub no son firmas independientes. El sistema operativo controla la autorización. OCF no autoriza ni instala la actualización.';
   }
 
   @override
-  String get webBackupBlack => 'Negro';
+  String get linuxUpdateCancel => 'Cancelar';
 
   @override
-  String get webBackupLatest => 'Más reciente';
+  String get linuxUpdateDownload => 'Descargar y abrir el instalador';
 
   @override
-  String get webBackupStandard => 'Estándar';
+  String get linuxUpdateSent =>
+      'El paquete se envió al sistema. Termina en el instalador de paquetes; OCF no verificó la instalación.';
 
   @override
-  String get webBackupFull => 'Completo';
+  String get linuxUpdateFallback =>
+      'El instalador del sistema no se abrió. Puedes abrir el archivo verificado manualmente.';
 
   @override
-  String get webBackupExperienced => 'Con experiencia';
+  String get linuxUpdateFailed =>
+      'No se pudo preparar y verificar la descarga. No se envió nada al instalador. Abre la versión exacta en GitHub para descargarla manualmente.';
 
   @override
-  String get webBackupAdvanced => 'Avanzado';
-
-  @override
-  String get maintenanceBackupInvalid =>
-      'No se pudo verificar esta copia de seguridad. Comprueba el archivo y vuelve a revisarlo.';
-
-  @override
-  String get timelineTitle => 'Línea de tiempo de la sesión';
-
-  @override
-  String get timelineDefaultName => 'Mi línea de tiempo';
-
-  @override
-  String get timelineChangedBlock =>
-      'Este bloque cambió. Vuelve a la biblioteca y comprueba la grabación otra vez.';
-
-  @override
-  String get timelineOpenFailed =>
-      'No se pudo abrir la línea de tiempo guardada. El archivo no se modificó.';
-
-  @override
-  String get timelineNeedBlockNamed =>
-      'Añade un bloque antes de guardar una sesión.';
-
-  @override
-  String get timelineUpdated => 'Sesión guardada actualizada.';
-
-  @override
-  String get timelineNamedSaved =>
-      'Sesión con nombre guardada. Añádela a Mi mañana cuando quieras.';
-
-  @override
-  String get timelineSaveNamedFailed =>
-      'No se pudo guardar la sesión con nombre. Se conservó el borrador.';
-
-  @override
-  String get timelineNeedBlockPlay => 'Añade un bloque antes de reproducir.';
-
-  @override
-  String get timelineBlocksSaved =>
-      'Bloques guardados. Añádelos al orden de reproducción para escucharlos.';
-
-  @override
-  String get timelineDraftSaved =>
-      'Línea de tiempo y bloques reutilizables guardados en este dispositivo.';
-
-  @override
-  String get timelineSaveFailed => 'No se pudo guardar la línea de tiempo.';
-
-  @override
-  String get timelineNeedBlockExport => 'Añade un bloque antes de exportar.';
-
-  @override
-  String get timelineCoverNamed =>
-      'Portada y nombre actualizados. Selecciona Guardar cambios para conservarlos.';
-
-  @override
-  String get timelineCoverWorking =>
-      'Portada y nombre actualizados. Guarda la línea de tiempo para conservarlos en este dispositivo.';
-
-  @override
-  String get timelineBlockKept =>
-      'El bloque se conservó en tu biblioteca. Añádelo al orden de reproducción para escucharlo.';
-
-  @override
-  String get timelineBrowseSaved => 'Explorar bloques guardados';
-
-  @override
-  String timelineVoiceCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clips de voz',
-      one: '1 clip de voz',
-    );
-    return '$_temp0';
+  String linuxUpdateNotesTitle(String tag) {
+    return 'Notas de $tag (tal como se publicaron en GitHub)';
   }
 
   @override
-  String timelineBlockAdded(String title) {
-    return 'Se añadió $title al orden de reproducción.';
+  String get linuxUpdateClose => 'Cerrar';
+
+  @override
+  String linuxUpdateVersion(String tag, String bytes) {
+    return '$tag • $bytes bytes';
   }
 
   @override
-  String get timelineSetLevels => 'Ajustar niveles de la línea de tiempo';
+  String get linuxUpdateNotes => 'Leer las notas de esta versión';
 
   @override
-  String get timelineSetLevelsHelp =>
-      'Aplica el mismo nivel en todos los lugares del orden de reproducción donde se usa ese audio. Sustituye los ajustes individuales, pero no modifica las grabaciones ya mezcladas ni los bloques guardados.';
+  String get linuxUpdateInstall => 'Instalar esta versión preliminar de GitHub';
 
   @override
-  String get timelineSetBedLevel => 'Ajustar nivel del fondo sonoro';
+  String get linuxUpdateGitHub => 'Abrir esta versión en GitHub';
 
   @override
-  String timelineBedLevel(int number) {
-    return 'Fondo sonoro: $number %';
-  }
+  String get linuxUpdateCopy => 'Copiar la ruta del paquete verificado';
 
   @override
-  String get timelineSetVoiceLevel => 'Ajustar nivel de los clips de voz';
+  String get linuxUpdateUseFile =>
+      'Si el instalador no se abrió, usa este archivo con el gestor de paquetes o descarga la versión manualmente desde GitHub.';
 
   @override
-  String timelineVoiceLevel(int number) {
-    return 'Clips de voz: $number %';
-  }
+  String get linuxUpdateHeld =>
+      'Ya hay una descarga reservada para esta sesión. Usa el archivo si aún tienes su ruta o descarga la versión manualmente desde GitHub. Al cerrar sesión, se borra la descarga temporal.';
 
   @override
-  String get timelineApplyLevels => 'Aplicar niveles';
+  String get linuxUpdateCleanup =>
+      'Elimina el paquete temporal solo después de cerrar el instalador del sistema. Si no lo eliminas, la copia permanece en el almacenamiento temporal de sesión hasta que cierres la sesión.';
 
   @override
-  String get timelineLevelsNamed =>
-      'Niveles del orden de reproducción actualizados. Selecciona Guardar cambios para conservarlos.';
+  String get linuxUpdateRemove => 'Eliminar el paquete temporal';
 
   @override
-  String get timelineLevelsWorking =>
-      'Niveles del orden de reproducción actualizados. Guarda la línea de tiempo para conservarlos.';
+  String get linuxUpdateReopen => 'Volver a abrir el paquete verificado';
 
   @override
-  String timelineBlockTiming(String start, String duration) {
-    return 'Empieza en $start · Dura $duration';
+  String get linuxUpdateReopenFailed =>
+      'No se pudo volver a verificar este paquete para la versión preliminar instalada. No se envió nada al instalador.';
+
+  @override
+  String get linuxUpdateRemoveFailure =>
+      'No se pudo eliminar el paquete temporal. Sigue disponible durante esta sesión.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'Inicio $start · Fin $end · Duración $duration';
   }
 
   @override
   String timelineBlockDuration(String duration) {
-    return 'Duración: $duration';
+    return 'Duración $duration';
   }
 
   @override
-  String get timelineAddSavedHint =>
-      'Añade un bloque guardado al orden de reproducción para poder reproducir la sesión.';
+  String get timelineSilentBlockHint =>
+      'Sin audio seleccionado, este bloque queda en silencio durante el tiempo indicado.';
 
   @override
-  String get timelineKeepCurrent => 'Conservar como línea de tiempo actual';
+  String get timelineBackgroundLabel => 'Ruido de fondo continuo';
 
   @override
-  String get timelineSave => 'Guardar línea de tiempo';
+  String get timelineBackgroundOff => 'Ninguno';
 
   @override
-  String get timelineSaveNamed => 'Guardar como sesión con nombre';
+  String get timelineBackgroundWhite => 'Ruido blanco';
 
   @override
-  String get timelinePlay => 'Reproducir línea de tiempo';
+  String get timelineBackgroundPink => 'Ruido rosa';
 
   @override
-  String timelineTemplate(String title) {
-    return 'Personalizada a partir de $title';
+  String get timelineBackgroundBrown => 'Ruido marrón';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Suena de fondo durante toda la secuencia, incluso en los bloques cronometrados sin audio.';
+
+  @override
+  String get timelineCueLabel => 'Sonido de transición entre bloques';
+
+  @override
+  String get timelineCueOff => 'Ninguno';
+
+  @override
+  String get timelineCueChime => 'Campanilla suave';
+
+  @override
+  String get timelineCueGong => 'Gong suave';
+
+  @override
+  String get timelineCueHelp =>
+      'Suena cuando el audio del bloque siguiente empieza a entrar, o a la hora de inicio si no hay fundido anticipado. No suena al iniciar la reproducción. Al saltar a mitad del sonido, se omite el resto.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'El sonido sigue el fundido real, que puede empezar antes del inicio del bloque.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'Este motor de audio no admite bloques silenciosos, ruido de fondo ni sonidos de transición.';
+
+  @override
+  String get timelineOptionalSounds => 'Sonidos opcionales de la secuencia';
+
+  @override
+  String get helpTimelineSounds =>
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque.';
+
+  @override
+  String get helpTimelineClock =>
+      'Inicio y Fin muestran los tiempos de cada bloque en la secuencia. El sonido puede empezar antes del inicio si el fondo siguiente entra con un fundido anticipado. No suena al comenzar la secuencia, y al saltar a mitad del sonido se omite el resto. La reproducción y la exportación FLAC usan la misma mezcla.';
+
+  @override
+  String get winUpdateCheck => 'Buscar actualizaciones para Windows';
+
+  @override
+  String get winUpdateNone => 'No hay un instalador de Windows más reciente.';
+
+  @override
+  String get winUpdateError =>
+      'No se pudo verificar la actualización de Windows. Inténtalo de nuevo o visita la página oficial de versiones.';
+
+  @override
+  String get winUpdateDownload => 'Descargar instalador';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copiar la ruta del instalador';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Esperando a Windows. Busca en la barra de tareas un aviso de seguridad o del instalador y revísalo allí. Puedes cerrar este diálogo y seguir usando OCF mientras Windows responde. No abras una segunda copia.';
+
+  @override
+  String get winUpdateOpen => 'Abrir el instalador de Windows';
+
+  @override
+  String get winUpdateUnsigned =>
+      'Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'Novedades de $version';
   }
 
   @override
-  String get timelineIntro =>
-      'Crea bloques reutilizables y añádelos en el orden que quieras. Si añades uno dos veces, se reproducirá dos veces.';
-
-  @override
-  String get timelineImported =>
-      'Línea de tiempo importada. Reprodúcela sin reemplazar tu borrador actual.';
-
-  @override
-  String get timelineCustomCopy =>
-      'Copia personalizada. Al principio solo incluye los bloques de esta plantilla. Reprodúcela sin reemplazar tu borrador actual.';
-
-  @override
-  String get timelineName => 'Nombre de la línea de tiempo';
-
-  @override
-  String get timelineLimit => 'Límite de duración total (opcional)';
-
-  @override
-  String get timelineLimitExample => 'Por ejemplo, 15:00';
-
-  @override
-  String get timelineLimitHelp =>
-      'Déjalo en blanco para reproducir todos los bloques completos.';
-
-  @override
-  String get timelineEnding => 'Final';
-
-  @override
-  String get timelineNoSignal => 'Sin señal adicional';
-
-  @override
-  String get timelineLeaveAsleep => 'Seguir durmiendo';
-
-  @override
-  String get timelineWakingSignal => 'Señal C1 para despertar';
-
-  @override
-  String get timelineWakingTail =>
-      'Reproducir la señal para despertar durante los últimos';
-
-  @override
-  String get timelineTimeFormat => 'Segundos o minutos:segundos';
-
-  @override
-  String get timelineWakingHelp =>
-      'Por ejemplo, 30 o 1:00. La señal sube y baja gradualmente dentro del último bloque que se reproduce, sin añadir tiempo ni instrucciones habladas.';
-
-  @override
-  String get timelineLegacyHelp =>
-      'Esta línea de tiempo ya tiene marcas de tiempo exactas. Consérvalas o indica una duración a partir del final.';
-
-  @override
-  String get timelineUseLastDuration =>
-      'Usar una duración dentro del último bloque';
-
-  @override
-  String get timelineWakingReturnComplete =>
-      'Fin del regreso al estado de vigilia';
-
-  @override
-  String get timelineCloserStarts => 'Inicio de la primera palabra del cierre';
-
-  @override
-  String get timelineCloserEnds => 'Fin de la última palabra del cierre';
-
-  @override
-  String get timelineMarkerExample => 'Por ejemplo, 1:35';
-
-  @override
-  String get timelinePortability => 'Exportar línea de tiempo o elegir portada';
-
-  @override
-  String get timelineOrder => 'Orden de reproducción';
-
-  @override
-  String get timelineNoBlocks =>
-      'No hay bloques en la cola. Crea uno o elígelo en tu biblioteca.';
-
-  @override
-  String timelineTotal(String duration) {
-    return 'Total antes del límite de tiempo: $duration';
+  String winUpdateVersion(String version) {
+    return 'Actualización de Windows $version';
   }
 
   @override
-  String timelineNumberedBlock(int number, String title) {
-    return '$number. $title';
+  String get winUpdateHelpTitle => 'Actualizaciones del instalador de Windows';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'En la edición instalada para tu usuario de Windows, abre Ajustes → Acerca de OCF → Buscar actualizaciones para Windows. Tú decides si quieres descargar una versión más reciente. No hay comprobaciones ni descargas automáticas. Las ediciones portátiles y de la tienda se actualizan por sus propios canales.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'Después de verificar la descarga, decide si quieres abrir el instalador. No está firmado y Windows puede mostrar una advertencia. Guarda tu trabajo y cierra OCF con normalidad si te lo pide el instalador. Cancela si quieres seguir usando tu versión actual.';
+
+  @override
+  String get winUpdateOpenNotes => 'Abrir notas de la versión';
+
+  @override
+  String get translationReportReport => 'Informar de un problema de traducción';
+
+  @override
+  String get translationReportLabel => 'Traducción comunitaria (provisional)';
+
+  @override
+  String get translationReportDraftButton => 'Abrir borrador de correo';
+
+  @override
+  String get translationReportDiscordButton => 'Abrir Discord oficial de OCF';
+
+  @override
+  String get translationReportCopyButton => 'Copiar plantilla';
+
+  @override
+  String get translationReportPrivacy =>
+      'Revisa la plantilla y añade la corrección en tu correo o en Discord. La app no envía nada.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'No se pudo abrir el correo. Puedes copiar la plantilla.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'No se pudo abrir Discord. Puedes copiar el enlace que aparece aquí.';
+
+  @override
+  String get translationReportCopied => 'Plantilla copiada.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'No se pudo copiar la plantilla. Puedes seleccionar el texto.';
+
+  @override
+  String get translationReportLanguage => 'Idioma';
+
+  @override
+  String get translationReportReference => 'Referencia';
+
+  @override
+  String get translationReportSurface => 'Sección';
+
+  @override
+  String get translationReportVersion => 'Versión de la app';
+
+  @override
+  String get translationReportUnknown => 'No disponible';
+
+  @override
+  String get translationReportCorrection => 'Corrección sugerida';
+
+  @override
+  String get labsVisualSource => 'Fuente visual';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (predeterminado)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Señal independiente (silenciosa, sin vínculo con Focus)';
+
+  @override
+  String get labsVisualSourceFlow => 'Flujo suave (silencioso)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Referencia de perfil Focus (lenta, sin sincronización de fase)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Estéreo medido (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'El análisis medido no está disponible en esta compilación.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Esperando cuatro segundos de audio estéreo continuo…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Hay señales múltiples o ambiguas. No se aplica el control visual medido.';
+
+  @override
+  String get labsMeasuredNoSignal => 'No se detectó un par estéreo fiable.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'Un candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
   }
 
   @override
-  String timelineFocusSweep(int number) {
-    return 'Focus $number · Barrido estéreo hacia el siguiente bloque';
+  String labsMeasuredModulation(String rate) {
+    return 'Posible modulación de amplitud: $rate Hz.';
   }
 
   @override
-  String timelineMoveUp(int number) {
-    return 'Subir el bloque $number';
-  }
+  String get playbackEffectsTitle => 'Efecto de audio detectado';
 
   @override
-  String timelineMoveDown(int number) {
-    return 'Bajar el bloque $number';
-  }
+  String get playbackEffectsSpatial =>
+      'El audio espacial está activado para esta salida.';
 
   @override
-  String timelineEditBlock(int number) {
-    return 'Editar bloque $number';
-  }
+  String get playbackEffectsMono => 'El audio mono está activado.';
 
   @override
-  String timelineRemoveBlock(int number) {
-    return 'Quitar bloque $number';
-  }
+  String get playbackEffectsRecommendation =>
+      'Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.';
 
   @override
-  String get timelineReusable => 'Bloques reutilizables';
-
-  @override
-  String get timelineSavedStay =>
-      'Los bloques guardados permanecen en tu biblioteca hasta que elijas uno.';
-
-  @override
-  String get timelineEditsLocal =>
-      'Los cambios de aquí no modifican los bloques que ya añadiste a la línea de tiempo.';
-
-  @override
-  String get timelineNewBlock => 'Nuevo bloque';
-
-  @override
-  String get timelineNoMedia =>
-      'Elige un fondo sonoro oficial de Focus en un bloque nuevo o añade audio local a tu biblioteca.';
-
-  @override
-  String timelineEditSaved(String title) {
-    return 'Editar bloque guardado $title';
-  }
-
-  @override
-  String timelineAddedNumber(String title, int number) {
-    return 'Se añadió $title como bloque $number.';
-  }
-
-  @override
-  String timelineAddSaved(String title) {
-    return 'Añadir $title al orden de reproducción';
-  }
-
-  @override
-  String timelineRemoveSaved(String title) {
-    return 'Quitar el bloque guardado $title';
-  }
-
-  @override
-  String get timelineErrorTimingMethod =>
-      'Elige un solo método para programar la señal C1 para despertar.';
-
-  @override
-  String get timelineErrorMarkerOrder =>
-      'Coloca el cierre después del regreso a la vigilia y su última palabra después de que empiece el cierre.';
-
-  @override
-  String get timelineErrorIncomplete =>
-      'Faltan marcas de tiempo en la línea de tiempo.';
-
-  @override
-  String timelineErrorNeedAwake(String title) {
-    return 'Para el barrido de «$title», el siguiente bloque necesita un nivel Focus de vigilia diferente.';
-  }
-
-  @override
-  String timelineErrorSweepLength(String title) {
-    return 'El barrido de «$title» necesita 30 segundos antes de la unión y 4 segundos en el siguiente bloque.';
-  }
-
-  @override
-  String timelineErrorSweepOverlap(String title) {
-    return 'El barrido después de «$title» coincide con otro barrido o supera el límite de tiempo. Ajusta la línea de tiempo o desactiva el barrido.';
-  }
-
-  @override
-  String get timelineErrorFinalExit =>
-      'Desactiva la señal de salida del último bloque para seguir durmiendo al terminar la sesión.';
-
-  @override
-  String timelineErrorExitSweep(String title) {
-    return 'La señal de salida de «$title» coincide con un barrido estéreo.';
-  }
-
-  @override
-  String timelineErrorExitWaking(String title) {
-    return 'La señal de salida de «$title» coincide con el regreso a la vigilia de la sesión.';
-  }
-
-  @override
-  String get timelineErrorSleepBlock =>
-      'El último bloque que se reproduce es Focus 20 de sueño. Elige Seguir durmiendo o añade un cierre de vigilia.';
-
-  @override
-  String get timelineErrorWakingSweep =>
-      'La señal para despertar coincidiría con un barrido estéreo. Reduce su duración o desactiva el barrido.';
-
-  @override
-  String get timelineErrorFinalBlock =>
-      'Añade un bloque final para la señal C1 para despertar.';
-
-  @override
-  String timelineErrorNeedTail(String duration) {
-    return 'La señal C1 para despertar necesita 30 segundos después de la última palabra. Añade o permite al menos $duration segundos más, o desactiva la señal.';
-  }
-
-  @override
-  String get timelineErrorC1Sleep =>
-      'La señal C1 para despertar no puede sonar durante ni antes de un bloque de sueño en Focus 20. Coloca el regreso a la vigilia después de ese bloque o elige Seguir durmiendo.';
-
-  @override
-  String get timelineErrorC1Sweep =>
-      'La señal C1 para despertar coincide con un barrido estéreo. Ajusta los tiempos del cierre o desactiva el barrido.';
-
-  @override
-  String get timelineErrorTooLarge =>
-      'La biblioteca de líneas de tiempo es demasiado grande.';
-
-  @override
-  String get timelineErrorInvalid =>
-      'Este elemento de la línea de tiempo tiene un formato no válido.';
-
-  @override
-  String get timelineErrorIdentity =>
-      'El identificador de la función personal no es válido.';
-
-  @override
-  String timelinePercent(int number) {
-    return '$number %';
-  }
-
-  @override
-  String timelineLocation(String area, String page) {
-    return 'Ubicación: $area, $page';
-  }
-
-  @override
-  String get timelineErrorNamedAudio =>
-      'Restablece el audio que falta antes de guardar esta sesión.';
-
-  @override
-  String get timelineErrorNamedCover =>
-      'Restablece la portada guardada antes de editar esta sesión.';
-
-  @override
-  String get timelineErrorNamedSize =>
-      'La receta de esta sesión es demasiado grande.';
-
-  @override
-  String get timelineErrorNamedIdentity =>
-      'La sesión guardada no coincide con su identificador.';
-
-  @override
-  String settingsLocationSemantics(String path) {
-    return 'Ubicación: $path';
-  }
-
-  @override
-  String get reminderCustomEditTitle => 'Editar prueba personalizada';
-
-  @override
-  String get reminderCustomEditorHelp =>
-      'Elige una prueba segura que puedas hacer sin fuerza ni riesgo. El texto personalizado se queda en este dispositivo. Android decide si se ven los detalles de las notificaciones en la pantalla de bloqueo.';
-
-  @override
-  String get reminderCustomNameLabel => 'Nombre de la prueba';
-
-  @override
-  String get reminderCustomPromptLabel => 'Qué comprobar';
-
-  @override
-  String get reminderCustomUse => 'Usar esta prueba';
-
-  @override
-  String get reminderCustomInvalid =>
-      'Escribe un nombre corto y una instrucción de una sola línea para la prueba.';
-
-  @override
-  String get sessionUiNeedName => 'Introduce un nombre para la sesión.';
-
-  @override
-  String get sessionUiPickerFile =>
-      'El selector del sistema devolvió un archivo inesperado.';
-
-  @override
-  String get sessionUiCoverImage => 'Imagen de portada';
-
-  @override
-  String get sessionUiCoverReady =>
-      'Portada lista. Aplícala o inclúyela en un ZIP de sesión.';
-
-  @override
-  String get sessionUiCoverOpenFailed =>
-      'No se pudo abrir esa imagen de portada.';
-
-  @override
-  String sessionUiCompactExported(String size, String fullSize) {
-    return 'Sesión compacta exportada: $size en lugar de $fullSize.';
-  }
-
-  @override
-  String sessionUiFullExported(String size) {
-    return 'Sesión exportada con las fuentes completas ($size). No se encontró una copia más pequeña que se pudiera verificar.';
-  }
-
-  @override
-  String get sessionUiExported => 'Sesión exportada.';
-
-  @override
-  String get sessionUiRestoreSources =>
-      'Restablece todas las fuentes antes de exportar la sesión actual.';
-
-  @override
-  String get sessionUiZipCoverFailed =>
-      'No se pudo crear la portada de este ZIP.';
-
-  @override
-  String get sessionUiFileType => 'Sesión de OCF';
-
-  @override
-  String get sessionUiExportCancelled => 'Exportación cancelada.';
-
-  @override
-  String get sessionUiExportFailed =>
-      'No se pudo terminar de exportar la sesión. Comprueba el destino y el espacio libre.';
-
-  @override
-  String get sessionUiAudioNeedBlock =>
-      'Añade un bloque al orden de reproducción antes de exportar el audio.';
-
-  @override
-  String get sessionUiCoverPrepareFailed =>
-      'No se pudo preparar la portada de la sesión.';
-
-  @override
-  String get sessionUiFlacType => 'Audio FLAC';
-
-  @override
-  String get sessionUiAudioCancelled => 'Exportación de audio cancelada.';
-
-  @override
-  String get sessionUiNameExists =>
-      'Ya existe un archivo con ese nombre. Elige otro nombre.';
-
-  @override
-  String get sessionUiFlacSaved => 'Audio FLAC guardado.';
-
-  @override
-  String get sessionUiAudioSaveFailed => 'No se pudo guardar el audio.';
-
-  @override
-  String get sessionUiAudioExportFailed =>
-      'No se pudo exportar el audio. Comprueba las fuentes y el espacio libre.';
-
-  @override
-  String get sessionUiImportCancelled => 'Importación cancelada.';
-
-  @override
-  String get sessionUiChoosePack => 'Elige un archivo de sesión JSON o ZIP.';
-
-  @override
-  String sessionUiVerifiedFiles(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count archivos de audio verificados en esta sesión.',
-      one: '1 archivo de audio verificado en esta sesión.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String sessionUiOrderedBlocks(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count bloques en el orden de reproducción',
-      one: '1 bloque en el orden de reproducción',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get sessionUiImportedCover => 'Portada de la sesión importada';
-
-  @override
-  String get sessionUiRelinkSources =>
-      'Faltan fuentes. Añade los archivos correspondientes a la biblioteca para volver a vincularlas:';
-
-  @override
-  String get sessionUiNoAutoPlay =>
-      'Esto abrirá la sesión sin iniciar la reproducción.';
-
-  @override
-  String get sessionUiImport => 'Importar sesión';
-
-  @override
-  String get sessionUiImportFailed =>
-      'No se pudo importar esta sesión. No se reemplazó nada en tu biblioteca.';
-
-  @override
-  String get sessionUiMixRecipe =>
-      'Una receta guarda los ajustes de tu mezcla. Un ZIP de sesión incluye la portada y solo el audio que elijas abajo.';
-
-  @override
-  String get sessionUiTimelineRecipe =>
-      'Una receta guarda el orden de reproducción. Incluye todo el audio para reproducir el ZIP sin conexión y sin los archivos originales.';
-
-  @override
-  String get sessionUiSelectedCover => 'Portada elegida para la sesión';
-
-  @override
-  String get sessionUiGeneratedCover =>
-      'Portada: generada a partir de esta sesión';
-
-  @override
-  String get sessionUiChooseCover => 'Elegir imagen de portada';
-
-  @override
-  String get sessionUiWillGenerateCover =>
-      'Esta sesión usará una portada generada.';
-
-  @override
-  String get sessionUiUseGeneratedCover => 'Usar portada generada';
-
-  @override
-  String get sessionUiApply => 'Aplicar a la sesión actual';
-
-  @override
-  String get sessionUiInclude => 'Incluir este audio en el ZIP';
-
-  @override
-  String get sessionUiPreferCompact => 'Preferir un ZIP de sesión más pequeño';
-
-  @override
-  String get sessionUiCompactHelp =>
-      'Copia solo los tramos usados de los fondos sonoros cuando se conserva la reproducción y se ahorra espacio. Los clips de voz y los fondos que necesitan un bucle completo quedan intactos. Déjalo desactivado para incluir los archivos completos.';
-
-  @override
-  String get sessionUiNeedFullAudio =>
-      'Incluye todo el audio de la sesión para usar esta opción.';
-
-  @override
-  String get sessionUiExportJson => 'Exportar receta JSON';
-
-  @override
-  String get sessionUiExportZip => 'Exportar ZIP de sesión';
-
-  @override
-  String get sessionUiExportFlac => 'Exportar audio combinado (FLAC)';
-
-  @override
-  String get sessionUiFlacHelp =>
-      'Un solo archivo de audio con la portada de la sesión. Usa un ZIP para que la sesión siga siendo editable.';
-
-  @override
-  String get sessionUiAudioCancelling => 'Cancelando la exportación de audio…';
-
-  @override
-  String get sessionUiCancelAudio => 'Cancelar exportación de audio';
-
-  @override
-  String get sessionUiOpenPack => 'Abrir receta JSON o ZIP de sesión';
-
-  @override
-  String get sessionUiWorking => 'Procesando el archivo de sesión';
-
-  @override
-  String get sessionUiRendering => 'Procesando el audio combinado';
-
-  @override
-  String get sessionUiSaveSession => 'Guardar sesión';
-
-  @override
-  String get sessionUiNamedMixFailed =>
-      'No se pudo guardar la mezcla con nombre. Se conservó el borrador.';
-
-  @override
-  String get sessionUiMissingToPlay =>
-      'Restablece el audio que falta para reproducir esta sesión.';
-
-  @override
-  String get sessionUiSavedMissing => 'No se encuentra esta sesión guardada.';
-
-  @override
-  String get sessionUiPlayerNotReady =>
-      'El reproductor no está listo. Vuelve a intentarlo en un momento.';
-
-  @override
-  String get sessionUiNeedMixSource =>
-      'Añade una fuente antes de guardar esta mezcla.';
-
-  @override
-  String get sessionUiProtectedImport =>
-      'Esta sesión contiene archivos importados protegidos.';
-
-  @override
-  String get sessionUiUnsafeRemoval =>
-      'Esta sesión contiene archivos que no se pudieron quitar de forma segura.';
-
-  @override
-  String get sessionUiStorageUnavailable =>
-      'No está disponible el almacenamiento de sesiones guardadas.';
-
-  @override
-  String get sessionUiRecipeUnavailable =>
-      'No está disponible la receta de la sesión guardada.';
-
-  @override
-  String get sessionUiUnsupportedRecipe =>
-      'Receta de sesión de OCF no compatible.';
-
-  @override
-  String get sessionUiInvalidRecipe =>
-      'La receta de sesión de OCF no es válida.';
-
-  @override
-  String get sessionUiInvalidZip =>
-      'El ZIP de sesión de OCF no es válido o no es compatible.';
-
-  @override
-  String get sessionUiArtworkSize => 'Elige una imagen de menos de 8 MB.';
-
-  @override
-  String get sessionUiArtworkType =>
-      'Elige una imagen PNG o JPEG de menos de 8 MB.';
-
-  @override
-  String get sessionUiSavedMixDuplicate =>
-      'Ya existe una mezcla guardada idéntica. Cambia el nombre o los ajustes de la mezcla.';
-
-  @override
-  String get mixUiRecorded => 'Fondo sonoro grabado o grabación completa';
-
-  @override
-  String get mixUiSpoken => 'Clip de voz';
-
-  @override
-  String get mixUiGenerated => 'Ruido generado';
-
-  @override
-  String get mixUiSource => 'Fuente de audio';
-
-  @override
-  String mixUiLevel(String amount) {
-    return 'Nivel de la capa: $amount';
-  }
-
-  @override
-  String mixUiLevelMuted(String amount) {
-    return 'Nivel de la capa: $amount (silenciada)';
-  }
-
-  @override
-  String mixUiLayerLevel(String layer) {
-    return 'Nivel: $layer';
-  }
-
-  @override
-  String mixUiMute(String layer) {
-    return 'Silenciar $layer';
-  }
-
-  @override
-  String mixUiUnmute(String layer) {
-    return 'Activar sonido de $layer';
-  }
-
-  @override
-  String get mixUiOff => 'Desactivado';
-
-  @override
-  String get mixUiMissing => 'Falta la fuente';
-
-  @override
-  String get mixUiRepeatGap => 'Repetir tras una pausa';
-
-  @override
-  String get mixUiLoopWhole => 'Repetir el archivo completo';
-
-  @override
-  String get mixUiCrossfade => 'Fundido cruzado del bucle de ambiente';
-
-  @override
-  String get mixUiCrossfadeHelp =>
-      'Mezcla hasta 0,2 segundos al reiniciar el bucle.';
-
-  @override
-  String get mixUiFirstClip => 'Primer clip de voz después de (segundos)';
-
-  @override
-  String get mixUiGap => 'Pausa tras el final del clip (segundos)';
-
-  @override
-  String get mixUiSecondsRange => 'De 0 a 86.400 segundos';
-
-  @override
-  String get mixUiInvalidSeconds =>
-      'Introduce una cantidad de segundos válida.';
-
-  @override
-  String get mixUiInstructions =>
-      'Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas.';
-
-  @override
-  String get mixUiNextMix =>
-      'Los niveles de las capas se aplican a la próxima mezcla personalizada que reproduzcas.';
-
-  @override
-  String get mixUiLiveMix =>
-      'Los niveles de las capas actualizan la mezcla que se está reproduciendo y tu borrador.';
-
-  @override
-  String get mixUiSaveDevice => 'Guardar mezcla en este dispositivo';
-
-  @override
-  String get mixUiWhite => 'blanco';
-
-  @override
-  String get mixUiPink => 'rosa';
-
-  @override
-  String get mixUiBrown => 'marrón';
-
-  @override
-  String mixUiPercent(int number) {
-    return '$number %';
-  }
-
-  @override
-  String mixUiPercentSpoken(int number) {
-    return '$number por ciento';
-  }
-
-  @override
-  String get sessionUiTrimPreview => 'Vista previa del recorte';
-
-  @override
-  String get sessionUiBedChanged =>
-      'El fondo sonoro elegido o la sesión guardada cambió.';
+  String get playbackEffectsContinue => 'Reproducir de todos modos';
 }

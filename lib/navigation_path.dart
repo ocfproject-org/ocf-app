@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/strings.dart';
-
 /// Compact, wrapping context for child pages. The consistent app-bar arrow
 /// provides one-level Up navigation; the path is descriptive, not a second nav.
 class NavigationPath extends StatelessWidget {
-  const NavigationPath(this.segments, {super.key, this.semanticLabel});
+  const NavigationPath(this.segments, {super.key});
 
   final List<String> segments;
-  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -17,8 +14,7 @@ class NavigationPath extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
-        label: semanticLabel ?? ocfStrings(context)
-            .settingsLocationSemantics(segments.join(', ')),
+        label: 'Location: ${segments.join(', ')}',
         excludeSemantics: true,
         child: Text(
           segments.join(' › '),

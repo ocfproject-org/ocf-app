@@ -85,6 +85,39 @@ int main(int argc, char** argv) {
   assert(ocf_state(engine) == OCF_PLAYING);
   assert(ocf_stop(engine) == 0);
 #endif
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  // A paused Timeline retains its real decoder, playhead, and sample timer
+  // after both kinds of output mismatch. Only a deliberate retry opens it.
+  const ocf_timeline_block bed{argv[1], 4 * 48000, nullptr, 0, 1, .7f, 0, 0, 0};
+  assert(ocf_play_timeline_v2(engine, &bed, 1, 3, .1) == 0);
+  assert(wait_until([&] { return ocf_timeline_elapsed(engine) > .1; }));
+  assert(ocf_pause(engine) == 0 && ocf_state(engine) == OCF_PAUSED);
+  const auto paused_timeline = ocf_timeline_elapsed(engine);
+  const auto timeline_remaining = ocf_remaining(engine);
+  const auto timeline_duration = ocf_timeline_duration(engine);
+  const auto opens = ocf_test_resume_output(engine, 1);
+  assert(ocf_resume(engine) != 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_test_resume_output(engine, 2) == opens);
+  assert(ocf_resume(engine) != 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_resume_from_audio_focus(engine) == 0);
+  std::this_thread::sleep_for(100ms);
+  assert(ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_timeline_elapsed(engine) == paused_timeline);
+  assert(ocf_timeline_duration(engine) == timeline_duration);
+  assert(ocf_remaining(engine) == timeline_remaining);
+  assert(!ocf_take_whole_timeline_receipt(engine));
+  assert(ocf_test_resume_output(engine, 0) == opens + 1);
+  assert(ocf_resume(engine) == 0 && ocf_state(engine) == OCF_PLAYING);
+  assert(ocf_test_resume_output(engine, 0) == opens + 2);
+  assert(ocf_timeline_elapsed(engine) >= paused_timeline);
+  assert(wait_until([&] { return ocf_timeline_elapsed(engine) > paused_timeline; }));
+  assert(ocf_pause(engine) == 0);
+  const auto stopped_output_opens = ocf_test_resume_output(engine, 2);
+  assert(ocf_resume(engine) != 0 && ocf_state(engine) == OCF_PAUSED);
+  assert(ocf_stop(engine) == 0);
+  assert(ocf_resume(engine) == 0 && ocf_state(engine) == OCF_IDLE);
+  assert(ocf_test_resume_output(engine, 0) == stopped_output_opens + 1);
+#endif
   // Android focus callbacks share the same engine as manual app controls.
   assert(ocf_play_file(engine, argv[1], 0, 5, 0) == 0);
   assert(wait_until([&] { return ocf_track_elapsed(engine) > .10; }));

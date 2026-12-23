@@ -61,3 +61,22 @@ For subsequent LAN builds, also pass `--prior-history` (the changelog asset
 extracted from the last verified delivered APK) and `--prior-version`. This
 carries forward already-shipped entries without overwriting corrected source
 history. Do not use a draft package as the history source.
+
+### Android Preview version high-water mark
+
+The ordinary first-parent release mapping is unchanged through public
+Alpha.238 (`829e9ca00a898f56bb7781dfd5947aedf99ecf3e`). The next unused
+public version is Alpha.245, then Alpha.246; the first-parent position
+continues to determine the result for retries. Alpha.239 through Alpha.244
+(Android Preview codes 2239–2244) are permanently reserved for the separate
+nonpublic test lane under the same app identity. The public train must not
+create or reuse any of those tags or versions. A new public allocation
+fails if any reserved tag or GitHub release record already exists, including
+a draft. This gap does not reserve a particular future commit or release.
+
+The production planner verifies the first-parent public anchor, the
+published Alpha.238 Android APK checksum record, and any existing planned
+release against its exact source tag and asset version before creating a
+new tag. A missing anchor or conflicting version is an error, not a reason
+to renumber older releases or move their tags. Play version-code policy,
+package identity, signing and distribution remain separate and unchanged.

@@ -232,18 +232,3 @@ filled. Compact packs retain the audio needed around supported joins.
 Timeline playback uses a higher mix level, still honoring the user's
 volume and source gains. Peak protection applies at the same gain in
 both channels and reserves room for the authored overlays.
-
-### Locale regression coverage
-
-`test/timeline_localizations_test.dart` exercises the actual Timeline page in
-English, Spanish and Brazilian Portuguese: working drafts, saved block
-selection and level changes, named sessions, imported timelines, C1 timing
-controls, breadcrumb semantics and validation. It checks the matching saved
-recipe and audio identities after interacting with the translated controls.
-The existing `test/timeline_segment_localizations_test.dart` checks the
-building-block editor and save/reopen behavior at 200% text scale.
-
-Localized interface copy does not translate names already entered by the
-listener, alter stored timing or audio references, or enable a new production
-language by itself. Device/app-locale and native audio acceptance remain
-separate installed-build gates.

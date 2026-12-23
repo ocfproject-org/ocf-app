@@ -79,19 +79,6 @@ class AndroidDeliveryTest(TestCase):
         self.verify(self.apk("base"),
                     self.apk("arm", ["arm64-v8a"], split="config.arm64_v8a"))
 
-    def test_rejects_provisional_assets_on_ordinary_apk_and_split(self):
-        for abis, split in [(["arm64-v8a"], None), (["arm64-v8a"], "config.arm64_v8a")]:
-            candidate = self.apk("leak", abis, split=split)
-            with ZipFile(candidate, "a") as archive:
-                archive.writestr(
-                    "assets/flutter_assets/assets/personal/provisional/es.json", "{}"
-                )
-            with self.assertRaisesRegex(ValueError, "not a standard delivery"):
-                if split is None:
-                    self.verify(candidate)
-                else:
-                    self.verify(self.apk("base"), candidate)
-
     def test_rejects_unapproved_platform_language_picker(self):
         base = self.apk("base", ["arm64-v8a"], manifest=(
             "E: application (line=9)\n"

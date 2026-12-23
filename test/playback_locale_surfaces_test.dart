@@ -226,6 +226,11 @@ void main() {
           catalog.map((bed) => bed.displayTitle(english)),
           catalog.map((bed) => bed.title),
         );
+        for (final bed in catalog) {
+          final id = bed.preset?.id;
+          if (id == null || id == 'focus-3') continue;
+          expect(bed.displayTitle(copy), isNot(bed.title), reason: id);
+        }
         final concentration = catalog.singleWhere(
           (bed) => bed.preset?.id == 'concentration',
         );

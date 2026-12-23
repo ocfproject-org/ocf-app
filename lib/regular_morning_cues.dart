@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'historical_morning_display.dart';
+import 'morning_cue_catalog.dart';
+import 'regular_locale_pins.dart';
+import 'web_backup.dart';
+
+const morningEnglishPath = 'assets/practice/morning-cues.json';
+final morningEnglishSha = regularEnglishAssets[morningEnglishPath]!;
+const _guideSource = '22e65458a575e0a876a46f5d76b779521f758dc4';
+String _sha(String value) => sha256.convert(utf8.encode(value)).toString();
+Never _reject() => throw const FormatException('Unexpected regular Morning Cue source');
+
+List<MorningCueChoice> projectRegularMorningCues(
+  String english,
+  String draft,
+  String locale,
+  JsonObject saved,
+) {
+  final pin = regularLocalizedAssets['assets/practice/morning-cues-$locale.json'];
+  final prefix = const {'es': 'Activa', 'pt-BR': 'Ative'}[locale];
+  if (pin == null || prefix == null || _sha(english) != morningEnglishSha || _sha(draft) != pin) _reject();
+  final baseline = jsonDecode(english) as JsonObject;
+  final pack = jsonDecode(draft) as JsonObject;
+  if (pack['schema'] != 'ocf-private-morning-cue-preview/v1' ||
+      pack['status'] != 'provisional' || pack['locale'] != locale ||
+      pack['app_revision'] != regularLocaleProvenance['app_canonical'] || pack['core_revision'] != regularLocaleProvenance['core'] ||
+      pack['canonical_guide_source'] != _guideSource ||
+      pack['english_asset_sha256'] != morningEnglishSha ||
+      pack['official_originals_localized'] != false) _reject();
+  final eligible = {
+    for (final choice in parseMorningCues(english, const {}))
+      if (choice.row['kind'] == 'function')
+        (choice.row['subject'], choice.row['command']):
+          ((choice.row['guide'] as JsonObject)['snapshot'] as JsonObject)['fields']
+            as JsonObject,
+  };
+  final subjects = <String, Object?>{};
+  for (final entry in (pack['subjects'] as List).cast<JsonObject>()) {
+    final id = entry['function_id'] as String;
+    final title = entry['title'] as String;
+    if (subjects.containsKey(id) || title.trim().isEmpty) _reject();
+    final fields = <String, Object?>{};
+    for (final row in (entry['commands'] as List).cast<JsonObject>()) {
+      final command = row['command_id'] as String;
+      final stem = 'command.$command';
+      final canonical = eligible.remove((id, command));
+      final spoken = row['spoken_cue'] as String;
+      final display = row['display_cue'] as String;
+      if (canonical == null || canonical['$stem.role'] != row['role'] ||
+          !spoken.toLowerCase().startsWith('${prefix.toLowerCase()} ') ||
+          display.trim().isEmpty) _reject();
+      fields['$stem.role'] = row['role'];
+      fields['$stem.spoken_cue'] = spoken;
+      fields['$stem.display_cue'] = display;
+    }
+    final snapshot = {'schema': 1, 'fields': fields};
+    subjects[id] = {
+      'title': title,
+      'guide': {
+        'commit': regularLocaleProvenance['core'],
+        'locale': locale,
+        'snapshot': snapshot,
+        'fingerprint': backupDigest(snapshot),
+      },
+    };
+  }
+  if (subjects.length != 59 || eligible.isNotEmpty ||
+      (baseline['originals'] as List).length != 65) _reject();
+  final choices = parseMorningCues(jsonEncode({...baseline, 'subjects': subjects}), saved);
+  String group(String source) => switch ((locale, source)) {
+    ('es', 'OCF · current guide') => 'OCF · guía actual',
+    ('es', 'OCF · learned guide') => 'OCF · guía aprendida',
+    ('es', 'OCF · favorite function') => 'OCF · función favorita',
+    ('pt-BR', 'OCF · current guide') => 'OCF · guia atual',
+    ('pt-BR', 'OCF · learned guide') => 'OCF · guia aprendido',
+    ('pt-BR', 'OCF · favorite function') => 'OCF · função favorita',
+    ('es', 'Original Human Plus · Project-recorded') => 'Human Plus original · Grabado por el proyecto · Inglés',
+    ('es', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Comando corroborado en el archivo · Inglés',
+    ('pt-BR', 'Original Human Plus · Project-recorded') => 'Human Plus original · Gravado pelo projeto · Inglês',
+    ('pt-BR', 'Original Human Plus · Archive command corroborated') => 'Human Plus original · Comando confirmado no arquivo · Inglês',
+    _ => source,
+  };
+  return [
+    for (final choice in choices)
+      (title: choice.title, text: choice.text, group: group(choice.group), row: choice.row),
+  ];
+}
+
+Future<List<MorningCueChoice>> loadRegularMorningCues(
+  JsonObject saved,
+  Locale locale, {
+  AssetBundle? bundle,
+}) async {
+  final assets = bundle ?? rootBundle;
+  final tag = locale.toLanguageTag();
+  final english = await assets.loadString(morningEnglishPath);
+  if (!regularLocaleTags.contains(tag)) return parseMorningCues(english, saved);
+  return projectRegularMorningCues(
+    english,
+    await assets.loadString('assets/practice/morning-cues-$tag.json'),
+    tag,
+    saved,
+  );
+}
+
+/// Display equivalent official cues matched against the pinned language
+/// packs. Keep the saved cue, full guide, learned facts and recordings intact.
+Future<MorningCuePresentation? Function(JsonObject)> loadRegularMorningPresentation(
+  Locale locale, {
+  AssetBundle? bundle,
+  ({String raw, String sha256, String originalCatalogSha256})? historicalDraft,
+}) async {
+  final tag = locale.toLanguageTag();
+  if (!regularLocaleTags.contains(tag)) return (_) => null;
+  final assets = bundle ?? rootBundle;
+  final english = await assets.loadString(morningEnglishPath);
+  final regional = await Future.wait([
+    for (final source in regularLocaleTags)
+      assets.loadString('assets/practice/morning-cues-$source.json').then(
+        (raw) => (source, projectRegularMorningCues(english, raw, source, const {})),
+      ),
+  ]);
+  final originals = parseMorningCues(english, const {});
+  final official = morningCuePresentation(
+    [
+      ...originals,
+      for (final (_, rows) in regional) ...rows,
+    ],
+    regional.singleWhere((pair) => pair.$1 == tag).$2,
+  );
+  if (historicalDraft == null) _reject();
+  // Historical display is a required part of ordinary paired admission.
+  final historical = historicalMorningDisplay(
+    historicalDraft.raw,
+    locale: tag,
+    payloadSha256: historicalDraft.sha256,
+    originalCatalogSha256: historicalDraft.originalCatalogSha256,
+    originals: originals,
+  );
+  return (JsonObject row) => historical(row) ?? official(row);
+}

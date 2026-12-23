@@ -14,6 +14,77 @@ typedef MorningCueChoice = ({
 });
 typedef LoadMorningCues = Future<List<MorningCueChoice>> Function(JsonObject);
 
+typedef MorningCuePresentation = ({String text, String label});
+typedef LoadMorningCuePresentation =
+    Future<MorningCuePresentation? Function(JsonObject)> Function();
+
+/// Present the same known official command in the selected locale. Guide
+/// revisions often change descriptions or other instructions without changing
+/// a cue. Match the command's original locale, role and spoken words instead
+/// of requiring the entire saved guide to match the current revision.
+MorningCuePresentation? Function(JsonObject) morningCuePresentation(
+  Iterable<MorningCueChoice> sources,
+  Iterable<MorningCueChoice> localized,
+) {
+  final verified = {
+    for (final choice in sources)
+      if (_knownCue(choice.row) case final cue?) cue,
+  };
+  final translations = {
+    for (final choice in localized)
+      if (choice.row['kind'] == 'function')
+        (choice.row['subject'], choice.row['command']): choice,
+  };
+  return (row) {
+    final key = _knownCue(row);
+    if (key == null || !verified.contains(key)) return null;
+    final choice = translations[(row['subject'], row['command'])];
+    return choice == null ? null : (text: choice.text, label: choice.title);
+  };
+}
+
+final _guideRevision = RegExp(r'^[a-f0-9]{40}$');
+
+(String, String, String, String, String)? _knownCue(JsonObject row) {
+  final subject = row['subject'];
+  final command = row['command'];
+  final guide = row['guide'];
+  if (row['kind'] != 'function' ||
+      subject is! String ||
+      command is! String ||
+      guide is! JsonObject) {
+    return null;
+  }
+  final locale = switch (guide['locale']) {
+    'en' || 'en-US' || 'en_US' => 'en-US',
+    'es' => 'es',
+    'pt-BR' || 'pt_BR' => 'pt-BR',
+    _ => null,
+  };
+  final commit = guide['commit'];
+  final fingerprint = guide['fingerprint'];
+  final snapshot = guide['snapshot'];
+  if (locale == null ||
+      commit is! String ||
+      !_guideRevision.hasMatch(commit) ||
+      fingerprint is! String ||
+      snapshot is! JsonObject ||
+      snapshot['schema'] != 1 ||
+      backupDigest(snapshot) != fingerprint) {
+    return null;
+  }
+  final fields = snapshot['fields'];
+  if (fields is! JsonObject) return null;
+  final role = fields['command.$command.role'];
+  final spoken = fields['command.$command.spoken_cue'];
+  if ((role != 'activation' && role != 'mode') || spoken is! String) {
+    return null;
+  }
+  final words = spoken.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (words.isEmpty) return null;
+  return (subject, command, locale, role as String, words);
+}
+
 String? morningChoiceKey(JsonObject row) {
   final kind = row['kind'];
   final command = row['command'];

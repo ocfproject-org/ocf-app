@@ -1,0 +1,1 @@
+Experimental Visualizer builds can opt in to silent independent visual input and smooth flow driven by playback position. The default Audio source and audible playback are unchanged.
