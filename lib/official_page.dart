@@ -35,6 +35,7 @@ import 'web_backup_store.dart';
 import 'web_backup.dart' show nativePracticeConsent;
 import 'smart.dart';
 import 'smart_page.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
@@ -874,6 +875,8 @@ class _OfficialPageState extends State<OfficialPage> {
           // Optional history is not a playback prerequisite.
         }
       }
+      if (!canPlay()) return;
+      if (!await playbackEffects.allow(context)) return;
       if (!canPlay()) return;
       final metadataToken = await preparePlayback(
         title: offer.title,

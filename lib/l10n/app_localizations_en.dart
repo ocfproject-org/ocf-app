@@ -5357,7 +5357,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get winUpdateWaiting =>
-      'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.';
+      'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.';
 
   @override
   String get winUpdateOpen => 'Open Windows setup';
@@ -5486,4 +5486,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String labsMeasuredModulation(String rate) {
     return 'Possible amplitude modulation: $rate Hz.';
   }
+
+  @override
+  String get playbackEffectsTitle => 'Audio effect detected';
+
+  @override
+  String get playbackEffectsSpatial => 'Spatial Audio is on for this output.';
+
+  @override
+  String get playbackEffectsMono => 'Mono Audio is on.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'For OCF, turn these effects off to preserve the original left and right channels.';
+
+  @override
+  String get playbackEffectsContinue => 'Play anyway';
 }

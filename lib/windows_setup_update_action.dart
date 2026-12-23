@@ -271,7 +271,8 @@ class _WindowsSetupUpdateDialogState extends State<_WindowsSetupUpdateDialog> {
           ),
         TextButton(
           onPressed: _copying ? null : () => Navigator.of(context).pop(),
-          child: Text(copy.cancel),
+          // Dismissing this dialog cannot cancel a live OS request.
+          child: Text(phase == _UpdatePhase.opening ? copy.dismiss : copy.cancel),
         ),
         if (phase == _UpdatePhase.offer)
           FilledButton(

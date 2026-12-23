@@ -1484,7 +1484,7 @@
   "winUpdateDownload": "Descargar instalador",
   "winUpdateCopyInstaller": "Copiar la ruta del instalador",
   "winUpdatePathCopied": "Ruta copiada. Abre el instalador en el Explorador de archivos y sigue las indicaciones de Windows.",
-  "winUpdateWaiting": "Esperando a Windows. Si aparece un aviso de seguridad, revísalo allí. No abras una segunda copia.",
+  "winUpdateWaiting": "Esperando a Windows. Busca en la barra de tareas un aviso de seguridad o del instalador y revísalo allí. Puedes cerrar este diálogo y seguir usando OCF mientras Windows responde. No abras una segunda copia.",
   "winUpdateOpen": "Abrir el instalador de Windows",
   "winUpdateUnsigned": "Este instalador no está firmado. La descarga se comparó con el SHA-256 publicado en GitHub; esto no es una firma del editor. Windows puede mostrar una advertencia de seguridad. Guarda tu trabajo y cierra OCF con normalidad cuando te lo pida el instalador. Nada se cierra automáticamente.",
   "winUpdateNotes": "Novedades de {version}",
@@ -1521,5 +1521,10 @@
   "labsMeasuredAmbiguous": "Hay señales múltiples o ambiguas. No se aplica el control visual medido.",
   "labsMeasuredNoSignal": "No se detectó un par estéreo fiable.",
   "labsMeasuredCandidate": "Un candidato: izquierda {left} Hz, derecha {right} Hz, diferencia {difference} Hz.",
-  "labsMeasuredModulation": "Posible modulación de amplitud: {rate} Hz."
+  "labsMeasuredModulation": "Posible modulación de amplitud: {rate} Hz.",
+  "playbackEffectsTitle": "Efecto de audio detectado",
+  "playbackEffectsSpatial": "El audio espacial está activado para esta salida.",
+  "playbackEffectsMono": "El audio mono está activado.",
+  "playbackEffectsRecommendation": "Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.",
+  "playbackEffectsContinue": "Reproducir de todos modos"
 }

@@ -128,5 +128,23 @@
       "docs/screenshots/function-detail-linux.png"
     ],
     "capture": "Existing Alpha.147 Linux function detail screenshot is a navigation reference only; it does not show the new provisional report action. Capture the localized Android report dialog from a verified installed build before delivery."
+  },
+  "feature-regular-desktop-locale-pair.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/function-detail-linux.png",
+      "docs/screenshots/create-linux.png"
+    ],
+    "capture": "Existing Alpha.147 Linux screenshots are navigation references only, not proof of a marked localized desktop build. Capture the installed Spanish and Brazilian Portuguese desktop Settings and guide after the package and startup checks."
+  },
+  "feature-regular-apple-locale-pair.txt": {
+    "name": "App language for personal practice",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/function-detail-linux.png",
+      "docs/screenshots/create-linux.png"
+    ],
+    "capture": "Existing Linux screenshots are shared guide/Create navigation references only, not Apple captures or a supported Apple multilingual release. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
   }
 }

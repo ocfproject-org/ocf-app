@@ -72,6 +72,37 @@ class RegularLocalePayloadTest(unittest.TestCase):
         self.assertFalse(self.play["official_localized_audio_available"])
         self.assertEqual(self.preview["localized"], self.play["localized"])
 
+    def test_desktop_tree_checks_exact_channel_and_bytes(self):
+        for channel in ("github-linux-deb", "github-windows-preview"):
+            with tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                expected = self.receipt(channel, "0.1.0-alpha.248", 248)
+                for path, data in self.payload.items():
+                    dest = root / path
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(data)
+                marker = root / GATE["RECEIPT"]
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_bytes(GATE["encode"](expected))
+                GATE["verify_desktop_tree"](root, expected)
+                with self.assertRaises(ValueError):
+                    GATE["verify_desktop_tree"](root, self.preview)
+                other = "github-linux-deb" if channel == "github-windows-preview" else "github-windows-preview"
+                with self.assertRaises(ValueError):
+                    GATE["verify_desktop_tree"](root, self.receipt(other, "0.1.0-alpha.248", 248))
+                unexpected = root / "assets/practice/affirmations-fr.json"
+                unexpected.write_bytes(b"unexpected")
+                with self.assertRaises(ValueError):
+                    GATE["verify_desktop_tree"](root, expected)
+                unexpected.unlink()
+                marker.write_bytes(b"corrupt")
+                with self.assertRaises(ValueError):
+                    GATE["verify_desktop_tree"](root, expected)
+        with self.assertRaises(ValueError):
+            self.receipt("github-windows-preview", "0.1.0-alpha.248", 65536)
+        with self.assertRaises(ValueError):
+            self.receipt("github-linux-deb", "0.1.0-alpha.248.1", 248)
+
     def test_wrong_channel_version_and_historical_canary_rejected(self):
         for bad_channel in ("labs", "preview", "fdroid", "android-preview-locale"):
             with self.subTest(channel=bad_channel), self.assertRaises(ValueError):
