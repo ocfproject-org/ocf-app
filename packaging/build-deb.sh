@@ -14,6 +14,8 @@ test -f "$bundle/lib/libocf_engine.so" || die 'Missing bundled OCF audio engine.
 runner_header=$(readelf -h "$bundle/ocf_preview") || die 'Cannot read Flutter runner ELF header.'
 [[ "$runner_header" == *'Advanced Micro Devices X86-64'* ]] || die 'Flutter runner is not x86-64.'
 dynamic=$(readelf -d "$bundle/ocf_preview") || die 'Cannot read Flutter runner ELF dependencies.'
+unwinder_dependency=
+if [[ $dynamic == *'[libgcc_s.so.1]'* ]]; then unwinder_dependency=', libgcc-s1'; fi
 projectm_prefix=${4:-}
 projectm_pin=4967dc003e5206d7df3ff447287f7609c47d2343
 projectm_eval_pin=e8c311e86f4d8c082e96e02b6a33525034eee6d4
@@ -59,6 +61,7 @@ elif [[ -n $projectm_prefix || -e "$bundle/lib/libprojectM-4.so.4" ]]; then
   echo "Do not add projectM source or a stale projectM library to the standard bundle." >&2
   exit 1
 fi
+bash "$here/packaging/check-linux-unwinder.sh" "$bundle"
 # The optional Original gallery installs upstream assets in the app's private data
 # only after the user opens Eyes Open; no redistributable package contains them.
 if test -n "$(find "$bundle" \( -iname '*.milk' -o -iname 'Milkdrop-Original' -o -iname '.milkdrop-*' -o -iname 'presets-milkdrop-*' -o -iname 'textures' \) -print -quit)"; then
@@ -133,7 +136,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Open Consciousness Functions contributors
 Installed-Size: $size
-Depends: libc6 (>= 2.39), libstdc++6, libgtk-3-0t64, libasound2t64 | libpulse0$visualizer_dependencies
+Depends: libc6 (>= 2.39), libstdc++6$unwinder_dependency, libgtk-3-0t64, libasound2t64 | libpulse0$visualizer_dependencies
 Section: sound
 Priority: optional
 Description: Open Consciousness Functions native preview
