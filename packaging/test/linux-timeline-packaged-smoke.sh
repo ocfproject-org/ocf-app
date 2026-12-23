@@ -28,7 +28,7 @@ export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
 export PULSE_SERVER="unix:$work/pulse.sock" PULSE_SINK=ocf_fixture
 pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --log-target=stderr -n \
   -L "module-native-protocol-unix socket=$work/pulse.sock" \
-  -L "module-null-sink sink_name=ocf_fixture" >"$work/pulse.log" 2>&1 &
+  -L "module-null-sink sink_name=ocf_fixture rate=48000 format=s16le" >"$work/pulse.log" 2>&1 &
 pulse_pid=$!
 for attempt in {1..30}; do
   if [[ -S "$work/pulse.sock" ]] && pactl list short sinks | grep -q ocf_fixture; then
@@ -37,7 +37,7 @@ for attempt in {1..30}; do
   kill -0 "$pulse_pid" || { cat "$work/pulse.log" >&2; exit 1; }
   sleep .2
 done
-pactl list short sinks | grep ocf_fixture || { cat "$work/pulse.log" >&2; exit 1; }
+pactl list short sinks | grep -E "ocf_fixture.*48000Hz" || { cat "$work/pulse.log" >&2; exit 1; }
 # Measure actual production PCM through the exact extracted .so on this
 # isolated sink before launching the UI fixture. This also verifies the
 # offline FLAC export uses the same timeline gain as live playback.
