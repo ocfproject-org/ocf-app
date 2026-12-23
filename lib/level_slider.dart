@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-const ocfVolumeLabel = 'Volume';
-const ocfVolumeHelp =
-    'Changes OCF audio only. Use your device controls for system volume.';
-const sleepTimerHelp =
-    'Counts down only while playback runs. Pausing also pauses the timer.';
-
 String levelDisplay(double value) => '${(value * 100).round()}%';
 
 /// Reuses percentage semantics and the platform's native slider interactions.

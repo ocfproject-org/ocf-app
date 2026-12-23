@@ -52,3 +52,21 @@ On builds with Original presets enabled, consent and start a first download, the
 ### Quick Play queued Focus presets
 
 While preset A downloads, play a cached preset without interrupting A. Queue a missing preset twice and confirm it appears once by name, then starts after A finishes or is canceled. Cancel affects the current transfer only; completed presets and partial bytes are preserved. Verify the remaining preset starts once, completion never changes the playback selection, and reopening Quick Play shows the same active queue.
+
+### Playback locale paths
+
+`playback_locale_surfaces_test.dart` opens the real Smart Play menu, reloads
+after a failed catalog request, saves and reopens an app default, uses the
+Quick Play time dialog and preset search, and opens Now Playing details in
+Spanish and Brazilian Portuguese. It also checks every control and option
+identity from the currently published Smart Play registry profile. Existing
+English controls and canonical recording/preset IDs remain unchanged.
+Installed notification, hardware playback and current signed Preview
+acceptance still require platform runs; widget success does not replace them.
+
+
+`local_playback_locales_test.dart` opens the same setup from a retained WAV
+in Library and the Create menu at 200% text in English, Spanish, and
+Brazilian Portuguese. It verifies timer and noise menus, the stored timer
+choice across entry points, the app-only volume help, and localized slider
+semantics. This suite uses the native engine without starting audio.
