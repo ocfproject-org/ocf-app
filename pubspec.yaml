@@ -28,7 +28,11 @@ flutter:
     - assets/help/release-notes-es.json
     - assets/help/release-notes-pt-BR.json
     - assets/legal/android-privacy.md
+    - assets/legal/android-privacy-es.md
+    - assets/legal/android-privacy-pt-BR.md
     - assets/help/listening-help.json
+    - assets/help/listening-help-es.json
+    - assets/help/listening-help-pt-BR.json
     - docs/screenshots/quick-play-android.png
     - docs/screenshots/android-preview-app-update-available.png
     - assets/catalog/catalog.json
