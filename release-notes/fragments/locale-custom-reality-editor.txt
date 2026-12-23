@@ -1,0 +1,1 @@
+Localized the custom Reality Check editor, its validation messages and navigation accessibility labels in Spanish and Brazilian Portuguese, preserving existing English and personal wording.

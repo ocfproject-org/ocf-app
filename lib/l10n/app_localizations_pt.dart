@@ -6147,6 +6147,31 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'A sessão salva não corresponde ao seu identificador.';
+
+  @override
+  String settingsLocationSemantics(String path) {
+    return 'Localização: $path';
+  }
+
+  @override
+  String get reminderCustomEditTitle => 'Editar teste personalizado';
+
+  @override
+  String get reminderCustomEditorHelp =>
+      'Escolha um teste seguro, que você possa fazer sem força nem risco. O texto personalizado fica neste dispositivo. O Android controla se os detalhes das notificações aparecem na tela de bloqueio.';
+
+  @override
+  String get reminderCustomNameLabel => 'Nome do teste';
+
+  @override
+  String get reminderCustomPromptLabel => 'O que testar';
+
+  @override
+  String get reminderCustomUse => 'Usar este teste';
+
+  @override
+  String get reminderCustomInvalid =>
+      'Digite um nome curto e uma instrução de uma linha para o teste.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6416,4 +6441,29 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get playbackEffectsContinue => 'Reproduzir mesmo assim';
+
+  @override
+  String settingsLocationSemantics(String path) {
+    return 'Localização: $path';
+  }
+
+  @override
+  String get reminderCustomEditTitle => 'Editar teste personalizado';
+
+  @override
+  String get reminderCustomEditorHelp =>
+      'Escolha um teste seguro, que você possa fazer sem força nem risco. O texto personalizado fica neste dispositivo. O Android controla se os detalhes das notificações aparecem na tela de bloqueio.';
+
+  @override
+  String get reminderCustomNameLabel => 'Nome do teste';
+
+  @override
+  String get reminderCustomPromptLabel => 'O que testar';
+
+  @override
+  String get reminderCustomUse => 'Usar este teste';
+
+  @override
+  String get reminderCustomInvalid =>
+      'Digite um nome curto e uma instrução de uma linha para o teste.';
 }
