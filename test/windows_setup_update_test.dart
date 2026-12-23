@@ -312,12 +312,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened, 1);
     expect(find.textContaining('Waiting for Windows'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    expect(find.textContaining('Check the taskbar'), findsOneWidget);
+    expect(find.textContaining('keep using OCF'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Dismiss'), findsOneWidget);
+    // An OS prompt may outlast the foreground dialog. Elapsed time is not
+    // evidence of failure and must never unlock a second installer.
+    await tester.pump(const Duration(seconds: 90));
+    expect(opened, 1);
+    expect(find.text('Open Windows setup'), findsNothing);
+    expect(find.text('Copy installer path'), findsNothing);
+    expect(find.text('Dismiss'), findsOneWidget);
+    await tester.tap(find.text('Dismiss'));
     await tester.pumpAndSettle();
     final counts = (checked, staged, opened);
     await tester.tap(find.text('Check for Windows updates'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Waiting for Windows'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
     expect(find.text('Download setup'), findsNothing);
     expect(find.text('Copy installer path'), findsNothing);
     expect((checked, staged, opened), counts);

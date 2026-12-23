@@ -5347,7 +5347,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get winUpdateWaiting =>
-      'Aguardando o Windows. Se aparecer um aviso de segurança, confira-o lá. Não abra uma segunda cópia.';
+      'Aguardando o Windows. Verifique na barra de tarefas se há um aviso de segurança ou do instalador e confira-o lá. Você pode fechar esta janela e continuar usando o OCF enquanto o Windows responde. Não abra uma segunda cópia.';
 
   @override
   String get winUpdateOpen => 'Abrir o instalador do Windows';
