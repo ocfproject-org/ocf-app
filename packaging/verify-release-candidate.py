@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
+import runpy
 import struct
 import subprocess
 import tarfile
@@ -52,7 +54,41 @@ def assert_preserved_changelog(packaged, tracked, version):
             cursor += match.end()
 
 
-def inspect_deb(pkg, version, tracked=None):
+def verify_desktop_locale_members(root_prefix, rows, read, expected):
+    """Check only locale evidence in the already version-verified package."""
+    gate = runpy.run_path(str(Path(__file__).with_name("regular-locale-payload.py")))
+    allowed = set(expected["localized"]) | {gate["RECEIPT"]}
+    required = allowed | set(expected["english"])
+    files = {}
+    seen = set()
+    for name, item, directory, regular, size in rows:
+        if not name.startswith(root_prefix) or (directory and name == root_prefix):
+            continue
+        key = name[len(root_prefix):].removesuffix("/")
+        require(key and "\\" not in key and
+                all(part not in ("", ".", "..") for part in key.split("/")),
+                "Noncanonical desktop Flutter asset: " + name)
+        require(key not in seen, "Duplicate desktop Flutter asset: " + key)
+        seen.add(key)
+        if gate["LOCALE_MEMBER"].fullmatch(key):
+            require((any(path.startswith(key + "/") for path in allowed)
+                     if directory else key in allowed),
+                    "Unexpected desktop locale member: " + key)
+        if key in required:
+            limit = gate["MAX_RECEIPT"] if key == gate["RECEIPT"] else gate["MAX_ASSET"]
+            require(regular and 0 < size <= limit, "Invalid desktop locale member: " + key)
+            raw = read(item, limit + 1)
+            require(len(raw) == size, "Truncated desktop locale member: " + key)
+            files[key] = raw
+    require(files.keys() == required, "Missing desktop locale receipt or member")
+    require(files[gate["RECEIPT"]] == gate["encode"](expected),
+            "Desktop locale receipt differs from the exact package plan")
+    for path, digest in {**expected["english"], **expected["localized"]}.items():
+        require(gate["sha"](files[path]) == digest,
+                "Desktop locale member differs from reviewed bytes: " + path)
+
+
+def inspect_deb(pkg, version, tracked=None, locale=None):
     for field, value in (("Package", "ocf-preview"), ("Architecture", "amd64"),
                          ("Version", version.replace("-", "~") + "-1")):
         require(subprocess.check_output(
@@ -62,15 +98,24 @@ def inspect_deb(pkg, version, tracked=None):
         subprocess.run(["dpkg-deb", "--fsys-tarfile", str(pkg)], stdout=tar, check=True)
         tar.seek(0)
         with tarfile.open(fileobj=tar) as archive:
-            matches = [i for i in archive if i.name.removeprefix("./") ==
+            entries = list(archive)
+            matches = [i for i in entries if i.name.removeprefix("./") ==
                        "usr/lib/ocf-preview/data/flutter_assets/CHANGELOG.md"]
             require(len(matches) == 1 and matches[0].isfile() and
                     matches[0].size <= LIMIT, "Invalid Debian changelog")
             with archive.extractfile(matches[0]) as handle:
                 assert_preserved_changelog(handle.read(LIMIT + 1), tracked, version)
+            if locale is not None:
+                def read(item, limit):
+                    with archive.extractfile(item) as stream:
+                        return stream.read(limit)
+                verify_desktop_locale_members(
+                    "usr/lib/ocf-preview/data/flutter_assets/",
+                    ((i.name.removeprefix("./"), i, i.isdir(), i.isfile(), i.size)
+                     for i in entries), read, locale)
 
 
-def inspect_zip(pkg, version, tracked=None):
+def inspect_zip(pkg, version, tracked=None, locale=None):
     with ZipFile(pkg) as archive:
         entries = archive.infolist()
         exes = [i for i in entries if i.filename.rsplit("/", 1)[-1] == "ocf_preview.exe"]
@@ -86,9 +131,18 @@ def inspect_zip(pkg, version, tracked=None):
             require(handle.read(6) == b"PE\0\0\x64\x86", "Expected a Windows x64 executable")
         require(archive.testzip() is None, "Corrupt Windows ZIP")
         assert_preserved_changelog(archive.read(notes[0]), tracked, version)
+        if locale is not None:
+            def read(item, limit):
+                with archive.open(item) as stream:
+                    return stream.read(limit)
+            verify_desktop_locale_members(
+                notes[0].filename.removesuffix("CHANGELOG.md"),
+                ((i.filename, i, i.is_dir(), not i.is_dir() and
+                  not stat.S_ISLNK(i.external_attr >> 16), i.file_size)
+                 for i in entries), read, locale)
 
 
-def stage(artifact, digest, version, platform, output, tracked=None):
+def stage(artifact, digest, version, platform, output, tracked=None, locale=None):
     require(re.fullmatch(r"0\.1\.0-alpha\.[1-9][0-9]{0,8}", version), "Invalid release version")
     require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest) and
             sha256(artifact) == digest[7:], "Actions archive digest does not match")
@@ -114,7 +168,7 @@ def stage(artifact, digest, version, platform, output, tracked=None):
             with archive.open(binary) as stream, pkg.open("xb") as handle:
                 shutil.copyfileobj(stream, handle)
         require(sha256(pkg) == receipt[1], "Installer digest does not match receipt")
-        (inspect_deb if platform == "linux" else inspect_zip)(pkg, version, tracked)
+        (inspect_deb if platform == "linux" else inspect_zip)(pkg, version, tracked, locale)
         (verified / f"SHA256SUMS-{platform}.txt").write_text(
             f"{receipt[1]}  {name}\n", encoding="ascii"
         )
@@ -129,10 +183,20 @@ if __name__ == "__main__":
     cli.add_argument("platform", choices=SUFFIX)
     cli.add_argument("output", type=Path)
     cli.add_argument("--keep-history", type=Path)
+    cli.add_argument("--locale-source")
+    cli.add_argument("--locale-build", type=int)
     args = cli.parse_args()
     try:
         tracked = args.keep_history.read_text(encoding="utf-8") if args.keep_history else None
-        stage(args.artifact, args.digest, args.version, args.platform, args.output, tracked)
+        require((args.locale_source is None) == (args.locale_build is None),
+                "Require both --locale-source and --locale-build")
+        locale = None
+        if args.locale_source is not None:
+            gate = runpy.run_path(str(Path(__file__).with_name("regular-locale-payload.py")))
+            channel = {"linux": "github-linux-deb", "windows": "github-windows-preview"}[args.platform]
+            locale = gate["receipt"](gate["load_pins"](), channel, args.locale_source,
+                                     args.version, args.locale_build)
+        stage(args.artifact, args.digest, args.version, args.platform, args.output, tracked, locale)
     except (OSError, ValueError, BadZipFile, tarfile.TarError,
             subprocess.CalledProcessError) as error:
         cli.error(str(error))

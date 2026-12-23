@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Reproduce exact reviewed public locale data for one ordinary Android signing input.
+# Reproduce exact reviewed public locale data for one ordinary Android or desktop build.
 set -euo pipefail
 umask 077
 [[ $# == 5 && $1 =~ ^[0-9a-f]{40}$ && $4 =~ ^[1-9][0-9]{0,8}$ ]] || {
-  echo "Usage: $0 EXACT_SOURCE github-preview|play VERSION_NAME VERSION_CODE NEW_OUTPUT_DIR" >&2
+  echo "Usage: $0 EXACT_SOURCE github-preview|play|github-linux-deb|github-windows-preview VERSION_NAME VERSION_CODE NEW_OUTPUT_DIR" >&2
   exit 2
 }
 source_sha=$1 channel=$2 version=$3 code=$4
-case "$channel" in github-preview|play) ;; *) exit 2 ;; esac
+case "$channel" in github-preview|play|github-linux-deb|github-windows-preview) ;; *) exit 2 ;; esac
 root=$(git rev-parse --show-toplevel)
 [[ $(git -C "$root" rev-parse HEAD) == "$source_sha" ]]
 git -C "$root" diff --quiet; git -C "$root" diff --cached --quiet
