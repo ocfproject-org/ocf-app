@@ -5635,6 +5635,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Reproduzir mesmo assim';
+
+  @override
+  String get shellNativeAudioUnavailable =>
+      'O áudio nativo não está disponível nesta compilação.';
+
+  @override
+  String get shellWelcomeChoiceNotSaved =>
+      'Não foi possível salvar sua escolha. Tente de novo.';
+
+  @override
+  String get shellPersonalLearnedWriteFailed =>
+      'Não foi possível salvar o progresso de aprendizado desta função.';
+
+  @override
+  String get shellOfficialLearnedWriteFailed =>
+      'Não foi possível marcar a gravação concluída como aprendida neste dispositivo.';
+
+  @override
+  String get shellStorageInUse =>
+      'O armazenamento do OCF já está aberto em outra janela. Use essa janela ou feche-a primeiro.';
+
+  @override
+  String get shellStorageOpenFailed =>
+      'Não foi possível abrir o armazenamento local de áudio.';
+
+  @override
+  String get shellDataLocationUnreadable =>
+      'Não foi possível ler o registro de localização dos dados do app.';
+
+  @override
+  String shellDataFolderUnavailable(String path) {
+    return 'A pasta de dados do app não está disponível: $path. Reconecte a unidade e reinicie o OCF.';
+  }
+
+  @override
+  String shellDataFolderCopied(String path) {
+    return 'Os dados do app foram copiados. A pasta anterior foi mantida em $path.';
+  }
+
+  @override
+  String shellDataFolderSwitchFailed(String path) {
+    return 'Não foi possível mudar a pasta de dados do app. O OCF continua usando $path. Confira o destino e reinicie o app ou cancele a alteração.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

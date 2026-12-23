@@ -5666,4 +5666,47 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Reproducir de todos modos';
+
+  @override
+  String get shellNativeAudioUnavailable =>
+      'El audio nativo no está disponible en esta compilación.';
+
+  @override
+  String get shellWelcomeChoiceNotSaved =>
+      'No se pudo guardar tu elección. Inténtalo de nuevo.';
+
+  @override
+  String get shellPersonalLearnedWriteFailed =>
+      'No se pudo guardar el progreso de aprendizaje de esta función.';
+
+  @override
+  String get shellOfficialLearnedWriteFailed =>
+      'No se pudo marcar como aprendida en este dispositivo la grabación completada.';
+
+  @override
+  String get shellStorageInUse =>
+      'El almacenamiento de OCF ya está abierto en otra ventana. Usa esa ventana o ciérrala primero.';
+
+  @override
+  String get shellStorageOpenFailed =>
+      'No se pudo abrir el almacenamiento local de audio.';
+
+  @override
+  String get shellDataLocationUnreadable =>
+      'No se puede leer el registro de ubicación de datos de la app.';
+
+  @override
+  String shellDataFolderUnavailable(String path) {
+    return 'La carpeta de datos de la app no está disponible: $path. Vuelve a conectar su unidad y reinicia OCF.';
+  }
+
+  @override
+  String shellDataFolderCopied(String path) {
+    return 'Se copiaron los datos de la app. La carpeta anterior se conservó en $path.';
+  }
+
+  @override
+  String shellDataFolderSwitchFailed(String path) {
+    return 'No se pudo cambiar la carpeta de datos de la app. OCF sigue usando $path. Comprueba el destino y reinicia la app o cancela el cambio.';
+  }
 }

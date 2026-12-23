@@ -3149,5 +3149,36 @@
   "playbackEffectsSpatial": "Spatial Audio is on for this output.",
   "playbackEffectsMono": "Mono Audio is on.",
   "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
-  "playbackEffectsContinue": "Play anyway"
+  "playbackEffectsContinue": "Play anyway",
+  "shellNativeAudioUnavailable": "Native audio is unavailable on this build.",
+  "shellWelcomeChoiceNotSaved": "Could not save your choice. Try again.",
+  "shellPersonalLearnedWriteFailed": "Could not save learned progress for this function.",
+  "shellOfficialLearnedWriteFailed": "Could not mark the completed recording learned locally.",
+  "shellStorageInUse": "OCF storage is already open in another window. Use that window or close it first.",
+  "shellStorageOpenFailed": "Local audio storage could not be opened.",
+  "shellDataLocationUnreadable": "The app data location record is unreadable.",
+  "shellDataFolderUnavailable": "App data folder unavailable: {path}. Reconnect its drive and restart OCF.",
+  "@shellDataFolderUnavailable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderCopied": "App data copied. Your previous folder was kept at {path}.",
+  "@shellDataFolderCopied": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderSwitchFailed": "Could not switch app data folders. OCF is still using {path}. Check the destination and restart, or cancel the change.",
+  "@shellDataFolderSwitchFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  }
 }

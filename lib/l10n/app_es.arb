@@ -1541,5 +1541,15 @@
   "playbackEffectsSpatial": "El audio espacial está activado para esta salida.",
   "playbackEffectsMono": "El audio mono está activado.",
   "playbackEffectsRecommendation": "Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.",
-  "playbackEffectsContinue": "Reproducir de todos modos"
+  "playbackEffectsContinue": "Reproducir de todos modos",
+  "shellNativeAudioUnavailable": "El audio nativo no está disponible en esta compilación.",
+  "shellWelcomeChoiceNotSaved": "No se pudo guardar tu elección. Inténtalo de nuevo.",
+  "shellPersonalLearnedWriteFailed": "No se pudo guardar el progreso de aprendizaje de esta función.",
+  "shellOfficialLearnedWriteFailed": "No se pudo marcar como aprendida en este dispositivo la grabación completada.",
+  "shellStorageInUse": "El almacenamiento de OCF ya está abierto en otra ventana. Usa esa ventana o ciérrala primero.",
+  "shellStorageOpenFailed": "No se pudo abrir el almacenamiento local de audio.",
+  "shellDataLocationUnreadable": "No se puede leer el registro de ubicación de datos de la app.",
+  "shellDataFolderUnavailable": "La carpeta de datos de la app no está disponible: {path}. Vuelve a conectar su unidad y reinicia OCF.",
+  "shellDataFolderCopied": "Se copiaron los datos de la app. La carpeta anterior se conservó en {path}.",
+  "shellDataFolderSwitchFailed": "No se pudo cambiar la carpeta de datos de la app. OCF sigue usando {path}. Comprueba el destino y reinicia la app o cancela el cambio."
 }

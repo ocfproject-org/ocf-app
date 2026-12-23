@@ -9315,6 +9315,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play anyway'**
   String get playbackEffectsContinue;
+
+  /// No description provided for @shellNativeAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Native audio is unavailable on this build.'**
+  String get shellNativeAudioUnavailable;
+
+  /// No description provided for @shellWelcomeChoiceNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your choice. Try again.'**
+  String get shellWelcomeChoiceNotSaved;
+
+  /// No description provided for @shellPersonalLearnedWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save learned progress for this function.'**
+  String get shellPersonalLearnedWriteFailed;
+
+  /// No description provided for @shellOfficialLearnedWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark the completed recording learned locally.'**
+  String get shellOfficialLearnedWriteFailed;
+
+  /// No description provided for @shellStorageInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF storage is already open in another window. Use that window or close it first.'**
+  String get shellStorageInUse;
+
+  /// No description provided for @shellStorageOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local audio storage could not be opened.'**
+  String get shellStorageOpenFailed;
+
+  /// No description provided for @shellDataLocationUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The app data location record is unreadable.'**
+  String get shellDataLocationUnreadable;
+
+  /// No description provided for @shellDataFolderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'App data folder unavailable: {path}. Reconnect its drive and restart OCF.'**
+  String shellDataFolderUnavailable(String path);
+
+  /// No description provided for @shellDataFolderCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'App data copied. Your previous folder was kept at {path}.'**
+  String shellDataFolderCopied(String path);
+
+  /// No description provided for @shellDataFolderSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch app data folders. OCF is still using {path}. Check the destination and restart, or cancel the change.'**
+  String shellDataFolderSwitchFailed(String path);
 }
 
 class _AppLocalizationsDelegate
