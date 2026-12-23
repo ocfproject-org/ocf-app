@@ -73,6 +73,24 @@ class MixWebsiteBackupCopy {
     _ => english,
   };
 
+  String section(bool hide, String name, int count) => hide
+    ? _pick(
+      "Hide $name ($count)",
+      "Ocultar $name ($count)",
+      "Ocultar $name ($count)",
+    )
+    : _pick(
+      "Show $name ($count)",
+      "Mostrar $name ($count)",
+      "Mostrar $name ($count)",
+    );
+
+  String counts(int added, int duplicates, int conflicts) => _pick(
+      "$added new · $duplicates already saved · $conflicts conflicts",
+      "$added nuevos · $duplicates ya guardados · $conflicts conflictos",
+      "$added novos · $duplicates já salvos · $conflicts conflitos",
+  );
+
   String category(String id) => switch (id) {
     'letting-go' => _pick(id, 'Soltar y creencias', 'Desapego e crenças'),
     'self-kindness' => _pick(
