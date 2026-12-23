@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/timeline_options_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -131,7 +132,7 @@ void main() {
           );
           for (
             var i = 0;
-            i < 40 && find.text('New building block').evaluate().isEmpty;
+            i < 40 && find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock).evaluate().isEmpty;
             i++
           ) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -146,7 +147,7 @@ void main() {
           }
         });
         await tester.pumpAndSettle();
-        await _tap(tester, find.text('New building block'));
+        await _tap(tester, find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock));
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         final title = find.widgetWithText(TextField, copy.segBlockName);
         const blockName = 'Exact block Ω';
@@ -210,7 +211,7 @@ void main() {
         await tester.pumpAndSettle();
         await _tap(tester, find.text(copy.segSave));
         for (var n = 1; n <= 2; n++) {
-          await _tap(tester, find.text('New building block'));
+          await _tap(tester, find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock));
           expect(
             tester.widget<TextField>(title).decoration?.hintText,
             copy.segDefaultBlockName(n),
