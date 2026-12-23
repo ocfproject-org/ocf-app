@@ -80,9 +80,25 @@ class LinuxRendererPackageTest(unittest.TestCase):
                     self.assertFalse(output.exists())
                 else:
                     self.assertEqual(0, result.returncode, result)
-                    expected = ("--push-state --no-as-needed -lgcc_s --pop-state\n"
+                    expected = ("-Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state\n"
                                 if mode == "leaked" else "")
                     self.assertEqual(expected, output.read_text())
+                    # A compiler-driver response file must accept all flags
+                    # as one linker option, not pass stray flags to clang.
+                    source = root / "probe.cc"
+                    source.write_text("int main() { return 0; }\n", encoding="utf-8")
+                    binary = root / "probe"
+                    subprocess.run(
+                        ["clang++", f"@{output}", source, "-o", binary],
+                        check=True, capture_output=True,
+                    )
+                    if mode == "leaked":
+                        dynamic = subprocess.check_output(
+                            ["readelf", "-d", binary], text=True,
+                        )
+                        first = next(line for line in dynamic.splitlines()
+                                     if "(NEEDED)" in line)
+                        self.assertIn("[libgcc_s.so.1]", first)
 
     def test_leaked_unwinder_rejects_wrong_runner_order_before_probe(self):
         with tempfile.TemporaryDirectory() as scratch:
