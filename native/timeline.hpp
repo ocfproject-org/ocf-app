@@ -635,27 +635,40 @@ class TimelineStream {
       events.emplace_back(start, static_cast<double>(gain));
       events.emplace_back(end, -static_cast<double>(gain));
     };
+    auto bed_available = [&](std::size_t i) -> std::uint64_t {
+      const auto& block = plan_->blocks[i];
+      if (block.bed.empty()) return 0;
+      const auto advance = i ? plan_->joins[i - 1].advance : 0;
+      const auto length = lengths_.at(block.bed);
+      const auto room = block.bed_offset + advance >= length
+          ? 0 : length - block.bed_offset - advance;
+      return block.repeat ? block.frames : std::min(block.frames, room);
+    };
     std::uint64_t base = 0;
     for (std::size_t i = 0; i < plan_->blocks.size() && base < plan_->limit; ++i) {
       const auto& block = plan_->blocks[i];
-      if (!block.bed.empty()) {
-        const auto advance = i ? plan_->joins[i - 1].advance : 0;
-        const auto length = lengths_.at(block.bed);
-        const auto room = block.bed_offset + advance >= length
-            ? 0 : length - block.bed_offset - advance;
-        add(base, base + (block.repeat ? block.frames :
-            std::min(block.frames, room)), block.gain);
-      }
+      const auto available = bed_available(i);
+      add(base, base + available, block.gain);
       for (const auto& voice : block.voices)
         add(base + voice.start, base + voice.start + lengths_.at(voice.path), voice.gain);
       base += block.frames;
       if (i + 1 < plan_->blocks.size()) {
         const auto& join = plan_->joins[i];
-        // Conservative sum at joins: each continuation is at most its
-        // selected layer gain even while the envelopes overlap.
-        if (join.overlap) add(base, base + join.overlap, block.gain);
-        if (join.early) add(base - join.early, base,
-                            plan_->blocks[i + 1].gain);
+        const auto& next = plan_->blocks[i + 1];
+        // shaped_bed and the matching continuation use complementary
+        // smooth envelopes. Where the base bed is available throughout
+        // the join, the combined bound is max(old, new), not their sum.
+        // If the base bed might end earlier, retain the full extra bound.
+        if (join.overlap) {
+          const auto excess = bed_available(i + 1) >= join.overlap ?
+              std::max(0.f, block.gain - next.gain) : block.gain;
+          add(base, base + join.overlap, excess);
+        }
+        if (join.early) {
+          const auto excess = available == block.frames ?
+              std::max(0.f, next.gain - block.gain) : next.gain;
+          add(base - join.early, base, excess);
+        }
       }
     }
     std::sort(events.begin(), events.end());
