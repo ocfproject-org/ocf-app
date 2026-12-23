@@ -37,7 +37,7 @@ add_custom_target(ocf_unwind_link_options
 add_dependencies(ocf_unwind_link_options flutter_assemble)
 add_dependencies(${BINARY_NAME} ocf_unwind_link_options)
 set_property(TARGET ${BINARY_NAME} APPEND PROPERTY LINK_DEPENDS "${OCF_UNWIND_LINK_RESPONSE}")
-target_link_options(${BINARY_NAME} PRIVATE "LINKER:@${OCF_UNWIND_LINK_RESPONSE}")
+target_link_options(${BINARY_NAME} PRIVATE "@${OCF_UNWIND_LINK_RESPONSE}")
 
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)

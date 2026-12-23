@@ -13,9 +13,10 @@ if(NOT exports MATCHES "[ \t]fl_dart_project_new([@\r\n]|$)")
   message(FATAL_ERROR "Flutter Linux engine export table is missing its public entry point")
 endif()
 if(exports MATCHES "[ \t]_Unwind_[A-Za-z0-9_]+")
-  # Upstream flutter/flutter#196402 app-side workaround. Linker response
-  # options precede every target library, giving libgcc_s the first NEEDED.
-  set(options "--push-state --no-as-needed -lgcc_s --pop-state\n")
+  # Upstream flutter/flutter#196402 app-side workaround. The compiler driver
+  # expands the response; one -Wl token passes every flag to the linker.
+  # These options precede libraries, giving libgcc_s the first NEEDED.
+  set(options "-Wl,--push-state,--no-as-needed,-lgcc_s,--pop-state\n")
   message(STATUS "Flutter Linux engine exports unwind symbols; using GCC unwinder first")
 else()
   set(options "")
