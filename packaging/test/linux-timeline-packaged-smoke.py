@@ -398,25 +398,25 @@ if mode in ('all', 'quick'):
         try:
             find('Listen')
             # Keyboard focus traverses the actual Flutter controls without
-        # requiring GTK's intermittently failing accessibility bounds RPC.
-        subprocess.run(args + ['key', 'Tab'], check=True)
-        for _ in range(40):
-            focused = []
-            for node, names in elements():
-                try:
-                    if node.getState().contains(pyatspi.STATE_FOCUSED):
-                        focused.extend(names)
-                except (LookupError, RuntimeError, GLib.Error):
-                    continue
-            print('Quick Play keyboard focus:', focused, flush=True)
-            if 'Quick Play' in focused:
-                subprocess.run(args + ['key', 'Return'], check=True)
-                break
+            # requiring GTK's intermittently failing accessibility bounds RPC.
             subprocess.run(args + ['key', 'Tab'], check=True)
-            time.sleep(.15)
-        else:
-            raise AssertionError(('Quick Play never acquired keyboard focus', app.poll(),
-                subprocess.check_output(args + ['getwindowfocus', 'getwindowname'], text=True)))
+            for _ in range(40):
+                focused = []
+                for node, names in elements():
+                    try:
+                        if node.getState().contains(pyatspi.STATE_FOCUSED):
+                            focused.extend(names)
+                    except (LookupError, RuntimeError, GLib.Error):
+                        continue
+                print('Quick Play keyboard focus:', focused, flush=True)
+                if 'Quick Play' in focused:
+                    subprocess.run(args + ['key', 'Return'], check=True)
+                    break
+                subprocess.run(args + ['key', 'Tab'], check=True)
+                time.sleep(.15)
+            else:
+                raise AssertionError(('Quick Play never acquired keyboard focus', app.poll(),
+                    subprocess.check_output(args + ['getwindowfocus', 'getwindowname'], text=True)))
             find('Play or loop audio without creating a session.')
             click('Audio file')
             click('Open an audio file')

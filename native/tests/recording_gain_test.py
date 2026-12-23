@@ -109,7 +109,7 @@ def export_and_check(blocks, folder, name, decoded, expected, second_window=(288
 
 
 def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(),
-            expires=True, captured=None):
+            expires=True, captured=None, warm_latency_ms=None):
     first = new()
     assert first
     with tempfile.TemporaryFile() as capture:
@@ -124,10 +124,12 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(),
             if captured is not None:
                 # A silent, separate 48k Pulse stream keeps the monitor
                 # active before OCF starts. No reference energy is added.
-                warm = subprocess.Popen(
-                    ["pacat", "--playback", "--server="+os.environ["PULSE_SERVER"],
-                     "--device="+sink, "--raw", "--rate=48000", "--channels=2",
-                     "--format=s16le", "/dev/zero"], stderr=subprocess.DEVNULL)
+                warm_arguments = ["pacat", "--playback", "--server="+os.environ["PULSE_SERVER"],
+                                  "--device="+sink, "--raw", "--rate=48000", "--channels=2",
+                                  "--format=s16le"]
+                if warm_latency_ms is not None:
+                    warm_arguments.append("--latency-msec="+str(warm_latency_ms))
+                warm = subprocess.Popen(warm_arguments + ["/dev/zero"], stderr=subprocess.DEVNULL)
                 deadline = time.monotonic() + 4
                 while os.fstat(capture.fileno()).st_size < 48000 * 8 // 4:
                     assert warm.poll() is None and process.poll() is None
@@ -140,6 +142,11 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(),
             time.sleep(.2)
             linked = subprocess.check_output(["pactl", "list", "short", "sink-inputs"])
             assert len(linked.splitlines()) >= (2 if warm else 1), "OCF engine did not reach the isolated sink"
+            if captured is not None:
+                for command in (("sinks",), ("sink-inputs",)):
+                    report = subprocess.check_output(["pactl", "list", *command], text=True)
+                    print("Pulse timing", command[0], "warm request", warm_latency_ms, [line.strip() for line in report.splitlines()
+                          if any(key in line for key in ("Latency:", "Sample Specification:", "Sink Input #", "application.name ="))], flush=True)
             if timeline_seconds is None:
                 time.sleep(2.2)
             else:
@@ -438,6 +445,47 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
             return indices[0], indices[-1]
         print("Timed nonzero frame bounds: engine", nonzero_bounds(effect_capture, aligned),
               "paplay", nonzero_bounds(reference_capture, ref_aligned), flush=True)
+        # The timed output terminates when the callback consumes all frames.
+        # Repeat the genuine v5 path with a different sink latency request;
+        # this can reveal period-dependent buffer loss. It is only a
+        # diagnostic: the original full comparison remains the hard gate.
+        def report_control(label, capture):
+            control_onset = next(i for i in range(len(capture)//2)
+                                 if max(abs(capture[2*i]), abs(capture[2*i+1])) > .001)
+            offset = min(range(max(0, control_onset-960), control_onset+961),
+                key=lambda o: sum((capture[2*(o+i)+ch]-expected_live[2*i+ch])**2
+                                  for i in probe for ch in (0,1)))
+            assert offset+96000+4800 <= len(capture)//2, (label, "short capture", offset, len(capture))
+            residual = [abs(capture[2*offset+i]-sample)
+                        for i, sample in enumerate(expected_live)]
+            print(label, "alignment", offset, "nonzero bounds", nonzero_bounds(capture, offset),
+                  "startup max", max(residual[:1920]), "interior max", max(residual[1920:168000]),
+                  "fade max", max(residual[168000:]), "tail max",
+                  max(map(abs, capture[2*(offset+96000):2*(offset+100800)])), flush=True)
+        fast_capture = array.array("f")
+        _, token = measure(lambda e: effects(e, unity_join, 2, 2, .25, None, 0,
+                               c.byref(window), 1, 0, flags), 1, False, timeline_seconds=2,
+                               captured=fast_capture, warm_latency_ms=5)
+        assert token == 0
+        report_control("Timed v5 low-latency warm control", fast_capture)
+
+        # Independently route the same rendered PCM (before the live master
+        # ramp) through the actual OCF file player, with a silent suffix.
+        # This keeps the SAME two-second audible material and lets the
+        # physical backend consume the ending before later logical expiry.
+        # It deliberately does not pretend to be the v5 timeline timer.
+        padded = Path(folder) / "timed-reference-with-silent-suffix.wav"
+        with wave.open(str(padded), "wb") as out:
+            out.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+            out.writeframes(b"".join(struct.pack("<h", max(-32768, min(32767,
+                round(sample*32768)))) for sample in decoded_effect) + bytes(9600*4))
+        # Leave 100ms silence before the independent 2.1s timed cutoff.
+        # Repeat avoids natural-file EOF credit; state/receipt must stay non-crediting.
+        padded_capture = array.array("f")
+        _, token = measure(lambda e: preview(e, os.fsencode(padded), 1, 2.1, 0),
+                           1, False, captured=padded_capture)
+        assert token == 0
+        report_control("OCF file player with silent-suffix control", padded_capture)
     assert error < .002 and tail_peak < .002, ('timed PCM/FLAC mismatch', aligned, error, tail_peak)
     print(f'Complete 96000-frame live/FLAC match including live startup ramp and ending fade: max error {error:.6f}, post-expiry peak {tail_peak:.6f}', flush=True)
     print(f"v5 C1/noise/chime/timer fade: live peaks {live}, FLAC peaks {rendered}, ending {final_peaks}")
