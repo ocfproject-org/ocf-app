@@ -35,7 +35,7 @@ class RegisterRegularLocaleTests(unittest.TestCase):
         gate.stage_payload(self.root, self.inputs, self.payload, self.expected)
 
     def test_register_exact_pair_and_preserve_english(self):
-        register.register(self.root, self.payload, self.pins)
+        register.register(self.root, self.payload, self.pins, identity=("github-preview", "a" * 40, "0.1.0-alpha.1", 2001))
         assert len(self.pubspec.read_text().splitlines()) == 21
         gate.verified_bytes(self.root, self.expected["english"])
         gate.verified_bytes(self.root, self.expected["localized"])
@@ -49,6 +49,42 @@ class RegisterRegularLocaleTests(unittest.TestCase):
             register.register(self.root, self.payload, self.pins)
         assert self.pubspec.read_bytes() == original
         assert not (self.root / gate.RECEIPT).exists()
+
+    def test_wrong_channel_revision_version_or_code_leaves_source_untouched(self):
+        original = self.pubspec.read_bytes()
+        for identity in (
+            ("play", "a" * 40, "0.1.0-alpha.1", 1),
+            ("github-preview", "b" * 40, "0.1.0-alpha.1", 2001),
+            ("github-preview", "a" * 40, "0.1.0-alpha.2", 2002),
+            ("github-preview", "a" * 40, "0.1.0-alpha.1", 2002),
+        ):
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                register.register(self.root, self.payload, self.pins, identity=identity)
+            assert self.pubspec.read_bytes() == original
+            assert not (self.root / gate.RECEIPT).exists()
+
+    def test_cli_requires_complete_release_identity_before_writes(self):
+        paths = [str(self.root), str(self.payload)]
+        flags = ["--channel", "github-preview", "--app-revision", "a" * 40,
+                 "--version-name", "0.1.0-alpha.1", "--version-code", "2001"]
+        original = self.pubspec.read_bytes()
+        for argv in (paths, paths + flags[:-2], paths + flags + ["--test-use-receipt-identity"]):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit):
+                register.parse_registration_args(argv)
+            assert self.pubspec.read_bytes() == original
+            assert not (self.root / gate.RECEIPT).exists()
+        args, identity = register.parse_registration_args(paths + flags)
+        assert args.source == self.root and args.payload == self.payload
+        assert identity == ("github-preview", "a" * 40, "0.1.0-alpha.1", 2001)
+
+    def test_explicit_fixture_compatibility_still_verifies_receipt_and_assets(self):
+        args, identity = register.parse_registration_args([
+            str(self.root), str(self.payload), "--test-use-receipt-identity"])
+        assert identity is None
+        register.register(args.source, args.payload, self.pins, identity=identity)
+        gate.verified_bytes(self.root, self.expected["english"])
+        gate.verified_bytes(self.root, self.expected["localized"])
+        assert (self.root / gate.RECEIPT).read_bytes() == gate.encode(self.expected)
 
     def test_refuse_real_checkout(self):
         (self.root / ".git").mkdir()

@@ -94,7 +94,8 @@ case "$mode" in
   preview-x64) abi=x64; platform=android-x64 ;;
   play) channel=play; code=990022; abi=arm64-x64; platform=android-arm64,android-x64 ;;
 esac
-python3 "$root/packaging/register-regular-locale-payload.py" "$work" "$scratch/$channel"
+python3 "$root/packaging/register-regular-locale-payload.py" "$work" "$scratch/$channel" \
+  --channel "$channel" --app-revision "$source_sha" --version-name "$version" --version-code "$code"
 export OCF_REGULAR_LOCALE_FIXTURES="$scratch/$channel"
 export OCF_ANDROID_SIGNING_DIR="$scratch/empty-signing"
 unset OCF_LABS_NATIVE_LIBS OCF_PROJECTM_NOTICES OCF_ANDROID_DIRECT_GITHUB_INSTALL

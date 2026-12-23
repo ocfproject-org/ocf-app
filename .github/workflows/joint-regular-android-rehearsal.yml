@@ -81,7 +81,7 @@ jobs:
           echo "$RUNNER_TEMP/locale-python/bin" >> "$GITHUB_PATH"
       - name: Verify exact product locale and measured renderer package
         env:
-          SOURCE: e3a24ce6116e01c9ee39c338999b604251b37ea5
+          SOURCE: 19b3b6aa1fa7fc4fe6dde9cc3c3dfcc13a6432e8
           TARGET: ${{ matrix.target }}
         run: |
           git cat-file -e "$SOURCE^{commit}"
