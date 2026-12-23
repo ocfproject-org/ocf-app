@@ -117,10 +117,10 @@ void main() {
         await tester.tap(open);
         await tester.pumpAndSettle();
         final time = find.ancestor(
-          of: find.text(copy.mixUiFirstClip),
+          of: find.text('First spoken clip after (seconds)'),
           matching: find.byType(TextFormField),
         );
-        final save = find.widgetWithText(OutlinedButton, copy.mixUiSaveDevice);
+        final save = find.widgetWithText(OutlinedButton, 'Save mix on this device');
         await reveal(time);
         await tester.enterText(time, 'invalid');
         await reveal(save);
