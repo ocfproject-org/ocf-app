@@ -1,0 +1,30 @@
+name: Cumulative release helper static contract
+
+on:
+  push:
+    branches: [test/cumulative-release-helper-contract-20261223]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Verify isolated source helpers and compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 20ba408d822b72cfbca514b579b97083f10d5489
+          persist-credentials: false
+      - name: Check exact source receipt and static packaging contracts
+        run: |
+          test "$(git rev-parse HEAD)" = "20ba408d822b72cfbca514b579b97083f10d5489"
+          python3 -m unittest discover -v -s packaging/tests -p test_ordinary_release_wiring.py
+          python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_register.py
+          python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_payload.py
+          python3 -m unittest discover -v -s packaging/tests -p test_apple_regular_locale.py
+          python3 packaging/check-release-fragments.py
+          git diff --exit-code -- .github/workflows/app-release-candidates.yml release-notes/fragments
