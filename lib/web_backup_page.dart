@@ -120,7 +120,9 @@ class _WebBackupPageState extends State<WebBackupPage> {
     children: [
       TextButton(
         onPressed: () => setState(() => _show = _show == key ? null : key),
-        child: Text('${_show == key ? 'Hide' : 'Show'} $name ($count)'),
+        child: Text(
+          _copy.section(_show == key, name, count),
+        ),
       ),
       if (_show == key) ...contents(),
     ],
@@ -133,8 +135,8 @@ class _WebBackupPageState extends State<WebBackupPage> {
     WebBackupScope.unified => _copy.web('Site backup'),
   };
 
-  static String _counts(ImportCounts counts) =>
-      '${counts.added} new · ${counts.duplicates} already saved · ${counts.conflicts} conflicts';
+  String _counts(ImportCounts counts) =>
+      _copy.counts(counts.added, counts.duplicates, counts.conflicts);
 
   @override
   Widget build(BuildContext context) {
