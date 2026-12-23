@@ -200,3 +200,44 @@ mixed C leaves B, source-authority and transport failure, prior-generation
 fallback and existing English text/behavior unchanged on each filesystem.
 Do not enable a runtime or announce downloadable pack support based on
 these carried host tests alone.
+
+
+## Read-only v1 route projection (source-only)
+
+`OfficialLocaleReadingProjection` captures one already admitted
+`OfficialLocaleSnapshot`, using one exact locale and one independently
+verified Audio inventory resolver. It concretely projects the safe subset
+of v1: ordered function rows (including text-only functions), searchable
+title/cues, stable-ID details, ordered resolved source paragraphs, and
+original `OfficialAudio` offers. Capture verifies each offer's Audio
+revision, function, asset, edition, and language against its reference,
+and an unavailable or cross-revision offer rejects the whole projection.
+It never reconstructs an offer from a locale reference. It keeps reading
+locale distinct from recording locale, even if both are English; current
+canonical text is not attributed to an older audio recording. A new
+route can capture a newer generation; an open route cannot mix it with
+the old one. Existing shipped English and its existing product routes
+are not changed.
+
+`official_locale_reading_projection_test.dart` exercises independently
+supplied synthetic Audio offers plus the 59→60 real parser/store shape,
+captured A vs coherent B and rejected C, immutable detail/search/command
+identity, text-only rows, and wrong-inventory/edition/language rejection.
+This is a host test of reusable route data, not an installed or activated
+route. There is no new menu, UI selector, publisher trust, network path,
+or recorder path. 
+
+Core PR #91's private source-generation receipt verifies all 15
+component identities, exact revision and bytes, with separately pinned
+English components, but deliberately denies publication, recording,
+and authored timing authority. Its raw Preparation inventory and guide
+/event evidence are not an agreed runtime schema. Do not treat the
+read-only v1 projection as full locale availability: it lacks guide
+description/procedure/category and cue roles, historical evidence,
+affirmations, resolved Preparation Learning and exact personal snippet
+timing. My Morning persistent rows still use their verified role and
+source fingerprint. The existing bundled/verified routes remain
+authoritative. Final runtime integration needs a genuinely admitted
+full companion generation with these fields and exact recorder timing,
+then all actual product routes sharing the same generation, followed
+by same-build installed offline checks.
