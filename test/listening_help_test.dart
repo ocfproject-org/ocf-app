@@ -33,47 +33,53 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: ListeningHelpPage(
-            load: () async => ListeningHelp.parse(asset.readAsStringSync()),
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: ListeningHelpPage(
+              load: () async => ListeningHelp.parse(asset.readAsStringSync()),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final field = find.byType(TextField);
-      final editable = find.descendant(
-        of: field,
-        matching: find.byType(EditableText),
-      );
-      final named = find.bySemanticsLabel(label, skipOffstage: false);
-      final matches = find.widgetWithText(ListTile, result);
-      data() => tester.getSemantics(editable).getSemanticsData();
-      expect(find.text(label), findsOneWidget);
-      expect(data().label, label);
-      expect(data().value, isEmpty);
-      expect(data().flagsCollection.isTextField, isTrue);
-      expect(named, findsOneWidget);
-      await tester.tap(field);
-      await tester.pumpAndSettle();
-      expect(data().label, label);
-      expect(data().hasAction(SemanticsAction.setText), isTrue);
-      await tester.enterText(field, result);
-      await tester.pumpAndSettle();
-      expect(data().label, label);
-      expect(data().value, result);
-      expect(named, findsOneWidget);
-      expect(matches, findsWidgets);
-      await tester.enterText(field, '');
-      await tester.pumpAndSettle();
-      expect(data().label, label);
-      expect(data().value, isEmpty);
-      expect(named, findsOneWidget);
-      expect(matches, findsNothing);
+        );
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        final editable = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+        );
+        final named = find.bySemanticsLabel(label, skipOffstage: false);
+        final matches = find.widgetWithText(ListTile, result);
+        data() => tester.getSemantics(editable).getSemanticsData();
+        expect(find.text(label), findsOneWidget);
+        expect(data().label, label);
+        expect(data().value, isEmpty);
+        expect(data().flagsCollection.isTextField, isTrue);
+        expect(named, findsOneWidget);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().hasAction(SemanticsAction.setText), isTrue);
+        await tester.enterText(field, result);
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().value, result);
+        expect(named, findsOneWidget);
+        expect(matches, findsWidgets);
+        await tester.enterText(field, '');
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().value, isEmpty);
+        expect(named, findsOneWidget);
+        expect(matches, findsNothing);
+      } finally {
+        semantics.dispose();
+      }
     });
   }
 
