@@ -4,6 +4,13 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 flutter=${FLUTTER:-flutter}
 output=$(realpath -m "${1:?usage: build-linux-preview.sh OUTPUT_DEB}")
+staged_locale=false
+case "${2:-}" in
+    '') ;;
+    --staged-locale-source) staged_locale=true ;;
+    *) echo 'Unknown Linux preview build option.' >&2; exit 2 ;;
+esac
+[[ $# -le 2 ]]
 cd "$root"
 line=${OCF_LINUX_PREVIEW_VERSION:-$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)}
 [[ $line =~ ^([0-9]+[.][0-9]+[.][0-9]+)-([a-z]+[.][0-9]+)[+]([0-9]+)$ ]]
@@ -24,6 +31,24 @@ if [[ $experimental == 1 && -z ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
     exit 2
 fi
 channel_args=()
+locale_args=()
+if [[ "$staged_locale" == true ]]; then
+    [[ "${OCF_DESKTOP_LOCALE_PAYLOAD:-0}" == 1 &&
+       "${OCF_DESKTOP_LOCALE_REVISION:-}" =~ ^[0-9a-f]{40}$ &&
+       "${OCF_DESKTOP_LOCALE_VERSION:-}" == "${version%+*}" &&
+       "${OCF_DESKTOP_LOCALE_BUILD:-}" == "$build" &&
+       "${SOURCE_DATE_EPOCH:-}" =~ ^[0-9]+$ &&
+       "${OCF_FROZEN_CHANGELOG_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]
+    [[ "$(sha256sum CHANGELOG.md | cut -d ' ' -f 1)" == "$OCF_FROZEN_CHANGELOG_SHA256" ]]
+    locale_gate=(python3 packaging/regular-locale-payload.py --channel github-linux-deb
+        --app-revision "$OCF_DESKTOP_LOCALE_REVISION" --version-name "${version%+*}" --version-code "$build")
+    "${locale_gate[@]}" verify-desktop-tree "$root"
+    "$flutter" --no-version-check pub get --enforce-lockfile
+    locale_args+=(--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true)
+elif [[ "${OCF_DESKTOP_LOCALE_PAYLOAD:-0}" == 1 ]]; then
+    echo 'Locale-marked build requires --staged-locale-source.' >&2
+    exit 2
+fi
 if [[ ${OCF_OFFICIAL_GITHUB_LINUX_DEB:-0} == 1 ]]; then
     channel_args+=(--dart-define=OCF_DESKTOP_GITHUB_PACKAGE=ocf-github-linux-deb-v1)
 fi
@@ -40,10 +65,15 @@ if [[ -n ${OCF_LINUX_VISUALIZER_PREFIX:-} ]]; then
         )
     fi
 fi
-"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" \
+"$flutter" --no-version-check build linux --release --no-pub "${visualizer_args[@]}" "${channel_args[@]}" "${locale_args[@]}" \
     --dart-define="OCF_APP_VERSION=${version%+*}" \
     --dart-define="OCF_APP_BUILD=$build" \
     --dart-define="OCF_APP_BUILD_DATE_UTC=$date_utc"
+if [[ "$staged_locale" == true ]]; then
+    bundle=build/linux/x64/release/bundle/data/flutter_assets
+    "${locale_gate[@]}" verify-desktop-tree "$bundle"
+    cmp -- CHANGELOG.md "$bundle/CHANGELOG.md"
+fi
 if [[ $experimental == 1 ]]; then
     bash "$root/packaging/check-linux-measured-engine.sh" build/linux/x64/release/bundle/lib/libocf_engine.so
 fi

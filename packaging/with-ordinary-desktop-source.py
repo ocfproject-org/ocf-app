@@ -66,6 +66,8 @@ def staged_source(repo, scratch, source, channel, version, build, notes, notes_s
             "OCF_DESKTOP_LOCALE_VERSION": version,
             "OCF_DESKTOP_LOCALE_BUILD": str(build),
             "SOURCE_DATE_EPOCH": epoch,
+            "OCF_FROZEN_CHANGELOG_SHA256": notes_sha,
+            "OCF_LINUX_PREVIEW_VERSION": f"{version}+{build}",
         }
 
 
