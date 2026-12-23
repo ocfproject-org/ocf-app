@@ -5635,6 +5635,101 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Reproduzir mesmo assim';
+
+  @override
+  String get practiceCategoryLettingGo => 'Desapego e crenças';
+
+  @override
+  String get practiceCategorySelfKindness =>
+      'Gentileza consigo e respeito ao corpo';
+
+  @override
+  String get practiceCategoryConfidence => 'Confiança e limites';
+
+  @override
+  String get practiceCategoryCalm => 'Calma e equilíbrio';
+
+  @override
+  String get practiceCategoryPurpose => 'Propósito e valores';
+
+  @override
+  String get practiceCategoryGratitude => 'Gratidão e oportunidades';
+
+  @override
+  String get practiceCategoryConnection => 'Amor e amizade';
+
+  @override
+  String get practiceCategoryCreativity => 'Criatividade';
+
+  @override
+  String get practiceCategoryFollowThrough => 'Motivação e perseverança';
+
+  @override
+  String get practiceCategoryLearning => 'Aprendizado e foco';
+
+  @override
+  String get practiceCategoryWork => 'Trabalho e colaboração';
+
+  @override
+  String get practiceCategoryPerspective =>
+      'Perspectiva e escolhas do dia a dia';
+
+  @override
+  String get prInvalidDraft =>
+      'Digite uma afirmação de 1 a 500 caracteres e escolha uma categoria válida.';
+
+  @override
+  String get prLibraryFull => 'A biblioteca de afirmações pessoais está cheia.';
+
+  @override
+  String get prNoLongerExists => 'Esta afirmação não existe mais.';
+
+  @override
+  String get prSavedDataUnreadable =>
+      'Não foi possível ler os dados salvos do site; nada foi alterado.';
+
+  @override
+  String get prSavedLibraryLimit =>
+      'A biblioteca salva do site atingiu o limite de tamanho.';
+
+  @override
+  String get mrRoutineChanged =>
+      'Sua rotina foi alterada em outro lugar. Abra o editor novamente antes de salvar.';
+
+  @override
+  String get mrAffirmationsChanged =>
+      'Suas afirmações da manhã foram alteradas em outro lugar. Abra o editor novamente antes de salvar.';
+
+  @override
+  String get atSavedNotPinned =>
+      'A faixa foi salva, mas não foi possível fixá-la. Você pode adicioná-la em Minha manhã.';
+
+  @override
+  String get atChooseAffirmationRecording =>
+      'Escolha uma gravação de afirmação.';
+
+  @override
+  String get atChooseSoundBed =>
+      'Escolha uma base sonora ou uma gravação de ambiente.';
+
+  @override
+  String get atRestoreMissingAudio =>
+      'Restaure o áudio ausente antes de salvar esta sessão.';
+
+  @override
+  String get atIdenticalSession =>
+      'Já existe uma sessão salva idêntica. Nenhuma sessão ou atalho foi alterado.';
+
+  @override
+  String get atRecipeTooLarge => 'Esta configuração de sessão é grande demais.';
+
+  @override
+  String get atSessionStorageUnavailable =>
+      'O armazenamento de sessões salvas não está disponível.';
+
+  @override
+  String get atAddBlockBeforeSave =>
+      'Adicione um bloco antes de salvar esta sessão.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

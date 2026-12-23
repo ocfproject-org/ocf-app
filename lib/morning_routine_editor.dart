@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'function_cue_style.dart';
+import 'l10n/practice_boundary_copy.dart';
 import 'l10n/strings.dart';
 import 'web_backup.dart';
 import 'morning_cue_catalog.dart';
@@ -156,7 +157,7 @@ class _MorningRoutineEditorState extends State<MorningRoutineEditor> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = error.message;
+        _error = morningRoutineError(ocfStrings(context), error);
       });
     } catch (_) {
       if (!mounted) return;

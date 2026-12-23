@@ -5560,4 +5560,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Play anyway';
+
+  @override
+  String get practiceCategoryLettingGo => 'Letting go & beliefs';
+
+  @override
+  String get practiceCategorySelfKindness => 'Self-kindness & body respect';
+
+  @override
+  String get practiceCategoryConfidence => 'Confidence & boundaries';
+
+  @override
+  String get practiceCategoryCalm => 'Calm & steadiness';
+
+  @override
+  String get practiceCategoryPurpose => 'Purpose & values';
+
+  @override
+  String get practiceCategoryGratitude => 'Gratitude & opportunity';
+
+  @override
+  String get practiceCategoryConnection => 'Love & friendship';
+
+  @override
+  String get practiceCategoryCreativity => 'Creativity';
+
+  @override
+  String get practiceCategoryFollowThrough => 'Motivation & follow-through';
+
+  @override
+  String get practiceCategoryLearning => 'Learning & focus';
+
+  @override
+  String get practiceCategoryWork => 'Work & teamwork';
+
+  @override
+  String get practiceCategoryPerspective => 'Perspective & everyday choices';
+
+  @override
+  String get prInvalidDraft =>
+      'Enter an affirmation from 1 to 500 characters and a valid category.';
+
+  @override
+  String get prLibraryFull => 'The personal affirmation library is full.';
+
+  @override
+  String get prNoLongerExists => 'This affirmation no longer exists.';
+
+  @override
+  String get prSavedDataUnreadable =>
+      'Saved website data is unreadable; nothing changed.';
+
+  @override
+  String get prSavedLibraryLimit =>
+      'The saved website library has reached its size limit.';
+
+  @override
+  String get mrRoutineChanged =>
+      'Your routine changed elsewhere. Reopen the editor before saving.';
+
+  @override
+  String get mrAffirmationsChanged =>
+      'Your morning affirmations changed elsewhere. Reopen the editor before saving.';
+
+  @override
+  String get atSavedNotPinned =>
+      'Track saved, but it could not be pinned. You can add it from My Morning.';
+
+  @override
+  String get atChooseAffirmationRecording => 'Choose an affirmation recording.';
+
+  @override
+  String get atChooseSoundBed => 'Choose a sound bed or ambience recording.';
+
+  @override
+  String get atRestoreMissingAudio =>
+      'Restore the missing audio before saving this session.';
+
+  @override
+  String get atIdenticalSession =>
+      'An identical saved session already exists. No sessions or shortcuts were changed.';
+
+  @override
+  String get atRecipeTooLarge => 'This session recipe is too large.';
+
+  @override
+  String get atSessionStorageUnavailable =>
+      'Saved session storage is unavailable.';
+
+  @override
+  String get atAddBlockBeforeSave => 'Add a block before saving this session.';
 }

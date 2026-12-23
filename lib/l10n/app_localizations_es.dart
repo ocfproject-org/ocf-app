@@ -5666,4 +5666,101 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Reproducir de todos modos';
+
+  @override
+  String get practiceCategoryLettingGo => 'Soltar y creencias';
+
+  @override
+  String get practiceCategorySelfKindness =>
+      'Amabilidad contigo y respeto al cuerpo';
+
+  @override
+  String get practiceCategoryConfidence => 'Confianza y límites';
+
+  @override
+  String get practiceCategoryCalm => 'Calma y estabilidad';
+
+  @override
+  String get practiceCategoryPurpose => 'Propósito y valores';
+
+  @override
+  String get practiceCategoryGratitude => 'Gratitud y oportunidades';
+
+  @override
+  String get practiceCategoryConnection => 'Amor y amistad';
+
+  @override
+  String get practiceCategoryCreativity => 'Creatividad';
+
+  @override
+  String get practiceCategoryFollowThrough => 'Motivación y constancia';
+
+  @override
+  String get practiceCategoryLearning => 'Aprendizaje y concentración';
+
+  @override
+  String get practiceCategoryWork => 'Trabajo y colaboración';
+
+  @override
+  String get practiceCategoryPerspective =>
+      'Perspectiva y decisiones cotidianas';
+
+  @override
+  String get prInvalidDraft =>
+      'Escribe una afirmación de entre 1 y 500 caracteres y elige una categoría válida.';
+
+  @override
+  String get prLibraryFull =>
+      'La biblioteca de afirmaciones personales está llena.';
+
+  @override
+  String get prNoLongerExists => 'Esta afirmación ya no existe.';
+
+  @override
+  String get prSavedDataUnreadable =>
+      'No se pueden leer los datos guardados del sitio web; no se modificó nada.';
+
+  @override
+  String get prSavedLibraryLimit =>
+      'La biblioteca guardada del sitio web alcanzó su límite de tamaño.';
+
+  @override
+  String get mrRoutineChanged =>
+      'Tu rutina cambió en otro lugar. Vuelve a abrir el editor antes de guardar.';
+
+  @override
+  String get mrAffirmationsChanged =>
+      'Tus afirmaciones de la mañana cambiaron en otro lugar. Vuelve a abrir el editor antes de guardar.';
+
+  @override
+  String get atSavedNotPinned =>
+      'La pista se guardó, pero no se pudo fijar. Puedes añadirla desde Mi mañana.';
+
+  @override
+  String get atChooseAffirmationRecording =>
+      'Elige una grabación de afirmaciones.';
+
+  @override
+  String get atChooseSoundBed =>
+      'Elige una base sonora o una grabación de ambiente.';
+
+  @override
+  String get atRestoreMissingAudio =>
+      'Restaura el audio que falta antes de guardar esta sesión.';
+
+  @override
+  String get atIdenticalSession =>
+      'Ya existe una sesión guardada idéntica. No se modificó ninguna sesión ni acceso directo.';
+
+  @override
+  String get atRecipeTooLarge =>
+      'Esta configuración de sesión es demasiado grande.';
+
+  @override
+  String get atSessionStorageUnavailable =>
+      'El almacenamiento de sesiones guardadas no está disponible.';
+
+  @override
+  String get atAddBlockBeforeSave =>
+      'Añade un bloque antes de guardar esta sesión.';
 }

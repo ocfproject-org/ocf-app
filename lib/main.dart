@@ -2018,9 +2018,7 @@ class _ListeningPageState extends State<ListeningPage>
               try {
                 await shelf.pin(saved.id);
               } catch (_) {
-                throw const FormatException(
-                  'Track saved, but it could not be pinned. You can add it from My Morning.',
-                );
+                throw const AffirmationTrackPinFailure();
               }
             }
           },

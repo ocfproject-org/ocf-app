@@ -9315,6 +9315,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play anyway'**
   String get playbackEffectsContinue;
+
+  /// No description provided for @practiceCategoryLettingGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Letting go & beliefs'**
+  String get practiceCategoryLettingGo;
+
+  /// No description provided for @practiceCategorySelfKindness.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-kindness & body respect'**
+  String get practiceCategorySelfKindness;
+
+  /// No description provided for @practiceCategoryConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence & boundaries'**
+  String get practiceCategoryConfidence;
+
+  /// No description provided for @practiceCategoryCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm & steadiness'**
+  String get practiceCategoryCalm;
+
+  /// No description provided for @practiceCategoryPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose & values'**
+  String get practiceCategoryPurpose;
+
+  /// No description provided for @practiceCategoryGratitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Gratitude & opportunity'**
+  String get practiceCategoryGratitude;
+
+  /// No description provided for @practiceCategoryConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Love & friendship'**
+  String get practiceCategoryConnection;
+
+  /// No description provided for @practiceCategoryCreativity.
+  ///
+  /// In en, this message translates to:
+  /// **'Creativity'**
+  String get practiceCategoryCreativity;
+
+  /// No description provided for @practiceCategoryFollowThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Motivation & follow-through'**
+  String get practiceCategoryFollowThrough;
+
+  /// No description provided for @practiceCategoryLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning & focus'**
+  String get practiceCategoryLearning;
+
+  /// No description provided for @practiceCategoryWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work & teamwork'**
+  String get practiceCategoryWork;
+
+  /// No description provided for @practiceCategoryPerspective.
+  ///
+  /// In en, this message translates to:
+  /// **'Perspective & everyday choices'**
+  String get practiceCategoryPerspective;
+
+  /// No description provided for @prInvalidDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an affirmation from 1 to 500 characters and a valid category.'**
+  String get prInvalidDraft;
+
+  /// No description provided for @prLibraryFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The personal affirmation library is full.'**
+  String get prLibraryFull;
+
+  /// No description provided for @prNoLongerExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This affirmation no longer exists.'**
+  String get prNoLongerExists;
+
+  /// No description provided for @prSavedDataUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved website data is unreadable; nothing changed.'**
+  String get prSavedDataUnreadable;
+
+  /// No description provided for @prSavedLibraryLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved website library has reached its size limit.'**
+  String get prSavedLibraryLimit;
+
+  /// No description provided for @mrRoutineChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your routine changed elsewhere. Reopen the editor before saving.'**
+  String get mrRoutineChanged;
+
+  /// No description provided for @mrAffirmationsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your morning affirmations changed elsewhere. Reopen the editor before saving.'**
+  String get mrAffirmationsChanged;
+
+  /// No description provided for @atSavedNotPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved, but it could not be pinned. You can add it from My Morning.'**
+  String get atSavedNotPinned;
+
+  /// No description provided for @atChooseAffirmationRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an affirmation recording.'**
+  String get atChooseAffirmationRecording;
+
+  /// No description provided for @atChooseSoundBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sound bed or ambience recording.'**
+  String get atChooseSoundBed;
+
+  /// No description provided for @atRestoreMissingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the missing audio before saving this session.'**
+  String get atRestoreMissingAudio;
+
+  /// No description provided for @atIdenticalSession.
+  ///
+  /// In en, this message translates to:
+  /// **'An identical saved session already exists. No sessions or shortcuts were changed.'**
+  String get atIdenticalSession;
+
+  /// No description provided for @atRecipeTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This session recipe is too large.'**
+  String get atRecipeTooLarge;
+
+  /// No description provided for @atSessionStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved session storage is unavailable.'**
+  String get atSessionStorageUnavailable;
+
+  /// No description provided for @atAddBlockBeforeSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a block before saving this session.'**
+  String get atAddBlockBeforeSave;
 }
 
 class _AppLocalizationsDelegate
