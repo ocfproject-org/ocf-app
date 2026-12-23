@@ -34,6 +34,7 @@ import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_store.dart';
 import 'l10n/library_copy.dart';
+import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
 import 'affirmation_track.dart';
 import 'morning_playback.dart';
@@ -418,6 +419,7 @@ class _ListeningPageState extends State<ListeningPage>
     bool paused,
     bool preparing,
     QuickBackground background,
+    OfficialFocusBed? focusBed,
   })?>(null);
   MaterialPageRoute<void>? _playerRoute, _officialRoute;
 
@@ -434,6 +436,7 @@ class _ListeningPageState extends State<ListeningPage>
             paused: _state == PlaybackState.paused,
             preparing: _preparing,
             background: _playingQuickBackground,
+            focusBed: _playingQuickFocusBed,
           )
         : null;
     _playerChanges.value++;
@@ -454,7 +457,8 @@ class _ListeningPageState extends State<ListeningPage>
           ? l10n.paused
           : l10n.playing;
       return MiniPlayer(
-        title: playback.title,
+        title: playback.focusBed?.displaySelectionTitle(l10n, playback.title) ??
+            playback.title,
         status: playback.background.appendTo(status, l10n),
         paused: playback.paused,
         open: _openNowPlaying,
@@ -537,7 +541,10 @@ class _ListeningPageState extends State<ListeningPage>
   CustomPresentation? _playingCustom;
   Future<Uint8List?>? _generatedCover;
 
+  OfficialFocusBed? _playingQuickFocusBed;
+
   void _clearArtwork() {
+    _playingQuickFocusBed = null;
     _quickPlaybackEnd = null;
     _playingQuickBackground = QuickBackground.none;
     _artworkTransfer?.cancel();
@@ -1568,7 +1575,7 @@ class _ListeningPageState extends State<ListeningPage>
             quickDownloads: _quickPresetDownloads,
             pickerLabel: l10n.quickPresetPicker,
             searchable: true,
-            onSelected: (_, item) => choose(item),
+            onSelected: (bed, item) => choose(item, bed: bed),
           ),
           pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
               ? library.pickQuickPlayFile
@@ -1610,7 +1617,8 @@ class _ListeningPageState extends State<ListeningPage>
         throw FormatException(l10n.quickInvalidEnd);
       }
       final token = await preparePlayback(
-        title: selected.title,
+        title: selection.focusBed?.displaySelectionTitle(l10n, selected.title) ??
+            selected.title,
         subtitle: selection.background.appendTo(mode, l10n),
       );
       if (!mounted || _hasPlayback(engine.state)) return;
@@ -1647,8 +1655,9 @@ class _ListeningPageState extends State<ListeningPage>
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
-      _playingMode = mode;
+      _playingMode = 'Quick Play';
       _playingQuickBackground = selection.background;
+      _playingQuickFocusBed = selection.focusBed;
       _quickPlaybackEnd = endAt;
       _showSystemCover(token);
       setState(() => _media = media);
@@ -1730,7 +1739,11 @@ class _ListeningPageState extends State<ListeningPage>
           : 'Custom · based on ${chosen.templateOrigin!.label}';
       if (!mounted || !await playbackEffects.allow(context)) return;
       if (!mounted) return;
-      final token = await preparePlayback(title: chosen.title, subtitle: mode);
+      final words = PlaybackCopy(ocfStrings(context));
+      final token = await preparePlayback(
+        title: chosen.title,
+        subtitle: words.playbackMode(mode),
+      );
       if (!mounted) return;
       _collectPersonalFunction(engine);
       engine.playTimeline(
@@ -1754,7 +1767,9 @@ class _ListeningPageState extends State<ListeningPage>
       _playingCustom = custom;
       _playingArtwork = selection.artwork;
       if (_playingArtwork == null) {
-        _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
+        _generatedCover = custom
+          .makeCover(copy: ocfStrings(context))
+          .onError<Exception>((_, _) => null);
       }
       _showSystemCover(token);
       _read();
@@ -1881,7 +1896,7 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
-        subtitle: 'Saved custom mix',
+        subtitle: ocfStrings(context).playerSavedMix,
       );
       if (!mounted) return;
       final fade = mix.fade && mix.timer > 0
@@ -2102,7 +2117,9 @@ class _ListeningPageState extends State<ListeningPage>
     _playingCustom = custom;
     _playingArtwork = artwork;
     if (artwork == null) {
-      _generatedCover = custom.makeCover().onError<Exception>((_, _) => null);
+      _generatedCover = custom
+          .makeCover(copy: ocfStrings(context))
+          .onError<Exception>((_, _) => null);
     }
   }
 
@@ -3081,9 +3098,10 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final resuming = requestedFrom == PlaybackState.paused;
+      final words = PlaybackCopy(ocfStrings(context));
       final title = _useMix
           ? _packTitle
-          : source?.title ?? 'Generated stereo noise';
+          : source?.title ?? words.generatedNoise;
       final mode = _useMix ? 'Custom mix' : 'Local audio';
       if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
         return;
@@ -3092,7 +3110,7 @@ class _ListeningPageState extends State<ListeningPage>
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,
-          subtitle: resuming ? null : mode,
+          subtitle: resuming ? null : words.playbackMode(mode),
         ),
         requestedFrom: requestedFrom,
         isMounted: () => mounted,
@@ -3125,7 +3143,10 @@ class _ListeningPageState extends State<ListeningPage>
       _read();
       if (!resuming) _openNowPlaying();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error =
+            PlaybackCopy(ocfStrings(context)).playbackError(error.toString()));
+      }
     } finally {
       if (mounted) {
         setState(() => _preparing = false);
@@ -3193,7 +3214,8 @@ class _ListeningPageState extends State<ListeningPage>
       action(engine);
       _read();
     } catch (error) {
-      setState(() => _error = error.toString());
+      setState(() => _error =
+          PlaybackCopy(ocfStrings(context)).playbackError(error.toString()));
       _read();
     } finally {
       _signalPlayer();
@@ -3224,17 +3246,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
-    const basedOn = 'Custom · based on ';
-    final mode = switch (_playingMode) {
-      'Custom mix' => l10n.customMix,
-      'Local audio' => l10n.playerLocal,
-      'Saved custom mix' => l10n.playerSavedMix,
-      'Custom timeline' => l10n.playerTimeline,
-      'Original recording' => l10n.playerOriginal,
-      final value when value.startsWith(basedOn) =>
-        l10n.playerBasedOn(value.substring(basedOn.length)),
-      _ => _playingMode,
-    };
+    final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
     final custom = _playingCustom;
     final quickEnd = _quickPlaybackEnd;
     final local = MaterialLocalizations.of(context);
@@ -3261,11 +3273,13 @@ class _ListeningPageState extends State<ListeningPage>
         ),
       ),
       body: NowPlayingPanel(
-        title: _playingTitle,
+        title: _playingQuickFocusBed
+                ?.displaySelectionTitle(l10n, _playingTitle) ??
+            _playingTitle,
         mode: _playingQuickBackground.appendTo(mode, l10n),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
-        details: _playingCustom?.layers ?? const [],
+        details: custom?.layersFor(l10n) ?? const [],
         extraControls: canShowEyesOpen(
           isAndroid: Platform.isAndroid,
           hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
@@ -3346,21 +3360,13 @@ class _ListeningPageState extends State<ListeningPage>
       PlaybackState.expired => l10n.timerEnded,
       PlaybackState.failed => l10n.decodeFailed,
     };
-    final timers = <int, String>{
-      0: 'Off',
-      10: '10 seconds (test)',
-      60: '1 minute',
-      300: '5 minutes',
-      900: '15 minutes',
-      1800: '30 minutes',
-      3600: '1 hour',
-      10800: '3 hours',
-      28800: '8 hours',
-    };
-    timers.putIfAbsent(_seconds, () => '$_seconds seconds');
+    final playbackWords = PlaybackCopy(l10n);
+    final timers = <int>{0, 10, 60, 300, 900, 1800, 3600, 10800, 28800, _seconds};
     final time = _remaining < 0
-        ? ''
-        : ' · ${_remaining ~/ 60}:${(_remaining % 60).toString().padLeft(2, '0')} remaining';
+        ? null
+        : l10n.playerRemaining(
+            '${_remaining ~/ 60}:${(_remaining % 60).toString().padLeft(2, '0')}',
+          );
 
     final enabled = _engine != null;
     final source = _source;
@@ -3525,13 +3531,13 @@ class _ListeningPageState extends State<ListeningPage>
                               key: ValueKey(_selected),
                               isExpanded: true,
                               initialValue: source?.key ?? '',
-                              decoration: const InputDecoration(
-                                labelText: 'Audio source',
+                              decoration: InputDecoration(
+                                labelText: playbackWords.localSource,
                               ),
                               items: [
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: '',
-                                  child: Text('Generated noise'),
+                                  child: Text(playbackWords.localGenerated),
                                 ),
                                 for (final item in _media)
                                   DropdownMenuItem(
@@ -3563,16 +3569,18 @@ class _ListeningPageState extends State<ListeningPage>
                             DropdownButtonFormField<NoiseColor>(
                               isExpanded: true,
                               initialValue: _noise,
-                              decoration: const InputDecoration(
-                                labelText: 'Noise color',
+                              decoration: InputDecoration(
+                                labelText: playbackWords.localNoiseColor,
                               ),
                               items: NoiseColor.values
                                   .map(
                                     (n) => DropdownMenuItem(
                                       value: n,
-                                      child: Text(
-                                        '${n.name[0].toUpperCase()}${n.name.substring(1)} noise',
-                                      ),
+                                      child: Text(switch (n) {
+                                        NoiseColor.white => l10n.quickWhiteNoise,
+                                        NoiseColor.pink => l10n.quickPinkNoise,
+                                        NoiseColor.brown => l10n.quickBrownNoise,
+                                      }),
                                     ),
                                   )
                                   .toList(),
@@ -3584,22 +3592,21 @@ class _ListeningPageState extends State<ListeningPage>
                           DropdownButtonFormField<int>(
                             isExpanded: true,
                             initialValue: _seconds,
-                            decoration: const InputDecoration(
-                              labelText: 'Sleep timer',
+                            decoration: InputDecoration(
+                              labelText: playbackWords.localSleepTimer,
                             ),
-                            items: timers.entries
-                                .map(
-                                  (e) => DropdownMenuItem(
-                                    value: e.key,
-                                    child: Text(e.value),
-                                  ),
-                                )
-                                .toList(),
+                            items: [
+                              for (final seconds in timers)
+                                DropdownMenuItem(
+                                  value: seconds,
+                                  child: Text(playbackWords.localTimerChoice(seconds)),
+                                ),
+                            ],
                             onChanged: enabled && !active
                                 ? (s) => setState(() => _seconds = s!)
                                 : null,
                           ),
-                          if (_seconds > 0) const Text(sleepTimerHelp),
+                          if (_seconds > 0) Text(l10n.playerTimerHelp),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(l10n.fadeSleep),
@@ -3608,9 +3615,10 @@ class _ListeningPageState extends State<ListeningPage>
                                 ? (v) => setState(() => _fade = v)
                                 : null,
                           ),
-                          Text('$ocfVolumeLabel: ${levelDisplay(_volume)}'),
+                          Text(l10n.playerLevel(levelDisplay(_volume))),
                           LevelSlider(
-                            label: ocfVolumeLabel,
+                            label: l10n.playerVolume,
+                            semanticPercent: l10n.playerPercentSpoken,
                             value: _volume,
                             onChanged: enabled
                                 ? (v) {
@@ -3620,7 +3628,7 @@ class _ListeningPageState extends State<ListeningPage>
                                   }
                                 : null,
                           ),
-                          const Text(ocfVolumeHelp),
+                          Text(l10n.playerVolumeHelp),
                           if (!_hasPlayback(_state))
                             Wrap(
                               spacing: 12,
@@ -3631,9 +3639,9 @@ class _ListeningPageState extends State<ListeningPage>
                                       ? () => _playButton(source)
                                       : null,
                                   child: Text(switch (_state) {
-                                    PlaybackState.playing => 'Pause',
-                                    PlaybackState.paused => 'Resume',
-                                    _ => 'Play',
+                                    PlaybackState.playing => l10n.clipPause,
+                                    PlaybackState.paused => l10n.playerResume,
+                                    _ => playbackWords.localPlay,
                                   }),
                                 ),
                                 OutlinedButton(
@@ -3649,11 +3657,11 @@ class _ListeningPageState extends State<ListeningPage>
                           Semantics(
                             liveRegion: true,
                             child: Text(
-                              _preparing ? 'Preparing playback' : status,
+                              _preparing ? l10n.preparingPlayback : status,
                             ),
                           ),
-                          if (time.isNotEmpty && !_hasPlayback(_state))
-                            Text(time.substring(3)),
+                          if (time != null && !_hasPlayback(_state))
+                            Text(time),
                           if (_error != null)
                             Semantics(liveRegion: true, child: Text(_error!)),
                         ],

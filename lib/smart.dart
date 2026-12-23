@@ -1310,6 +1310,7 @@ class SmartTransfer {
     SmartCatalog catalog,
     Map<String, String> choices, {
     void Function(String)? progress,
+    void Function(String? source)? sourceProgress,
     SmartOfflineResolver? offline,
     Future<void> Function(SmartSourceDownload)? downloadStarted,
     void Function(SmartSourceDownload)? downloadProgress,
@@ -1354,6 +1355,7 @@ class SmartTransfer {
             ? 'Verifying original audio…'
             : 'Verifying $key…',
       );
+      sourceProgress?.call(key);
       _check();
       if (offline != null && local != null) {
         final asset = local._assets[key];
@@ -1369,6 +1371,7 @@ class SmartTransfer {
     }
     _check();
     progress?.call('Putting your selected sections together…');
+    sourceProgress?.call(null); // A null source reports assembly after verification.
     // Keep only the active and next assembled session; sources are separately reusable.
     final playback = Directory('${root.path}/smart-play-working');
     await playback.create(recursive: true);

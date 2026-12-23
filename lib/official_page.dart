@@ -35,6 +35,7 @@ import 'web_backup_store.dart';
 import 'web_backup.dart' show nativePracticeConsent;
 import 'smart.dart';
 import 'smart_page.dart';
+import 'temporary_playback_notice.dart';
 import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'listening_help.dart';
@@ -747,6 +748,13 @@ class _OfficialPageState extends State<OfficialPage> {
   }
 
   bool _preparingOriginal = false;
+  TemporaryPlaybackNotice? _temporaryNotice;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _temporaryNotice?.updateCopy(ocfStrings(context));
+  }
 
   void _leaveDetails() {
     if (_preparingOriginal) _transfer?.cancel();
@@ -766,33 +774,13 @@ class _OfficialPageState extends State<OfficialPage> {
       return;
     diagnosticsLog.record(DiagnosticEvent.officialPlaybackRequested);
     final transfer = widget.createTransfer();
-    final copy = ocfStrings(context);
     final selection = _selection;
-    String? downloadToken;
+    TemporaryPlaybackNotice? notice;
     Future<void> closeDownloadNotice() async {
-      final token = downloadToken;
-      downloadToken = null;
-      if (token == null) return;
-      try {
-        await ManagedLibrary.channel.invokeMethod<void>(
-          'stopOfficialPackDownloadService', {'token': token},
-        );
-      } catch (_) {
-        // Notification availability does not gate playback.
-      }
-    }
-
-    Future<void> updateDownloadNotice(String status, int? percent) async {
-      final token = downloadToken;
-      if (token == null || transfer.cancelled) return;
-      try {
-        await ManagedLibrary.channel.invokeMethod<void>(
-          'progressOfficialPackDownloadService',
-          {'token': token, 'status': status, 'percent': percent},
-        );
-      } catch (_) {
-        // In-app status is independent of Android notifications.
-      }
+      final closing = notice;
+      notice = null;
+      if (identical(_temporaryNotice, closing)) _temporaryNotice = null;
+      if (closing != null) await closing.close();
     }
 
     bool canPlay() => mounted && !transfer.cancelled &&
@@ -827,19 +815,18 @@ class _OfficialPageState extends State<OfficialPage> {
       }
       if (file == null) {
         await OfficialTransfer.pruneAbandonedTemporary(root);
-        if (!canPlay()) return;
+        if (!mounted || !canPlay()) return;
         if (Platform.isAndroid) {
-          try {
-            downloadToken = await ManagedLibrary.channel.invokeMethod<String>(
-              'startOfficialPackDownloadService',
-              {
-                'title': offer.title,
-                'status': copy.officialStatusDownloadingTemporary(format.label),
-              },
-            );
-          } catch (_) {
-            // Continue in-app progress if another transfer owns the notice.
-          }
+          final activeNotice = TemporaryPlaybackNotice(
+            ManagedLibrary.channel,
+            ocfStrings(context),
+            (copy) => copy.officialStatusDownloadingTemporary(format.label),
+            active: () => mounted && !transfer.cancelled &&
+                selection == _selection,
+          );
+          notice = activeNotice;
+          _temporaryNotice = activeNotice;
+          await activeNotice.start(offer.title);
         }
         if (!canPlay()) return;
         temporary = await transfer.temporary(
@@ -857,9 +844,9 @@ class _OfficialPageState extends State<OfficialPage> {
                 _progress = step;
                 _status = (l10n) => '${offer.title}: ${phase(l10n)}';
               });
-              unawaited(updateDownloadNotice(
-                phase(copy), step == 1 ? null : (step * 100).round(),
-              ));
+              notice?.setProgress(
+                phase, step == 1 ? null : (step * 100).round(),
+              );
             }
           },
         );
@@ -942,6 +929,9 @@ class _OfficialPageState extends State<OfficialPage> {
     widget.offlineDownload?.removeListener(_downloadChanged);
     widget.practiceChanges?.removeListener(_practiceChanged);
     _transfer?.cancel();
+    final closing = _temporaryNotice;
+    _temporaryNotice = null;
+    if (closing != null) unawaited(closing.close());
     super.dispose();
   }
 
@@ -1639,6 +1629,13 @@ class _OfficialPageState extends State<OfficialPage> {
                                   builder: (_) => SmartPage(
                                     root: widget.library.root,
                                     offer: offer,
+                                    displayTitle: (copy) {
+                                      final locale = copy.localeName.replaceAll('_', '-');
+                                      if (locale == 'en' || _fullGuides?.regularGuides?.badge(locale) == null) {
+                                        return offer.title;
+                                      }
+                                      return _reviewedBrowseGuide(offer, locale)?.title ?? offer.title;
+                                    },
                                     engine: widget.engine,
                                     onStarted: widget.onStarted,
                                     transportFooter: widget.transportFooter,
