@@ -5,11 +5,83 @@ import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/listening_help.dart';
 import 'package:ocf_preview/quick_play.dart';
 
 void main() {
   final asset = File('assets/help/listening-help.json');
+
+  for (final (locale, label, result) in [
+    (
+      const Locale('en'),
+      'Search listening help',
+      'Choose when playback stops',
+    ),
+    (
+      const Locale('es'),
+      'Buscar en la ayuda',
+      'Elige cuándo se detiene la reproducción',
+    ),
+    (
+      const Locale('pt', 'BR'),
+      'Pesquisar na ajuda',
+      'Escolha quando a reprodução termina',
+    ),
+  ]) {
+    testWidgets('Help search has one localized editable name: $locale', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: ListeningHelpPage(
+              load: () async => ListeningHelp.parse(asset.readAsStringSync()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        final editable = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+        );
+        final named = find.bySemanticsLabel(label, skipOffstage: false);
+        final matches = find.widgetWithText(ListTile, result);
+        data() => tester.getSemantics(editable).getSemanticsData();
+        expect(find.text(label), findsOneWidget);
+        expect(data().label, label);
+        expect(data().value, isEmpty);
+        expect(data().flagsCollection.isTextField, isTrue);
+        expect(named, findsOneWidget);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().hasAction(SemanticsAction.setText), isTrue);
+        await tester.enterText(field, result);
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().value, result);
+        expect(named, findsOneWidget);
+        expect(matches, findsWidgets);
+        await tester.enterText(field, '');
+        await tester.pumpAndSettle();
+        expect(data().label, label);
+        expect(data().value, isEmpty);
+        expect(named, findsOneWidget);
+        expect(matches, findsNothing);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
 
   testWidgets('provisional language help appears only for admitted builds', (
     tester,
