@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Builds a diagnostic unsigned bundle. Never signs, uploads, or allocates a release version.
+# Builds the final unsigned AAB signing input (AGP bundleRelease with no signing config).
+# For a strict no-sign-task rehearsal, use a separate packageReleaseBundle graph instead.
+# This script never reads a key, signs, uploads, or allocates a release version.
 set -euo pipefail
-[[ $# -ge 1 && $# -le 4 ]] || {
-  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--experimental-visualizer-stage STAGE]" >&2
+[[ $# -ge 1 ]] || {
+  echo "Usage: $0 CLEAN_SOURCE_DIR [--offline] [--experimental-visualizer-stage STAGE] [--regular-locale-payload STAGE --source-revision SHA]" >&2
   exit 2
 }
 source_dir=$1
 shift
 offline=()
 renderer_stage=
+locale_payload=
+locale_revision=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline)
@@ -22,9 +26,25 @@ while [[ $# -gt 0 ]]; do
       renderer_stage=$(realpath -e -- "$2")
       shift 2
       ;;
+    --regular-locale-payload)
+      [[ $# -ge 2 && -z $locale_payload ]]
+      locale_payload=$(realpath -e -- "$2")
+      shift 2
+      ;;
+    --source-revision)
+      [[ $# -ge 2 && -z $locale_revision && $2 =~ ^[0-9a-f]{40}$ ]]
+      locale_revision=$2
+      shift 2
+      ;;
     *) exit 2 ;;
   esac
 done
+if [[ -n $locale_payload || -n $locale_revision ]]; then
+  [[ -n $locale_payload && -n $locale_revision && -n $renderer_stage ]] || {
+    echo 'Ordinary locale Play requires exact revision and measured renderer.' >&2
+    exit 2
+  }
+fi
 : "${FLUTTER_SDK:?Set the pinned Flutter SDK path}"
 : "${ANDROID_HOME:?Set the Android SDK path}"
 : "${GRADLE_BIN:?Set the pinned Gradle executable}"
@@ -57,6 +77,17 @@ if [[ -n $renderer_stage ]]; then
   defines+=",$(encode OCF_MAIN_PROJECTM_ANDROID=true),$(encode OCF_LABS_ORIGINAL_MOTION=true)"
   defines+=",$(encode OCF_EXPERIMENTAL_VISUAL_SOURCES=true),$(encode OCF_MAIN_PROJECTM_ANALYSIS=true)"
 fi
+locale_args=()
+if [[ -n $locale_payload ]]; then
+  locale_digest=$(PYTHONDONTWRITEBYTECODE=1 python3 packaging/register-regular-locale-payload.py \
+    "$PWD" "$locale_payload" --channel play --app-revision "$locale_revision" \
+    --version-name "$version_name" --version-code "$version_code")
+  [[ $locale_digest =~ ^[0-9a-f]{64}$ ]]
+  locale_args=("-Pocf-regular-locale-channel=play"
+    "-Pocf-regular-locale-receipt-sha256=$locale_digest"
+    "-Pocf-regular-locale-app-revision=$locale_revision")
+  defines+=",$(encode OCF_REGULAR_LOCALE_PAYLOAD=true)"
+fi
 lock=$(sha256sum pubspec.lock)
 "$FLUTTER_SDK/bin/flutter" pub get --enforce-lockfile "${offline[@]}"
 [[ "$(sha256sum pubspec.lock)" == "$lock" ]]
@@ -68,13 +99,13 @@ printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\nflutter.versionNa
     "$GRADLE_BIN" "${offline[@]}" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      "-Pdart-defines=$defines" "${renderer[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   else
     bash "$packaging/retry-gradle-maven-429.sh" \
       "$GRADLE_BIN" --no-daemon --no-build-cache \
       -Pocf-store-unsigned=true -Pdisable-abi-filtering=true \
       -Ptarget-platform=android-arm64,android-x64 \
-      "-Pdart-defines=$defines" "${renderer[@]}" :app:bundleRelease
+      "-Pdart-defines=$defines" "${renderer[@]}" "${locale_args[@]}" :app:bundleRelease
   fi
 )
 bundle=build/app/outputs/bundle/release/app-release.aab
@@ -126,5 +157,9 @@ if [[ -n $renderer_stage ]]; then
     done
     bash "$packaging/check-android-measured-engine.sh" "$verify/$abi/libocf_engine.so"
   done
+fi
+if [[ -n $locale_payload ]]; then
+  bash packaging/check-regular-android-package.sh "$PWD" "$PWD/$bundle" aab play \
+    "$locale_revision" "$version_name" "$version_code" "$locale_digest"
 fi
 sha256sum "$bundle"
