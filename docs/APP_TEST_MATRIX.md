@@ -76,3 +76,16 @@ semantics. This suite uses the native engine without starting audio.
 ### Practice locale boundaries
 
 The three-language `practice_followthrough_locale_test.dart` covers the Reality Check route and all three expanded guide tips, stable category labels/filter/editor state, stale My Morning save errors, exact selected recording script, and the partial-success message for a saved track with failed pinning. Unknown category labels, personal text and stored IDs stay unchanged. An installed microphone, picker and persistent pin/restore pass remains a separate gate.
+
+
+### Remaining source and regression reconciliation
+
+These are outstanding scopes identified from historical development drafts,
+not claims of native delivery or currently passing installed-device tests.
+Keep the newer implementation and existing English wording, and port only the
+unique remaining behavior or regression before retiring the source draft:
+
+- [#273](https://github.com/ocfproject-org/ocf-app/pull/273): the current localized synthesized Timeline default and one-time named save are covered. Retain the unique integrated Saved Sessions journey: select a different language, reopen/edit the saved item, migrate its pin to the new recipe ID, delete it, and verify the unrelated working draft and original audio bytes are unchanged.
+- [#293](https://github.com/ocfproject-org/ocf-app/pull/293): current English, Spanish and Brazilian Portuguese working-mix feedback passes the real widget test; reconcile the three original canonical working-mix success, timing-invalid and save-failure keys and typed failure mapping with the existing parallel copy adapter rather than changing existing translations.
+- [#275](https://github.com/ocfproject-org/ocf-app/pull/275): retain the named editable Listening Help search semantics and the actual focus/type/result/clear journey in all three languages, with one accessible announcement rather than duplicate decorative labels.
+- [#192](https://github.com/ocfproject-org/ocf-app/pull/192) and [#193](https://github.com/ocfproject-org/ocf-app/pull/193): retain active Android download notification language refresh for Quick Play, individual Keep offline and whole editions. A change of app language while a download is running (including after Back) must update title/status/progress on the existing foreground token, not start another transfer; late or cancelled events must not overwrite current state. Separate native notification resource admission and actual device checks still apply.

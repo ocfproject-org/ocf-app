@@ -139,6 +139,39 @@ package checks and explicit user/OS confirmation; a portable ZIP notice is
 not a Setup offer. These selectors do not establish macOS notarization or
 installed-device validation.
 
+For an explicit manual `checkNow`, the typed checker reads the pinned public
+OCF GitHub release list (up to four pages of five releases) and small platform
+checksum receipts only. It uses one shared 18-second network budget, allows
+at most one redirect per checksum to GitHub's release-asset CDN, and never
+requests either installable asset. Inventory responses are bounded to 512 KiB;
+checksum responses are bounded by the advertised receipt size (at most 512
+bytes). An exact stored Linux tag can be checked separately to reverify a
+previously downloaded package on restart; it never changes the local identity.
+
+If a candidate's checksum returns a server error or unclassified HTTP 403, a
+lower candidate is eligible only after its own checksum and exact release notes
+verify. If no candidate verifies after such an outage, the check reports
+unavailable rather than up to date. A release-list failure, a confirmed rate
+limit (429 or a 403 carrying the relevant GitHub rate-limit/retry header), and
+an offline/timeout error are not treated as a missing checksum.
+
+The checker requires positive opt-in and the compile-time
+`OCF_DESKTOP_GITHUB_PACKAGE` marker before any identity probe or HTTP. The
+marker, version and build must agree; identity is local, never taken from a
+release response. The Linux probe requires the exact installed launcher
+`/usr/lib/ocf-preview/ocf_preview`, Ubuntu/Pop!_OS 24.04 x64, and the matching
+installed amd64 `dpkg-query` package/version record. The portable Windows
+probe requires the official executable basename, matching version/build,
+Windows workstation build 22000 or later and native x64, not x64 emulation or
+Windows Server. These are selector admission requirements, not evidence that
+a candidate installer has been published or actually installed. Verify each
+marked artifact and negative unmarked/source/store/unsupported cases on its
+target; actual Windows runtime evidence must come from Windows.
+
+Source: [metadata transport](../../lib/desktop_update_transport.dart),
+[local identity probe](../../lib/installed_desktop_preview.dart), and
+[transport and identity regressions](../../test/desktop_update_transport_test.dart).
+
 ### GitHub Debian preview handoff
 
 Settings → About OCF shows the manual GitHub check only for the marked,
