@@ -1673,6 +1673,13 @@
   "timelineErrorNamedCover": "Restablece la portada guardada antes de editar esta sesión.",
   "timelineErrorNamedSize": "La receta de esta sesión es demasiado grande.",
   "timelineErrorNamedIdentity": "La sesión guardada no coincide con su identificador.",
+  "settingsLocationSemantics": "Ubicación: {path}",
+  "reminderCustomEditTitle": "Editar prueba personalizada",
+  "reminderCustomEditorHelp": "Elige una prueba segura que puedas hacer sin fuerza ni riesgo. El texto personalizado se queda en este dispositivo. Android decide si se ven los detalles de las notificaciones en la pantalla de bloqueo.",
+  "reminderCustomNameLabel": "Nombre de la prueba",
+  "reminderCustomPromptLabel": "Qué comprobar",
+  "reminderCustomUse": "Usar esta prueba",
+  "reminderCustomInvalid": "Escribe un nombre corto y una instrucción de una sola línea para la prueba.",
   "workingMixSaved": "Mezcla guardada en este dispositivo.",
   "workingMixTimingInvalid": "Revisa los tiempos del fragmento de voz antes de guardar.",
   "workingMixSaveFailed": "No se pudo guardar la mezcla."

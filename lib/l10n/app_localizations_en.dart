@@ -6053,6 +6053,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved session does not match its ID.';
 
   @override
+  String settingsLocationSemantics(String path) {
+    return 'Location: $path';
+  }
+
+  @override
+  String get reminderCustomEditTitle => 'Edit custom check';
+
+  @override
+  String get reminderCustomEditorHelp =>
+      'Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.';
+
+  @override
+  String get reminderCustomNameLabel => 'Check name';
+
+  @override
+  String get reminderCustomPromptLabel => 'What to check';
+
+  @override
+  String get reminderCustomUse => 'Use this check';
+
+  @override
+  String get reminderCustomInvalid =>
+      'Enter a short name and a one-line instruction for your check.';
+
+  @override
   String get workingMixSaved => 'Mix saved on this device.';
 
   @override

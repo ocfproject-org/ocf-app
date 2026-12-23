@@ -10102,6 +10102,48 @@ abstract class AppLocalizations {
   /// **'Saved session does not match its ID.'**
   String get timelineErrorNamedIdentity;
 
+  /// No description provided for @settingsLocationSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: {path}'**
+  String settingsLocationSemantics(String path);
+
+  /// No description provided for @reminderCustomEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit custom check'**
+  String get reminderCustomEditTitle;
+
+  /// No description provided for @reminderCustomEditorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.'**
+  String get reminderCustomEditorHelp;
+
+  /// No description provided for @reminderCustomNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check name'**
+  String get reminderCustomNameLabel;
+
+  /// No description provided for @reminderCustomPromptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What to check'**
+  String get reminderCustomPromptLabel;
+
+  /// No description provided for @reminderCustomUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this check'**
+  String get reminderCustomUse;
+
+  /// No description provided for @reminderCustomInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a short name and a one-line instruction for your check.'**
+  String get reminderCustomInvalid;
+
   /// No description provided for @workingMixSaved.
   ///
   /// In en, this message translates to:
