@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -355,6 +356,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -371,6 +373,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function()? openLibrary;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -837,7 +840,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await (widget.openLibrary ?? ManagedLibrary.open)();
       try {
         await WebBackupStore(library.root).initializePracticeCountingDefault();
       } on Exception {
@@ -2006,11 +2009,10 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
+    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw const FormatException(
-          'Check the spoken clip timing before saving.',
-        );
+        throw FormatException(copy.workingMixTimingInvalid);
       }
       _mix.timer = _seconds;
       _mix.fade = _fade;
@@ -2018,13 +2020,13 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mix saved on this device.')),
+          SnackBar(content: Text(copy.workingMixSaved)),
         );
       }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save the mix.');
+      if (mounted) setState(() => _error = copy.workingMixSaveFailed);
     }
   }
 
