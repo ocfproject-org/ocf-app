@@ -110,10 +110,7 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                 if expected:
                     self.assertIn(expected, result.stderr)
 
-    def test_windows_builder_is_one_complete_script_and_parses(self):
-        import os
-        import shutil
-
+    def test_windows_builder_is_one_complete_script(self):
         builder = Path(SPEC.origin).with_name("build-windows-preview.ps1")
         source = builder.read_text(encoding="utf-8")
         # Detect duplicated or truncated script bodies even without PowerShell.
@@ -128,18 +125,25 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
             self.assertEqual(source.count(sentinel), 1, sentinel)
         self.assertIn("'^[a-f0-9]{40}$'", source)
         self.assertIn("'^[a-f0-9]{64}$'", source)
+
+    def test_windows_builder_powershell_parser(self):
+        import os
+        import shutil
+
+        builder = Path(SPEC.origin).with_name("build-windows-preview.ps1")
         shell = shutil.which("pwsh")
-        if shell:
-            result = subprocess.run(
-                [shell, "-NoProfile", "-NonInteractive", "-Command",
-                 "$tokens = $null; $errors = $null; "
-                 "[System.Management.Automation.Language.Parser]::ParseFile("
-                 "$env:OCF_TEST_WINDOWS_BUILDER, [ref]$tokens, [ref]$errors) | Out-Null; "
-                 "if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }"],
-                env={**os.environ, "OCF_TEST_WINDOWS_BUILDER": str(builder.resolve())},
-                capture_output=True, text=True, timeout=30,
-            )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        if not shell:
+            self.skipTest("PowerShell parser unavailable; use native Windows rehearsal")
+        result = subprocess.run(
+            [shell, "-NoProfile", "-NonInteractive", "-Command",
+             "$tokens = $null; $errors = $null; "
+             "[System.Management.Automation.Language.Parser]::ParseFile("
+             "$env:OCF_TEST_WINDOWS_BUILDER, [ref]$tokens, [ref]$errors) | Out-Null; "
+             "if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }"],
+            env={**os.environ, "OCF_TEST_WINDOWS_BUILDER": str(builder.resolve())},
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_review_patch_applies_without_workflow_mutation(self):
         repo = Path(SPEC.origin).parents[1]
