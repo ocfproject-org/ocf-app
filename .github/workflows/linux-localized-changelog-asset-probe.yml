@@ -1,0 +1,76 @@
+name: Exact Linux changelog asset probe (no publishing)
+on:
+  push:
+    branches: [test/desktop-regular-locale-rehearsal-20261222]
+    paths: ['.github/workflows/linux-localized-changelog-asset-probe.yml']
+permissions:
+  contents: read
+jobs:
+  package-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PRODUCT: 594db0e4c428236c8f135f6e28f4ec5883ec0eb3
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 594db0e4c428236c8f135f6e28f4ec5883ec0eb3
+          persist-credentials: false
+      - name: Build exact unsigned DEB and verify on-disk locale assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT"
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libasound2-dev
+          work=$(mktemp -d "$RUNNER_TEMP/ocf-changelog-asset.XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          git clone --quiet --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$work/flutter"
+          test "$(git -C "$work/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          export PATH="$work/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          package="$work/probe.deb"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=1 OCF_LINUX_PREVIEW_VERSION=0.1.0-alpha.900021+900021 \
+            bash packaging/build-linux-preview.sh "$package"
+          dpkg-deb -x "$package" "$work/extracted"
+          assets="$work/extracted/usr/lib/ocf-preview/data/flutter_assets"
+          export OCF_PROBE_MANIFEST="$assets/AssetManifest.bin"
+          test -s "$OCF_PROBE_MANIFEST"
+          sha256sum "$package" "$OCF_PROBE_MANIFEST"
+          for locale in es pt-BR; do
+            path="assets/help/release-notes-$locale.json"
+            git show "$PRODUCT:$path" | cmp - "$assets/$path"
+            sha256sum "$assets/$path"
+          done
+          witness=test/_changelog_package_manifest_probe_test.dart
+          test ! -e "$witness"
+          trap 'rm -rf -- "$work"; rm -f -- "$witness"' EXIT
+          cat >"$witness" <<'DART'
+          import 'dart:io';
+          import 'dart:typed_data';
+
+          import 'package:flutter/services.dart';
+          import 'package:flutter_test/flutter_test.dart';
+
+          void main() {
+            test('ordinary DEB registers both exact localized changelog packs', () {
+              final filename = Platform.environment['OCF_PROBE_MANIFEST']!;
+              final bytes = File(filename).readAsBytesSync();
+              final manifest = const StandardMessageCodec()
+                  .decodeMessage(ByteData.sublistView(bytes))! as Map;
+              final paths = manifest.keys.whereType<String>().where(
+                (path) => path.startsWith('assets/help/release-notes-'),
+              );
+              expect(paths, unorderedEquals([
+                'assets/help/release-notes-es.json',
+                'assets/help/release-notes-pt-BR.json',
+              ]));
+              for (final path in paths) {
+                expect(manifest[path], isNotEmpty);
+              }
+            });
+          }
+          DART
+          flutter test --no-pub "$witness"
+          test -z "$(git diff --name-only)"
