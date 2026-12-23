@@ -97,7 +97,10 @@ void main() {
             )
             .first;
         await tester.scrollUntilVisible(add, 130, scrollable: scroll);
-        await tester.tap(add);
+        await Scrollable.ensureVisible(tester.element(add), alignment: .5);
+        await tester.pumpAndSettle();
+        expect(add.hitTestable(), findsOneWidget);
+        await tester.tap(add.hitTestable());
         await tester.pumpAndSettle();
         expect(find.text(copy.timelineAddedNumber(blockTitle, 1)), findsOneWidget);
         expect(find.byTooltip(copy.timelineEditBlock(1)), findsOneWidget);
