@@ -2,6 +2,7 @@
 import copy
 import datetime as dt
 import os
+import plistlib
 from pathlib import Path
 import subprocess
 import sys
@@ -51,6 +52,13 @@ ENV = {
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_standard_macos_release_sandbox_has_only_outbound_network(self):
+        runner = REPO / "macos/Runner"
+        self.assertEqual(plistlib.loads((runner / "Release.entitlements").read_bytes()), {
+            "com.apple.security.app-sandbox": True,
+            "com.apple.security.network.client": True,
+        })
+
     def test_valid_config(self):
         self.assertEqual(config(ENV), (BUNDLE, TEAM, "0.1.0", "86"))
 

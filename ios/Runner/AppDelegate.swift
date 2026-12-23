@@ -1,3 +1,4 @@
+import AVFAudio
 import Flutter
 import UIKit
 
@@ -56,6 +57,18 @@ private let regularLocaleBuild: (revision: String, version: String, build: Strin
       name: "org.ocfproject.ocf.preview/files", binaryMessenger: messenger
     )
     channel.setMethodCallHandler { call, result in
+      if call.method == "detectedPlaybackEffects" {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        let spatial = outputs.contains { $0.isSpatialAudioEnabled }
+        let mono = UIAccessibility.isMonoAudioEnabled
+        if spatial || mono {
+          let route = outputs.isEmpty ? "" : String(outputs.map { $0.uid }.sorted().joined(separator: "|").hashValue)
+          result(["route": route, "spatial": spatial, "mono": mono])
+        } else {
+          result(nil)
+        }
+        return
+      }
       guard call.method == "appData" else {
         result(FlutterMethodNotImplemented)
         return

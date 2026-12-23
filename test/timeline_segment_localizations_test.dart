@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/timeline_options_copy.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/timeline.dart';
 import 'package:ocf_preview/timeline_page.dart';
@@ -131,7 +132,7 @@ void main() {
           );
           for (
             var i = 0;
-            i < 40 && find.text('New building block').evaluate().isEmpty;
+            i < 40 && find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock).evaluate().isEmpty;
             i++
           ) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -146,7 +147,7 @@ void main() {
           }
         });
         await tester.pumpAndSettle();
-        await _tap(tester, find.text('New building block'));
+        await _tap(tester, find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock));
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         final title = find.widgetWithText(TextField, copy.segBlockName);
         const blockName = 'Exact block Ω';
@@ -183,7 +184,9 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         await _tap(tester, keep);
-        final edit = find.byTooltip('Edit block 1');
+        final edit = find.byTooltip(
+          TimelineOptionsCopy(locale.toLanguageTag()).timelineEditBlock(1),
+        );
         await _tap(tester, edit, before: true);
         expect(find.widgetWithText(AppBar, copy.segName), findsOneWidget);
         expect(tester.widget<TextField>(title).controller!.text, blockName);
@@ -210,7 +213,7 @@ void main() {
         await tester.pumpAndSettle();
         await _tap(tester, find.text(copy.segSave));
         for (var n = 1; n <= 2; n++) {
-          await _tap(tester, find.text('New building block'));
+          await _tap(tester, find.text(TimelineOptionsCopy(locale.toLanguageTag()).timelineNewBlock));
           expect(
             tester.widget<TextField>(title).decoration?.hintText,
             copy.segDefaultBlockName(n),
@@ -258,9 +261,13 @@ void main() {
         expect(saved.presets.first.fixedFrames, 12 * timelineRate);
         expect(Directory('${root.path}/media').existsSync(), isFalse);
 
-        await _tap(tester, find.byTooltip('Remove block 1'));
+        final options = TimelineOptionsCopy(locale.toLanguageTag());
+        await _tap(tester, find.byTooltip(options.timelineRemoveBlock(1)));
         await _reveal(tester, find.text(blockName));
-        await _reveal(tester, find.text('1. ${copy.segDefaultBlockName(1)}'));
+        await _reveal(
+          tester,
+          find.text(options.timelineNumberedBlock(1, copy.segDefaultBlockName(1))),
+        );
         expect(tester.takeException(), isNull);
       },
     );
