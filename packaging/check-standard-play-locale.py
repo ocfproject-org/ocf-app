@@ -20,6 +20,10 @@ ENGLISH = (
 # historical cue inventory. Reject old private portable markers as well.
 GATE = runpy.run_path(str(Path(__file__).resolve().with_name("regular-locale-payload.py")))
 CHANGELOGS = ("assets/help/release-notes-es.json", "assets/help/release-notes-pt-BR.json")
+HELP = ("assets/help/listening-help-es.json", "assets/help/listening-help-pt-BR.json")
+PRIVACY = ("assets/legal/android-privacy-es.md", "assets/legal/android-privacy-pt-BR.md")
+DOCUMENT_GROUPS = (CHANGELOGS, HELP, PRIVACY)
+DOCUMENTS = tuple(path for group in DOCUMENT_GROUPS for path in group)
 PRIVATE = re.compile(
     r"assets/(?:locale-release(?:/.*)?|help/listening-help-[^/]+\.json|"
     r"help/release-notes-[^/]+\.json|legal/android-privacy-[^/]+\.md)\Z"
@@ -27,16 +31,40 @@ PRIVATE = re.compile(
 NATIVE_MARKER = re.compile(r"assets/locale-(?:canary|package|release)(?:/.*)?\Z")
 
 
+def registered_documents(source):
+    """Recognize only exact explicitly registered Flutter document pairs."""
+    manifest = GATE["read_regular"](source, "pubspec.yaml").decode("utf-8")
+    registered = set()
+    flutter = False
+    assets = False
+    for line in manifest.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            flutter = line == "flutter:"
+            assets = False
+        elif flutter and line.startswith("  ") and not line.startswith("    "):
+            assets = line.strip() == "assets:"
+        elif assets:
+            match = re.fullmatch(r"    - ([^\s]+)", line)
+            if match:
+                registered.add(match.group(1))
+    admitted = []
+    for group in DOCUMENT_GROUPS:
+        selected = tuple(path for path in group if path in registered)
+        if selected and selected != group:
+            raise ValueError("Incomplete localized document pair in exact App source: " + group[0])
+        admitted.extend(selected)
+    return tuple(admitted)
+
+
 def check(bundle, source):
     """Check packaged copies against the independently supplied source tree."""
     if set(ENGLISH) != GATE["ENGLISH_PATHS"]:
         raise ValueError("English baseline policy differs from ordinary locale authority")
-    # Changelog archives are independent of the content-pack admission. Older
-    # exact sources had neither; current sources must carry the exact pair.
-    notes = tuple(member for member in CHANGELOGS if (source / member).exists())
-    if notes and notes != CHANGELOGS:
-        raise ValueError("Incomplete localized changelog pair in exact App source")
-    baseline = ENGLISH + notes
+    # Registered Help, Privacy and changelog pairs are independent of locale
+    # content-pack admission. Unregistered draft resources remain inadmissible.
+    baseline = ENGLISH + registered_documents(source)
     with ZipFile(bundle) as archive:
         entries = archive.infolist()
         by_name = {entry.filename: entry for entry in entries}
@@ -59,13 +87,13 @@ def check(bundle, source):
             elif GATE["LOCALE_MEMBER"].fullmatch(member) or PRIVATE.fullmatch(member):
                 raise ValueError(f"Non-Play locale payload in standard Play bundle: {name}")
         for member in baseline:
-            authored = GATE["read_regular"](source, member)
             try:
+                authored = GATE["read_regular"](source, member)
                 packed = GATE["archive_file"](archive, by_name, FLUTTER + member, GATE["MAX_ASSET"])
             except ValueError as exc:
-                raise ValueError(f"English or changelog baseline missing or changed: {member}") from exc
+                raise ValueError(f"English or registered document baseline missing or changed: {member}") from exc
             if packed != authored:
-                raise ValueError(f"English or changelog baseline missing or changed: {member}")
+                raise ValueError(f"English or registered document baseline missing or changed: {member}")
 
 
 def main():
@@ -78,7 +106,7 @@ def main():
         check(args.bundle, args.english_source)
     except (ValueError, OSError, BadZipFile) as exc:
         parser.error(str(exc))
-    print("PASS: exact English and bundled changelog bytes; no private locale asset or receipt in standard Play AAB")
+    print("PASS: exact English and registered document bytes; no private locale asset or receipt in standard Play AAB")
 
 
 if __name__ == "__main__":

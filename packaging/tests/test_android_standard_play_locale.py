@@ -18,14 +18,26 @@ class StandardPlayLocaleTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.aab = self.root / "sample.aab"
+        self.declared = ()
+        self.declare(())
         for key in MOD.ENGLISH:
             file = self.root / key
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(key.encode())
 
+    def declare(self, paths):
+        self.declared = tuple(paths)
+        manifest = self.root / "pubspec.yaml"
+        manifest.write_text("flutter:\n  assets:\n" + "".join(
+            f"    - {path}\n" for path in self.declared), encoding="utf-8")
+        for key in self.declared:
+            target = self.root / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(key.encode())
+
     def write(self, *, omit=None, replace=None, extra=()):
         with ZipFile(self.aab, "w") as bundle:
-            for member in MOD.ENGLISH + tuple(key for key in MOD.CHANGELOGS if (self.root / key).exists()):
+            for member in MOD.ENGLISH + self.declared:
                 if member != omit:
                     bundle.writestr(MOD.FLUTTER + member, member.swapcase().encode() if member == replace else member.encode())
             for name in extra:
@@ -78,24 +90,37 @@ class StandardPlayLocaleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             MOD.check(self.aab, self.root)
 
-    def test_current_bundled_changelog_pair_is_independent_of_locale_admission(self):
-        for key in MOD.CHANGELOGS:
-            target = self.root / key
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(key.encode())
+    def test_registered_documents_are_independent_of_locale_admission(self):
+        for group in MOD.DOCUMENT_GROUPS:
+            self.declare(group)
+            self.write()
+            MOD.check(self.aab, self.root)
+            for key in group:
+                for kwargs in ({"omit": key}, {"replace": key}):
+                    with self.subTest(key=key, kwargs=kwargs), self.assertRaisesRegex(ValueError, "baseline"):
+                        self.write(**kwargs)
+                        MOD.check(self.aab, self.root)
+                self.write(extra=(f"feature/assets/flutter_assets/{key}",))
+                with self.assertRaisesRegex(ValueError, "Non-Play locale payload"):
+                    MOD.check(self.aab, self.root)
+            self.declare(group[:1])
+            self.write()
+            with self.assertRaisesRegex(ValueError, "Incomplete localized document pair"):
+                MOD.check(self.aab, self.root)
+        self.declare(MOD.DOCUMENTS)
         self.write()
         MOD.check(self.aab, self.root)
-        for key in MOD.CHANGELOGS:
-            for kwargs in ({"omit": key}, {"replace": key}):
-                with self.subTest(key=key, kwargs=kwargs), self.assertRaisesRegex(ValueError, "baseline"):
-                    self.write(**kwargs)
-                    MOD.check(self.aab, self.root)
-            self.write(extra=(f"feature/assets/flutter_assets/{key}",))
-            with self.assertRaisesRegex(ValueError, "Non-Play locale payload"):
-                MOD.check(self.aab, self.root)
-        (self.root / MOD.CHANGELOGS[0]).unlink()
-        with self.assertRaisesRegex(ValueError, "Incomplete localized changelog pair"):
+        (self.root / MOD.HELP[0]).unlink()
+        with self.assertRaisesRegex(ValueError, "baseline"):
             MOD.check(self.aab, self.root)
+
+    def test_unregistered_document_is_rejected_even_if_present_in_source(self):
+        self.declare(MOD.DOCUMENTS)
+        self.declare(())
+        for key in MOD.DOCUMENTS:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Non-Play locale payload"):
+                self.write(extra=(MOD.FLUTTER + key,))
+                MOD.check(self.aab, self.root)
 
     def test_rejects_native_private_and_shadow_english_members(self):
         for module in ("base", "feature"):
@@ -106,3 +131,11 @@ class StandardPlayLocaleTest(unittest.TestCase):
         self.write(extra=(f"feature/assets/flutter_assets/{MOD.ENGLISH[0]}",))
         with self.assertRaisesRegex(ValueError, "Non-Play locale payload"):
             MOD.check(self.aab, self.root)
+
+    def test_actual_current_registered_document_and_english_source_bytes(self):
+        root = Path(__file__).resolve().parents[2]
+        self.assertEqual(MOD.registered_documents(root), MOD.DOCUMENTS)
+        with ZipFile(self.aab, "w") as bundle:
+            for member in MOD.ENGLISH + MOD.DOCUMENTS:
+                bundle.writestr(MOD.FLUTTER + member, (root / member).read_bytes())
+        MOD.check(self.aab, root)

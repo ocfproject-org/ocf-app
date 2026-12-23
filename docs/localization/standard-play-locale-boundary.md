@@ -2,11 +2,13 @@
 
 The default (unstaged) Play bundle rehearsal compares five bundled English
 catalog and practice inputs with the exact selected App source tree. The
-current source also bundles the independently approved Spanish and Brazilian
-Portuguese cumulative changelog pair; both archives must match their exact
-source bytes. It rejects private canary, ordinary locale content receipts,
-and unregistered localized content in every bundle module. Localized Android
-system resources and the admitted changelog archives are not private data packs.
+source now independently registers the approved Spanish and Brazilian Portuguese
+changelog, Help and Privacy pairs; each explicitly registered pair must match
+its exact source bytes. Files merely present in a draft source tree remain
+unadmitted if they are not registered in its Flutter assets list. The checker
+rejects private canary, ordinary locale content receipts, and unregistered
+localized content in every bundle module. Localized Android system resources
+and those exact registered document pairs are not private data packs.
 The same read-only check can inspect an already built or signed default AAB:
 
     python3 packaging/check-standard-play-locale.py PATH_TO_AAB --english-source EXACT_APP_TREE

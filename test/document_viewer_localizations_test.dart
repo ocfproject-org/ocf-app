@@ -13,7 +13,7 @@ void main() {
     const Locale('pt', 'BR'),
   ]) {
     testWidgets(
-      'document viewer chrome follows ${locale.toLanguageTag()} with verified release notes and original privacy policy',
+      'document viewer chrome follows ${locale.toLanguageTag()} with verified release notes and localized privacy policy',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(412, 915);
@@ -50,9 +50,6 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        final marker = locale.languageCode == 'en'
-            ? findsNothing
-            : findsOneWidget;
         await open(const AppChangelogPage(installedVersion: '0.0.0-fixture'));
         expect(find.text(copy.settingsCopyChangelog), findsOneWidget);
         expect(
@@ -76,12 +73,18 @@ void main() {
         expect(find.text(copy.clEnglishNotes), findsNothing);
         expect(find.text(copy.clLatest), findsOneWidget);
         expect(tester.takeException(), isNull);
-        rootBundle.evict('assets/legal/android-privacy.md');
+        for (final asset in ['assets/legal/android-privacy.md', 'assets/legal/android-privacy-es.md', 'assets/legal/android-privacy-pt-BR.md']) {
+          rootBundle.evict(asset);
+        }
         await open(const PrivacyPolicyPage());
         expect(find.text(copy.settingsCopyAndroidPrivacy), findsOneWidget);
-        expect(find.text(copy.privacyEnglishPolicy), marker);
+        expect(find.text(copy.privacyEnglishPolicy), findsNothing);
         expect(
-          find.text('Open Consciousness Functions Android app privacy policy'),
+          find.text(switch (locale.languageCode) {
+            'es' => 'Política de privacidad de la app de Open Consciousness Functions para Android',
+            'pt' => 'Política de privacidade do app Open Consciousness Functions para Android',
+            _ => 'Open Consciousness Functions Android app privacy policy',
+          }),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

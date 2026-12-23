@@ -1,0 +1,1 @@
+Translate Local Playback timer and noise choices, volume help and accessibility, and playback controls in Spanish and Brazilian Portuguese. Timer values and English wording are unchanged.
