@@ -59,12 +59,20 @@ android {
         getByName("main").java.srcDir(
             if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
         )
+        if (regularLocaleChannel.isNotEmpty()) {
+            val staged = file("src/regularLocaleNotifications/res")
+            check(staged.isDirectory) { "Missing native notification locale stage." }
+            getByName("release").res.srcDir(staged)
+        }
         if (githubPreviewInstaller) {
             getByName("release") {
                 manifest.srcFile("src/githubPreview/AndroidManifest.xml")
                 res.srcDir("src/githubPreview/res")
             }
         }
+    }
+    if (regularLocaleChannel == "play") {
+        bundle { language { enableSplit = false } }
     }
     namespace = "org.ocfproject.ocf.preview"
     compileSdk = 36
