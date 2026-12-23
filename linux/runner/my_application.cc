@@ -1,5 +1,9 @@
 #include "my_application.h"
 #include "stall_monitor.h"
+#ifdef OCF_EYES_OPEN_LINUX
+#include "ocf_linux_visualizer.h"
+#include "ocf_linux_pack_channel.h"
+#endif
 
 #include <flutter_linux/flutter_linux.h>
 
@@ -9,6 +13,12 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlMethodChannel* stall_channel;
+  FlMethodChannel* locale_channel;
+#ifdef OCF_EYES_OPEN_LINUX
+  FlMethodChannel* visualizer_channel;
+  FlMethodChannel* original_channel;
+  FlMethodChannel* motion_channel;
+#endif
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -28,6 +38,29 @@ static void observe_dart(FlMethodChannel*, FlMethodCall* call, gpointer) {
   } else {
     fl_method_call_respond_not_implemented(call, nullptr);
   }
+}
+
+static void locale_evidence(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (g_strcmp0(fl_method_call_get_name(call), "regularLocaleEvidence") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+#ifdef OCF_DESKTOP_LOCALE_EVIDENCE
+  if (g_strcmp0(APPLICATION_ID, "org.ocfproject.ocf.preview") != 0) {
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  g_autoptr(FlValue) evidence = fl_value_new_map();
+  fl_value_set_string_take(evidence, "channel", fl_value_new_string(OCF_DESKTOP_LOCALE_CHANNEL));
+  fl_value_set_string_take(evidence, "package", fl_value_new_string(OCF_DESKTOP_LOCALE_PACKAGE));
+  fl_value_set_string_take(evidence, "appRevision", fl_value_new_string(OCF_DESKTOP_LOCALE_REVISION));
+  fl_value_set_string_take(evidence, "versionName", fl_value_new_string(OCF_DESKTOP_LOCALE_VERSION));
+  fl_value_set_string_take(evidence, "versionCode", fl_value_new_string(OCF_DESKTOP_LOCALE_BUILD));
+  fl_value_set_string_take(evidence, "receiptSha256", fl_value_new_string(OCF_DESKTOP_LOCALE_DIGEST));
+  fl_method_call_respond_success(call, evidence, nullptr);
+#else
+  fl_method_call_respond_success(call, nullptr, nullptr);
+#endif
 }
 
 // Called when first Flutter frame received.
@@ -86,6 +119,21 @@ static void my_application_activate(GApplication* application) {
       "org.ocfproject.ocf/linux-stall", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->stall_channel, observe_dart, nullptr, nullptr);
+  g_clear_object(&self->locale_channel);
+  self->locale_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "org.ocfproject.ocf/desktop-locale", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->locale_channel, locale_evidence, nullptr, nullptr);
+
+#ifdef OCF_EYES_OPEN_LINUX
+  g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
+  g_clear_object(&self->original_channel);
+  self->original_channel = ocf_linux_attach_pack(fl_view_get_engine(view));
+  self->motion_channel = ocf_linux_attach_motion_choice(fl_view_get_engine(view));
+  self->visualizer_channel = ocf_linux_attach_visualizer(fl_view_get_engine(view));
+#endif
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
@@ -135,8 +183,14 @@ static void my_application_shutdown(GApplication* application) {
 // Implements GObject::dispose.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
+#ifdef OCF_EYES_OPEN_LINUX
+  g_clear_object(&self->visualizer_channel);
+  g_clear_object(&self->motion_channel);
+  g_clear_object(&self->original_channel);
+#endif
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->stall_channel);
+  g_clear_object(&self->locale_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

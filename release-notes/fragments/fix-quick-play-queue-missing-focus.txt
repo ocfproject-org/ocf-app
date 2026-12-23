@@ -1,0 +1,1 @@
+Queue more Focus presets while a download is running. Quick Play names the waiting presets, saves them in order, and keeps cached presets available to play.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,6 +10,8 @@ import 'package:flutter/foundation.dart'
         FlutterError,
         LicenseEntryWithLineBreaks,
         LicenseRegistry,
+        defaultTargetPlatform,
+        kIsWeb,
         kReleaseMode;
 import 'package:flutter/services.dart';
 
@@ -17,6 +20,13 @@ import 'package:material_ui/material_ui.dart';
 import 'app_identity.dart';
 
 import 'about.dart';
+import 'android_update_transport.dart';
+import 'direct_update_foreground.dart';
+import 'direct_update_preferences.dart';
+import 'direct_update_settings.dart';
+import 'installed_android_preview.dart';
+import 'local_preview_installer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
 import 'linux_stall_pulse.dart';
@@ -33,6 +43,7 @@ import 'saved_bed_replacement.dart';
 import 'saved_bed_replacement_page.dart';
 import 'saved_mix_editor.dart';
 import 'saved_sessions_page.dart';
+import 'download_completion_notice.dart';
 import 'adaptive_shell.dart';
 import 'appearance.dart';
 import 'clip_page.dart';
@@ -50,7 +61,6 @@ import 'level_slider.dart';
 import 'mini_player.dart';
 import 'official_page.dart';
 import 'official_save_download.dart';
-import 'offline_editions_page.dart';
 import 'official_audio_preference.dart';
 import 'settings_dropdown.dart';
 import 'smart_default_settings.dart';
@@ -58,10 +68,16 @@ import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
+import 'playback_effects.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
+import 'labs_measured_stereo.dart';
+import 'labs_projectm_session.dart';
 import 'quick_play_ambience.dart';
 import 'practice_reader.dart';
+import 'morning_cue_catalog.dart';
+import 'official_function_guide.dart';
+import 'regular_locale_admission.dart';
 import 'personal_draft_catalog.dart';
 import 'reminder_platform.dart';
 import 'reminder_schedule.dart';
@@ -86,8 +102,13 @@ import 'timeline_page.dart';
 import 'welcome.dart';
 import 'web_backup_page.dart';
 import 'web_backup_store.dart';
+import 'windows_setup_update.dart';
 
-void main() {
+Future<void> main() async {
+  if (Platform.isWindows) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await initializeWindowsSetupUpgrade();
+  }
   if (kReleaseMode) {
     ErrorWidget.builder = (_) => const DiagnosticRenderFallback();
   }
@@ -116,6 +137,39 @@ void main() {
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
+  final localeChannel = Platform.isAndroid
+      ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
+      : Platform.isLinux
+      ? 'github-linux-deb'
+      : Platform.isWindows
+      ? 'github-windows-preview'
+      : Platform.isMacOS
+      ? 'apple-macos-preview'
+      : Platform.isIOS
+      ? 'apple-ios-preview'
+      : null;
+  // Apple unsigned macOS previews and iOS Simulator are intentionally debug
+  // builds. They still require a separately marked native package receipt.
+  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
+  if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
+      const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
+    WidgetsFlutterBinding.ensureInitialized();
+    unawaited(resolveInstalledRegularLocales(
+      enabled: true,
+      platform: defaultTargetPlatform,
+      isWeb: kIsWeb,
+      expectedChannel: localeChannel,
+    ).then((admitted) {
+      runApp(admitted == null ? const OcfPreview() : OcfPreview(
+        languageChoices: admitted.languageChoices,
+        personalDraftLoader: admitted.personal,
+        regularLocales: admitted,
+      ));
+      startLinuxStallPulse();
+    }));
+    return;
+  }
   runApp(const OcfPreview());
   startLinuxStallPulse();
 }
@@ -128,15 +182,17 @@ class OcfPreview extends StatefulWidget {
     this.language = const LocalLanguageStore(),
     this.languageChoices = OcfLanguage.approvedChoices,
     this.personalDraftLoader,
+    this.regularLocales,
     this.welcome = const LocalWelcomeStore(),
   });
 
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
-  // Release entry point always uses the approved choices. Tests inject drafts.
+  // The default remains English; a verified ordinary native payload or tests may inject other choices.
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
+  final RegularLocaleContent? regularLocales;
   final WelcomeStore welcome;
 
   @override
@@ -144,10 +200,13 @@ class OcfPreview extends StatefulWidget {
 }
 
 class _OcfPreviewState extends State<OcfPreview> {
+  final _downloadCompletion = DownloadCompletionNotice();
+  static const _languageStartupTimeout = Duration(seconds: 2);
   ThemeMode _themeMode = ThemeMode.system;
   bool _appearanceBusy = true;
   String? _appearanceError;
   OcfLanguage _language = OcfLanguage.device;
+  bool _languageReady = false;
   bool _languageBusy = true;
   bool _languageError = false;
   bool _languageReadFailed = false;
@@ -197,21 +256,24 @@ class _OcfPreviewState extends State<OcfPreview> {
   }
 
   Future<void> _loadLanguage() async {
+    var choice = OcfLanguage.device;
+    var readFailed = false;
     try {
-      final choice = await widget.language.load();
-      if (mounted) setState(() => _language = widget.languageChoices.contains(choice)
-          ? choice : OcfLanguage.device);
+      final saved = await widget.language.load().timeout(_languageStartupTimeout);
+      if (widget.languageChoices.contains(saved)) choice = saved;
     } on BackupRecoveryBlocked {
       // The home screen handles blocked storage before editing settings.
     } catch (_) {
-      if (mounted)
-        setState(() {
-          _languageError = true;
-          _languageReadFailed = true;
-        });
-    } finally {
-      if (mounted) setState(() => _languageBusy = false);
+      readFailed = true;
     }
+    if (!mounted) return;
+    setState(() {
+      _language = choice;
+      _languageError = readFailed;
+      _languageReadFailed = readFailed;
+      _languageBusy = false;
+      _languageReady = true;
+    });
   }
 
   Future<void> _chooseLanguage(OcfLanguage? value) async {
@@ -227,7 +289,7 @@ class _OcfPreviewState extends State<OcfPreview> {
     try {
       await widget.language.save(value);
       if (mounted) setState(() => _language = value);
-      if (Platform.isAndroid && OcfLanguage.supportedLocales.length > 1) {
+      if (Platform.isAndroid && widget.regularLocales != null && widget.languageChoices.length > 2) {
         try {
           await const MethodChannel(
             'org.ocfproject.ocf/playback-copy',
@@ -251,6 +313,7 @@ class _OcfPreviewState extends State<OcfPreview> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorObservers: [_downloadCompletion],
     title: ocfAppName,
     locale: _language.locale,
     supportedLocales: widget.languageChoices
@@ -265,20 +328,28 @@ class _OcfPreviewState extends State<OcfPreview> {
     theme: ocfTheme(Brightness.light),
     darkTheme: ocfTheme(Brightness.dark),
     themeMode: _themeMode,
-    home: ListeningPage(
-      createEngine: widget.createEngine,
-      themeMode: _themeMode,
-      onThemeChanged: _appearanceBusy ? null : _chooseTheme,
-      appearanceError: _appearanceError,
-      reloadAppearance: _loadAppearance,
-      welcome: widget.welcome,
-      language: _language,
-      languageChoices: widget.languageChoices,
-      personalDraftLoader: widget.personalDraftLoader,
-      onLanguageChanged: _languageBusy ? null : _chooseLanguage,
-      languageError: _languageError,
-      languageReadFailed: _languageReadFailed,
-    ),
+    // Do not expose an interactive surface in the device locale before a
+    // saved override is known. Keep the initial surface language-neutral.
+    home: !_languageReady
+        ? const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          )
+        : ListeningPage(
+            downloadCompletion: _downloadCompletion,
+            createEngine: widget.createEngine,
+            themeMode: _themeMode,
+            onThemeChanged: _appearanceBusy ? null : _chooseTheme,
+            appearanceError: _appearanceError,
+            reloadAppearance: _loadAppearance,
+            welcome: widget.welcome,
+            language: _language,
+            languageChoices: widget.languageChoices,
+            personalDraftLoader: widget.personalDraftLoader,
+            regularLocales: widget.regularLocales,
+            onLanguageChanged: _languageBusy ? null : _chooseLanguage,
+            languageError: _languageError,
+            languageReadFailed: _languageReadFailed,
+          ),
   );
 }
 
@@ -286,6 +357,8 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary,
+    this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
     this.appearanceError,
@@ -295,11 +368,14 @@ class ListeningPage extends StatefulWidget {
     this.language = OcfLanguage.device,
     this.languageChoices = OcfLanguage.approvedChoices,
     this.personalDraftLoader,
+    this.regularLocales,
     this.onLanguageChanged,
     this.languageError = false,
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function()? openLibrary;
+  final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
   final String? appearanceError;
@@ -309,6 +385,7 @@ class ListeningPage extends StatefulWidget {
   final OcfLanguage language;
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
+  final RegularLocaleContent? regularLocales;
   final ValueChanged<OcfLanguage?>? onLanguageChanged;
   final bool languageError, languageReadFailed;
 
@@ -318,16 +395,8 @@ class ListeningPage extends StatefulWidget {
 
 class _ListeningPageState extends State<ListeningPage>
     with WidgetsBindingObserver {
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!Platform.isAndroid) return;
-    final copy = ocfStrings(context);
-    _quickPresetDownloads.updateNotificationCopy(copy);
-    _officialSaveDownload.updateNotificationCopy(copy);
-    refreshOfflineEditionNotificationCopy(copy);
-  }
-
+  ForegroundDirectUpdates? _directUpdates;
+  LocalPreviewInstaller? _previewInstaller;
   NativeEngine? _engine;
   ManagedLibrary? _library;
   bool _backupRecoveryBlocked = false;
@@ -632,6 +701,7 @@ class _ListeningPageState extends State<ListeningPage>
         }
       });
       unawaited(_takeReminderAction());
+      unawaited(_loadDirectUpdates());
     }
     unawaited(_loadLibrary());
     unawaited(_loadWelcome());
@@ -646,6 +716,86 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (error) {
       _error = 'Native audio is unavailable on this build.';
     }
+  }
+
+  Future<void> _loadDirectUpdates() async {
+    final installed = await readInstalledAndroidPreview();
+    if (!mounted || installed == null) return;
+    const store = LocalDirectUpdatePreferenceStore();
+    final updates = ForegroundDirectUpdates(
+      installed: installed.channel,
+      preferences: store,
+      history: store,
+      check: ({cancel}) => const AndroidPreviewUpdateChecker()
+          .check(installed.channel, cancel: cancel),
+    );
+    final installer = await LocalPreviewInstaller.available();
+    if (!mounted) {
+      updates.dispose();
+      return;
+    }
+    setState(() {
+      _directUpdates = updates..addListener(_onDirectUpdates);
+      _previewInstaller = installer ? LocalPreviewInstaller(installed.channel) : null;
+    });
+    await updates.foreground(
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+    );
+  }
+
+  void _onDirectUpdates() {
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _openDirectRelease(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  DirectUpdateSettings? _directUpdateSettings() {
+    final updates = _directUpdates;
+    return updates == null ? null : DirectUpdateSettings(
+      installed: updates.installed,
+      preferences: updates,
+      check: updates.manual,
+      openLink: _openDirectRelease,
+      availableOffer: updates.offer,
+      sharedCheckBusy: updates.checking,
+      install: _previewInstaller?.prepareAndHandoff,
+      openSourceSettings: _previewInstaller?.openSourceSettings,
+      isSourceReady: _previewInstaller?.isSourceReady,
+    );
+  }
+
+  Widget _directUpdateNotice() {
+    final updates = _directUpdates;
+    final notice = updates?.notice;
+    if (updates == null || notice == null) return const SizedBox.shrink();
+    final copy = ocfStrings(context);
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.system_update_outlined),
+        title: Semantics(liveRegion: true,
+          child: Text(copy.directUpdateAvailable(notice.asset.tag.substring(1))),
+        ),
+        trailing: IconButton(
+          tooltip: copy.directUpdateClose,
+          icon: const Icon(Icons.close),
+          onPressed: updates.dismissNotice,
+        ),
+        onTap: () async {
+          updates.dismissNotice();
+          final opened = await showDirectUpdateOffer(context, notice, _openDirectRelease,
+            install: _previewInstaller?.prepareAndHandoff,
+            openSourceSettings: _previewInstaller?.openSourceSettings,
+            isSourceReady: _previewInstaller?.isSourceReady,
+          );
+          if (mounted && !opened) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(copy.directUpdateLinkFailed)),
+            );
+          }
+        },
+      ),
+    );
   }
 
   Future<void> _loadWelcome() async {
@@ -691,7 +841,12 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await (widget.openLibrary ?? ManagedLibrary.open)();
+      try {
+        await WebBackupStore(library.root).initializePracticeCountingDefault();
+      } on Exception {
+        // Optional local counts must not make audio or the Library unavailable.
+      }
       final existing = await library.list();
       final templateKeys = await _readTemplateKeys(library);
       if (_engine?.state != PlaybackState.playing &&
@@ -750,6 +905,7 @@ class _ListeningPageState extends State<ListeningPage>
       _engine?.state == PlaybackState.paused;
 
   Route<void>? _nativeBackupRoute;
+  NativeBackupSaveReceipt? _lastNativeBackupSave;
 
   Future<void> _openNativeBackup() async {
     final library = _library;
@@ -764,6 +920,8 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (_) => NativeBackupPage(
         preparation: preparation,
         root: library.root,
+        lastSaved: _lastNativeBackupSave,
+        onSaved: (saved) => _lastNativeBackupSave = saved,
         playbackBusy: () => _backupPlaybackBusy,
         onRestored: () async {
           final media = await library.list();
@@ -1354,8 +1512,13 @@ class _ListeningPageState extends State<ListeningPage>
   }
 
 
-  late final _quickPresetDownloads = QuickPresetDownloads()
-    ..addListener(_refreshAfterQuickDownload);
+  void _showDownloadCompleted(String Function(AppLocalizations) message) {
+    if (mounted) widget.downloadCompletion?.show(message(ocfStrings(context)));
+  }
+
+  late final _quickPresetDownloads = QuickPresetDownloads(
+    onCompleted: _showDownloadCompleted,
+  )..addListener(_refreshAfterQuickDownload);
   bool _quickPresetWasBusy = false;
 
   void _refreshAfterQuickDownload() {
@@ -1376,6 +1539,8 @@ class _ListeningPageState extends State<ListeningPage>
       // The user can retry opening the Library.
     }
   }
+
+  QuickPlayFileLease? _quickPlaybackFile;
 
   Future<void> _openQuickPlay() async {
     final library = _library;
@@ -1405,23 +1570,19 @@ class _ListeningPageState extends State<ListeningPage>
             searchable: true,
             onSelected: (_, item) => choose(item),
           ),
-          importAudio: () => library.pickAndImport(MediaRole.completeRecording),
+          pickExternalAudio: ManagedLibrary.quickExternalPickerAvailable
+              ? library.pickQuickPlayFile
+              : null,
         ),
       ),
     );
-    if (!mounted) return;
-    if (selection == null) {
-      // A selected/imported item may have been saved to Library even if
-      // the listener decided not to start playback.
-      try {
-        final media = await library.list();
-        if (mounted) setState(() => _media = media);
-      } catch (_) {
-        // Closing Quick Play must not change the current player.
-      }
+    if (selection == null) return;
+    final external = selection.externalFile;
+    if (!mounted || _preparing || _importing || _hasPlayback(engine.state)) {
+      await external?.close();
       return;
     }
-    if (_preparing || _importing || _hasPlayback(engine.state)) return;
+    var playingExternal = false;
     setState(() {
       _preparing = true;
       _error = null;
@@ -1429,7 +1590,7 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
-      final selected = media
+      final selected = external?.audio ?? media
           .where((item) => item.key == selection.source.key)
           .firstOrNull;
       if (selected == null) throw FormatException(l10n.quickStartFailed);
@@ -1440,6 +1601,11 @@ class _ListeningPageState extends State<ListeningPage>
       if (!mounted) return;
       final mode = l10n.quickPlay;
       final endAt = selection.endAt;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || _hasPlayback(engine.state)) return;
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
@@ -1457,7 +1623,7 @@ class _ListeningPageState extends State<ListeningPage>
       _pendingPersonalFunction = null;
       final limit = selection.audioTimeLimit;
       engine.playMix(
-        files: [library.pathOf(selected), ambience, null],
+        files: [external?.path ?? library.pathOf(selected), ambience, null],
         gains: [
           1,
           ambience == null ? 0 : selection.backgroundGain,
@@ -1474,6 +1640,10 @@ class _ListeningPageState extends State<ListeningPage>
         speechGap: 0,
         ambienceCrossfade: 0,
       );
+      final previousExternal = _quickPlaybackFile;
+      _quickPlaybackFile = external;
+      playingExternal = external != null;
+      if (previousExternal != null) unawaited(previousExternal.close());
       _clearArtwork();
       _playingOfficial = false;
       _playingTitle = selected.title;
@@ -1489,6 +1659,7 @@ class _ListeningPageState extends State<ListeningPage>
     } catch (_) {
       if (mounted) setState(() => _error = l10n.quickStartFailed);
     } finally {
+      if (!playingExternal) await external?.close();
       if (mounted) {
         setState(() => _preparing = false);
         _signalPlayer();
@@ -1557,6 +1728,8 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1566,6 +1739,8 @@ class _ListeningPageState extends State<ListeningPage>
         plan.fade / timelineRate,
         sweeps: plan.sweeps,
         wakingWindows: plan.waking,
+        bedTransitionFrames: plan.bedTransitionFrames,
+        mixFlags: plan.mixFlags,
       );
       _pendingPersonalFunction = personalFunctionCompletionCandidate(
         chosen,
@@ -1585,6 +1760,9 @@ class _ListeningPageState extends State<ListeningPage>
       _read();
       if (_playerRoute?.isCurrent != true) _closeNowPlaying();
       _openNowPlaying();
+    } on TimelineMixUnsupported {
+      if (!mounted) rethrow;
+      throw FormatException(ocfStrings(context).timelineMixEngineUnsupported);
     } finally {
       if (mounted) {
         setState(() => _preparing = false);
@@ -1699,6 +1877,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
         subtitle: 'Saved custom mix',
@@ -1796,12 +1976,12 @@ class _ListeningPageState extends State<ListeningPage>
         settings: const RouteSettings(name: 'practice/affirmation-track'),
         builder: (routeContext) => AffirmationTrackPage(
           loadMedia: library.list,
+          importVoice: () => library.pickAndImport(MediaRole.affirmation),
           importBed: () => library.pickAndImport(MediaRole.signalBed),
           loadMorningScript: () async => morningAffirmationScript(
             await WebBackupStore(library.root).load(),
-            await loadPracticeCatalog(
-              locale: Localizations.localeOf(routeContext),
-            ),
+            await (widget.regularLocales?.practice(Localizations.localeOf(routeContext)) ??
+                loadPracticeCatalog(locale: Localizations.localeOf(routeContext))),
           ),
           initialScript: wording,
           useMorningByDefault: useMorningByDefault,
@@ -1839,11 +2019,10 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
+    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw const FormatException(
-          'Check the spoken clip timing before saving.',
-        );
+        throw FormatException(copy.workingMixTimingInvalid);
       }
       _mix.timer = _seconds;
       _mix.fade = _fade;
@@ -1851,13 +2030,13 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mix saved on this device.')),
+          SnackBar(content: Text(copy.workingMixSaved)),
         );
       }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save the mix.');
+      if (mounted) setState(() => _error = copy.workingMixSaveFailed);
     }
   }
 
@@ -1986,7 +2165,9 @@ class _ListeningPageState extends State<ListeningPage>
     if (mounted) setState(() => _media = media);
   }
 
-  final _officialSaveDownload = OfficialSaveDownload();
+  late final _officialSaveDownload = OfficialSaveDownload(
+    onCompleted: _showDownloadCompleted,
+  );
   void _official({String? from}) {
     final library = _library;
     final engine = _engine;
@@ -1994,6 +2175,8 @@ class _ListeningPageState extends State<ListeningPage>
     final route = MaterialPageRoute<void>(
       builder: (_) => OfficialPage(
         offlineDownload: _officialSaveDownload,
+        loadFunctionGuides: () => OfficialFunctionGuides.load(regularGuides: widget.regularLocales?.guides),
+        localizedTranscriptLoader: widget.regularLocales?.personal,
         library: library,
         engine: engine,
         onStarted: _officialStarted,
@@ -2227,6 +2410,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(_directUpdates?.foreground(state == AppLifecycleState.resumed));
     if (state != AppLifecycleState.resumed) return;
     _read();
     unawaited(_takeReminderAction());
@@ -2316,9 +2500,12 @@ class _ListeningPageState extends State<ListeningPage>
       builder: (routeContext) => PracticeReader(
         destination: destination,
         loadLibrary: store.load,
-        loadCatalog: () => loadPracticeCatalog(
-          locale: Localizations.localeOf(routeContext),
-        ),
+        loadCatalog: () => widget.regularLocales?.practice(Localizations.localeOf(routeContext)) ??
+            loadPracticeCatalog(locale: Localizations.localeOf(routeContext)),
+        loadCueChoices: (saved) => widget.regularLocales?.morning(saved, Localizations.localeOf(routeContext)) ??
+            loadMorningCues(saved),
+        loadCuePresentation: widget.regularLocales == null ? null : () =>
+            widget.regularLocales!.presentation(Localizations.localeOf(routeContext)),
         importBackup: _openWebsiteBackup,
         openReminders:
             Platform.isAndroid &&
@@ -2680,6 +2867,7 @@ class _ListeningPageState extends State<ListeningPage>
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
                   builder: (helpContext) => ListeningHelpPage(
+                    regularLocaleAvailable: widget.regularLocales != null,
                     openOfficial: browsable
                         ? () => _official(from: l10n.listeningHelp)
                         : null,
@@ -2699,58 +2887,66 @@ class _ListeningPageState extends State<ListeningPage>
               label: Text(l10n.listeningHelp),
             ),
           ),
-          const AppBuildInfoCard(),
-          Text(
-            l10n.languageLabel,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          Semantics(
-            label: l10n.languageLabel,
-            child: SettingsDropdown<OcfLanguage>(
-              value: widget.language,
-              onChanged: widget.onLanguageChanged,
-              options: {
-                for (final language in widget.languageChoices)
-                  language: switch (language) {
-                    OcfLanguage.device => l10n.systemLanguage,
-                    OcfLanguage.english => 'English',
-                    OcfLanguage.spanish => 'Español',
-                    OcfLanguage.brazilianPortuguese => 'Português (Brasil)',
-                  },
-              },
-            ),
-          ),
-          Text(l10n.languageHelp),
-          if (widget.languageError)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                widget.languageReadFailed
-                    ? l10n.languageLoadError
-                    : l10n.languageSaveError,
+          AppBuildInfoCard(directUpdates: _directUpdateSettings()),
+          // Keep adjacent preferences mounted for narrow-window key traversal.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.languageLabel,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ),
-          const SizedBox(height: 12),
-          Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
-          Semantics(
-            label: l10n.appTheme,
-            child: SettingsDropdown<ThemeMode>(
-              value: widget.themeMode,
-              onChanged: widget.onThemeChanged,
-              options: {
-                ThemeMode.system: l10n.systemTheme,
-                ThemeMode.light: l10n.lightTheme,
-                ThemeMode.dark: l10n.darkTheme,
-              },
-            ),
+              Semantics(
+                label: l10n.languageLabel,
+                child: SettingsDropdown<OcfLanguage>(
+                  value: widget.language,
+                  onChanged: widget.onLanguageChanged,
+                  options: {
+                    for (final language in widget.languageChoices)
+                      language: switch (language) {
+                        OcfLanguage.device => l10n.systemLanguage,
+                        OcfLanguage.english => 'English',
+                        OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
+                        OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
+                      },
+                  },
+                ),
+              ),
+              Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
+              if (widget.languageError)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    widget.languageReadFailed
+                        ? l10n.languageLoadError
+                        : l10n.languageSaveError,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
+              Semantics(
+                label: l10n.appTheme,
+                child: SettingsDropdown<ThemeMode>(
+                  value: widget.themeMode,
+                  onChanged: widget.onThemeChanged,
+                  options: {
+                    ThemeMode.system: l10n.systemTheme,
+                    ThemeMode.light: l10n.lightTheme,
+                    ThemeMode.dark: l10n.darkTheme,
+                  },
+                ),
+              ),
+              Text(l10n.themeDescription),
+              if (_library case final library?) ...[
+                const SizedBox(height: 12),
+                OfficialAudioPreferenceSetting(
+                  key: ValueKey(library.root.path),
+                  root: library.root,
+                ),
+              ],
+            ],
           ),
-          Text(l10n.themeDescription),
           if (_library case final library?) ...[
-            const SizedBox(height: 12),
-            OfficialAudioPreferenceSetting(
-              key: ValueKey(library.root.path),
-              root: library.root,
-            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -2889,6 +3085,10 @@ class _ListeningPageState extends State<ListeningPage>
           ? _packTitle
           : source?.title ?? 'Generated stereo noise';
       final mode = _useMix ? 'Custom mix' : 'Local audio';
+      if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
+        return;
+      }
+      if (!mounted || engine.state != requestedFrom) return;
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,
@@ -2954,6 +3154,9 @@ class _ListeningPageState extends State<ListeningPage>
     final seekStatus = engine.seekStatus;
     if (state != PlaybackState.playing && state != PlaybackState.paused) {
       _clearArtwork();
+      final quickFile = _quickPlaybackFile;
+      _quickPlaybackFile = null;
+      if (quickFile != null) unawaited(quickFile.close());
       final temporary = _temporaryOfficialAudio;
       _temporaryOfficialAudio = null;
       if (temporary != null) {
@@ -3004,6 +3207,8 @@ class _ListeningPageState extends State<ListeningPage>
       NativeReminderPlatform.channel.setMethodCallHandler(null);
     }
     _refresh?.cancel();
+    widget.downloadCompletion?.dismiss();
+    _directUpdates?.dispose();
     _quickPresetDownloads.dispose();
     _officialSaveDownload.dispose();
     _playerChanges.dispose();
@@ -3013,6 +3218,7 @@ class _ListeningPageState extends State<ListeningPage>
     _miniChanges.dispose();
     _clearArtwork();
     _engine?.dispose();
+    unawaited(_quickPlaybackFile?.close());
     super.dispose();
   }
 
@@ -3060,6 +3266,38 @@ class _ListeningPageState extends State<ListeningPage>
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: _playingCustom?.layers ?? const [],
+        extraControls: canShowEyesOpen(
+          isAndroid: Platform.isAndroid,
+          hasLinuxBackend: Platform.isLinux && mainLinuxEyesOpen,
+          hasAudioEngine: _engine != null,
+          hasPlayback: _hasPlayback(_state),
+        )
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: LabsProjectMInline(
+                  audioPlaying: _state == PlaybackState.playing,
+                  positionSeconds: _elapsed,
+                  measuredSeeking: _seekStatus == 1,
+                  openMeasured: labsMeasuredAnalysisEnabled
+                      ? () => _engine?.openLabsMeasuredStereo()
+                      : null,
+                  readPositionSeconds: () {
+                    final engine = _engine;
+                    if (engine == null) return _elapsed;
+                    final track = engine.trackElapsed;
+                    return track < 0 ? engine.timelineElapsed : track;
+                  },
+                  openAudio: () {
+                    final tap = _engine!.openLabsVisualAudio();
+                    return (
+                      enable: tap.enable,
+                      read: tap.read,
+                      dispose: tap.dispose,
+                    );
+                  },
+                ),
+              )
+            : null,
         timerLabel: wallTimer ??
             (timer == null
                 ? null
@@ -3127,6 +3365,7 @@ class _ListeningPageState extends State<ListeningPage>
     final enabled = _engine != null;
     final source = _source;
     final setup = _tab == 2 && _showCreateSetup;
+    widget.downloadCompletion?.pageChanged((_tab, setup, setup && _useMix));
     return PopScope(
       canPop: !setup && _tab == 0,
       onPopInvokedWithResult: (popped, _) {
@@ -3179,6 +3418,7 @@ class _ListeningPageState extends State<ListeningPage>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: OfficialSaveDownloadStatus(download: _officialSaveDownload),
               ),
+              _directUpdateNotice(),
               _miniPlayer(),
             ],
           ),

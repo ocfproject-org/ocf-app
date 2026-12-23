@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,62 @@ final _file = LocalAudio(
   7.25,
 );
 
+class _ObservedFile extends QuickPlayFileLease {
+  _ObservedFile() : super.readOnly(_file, '/synthetic.wav');
+  int closes = 0;
+
+  @override
+  Future<void> close() async => closes++;
+}
+
 void main() {
+  testWidgets('staged picker selection is released on Back, including late result', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 830));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final ready = _ObservedFile();
+    final lateResult = _ObservedFile();
+    final pending = Completer<QuickPlayFileLease?>();
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push<QuickPlayRequest>(
+            MaterialPageRoute(builder: (_) => QuickPlayPage(
+              media: [_file],
+              focusPicker: (_) => const SizedBox(),
+              pickExternalAudio: () async => switch (++calls) {
+                1 => ready,
+                2 => null,
+                _ => await pending.future,
+              },
+            )),
+          ),
+          child: const Text('Open Quick Play'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Open Quick Play'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audio file'));
+    await tester.pumpAndSettle();
+    final open = find.text('Open an audio file');
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open); // Picker cancel must keep the previous selection.
+    await tester.pumpAndSettle();
+    expect(ready.closes, 0);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(ready.closes, 1);
+    pending.complete(lateResult);
+    await tester.pumpAndSettle();
+    expect(lateResult.closes, 1);
+  });
+
   test('Quick Play describes the selected layer without changing the source', () {
     final copy = AppLocalizationsEn();
     const names = ['No background', 'Pink noise', 'Brown noise', 'White noise',
@@ -112,7 +168,7 @@ void main() {
                         onPressed: () => select(_focus),
                         child: const Text('Choose Focus 12'),
                       ),
-                      importAudio: () async => null,
+                      pickExternalAudio: () async => null,
                     ),
                   ),
                 );
@@ -124,6 +180,7 @@ void main() {
       );
       await tester.tap(find.text('Open Quick Play'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Eyes Open'), findsNothing);
       await tester.tap(find.text('Start playback'));
       await tester.pumpAndSettle();
       expect(
@@ -168,7 +225,7 @@ void main() {
                       onPressed: () => select(_focus),
                       child: const Text('Choose Focus 12'),
                     ),
-                    importAudio: () async => null,
+                    pickExternalAudio: () async => null,
                   ),
                 ),
               );
@@ -223,7 +280,7 @@ void main() {
                   builder: (_) => QuickPlayPage(
                     media: const [],
                     focusPicker: (_) => const SizedBox(),
-                    importAudio: () async => _file,
+                    pickExternalAudio: () async => QuickPlayFileLease.readOnly(_file, '/unused.wav'),
                     now: () => DateTime(2026, 12, 17, 20, 0),
                     pickTime: (_, _) async =>
                         const TimeOfDay(hour: 21, minute: 30),
@@ -240,7 +297,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Audio file'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import an audio file'));
+    await tester.tap(find.text('Open an audio file'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Loop audio'));
     await tester.pumpAndSettle();
@@ -257,6 +314,7 @@ void main() {
     await tester.tap(find.text('Start playback'));
     await tester.pumpAndSettle();
     expect(result?.source, same(_file));
+    expect(result?.externalFile?.path, '/unused.wav');
     expect(result?.loop, isFalse);
     expect(result?.endAt, DateTime(2026, 12, 17, 21, 30));
     expect(result?.audioTimeLimit, 7.25);

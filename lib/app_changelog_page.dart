@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/language_store.dart';
 import 'l10n/strings.dart';
 
 class AppChangelogPage extends StatefulWidget {
@@ -14,11 +18,55 @@ class AppChangelogPage extends StatefulWidget {
 }
 
 class _AppChangelogPageState extends State<AppChangelogPage> {
-  late Future<List<_ReleaseNote>> _notes = _load();
+  Future<List<_ReleaseNote>>? _notes;
+  String? _tag;
 
-  Future<List<_ReleaseNote>> _load() async => _parseReleaseNotes(
-    await rootBundle.loadString('CHANGELOG.md', cache: false),
-  );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The app-root resolver supplies the admitted locale. Use the existing
+    // language registry to derive its asset tag, never an OS preference.
+    final active = Localizations.localeOf(context);
+    final choice = OcfLanguage.values
+        .where((language) => language.locale == active)
+        .firstOrNull;
+    final next = choice == OcfLanguage.english
+        ? null
+        : choice?.locale?.toLanguageTag();
+    if (_notes == null || _tag != next) {
+      _tag = next;
+      _notes = _load(next);
+    }
+  }
+
+  Future<List<_ReleaseNote>> _load(String? tag) async {
+    final source = _parseReleaseNotes(
+      await rootBundle.loadString('CHANGELOG.md', cache: false),
+    );
+    if (tag == null) return source;
+    try {
+      final data = jsonDecode(
+        await rootBundle.loadString(
+          'assets/help/release-notes-$tag.json',
+          cache: false,
+        ),
+      );
+      if (data is Map<String, dynamic> &&
+          data['schema'] == 1 &&
+          data['locale'] == tag &&
+          data['notes'] is Map<String, dynamic>) {
+        final entries = data['notes'] as Map<String, dynamic>;
+        return [
+          for (final note in source) note.translated(entries[note.version]),
+        ];
+      }
+    } on FormatException {
+      // Never associate an invalid translation with a published release.
+    } on FlutterError {
+      // Packs are optional for development builds. Keep exact English visible.
+    }
+    return source;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +82,13 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
             if (snapshot.hasError) {
               return Center(
                 child: TextButton(
-                  onPressed: () => setState(() => _notes = _load()),
+                  onPressed: () => setState(() => _notes = _load(_tag)),
                   child: Text(copy.clOpenError),
                 ),
               );
             }
             final notes = snapshot.data;
-            if (notes == null) {
+            if (notes == null || snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: CircularProgressIndicator(
                   semanticsLabel: copy.clOpening,
@@ -60,7 +108,7 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (showEnglishLabel && notes.isNotEmpty)
+                    if (showEnglishLabel && _tag == null && notes.isNotEmpty)
                       Text(copy.clEnglishNotes),
                     if (installedVersion != null)
                       Text(copy.clInstalledVersion(installedVersion)),
@@ -116,6 +164,8 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     expandedCrossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      if (_tag != null && !note.hasTranslation)
+        Text(ocfStrings(context).clEnglishNotes),
       for (final block in note.blocks)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -144,10 +194,35 @@ class _AppChangelogPageState extends State<AppChangelogPage> {
 }
 
 class _ReleaseNote {
-  const _ReleaseNote(this.title, this.blocks);
+  const _ReleaseNote(this.title, this.blocks, {this.hasTranslation = false});
 
   final String title;
   final List<String> blocks;
+  final bool hasTranslation;
+
+  _ReleaseNote translated(Object? entry) {
+    if (entry is! Map<String, dynamic>) return this;
+    final title = entry['title'];
+    final blocks = entry['blocks'];
+    final dateIndex = this.title.lastIndexOf(' · ');
+    if (title is! String ||
+        !title.startsWith('$version ') ||
+        (dateIndex != -1 && !title.endsWith(this.title.substring(dateIndex))) ||
+        blocks is! List ||
+        blocks.length != this.blocks.length ||
+        blocks.any((item) => item is! String || item.trim().isEmpty)) {
+      return this;
+    }
+    final sourceSha256 = sha256
+        .convert(utf8.encode(jsonEncode([this.title, ...this.blocks])))
+        .toString();
+    if (entry['source_sha256'] != sourceSha256) return this;
+    return _ReleaseNote(
+      title,
+      List<String>.unmodifiable(blocks.cast<String>()),
+      hasTranslation: true,
+    );
+  }
 
   String get version => title.split(' ').first;
 }

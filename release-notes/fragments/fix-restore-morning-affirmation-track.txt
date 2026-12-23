@@ -1,0 +1,1 @@
+Selecting everything for backup or restore keeps My Morning pins from a full backup. In Record affirmations, you can reuse a Library voice recording or import an existing audio file and pin it without recording again.

@@ -31,14 +31,9 @@ void main() {
     await tester.pumpWidget(player(false));
     expect(find.text('Comfort'), findsOneWidget);
     expect(find.text('Smart Play'), findsOneWidget);
-    expect(find.text('OCF volume: 40%'), findsOneWidget);
-    expect(find.byType(Slider), findsNothing);
-    await tester.tap(find.text('OCF volume: 40%'));
-    await tester.pumpAndSettle();
-    expect(find.byType(Slider), findsOneWidget);
-    expect(find.textContaining('Use your device controls'), findsOneWidget);
-    await tester.tap(find.text('OCF volume: 40%'));
-    await tester.pumpAndSettle();
+    expect(find.text('Volume'), findsOneWidget);
+    expect(find.text('40%'), findsOneWidget);
+    expect(find.byType(Slider).hitTestable(), findsOneWidget);
     expect(find.text('0:19 remaining'), findsOneWidget);
     expect(find.text('Elapsed: 1:12'), findsOneWidget);
     expect(find.text('Keep offline'), findsNothing);
@@ -154,7 +149,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Playback position')), findsOneWidget);
     expect(find.text('0:15'), findsOneWidget);
     expect(find.text('1:30'), findsOneWidget);
-    final center = tester.getCenter(find.byType(Slider));
+    final center = tester.getCenter(find.byType(Slider).first);
     await tester.tapAt(center);
     expect(requests.single, closeTo(45, 2));
     await tester.pumpWidget(player(15, pending: true));
@@ -163,7 +158,10 @@ void main() {
     expect(requests, hasLength(1));
     await tester.pumpWidget(player(requests.single));
     expect(find.text('Seeking…'), findsNothing);
-    expect(tester.widget<Slider>(find.byType(Slider)).value, requests.single);
+    expect(
+      tester.widget<Slider>(find.byType(Slider).first).value,
+      requests.single,
+    );
   });
   testWidgets('keyboard adjusts the session and can stop without a pointer', (
     tester,
@@ -241,13 +239,10 @@ void main() {
     await tester.pumpAndSettle();
     await key(LogicalKeyboardKey.tab); // Resume
     await key(LogicalKeyboardKey.tab); // Stop
-    await key(LogicalKeyboardKey.tab); // Volume disclosure
-    await key(LogicalKeyboardKey.enter);
     await key(LogicalKeyboardKey.tab); // Volume slider
     await key(LogicalKeyboardKey.arrowRight);
     expect(volume, greaterThan(.4));
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await key(LogicalKeyboardKey.tab); // Volume disclosure
     await key(LogicalKeyboardKey.tab); // Stop
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await key(LogicalKeyboardKey.enter);
@@ -293,11 +288,11 @@ void main() {
       await tester.tap(disclosure);
       await tester.pumpAndSettle();
       expect(find.text('Two layers in this session'), findsOneWidget);
-      final slider = tester.element(find.byType(Slider));
+      final slider = tester.element(find.byType(Slider).first);
       await tester.binding.setSurfaceSize(const Size(370, 680));
       await tester.pumpAndSettle();
       expect(find.text('Two layers in this session'), findsOneWidget);
-      expect(tester.element(find.byType(Slider)), same(slider));
+      expect(tester.element(find.byType(Slider).first), same(slider));
       await tester.ensureVisible(find.byTooltip('Stop'));
       await tester.tap(find.byTooltip('Stop'));
       expect(stops, 1);

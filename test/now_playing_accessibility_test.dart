@@ -65,11 +65,9 @@ void main() {
           .hasAction(SemanticsAction.increase),
       isTrue,
     );
-    await tester.tap(find.text('OCF volume: 40%'));
-    await tester.pumpAndSettle();
     expect(
       tester
-          .getSemantics(find.bySemanticsLabel('OCF volume'))
+          .getSemantics(find.bySemanticsLabel('Volume'))
           .getSemanticsData()
           .hasAction(SemanticsAction.increase),
       isTrue,
@@ -101,11 +99,9 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('OCF volume: 40%'));
-    await tester.pumpAndSettle();
     Future<void> step(SemanticsAction action, int count) async {
       for (var i = 0; i < count; i++) {
-        final node = tester.getSemantics(find.bySemanticsLabel('OCF volume'));
+        final node = tester.getSemantics(find.bySemanticsLabel('Volume'));
         node.owner!.performAction(node.id, action);
         await tester.pumpAndSettle();
       }
@@ -116,10 +112,10 @@ void main() {
       expect(volume, closeTo(.6, 1e-12));
       await step(SemanticsAction.decrease, 12);
       expect(volume, 0.0);
-      expect(find.text('OCF volume: Muted (0%)'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
       await step(SemanticsAction.increase, 8);
       expect(volume, closeTo(.4, 1e-12));
-      expect(find.text('OCF volume: 40%'), findsOneWidget);
+      expect(find.text('40%'), findsOneWidget);
     } finally {
       semantics.dispose();
     }
@@ -166,7 +162,7 @@ void main() {
       expect(find.text(title), findsOneWidget);
       final resume = find.byTooltip('Resume');
       final stop = find.byTooltip('Stop');
-      final volume = find.text('OCF volume: 40%');
+      final volume = find.bySemanticsLabel('Volume');
       final details = find.text('Session details');
       expect(tester.getSize(find.text(title)).height, greaterThan(72));
       for (final control in [resume, stop, volume, details]) {

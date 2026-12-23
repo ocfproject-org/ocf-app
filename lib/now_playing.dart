@@ -34,6 +34,7 @@ class NowPlayingPanel extends StatelessWidget {
     this.details = const [],
     this.timerLabel,
     this.timerHelp,
+    this.extraControls,
   });
 
   final String title, mode;
@@ -50,6 +51,7 @@ class NowPlayingPanel extends StatelessWidget {
   final Future<Uint8List?>? generatedCover;
   final List<String> details;
   final String? timerLabel, timerHelp;
+  final Widget? extraControls;
 
   @override
   Widget build(BuildContext context) {
@@ -210,36 +212,35 @@ class NowPlayingPanel extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            ExpansionTile(
-                              expansionAnimationStyle: expansionStyle,
-                              leading: Icon(
-                                volume == 0
-                                    ? Icons.volume_off
-                                    : Icons.volume_up,
-                              ),
-                              title: Text(
-                                volume == 0
-                                    ? copy.playerMuted
-                                    : copy.playerLevel(levelDisplay(volume)),
-                              ),
-                              children: [
-                                LevelSlider(
-                                  label: copy.playerVolume,
-                                  semanticPercent: copy.playerPercentSpoken,
-                                  value: volume,
-                                  onChanged: onVolume,
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    12,
+                            Semantics(
+                              container: true,
+                              explicitChildNodes: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ExcludeSemantics(
+                                    child: Tooltip(
+                                      message: copy.playerVolumeHelp,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(copy.playerVolume),
+                                          ),
+                                          Text(levelDisplay(volume)),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  child: Text(copy.playerVolumeHelp),
-                                ),
-                              ],
+                                  LevelSlider(
+                                    label: copy.playerVolume,
+                                    semanticPercent: copy.playerPercentSpoken,
+                                    value: volume,
+                                    onChanged: onVolume,
+                                  ),
+                                ],
+                              ),
                             ),
+                            if (extraControls != null) extraControls!,
                             Center(
                               child: TextButton(
                                 onPressed: onNewSession,
@@ -264,7 +265,8 @@ class NowPlayingPanel extends StatelessWidget {
                                 children: [
                                   for (final detail in details) Text(detail),
                                   if (timerLabel != null) Text(timerLabel!),
-                                  if (time != null) Text(timerHelp ?? copy.playerTimerHelp),
+                                  if (time != null)
+                                    Text(timerHelp ?? copy.playerTimerHelp),
                                 ],
                               ),
                             ],
@@ -387,21 +389,23 @@ class _SeekBarState extends State<_SeekBar> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _clock(value),
-                semanticsLabel: copy.playerElapsedTime(
-                  _spokenTime(copy, value),
-                ),
+              child: Semantics(
+                container: true,
+                label: copy.playerElapsedTime(_spokenTime(copy, value)),
+                child: ExcludeSemantics(child: Text(_clock(value))),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                _clock(widget.duration),
-                semanticsLabel: copy.playerTotalTime(
-                  _spokenTime(copy, widget.duration),
+              child: Semantics(
+                container: true,
+                label: copy.playerTotalTime(_spokenTime(copy, widget.duration)),
+                child: ExcludeSemantics(
+                  child: Text(
+                    _clock(widget.duration),
+                    textAlign: TextAlign.end,
+                  ),
                 ),
-                textAlign: TextAlign.end,
               ),
             ),
           ],

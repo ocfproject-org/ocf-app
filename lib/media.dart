@@ -147,6 +147,35 @@ String? windowsAppDataDirectory(String? value) {
   return "${local.replaceFirst(RegExp(r'\\+$'), '')}\\OCF Preview";
 }
 
+/// A single Quick Play selection. A desktop path is read-only and not owned;
+/// Android keeps an app-private picker copy until this lease is closed.
+class QuickPlayFileLease {
+  QuickPlayFileLease.readOnly(this.audio, this.path) : _owned = null;
+  QuickPlayFileLease._android(this.audio, File owned)
+    : path = owned.path,
+      _owned = owned;
+
+  final LocalAudio audio;
+  final String path;
+  final File? _owned;
+  Future<void>? _cleanup;
+
+  Future<void> close() => _cleanup ??= _discard();
+
+  Future<void> _discard() async {
+    final owned = _owned;
+    if (owned == null) return;
+    try {
+      if (await FileSystemEntity.type(owned.path, followLinks: false) ==
+          FileSystemEntityType.file) {
+        await owned.delete();
+      }
+    } on FileSystemException {
+      // Cleanup must never interrupt an otherwise unrelated playback.
+    }
+  }
+}
+
 class ManagedLibrary {
   const ManagedLibrary(this.root);
 
@@ -165,6 +194,9 @@ class ManagedLibrary {
 
   static Future<ManagedLibrary> _openAndRecover() async {
     final library = await _open();
+    if (Platform.isAndroid) {
+      await library.recoverAbandonedQuickPlayFiles();
+    }
     await ImportRemovalJournal.recoverAtStartup(library.root);
     await AudioSwapJournal.recoverStartup(library.root);
     return library;
@@ -388,11 +420,25 @@ class ManagedLibrary {
     Map<String, String> picked,
     Future<T?> Function(File source, String title) use,
   ) async {
+    final title = picked['name'];
+    if (title == null) {
+      throw const LibraryActionException(LibraryActionIssue.androidPickerRetry, 'The Android picker could not open the selected file. Choose it again.');
+    }
+    final staged = await _androidIntakeFile(picked);
+    try {
+      return await use(staged, title);
+    } finally {
+      if (await FileSystemEntity.type(staged.path, followLinks: false) ==
+          FileSystemEntityType.file) {
+        await staged.delete();
+      }
+    }
+  }
+
+  Future<File> _androidIntakeFile(Map<String, String> picked) async {
     const invalid = LibraryActionException(LibraryActionIssue.androidPickerRetry, 'The Android picker could not open the selected file. Choose it again.');
     final path = picked['path'];
-    final title = picked['name'];
     if (path == null ||
-        title == null ||
         !path.startsWith('/') ||
         path.split('/').any((part) => part == '.' || part == '..')) {
       throw invalid;
@@ -412,14 +458,112 @@ class ManagedLibrary {
     if (await FileSystemEntity.type(staged.path, followLinks: false) !=
         FileSystemEntityType.file)
       throw invalid;
-    try {
-      return await use(staged, title);
-    } finally {
-      if (await FileSystemEntity.type(staged.path, followLinks: false) ==
-          FileSystemEntityType.file) {
-        await staged.delete();
-      }
+    return staged;
+  }
+
+  static bool get quickExternalPickerAvailable =>
+      Platform.isAndroid || Platform.isLinux || Platform.isWindows;
+
+  Future<QuickPlayFileLease?> pickQuickPlayFile() async {
+    if (Platform.isAndroid) {
+      final picked = await channel.invokeMapMethod<String, String>('pickAudio');
+      return picked == null ? null : quickPlayAndroidIntake(picked);
     }
+    final picked = await desktopFileSelector().openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(label: 'Audio', extensions: formats.toList()),
+      ],
+    );
+    if (picked == null) return null;
+    return quickPlayDesktopFile(File(picked.path), picked.name);
+  }
+
+  Directory get _quickPlayIntake => Directory('${root.path}/quick-play-intake');
+
+  // A prior process might be killed without running its Dart disposers. This
+  // is called once at Android startup before the app can open any picker.
+  Future<void> recoverAbandonedQuickPlayFiles() async {
+    final intake = _quickPlayIntake;
+    try {
+      if (await FileSystemEntity.type(intake.path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        return;
+      }
+      await for (final entity in intake.list(followLinks: false)) {
+        if (entity is File &&
+            RegExp(r'^ocf-[^/]+\.(wav|flac|mp3)$')
+                .hasMatch(entity.uri.pathSegments.last)) {
+          try {
+            await entity.delete();
+          } on FileSystemException {
+            // Read-only/corrupt cache entries must not block app startup.
+          }
+        }
+      }
+    } on FileSystemException {
+      // Normal playback and the saved Library remain usable.
+    }
+  }
+
+  // App-private intake follows the same containment check as Library import
+  // but is not committed to Library storage or included in backup.
+  Future<QuickPlayFileLease> quickPlayAndroidIntake(
+    Map<String, String> picked, {
+    Future<double> Function(String)? inspect,
+  }) async {
+    var staged = await _androidIntakeFile(picked);
+    try {
+      final title = picked['name'];
+      if (title == null) throw const FormatException('Missing audio name.');
+      final intake = _quickPlayIntake;
+      final type = await FileSystemEntity.type(intake.path, followLinks: false);
+      if (type == FileSystemEntityType.notFound) {
+        await intake.create();
+      } else if (type != FileSystemEntityType.directory) {
+        throw const FileSystemException('Quick Play storage is unavailable.');
+      }
+      // Rename the Android provider copy, never the original selected URI.
+      final name = staged.uri.pathSegments.last;
+      staged = await staged.rename('${intake.path}/$name');
+      final audio = await _quickPlayInspect(staged, title, inspect);
+      return QuickPlayFileLease._android(audio, staged);
+    } catch (_) {
+      try {
+        await staged.delete();
+      } on FileSystemException {
+        // Preserve the original picker/inspection exception.
+      }
+      rethrow;
+    }
+  }
+
+  Future<QuickPlayFileLease> quickPlayDesktopFile(
+    File file,
+    String name, {
+    Future<double> Function(String)? inspect,
+  }) async => QuickPlayFileLease.readOnly(
+    await _quickPlayInspect(file, name, inspect),
+    file.path,
+  );
+
+  Future<LocalAudio> _quickPlayInspect(
+    File file,
+    String name,
+    Future<double> Function(String)? inspect,
+  ) async {
+    final extension = _extension(name);
+    final bytes = await file.length();
+    if (bytes <= 0 || bytes > maxBytes) {
+      throw const FileSystemException('The audio is empty or exceeds 4 GiB.');
+    }
+    final path = file.path;
+    final duration = await (inspect?.call(path) ??
+        Isolate.run(() => NativeEngine.fileDuration(path, inspect: true)));
+    if (!duration.isFinite || duration <= 0) {
+      throw const FormatException('This audio uses an unsupported encoding.');
+    }
+    // Empty digest is deliberate: this transient item is never a Library key.
+    return LocalAudio('', extension, name, MediaRole.completeRecording, duration);
   }
 
   Future<LocalAudio?> pickAndImport(MediaRole role) => withPickedAudio(

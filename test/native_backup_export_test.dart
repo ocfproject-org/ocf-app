@@ -19,14 +19,47 @@ void main() {
   });
   tearDown(() => scratch.delete(recursive: true));
 
+  test('suggested name distinguishes same-day backups without forbidden characters', () {
+    final time = DateTime(2026, 12, 20, 15, 34, 9);
+    expect(
+      nativeBackupFilename(time, selective: false),
+      'OCF-backup-2026-12-20_15-34-09.ocfbackup',
+    );
+    expect(
+      nativeBackupFilename(time, selective: true),
+      'OCF-selected-backup-2026-12-20_15-34-09.ocfbackup',
+    );
+    expect(
+      nativeBackupFilename(
+        time.add(const Duration(seconds: 1)),
+        selective: false,
+      ),
+      isNot(nativeBackupFilename(time, selective: false)),
+    );
+  });
+
   test('returns only a checked private archive and can release it', () async {
     final phases = <BackupExportPhase>[];
+    final progress = <BackupExportProgress>[];
     final export = await prepareNativeBackup(
       source: source,
       workParent: work,
       onPhase: phases.add,
+      onProgress: progress.add,
     );
     expect(phases, BackupExportPhase.values);
+    expect(progress.map((event) => event.phase).toSet(), phases.toSet());
+    for (final phase in [
+      BackupExportPhase.capturing,
+      BackupExportPhase.writing,
+      BackupExportPhase.verifying,
+    ]) {
+      final events = progress.where((event) => event.phase == phase).toList();
+      expect(events.first.completed, 0);
+      expect(events.last.completed, events.last.total);
+      expect(events.last.total, 5);
+    }
+    expect(export.settings, {BackupPortableSetting.appearance});
     expect(export.file.path, endsWith('/OCF-backup.ocfbackup'));
     expect(await export.file.length(), export.bytes);
     expect(export.sessions, 0);

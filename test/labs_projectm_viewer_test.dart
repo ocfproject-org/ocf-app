@@ -1,0 +1,891 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' show SemanticsAction;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/labs_measured_stereo.dart';
+import 'package:ocf_preview/labs_projectm_session.dart';
+import 'package:ocf_preview/labs_projectm_viewer.dart';
+
+const channel = MethodChannel('org.ocfproject.ocf.labs/visualizer');
+const originalMotion = bool.fromEnvironment('OCF_LABS_ORIGINAL_MOTION');
+const systemBars = MethodChannel('org.ocfproject.ocf.labs/system-bars');
+const motionChoice = MethodChannel('org.ocfproject.ocf.labs/original-motion');
+const optionalPack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+
+void main() {
+  test('main viewer is opt-in, independent of audio entry point', () {
+    for (final playing in [true, false]) {
+      expect(
+        canShowEyesOpen(
+          isAndroid: true,
+          hasAudioEngine: true,
+          hasPlayback: playing,
+          enabled: true,
+        ),
+        playing,
+      );
+    }
+    expect(
+      canShowEyesOpen(
+        isAndroid: true,
+        hasAudioEngine: true,
+        hasPlayback: true,
+        enabled: false,
+      ),
+      false,
+    );
+    expect(
+      canShowEyesOpen(
+        isAndroid: false,
+        hasAudioEngine: true,
+        hasPlayback: true,
+        enabled: true,
+      ),
+      false,
+    );
+    expect(
+      canShowEyesOpen(
+        isAndroid: true,
+        hasAudioEngine: false,
+        hasPlayback: true,
+        enabled: true,
+      ),
+      false,
+    );
+  });
+
+  late List<MethodCall> calls;
+  late List<bool> enabled;
+  late int taps, disposals;
+  late bool acceptPreset, motionPreviouslyAccepted;
+  late List<String> motionCalls;
+
+  setUp(() {
+    calls = [];
+    enabled = [];
+    taps = disposals = 0;
+    acceptPreset = true;
+    motionPreviouslyAccepted = true;
+    motionCalls = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(optionalPack, (call) async => null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(motionChoice, (call) async {
+          motionCalls.add(call.method);
+          if (call.method == 'accepted') return motionPreviouslyAccepted;
+          expect(call.method, 'accept');
+          motionPreviouslyAccepted = true;
+          return null;
+        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'open' => 71,
+            'setPreset' || 'setPackPreset' => acceptPreset,
+            _ => null,
+          };
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(motionChoice, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(optionalPack, null);
+  });
+
+  Widget app({
+    bool playing = true,
+    bool reduced = false,
+    bool accessible = false,
+    bool experimental = false,
+    double seconds = 0,
+    LabsMeasuredStereoTap? Function()? openMeasured,
+    bool seeking = false,
+    ScrollController? scroll,
+  }) {
+    final inline = LabsProjectMInline(
+      audioPlaying: playing,
+      experimentalSources: experimental,
+      positionSeconds: seconds,
+      openMeasured: openMeasured,
+      measuredSeeking: seeking,
+      openAudio: () {
+        taps++;
+        return (
+          enable: enabled.add,
+          read: () => null,
+          dispose: () => disposals++,
+        );
+      },
+    );
+    return MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: reduced,
+          accessibleNavigation: accessible,
+          textScaler: const TextScaler.linear(2),
+        ),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: scroll == null
+            ? inline
+            : SingleChildScrollView(
+                controller: scroll,
+                child: Column(children: [inline, const SizedBox(height: 1600)]),
+              ),
+      ),
+    );
+  }
+
+  MethodCall? last(String method) =>
+      calls.where((c) => c.method == method).lastOrNull;
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> open(WidgetTester tester, {bool full = false}) async {
+    await tap(tester, find.text('Visualizer'));
+    if (full) await tap(tester, find.byTooltip('Open full screen'));
+  }
+
+  testWidgets('inline visualizer actions have accessible names', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(app(experimental: true));
+      await open(tester);
+      for (final label in [
+        'Open full screen',
+        'Visual source',
+        'Close Eyes Open',
+      ]) {
+        final control = find.byTooltip(label);
+        expect(control, findsOneWidget);
+        expect(
+          tester
+              .getSemantics(find.bySemanticsLabel(label))
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isTrue,
+        );
+      }
+      await tap(tester, find.byTooltip('Close Eyes Open'));
+      expect(find.text('Visualizer'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('experimental visual source is off by default', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(find.byTooltip('Visual source'), findsNothing);
+  });
+
+  testWidgets('independent analysis disables passive tap; flow stops PCM', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(experimental: true, seconds: 4));
+    await open(tester);
+    expect(enabled.last, isTrue);
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(
+      tester,
+      find.text('Independent signal (silent, not Focus-linked)'),
+    );
+    expect(enabled.last, isFalse);
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(last('pcm')?.arguments['samples'], hasLength(1024));
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Smooth flow (silent)'));
+    expect(enabled.last, isFalse);
+    final count = calls.where((call) => call.method == 'pcm').length;
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(calls.where((call) => call.method == 'pcm'), hasLength(count));
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(find.byTooltip('Exit full screen'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(disposals, 1);
+  });
+
+  testWidgets(
+    'manual Focus reference requires choice and replaces analysis only',
+    (tester) async {
+      await tester.pumpWidget(app(experimental: true, seconds: 4));
+      await open(tester);
+      expect(enabled.last, isTrue);
+      final mode = find.text(
+        'Focus profile reference (slow, not phase-synced)',
+      );
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, mode);
+      expect(find.text('focus-11-gamma-theta-pink.yaml'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(enabled.last, isTrue);
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, mode);
+      await tap(tester, find.text('focus-11-gamma-theta-pink.yaml'));
+      expect(enabled.last, isFalse);
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(last('pcm')?.arguments['samples'], hasLength(1024));
+      await tap(tester, find.byTooltip('Visual source'));
+      await tap(tester, find.text('Audio (default)'));
+      expect(enabled.last, isTrue);
+    },
+  );
+
+  testWidgets('measured UI never drives PCM without one current candidate', (
+    tester,
+  ) async {
+    final activity = <bool>[];
+    var disposed = 0;
+    LabsMeasuredStereoReading? sample;
+    LabsMeasuredStereoTap openMeasured() => (
+      enable: (value) {
+        activity.add(value);
+        return true;
+      },
+      read: () => sample,
+      dispose: () {
+        disposed++;
+      },
+    );
+    Widget measured({bool seeking = false, bool playing = true}) => app(
+      experimental: true,
+      openMeasured: openMeasured,
+      seeking: seeking,
+      playing: playing,
+    );
+    await tester.pumpWidget(measured());
+    await open(tester);
+    expect(activity, isEmpty);
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Measured stereo (experimental)'));
+    expect(activity, [true]);
+    expect(enabled.last, isFalse);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    expect(last('pcm'), isNull);
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205)],
+      am: (channel: 0, rateHz: 3.75),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(
+      find.textContaining(
+        'left 201.00 Hz, right 205.00 Hz, difference 4.00 Hz',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Possible amplitude modulation: 3.75 Hz'),
+      findsOneWidget,
+    );
+    expect(last('pcm')?.arguments['samples'], hasLength(1024));
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205), (leftHz: 333, rightHz: 336)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    final emitted = last('pcm');
+    expect(
+      find.text('Multiple or ambiguous signals. No measured visual control.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(identical(last('pcm'), emitted), isTrue);
+    sample = const LabsMeasuredStereoReading();
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.text('No reliable stereo pair was measured.'), findsOneWidget);
+    await tester.pumpWidget(measured(seeking: true));
+    await tester.pump();
+    expect(disposed, 1);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(measured());
+    await tester.pump();
+    expect(activity, [true, true]);
+    await tester.pumpWidget(measured(playing: false));
+    await tester.pump();
+    expect(disposed, 2);
+    await tester.pumpWidget(measured());
+    await tester.pump();
+    await tap(tester, find.byTooltip('Open full screen'));
+    sample = const LabsMeasuredStereoReading(
+      pairs: [(leftHz: 201, rightHz: 205)],
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump();
+    expect(find.textContaining('left 201.00 Hz'), findsOneWidget);
+    await tester.pumpWidget(measured(seeking: true));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('left 201.00 Hz'), findsNothing);
+    expect(
+      find.text('Waiting for four seconds of continuous stereo audio…'),
+      findsOneWidget,
+    );
+    expect(disposed, 3);
+    await tester.pumpWidget(measured());
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Exit full screen'));
+    await tap(tester, find.byTooltip('Visual source'));
+    await tap(tester, find.text('Audio (default)'));
+    expect(disposed, 4);
+    expect(enabled.last, isTrue);
+  });
+
+  testWidgets(
+    'closing during accepted pack download does not resume rendering',
+    (tester) async {
+      const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var phase = 'missing';
+      var requested = 0;
+      messenger.setMockMethodCallHandler(pack, (call) async {
+        if (call.method == 'downloadOriginal') {
+          requested++;
+          phase = 'working';
+          return true;
+        }
+        if (call.method == 'status')
+          return {
+            'state': phase,
+            'names': ['Verified.milk'],
+            'completedBytes': 1,
+            'totalBytes': 2,
+          };
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+      motionPreviouslyAccepted = true;
+      await tester.pumpWidget(app());
+      await tester.tap(find.text('Visualizer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(requested, 1);
+      await tester.tap(find.byTooltip('Close Eyes Open'));
+      await tester.pump();
+      phase = 'ready';
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.text('Original MilkDrop presets are ready to use offline.'),
+        findsOneWidget,
+      );
+      expect(find.byType(Texture), findsNothing);
+      expect(last('setPackPreset'), isNull);
+      expect(requested, 1);
+      expect(disposals, 1);
+    },
+    skip: !originalMotion,
+  );
+
+  testWidgets('cold and cached motion need an explicit accessible choice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final packCalls = <String>[];
+    var ready = false;
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      packCalls.add(call.method);
+      if (call.method == 'status') {
+        return ready
+            ? {
+                'state': 'ready',
+                'names': ['Old.milk', 'New.milk'],
+              }
+            : {'state': 'missing'};
+      }
+      if (call.method == 'downloadOriginal') ready = true;
+      if (call.method == 'lastOriginal') return 'Old.milk';
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    motionPreviouslyAccepted = false;
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(app(scroll: scroll));
+    expect(calls, isEmpty);
+    expect(motionCalls, isEmpty);
+    expect(packCalls, isEmpty);
+    await open(tester);
+    expect(find.text('Original visuals can flash rapidly'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(AlertDialog)).width,
+      lessThanOrEqualTo(320),
+    );
+    final decline = find.widgetWithText(TextButton, 'Not now');
+    expect(tester.widget<TextButton>(decline).autofocus, true);
+    expect(find.byType(Texture), findsNothing);
+    expect(taps, 0);
+    expect(packCalls, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Visualizer'), findsOneWidget);
+    expect(motionCalls, ['accepted']);
+    expect(calls, isEmpty);
+    expect(packCalls, isEmpty);
+    expect(enabled, isEmpty);
+    expect(disposals, 0);
+
+    // A warm/pre-existing cache and Back dismissal must not bypass disclosure.
+    ready = true;
+    await open(tester);
+    expect(find.text('Start visuals'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(packCalls, isEmpty);
+    expect(calls, isEmpty);
+    expect(motionPreviouslyAccepted, false);
+
+    ready = false;
+    await open(tester);
+    await tap(tester, find.text('Start visuals'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(motionCalls.where((method) => method == 'accept'), hasLength(1));
+    expect(
+      packCalls.where((method) => method == 'downloadOriginal'),
+      hasLength(1),
+    );
+    expect(last('setPackPreset')?.arguments['name'], 'New.milk');
+    expect(last('state')?.arguments['animate'], true);
+    expect(taps, 1);
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    expect(disposals, 1);
+
+    // Recreate the viewer as on restart; the device choice and cache carry over.
+    await tester.pumpWidget(const SizedBox.shrink());
+    calls.clear();
+    enabled.clear();
+    await tester.pumpWidget(app(reduced: true, scroll: scroll));
+    await open(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      packCalls.where((method) => method == 'downloadOriginal'),
+      hasLength(1),
+    );
+    expect(motionCalls.where((method) => method == 'accept'), hasLength(1));
+    expect(find.byType(Texture), findsOneWidget);
+    expect(
+      calls.where(
+        (call) => call.method == 'state' && call.arguments['animate'] == true,
+      ),
+      isEmpty,
+    );
+    expect(enabled.where((value) => value), isEmpty);
+    final selections = calls
+        .where((call) => call.method == 'setPackPreset')
+        .length;
+    await tester.pump(const Duration(seconds: 61));
+    expect(
+      calls.where((call) => call.method == 'setPackPreset'),
+      hasLength(selections),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  }, skip: !originalMotion);
+
+  testWidgets('without original motion, no choice is required', (tester) async {
+    motionPreviouslyAccepted = false;
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(find.byType(Texture), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(motionCalls, isEmpty);
+  }, skip: originalMotion);
+
+  testWidgets('2x layout reuses one texture and passive audio tap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    expect(calls, isEmpty);
+    await open(tester);
+    expect(tester.getSize(find.byType(Texture)).height, 148);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('open')?.arguments['preset'], 'square');
+    expect(last('state')?.arguments['keepScreenOn'], false);
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(tester.getSize(find.byType(Texture)), const Size(320, 580));
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('state')?.arguments['keepScreenOn'], true);
+    await tap(tester, find.byTooltip('Pause visuals'));
+    expect(enabled.last, false);
+    expect(last('state')?.arguments['keepScreenOn'], true);
+    await tap(tester, find.byTooltip('Exit full screen'));
+    expect(find.byType(LabsProjectMViewer), findsNothing);
+    expect(tester.widget<Texture>(find.byType(Texture)).textureId, 71);
+    expect(last('state')?.arguments['keepScreenOn'], false);
+    expect(find.byTooltip('Resume visuals'), findsOneWidget);
+    expect(taps, 1);
+    expect(calls.where((c) => c.method == 'open'), hasLength(1));
+    expect(last('close'), isNull);
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    expect(last('close')?.arguments, {'id': 71});
+    expect(disposals, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('downloaded pack never inherits built-in animation or rotation', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      expect(call.method, 'status');
+      return {
+        'state': 'ready',
+        'names': ['Original first.milk', 'Original second.milk'],
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 30 seconds'));
+    expect(last('setPackPreset'), isNull);
+    await tap(tester, find.byTooltip('Original MilkDrop presets'));
+    expect(last('setPackPreset'), isNull);
+    await tap(tester, find.text('Original first.milk'));
+    expect(last('setPackPreset')?.arguments, {
+      'textureId': 71,
+      'name': 'Original first.milk',
+    });
+    expect(find.text('Still preview'), findsOneWidget);
+    expect(find.byTooltip('Automatic preset rotation'), findsNothing);
+    expect(enabled.last, false);
+    await tester.pump(const Duration(seconds: 61));
+    expect(calls.where((call) => call.method == 'setPackPreset'), hasLength(1));
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Drifting squares'));
+    expect(find.byTooltip('Automatic preset rotation'), findsOneWidget);
+    expect(enabled.last, true);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset')?.arguments['preset'], 'orbit');
+  }, skip: originalMotion);
+
+  testWidgets('automatic first-use download and all 552 shuffled originals', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final names = List.generate(552, (i) => 'Original $i.milk');
+    String? previous = names.first;
+    var downloads = 0;
+    bool ready = false, failInitially = false;
+    List<String> selections() => calls
+        .where((call) => call.method == 'setPackPreset')
+        .map((call) => call.arguments['name'] as String)
+        .toList();
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return ready
+              ? {'state': 'ready', 'names': names}
+              : {'state': failInitially ? 'error' : 'missing'};
+        case 'downloadOriginal':
+          downloads++;
+          ready = true;
+          return true;
+        case 'lastOriginal':
+          return previous;
+        case 'rememberOriginal':
+          previous = call.arguments['name'] as String;
+          return null;
+        default:
+          throw StateError('unexpected pack method');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+    await tester.pumpWidget(app());
+    await tester.pump();
+    expect(downloads, 0);
+    expect(selections(), isEmpty);
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(downloads, 1);
+    expect(selections(), hasLength(1));
+    expect(selections().first, isNot(names.first));
+    expect(last('state')?.arguments['animate'], true);
+    for (var i = 1; i <= names.length; i++) {
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump();
+    }
+    final played = selections();
+    expect(played, hasLength(553));
+    expect(played.take(552).toSet(), names.toSet());
+    expect(played.take(552).toList(), isNot(names));
+    expect(played[551], isNot(played[552]));
+    await tap(tester, find.byTooltip('Pause visuals'));
+    await tester.pump(const Duration(seconds: 31));
+    expect(selections(), hasLength(553));
+    final lastPicked = previous;
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    await open(tester);
+    expect(downloads, 1); // Native storage cache can reopen with no network.
+    expect(selections().last, isNot(lastPicked));
+    expect(selections(), hasLength(554));
+
+    // An offline first run displays a reachable retry, not an endless spinner.
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    ready = false;
+    failInitially = true;
+    await open(tester);
+    expect(find.text('Retry MilkDrop setup'), findsOneWidget);
+    expect(downloads, 1);
+    await tap(tester, find.text('Retry MilkDrop setup'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(downloads, 2);
+    expect(last('state')?.arguments['animate'], true);
+  }, skip: !originalMotion);
+
+  testWidgets('offline Original rotation choices survive viewer recreation', (
+    tester,
+  ) async {
+    const pack = MethodChannel('org.ocfproject.ocf.labs/milkdrop');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final choices = ['first.milk', 'second.milk', 'third.milk'];
+    int? saved;
+    String? lastOriginal;
+    List<MethodCall> loads() =>
+        calls.where((call) => call.method == 'setPackPreset').toList();
+    messenger.setMockMethodCallHandler(pack, (call) async {
+      switch (call.method) {
+        case 'status':
+          return {'state': 'ready', 'names': choices};
+        case 'lastOriginal':
+          return lastOriginal;
+        case 'rememberOriginal':
+          lastOriginal = call.arguments['name'] as String;
+          return null;
+        case 'originalRotation':
+          return saved;
+        case 'rememberOriginalRotation':
+          saved = call.arguments['seconds'] as int;
+          return null;
+        default:
+          fail('Cached Originals must not request a download: $call');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pack, null));
+
+    Future<void> recreate() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(app());
+      await open(tester);
+    }
+
+    await recreate();
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Off'));
+    expect(saved, 0);
+    final beforeOff = lastOriginal;
+    await recreate();
+    expect(lastOriginal, isNot(beforeOff));
+    expect(last('state')?.arguments['animate'], true);
+    var count = loads().length;
+    await tester.pump(const Duration(seconds: 121));
+    expect(loads(), hasLength(count));
+
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 120 seconds'));
+    expect(saved, 120);
+    final beforeSlow = lastOriginal;
+    await recreate();
+    expect(lastOriginal, isNot(beforeSlow));
+    count = loads().length;
+    await tester.pump(const Duration(seconds: 119));
+    expect(loads(), hasLength(count));
+    await tester.pump(const Duration(seconds: 2));
+    expect(loads(), hasLength(count + 1));
+
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Drifting squares'));
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 60 seconds'));
+    expect(saved, 120);
+    await recreate();
+    expect(saved, 120);
+  }, skip: !originalMotion);
+
+  testWidgets('only full screen owns system bars and Back restores them', (
+    tester,
+  ) async {
+    final modes = <bool>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(systemBars, (call) async {
+      expect(call.method, 'immersive');
+      modes.add(call.arguments as bool);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(systemBars, null));
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(modes, isEmpty);
+    await tap(tester, find.byTooltip('Open full screen'));
+    expect(modes, [true]);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byTooltip('Exit full screen'), findsNothing);
+    await tester.tapAt(const Offset(250, 300));
+    await tester.pumpAndSettle();
+    expect(modes, [true]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(modes, [true, false]);
+    expect(find.byTooltip('Open full screen'), findsOneWidget);
+    await tap(tester, find.byTooltip('Open full screen'));
+    await tester.pumpWidget(const SizedBox());
+    expect(modes, [true, false, true, false]);
+  });
+
+  testWidgets(
+    'idle hides controls, touch reveals, a popup keeps them visible',
+    (tester) async {
+      await tester.pumpWidget(app());
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      await tester.tapAt(const Offset(250, 300));
+      await tester.pump();
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+      await tap(tester, find.text('Orbital glow'));
+      expect(last('setPreset')?.arguments, {
+        'textureId': 71,
+        'preset': 'orbit',
+      });
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byTooltip('Exit full screen'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(find.byTooltip('Exit full screen'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'manual choices work while paused and rotation follows actual playback',
+    (tester) async {
+      await tester.pumpWidget(app());
+      await open(tester);
+      expect(last('setPreset'), isNull);
+      await tester.pump(const Duration(seconds: 40));
+      expect(last('setPreset'), isNull);
+      await tap(tester, find.byTooltip('Automatic preset rotation'));
+      await tap(tester, find.text('Every 30 seconds'));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset')?.arguments['preset'], 'orbit');
+      await tap(tester, find.byTooltip('Pause visuals'));
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(1));
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tap(tester, find.text('Flowing ribbons'));
+      expect(last('setPreset')?.arguments['preset'], 'ribbons');
+      await tap(tester, find.byTooltip('Resume visuals'));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(2));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset')?.arguments['preset'], 'square');
+      await tester.pumpWidget(app(playing: false));
+      await tester.pump(const Duration(seconds: 40));
+      expect(calls.where((c) => c.method == 'setPreset'), hasLength(3));
+    },
+  );
+
+  testWidgets(
+    'Reduce Motion and assisted navigation keep a reachable still view',
+    (tester) async {
+      await tester.pumpWidget(app(reduced: true, accessible: true));
+      await open(tester, full: true);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byTooltip('Exit full screen').hitTestable(), findsOneWidget);
+      expect(find.text('Reduce Motion is on'), findsOneWidget);
+      expect(last('state')?.arguments, {
+        'id': 71,
+        'animate': false,
+        'keepScreenOn': true,
+      });
+      await tap(tester, find.byTooltip('Automatic preset rotation'));
+      await tap(tester, find.text('Every 30 seconds'));
+      await tester.pump(const Duration(seconds: 31));
+      expect(last('setPreset'), isNull);
+      await tap(tester, find.byTooltip('Choose a visual preset'));
+      await tap(tester, find.text('Orbital glow'));
+      expect(last('setPreset')?.arguments['preset'], 'orbit');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('rejected preset does not change the selected scene', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    acceptPreset = false;
+    await tap(tester, find.byTooltip('Choose a visual preset'));
+    await tap(tester, find.text('Orbital glow'));
+    expect(find.text('Drifting squares'), findsOneWidget);
+    expect(last('close'), isNull);
+  });
+  testWidgets('scrolling inline preview out of view suspends rendering', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(app(scroll: scroll));
+    await open(tester);
+    expect(last('state')?.arguments['animate'], true);
+    await tap(tester, find.byTooltip('Automatic preset rotation'));
+    await tap(tester, find.text('Every 30 seconds'));
+    scroll.jumpTo(1000);
+    await tester.pump();
+    expect(last('state')?.arguments['animate'], false);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset'), isNull);
+    scroll.jumpTo(0);
+    await tester.pump();
+    expect(last('state')?.arguments['animate'], true);
+    await tester.pump(const Duration(seconds: 31));
+    expect(last('setPreset')?.arguments['preset'], 'orbit');
+  });
+}

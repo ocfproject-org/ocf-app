@@ -51,6 +51,9 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     private external fun nativeState(): Int
     private external fun nativePause(): Int
     private external fun nativeResume(): Int
+    private external fun nativePauseForFocus(): Int
+    private external fun nativeResumeFromFocus(): Int
+    private external fun nativeSetTemporaryDucking(ducked: Boolean)
     private external fun nativeStop(): Int
 
     private val receiver = object : BroadcastReceiver() {
@@ -167,16 +170,27 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
 
     override fun onAudioFocusChange(change: Int) {
         when (change) {
-            AudioManager.AUDIOFOCUS_LOSS,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                hasFocus = false
+            AudioManager.AUDIOFOCUS_LOSS -> {
                 nativePause()
-                if (change == AudioManager.AUDIOFOCUS_LOSS) abandonFocus()
+                abandonFocus()
                 update()
             }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                hasFocus = false
+                nativePauseForFocus()
+                update()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                // A device can delegate attenuation to the app even when
+                // system ducking is preferred (for example a native stream).
+                // Lower only this stream, without advancing inaudibly or pausing.
+                nativeSetTemporaryDucking(true)
+            }
             AudioManager.AUDIOFOCUS_GAIN -> {
-                hasFocus = true // Resume is an explicit choice.
+                hasFocus = true
+                nativeSetTemporaryDucking(false)
+                nativeResumeFromFocus()
+                update()
             }
         }
     }
@@ -188,7 +202,9 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
                 .setAudioAttributes(AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setWillPauseWhenDucked(true)
+                // Android 8+ can briefly lower this media stream for a
+                // notification without putting the session into Paused.
+                .setWillPauseWhenDucked(false)
                 .setOnAudioFocusChangeListener(this, handler)
                 .build()
             focus = request
@@ -202,6 +218,7 @@ class OcfPlaybackService : Service(), AudioManager.OnAudioFocusChangeListener {
     }
 
     private fun abandonFocus() {
+        nativeSetTemporaryDucking(false)
         if (Build.VERSION.SDK_INT >= 26) focus?.let { audio.abandonAudioFocusRequest(it) }
         else {
             @Suppress("DEPRECATION")

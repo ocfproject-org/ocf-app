@@ -88,6 +88,9 @@ class _SessionPageState extends State<SessionPage> {
               ending: timeline.ending,
               wakingMarkers: timeline.wakingMarkers,
               wakingTailFrames: timeline.wakingTailFrames,
+              bedTransitionFrames: timeline.bedTransitionFrames,
+              background: timeline.background,
+              transitionCue: timeline.transitionCue,
               personalFunctionId: timeline.personalFunctionId,
             ),
     );
@@ -354,6 +357,8 @@ class _SessionPageState extends State<SessionPage> {
         sweeps: plan.sweeps,
         waking: null,
         wakingWindows: plan.waking,
+        bedTransitionFrames: plan.bedTransitionFrames,
+        mixFlags: plan.mixFlags,
         stop: plan.stop,
         fade: plan.fade,
         path: staged.path,
@@ -394,6 +399,8 @@ class _SessionPageState extends State<SessionPage> {
         NativeFlacExport.publishFile(staged.path, destination!);
         setState(() => _status = 'FLAC audio saved.');
       }
+    } on TimelineMixUnsupported {
+      if (mounted) setState(() => _status = ocfStrings(context).timelineMixEngineUnsupported);
     } on FormatException catch (e) {
       if (mounted) setState(() => _status = e.message);
     } on PlatformException catch (e) {

@@ -8,6 +8,39 @@ plugins {
 }
 
 val storeUnsigned = providers.gradleProperty("ocf-store-unsigned").orNull == "true"
+val previewUnsigned = providers.gradleProperty("ocf-preview-unsigned").orNull == "true"
+check(!(storeUnsigned && previewUnsigned)) { "Select a single unsigned package identity." }
+val labsNativeLibs = providers.environmentVariable("OCF_LABS_NATIVE_LIBS").orNull
+val mainProjectM = providers.gradleProperty("ocf-main-projectm").orNull == "true"
+check(!mainProjectM || labsNativeLibs != null) {
+    "Main Eyes Open requires the verified, bundled Android renderer libraries."
+}
+val projectMNotices = providers.environmentVariable("OCF_PROJECTM_NOTICES").orNull
+check(!previewUnsigned || (mainProjectM && projectMNotices != null)) {
+    "Unsigned Eyes Open Preview requires the feature libraries and notices."
+}
+val privateLabs = labsNativeLibs != null && !mainProjectM
+check(!privateLabs || !storeUnsigned) { "Labs cannot be built as a Play package." }
+
+// Explicit opt-in only for public GitHub Preview; never a generic Preview default.
+val githubPreviewInstaller = providers.gradleProperty("ocf-github-preview-installer")
+    .orNull == "true"
+check(!githubPreviewInstaller || (previewUnsigned && !storeUnsigned && !privateLabs)) {
+    "The GitHub Preview installer cannot be included in a Play or F-Droid build."
+}
+// Ordinary locale builds must be explicitly staged. Empty properties keep
+// the current English distribution unchanged. A partial marker is invalid.
+val regularLocaleChannel = providers.gradleProperty("ocf-regular-locale-channel").orNull.orEmpty()
+val regularLocaleReceipt = providers.gradleProperty("ocf-regular-locale-receipt-sha256").orNull.orEmpty()
+val regularLocaleRevision = providers.gradleProperty("ocf-regular-locale-app-revision").orNull.orEmpty()
+if (regularLocaleChannel.isNotEmpty() || regularLocaleReceipt.isNotEmpty() || regularLocaleRevision.isNotEmpty()) {
+    check(
+        !privateLabs && regularLocaleReceipt.matches(Regex("[a-f0-9]{64}")) &&
+            regularLocaleRevision.matches(Regex("[a-f0-9]{40}")) &&
+            ((regularLocaleChannel == "github-preview" && githubPreviewInstaller && previewUnsigned && !storeUnsigned) ||
+                (regularLocaleChannel == "play" && storeUnsigned && !previewUnsigned && !githubPreviewInstaller))
+    ) { "Regular locale receipt requires an exact ordinary Android distribution." }
+}
 val testingIdentity = file(
     providers.environmentVariable("OCF_ANDROID_SIGNING_DIR").orElse(
         providers.systemProperty("user.home").map { "$it/.local/opt/ocf-m1/android-signing" }
@@ -22,6 +55,17 @@ val buildDateUtc = providers.environmentVariable("SOURCE_DATE_EPOCH").map {
 
 android {
     buildFeatures { buildConfig = true }
+    sourceSets {
+        getByName("main").java.srcDir(
+            if (githubPreviewInstaller) "src/githubPreview/kotlin" else "src/noPreviewInstaller/kotlin"
+        )
+        if (githubPreviewInstaller) {
+            getByName("release") {
+                manifest.srcFile("src/githubPreview/AndroidManifest.xml")
+                res.srcDir("src/githubPreview/res")
+            }
+        }
+    }
     namespace = "org.ocfproject.ocf.preview"
     compileSdk = 36
     ndkVersion = "27.1.12297006"
@@ -30,9 +74,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId = if (storeUnsigned) "org.ocfproject.ocf" else "org.ocfproject.ocf.preview"
+        applicationId = when {
+            privateLabs -> "org.ocfproject.ocf.labs"
+            storeUnsigned -> "org.ocfproject.ocf"
+            else -> "org.ocfproject.ocf.preview"
+        }
         manifestPlaceholders["ocfAppLabel"] =
-            if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+            if (privateLabs) "OCF Labs" else if (storeUnsigned) "Open Consciousness Functions" else "OCF Preview"
+        buildConfigField("boolean", "OCF_PRIVATE_LABS", privateLabs.toString())
+        buildConfigField("boolean", "OCF_DIRECT_GITHUB_PREVIEW", githubPreviewInstaller.toString())
+        buildConfigField("boolean", "OCF_ANDROID_PROJECTM", (labsNativeLibs != null).toString())
+        buildConfigField("String", "OCF_REGULAR_LOCALE_CHANNEL", "\"$regularLocaleChannel\"")
+        buildConfigField("String", "OCF_REGULAR_LOCALE_RECEIPT_SHA256", "\"$regularLocaleReceipt\"")
+        buildConfigField("String", "OCF_REGULAR_LOCALE_APP_REVISION", "\"$regularLocaleRevision\"")
         minSdk = 24
         targetSdk = 36
         if (storeUnsigned) {
@@ -44,18 +98,44 @@ android {
             }
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
+        if (previewUnsigned) {
+            val targets = providers.gradleProperty("target-platform").orNull
+            val abis = when (targets) {
+                "android-arm64" -> listOf("arm64-v8a")
+                "android-x64" -> listOf("x86_64")
+                "android-arm64,android-x64" -> listOf("arm64-v8a", "x86_64")
+                else -> error("Eyes Open Preview requires explicitly selected supported Flutter ABIs.")
+            }
+            check(!githubPreviewInstaller || abis.size == 1) {
+                "GitHub Preview installer output requires one ABI."
+            }
+            check(providers.gradleProperty("disable-abi-filtering").orNull == "true")
+            ndk { abiFilters += abis }
+        }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         buildConfigField("String", "OCF_BUILD_DATE_UTC", "\"$buildDateUtc\"")
     }
-    externalNativeBuild {
-        cmake {
-            path = file("../../native/CMakeLists.txt")
-            version = "3.22.1"
+    if (labsNativeLibs == null) {
+        externalNativeBuild {
+            cmake {
+                path = file("../../native/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
+    } else {
+        val libraries = file(labsNativeLibs)
+        check(libraries.isDirectory && libraries.listFiles().orEmpty().isNotEmpty()) {
+            "Build and verify the private Labs native libraries before packaging."
+        }
+        sourceSets.getByName("main").jniLibs.srcDir(libraries)
+    }
+    if (projectMNotices != null) {
+        check(mainProjectM && file(projectMNotices).isDirectory)
+        sourceSets.getByName("main").assets.srcDir(projectMNotices)
     }
     signingConfigs {
-        if (!storeUnsigned) create("localPreview") {
+        if (!storeUnsigned && !previewUnsigned) create("localPreview") {
             storeFile = keyFile
             storeType = "PKCS12"
             keyAlias = "ocf-preview"
@@ -67,9 +147,23 @@ android {
     }
     buildTypes {
         release {
-            if (!storeUnsigned) signingConfig = signingConfigs.getByName("localPreview")
+            if (!storeUnsigned && !previewUnsigned) signingConfig = signingConfigs.getByName("localPreview")
             proguardFiles("proguard-rules.pro")
         }
+    }
+}
+androidComponents {
+    finalizeDsl { config ->
+        if (githubPreviewInstaller) {
+            check(
+                config.defaultConfig.applicationId == "org.ocfproject.ocf.preview" &&
+                    config.productFlavors.isEmpty() &&
+                    config.buildTypes.getByName("release").applicationIdSuffix.isNullOrEmpty()
+            ) { "The GitHub installer requires the exact Preview application ID." }
+        }
+    }
+    beforeVariants(selector().all()) { variant ->
+        if ((githubPreviewInstaller || regularLocaleChannel.isNotEmpty()) && variant.buildType != "release") variant.enable = false
     }
 }
 kotlin {

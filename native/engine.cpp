@@ -1,15 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "engine.h"
+#if defined(OCF_LABS_VISUAL_AUDIO)
+#include "labs_pcm_tap.hpp"
+#endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+#include "labs_analysis_worker.hpp"
+#endif
 #include "mixer.hpp"
 
 #define MA_NO_ENGINE
 #define MA_NO_RESOURCE_MANAGER
 #define MA_NO_NODE_GRAPH
+// The normal engine must not silently play to a null device. A separate
+// regression binary can explicitly use miniaudio's clock-paced test backend.
+#if !defined(OCF_TEST_PACED_NULL_AUDIO)
 #define MA_NO_NULL
+#endif
 #define MINIAUDIO_IMPLEMENTATION
 #include "third_party/miniaudio.h"
 #include "stream.hpp"
 #include "timeline_render.hpp"
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+#import <AVFoundation/AVFoundation.h>
+#import <dispatch/dispatch.h>
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -28,6 +43,22 @@ static_assert(std::atomic<int>::is_always_lock_free);
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
 static_assert(std::atomic<std::int64_t>::is_always_lock_free);
 }
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+struct AppleAudioObserver {
+  std::mutex lifetime;
+  ocf_engine* engine = nullptr;
+  id interruption = nil;
+  id route = nil;
+};
+void observe_apple_audio(ocf_engine& e);
+void stop_observing_apple_audio(ocf_engine& e) noexcept;
+std::mutex apple_alert_preference_lock;
+unsigned apple_alert_preference_leases = 0;
+BOOL apple_previous_alert_preference = NO;
+}
+#endif
 
 struct ocf_engine {
   // Dart and OS controls share this serial control domain; the callback never
@@ -65,6 +96,9 @@ struct ocf_engine {
   std::uint64_t practice_id = 0;
   std::atomic<std::uint64_t> practice_receipt{0};
   std::atomic<float> master{.5f};
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  std::atomic<bool> temporary_duck{false};
+#endif
   float applied_master = -1.0f;
   ocf::Mixer mixer;
   std::unique_ptr<ocf::TimelineStream> timeline;
@@ -77,17 +111,47 @@ struct ocf_engine {
   std::array<float, 4> applied_gains{};
   ocf::SpeechSchedule speech{};
   bool has_noise = false;
+#if defined(OCF_LABS_VISUAL_AUDIO)
+  ocf::LabsPcmTap labs_pcm;
+#endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+  ocf::LabsAnalysisWorker labs_analysis;
+#endif
   ma_device device{};
   bool initialized = false;
   bool started = false;
+  // A backend may start requesting frames before ma_device_start returns.
+  std::atomic<bool> resume_starting{false};
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  int test_resume_failure = 0;
+  int test_device_opens = 0;
+#endif
+  // Guarded by control: only a pause owned by transient audio focus may auto-resume.
+  bool focus_interrupted = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  std::shared_ptr<AppleAudioObserver> apple_audio_observer;
+  bool apple_alert_preference_lease = false;
+#endif
 };
 
 namespace {
+int pause_locked(ocf_engine& e, bool transient_focus);
+
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+void invalidate_analysis(ocf_engine& e) noexcept {
+  if (e.labs_analysis.feed.active()) e.labs_analysis.feed.invalidate();
+}
+#endif
+
 void on_device_notification(const ma_device_notification* n) noexcept {
   if (n->type == ma_device_notification_type_rerouted) {
     auto& e = *static_cast<ocf_engine*>(n->pDevice->pUserData);
-    if (e.state.load(std::memory_order_relaxed) == OCF_PLAYING)
+    if (e.state.load(std::memory_order_relaxed) == OCF_PLAYING) {
       e.rerouted.store(true, std::memory_order_release);
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+      invalidate_analysis(e);
+#endif
+    }
   }
 }
 
@@ -98,6 +162,10 @@ std::int64_t wall_now_ms() noexcept {
 
 void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   auto& e = *static_cast<ocf_engine*>(d->pUserData);
+  if (e.resume_starting.load(std::memory_order_acquire)) {
+    std::memset(dest, 0, sizeof(float) * 2 * count);
+    return;
+  }
   const auto deadline = e.wall_deadline_ms.load(std::memory_order_relaxed);
   if (deadline) {
     e.mixer.transport().sync_wall_budget(
@@ -114,7 +182,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     std::memset(dest, 0, sizeof(float) * 2 * count);
     return;
   }
-  const auto gain = e.master.load(std::memory_order_relaxed);
+  auto gain = e.master.load(std::memory_order_relaxed);
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (e.temporary_duck.load(std::memory_order_relaxed)) gain *= .32f;
+#endif
   if (gain != e.applied_master) {
     e.mixer.master(gain, ramp);
     e.applied_master = gain;
@@ -135,6 +206,14 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     const auto n = std::min<ma_uint32>(count - i, frames.size());
     auto& clock = e.mixer.transport();
     std::array<const ocf::Stereo*, ocf::Mixer::file_lanes> lanes{};
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+    // Only inspect an unmixed, decoded single-source block. The clock is the
+    // engine's fixed-rate output stream, not an external DAC or file offset.
+    const auto analysis_token = e.labs_analysis.feed.publication_token();
+    const auto analysis_enabled = (analysis_token & 1u) != 0;
+    const auto analysis_first = analysis_enabled ? clock.frame() : 0;
+    bool analysis_complete = false;
+#endif
     if (e.timeline) {
       const auto playable = clock.state() == ocf::SessionClock::State::playing
           ? static_cast<ma_uint32>(std::min<std::uint64_t>(n, clock.remaining())) : 0;
@@ -155,6 +234,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
         if (lane != 2) {
           const auto available = source->read(buffer.data(), playable);
           if (lane == 0 && e.track_single_source) consumed += available;
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+          if (lane == 0 && analysis_enabled)
+            analysis_complete = available == n && playable == n;
+#endif
           continue;
         }
         const auto first_frame = clock.frame();
@@ -176,6 +259,23 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
     else
       e.mixer.render(frames.data(), n, lanes);
     std::memcpy(ptr + 2 * i, frames.data(), n * sizeof(ocf::Stereo));
+#if defined(OCF_LABS_VISUAL_AUDIO)
+    e.labs_pcm.publish(frames.data(), n);
+#endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+    if (analysis_enabled) {
+      if (analysis_complete && !e.files[1] && !e.files[2] && !e.has_noise &&
+          !e.rerouted.load(std::memory_order_acquire) &&
+          e.seek_state.load(std::memory_order_acquire) != OCF_SEEK_PENDING) {
+        // Producer copies the already-rendered block after the audible write.
+        // Feed subscription generation is the lifecycle epoch in this lane.
+        e.labs_analysis.feed.publish_current(
+            frames.data(), n, rate, analysis_first, 0, analysis_token);
+      } else {
+        invalidate_analysis(e);
+      }
+    }
+#endif
     i += n;
   }
   if (consumed) {
@@ -230,14 +330,50 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   }
 }
 
-void close_device(ocf_engine& e) noexcept {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+void request_apple_alert_preference(ocf_engine& e) {
+  if (e.apple_alert_preference_lease) return;
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  if (apple_alert_preference_leases == 0) {
+    auto* session = [AVAudioSession sharedInstance];
+    apple_previous_alert_preference = session.prefersNoInterruptionsFromSystemAlerts;
+    if (![session setPrefersNoInterruptionsFromSystemAlerts:YES error:nullptr]) return;
+  }
+  ++apple_alert_preference_leases;
+  e.apple_alert_preference_lease = true;
+}
+
+void release_apple_alert_preference(ocf_engine& e) {
+  if (!e.apple_alert_preference_lease) return;
+  std::lock_guard<std::mutex> lock(apple_alert_preference_lock);
+  e.apple_alert_preference_lease = false;
+  if (--apple_alert_preference_leases == 0) {
+    [[AVAudioSession sharedInstance]
+        setPrefersNoInterruptionsFromSystemAlerts:apple_previous_alert_preference error:nullptr];
+  }
+}
+#endif
+
+// Release only the output handle, not the mixer, decoders, playhead, or timer.
+void release_output(ocf_engine& e) noexcept {
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+  invalidate_analysis(e);
+#endif
   if (e.initialized) ma_device_uninit(&e.device);
+  e.initialized = false;
+  e.started = false;
+}
+
+void close_device(ocf_engine& e) noexcept {
+  release_output(e);
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  release_apple_alert_preference(e);
+#endif
   e.wall_deadline_ms.store(0, std::memory_order_relaxed);
   e.wall_fade_frames = 0;
   e.wall_playback_limit = ocf::SessionClock::no_deadline;
   e.wall_playback_remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
-  e.initialized = false;
-  e.started = false;
+  e.focus_interrupted = false;
   e.rerouted.store(false, std::memory_order_release);
   for (auto& file : e.files) file.reset();
   if (e.track_path || e.timeline) ++e.track_revision;
@@ -258,6 +394,9 @@ void close_device(ocf_engine& e) noexcept {
 
 int open_device(ocf_engine& e) noexcept {
   if (e.initialized) return 0;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  ++e.test_device_opens;
+#endif
   auto cfg = ma_device_config_init(ma_device_type_playback);
   cfg.playback.format = ma_format_f32;
   cfg.playback.channels = 2;
@@ -265,8 +404,21 @@ int open_device(ocf_engine& e) noexcept {
   cfg.dataCallback = output;
   cfg.notificationCallback = on_device_notification;
   cfg.pUserData = &e;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  // Ask before miniaudio activates its playback session. The OS can still
+  // interrupt for an accepted call or full-screen incoming-call presentation.
+  request_apple_alert_preference(e);
+#endif
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const ma_backend backend = ma_backend_null;
+  const auto result = ma_device_init_ex(&backend, 1, nullptr, &cfg, &e.device);
+#else
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
+#endif
   e.initialized = result == MA_SUCCESS;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  if (!e.initialized) release_apple_alert_preference(e);
+#endif
   return result;
 }
 
@@ -402,8 +554,12 @@ ocf_engine* ocf_engine_new() {
     e->cleanup = std::thread([e] {
       while (!e->done.load(std::memory_order_acquire)) {
         if (e->rerouted.load(std::memory_order_acquire)) {
-          ocf_pause(e);
-          e->rerouted.store(false, std::memory_order_release);
+          std::lock_guard<std::mutex> lock(e->control);
+          // An explicit Resume may already have opened a new output.
+          if (e->rerouted.load(std::memory_order_relaxed)) {
+            pause_locked(*e, false);
+            e->rerouted.store(false, std::memory_order_release);
+          }
         }
         const auto state = e->state.load(std::memory_order_acquire);
         const auto deadline = e->wall_deadline_ms.load(std::memory_order_relaxed);
@@ -420,11 +576,18 @@ ocf_engine* ocf_engine_new() {
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
       }
     });
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    observe_apple_audio(*e);
+#endif
   } catch (...) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    stop_observing_apple_audio(*e);
+#endif
     { std::lock_guard<std::mutex> lock(e->control);
       e->done.store(true, std::memory_order_release); }
     e->track_work.notify_one();
     if (e->track_worker.joinable()) e->track_worker.join();
+    if (e->cleanup.joinable()) e->cleanup.join();
     delete e;
     return nullptr;
   }
@@ -433,6 +596,9 @@ ocf_engine* ocf_engine_new() {
 
 void ocf_engine_free(ocf_engine* e) {
   if (!e) return;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  stop_observing_apple_audio(*e);
+#endif
   { std::lock_guard<std::mutex> lock(e->control);
     e->done.store(true, std::memory_order_release); }
   e->track_work.notify_one();
@@ -557,13 +723,16 @@ static int play_timeline_effects(ocf_engine* e, const ocf_timeline_block* blocks
                        uint32_t count, double seconds, double fade,
                        const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
                        const ocf_timeline_c1* waking,
-                       const ocf_timeline_c1_window* window, uint32_t window_count = 1) {
+                       const ocf_timeline_c1_window* window, uint32_t window_count = 1,
+                       std::optional<std::uint64_t> bed_transition_frames = std::nullopt,
+                       ocf::TimelineStream::OptionalMix mix = {std::nullopt, ocf::TimelineStream::TransitionCue::none}) {
   if (!e || !valid_timer(seconds, fade)) return MA_INVALID_ARGS;
   ma_result status = MA_ERROR;
   std::unique_ptr<ocf::TimelineStream> staged;
   try { staged = ocf::open_timeline_mix(
       blocks, count, status, sweeps, sweep_count,
-      seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking, false, window, window_count); }
+      seconds > 0 ? static_cast<std::uint64_t>(std::llround(seconds * rate)) : 0, waking, false, window, window_count,
+      bed_transition_frames, mix); }
   catch (...) { return MA_OUT_OF_MEMORY; }
   if (!staged) return status;
   std::lock_guard<std::mutex> lock(e->control);
@@ -602,6 +771,29 @@ int ocf_play_timeline_effects_v3(ocf_engine* e, const ocf_timeline_block* blocks
   if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
   return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
                                nullptr, windows, window_count);
+}
+
+int ocf_play_timeline_effects_v4(ocf_engine* e, const ocf_timeline_block* blocks,
+                                 uint32_t count, double seconds, double fade,
+                                 const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                 const ocf_timeline_c1_window* windows, uint32_t window_count,
+                                 uint64_t bed_transition_frames) {
+  if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
+  return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
+                               nullptr, windows, window_count, bed_transition_frames);
+}
+
+int ocf_play_timeline_effects_v5(ocf_engine* e, const ocf_timeline_block* blocks,
+                                 uint32_t count, double seconds, double fade,
+                                 const ocf_timeline_sweep* sweeps, uint32_t sweep_count,
+                                 const ocf_timeline_c1_window* windows, uint32_t window_count,
+                                 uint64_t bed_transition_frames, uint32_t mix_flags) {
+  const auto mix = ocf::decode_timeline_mix(mix_flags);
+  if (!mix) return MA_INVALID_ARGS;
+  if ((windows == nullptr) != (window_count == 0)) return MA_INVALID_ARGS;
+  return play_timeline_effects(e, blocks, count, seconds, fade, sweeps, sweep_count,
+                               nullptr, windows, window_count,
+                               bed_transition_frames ? std::optional<uint64_t>(bed_transition_frames) : std::nullopt, *mix);
 }
 
 int ocf_take_whole_timeline_receipt(ocf_engine* e) {
@@ -721,27 +913,184 @@ double ocf_inspect_file(const char* path) {
   return static_cast<double>(total) / rate;
 }
 
+namespace {
+int pause_locked(ocf_engine& e, bool transient_focus) {
+  // An explicit pause, route-loss pause, or permanent loss revokes ownership
+  // even when the engine is already paused. Repeated transient losses do not.
+  if (!transient_focus) e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PLAYING || !e.started) {
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
+    return 0;
+  }
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+  invalidate_analysis(e);
+#endif
+  const auto code = ma_device_stop(&e.device);
+  if (!code) {
+    e.started = false;
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    if (!transient_focus) release_apple_alert_preference(e);
+#endif
+    e.mixer.transport().pause();
+    if (e.mixer.transport().state() == ocf::SessionClock::State::paused) {
+      e.focus_interrupted = transient_focus;
+      e.state.store(OCF_PAUSED, std::memory_order_release);
+    }
+  }
+  return code;
+}
+
+int resume_locked(ocf_engine& e, bool deliberate = false) {
+  e.focus_interrupted = false;
+  if (e.state.load(std::memory_order_acquire) != OCF_PAUSED) return 0;
+  if (expire_wall_timer(e)) return 0;
+  // Focus gain must not reopen an output after an interrupted handoff.
+  if (!deliberate && (!e.initialized || e.rerouted.load(std::memory_order_acquire))) return 0;
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (deliberate) {
+    // Android can switch routes while a stopped backend sends no callback.
+    // Resolve the current default at explicit Resume, not on a polling timer.
+    release_output(e);
+    e.rerouted.store(false, std::memory_order_release);
+  }
+#endif
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+  request_apple_alert_preference(e);
+  if (![[AVAudioSession sharedInstance] setActive:YES error:nullptr]) {
+    release_apple_alert_preference(e);
+    return MA_ERROR;
+  }
+#endif
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+  invalidate_analysis(e);
+#endif
+  e.resume_starting.store(true, std::memory_order_release);
+  int code = 0;
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  const auto failure = e.test_resume_failure;
+  e.test_resume_failure = 0;
+  if (failure == 1) code = MA_ERROR;
+#endif
+  if (!code) code = open_device(e);
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+  if (!code && failure == 2) code = MA_ERROR;
+#endif
+  if (!code && expire_wall_timer(e)) {
+    e.resume_starting.store(false, std::memory_order_release);
+    return 0;
+  }
+  if (!code) code = ma_device_start(&e.device);
+  if (!code) {
+    e.started = true;
+    e.mixer.transport().resume();
+    e.state.store(OCF_PLAYING, std::memory_order_release);
+  } else {
+    // Keep the exact paused session for a later deliberate retry. In
+    // particular, never fall back to a second output after a failed start.
+    release_output(e);
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+    release_apple_alert_preference(e);
+#endif
+  }
+  e.resume_starting.store(false, std::memory_order_release);
+  return code;
+}
+}
+
+#if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
+namespace {
+void observe_apple_audio(ocf_engine& e) {
+  auto observer = std::make_shared<AppleAudioObserver>();
+  observer->engine = &e;
+  e.apple_audio_observer = observer;
+  auto* center = [NSNotificationCenter defaultCenter];
+  auto* session = [AVAudioSession sharedInstance];
+  observer->interruption = [center addObserverForName:AVAudioSessionInterruptionNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* type = note.userInfo[AVAudioSessionInterruptionTypeKey];
+    if (!type) return;
+    const auto kind = type.unsignedIntegerValue;
+    NSNumber* options = note.userInfo[AVAudioSessionInterruptionOptionKey];
+    const bool should_resume =
+        (options.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) != 0;
+    // Avoid taking the engine lock synchronously inside a Core Audio call.
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      auto* engine = observer->engine;
+      if (!engine) return;
+      std::lock_guard<std::mutex> lock(engine->control);
+      if (kind == AVAudioSessionInterruptionTypeBegan) {
+        pause_locked(*engine, true);
+      } else if (kind == AVAudioSessionInterruptionTypeEnded && engine->focus_interrupted) {
+        if (!should_resume || engine->rerouted.load(std::memory_order_acquire)) {
+          engine->focus_interrupted = false;
+          release_apple_alert_preference(*engine);
+        } else {
+          resume_locked(*engine);
+        }
+      }
+    });
+  }];
+  observer->route = [center addObserverForName:AVAudioSessionRouteChangeNotification
+      object:session queue:nil usingBlock:^(NSNotification* note) {
+    NSNumber* reason = note.userInfo[AVAudioSessionRouteChangeReasonKey];
+    if (reason.unsignedIntegerValue != AVAudioSessionRouteChangeReasonOldDeviceUnavailable)
+      return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      std::lock_guard<std::mutex> lifetime(observer->lifetime);
+      if (observer->engine) ocf_pause(observer->engine);
+    });
+  }];
+}
+
+void stop_observing_apple_audio(ocf_engine& e) noexcept {
+  auto observer = std::move(e.apple_audio_observer);
+  if (!observer) return;
+  {
+    std::lock_guard<std::mutex> lifetime(observer->lifetime);
+    observer->engine = nullptr;
+  }
+  auto* center = [NSNotificationCenter defaultCenter];
+  if (observer->interruption) [center removeObserver:observer->interruption];
+  if (observer->route) [center removeObserver:observer->route];
+}
+}
+#endif
+
 int ocf_pause(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PLAYING || !e->started) return 0;
-  const auto code = ma_device_stop(&e->device);
-  if (!code) {
-    e->started = false;
-    e->mixer.transport().pause();
-    if (e->mixer.transport().state() == ocf::SessionClock::State::paused)
-      e->state.store(OCF_PAUSED, std::memory_order_release);
-  }
-  return code;
+  return pause_locked(*e, false);
 }
 
 int ocf_resume(ocf_engine* e) {
   if (!e) return MA_INVALID_ARGS;
   std::lock_guard<std::mutex> lock(e->control);
-  if (e->state.load(std::memory_order_acquire) != OCF_PAUSED || !e->initialized) return 0;
-  if (expire_wall_timer(*e)) return 0;
-  e->mixer.transport().resume();
-  return start_device(*e);
+  return resume_locked(*e, true);
+}
+
+#if defined(OCF_TEST_PACED_NULL_AUDIO)
+int ocf_test_resume_output(ocf_engine* e, int fail_next) {
+  std::lock_guard<std::mutex> lock(e->control);
+  e->test_resume_failure = fail_next;
+  return e->test_device_opens;
+}
+#endif
+
+int ocf_pause_for_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  return pause_locked(*e, true);
+}
+
+int ocf_resume_from_audio_focus(ocf_engine* e) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  // Do not start a stream on a rerouted device while cleanup handles the route.
+  if (e->rerouted.load(std::memory_order_acquire)) e->focus_interrupted = false;
+  return e->focus_interrupted ? resume_locked(*e) : 0;
 }
 
 int ocf_stop(ocf_engine* e) {
@@ -755,6 +1104,12 @@ int ocf_stop(ocf_engine* e) {
   e->state.store(OCF_IDLE, std::memory_order_release);
   return 0;
 }
+
+#if defined(__ANDROID__) || defined(OCF_TEST_PACED_NULL_AUDIO)
+void ocf_temporary_duck(ocf_engine* e, int ducked) {
+  if (e) e->temporary_duck.store(ducked != 0, std::memory_order_relaxed);
+}
+#endif
 
 void ocf_master(ocf_engine* e, float gain) {
   if (e && std::isfinite(gain)) e->master.store(std::clamp(gain, 0.0f, 1.0f));
@@ -819,6 +1174,9 @@ static int request_seek(ocf_engine* e, double seconds, bool timeline) {
   const auto frame = static_cast<std::uint64_t>(std::llround(seconds * rate));
   if (frame > length) return MA_OUT_OF_RANGE;
   e->seek_frame = std::min(frame, length - 1);
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+  invalidate_analysis(*e);
+#endif
   e->seek_state.store(OCF_SEEK_PENDING, std::memory_order_relaxed);
   e->track_work.notify_one();
   return MA_SUCCESS;
@@ -835,3 +1193,65 @@ int ocf_timeline_seek(ocf_engine* e, double seconds) {
 int ocf_track_seek_state(const ocf_engine* e) {
   return e ? e->seek_state.load(std::memory_order_acquire) : OCF_SEEK_IDLE;
 }
+
+#if defined(OCF_LABS_VISUAL_AUDIO)
+extern "C" OCF_API void ocf_labs_visual_enable(ocf_engine* e, int enabled) {
+  if (e) e->labs_pcm.enable(enabled != 0);
+}
+
+extern "C" OCF_API uint32_t ocf_labs_visual_read(
+    ocf_engine* e, float* interleaved, uint32_t max_frames) {
+  return e ? e->labs_pcm.read(interleaved, max_frames) : 0;
+}
+#endif
+
+#if defined(OCF_LABS_CONTINUOUS_ANALYSIS)
+int ocf_labs_analysis_enable(ocf_engine* e, int enabled) {
+  if (!e) return MA_INVALID_ARGS;
+  std::lock_guard<std::mutex> lock(e->control);
+  try {
+    e->labs_analysis.set_enabled(enabled != 0);
+    return MA_SUCCESS;
+  } catch (...) {
+    return MA_ERROR;
+  }
+}
+
+int ocf_labs_analysis_latest(ocf_engine* e, uint64_t* first_frame,
+                             double* left_rms, double* right_rms) {
+  if (!e || !first_frame || !left_rms || !right_rms ||
+      e->state.load(std::memory_order_acquire) != OCF_PLAYING ||
+      e->seek_state.load(std::memory_order_acquire) == OCF_SEEK_PENDING) return 0;
+  ocf::LabsAnalysisWorker::Sample sample;
+  if (!e->labs_analysis.latest(sample)) return 0;
+  *first_frame = sample.first_frame;
+  *left_rms = sample.left_rms;
+  *right_rms = sample.right_rms;
+  return 1;
+}
+
+int ocf_labs_analysis_spectrum(ocf_engine* e, ocf_labs_spectrum* output) {
+  if (!e || !output || e->state.load(std::memory_order_acquire) != OCF_PLAYING ||
+      e->seek_state.load(std::memory_order_acquire) == OCF_SEEK_PENDING) return 0;
+  ocf::LabsAnalysisWorker::Sample sample;
+  if (!e->labs_analysis.latest(sample)) return 0;
+  *output = {};
+  output->first_frame = sample.first_frame;
+  output->sample_rate = sample.stamp.sample_rate;
+  const auto& result = sample.spectrum;
+  output->pair_count = result.pair_count;
+  output->modulation_count = result.modulation_count;
+  output->ambiguous = result.ambiguous;
+  for (unsigned i = 0; i < result.pair_count; ++i) {
+    output->left_hz[i] = result.pairs[i].left_hz;
+    output->right_hz[i] = result.pairs[i].right_hz;
+  }
+  for (unsigned i = 0; i < result.modulation_count; ++i) {
+    output->modulation_channel[i] = result.modulation[i].channel;
+    output->modulation_carrier_hz[i] = result.modulation[i].carrier_hz;
+    output->modulation_rate_hz[i] = result.modulation[i].rate_hz;
+    output->modulation_depth[i] = result.modulation[i].depth;
+  }
+  return 1;
+}
+#endif

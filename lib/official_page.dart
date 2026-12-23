@@ -26,6 +26,9 @@ import 'official_guides.dart';
 import 'official_guide_search.dart';
 import 'official_function_guide.dart';
 import 'official_transcript.dart';
+import 'personal_draft_catalog.dart';
+import 'regular_function_transcript.dart';
+import 'translation_report.dart';
 import 'official_edition_transcripts.dart';
 import 'imported_learning.dart';
 import 'web_backup_store.dart';
@@ -33,6 +36,7 @@ import 'web_backup.dart' show nativePracticeConsent;
 import 'smart.dart';
 import 'smart_page.dart';
 import 'temporary_playback_notice.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'listening_help.dart';
 import 'l10n/app_localizations.dart';
@@ -52,6 +56,7 @@ class OfficialPage extends StatefulWidget {
     this.playVerifiedOfficial,
     this.practiceChanges,
     this.loadFunctionGuides = OfficialFunctionGuides.load,
+    this.localizedTranscriptLoader,
     this.createTransfer = OfficialTransfer.new,
     this.offlineDownload,
   });
@@ -64,6 +69,7 @@ class OfficialPage extends StatefulWidget {
   final Widget? transportFooter;
   final ValueListenable<int>? practiceChanges;
   final Future<OfficialFunctionGuides> Function() loadFunctionGuides;
+  final PersonalDraftLoader? localizedTranscriptLoader;
   final OfficialTransfer Function() createTransfer;
   final OfficialSaveDownload? offlineDownload;
   final void Function(OfficialAudio offer, String path, String? consent)?
@@ -204,7 +210,8 @@ class _OfficialPageState extends State<OfficialPage> {
   void initState() {
     super.initState();
     unawaited(_restore());
-    _wasDownloading = widget.offlineDownload?.busy ?? false;
+    _downloadRevision = widget.offlineDownload?.completedRevision ?? 0;
+    _queueState = (widget.offlineDownload?.busy ?? false, widget.offlineDownload?.waitingCount ?? 0);
     widget.offlineDownload?.addListener(_downloadChanged);
     unawaited(_restoreFormat());
     widget.practiceChanges?.addListener(_practiceChanged);
@@ -213,17 +220,20 @@ class _OfficialPageState extends State<OfficialPage> {
     unawaited(_loadFullGuides());
   }
 
-  bool _wasDownloading = false;
+  int _downloadRevision = 0;
+  (bool, int) _queueState = (false, 0);
 
   void _downloadChanged() {
-    final busy = widget.offlineDownload?.busy ?? false;
-    if (busy == _wasDownloading) return;
-    _wasDownloading = busy;
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final job = widget.offlineDownload;
+    final next = (job?.busy ?? false, job?.waitingCount ?? 0);
+    final revision = job?.completedRevision ?? 0;
+    if (next == _queueState && revision == _downloadRevision) return;
+    setState(() => _queueState = next);
+    if (revision == _downloadRevision) return;
+    _downloadRevision = revision;
     final offer = _offer;
-    if (!busy && offer != null) {
-      unawaited(_refreshAfterSave(offer));
-    }
+    if (offer != null) unawaited(_refreshAfterSave(offer));
   }
 
   Future<void> _refreshAfterSave(OfficialAudio offer) async {
@@ -281,33 +291,55 @@ class _OfficialPageState extends State<OfficialPage> {
     final snapshot = _guideSnapshot;
     if (offer.locale != 'en-US' ||
         full == null ||
-        snapshot == null ||
-        full.locales?.sourceSha256 != snapshot.sha256Hex)
+        snapshot == null)
       return null;
+    final regular = full.regularGuide(
+      offer.functionId, locale, sourceSnapshotSha: snapshot.sha256Hex,
+    );
+    if (regular != null) return regular;
+    if (full.locales?.sourceSha256 != snapshot.sha256Hex) return null;
     return full.translated(offer.functionId, locale)?.guide;
   }
 
-  String _summary(OfficialAudio offer, {bool showLearned = true}) {
-    final category = _guide(offer)?.category ?? '';
+  String _summary(OfficialAudio offer, {bool showLearned = true, String? locale, String? categoryOverride}) {
+    final category = categoryOverride ?? _guide(offer)?.category ?? '';
     final seconds = offer.durationSeconds;
     return [
       if (offer.isPreparation)
-        'Introductory session'
+        locale == 'es' ? 'Sesión introductoria' : locale == 'pt-BR' ? 'Sessão introdutória' : 'Introductory session'
       else if (category.isNotEmpty)
         category,
       if (seconds != null) '${(seconds / 60).ceil()} min',
       if (showLearned)
-        if (_learnedLabels[offer.assetId] case final label?) label.text,
-      if (_practiceLabel(offer) case final label?) label,
+        if (_learnedLabels[offer.assetId] case final label?) _localizedLearnedLabel(locale, label),
+      if (_practiceLabel(offer, locale: locale) case final label?) label,
     ].join(' · ');
   }
+
+  static String _localizedLearnedLabel(String? locale, LearnedLabel label) => switch (locale) {
+    'es' => switch (label) {
+      LearnedLabel.exactRecording => 'Grabación aprendida',
+      LearnedLabel.personalFunction => 'Aprendida con tu función personal',
+      LearnedLabel.anotherEdition => 'Otra edición en el historial de aprendizaje',
+      LearnedLabel.guide => 'Guía en el historial de aprendizaje',
+    },
+    'pt-BR' => switch (label) {
+      LearnedLabel.exactRecording => 'Gravação aprendida',
+      LearnedLabel.personalFunction => 'Aprendida com sua função pessoal',
+      LearnedLabel.anotherEdition => 'Outra edição no histórico de aprendizagem',
+      LearnedLabel.guide => 'Guia no histórico de aprendizagem',
+    },
+    _ => label.text,
+  };
 
   int _learningRead = 0;
 
   void _practiceChanged() => unawaited(_restoreLearned());
 
-  String? _practiceLabel(OfficialAudio offer) {
+  String? _practiceLabel(OfficialAudio offer, {String? locale}) {
     final count = _learning?.completedPractices(offer) ?? 0;
+    if (count > 0 && locale == 'es') return count == 1 ? '1 escucha completa' : '$count escuchas completas';
+    if (count > 0 && locale == 'pt-BR') return count == 1 ? '1 reprodução completa' : '$count reproduções completas';
     return switch (count) {
       0 => null,
       1 => '1 completed listen',
@@ -467,7 +499,7 @@ class _OfficialPageState extends State<OfficialPage> {
     if (download && job != null) {
       if (_transfer != null || offer == null || format == null ||
           !_canUse(offer, format) || _checkingOffline ||
-          _savedFormats.contains(format) || job.busy) return;
+          _savedFormats.contains(format)) return;
       final selection = _selection;
       final saved = await job.save(
         widget.library.root, offer, format, widget.createTransfer, ocfStrings(context),
@@ -656,12 +688,14 @@ class _OfficialPageState extends State<OfficialPage> {
     } finally {
       if (mounted) setState(() => _working = false);
     }
+    final offeredDeferred = widget.offlineDownload?.busy ?? false;
     final format = await showDialog<OfficialRecordingFormat>(
       context: context,
       builder: (_) => _CopyRecordingFormatDialog(
         offer: offer,
         preferred: preferred,
         saved: _savedFormats,
+        deferCopy: offeredDeferred,
       ),
     );
     if (!mounted ||
@@ -671,8 +705,13 @@ class _OfficialPageState extends State<OfficialPage> {
         _transfer != null)
       return;
     if (!_savedFormats.contains(format)) {
+      final requestedSelection = _selection;
+      // A queued save is not a later grant to open an OS dialog, even if
+      // the same recording is opened again before the transfer finishes.
+      final deferred = offeredDeferred || widget.offlineDownload?.busy == true;
       await _run(download: true, format: format);
-      if (!mounted || _offer != offer || !_savedFormats.contains(format) ||
+      if (deferred || !mounted || requestedSelection != _selection ||
+          _offer != offer || !_savedFormats.contains(format) ||
           ModalRoute.of(context)?.isCurrent != true)
         return;
     }
@@ -776,7 +815,7 @@ class _OfficialPageState extends State<OfficialPage> {
       }
       if (file == null) {
         await OfficialTransfer.pruneAbandonedTemporary(root);
-        if (!canPlay()) return;
+        if (!mounted || !canPlay()) return;
         if (Platform.isAndroid) {
           final activeNotice = TemporaryPlaybackNotice(
             ManagedLibrary.channel,
@@ -823,6 +862,8 @@ class _OfficialPageState extends State<OfficialPage> {
           // Optional history is not a playback prerequisite.
         }
       }
+      if (!canPlay()) return;
+      if (!await playbackEffects.allow(context)) return;
       if (!canPlay()) return;
       final metadataToken = await preparePlayback(
         title: offer.title,
@@ -914,6 +955,8 @@ class _OfficialPageState extends State<OfficialPage> {
       groups.putIfAbsent(item.functionId, () => []).add(item);
     }
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final preparation = _fullGuides?.regularGuides?.preparation(locale);
+    final localizedBrowse = _fullGuides?.regularGuides?.badge(locale) != null;
     final query = _query.trim().toLowerCase();
     final foldedQuery = foldPriorityGuideSearch(query);
     final reviewed = <String, OfficialGuide?>{};
@@ -923,11 +966,15 @@ class _OfficialPageState extends State<OfficialPage> {
             row.functionId,
             () => _reviewedBrowseGuide(row, locale),
           );
+    String displayTitle(OfficialAudio row) =>
+        (row.isPreparation && row.locale == 'en-US' ? preparation?.title :
+          localizedBrowse ? reviewedFor(row)?.title : null) ?? row.title;
     bool matchesQuery(OfficialAudio row) {
       final guide = _guide(row);
       final localized = reviewedFor(row);
       return [
             row.title,
+            if (row.isPreparation && preparation != null) ...[preparation.title, preparation.category],
             row.functionId,
             if (guide != null) ...[
               guide.title,
@@ -937,7 +984,8 @@ class _OfficialPageState extends State<OfficialPage> {
             ],
           ].any((text) => text.toLowerCase().contains(query)) ||
           (localized != null &&
-              [localized.title, localized.description].any(
+              [localized.title, localized.description,
+                if (localizedBrowse) ...[localized.category, ...localized.cues]].any(
                 (text) => foldPriorityGuideSearch(text).contains(foldedQuery),
               ));
     }
@@ -957,7 +1005,7 @@ class _OfficialPageState extends State<OfficialPage> {
             if (a.isPreparation != b.isPreparation) {
               return a.isPreparation ? -1 : 1;
             }
-            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+            return displayTitle(a).toLowerCase().compareTo(displayTitle(b).toLowerCase());
           });
     final preferred = _preferredFormat;
     final selectedFormat = preferred == null || offer == null
@@ -998,6 +1046,10 @@ class _OfficialPageState extends State<OfficialPage> {
     );
     final preferredIsSaved =
         preferred != null && _savedFormats.contains(preferred);
+    final requested = offer != null && preferred != null &&
+        widget.offlineDownload?.isRequested(widget.library.root, offer, preferred) == true;
+    final queued = offer != null && preferred != null &&
+        widget.offlineDownload?.isWaiting(widget.library.root, offer, preferred) == true;
     Widget keepAction() => preferredIsSaved
         ? Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1007,10 +1059,10 @@ class _OfficialPageState extends State<OfficialPage> {
             ),
           )
         : OutlinedButton(
-            onPressed: busy || selectedFormat == null || (widget.offlineDownload?.busy ?? false)
+            onPressed: busy || selectedFormat == null || requested
                 ? null
                 : () => _run(download: true, format: preferred),
-            child: Text(l10n.detailKeepOffline),
+            child: Text(queued ? l10n.officialSaveQueued : l10n.detailKeepOffline),
           );
     return PopScope(
       canPop: offer == null,
@@ -1024,7 +1076,7 @@ class _OfficialPageState extends State<OfficialPage> {
             ? null
             : SafeArea(top: false, child: widget.transportFooter!),
         appBar: AppBar(
-          title: Text(offer?.title ?? l10n.officialAudio),
+          title: Text(offer == null ? l10n.officialAudio : displayTitle(offer)),
           actions: const [AppHelpButton(AppHelpTopic.offline)],
           leading: offer == null
               ? Navigator.canPop(context)
@@ -1097,7 +1149,9 @@ class _OfficialPageState extends State<OfficialPage> {
                     ? description
                     : description.substring(0, sentenceEnd.start + 1);
                 final cues = reviewed?.cues ?? guide?.cues ?? const <String>[];
-                final summary = _summary(first, showLearned: false);
+                final summary = _summary(first, showLearned: false,
+                  locale: localizedBrowse ? locale : null,
+                  categoryOverride: localizedBrowse ? reviewed?.category : null);
                 final learned = _learnedLabels[first.assetId];
                 final favorite = _learning?.hasFlag(first, 'favorite') ?? false;
                 return Card(
@@ -1108,11 +1162,12 @@ class _OfficialPageState extends State<OfficialPage> {
                     textColor: colors.onSurface,
                     iconColor: colors.onSurface,
                     leading: Tooltip(
-                      message: learned?.text ?? l10n.browseUnlearned,
+                      message: learned == null ? l10n.browseUnlearned :
+                          _localizedLearnedLabel(localizedBrowse ? locale : null, learned),
                       child: CircleAvatar(child: Icon(_learningIcon(learned))),
                     ),
                     title: Text(
-                      first.title,
+                      displayTitle(first),
                       style: TextStyle(
                         color: colors.onSurface,
                         fontWeight: FontWeight.w600,
@@ -1150,14 +1205,14 @@ class _OfficialPageState extends State<OfficialPage> {
                     ),
                     trailing: IconButton(
                       tooltip: _filter == OfficialBrowseFilter.all
-                          ? l10n.browsePlayLatest(first.title)
-                          : l10n.browsePlayEdition(first.title, first.edition),
+                          ? l10n.browsePlayLatest(displayTitle(first))
+                          : l10n.browsePlayEdition(displayTitle(first), first.edition),
                       icon: Icon(
                         Icons.play_arrow,
                         semanticLabel: _filter == OfficialBrowseFilter.all
-                            ? l10n.browsePlayLatest(first.title)
+                            ? l10n.browsePlayLatest(displayTitle(first))
                             : l10n.browsePlayEdition(
-                                first.title,
+                                displayTitle(first),
                                 first.edition,
                               ),
                       ),
@@ -1323,7 +1378,12 @@ class _OfficialPageState extends State<OfficialPage> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(offerDescription),
                       ),
-                    if (_summary(offer).isNotEmpty) Text(_summary(offer)),
+                    if (_summary(offer, locale: localizedBrowse ? locale : null,
+                        categoryOverride: localizedBrowse ? reviewedFor(offer)?.category : null).isNotEmpty)
+                      Text(_summary(offer, locale: localizedBrowse ? locale : null,
+                        categoryOverride: localizedBrowse ? reviewedFor(offer)?.category : null)),
+                    if (localizedBrowse && offer.locale == 'en-US')
+                      Text(locale == 'es' ? 'Grabación oficial en inglés' : 'Gravação oficial em inglês'),
                     if (!desktopActions) ...[
                       playAction(),
                       if (!_checkingOffline) keepAction(),
@@ -1346,10 +1406,58 @@ class _OfficialPageState extends State<OfficialPage> {
                             : () => _showFunctionGuide(id: offer.functionId),
                         label: Text(l10n.guideHowTo),
                       ),
+                    if (offer.isPreparation && offer.locale == 'en-US' && preparation != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(locale == 'es' ? 'Leer el guion en español' : 'Ler o roteiro em português'),
+                        onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                          builder: (context) => Scaffold(
+                            appBar: AppBar(title: Text(preparation.title)),
+                            body: ListView(
+                              padding: const EdgeInsets.all(24),
+                              children: [
+                                Text(locale == 'es'
+                                  ? 'Guion provisional. No es la transcripción sincronizada de la grabación oficial en inglés.'
+                                  : 'Roteiro provisório. Não é a transcrição sincronizada da gravação oficial em inglês.'),
+                                TranslationReportEntry(
+                                  scope: TranslationReviewScope.forView(
+                                    locale: locale,
+                                    resolvedLocale: locale,
+                                    provisional: true,
+                                    contextId: 'preparation-learning',
+                                    surface: TranslationSurface.preparationScript,
+                                  ),
+                                  showLabel: false,
+                                ),
+                                const SizedBox(height: 16),
+                                SelectableText(preparation.transcript),
+                              ],
+                            ),
+                          ),
+                        )),
+                      ),
+                    if (!offer.isPreparation && offer.locale == 'en-US' &&
+                        _fullGuides?.regularGuide(offer.functionId, locale,
+                          sourceSnapshotSha: _guideSnapshot?.sha256Hex ?? '') != null &&
+                        widget.localizedTranscriptLoader != null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.article_outlined),
+                        label: Text(locale == 'es' ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português'),
+                        onPressed: () => Navigator.push<void>(context, MaterialPageRoute(
+                          builder: (_) => RegularFunctionTranscriptPage(
+                            id: offer.functionId,
+                            title: displayTitle(offer),
+                            locale: locale,
+                            loader: widget.localizedTranscriptLoader!,
+                          ),
+                        )),
+                      ),
                     if (reading?.transcript case final transcript?)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.article_outlined),
-                        label: Text(l10n.detailReadTranscript(offer.edition)),
+                        label: Text(localizedBrowse && offer.locale == 'en-US'
+                            ? '${l10n.detailReadTranscript(offer.edition)} · ${locale == 'es' ? 'Inglés' : 'Inglês'}'
+                            : l10n.detailReadTranscript(offer.edition)),
                         onPressed: () => Navigator.push<void>(
                           context,
                           MaterialPageRoute(
@@ -1631,10 +1739,12 @@ class _CopyRecordingFormatDialog extends StatefulWidget {
     required this.offer,
     required this.preferred,
     required this.saved,
+    required this.deferCopy,
   });
   final OfficialAudio offer;
   final OfficialRecordingFormat preferred;
   final Set<OfficialRecordingFormat> saved;
+  final bool deferCopy;
 
   @override
   State<_CopyRecordingFormatDialog> createState() =>
@@ -1671,7 +1781,7 @@ class _CopyRecordingFormatDialogState
           if (widget.offer.encoding(_selected) == null)
             Text(l10n.detailCopyNotPublished(_selected.label))
           else if (!widget.saved.contains(_selected))
-            Text(l10n.detailCopyDownloadFirst(_selected.label))
+            Text(widget.deferCopy ? l10n.officialSaveQueuedCopy : l10n.detailCopyDownloadFirst(_selected.label))
           else
             Text(l10n.detailCopyWithoutConversion(_selected.label)),
         ],
@@ -1688,7 +1798,7 @@ class _CopyRecordingFormatDialogState
           child: Text(
             widget.saved.contains(_selected)
                 ? l10n.detailCopyChooseFolder
-                : l10n.detailCopyDownloadAndCopy,
+                : widget.deferCopy ? l10n.detailKeepOffline : l10n.detailCopyDownloadAndCopy,
           ),
         ),
       ],

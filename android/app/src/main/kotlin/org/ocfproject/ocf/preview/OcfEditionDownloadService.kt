@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import java.text.NumberFormat
 import java.util.UUID
 
 /** Keeps the existing Dart transfer alive when its Activity is backgrounded.
@@ -81,7 +82,7 @@ class OcfEditionDownloadService : Service() {
         val returnToApp = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (grouped) {
-            val percentages = OcfNotificationText.downloadPercentFormat(this)
+            val percentages = NumberFormat.getPercentInstance()
             val inbox = Notification.InboxStyle()
             for (item in items.take(6)) {
                 val percent = item.percent?.let { " (${percentages.format(it / 100.0)})" }.orEmpty()
@@ -167,15 +168,11 @@ class OcfEditionDownloadService : Service() {
             return token
         }
 
-        fun refreshLocalizedNotification() {
-            active?.update(immediate = true)
-        }
-
         fun isRunning(token: String?): Boolean =
             active != null && active?.generation == leases.generation && leases.contains(token)
 
-        fun progress(token: String?, status: String, percent: Int?, title: String? = null) {
-            if (token != null && leases.update(token, status, percent, title) && isRunning(token)) active?.update()
+        fun progress(token: String?, status: String, percent: Int?) {
+            if (token != null && leases.update(token, status, percent) && isRunning(token)) active?.update()
         }
 
         fun stop(context: Context, token: String?) {

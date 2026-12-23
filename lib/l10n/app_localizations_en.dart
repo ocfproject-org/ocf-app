@@ -276,6 +276,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes the app’s menus and translated controls. Recording language and cue wording do not change.';
 
   @override
+  String get regularLanguageHelp =>
+      'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.';
+
+  @override
   String get languageLoadError => 'Could not read the saved app language.';
 
   @override
@@ -1901,6 +1905,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not complete the backup operation. Check available storage and try again.';
 
   @override
+  String get backupExportCopying => 'Copying data for the backup';
+
+  @override
+  String get backupExportBuilding => 'Building the backup file';
+
+  @override
+  String get backupExportVerifying => 'Verifying the backup file';
+
+  @override
+  String get backupExportReviewing => 'Checking recordings and sessions';
+
+  @override
   String get backupPreparing => 'Preparing and verifying your backup';
 
   @override
@@ -1995,6 +2011,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupCareNote =>
       'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.';
+
+  @override
+  String get backupExportSection => 'Back up';
+
+  @override
+  String get backupRestoreSection => 'Restore from a backup';
+
+  @override
+  String get backupAllPortable => 'All portable data';
+
+  @override
+  String get backupFullScope =>
+      'Selecting everything also includes your working mix, timeline, and imported audio.';
+
+  @override
+  String backupSelectedCategories(String categories) {
+    return 'Selected categories: $categories.';
+  }
+
+  @override
+  String get backupSettingsScope =>
+      'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.';
+
+  @override
+  String backupSettingsSavedScope(String settings) {
+    return 'Settings included: $settings.';
+  }
+
+  @override
+  String get backupPortableAppearance => 'Appearance';
+
+  @override
+  String get backupPortableSmartPlay => 'Smart Play';
+
+  @override
+  String get backupPortableWebsite => 'Compatible website preferences';
+
+  @override
+  String get backupPortableWelcome => 'Welcome prompt';
+
+  @override
+  String get backupSettingsEmpty =>
+      'No saved appearance or Smart Play preferences were found to include.';
+
+  @override
+  String get backupSettingsNotSelected =>
+      'Appearance and Smart Play settings were not selected.';
+
+  @override
+  String get backupRestoreFullScope =>
+      'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.';
+
+  @override
+  String get atReuseVoice =>
+      'Use a voice recording already in your Library, import a file, or record a new one.';
+
+  @override
+  String get atImportVoice => 'Import a voice recording';
 
   @override
   String get backupPrepare => 'Prepare an app backup';
@@ -3332,6 +3406,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get segName => 'Building block';
 
   @override
+  String segDefaultBlockName(int number) {
+    return 'Block $number';
+  }
+
+  @override
   String get segBlockName => 'Block name';
 
   @override
@@ -3382,7 +3461,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepHelp =>
-      'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.';
+      'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.';
 
   @override
   String get segExit => 'Exit signal';
@@ -3457,7 +3536,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get segSweepInvalid =>
-      'Choose a supported awake Focus level for the outgoing sweep.';
+      'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.';
+
+  @override
+  String segSweepNextInvalid(String block) {
+    return 'For the stereo sweep after “$block”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.';
+  }
 
   @override
   String get segSweepOrExit =>
@@ -3708,7 +3792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCopyPracticeHelp =>
-      'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
+      'Counts start on for new local libraries. They stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.';
 
   @override
   String get settingsCopyPracticeClear => 'Clear completed listen counts';
@@ -3810,14 +3894,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get playerVolume => 'OCF volume';
+  String get playerVolume => 'Volume';
 
   @override
-  String get playerMuted => 'OCF volume: Muted (0%)';
+  String get playerMuted => 'Volume: Muted (0%)';
 
   @override
   String playerLevel(String percent) {
-    return 'OCF volume: $percent';
+    return 'Volume: $percent';
   }
 
   @override
@@ -4590,7 +4674,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlaySource =>
-      'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.';
+      'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.';
 
   @override
   String get helpQuickPlayOffline =>
@@ -4631,10 +4715,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickLibrary => 'Choose from Library';
 
   @override
-  String get quickImport => 'Import an audio file';
+  String get quickImport => 'Open an audio file';
 
   @override
-  String get quickImportFailed => 'Couldn’t import that audio file.';
+  String get quickImportFailed => 'Couldn’t open that audio file.';
 
   @override
   String get quickNoBackground => 'No background';
@@ -4742,6 +4826,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String quickPresetQueued(String name) {
+    return 'Queued: $name';
+  }
+
+  @override
   String get quickPresetPaused =>
       'Download paused. Start it again to resume the remaining data.';
 
@@ -4751,11 +4840,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickPlayDownloads =>
-      'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
+      'Use Download missing presets to see how much data remains before starting. While it downloads, you can keep browsing, play a saved preset, or leave the picker. A brief message appears when the download finishes. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.';
 
   @override
   String get quickPresetStorageBusy =>
       'Wait for storage cleanup to finish, then try again.';
+
+  @override
+  String get officialSaveQueued => 'Queued for offline';
+
+  @override
+  String officialSaveWaiting(int count) {
+    return 'Waiting in queue: $count';
+  }
+
+  @override
+  String get officialSaveQueuedCopy =>
+      'This download will wait in the queue. Once it is saved, choose Copy to folder again.';
 
   @override
   String get officialSavePause => 'Pause download';
@@ -4826,4 +4927,579 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pfBlockPremixedPreparation => 'Premixed preparation';
+
+  @override
+  String get labsOpenEyesOpen => 'Visualizer';
+
+  @override
+  String get labsExitFullScreen => 'Exit full screen';
+
+  @override
+  String get labsPauseVisuals => 'Pause visuals';
+
+  @override
+  String get labsResumeVisuals => 'Resume visuals';
+
+  @override
+  String get labsReduceMotion => 'Reduce Motion is on';
+
+  @override
+  String get labsVisualFailed =>
+      'Eyes Open could not start. Your audio was not changed.';
+
+  @override
+  String get labsShowVisualControls => 'Show visual controls';
+
+  @override
+  String get labsEnterFullScreen => 'Open full screen';
+
+  @override
+  String get labsCloseVisual => 'Close Eyes Open';
+
+  @override
+  String get labsSelectPreset => 'Choose a visual preset';
+
+  @override
+  String get labsPresetSquares => 'Drifting squares';
+
+  @override
+  String get labsPresetOrbit => 'Orbital glow';
+
+  @override
+  String get labsPresetRibbons => 'Flowing ribbons';
+
+  @override
+  String get labsPresetRotation => 'Automatic preset rotation';
+
+  @override
+  String get labsRotationOff => 'Off';
+
+  @override
+  String labsRotationSeconds(int seconds) {
+    return 'Every $seconds seconds';
+  }
+
+  @override
+  String get offlineEditionRestoreParkedOptions =>
+      'Restore paused download options';
+
+  @override
+  String get offlineEditionResumeTranscripts => 'Resume transcript download';
+
+  @override
+  String get offlineEditionFileActionsQueued =>
+      'Copy and Remove are unavailable while downloads are in the queue.';
+
+  @override
+  String get offlineEditionQueueSession =>
+      'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.';
+
+  @override
+  String get offlineEditionQueueAdd => 'Queue download';
+
+  @override
+  String get backupChooseDestination => 'Choose save location';
+
+  @override
+  String get backupChoosingDestination => 'Opening the save picker…';
+
+  @override
+  String backupSavedSummary(int sessions, int takes) {
+    return 'Backup contains $sessions sessions and $takes reusable voice takes.';
+  }
+
+  @override
+  String backupSavedAt(String name, String location) {
+    return 'Saved and verified $name. Location: $location.';
+  }
+
+  @override
+  String get timelineBedTransitionLabel => 'Bed transition fade';
+
+  @override
+  String get timelineBedTransitionAuto => 'Auto';
+
+  @override
+  String timelineBedTransitionDuration(double seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '$secondsString s';
+  }
+
+  @override
+  String get timelineBedTransitionHelp =>
+      'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.';
+
+  @override
+  String get helpPreviewUpdatesScreenshot =>
+      'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.';
+
+  @override
+  String get helpPreviewUpdatesCheck =>
+      'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.';
+
+  @override
+  String get helpPreviewUpdatesPreferences =>
+      'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.';
+
+  @override
+  String get helpPreviewUpdatesRelease =>
+      'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.';
+
+  @override
+  String get helpPreviewUpdatesKeepData =>
+      'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.';
+
+  @override
+  String get directUpdateTitle => 'App updates';
+
+  @override
+  String get directUpdateAutomatic => 'Automatically check for updates';
+
+  @override
+  String get directUpdateNotifications => 'Show update notifications';
+
+  @override
+  String get directUpdateCheck => 'Check now';
+
+  @override
+  String get directUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get directUpdateCurrent => 'No compatible update was found.';
+
+  @override
+  String get directUpdateCheckFailed =>
+      'Couldn’t check for updates. Try again.';
+
+  @override
+  String get directUpdateLinkFailed => 'Couldn’t open the link.';
+
+  @override
+  String get directUpdatePreferencesFailed =>
+      'Couldn’t load or save update settings.';
+
+  @override
+  String get directUpdateRetry => 'Try again';
+
+  @override
+  String directUpdateAvailable(String version) {
+    return 'Update $version is available';
+  }
+
+  @override
+  String directUpdateSize(String size) {
+    return 'Download size: $size';
+  }
+
+  @override
+  String directUpdateMiB(String amount) {
+    return '$amount MiB';
+  }
+
+  @override
+  String directUpdateKiB(String amount) {
+    return '$amount KiB';
+  }
+
+  @override
+  String get directUpdateNotesMissing =>
+      'Release notes for this version aren’t available.';
+
+  @override
+  String directUpdateWhatsNew(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String get directUpdateReleaseHistory => 'Release history on GitHub';
+
+  @override
+  String get directUpdateRelease => 'Open GitHub release';
+
+  @override
+  String get directUpdateClose => 'Close';
+
+  @override
+  String get directUpdateOffline =>
+      'Couldn’t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get directUpdateRateLimited =>
+      'GitHub is limiting update checks right now. Try again later.';
+
+  @override
+  String get directInstallStart => 'Download verified update';
+
+  @override
+  String get directInstallCancel => 'Cancel download';
+
+  @override
+  String get directInstallCancelling => 'Cancelling…';
+
+  @override
+  String get directInstallVerifying => 'Verifying the downloaded APK…';
+
+  @override
+  String directInstallDownloading(String percent) {
+    return 'Downloading update… $percent';
+  }
+
+  @override
+  String get directInstallConfirmAndroid =>
+      'Android will ask you to confirm the update. You can cancel there.';
+
+  @override
+  String get directInstallFailed =>
+      'Couldn’t prepare this update. Try again or open its GitHub release.';
+
+  @override
+  String get directInstallNotAllowed =>
+      'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.';
+
+  @override
+  String get directInstallOpenSettings => 'Open Android install settings';
+
+  @override
+  String get directInstallSourceReady =>
+      'Android now allows OCF Preview to request installation. Tap Download verified update to continue.';
+
+  @override
+  String get directInstallSettingsFailed =>
+      'Couldn’t open Android install settings. You can open the GitHub release instead.';
+
+  @override
+  String get directInstallInvalid =>
+      'The package did not pass verification. Nothing was installed.';
+
+  @override
+  String get directInstallCancelled => 'Update download cancelled.';
+
+  @override
+  String get linuxUpdateCheck => 'Check for GitHub preview updates';
+
+  @override
+  String get linuxUpdateNone =>
+      'No newer compatible GitHub Debian preview was found.';
+
+  @override
+  String get linuxUpdateUnavailable =>
+      'Couldn\'t check GitHub for updates. Try again later.';
+
+  @override
+  String linuxUpdatePrompt(String tag) {
+    return 'Download $tag?';
+  }
+
+  @override
+  String linuxUpdateExplain(String bytes) {
+    return 'OCF will download $bytes bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.';
+  }
+
+  @override
+  String get linuxUpdateCancel => 'Cancel';
+
+  @override
+  String get linuxUpdateDownload => 'Download and open installer';
+
+  @override
+  String get linuxUpdateSent =>
+      'Sent to the system handler. Finish in your package installer; OCF has not verified installation.';
+
+  @override
+  String get linuxUpdateFallback =>
+      'The system installer didn\'t open. You can open the verified file manually.';
+
+  @override
+  String get linuxUpdateFailed =>
+      'Couldn\'t stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.';
+
+  @override
+  String linuxUpdateNotesTitle(String tag) {
+    return '$tag release notes (as published on GitHub)';
+  }
+
+  @override
+  String get linuxUpdateClose => 'Close';
+
+  @override
+  String linuxUpdateVersion(String tag, String bytes) {
+    return '$tag • $bytes bytes';
+  }
+
+  @override
+  String get linuxUpdateNotes => 'Read exact release notes';
+
+  @override
+  String get linuxUpdateInstall => 'Install this GitHub preview';
+
+  @override
+  String get linuxUpdateGitHub => 'Open exact release on GitHub';
+
+  @override
+  String get linuxUpdateCopy => 'Copy verified package path';
+
+  @override
+  String get linuxUpdateUseFile =>
+      'If the installer didn\'t open, use this file with your package manager or download the release manually from GitHub.';
+
+  @override
+  String get linuxUpdateHeld =>
+      'A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.';
+
+  @override
+  String get linuxUpdateCleanup =>
+      'Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.';
+
+  @override
+  String get linuxUpdateRemove => 'Remove temporary package';
+
+  @override
+  String get linuxUpdateReopen => 'Open verified package again';
+
+  @override
+  String get linuxUpdateReopenFailed =>
+      'Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.';
+
+  @override
+  String get linuxUpdateRemoveFailure =>
+      'Couldn\'t remove the temporary package. It remains available for this login.';
+
+  @override
+  String timelineBlockClock(String start, String end, String duration) {
+    return 'In $start · Out $end · $duration long';
+  }
+
+  @override
+  String timelineBlockDuration(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get timelineSilentBlockHint =>
+      'With no audio selected, this is a timed silent block.';
+
+  @override
+  String get timelineBackgroundLabel => 'Continuous background noise';
+
+  @override
+  String get timelineBackgroundOff => 'None';
+
+  @override
+  String get timelineBackgroundWhite => 'White noise';
+
+  @override
+  String get timelineBackgroundPink => 'Pink noise';
+
+  @override
+  String get timelineBackgroundBrown => 'Brown noise';
+
+  @override
+  String get timelineBackgroundHelp =>
+      'Plays underneath the entire timeline, including timed blocks with no audio.';
+
+  @override
+  String get timelineCueLabel => 'Block transition sound';
+
+  @override
+  String get timelineCueOff => 'None';
+
+  @override
+  String get timelineCueChime => 'Gentle chime';
+
+  @override
+  String get timelineCueGong => 'Soft gong';
+
+  @override
+  String get timelineCueHelp =>
+      'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.';
+
+  @override
+  String get timelineCueTimingHint =>
+      'Transition sound follows the actual bed join, which can start before In.';
+
+  @override
+  String get timelineMixEngineUnsupported =>
+      'This audio engine does not support silent blocks, background noise, or transition sounds.';
+
+  @override
+  String get timelineOptionalSounds => 'Optional timeline sounds';
+
+  @override
+  String get helpTimelineSounds =>
+      'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.';
+
+  @override
+  String get helpTimelineClock =>
+      'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.';
+
+  @override
+  String get winUpdateCheck => 'Check for Windows updates';
+
+  @override
+  String get winUpdateNone => 'No newer Windows setup is available.';
+
+  @override
+  String get winUpdateError =>
+      'Could not verify the Windows update. Try again or visit the official releases page.';
+
+  @override
+  String get winUpdateDownload => 'Download setup';
+
+  @override
+  String get winUpdateCopyInstaller => 'Copy installer path';
+
+  @override
+  String get winUpdatePathCopied =>
+      'Installer path copied. Open it in File Explorer and follow Windows prompts.';
+
+  @override
+  String get winUpdateWaiting =>
+      'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.';
+
+  @override
+  String get winUpdateOpen => 'Open Windows setup';
+
+  @override
+  String get winUpdateUnsigned =>
+      'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.';
+
+  @override
+  String winUpdateNotes(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String winUpdateVersion(String version) {
+    return 'Windows update $version';
+  }
+
+  @override
+  String get winUpdateHelpTitle => 'Windows Setup updates';
+
+  @override
+  String get winUpdateHelpCheck =>
+      'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.';
+
+  @override
+  String get winUpdateHelpConsent =>
+      'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.';
+
+  @override
+  String get winUpdateOpenNotes => 'Open release notes';
+
+  @override
+  String get translationReportReport => 'Report a translation problem';
+
+  @override
+  String get translationReportLabel => 'Provisional community translation';
+
+  @override
+  String get translationReportDraftButton => 'Open email draft';
+
+  @override
+  String get translationReportDiscordButton => 'Open official OCF Discord';
+
+  @override
+  String get translationReportCopyButton => 'Copy template';
+
+  @override
+  String get translationReportPrivacy =>
+      'Review the template and add your correction in your email or on Discord. The app sends nothing.';
+
+  @override
+  String get translationReportEmailFailure =>
+      'Could not open email. You can copy the template.';
+
+  @override
+  String get translationReportDiscordFailure =>
+      'Could not open Discord. You can copy the link shown here.';
+
+  @override
+  String get translationReportCopied => 'Template copied.';
+
+  @override
+  String get translationReportCopyFailure =>
+      'Could not copy the template. You can select the text.';
+
+  @override
+  String get translationReportLanguage => 'Language';
+
+  @override
+  String get translationReportReference => 'Reference';
+
+  @override
+  String get translationReportSurface => 'Surface';
+
+  @override
+  String get translationReportVersion => 'App version';
+
+  @override
+  String get translationReportUnknown => 'Not available';
+
+  @override
+  String get translationReportCorrection => 'Suggested correction';
+
+  @override
+  String get labsVisualSource => 'Visual source';
+
+  @override
+  String get labsVisualSourceAudio => 'Audio (default)';
+
+  @override
+  String get labsVisualSourceIndependent =>
+      'Independent signal (silent, not Focus-linked)';
+
+  @override
+  String get labsVisualSourceFlow => 'Smooth flow (silent)';
+
+  @override
+  String get labsVisualSourceReference =>
+      'Focus profile reference (slow, not phase-synced)';
+
+  @override
+  String get labsVisualSourceMeasured => 'Measured stereo (experimental)';
+
+  @override
+  String get labsMeasuredUnavailable =>
+      'Measured analysis is unavailable on this build.';
+
+  @override
+  String get labsMeasuredWaiting =>
+      'Waiting for four seconds of continuous stereo audio…';
+
+  @override
+  String get labsMeasuredAmbiguous =>
+      'Multiple or ambiguous signals. No measured visual control.';
+
+  @override
+  String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
+
+  @override
+  String labsMeasuredCandidate(String left, String right, String difference) {
+    return 'One candidate: left $left Hz, right $right Hz, difference $difference Hz.';
+  }
+
+  @override
+  String labsMeasuredModulation(String rate) {
+    return 'Possible amplitude modulation: $rate Hz.';
+  }
+
+  @override
+  String get playbackEffectsTitle => 'Audio effect detected';
+
+  @override
+  String get playbackEffectsSpatial => 'Spatial Audio is on for this output.';
+
+  @override
+  String get playbackEffectsMono => 'Mono Audio is on.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'For OCF, turn these effects off to preserve the original left and right channels.';
+
+  @override
+  String get playbackEffectsContinue => 'Play anyway';
 }

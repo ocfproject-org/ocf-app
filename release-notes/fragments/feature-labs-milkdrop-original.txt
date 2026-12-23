@@ -1,0 +1,1 @@
+Android Preview with Eyes Open: optionally visualize any OCF audio from Now Playing. Open it inline or full screen while audio keeps playing. Original MilkDrop presets retain their motion, and some flash rapidly.

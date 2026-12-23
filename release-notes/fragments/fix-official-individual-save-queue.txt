@@ -1,0 +1,1 @@
+Keep offline can queue multiple official recordings. When a queued download finishes, open the recording and choose Copy to folder explicitly.

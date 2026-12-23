@@ -9,6 +9,22 @@ on:
         description: 'Optional exact older main commit to replay (full SHA)'
         type: string
         required: false
+      linux_legacy_no_renderer:
+        description: 'Retain a renderer-free Linux diagnostic candidate (manual, no publishing)'
+        type: boolean
+        default: false
+      android_eyes_open_preview:
+        description: 'Retain an unsigned ARM64 Eyes Open Preview for an existing frozen release'
+        type: boolean
+        default: false
+      android_frozen_release_id:
+        description: 'Optional existing draft ID from the freeze job (requires matching body SHA below)'
+        type: string
+        required: false
+      android_frozen_body_sha256:
+        description: 'Optional whole release-body SHA-256 from that exact freeze job'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -173,6 +189,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      OCF_LINUX_DIAGNOSTIC: ${{ github.event_name == 'workflow_dispatch' && inputs.linux_legacy_no_renderer }}
       SOURCE: ${{ needs.plan.outputs.source }}
       TAG: ${{ needs.plan.outputs.tag }}
       VERSION: ${{ needs.plan.outputs.version }}
@@ -202,6 +219,23 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Prepare the pinned Linux Eyes Open renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$OCF_LINUX_DIAGNOSTIC" == true ]]; then
+            echo 'Renderer-free diagnostic; manual runs cannot publish.'
+          elif [[ -f packaging/prepare-linux-projectm.sh ]]; then
+            sudo apt-get install -y libegl-dev libgles-dev libcurl4-openssl-dev libarchive-dev
+            prefix=$(mktemp -d "$RUNNER_TEMP/ocf-projectm.XXXXXX")
+            printf 'OCF_LINUX_VISUALIZER_PREFIX=%s\n' "$prefix" >> "$GITHUB_ENV"
+            bash packaging/prepare-linux-projectm.sh "$prefix"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo 'Historical replay predates Linux Eyes Open; keeping its original dependencies.'
+          else
+            echo 'Automatic Linux candidate requires the pinned renderer helper.' >&2
+            exit 1
+          fi
       - name: Build and inspect the versioned Debian package
         shell: bash
         run: |
@@ -210,11 +244,45 @@ jobs:
             git tag "$TAG" "$SOURCE"
           fi
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$SOURCE"
+          # Infer renderer requirements from the planned release mode, not from
+          # successful transport of the renderer path between workflow steps.
+          renderer_required=true
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] &&
+             [[ "$OCF_LINUX_DIAGNOSTIC" == true || ! -f packaging/prepare-linux-projectm.sh ]]; then
+            renderer_required=false
+          fi
+          prefix=${OCF_LINUX_VISUALIZER_PREFIX:-}
+          if [[ "$renderer_required" == true ]]; then
+            if [[ "$prefix" != "$RUNNER_TEMP"/ocf-projectm.* ||
+                  ! -f "$prefix/build/src/libprojectM/libprojectM-4.so.4.1.8" ]]; then
+              echo 'Linux candidate requires the prepared projectM renderer; refusing a renderer-free release.' >&2
+              exit 1
+            fi
+          elif [[ -n "$prefix" ]]; then
+            echo 'Renderer-free Linux rehearsal unexpectedly has a projectM prefix.' >&2
+            exit 1
+          fi
           flutter pub get --enforce-lockfile
           mkdir "$RUNNER_TEMP/ocf-linux"
-          bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
-          test -f "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
-          bash packaging/smoke-release-deb.sh "$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' && '1' || '0' }} bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
+          candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
+          test -f "$candidate"
+          listing=$(dpkg-deb --contents "$candidate")
+          if [[ "$renderer_required" == true ]]; then
+            [[ "$listing" == *'/lib/libprojectM-4.so.4'* &&
+               "$listing" == *'LICENSE.projectM'* &&
+               "$listing" == *'projectM-4.1.8-source.tar.gz'* ]]
+            depends=$(dpkg-deb --field "$candidate" Depends)
+            [[ "$depends" == *'libegl1, libgles2, libcurl4t64, libarchive13t64, ca-certificates'* ]]
+            unpacked=$(mktemp -d "$RUNNER_TEMP/ocf-linux-renderer-check.XXXXXX")
+            trap 'rm -rf -- "$unpacked"' EXIT
+            dpkg-deb -x "$candidate" "$unpacked"
+            linkage=$(readelf -d "$unpacked/usr/lib/ocf-preview/ocf_preview")
+            [[ "$linkage" == *'(NEEDED)'*'[libprojectM-4.so.4]'* ]]
+          else
+            [[ "$listing" != *'/lib/libprojectM-4.so.4'* ]]
+          fi
+          bash packaging/smoke-release-deb.sh "$candidate"
           git diff --exit-code -- CHANGELOG.md pubspec.yaml pubspec.lock
       - id: upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -226,6 +294,14 @@ jobs:
             ${{ runner.temp }}/ocf-linux/release-notes.md
           if-no-files-found: error
           retention-days: 7
+      - name: Remove optional renderer build scratch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ${OCF_LINUX_VISUALIZER_PREFIX:-} == "$RUNNER_TEMP"/ocf-projectm.* ]]; then
+            rm -rf -- "$OCF_LINUX_VISUALIZER_PREFIX"
+          fi
 
   windows:
     name: Windows x64 portable ZIP
@@ -296,7 +372,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: [apk, aab]
+        format: ${{ fromJSON(inputs.android_eyes_open_preview && '["apk","aab","preview-apk"]' || '["apk","aab"]') }}
     outputs:
       apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
       aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
@@ -305,6 +381,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD: ${{ needs.plan.outputs.build }}
       FORMAT: ${{ matrix.format }}
+      TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.freeze-plan.outputs.previous || needs.plan.outputs.previous }}
       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
       OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
@@ -321,6 +398,51 @@ jobs:
       - name: Install pinned release-note parser
         shell: bash
         run: npm ci --prefix packaging/conventional-notes --ignore-scripts --no-audit --no-fund
+      - name: Read the existing frozen Preview release
+        if: matrix.format == 'preview-apk'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROZEN_RELEASE_ID: ${{ inputs.android_frozen_release_id }}
+          FROZEN_BODY_SHA256: ${{ inputs.android_frozen_body_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$TAG" =~ ^v0\.1\.0-alpha\.[1-9][0-9]{0,8}$ && "$TAG" == "v$VERSION" ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          scratch=$(mktemp -d "$RUNNER_TEMP/ocf-frozen-preview.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          api="repos/$GITHUB_REPOSITORY"
+          if ! gh api --method GET "$api/git/ref/tags/$TAG" > "$scratch/tag.json"; then
+            echo "::error::No existing readable Preview tag; dispatch does not reserve releases."
+            exit 1
+          fi
+          receipt_args=()
+          if [[ -n "$FROZEN_RELEASE_ID$FROZEN_BODY_SHA256" ]]; then
+            if ! [[ "$FROZEN_RELEASE_ID" =~ ^[1-9][0-9]{0,17}$ &&
+                    "$FROZEN_BODY_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::Draft replay needs both exact freeze-job release ID and body SHA-256."
+              exit 1
+            fi
+            if ! gh api --method GET "$api/releases/$FROZEN_RELEASE_ID" |
+              jq -c . > "$scratch/release.jsonl"; then
+              echo "::error::Frozen draft not readable with this workflow token; use an authorized read-only local replay."
+              exit 1
+            fi
+            receipt_args=(--release-id "$FROZEN_RELEASE_ID" --body-sha256 "$FROZEN_BODY_SHA256")
+          else
+            gh api --method GET --paginate "$api/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\")" > "$scratch/release.jsonl"
+          fi
+          # Historical source checkouts predate this verifier. Use this workflow's
+          # exact version of the verifier, with the tagged source's notes tools.
+          git --no-replace-objects show "$GITHUB_WORKFLOW_SHA:packaging/replay-preview-release.py" \
+            > "$scratch/replay-preview-release.py"
+          PYTHONPATH="$PWD/packaging" python3 "$scratch/replay-preview-release.py" \
+            --tag "$TAG" --source "$SOURCE" --tag-json "$scratch/tag.json" \
+            --release-jsonl "$scratch/release.jsonl" --output "$RUNNER_TEMP/ocf-frozen-preview" \
+            "${receipt_args[@]}"
       - name: Provision pinned build inputs
         shell: bash
         run: |
@@ -368,13 +490,19 @@ jobs:
           out="$RUNNER_TEMP/ocf-android-output"
           mkdir "$work" "$out"
           git archive "$SOURCE" | tar -xf - -C "$work"
-          python3 packaging/render-github-prerelease-notes.py \
-            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
-            > "$out/bundled-changelog.md"
+          if [[ "$FORMAT" == preview-apk ]]; then
+            frozen="$RUNNER_TEMP/ocf-frozen-preview"
+            cp -- "$frozen/bundled-changelog.md" "$out/bundled-changelog.md"
+            cp -- "$frozen/release-notes.md" "$out/release-notes.md"
+          else
+            python3 packaging/render-github-prerelease-notes.py \
+              --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" --bundled \
+              > "$out/bundled-changelog.md"
+            python3 packaging/render-github-prerelease-notes.py \
+              --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
+              > "$out/release-notes.md"
+          fi
           cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
-          python3 packaging/render-github-prerelease-notes.py \
-            --previous "$PREVIOUS" --source "$SOURCE" --version "$VERSION" \
-            > "$out/release-notes.md"
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
           case "$FORMAT" in
             apk)
@@ -388,10 +516,27 @@ jobs:
               file="$work/build/app/outputs/bundle/release/app-release.aab"
               member=base/assets/flutter_assets/CHANGELOG.md
               ;;
+            preview-apk)
+              stage="$RUNNER_TEMP/ocf-android-projectm"
+              # An older workflow replay must not borrow new packaging code.
+              test -f "$work/packaging/stage-android-projectm.sh"
+              bash "$work/packaging/stage-android-projectm.sh" "$stage" arm64 --fetch
+              bash "$work/packaging/build-android-eyes-open-preview.sh" "$work" "$stage" "$VERSION" "$BUILD" arm64
+              cp -- "$stage/SHA256SUMS.txt" "$out/eyes-open-native-SHA256SUMS.txt"
+              cp -- "$stage/assets/ocf-eyes-open-notices/README.txt" "$out/eyes-open-source-notices.txt"
+              printf '\nExact OCF source: https://github.com/ocfproject-org/ocf-app/tree/%s\n' "$SOURCE" \
+                >> "$out/eyes-open-source-notices.txt"
+              file="$work/build/app/outputs/flutter-apk/app-release.apk"
+              member=assets/flutter_assets/CHANGELOG.md
+              ;;
             *) exit 2 ;;
           esac
           unzip -p "$file" "$member" | cmp - "$out/bundled-changelog.md"
-          name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+          if [[ "$FORMAT" == preview-apk ]]; then
+            name="ocf-preview_${VERSION}_android_arm64_unsigned.apk"
+          else
+            name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
+          fi
           cp -- "$file" "$out/$name"
           (cd "$out"; sha256sum "$name") > "$out/SHA256SUMS.txt"
       - id: upload-apk
@@ -414,6 +559,20 @@ jobs:
           path: |
             ${{ runner.temp }}/ocf-android-output/*.aab
             ${{ runner.temp }}/ocf-android-output/SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/*changelog.md
+            ${{ runner.temp }}/ocf-android-output/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Retain Eyes Open Preview signing input only
+        if: matrix.format == 'preview-apk'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ocf-eyes-open-preview-unsigned-apk-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ocf-android-output/*.apk
+            ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
+            ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
             ${{ runner.temp }}/ocf-android-output/*changelog.md
             ${{ runner.temp }}/ocf-android-output/release-notes.md
           if-no-files-found: error
@@ -443,6 +602,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
           OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+          REQUIRE_LINUX_NATIVE_ADMISSION: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' }}
           LINUX_RESULT: ${{ needs.linux.result }}
           LINUX_ID: ${{ needs.linux.outputs.artifact-id }}
           LINUX_DIGEST: ${{ needs.linux.outputs.artifact-digest }}
@@ -475,6 +635,15 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
               "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md || return 1
+            if [[ "$platform" == linux && "$REQUIRE_LINUX_NATIVE_ADMISSION" == true ]]; then
+              test "$(git rev-parse HEAD)" = "$SOURCE" || return 1
+              local package_name="ocf-preview_${VERSION}_linux_amd64.deb" package_sha
+              read -r package_sha _ < "$work/linux/SHA256SUMS-linux.txt" || return 1
+              sudo apt-get update || return 1
+              sudo apt-get install -y xvfb xauth xdotool python3-pyatspi at-spi2-core dbus-x11 || return 1
+              env -u GH_TOKEN -u GITHUB_TOKEN bash packaging/test/linux-installed-admission.sh \
+                "$work/linux/$package_name" "$package_sha" "$VERSION" admission-marked || return 1
+            fi
             cat "$work/$platform/SHA256SUMS-$platform.txt" || return 1
             cp -- "$work/$platform/"* "$stage/" || return 1
           }

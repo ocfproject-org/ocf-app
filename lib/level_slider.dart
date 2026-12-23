@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:material_ui/material_ui.dart';
 
-const ocfVolumeLabel = 'OCF volume';
+const ocfVolumeLabel = 'Volume';
 const ocfVolumeHelp =
     'Changes OCF audio only. Use your device controls for system volume.';
 const sleepTimerHelp =

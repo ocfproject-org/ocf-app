@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/l10n/language_store.dart';
 import 'package:ocf_preview/l10n/strings.dart';
 import 'package:ocf_preview/main.dart';
+import 'package:ocf_preview/native_backup_files.dart';
 import 'package:ocf_preview/welcome.dart';
 
 class _Appearance implements AppearanceStore {
@@ -34,7 +37,54 @@ class _Language implements LanguageStore {
   Future<void> save(OcfLanguage choice) async => stored = choice;
 }
 
+class _DelayedLanguage extends _Language {
+  _DelayedLanguage(super.stored);
+  final read = Completer<OcfLanguage>();
+  int writes = 0;
+
+  @override
+  Future<OcfLanguage> load() => read.future;
+  @override
+  Future<void> save(OcfLanguage choice) async {
+    writes++;
+    await super.save(choice);
+  }
+}
+
 void main() {
+  test('Spanish and Brazilian Portuguese cover every English UI key', () async {
+    Map<String, dynamic> resource(String locale) =>
+        jsonDecode(File('lib/l10n/app_$locale.arb').readAsStringSync())
+            as Map<String, dynamic>;
+    Set<String> keys(Map<String, dynamic> values) =>
+        values.keys.where((key) => !key.startsWith('@')).toSet();
+    final english = keys(resource('en'));
+    expect(keys(resource('es')), containsAll(english));
+    expect(
+      keys({...resource('pt'), ...resource('pt_BR')}),
+      containsAll(english),
+    );
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final es = await AppLocalizations.delegate.load(const Locale('es'));
+    final pt = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
+    expect(
+      es.helpPreviewUpdatesScreenshot,
+      resource('es')['helpPreviewUpdatesScreenshot'],
+    );
+    expect(
+      pt.helpPreviewUpdatesScreenshot,
+      resource('pt')['helpPreviewUpdatesScreenshot'],
+    );
+    expect(
+      es.helpPreviewUpdatesScreenshot,
+      isNot(en.helpPreviewUpdatesScreenshot),
+    );
+    expect(
+      pt.helpPreviewUpdatesScreenshot,
+      isNot(en.helpPreviewUpdatesScreenshot),
+    );
+  });
+
   test(
     'Spanish draft delegate preserves placeholders and block plurals',
     () async {
@@ -245,6 +295,164 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('App language'), findsOneWidget);
   });
+
+  for (final (device, choice, before, after, create, settings, personal) in [
+    (
+      const Locale('es', 'MX'),
+      OcfLanguage.english,
+      'Explorar grabaciones oficiales',
+      'Browse official recordings',
+      'Create',
+      'Settings',
+      'Build a Personal Function',
+    ),
+    (
+      const Locale('en'),
+      OcfLanguage.brazilianPortuguese,
+      'Browse official recordings',
+      'Explorar gravações oficiais',
+      'Criar',
+      'Configurações',
+      'Criar uma função pessoal',
+    ),
+  ]) {
+    testWidgets('first interactive frame honors saved ${choice.name}', (
+      tester,
+    ) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = [device];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(403, 897);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final language = _DelayedLanguage(choice);
+
+      Future<void> launch() => tester.pumpWidget(
+        OcfPreview(
+          appearance: _Appearance(),
+          language: language,
+          languageChoices: OcfLanguage.values,
+          welcome: _Welcome(),
+          createEngine: () => throw StateError('No engine needed'),
+        ),
+      );
+
+      await launch();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(find.byType(AdaptiveShell), findsNothing);
+      expect(find.text(before), findsNothing);
+      language.read.complete(choice);
+      await tester.pump();
+      expect(find.text(before), findsNothing);
+      expect(find.text(after), findsOneWidget);
+      await tester.tap(find.text(create));
+      await tester.pumpAndSettle();
+      expect(find.text(personal), findsOneWidget);
+      expect(find.textContaining('Nutricia'), findsNothing);
+      await tester.tap(find.text(settings));
+      await tester.pumpAndSettle();
+      final selector = find.byType(DropdownButton<OcfLanguage>);
+      await tester.scrollUntilVisible(
+        selector,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.widget<DropdownButton<OcfLanguage>>(selector).value,
+        choice,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await launch();
+      await tester.pumpAndSettle();
+      expect(find.text(before), findsNothing);
+      expect(find.text(after), findsOneWidget);
+      expect(language.writes, 0);
+    });
+  }
+
+  for (final failure in [
+    'timeout',
+    'read error',
+    'restore blocked',
+    'no override',
+  ]) {
+    testWidgets('startup falls back to device locale: $failure', (
+      tester,
+    ) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = const [Locale('es', 'MX')];
+      addTearDown(dispatcher.clearLocalesTestValue);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(403, 897);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final language = _DelayedLanguage(OcfLanguage.english);
+      await tester.pumpWidget(
+        OcfPreview(
+          appearance: _Appearance(),
+          language: language,
+          languageChoices: OcfLanguage.values,
+          welcome: _Welcome(),
+          createEngine: () => throw StateError('No engine needed'),
+        ),
+      );
+
+      if (failure == 'timeout') {
+        await tester.pump(const Duration(milliseconds: 1999));
+        expect(find.byType(AdaptiveShell), findsNothing);
+        await tester.pump(const Duration(milliseconds: 1));
+      } else if (failure == 'no override') {
+        language.read.complete(OcfLanguage.device);
+      } else {
+        language.read.completeError(
+          failure == 'read error'
+              ? StateError('fake read error')
+              : const BackupRecoveryBlocked(),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Explorar grabaciones oficiales'), findsOneWidget);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      final selector = find.byType(DropdownButton<OcfLanguage>);
+      await tester.scrollUntilVisible(
+        selector,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.widget<DropdownButton<OcfLanguage>>(selector).value,
+        OcfLanguage.device,
+      );
+      final readFailed = failure == 'timeout' || failure == 'read error';
+      expect(
+        tester
+            .widget<ListeningPage>(find.byType(ListeningPage))
+            .languageReadFailed,
+        readFailed,
+      );
+      final error = find.text(
+        'No se pudo leer el idioma guardado de la aplicación.',
+      );
+      if (readFailed) {
+        await tester.scrollUntilVisible(
+          error,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      expect(error, readFailed ? findsOneWidget : findsNothing);
+      if (failure == 'timeout') {
+        language.read.complete(OcfLanguage.english);
+        await tester.pumpAndSettle();
+        expect(find.text('Ajustes'), findsOneWidget);
+        expect(find.text('Settings'), findsNothing);
+      }
+      expect(language.writes, 0);
+    });
+  }
 
   testWidgets(
     'private draft fixture loads Spanish mobile UI and Brazilian Portuguese desktop UI',

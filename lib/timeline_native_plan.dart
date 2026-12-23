@@ -11,6 +11,8 @@ typedef NativeTimelinePlan = ({
   List<int> durations,
   int stop,
   int fade,
+  int? bedTransitionFrames,
+  int mixFlags,
 });
 
 /// Eligibility only. The native engine must also confirm uninterrupted
@@ -70,5 +72,8 @@ Future<NativeTimelinePlan> buildNativeTimelinePlan(
     durations: durations,
     stop: stop,
     fade: stop <= timelineRate ? stop : timelineRate,
+    bedTransitionFrames: timeline.bedTransitionFrames,
+    mixFlags: ((timeline.background?.index ?? -1) + 1) |
+        (((timeline.transitionCue?.index ?? -1) + 1) << 4),
   );
 }

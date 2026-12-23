@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,9 +102,11 @@ class QuickPlayRequest {
     required this.backgroundGain,
     required this.durationSeconds,
     required this.endAt,
+    this.externalFile,
   });
 
   final LocalAudio source;
+  final QuickPlayFileLease? externalFile;
   final bool loop;
   final QuickBackground background;
   final double backgroundGain;
@@ -127,7 +131,7 @@ class QuickPlayPage extends StatefulWidget {
     super.key,
     required this.media,
     required this.focusPicker,
-    required this.importAudio,
+    this.pickExternalAudio,
     this.now = DateTime.now,
     this.pickTime,
     this.downloadStatus,
@@ -135,7 +139,7 @@ class QuickPlayPage extends StatefulWidget {
 
   final List<LocalAudio> media;
   final Widget Function(ValueChanged<LocalAudio>) focusPicker;
-  final Future<LocalAudio?> Function() importAudio;
+  final Future<QuickPlayFileLease?> Function()? pickExternalAudio;
   final DateTime Function() now;
   final Future<TimeOfDay?> Function(BuildContext, TimeOfDay)? pickTime;
   final Widget? downloadStatus;
@@ -151,7 +155,7 @@ enum _QuickEnd { duration, wall, manual }
 class _QuickPlayPageState extends State<QuickPlayPage> {
   final _hours = TextEditingController(text: '1');
   final _minutes = TextEditingController(text: '0');
-  late final _media = [...widget.media];
+  List<LocalAudio> get _media => widget.media;
   var _sourceKind = _QuickSource.focus;
   var _end = _QuickEnd.duration;
   var _background = QuickBackground.none;
@@ -160,13 +164,23 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
   var _importing = false;
   LocalAudio? _focus;
   LocalAudio? _file;
+  QuickPlayFileLease? _externalFile;
   DateTime? _endAt;
   String? _error;
 
-  LocalAudio? get _source => _sourceKind == _QuickSource.focus ? _focus : _file;
+  LocalAudio? get _source => _sourceKind == _QuickSource.focus
+      ? _focus
+      : _externalFile?.audio ?? _file;
+
+  void _clearExternal() {
+    final file = _externalFile;
+    _externalFile = null;
+    if (file != null) unawaited(file.close());
+  }
 
   @override
   void dispose() {
+    _clearExternal();
     _hours.dispose();
     _minutes.dispose();
     super.dispose();
@@ -179,11 +193,16 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       _error = null;
     });
     try {
-      final item = await widget.importAudio();
-      if (!mounted || item == null) return;
+      final item = await widget.pickExternalAudio?.call();
+      if (item == null) return;
+      if (!mounted) {
+        await item.close();
+        return;
+      }
       setState(() {
-        if (!_media.any((old) => old.key == item.key)) _media.add(item);
-        _file = item;
+        _clearExternal();
+        _externalFile = item;
+        _file = null;
       });
     } catch (_) {
       if (mounted) setState(() => _error = copy.quickImportFailed);
@@ -229,9 +248,13 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
       setState(() => _error = copy.quickInvalidEnd);
       return;
     }
+    final external = _sourceKind == _QuickSource.file ? _externalFile : null;
+    // Ownership transfers to the parent route, which starts (or rejects) playback.
+    _externalFile = null;
     Navigator.of(context).pop(
       QuickPlayRequest(
         source: source,
+        externalFile: external,
         loop: _loop,
         background: _background,
         backgroundGain: _backgroundGain,
@@ -283,6 +306,7 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 onSelected: _importing
                     ? null
                     : (_) => setState(() {
+                        _clearExternal();
                         _sourceKind = _QuickSource.focus;
                         _error = null;
                       }),
@@ -290,7 +314,8 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
               ChoiceChip(
                 label: Text(copy.quickAudioFile),
                 selected: _sourceKind == _QuickSource.file,
-                onSelected: _importing
+                onSelected: _importing ||
+                        (_media.isEmpty && widget.pickExternalAudio == null)
                     ? null
                     : (_) => setState(() {
                         _sourceKind = _QuickSource.file;
@@ -323,20 +348,24 @@ class _QuickPlayPageState extends State<QuickPlayPage> {
                 onChanged: _importing
                     ? null
                     : (id) => setState(() {
+                        _clearExternal();
                         _file = _media
                             .where((item) => item.key == id)
                             .firstOrNull;
                         _error = null;
                       }),
               ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                onPressed: _importing ? null : _selectFile,
-                icon: const Icon(Icons.add),
-                label: Text(copy.quickImport),
+            if (_externalFile case final external?)
+              Text(external.audio.title, overflow: TextOverflow.ellipsis),
+            if (widget.pickExternalAudio != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _importing ? null : _selectFile,
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: Text(copy.quickImport),
+                ),
               ),
-            ),
           ],
           if (source != null && _sourceKind == _QuickSource.focus)
             Text(source.title),

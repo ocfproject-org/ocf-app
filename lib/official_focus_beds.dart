@@ -89,20 +89,49 @@ Future<List<OfficialFocusBed>> loadOfficialFocusBeds() async =>
       await rootBundle.loadString('assets/focus/official-beds.json'),
     );
 
-/// Keep the original numbered Focus catalog and its offline-edition behavior
-/// unchanged. Quick Play can additionally offer these pinned named presets.
-Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
+/// Keep the original numbered catalog for offline editions and expose pinned
+/// derivatives separately in surfaces that let listeners choose a bed.
+Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: true);
+
+/// Timelines can use derivatives of the existing numbered beds, but the
+/// unrelated Quick Play presets remain in their own picker.
+Future<List<OfficialFocusBed>> loadTimelineFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: false);
+
+Future<List<OfficialFocusBed>> _loadFocusBedChoices({
+  required bool includeAllPresets,
+}) async {
   final focus = await loadOfficialFocusBeds();
   try {
     final raw = await rootBundle.loadString('assets/focus/farfield-presets.json');
     final presets = OfficialFarfieldPreset.decode(raw);
+    final numbered = <int, List<OfficialFocusBed>>{
+      for (final bed in focus) bed.level: [bed],
+    };
+    final named = <OfficialFocusBed>[];
+    for (final preset in presets) {
+      final level = preset.relatedFocusLevel;
+      if (!includeAllPresets && !numbered.containsKey(level)) continue;
+      // Keep the variant's own asset identity independently of its grouping.
+      final bed = OfficialFocusBed._(
+        0,
+        officialPresetReleaseTag,
+        preset.bytes,
+        preset.sha,
+        OfficialFarfieldPreset.seconds,
+        preset,
+      );
+      if (level == null) {
+        named.add(bed);
+      } else {
+        numbered.putIfAbsent(level, () => []).add(bed);
+      }
+    }
+    final levels = numbered.keys.toList()..sort();
     return List.unmodifiable([
-      ...focus,
-      for (final preset in presets)
-        OfficialFocusBed._(
-          0, officialPresetReleaseTag, preset.bytes, preset.sha,
-          OfficialFarfieldPreset.seconds, preset,
-        ),
+      for (final level in levels) ...numbered[level]!,
+      ...named,
     ]);
   } on FormatException {
     return focus;
@@ -301,25 +330,39 @@ Future<LocalAudio> _installOfficialFocusBed(
 
 /// App-owned transfer state: leaving a route never owns or cancels the job.
 class QuickPresetDownloads extends ChangeNotifier {
-  QuickPresetDownloads({bool? android}) : _android = android ?? Platform.isAndroid;
+  QuickPresetDownloads({bool? android, this.onCompleted})
+    : _android = android ?? Platform.isAndroid;
+
+  final void Function(String Function(AppLocalizations))? onCompleted;
 
   final bool _android;
   OfficialTransfer? _transfer;
   bool _disposed = false;
-  AppLocalizations? _notificationCopy;
-  VoidCallback? _refreshAndroidCopy;
+  bool get busy => _activeKeys.isNotEmpty;
+  final _activeKeys = <String>{};
+  final _pending = <({OfficialFocusBed bed, SaveOfficialFocusBed save, AppLocalizations copy})>[];
 
-  void updateNotificationCopy(AppLocalizations copy) {
-    if (_disposed || _notificationCopy?.localeName == copy.localeName) return;
-    _notificationCopy = copy;
-    _refreshAndroidCopy?.call();
+  List<OfficialFocusBed> get pendingBeds =>
+      List.unmodifiable(_pending.map((request) => request.bed));
+
+  bool contains(OfficialFocusBed bed) =>
+      _activeKeys.contains(bed.key) ||
+      _pending.any((request) => request.bed.key == bed.key);
+
+  void enqueue(OfficialFocusBed bed, SaveOfficialFocusBed save, AppLocalizations copy) {
+    if (_disposed || contains(bed)) return;
+    if (busy) {
+      _pending.add((bed: bed, save: save, copy: copy));
+      _changed();
+      return;
+    }
+    unawaited(download([bed], save, copy, batch: false));
   }
-
-  bool get busy => _transfer != null;
   bool backgroundUnavailable = false;
   OfficialFocusBed? current;
   double? progress;
   int position = 0, count = 0;
+  int _savedRevision = 0;
   String Function(AppLocalizations)? result;
 
   String label(AppLocalizations copy) {
@@ -348,6 +391,7 @@ class QuickPresetDownloads extends ChangeNotifier {
     required bool batch,
   }) async {
     if (_disposed || busy || beds.isEmpty) return null;
+    _activeKeys.addAll(beds.map((bed) => bed.key));
     try {
       return await officialCacheAccess.use(
         () => _run(beds, save, copy, batch: batch),
@@ -356,6 +400,13 @@ class QuickPresetDownloads extends ChangeNotifier {
       result = (copy) => copy.quickPresetStorageBusy;
       _changed();
       return null;
+    } finally {
+      _activeKeys.clear();
+      if (!_disposed && _pending.isNotEmpty) {
+        final request = _pending.removeAt(0);
+        unawaited(download([request.bed], request.save, request.copy, batch: false));
+      }
+      _changed();
     }
   }
 
@@ -365,7 +416,7 @@ class QuickPresetDownloads extends ChangeNotifier {
     AppLocalizations copy, {
     required bool batch,
   }) async {
-    if (_disposed || busy || beds.isEmpty) return null;
+    if (_disposed || _transfer != null || beds.isEmpty) return null;
     final transfer = OfficialTransfer();
     _transfer = transfer;
     current = beds.first;
@@ -375,7 +426,6 @@ class QuickPresetDownloads extends ChangeNotifier {
     result = null;
     backgroundUnavailable = false;
     _changed();
-    final initialCopy = copy;
     String? token;
     Timer? monitor;
     var checking = false, interrupted = false;
@@ -385,14 +435,12 @@ class QuickPresetDownloads extends ChangeNotifier {
         ) ?? false;
     Future<void> notifyAndroid() async {
       final value = token;
-      if (value == null || transfer.cancelled || _disposed) return;
-      final copy = _notificationCopy ?? initialCopy;
+      if (value == null || transfer.cancelled) return;
       try {
         await ManagedLibrary.channel.invokeMethod<void>(
           'progressOfficialPackDownloadService',
           {
             'token': value,
-            'title': copy.quickPlay,
             'status': label(copy),
             'percent': progress == null || progress == 1
                 ? null : (progress! * 100).floor(),
@@ -403,20 +451,17 @@ class QuickPresetDownloads extends ChangeNotifier {
       }
     }
 
-    _refreshAndroidCopy = () => unawaited(notifyAndroid());
     LocalAudio? last;
     var saved = 0;
+    var transferred = 0;
+    String Function(AppLocalizations)? completion;
     try {
       if (_android) {
         try {
-          final startingCopy = _notificationCopy ?? initialCopy;
           token = await ManagedLibrary.channel.invokeMethod<String>(
             'startOfficialPackDownloadService',
-            {'title': startingCopy.quickPlay, 'status': label(startingCopy)},
+            {'title': copy.quickPlay, 'status': label(copy)},
           );
-          if ((_notificationCopy ?? initialCopy).localeName != startingCopy.localeName) {
-            unawaited(notifyAndroid());
-          }
           var ready = false;
           final value = token;
           if (value != null) {
@@ -462,8 +507,10 @@ class QuickPresetDownloads extends ChangeNotifier {
         progress = null;
         _changed();
         unawaited(notifyAndroid());
+        var hadTransfer = false;
         last = await save(bed, transfer, (received, total) {
           if (total <= 0 || !identical(current, bed)) return;
+          if (received > 0) hadTransfer = true;
           final value = (received / total).clamp(0.0, 1.0);
           if (progress == null || value == 1 || (value - progress!) >= .01) {
             progress = value;
@@ -472,11 +519,19 @@ class QuickPresetDownloads extends ChangeNotifier {
           }
         });
         saved++;
+        if (hadTransfer) {
+          transferred++;
+          _savedRevision++;
+          _changed();
+        }
       }
-      final title = beds.last.title;
-      result = batch
-          ? (copy) => copy.quickPresetBatchSaved(saved)
-          : (copy) => copy.quickPresetSaved(title);
+      if (transferred > 0) {
+        final title = beds.last.title;
+        completion = batch
+            ? (copy) => copy.quickPresetBatchSaved(transferred)
+            : (copy) => copy.quickPresetSaved(title);
+        if (onCompleted == null) result = completion;
+      }
       return last;
     } on TransferCancelled {
       result = interrupted
@@ -496,7 +551,6 @@ class QuickPresetDownloads extends ChangeNotifier {
               : '$title: ${copy.ofbedDownloadFailed}';
       return null;
     } finally {
-      _refreshAndroidCopy = null;
       monitor?.cancel();
       final value = token;
       if (value != null) {
@@ -514,12 +568,14 @@ class QuickPresetDownloads extends ChangeNotifier {
       progress = null;
       backgroundUnavailable = false;
       _changed();
+      if (!_disposed && completion != null) onCompleted?.call(completion);
     }
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _pending.clear();
     cancel();
     super.dispose();
   }
@@ -563,6 +619,8 @@ class QuickPresetDownloadStatus extends StatelessWidget {
               value: downloads.progress,
               semanticsLabel: label,
             ),
+            for (final bed in downloads.pendingBeds)
+              Text(copy.quickPresetQueued(bed.title)),
             if (downloads.backgroundUnavailable)
               Text(copy.quickPresetForegroundOnly),
             Align(
@@ -688,22 +746,34 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
   String _query = '';
   late Future<List<LocalAudio>> _libraryItems = widget.library.list();
   bool get _busy => _transfer != null || (widget.quickDownloads?.busy ?? false);
+  bool get _canUseCached => !_checking && _transfer == null && !_bulkPlanning;
   bool _bulkPlanning = false;
   bool _observedBusy = false;
+  int _observedSavedRevision = 0;
+  int _observedPending = 0;
 
   @override
   void initState() {
     super.initState();
     _observedBusy = widget.quickDownloads?.busy ?? false;
+    _observedSavedRevision = widget.quickDownloads?._savedRevision ?? 0;
     widget.quickDownloads?.addListener(_queueChanged);
   }
 
   void _queueChanged() {
-    final active = widget.quickDownloads?.busy ?? false;
-    if (active == _observedBusy) return;
+    final queue = widget.quickDownloads;
+    final active = queue?.busy ?? false;
+    final revision = queue?._savedRevision ?? 0;
+    final inQueue = queue?.pendingBeds.length ?? 0;
+    if (active == _observedBusy && revision == _observedSavedRevision &&
+        inQueue == _observedPending) return;
     setState(() {
-      if (!active) _libraryItems = widget.library.list();
+      if (!active || revision != _observedSavedRevision) {
+        _libraryItems = widget.library.list();
+      }
       _observedBusy = active;
+      _observedSavedRevision = revision;
+      _observedPending = inQueue;
     });
   }
 
@@ -761,7 +831,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
 
 
   Future<void> _useSaved(OfficialFocusBed bed) async {
-    if (_checking || _busy || _bulkPlanning) return;
+    if (!_canUseCached) return;
     setState(() {
       _checking = true;
       _error = null;
@@ -788,17 +858,30 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     }
   }
 
+  bool _canDownload(OfficialFocusBed bed) {
+    if (_checking || _bulkPlanning) return false;
+    final queue = widget.quickDownloads;
+    return widget.searchable && queue != null
+        ? !queue.contains(bed)
+        : !_busy;
+  }
+
   Future<void> _get(OfficialFocusBed bed) async {
-    if (_checking || _busy || _bulkPlanning) return;
+    if (!_canDownload(bed)) return;
     final queue = widget.quickDownloads;
     if (queue != null) {
       setState(() => _error = null);
+      // Downloading is not selection: leave the picker and its current
+      // choice alone, even if this finishes while the route is visible.
+      if (widget.searchable) {
+        queue.enqueue(bed, widget.save, ocfStrings(context));
+        return;
+      }
       final item = await queue.download(
         [bed], widget.save, ocfStrings(context), batch: false,
       );
-      if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true) {
+      if (mounted && item != null && ModalRoute.of(context)?.isCurrent == true)
         Navigator.of(context).pop((bed, item));
-      }
       return;
     }
     final transfer = OfficialTransfer();
@@ -865,7 +948,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
               Text(copy.ofbedHelp),
               if (widget.searchable)
                 TextField(
-                  enabled: !_checking && !_busy,
+                  enabled: !_checking && _transfer == null,
                   decoration: InputDecoration(labelText: copy.quickPresetSearch),
                   onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
                 ),
@@ -939,7 +1022,8 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final duration = bed.seconds ~/ 60;
     final saved = existing != null && _canUseAsFocusBed(existing.role);
     final conflict = existing != null && !saved;
-    final enabled = !_checking && !_busy && !_bulkPlanning && !conflict;
+    final enabled = !conflict &&
+        (saved ? _canUseCached : _canDownload(bed));
     return ListTile(
       title: Text(bed.title),
       subtitle: Text(

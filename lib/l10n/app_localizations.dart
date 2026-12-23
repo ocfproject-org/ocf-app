@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'Changes the app’s menus and translated controls. Recording language and cue wording do not change.'**
   String get languageHelp;
 
+  /// No description provided for @regularLanguageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.'**
+  String get regularLanguageHelp;
+
   /// No description provided for @languageLoadError.
   ///
   /// In en, this message translates to:
@@ -3106,6 +3112,30 @@ abstract class AppLocalizations {
   /// **'Could not complete the backup operation. Check available storage and try again.'**
   String get backupOperationFailed;
 
+  /// No description provided for @backupExportCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying data for the backup'**
+  String get backupExportCopying;
+
+  /// No description provided for @backupExportBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Building the backup file'**
+  String get backupExportBuilding;
+
+  /// No description provided for @backupExportVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the backup file'**
+  String get backupExportVerifying;
+
+  /// No description provided for @backupExportReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking recordings and sessions'**
+  String get backupExportReviewing;
+
   /// No description provided for @backupPreparing.
   ///
   /// In en, this message translates to:
@@ -3231,6 +3261,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep a backup outside the app before uninstalling or switching between the preview and store versions. The backup can contain personal voice clips, sessions, settings, and practice data. It does not include downloaded official audio.'**
   String get backupCareNote;
+
+  /// No description provided for @backupExportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get backupExportSection;
+
+  /// No description provided for @backupRestoreSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a backup'**
+  String get backupRestoreSection;
+
+  /// No description provided for @backupAllPortable.
+  ///
+  /// In en, this message translates to:
+  /// **'All portable data'**
+  String get backupAllPortable;
+
+  /// No description provided for @backupFullScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Selecting everything also includes your working mix, timeline, and imported audio.'**
+  String get backupFullScope;
+
+  /// No description provided for @backupSelectedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected categories: {categories}.'**
+  String backupSelectedCategories(String categories);
+
+  /// No description provided for @backupSettingsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.'**
+  String get backupSettingsScope;
+
+  /// No description provided for @backupSettingsSavedScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings included: {settings}.'**
+  String backupSettingsSavedScope(String settings);
+
+  /// No description provided for @backupPortableAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get backupPortableAppearance;
+
+  /// No description provided for @backupPortableSmartPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Play'**
+  String get backupPortableSmartPlay;
+
+  /// No description provided for @backupPortableWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible website preferences'**
+  String get backupPortableWebsite;
+
+  /// No description provided for @backupPortableWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome prompt'**
+  String get backupPortableWelcome;
+
+  /// No description provided for @backupSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved appearance or Smart Play preferences were found to include.'**
+  String get backupSettingsEmpty;
+
+  /// No description provided for @backupSettingsNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and Smart Play settings were not selected.'**
+  String get backupSettingsNotSelected;
+
+  /// No description provided for @backupRestoreFullScope.
+  ///
+  /// In en, this message translates to:
+  /// **'When available, restore My Morning pins, the working mix and timeline along with the rest of the backup.'**
+  String get backupRestoreFullScope;
+
+  /// No description provided for @atReuseVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a voice recording already in your Library, import a file, or record a new one.'**
+  String get atReuseVoice;
+
+  /// No description provided for @atImportVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a voice recording'**
+  String get atImportVoice;
 
   /// No description provided for @backupPrepare.
   ///
@@ -5554,6 +5680,12 @@ abstract class AppLocalizations {
   /// **'Building block'**
   String get segName;
 
+  /// No description provided for @segDefaultBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {number}'**
+  String segDefaultBlockName(int number);
+
   /// No description provided for @segBlockName.
   ///
   /// In en, this message translates to:
@@ -5647,7 +5779,7 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepHelp.
   ///
   /// In en, this message translates to:
-  /// **'For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.'**
+  /// **'Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.'**
   String get segSweepHelp;
 
   /// No description provided for @segExit.
@@ -5773,8 +5905,14 @@ abstract class AppLocalizations {
   /// No description provided for @segSweepInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Choose a supported awake Focus level for the outgoing sweep.'**
+  /// **'Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.'**
   String get segSweepInvalid;
+
+  /// No description provided for @segSweepNextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.'**
+  String segSweepNextInvalid(String block);
 
   /// No description provided for @segSweepOrExit.
   ///
@@ -6211,7 +6349,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCopyPracticeHelp.
   ///
   /// In en, this message translates to:
-  /// **'Counts are optional and stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
+  /// **'Counts start on for new local libraries. They stay on this device unless you export a backup. Finish an original official recording to count one listen for that edition. Smart Play, stopping early and skipping unheard audio do not count. This does not change your Learned marks.'**
   String get settingsCopyPracticeHelp;
 
   /// No description provided for @settingsCopyPracticeClear.
@@ -6373,19 +6511,19 @@ abstract class AppLocalizations {
   /// No description provided for @playerVolume.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume'**
+  /// **'Volume'**
   String get playerVolume;
 
   /// No description provided for @playerMuted.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume: Muted (0%)'**
+  /// **'Volume: Muted (0%)'**
   String get playerMuted;
 
   /// No description provided for @playerLevel.
   ///
   /// In en, this message translates to:
-  /// **'OCF volume: {percent}'**
+  /// **'Volume: {percent}'**
   String playerLevel(String percent);
 
   /// No description provided for @playerVolumeHelp.
@@ -7693,7 +7831,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlaySource.
   ///
   /// In en, this message translates to:
-  /// **'Open Play → Quick Play. Choose a Focus bed or Farfield preset, or pick an audio file from Library. You can also import a WAV, FLAC, or MP3. Quick Play does not create a saved session.'**
+  /// **'Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.'**
   String get helpQuickPlaySource;
 
   /// No description provided for @helpQuickPlayOffline.
@@ -7765,13 +7903,13 @@ abstract class AppLocalizations {
   /// No description provided for @quickImport.
   ///
   /// In en, this message translates to:
-  /// **'Import an audio file'**
+  /// **'Open an audio file'**
   String get quickImport;
 
   /// No description provided for @quickImportFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t import that audio file.'**
+  /// **'Couldn’t open that audio file.'**
   String get quickImportFailed;
 
   /// No description provided for @quickNoBackground.
@@ -7954,6 +8092,12 @@ abstract class AppLocalizations {
   /// **'Saved for offline use: {name}'**
   String quickPresetSaved(String name);
 
+  /// No description provided for @quickPresetQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued: {name}'**
+  String quickPresetQueued(String name);
+
   /// No description provided for @quickPresetPaused.
   ///
   /// In en, this message translates to:
@@ -7969,7 +8113,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickPlayDownloads.
   ///
   /// In en, this message translates to:
-  /// **'Use Download missing presets to see how much data remains before starting. You can leave the picker while it downloads. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
+  /// **'Use Download missing presets to see how much data remains before starting. While it downloads, you can keep browsing, play a saved preset, or leave the picker. A brief message appears when the download finishes. On Android, check the download notification if available. If interrupted, choose the preset or Download missing presets again to reuse saved files and partial downloads.'**
   String get helpQuickPlayDownloads;
 
   /// No description provided for @quickPresetStorageBusy.
@@ -7977,6 +8121,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wait for storage cleanup to finish, then try again.'**
   String get quickPresetStorageBusy;
+
+  /// No description provided for @officialSaveQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for offline'**
+  String get officialSaveQueued;
+
+  /// No description provided for @officialSaveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting in queue: {count}'**
+  String officialSaveWaiting(int count);
+
+  /// No description provided for @officialSaveQueuedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'This download will wait in the queue. Once it is saved, choose Copy to folder again.'**
+  String get officialSaveQueuedCopy;
 
   /// No description provided for @officialSavePause.
   ///
@@ -8109,6 +8271,960 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Premixed preparation'**
   String get pfBlockPremixedPreparation;
+
+  /// No description provided for @labsOpenEyesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizer'**
+  String get labsOpenEyesOpen;
+
+  /// No description provided for @labsExitFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get labsExitFullScreen;
+
+  /// No description provided for @labsPauseVisuals.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause visuals'**
+  String get labsPauseVisuals;
+
+  /// No description provided for @labsResumeVisuals.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume visuals'**
+  String get labsResumeVisuals;
+
+  /// No description provided for @labsReduceMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Motion is on'**
+  String get labsReduceMotion;
+
+  /// No description provided for @labsVisualFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyes Open could not start. Your audio was not changed.'**
+  String get labsVisualFailed;
+
+  /// No description provided for @labsShowVisualControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show visual controls'**
+  String get labsShowVisualControls;
+
+  /// No description provided for @labsEnterFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen'**
+  String get labsEnterFullScreen;
+
+  /// No description provided for @labsCloseVisual.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Eyes Open'**
+  String get labsCloseVisual;
+
+  /// No description provided for @labsSelectPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a visual preset'**
+  String get labsSelectPreset;
+
+  /// No description provided for @labsPresetSquares.
+  ///
+  /// In en, this message translates to:
+  /// **'Drifting squares'**
+  String get labsPresetSquares;
+
+  /// No description provided for @labsPresetOrbit.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbital glow'**
+  String get labsPresetOrbit;
+
+  /// No description provided for @labsPresetRibbons.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowing ribbons'**
+  String get labsPresetRibbons;
+
+  /// No description provided for @labsPresetRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic preset rotation'**
+  String get labsPresetRotation;
+
+  /// No description provided for @labsRotationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get labsRotationOff;
+
+  /// No description provided for @labsRotationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {seconds} seconds'**
+  String labsRotationSeconds(int seconds);
+
+  /// No description provided for @offlineEditionRestoreParkedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore paused download options'**
+  String get offlineEditionRestoreParkedOptions;
+
+  /// No description provided for @offlineEditionResumeTranscripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume transcript download'**
+  String get offlineEditionResumeTranscripts;
+
+  /// No description provided for @offlineEditionFileActionsQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy and Remove are unavailable while downloads are in the queue.'**
+  String get offlineEditionFileActionsQueued;
+
+  /// No description provided for @offlineEditionQueueSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting downloads stay queued while the app is open. After restart only the active edition can resume.'**
+  String get offlineEditionQueueSession;
+
+  /// No description provided for @offlineEditionQueueAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue download'**
+  String get offlineEditionQueueAdd;
+
+  /// No description provided for @backupChooseDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose save location'**
+  String get backupChooseDestination;
+
+  /// No description provided for @backupChoosingDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the save picker…'**
+  String get backupChoosingDestination;
+
+  /// No description provided for @backupSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains {sessions} sessions and {takes} reusable voice takes.'**
+  String backupSavedSummary(int sessions, int takes);
+
+  /// No description provided for @backupSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and verified {name}. Location: {location}.'**
+  String backupSavedAt(String name, String location);
+
+  /// No description provided for @timelineBedTransitionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transition fade'**
+  String get timelineBedTransitionLabel;
+
+  /// No description provided for @timelineBedTransitionAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get timelineBedTransitionAuto;
+
+  /// No description provided for @timelineBedTransitionDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String timelineBedTransitionDuration(double seconds);
+
+  /// No description provided for @timelineBedTransitionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.'**
+  String get timelineBedTransitionHelp;
+
+  /// No description provided for @helpPreviewUpdatesScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.'**
+  String get helpPreviewUpdatesScreenshot;
+
+  /// No description provided for @helpPreviewUpdatesCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.'**
+  String get helpPreviewUpdatesCheck;
+
+  /// No description provided for @helpPreviewUpdatesPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.'**
+  String get helpPreviewUpdatesPreferences;
+
+  /// No description provided for @helpPreviewUpdatesRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.'**
+  String get helpPreviewUpdatesRelease;
+
+  /// No description provided for @helpPreviewUpdatesKeepData.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.'**
+  String get helpPreviewUpdatesKeepData;
+
+  /// No description provided for @directUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get directUpdateTitle;
+
+  /// No description provided for @directUpdateAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically check for updates'**
+  String get directUpdateAutomatic;
+
+  /// No description provided for @directUpdateNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show update notifications'**
+  String get directUpdateNotifications;
+
+  /// No description provided for @directUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get directUpdateCheck;
+
+  /// No description provided for @directUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get directUpdateChecking;
+
+  /// No description provided for @directUpdateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible update was found.'**
+  String get directUpdateCurrent;
+
+  /// No description provided for @directUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check for updates. Try again.'**
+  String get directUpdateCheckFailed;
+
+  /// No description provided for @directUpdateLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get directUpdateLinkFailed;
+
+  /// No description provided for @directUpdatePreferencesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or save update settings.'**
+  String get directUpdatePreferencesFailed;
+
+  /// No description provided for @directUpdateRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get directUpdateRetry;
+
+  /// No description provided for @directUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {version} is available'**
+  String directUpdateAvailable(String version);
+
+  /// No description provided for @directUpdateSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}'**
+  String directUpdateSize(String size);
+
+  /// No description provided for @directUpdateMiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} MiB'**
+  String directUpdateMiB(String amount);
+
+  /// No description provided for @directUpdateKiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} KiB'**
+  String directUpdateKiB(String amount);
+
+  /// No description provided for @directUpdateNotesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes for this version aren’t available.'**
+  String get directUpdateNotesMissing;
+
+  /// No description provided for @directUpdateWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String directUpdateWhatsNew(String version);
+
+  /// No description provided for @directUpdateReleaseHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Release history on GitHub'**
+  String get directUpdateReleaseHistory;
+
+  /// No description provided for @directUpdateRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GitHub release'**
+  String get directUpdateRelease;
+
+  /// No description provided for @directUpdateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get directUpdateClose;
+
+  /// No description provided for @directUpdateOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach GitHub. Check your connection and try again.'**
+  String get directUpdateOffline;
+
+  /// No description provided for @directUpdateRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is limiting update checks right now. Try again later.'**
+  String get directUpdateRateLimited;
+
+  /// No description provided for @directInstallStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download verified update'**
+  String get directInstallStart;
+
+  /// No description provided for @directInstallCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get directInstallCancel;
+
+  /// No description provided for @directInstallCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get directInstallCancelling;
+
+  /// No description provided for @directInstallVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying the downloaded APK…'**
+  String get directInstallVerifying;
+
+  /// No description provided for @directInstallDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update… {percent}'**
+  String directInstallDownloading(String percent);
+
+  /// No description provided for @directInstallConfirmAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm the update. You can cancel there.'**
+  String get directInstallConfirmAndroid;
+
+  /// No description provided for @directInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t prepare this update. Try again or open its GitHub release.'**
+  String get directInstallFailed;
+
+  /// No description provided for @directInstallNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
+  String get directInstallNotAllowed;
+
+  /// No description provided for @directInstallOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android install settings'**
+  String get directInstallOpenSettings;
+
+  /// No description provided for @directInstallSourceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Android now allows OCF Preview to request installation. Tap Download verified update to continue.'**
+  String get directInstallSourceReady;
+
+  /// No description provided for @directInstallSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open Android install settings. You can open the GitHub release instead.'**
+  String get directInstallSettingsFailed;
+
+  /// No description provided for @directInstallInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The package did not pass verification. Nothing was installed.'**
+  String get directInstallInvalid;
+
+  /// No description provided for @directInstallCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Update download cancelled.'**
+  String get directInstallCancelled;
+
+  /// No description provided for @linuxUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for GitHub preview updates'**
+  String get linuxUpdateCheck;
+
+  /// No description provided for @linuxUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer compatible GitHub Debian preview was found.'**
+  String get linuxUpdateNone;
+
+  /// No description provided for @linuxUpdateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check GitHub for updates. Try again later.'**
+  String get linuxUpdateUnavailable;
+
+  /// No description provided for @linuxUpdatePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {tag}?'**
+  String linuxUpdatePrompt(String tag);
+
+  /// No description provided for @linuxUpdateExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF will download {bytes} bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.'**
+  String linuxUpdateExplain(String bytes);
+
+  /// No description provided for @linuxUpdateCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get linuxUpdateCancel;
+
+  /// No description provided for @linuxUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and open installer'**
+  String get linuxUpdateDownload;
+
+  /// No description provided for @linuxUpdateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the system handler. Finish in your package installer; OCF has not verified installation.'**
+  String get linuxUpdateSent;
+
+  /// No description provided for @linuxUpdateFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'The system installer didn\'t open. You can open the verified file manually.'**
+  String get linuxUpdateFallback;
+
+  /// No description provided for @linuxUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.'**
+  String get linuxUpdateFailed;
+
+  /// No description provided for @linuxUpdateNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} release notes (as published on GitHub)'**
+  String linuxUpdateNotesTitle(String tag);
+
+  /// No description provided for @linuxUpdateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get linuxUpdateClose;
+
+  /// No description provided for @linuxUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} • {bytes} bytes'**
+  String linuxUpdateVersion(String tag, String bytes);
+
+  /// No description provided for @linuxUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Read exact release notes'**
+  String get linuxUpdateNotes;
+
+  /// No description provided for @linuxUpdateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install this GitHub preview'**
+  String get linuxUpdateInstall;
+
+  /// No description provided for @linuxUpdateGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open exact release on GitHub'**
+  String get linuxUpdateGitHub;
+
+  /// No description provided for @linuxUpdateCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy verified package path'**
+  String get linuxUpdateCopy;
+
+  /// No description provided for @linuxUpdateUseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'If the installer didn\'t open, use this file with your package manager or download the release manually from GitHub.'**
+  String get linuxUpdateUseFile;
+
+  /// No description provided for @linuxUpdateHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.'**
+  String get linuxUpdateHeld;
+
+  /// No description provided for @linuxUpdateCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.'**
+  String get linuxUpdateCleanup;
+
+  /// No description provided for @linuxUpdateRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove temporary package'**
+  String get linuxUpdateRemove;
+
+  /// No description provided for @linuxUpdateReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open verified package again'**
+  String get linuxUpdateReopen;
+
+  /// No description provided for @linuxUpdateReopenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.'**
+  String get linuxUpdateReopenFailed;
+
+  /// No description provided for @linuxUpdateRemoveFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the temporary package. It remains available for this login.'**
+  String get linuxUpdateRemoveFailure;
+
+  /// No description provided for @timelineBlockClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In {start} · Out {end} · {duration} long'**
+  String timelineBlockClock(String start, String end, String duration);
+
+  /// No description provided for @timelineBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String timelineBlockDuration(String duration);
+
+  /// No description provided for @timelineSilentBlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With no audio selected, this is a timed silent block.'**
+  String get timelineSilentBlockHint;
+
+  /// No description provided for @timelineBackgroundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous background noise'**
+  String get timelineBackgroundLabel;
+
+  /// No description provided for @timelineBackgroundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineBackgroundOff;
+
+  /// No description provided for @timelineBackgroundWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White noise'**
+  String get timelineBackgroundWhite;
+
+  /// No description provided for @timelineBackgroundPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink noise'**
+  String get timelineBackgroundPink;
+
+  /// No description provided for @timelineBackgroundBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown noise'**
+  String get timelineBackgroundBrown;
+
+  /// No description provided for @timelineBackgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays underneath the entire timeline, including timed blocks with no audio.'**
+  String get timelineBackgroundHelp;
+
+  /// No description provided for @timelineCueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block transition sound'**
+  String get timelineCueLabel;
+
+  /// No description provided for @timelineCueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get timelineCueOff;
+
+  /// No description provided for @timelineCueChime.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle chime'**
+  String get timelineCueChime;
+
+  /// No description provided for @timelineCueGong.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft gong'**
+  String get timelineCueGong;
+
+  /// No description provided for @timelineCueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.'**
+  String get timelineCueHelp;
+
+  /// No description provided for @timelineCueTimingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition sound follows the actual bed join, which can start before In.'**
+  String get timelineCueTimingHint;
+
+  /// No description provided for @timelineMixEngineUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio engine does not support silent blocks, background noise, or transition sounds.'**
+  String get timelineMixEngineUnsupported;
+
+  /// No description provided for @timelineOptionalSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional timeline sounds'**
+  String get timelineOptionalSounds;
+
+  /// No description provided for @helpTimelineSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.'**
+  String get helpTimelineSounds;
+
+  /// No description provided for @helpTimelineClock.
+  ///
+  /// In en, this message translates to:
+  /// **'In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.'**
+  String get helpTimelineClock;
+
+  /// No description provided for @winUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Windows updates'**
+  String get winUpdateCheck;
+
+  /// No description provided for @winUpdateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No newer Windows setup is available.'**
+  String get winUpdateNone;
+
+  /// No description provided for @winUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the Windows update. Try again or visit the official releases page.'**
+  String get winUpdateError;
+
+  /// No description provided for @winUpdateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download setup'**
+  String get winUpdateDownload;
+
+  /// No description provided for @winUpdateCopyInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy installer path'**
+  String get winUpdateCopyInstaller;
+
+  /// No description provided for @winUpdatePathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer path copied. Open it in File Explorer and follow Windows prompts.'**
+  String get winUpdatePathCopied;
+
+  /// No description provided for @winUpdateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.'**
+  String get winUpdateWaiting;
+
+  /// No description provided for @winUpdateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Windows setup'**
+  String get winUpdateOpen;
+
+  /// No description provided for @winUpdateUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.'**
+  String get winUpdateUnsigned;
+
+  /// No description provided for @winUpdateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String winUpdateNotes(String version);
+
+  /// No description provided for @winUpdateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows update {version}'**
+  String winUpdateVersion(String version);
+
+  /// No description provided for @winUpdateHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Setup updates'**
+  String get winUpdateHelpTitle;
+
+  /// No description provided for @winUpdateHelpCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.'**
+  String get winUpdateHelpCheck;
+
+  /// No description provided for @winUpdateHelpConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.'**
+  String get winUpdateHelpConsent;
+
+  /// No description provided for @winUpdateOpenNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open release notes'**
+  String get winUpdateOpenNotes;
+
+  /// No description provided for @translationReportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a translation problem'**
+  String get translationReportReport;
+
+  /// No description provided for @translationReportLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional community translation'**
+  String get translationReportLabel;
+
+  /// No description provided for @translationReportDraftButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open email draft'**
+  String get translationReportDraftButton;
+
+  /// No description provided for @translationReportDiscordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open official OCF Discord'**
+  String get translationReportDiscordButton;
+
+  /// No description provided for @translationReportCopyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy template'**
+  String get translationReportCopyButton;
+
+  /// No description provided for @translationReportPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the template and add your correction in your email or on Discord. The app sends nothing.'**
+  String get translationReportPrivacy;
+
+  /// No description provided for @translationReportEmailFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open email. You can copy the template.'**
+  String get translationReportEmailFailure;
+
+  /// No description provided for @translationReportDiscordFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Discord. You can copy the link shown here.'**
+  String get translationReportDiscordFailure;
+
+  /// No description provided for @translationReportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Template copied.'**
+  String get translationReportCopied;
+
+  /// No description provided for @translationReportCopyFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the template. You can select the text.'**
+  String get translationReportCopyFailure;
+
+  /// No description provided for @translationReportLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get translationReportLanguage;
+
+  /// No description provided for @translationReportReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get translationReportReference;
+
+  /// No description provided for @translationReportSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface'**
+  String get translationReportSurface;
+
+  /// No description provided for @translationReportVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get translationReportVersion;
+
+  /// No description provided for @translationReportUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get translationReportUnknown;
+
+  /// No description provided for @translationReportCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested correction'**
+  String get translationReportCorrection;
+
+  /// No description provided for @labsVisualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual source'**
+  String get labsVisualSource;
+
+  /// No description provided for @labsVisualSourceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio (default)'**
+  String get labsVisualSourceAudio;
+
+  /// No description provided for @labsVisualSourceIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent signal (silent, not Focus-linked)'**
+  String get labsVisualSourceIndependent;
+
+  /// No description provided for @labsVisualSourceFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth flow (silent)'**
+  String get labsVisualSourceFlow;
+
+  /// No description provided for @labsVisualSourceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus profile reference (slow, not phase-synced)'**
+  String get labsVisualSourceReference;
+
+  /// No description provided for @labsVisualSourceMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured stereo (experimental)'**
+  String get labsVisualSourceMeasured;
+
+  /// No description provided for @labsMeasuredUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured analysis is unavailable on this build.'**
+  String get labsMeasuredUnavailable;
+
+  /// No description provided for @labsMeasuredWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for four seconds of continuous stereo audio…'**
+  String get labsMeasuredWaiting;
+
+  /// No description provided for @labsMeasuredAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple or ambiguous signals. No measured visual control.'**
+  String get labsMeasuredAmbiguous;
+
+  /// No description provided for @labsMeasuredNoSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'No reliable stereo pair was measured.'**
+  String get labsMeasuredNoSignal;
+
+  /// No description provided for @labsMeasuredCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.'**
+  String labsMeasuredCandidate(String left, String right, String difference);
+
+  /// No description provided for @labsMeasuredModulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible amplitude modulation: {rate} Hz.'**
+  String labsMeasuredModulation(String rate);
+
+  /// No description provided for @playbackEffectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio effect detected'**
+  String get playbackEffectsTitle;
+
+  /// No description provided for @playbackEffectsSpatial.
+  ///
+  /// In en, this message translates to:
+  /// **'Spatial Audio is on for this output.'**
+  String get playbackEffectsSpatial;
+
+  /// No description provided for @playbackEffectsMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono Audio is on.'**
+  String get playbackEffectsMono;
+
+  /// No description provided for @playbackEffectsRecommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'For OCF, turn these effects off to preserve the original left and right channels.'**
+  String get playbackEffectsRecommendation;
+
+  /// No description provided for @playbackEffectsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Play anyway'**
+  String get playbackEffectsContinue;
 }
 
 class _AppLocalizationsDelegate

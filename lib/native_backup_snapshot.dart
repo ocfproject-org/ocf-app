@@ -27,10 +27,11 @@ final class NativeBackupSnapshot {
     Set<BackupCategory>? categories,
     int? maxStagedBytes,
     Future<ReminderBackupPayload?> Function()? captureReminders,
+    NativeBackupByteProgress? onProgress,
   }) {
-    final selected = categories == null
+    final selected = selectsFullPortableBackup(categories)
         ? null
-        : Set<BackupCategory>.unmodifiable(categories);
+        : Set<BackupCategory>.unmodifiable(categories!);
     if (selected?.isEmpty ?? false) {
       throw ArgumentError('Select at least one backup category.');
     }
@@ -43,6 +44,7 @@ final class NativeBackupSnapshot {
         selected,
         maxStagedBytes,
         captureReminders,
+        onProgress,
       ),
     );
   }
@@ -54,6 +56,7 @@ final class NativeBackupSnapshot {
     Set<BackupCategory>? selected,
     int? maxStagedBytes,
     Future<ReminderBackupPayload?> Function()? captureReminders,
+    NativeBackupByteProgress? onProgress,
   ) async {
     void checkCancel() {
       if (cancelled?.call() ?? false) throw const NativeBackupCancelled();
@@ -141,29 +144,39 @@ final class NativeBackupSnapshot {
         jsonEncode(selectBackupLibrary(library, selected)),
       );
     }
+    var total = reminderBytes?.length ?? 0;
+    if (total > ReminderBackupPayload.maxBytes) _tooLarge();
+    for (final path in files) {
+      checkCancel();
+      final stat = await _regularFile(File('${source.path}/$path'));
+      final planned = before[path];
+      if (planned != null && !_same(planned, stat)) _changed();
+      before[path] = stat;
+      final copySize =
+          (path == websiteLibrary ? projectedLibrary?.length : null) ??
+          stat.size;
+      if (copySize > NativeBackupInventory.maxFileSize(path)!) _tooLarge();
+      total += copySize;
+      if (total > NativeBackupInventory.maxPayloadBytes) _tooLarge();
+    }
+    if (maxStagedBytes != null && total > maxStagedBytes) {
+      throw const FormatException(
+        'The selected backup files exceed the staging limit.',
+      );
+    }
+    var totalCopied = 0;
+    onProgress?.call(totalCopied, total);
+    checkCancel();
     final stage = await workParent.createTemp('ocf-backup-snapshot-');
     try {
       final rows = <Map<String, Object>>[];
-      var total = 0;
       for (final path in files) {
         checkCancel();
         final from = File('${source.path}/$path');
-        final stat = await _regularFile(from);
-        final planned = before[path];
-        if (planned != null && !_same(planned, stat)) _changed();
-        before[path] = stat;
+        final stat = before[path]!;
+        if (!_same(stat, await _regularFile(from))) _changed();
         final projected = path == websiteLibrary ? projectedLibrary : null;
         final copySize = projected?.length ?? stat.size;
-        final limit = NativeBackupInventory.maxFileSize(path)!;
-        total += copySize;
-        if (copySize > limit || total > NativeBackupInventory.maxPayloadBytes) {
-          _tooLarge();
-        }
-        if (maxStagedBytes != null && total > maxStagedBytes) {
-          throw const FormatException(
-            'The selected backup files exceed the staging limit.',
-          );
-        }
         final target = File('${stage.path}/$path');
         await target.parent.create(recursive: true);
         final output = await target.open(mode: FileMode.writeOnly);
@@ -180,9 +193,13 @@ final class NativeBackupSnapshot {
             if (copied > copySize) _changed();
             digest.add(chunk);
             await output.writeFrom(chunk);
+            totalCopied += chunk.length;
+            onProgress?.call(totalCopied, total);
           }
           digest.close();
-          await output.flush();
+          // This private stage is never a recoverable or published artifact.
+          // A successful close makes it readable by the archive writer;
+          // durability and readback are checked on the completed archive.
         } finally {
           await output.close();
         }
@@ -197,18 +214,9 @@ final class NativeBackupSnapshot {
       }
       if (reminderBytes != null) {
         checkCancel();
-        total += reminderBytes.length;
-        if (reminderBytes.length > ReminderBackupPayload.maxBytes ||
-            total > NativeBackupInventory.maxPayloadBytes) {
-          _tooLarge();
-        }
-        if (maxStagedBytes != null && total > maxStagedBytes) {
-          throw const FormatException(
-            'The selected backup files exceed the staging limit.',
-          );
-        }
-        await File('${stage.path}/$reminderPath')
-            .writeAsBytes(reminderBytes, flush: true);
+        await File('${stage.path}/$reminderPath').writeAsBytes(reminderBytes);
+        totalCopied += reminderBytes.length;
+        onProgress?.call(totalCopied, total);
         rows.add({
           'path': reminderPath,
           'bytes': reminderBytes.length,
