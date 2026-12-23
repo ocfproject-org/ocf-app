@@ -3,12 +3,21 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
 
+enum MorningTrackKind { timeline, mix }
+
 typedef MorningTrackCard = ({
   String id,
   String title,
-  String kind,
+  MorningTrackKind kind,
   String? unavailable,
 });
+
+String _trackDetail(BuildContext context, MorningTrackCard track) =>
+    track.unavailable ??
+    switch (track.kind) {
+      MorningTrackKind.timeline => ocfStrings(context).savedSessionsTimeline,
+      MorningTrackKind.mix => ocfStrings(context).savedSessionsMix,
+    };
 
 /// Playback shortcuts are deliberately separate from the imported text-cue order.
 class MorningPlayback extends StatefulWidget {
@@ -131,7 +140,7 @@ class _MorningPlaybackState extends State<MorningPlayback> {
                         : null,
                   ),
                   title: Text(track.title),
-                  subtitle: Text(track.unavailable ?? track.kind),
+                  subtitle: Text(_trackDetail(context, track)),
                   enabled: !_busy && playable,
                   onTap: _busy || !playable
                       ? null
@@ -260,7 +269,7 @@ class _MorningPickerState extends State<_MorningPicker> {
             onPressed: track.unavailable == null
                 ? () => Navigator.pop(context, track.id)
                 : null,
-            child: Text('${track.title}\n${track.unavailable ?? track.kind}'),
+            child: Text('${track.title}\n${_trackDetail(context, track)}'),
           ),
         if (matches.length > 60)
           Padding(

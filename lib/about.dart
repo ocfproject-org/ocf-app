@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/strings.dart';
+import 'linux_update_settings.dart';
 import 'app_changelog_page.dart';
 import 'app_identity.dart';
 import 'diagnostics.dart';
 import 'diagnostics_page.dart';
+import 'direct_update_settings.dart';
 import 'privacy_policy_page.dart';
 import 'project_links.dart';
+import 'windows_setup_update_action.dart';
 
 class AppBuildInfo {
   const AppBuildInfo({this.version, this.number, this.dateUtc});
@@ -57,9 +60,11 @@ class AppBuildInfoCard extends StatefulWidget {
     super.key,
     this.load = AppBuildInfo.load,
     this.diagnostics,
+    this.directUpdates,
   });
   final Future<AppBuildInfo> Function() load;
   final DiagnosticsLog? diagnostics;
+  final DirectUpdateSettings? directUpdates;
 
   @override
   State<AppBuildInfoCard> createState() => _AppBuildInfoCardState();
@@ -106,6 +111,10 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   icon: const Icon(Icons.history),
                   label: Text(copy.settingsCopyChangelog),
                 ),
+                if (widget.directUpdates case final updates?)
+                  updates,
+                if (info.version case final version?)
+                  WindowsSetupUpdateAction(version: version),
                 Text(
                   copy.settingsCopyBuildNumber(
                     info.number ?? copy.settingsCopyBuildMissing,
@@ -129,6 +138,7 @@ class _AppBuildInfoCardState extends State<AppBuildInfoCard> {
                   label: Text(copy.settingsCopyBuildCopy),
                 ),
               ],
+              const LinuxUpdateSettings(),
               TextButton.icon(
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(

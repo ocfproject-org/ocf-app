@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
     private var labsSystemBars: LabsSystemBars? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val destroyed = AtomicBoolean(false)
+    private val previewInstallerStage = AtomicReference<String?>()
     private var selection: MethodChannel.Result? = null
     private val audioRequest = 1001
     private val microphoneRequest = 1002
@@ -59,7 +61,8 @@ class MainActivity : FlutterActivity() {
     private var reminderChannel: MethodChannel? = null
     private var pendingReminderAction: String? = null
     private var selectedRequest: Int? = null
-    private var backupSource: BackupSource? = null
+    private data class BackupDestination(val id: String, val uri: Uri)
+    private val backupDestination = AtomicReference<BackupDestination?>(null)
     private data class BackupSource(val file: File, val expected: BackupDocumentTransfer.Receipt)
     private val bedtimeSoundRequest = 1015
     private var previousBedtimeSound: String? = null
@@ -76,6 +79,29 @@ class MainActivity : FlutterActivity() {
         player?.release()
         if (outcome == "failed") result?.error("tone_preview_failed", "Unable to play the sample.", null)
         else result?.success(outcome)
+    }
+
+    private fun detectedPlaybackEffects(): Map<String, Any>? {
+        if (Build.VERSION.SDK_INT < 32) return null
+        val manager = getSystemService(AudioManager::class.java) ?: return null
+        val spatializer = manager.spatializer
+        if (!spatializer.isEnabled || !spatializer.isAvailable) return null
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        // Matches OCF's two-channel, 48 kHz float engine output. Query both
+        // the active effect and whether Android can process this media format.
+        val format = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+            .setSampleRate(48_000)
+            .build()
+        if (!spatializer.canBeSpatialized(attributes, format)) return null
+        val route = if (Build.VERSION.SDK_INT >= 33) {
+            manager.getAudioDevicesForAttributes(attributes).map { it.id }.sorted().joinToString(",")
+        } else ""
+        return mapOf("spatial" to true, "route" to route)
     }
 
     private fun previewGentleTone(tone: String?, result: MethodChannel.Result) {
@@ -303,6 +329,49 @@ class MainActivity : FlutterActivity() {
                             .filter { it.isNotBlank() }
                             .joinToString(" ")
                     )
+                    "installedDirectPreview" -> result.success(installedDirectPreview(this))
+                    "previewApkStagingRoot" -> result.success(PreviewApkArchive.stagingRoot(this))
+                    "verifyPreviewApkArchive" -> {
+                        val stage = call.argument<String>("stage")
+                        val receipt = call.argument<Map<*, *>>("receipt")
+                        if (stage == null || receipt == null) {
+                            result.success(false)
+                        } else {
+                            executor.execute {
+                                val verified = PreviewApkArchive.verify(this, stage, receipt)
+                                runOnUiThread { if (!destroyed.get()) result.success(verified) }
+                            }
+                        }
+                    }
+                    "previewSystemInstallerAvailable" -> result.success(PreviewSystemInstaller.available(this))
+                    "previewSystemInstallerStatus" -> result.success(PreviewSystemInstaller.readiness(this))
+                    "openPreviewInstallSourceSettings" -> result.success(PreviewSystemInstaller.openSourceSettings(this))
+                    "cancelPreviewSystemInstallerHandoff" -> {
+                        val stage = call.arguments as? String
+                        if (stage != null && previewInstallerStage.get() == stage) {
+                            previewInstallerStage.set(null)
+                        }
+                        result.success(null)
+                    }
+                    "handoffVerifiedPreviewApk" -> {
+                        val stage = call.argument<String>("stage")
+                        val receipt = call.argument<Map<*, *>>("receipt")
+                        if (stage == null || receipt == null || !hasWindowFocus() ||
+                            !PreviewSystemInstaller.available(this) || !previewInstallerStage.compareAndSet(null, stage)) {
+                            result.success("unavailable")
+                        } else {
+                            executor.execute {
+                                val verified = PreviewSystemInstaller.verify(this, stage, receipt)
+                                runOnUiThread {
+                                    if (!destroyed.get()) {
+                                        val ready = previewInstallerStage.compareAndSet(stage, null)
+                                        result.success(if (ready) PreviewSystemInstaller.handoff(this, verified) else "cancelled")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "regularLocaleEvidence" -> result.success(AndroidRegularLocaleAdmission.read(this))
                     "appBuildInfo" -> {
                         @Suppress("DEPRECATION")
                         val info = packageManager.getPackageInfo(packageName, 0)
@@ -314,6 +383,9 @@ class MainActivity : FlutterActivity() {
                             "dateUtc" to BuildConfig.OCF_BUILD_DATE_UTC,
                         ))
                     }
+                    "detectedPlaybackEffects" -> result.success(
+                        runCatching { detectedPlaybackEffects() }.getOrNull(),
+                    )
                     "preparePlayback" -> OcfPlaybackService.prepare(
                         this, call.argument<Number>("token")?.toLong(),
                         call.argument<String>("title"), call.argument<String>("subtitle")
@@ -409,42 +481,67 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.success(null) }
                         }
                     }
-                    "saveNativeBackup" -> {
-                        if (selection != null) {
-                            result.error("busy", "A document picker is already open.", null)
+                    "chooseNativeBackupDestination" -> {
+                        val name = call.argument<String>("name") ?: ""
+                        if (backupDestination.get() != null || selection != null) {
+                            result.error("busy", "A backup destination is already open.", null)
+                        } else if (!name.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,79}\\.ocfbackup"))) {
+                            result.error("backup_source", "Could not name the new backup.", null)
                         } else {
-                            try {
-                                val raw = call.argument<String>("path") ?: ""
-                                val name = call.argument<String>("name") ?: ""
-                                val size = call.argument<Number>("bytes")?.toLong() ?: 0L
-                                val sha256 = call.argument<String>("sha256") ?: ""
-                                val file = File(raw)
-                                val parent = file.parentFile
-                                val workspace = parent?.parentFile
-                                if (size !in BackupDocumentTransfer.MinBytes..BackupDocumentTransfer.MaxBytes ||
-                                    !sha256.matches(Regex("[0-9a-f]{64}")) ||
-                                    !name.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,79}\\.ocfbackup")) ||
-                                    file.name != "OCF-backup.ocfbackup" ||
-                                    file.canonicalFile != file ||
-                                    parent == null || !parent.name.startsWith("ocf-backup-write-") ||
-                                    workspace == null || !workspace.name.startsWith("ocf-backup-export-") ||
-                                    workspace.parentFile != backupDirectory("exports") ||
-                                    !file.isFile || file.length() != size) {
-                                    throw IOException("The prepared backup is unavailable.")
+                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = backupMime
+                                putExtra(Intent.EXTRA_TITLE, name)
+                                if (Build.VERSION.SDK_INT >= 26) {
+                                    retainedExportFolder()?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
                                 }
-                                backupSource = BackupSource(file, BackupDocumentTransfer.Receipt(size, sha256))
-                                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                    addCategory(Intent.CATEGORY_OPENABLE)
-                                    type = backupMime
-                                    putExtra(Intent.EXTRA_TITLE, name)
-                                    if (Build.VERSION.SDK_INT >= 26) {
-                                        retainedExportFolder()?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, it) }
-                                    }
+                            }
+                            choose(intent, nativeBackupExportRequest, result)
+                        }
+                    }
+                    "writeNativeBackupDestination" -> {
+                        val id = call.argument<String>("id")
+                        try {
+                            val destination = backupDestination.get()
+                            if (destination == null || destination.id != id || selection != null) {
+                                throw IOException("The backup destination is unavailable.")
+                            }
+                            val file = File(call.argument<String>("path") ?: "")
+                            val size = call.argument<Number>("bytes")?.toLong() ?: 0L
+                            val sha256 = call.argument<String>("sha256") ?: ""
+                            val parent = file.parentFile
+                            val workspace = parent?.parentFile
+                            if (size !in BackupDocumentTransfer.MinBytes..BackupDocumentTransfer.MaxBytes ||
+                                !sha256.matches(Regex("[0-9a-f]{64}")) ||
+                                file.name != "OCF-backup.ocfbackup" ||
+                                file.canonicalFile != file ||
+                                parent == null || !parent.name.startsWith("ocf-backup-write-") ||
+                                workspace == null || !workspace.name.startsWith("ocf-backup-export-") ||
+                                workspace.parentFile != backupDirectory("exports") ||
+                                !file.isFile || file.length() != size ||
+                                !backupDestination.compareAndSet(destination, null)) {
+                                throw IOException("The prepared backup is unavailable.")
+                            }
+                            selection = result
+                            val source = BackupSource(file, BackupDocumentTransfer.Receipt(size, sha256))
+                            executor.execute { exportBackup(destination.uri, source, result) }
+                        } catch (_: Exception) {
+                            result.error("backup_source", "Could not start saving the prepared backup.", null)
+                        }
+                    }
+                    "closeNativeBackupDestination" -> {
+                        val id = call.argument<String>("id")
+                        val destination = backupDestination.get()
+                        if (destination == null || destination.id != id ||
+                            !backupDestination.compareAndSet(destination, null)) {
+                            result.success(null)
+                        } else {
+                            executor.execute {
+                                val removed = discardEmptyBackup(destination.uri)
+                                runOnUiThread {
+                                    if (removed) result.success(null)
+                                    else result.error("backup_cleanup", "The provider may have kept an empty or changed file. Check the chosen destination.", null)
                                 }
-                                choose(intent, nativeBackupExportRequest, result)
-                            } catch (_: Exception) {
-                                backupSource = null
-                                result.error("backup_source", "The prepared backup is unavailable. Prepare a new copy.", null)
                             }
                         }
                     }
@@ -614,7 +711,6 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             selection = null
             exportSource = null
-            backupSource = null
             officialExportItems = null
             selectedRequest = null
             result.error("no_picker", "The Android document picker could not open.", null)
@@ -633,7 +729,6 @@ class MainActivity : FlutterActivity() {
         if (resultCode != Activity.RESULT_OK || uri == null) {
             selection = null
             exportSource = null
-            backupSource = null
             officialExportItems = null
             result.success(null)
             return
@@ -724,13 +819,12 @@ class MainActivity : FlutterActivity() {
             executor.execute { openBackupStream(uri, requestCode == selectiveBackupStreamRequest, result) }
             return
         }
-        if (requestCode == nativeBackupImportRequest || requestCode == nativeBackupExportRequest) {
-            val source = backupSource
-            backupSource = null
-            executor.execute {
-                if (requestCode == nativeBackupImportRequest) importBackup(uri, result)
-                else exportBackup(uri, source, result)
-            }
+        if (requestCode == nativeBackupExportRequest) {
+            executor.execute { reserveBackupDestination(uri, result) }
+            return
+        }
+        if (requestCode == nativeBackupImportRequest) {
+            executor.execute { importBackup(uri, result) }
             return
         }
         if (requestCode == webBackupRequest) {
@@ -1074,21 +1168,68 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun exportBackup(uri: Uri, source: BackupSource?, result: MethodChannel.Result) {
+    // ACTION_CREATE_DOCUMENT cannot select an existing document. Check that
+    // the provider actually returned an empty readable reservation, and do
+    // not persist its URI or acquire a grant spanning app restarts.
+    private fun backupDestinationEmpty(uri: Uri): Boolean =
+        uri.scheme == "content" && contentResolver.openInputStream(uri)?.use { it.read() == -1 } == true
+
+    private fun discardEmptyBackup(uri: Uri): Boolean = runCatching {
+        backupDestinationEmpty(uri) && DocumentsContract.deleteDocument(contentResolver, uri)
+    }.getOrDefault(false)
+
+    private fun reserveBackupDestination(uri: Uri, result: MethodChannel.Result) {
+        try {
+            checkBackupActive()
+            if (!backupDestinationEmpty(uri) ||
+                !backupDocumentName(uri).endsWith(".ocfbackup", ignoreCase = true)) {
+                throw IOException("The provider did not create an empty backup document.")
+            }
+            val destination = BackupDestination(UUID.randomUUID().toString(), uri)
+            if (!backupDestination.compareAndSet(null, destination)) throw IOException("A backup destination is already open.")
+            runOnUiThread {
+                if (destroyed.get()) {
+                    if (backupDestination.compareAndSet(destination, null)) {
+                        Thread { discardEmptyBackup(uri) }.start()
+                    }
+                } else {
+                    selection = null
+                    result.success(mapOf("id" to destination.id))
+                }
+            }
+        } catch (_: Exception) {
+            val removed = discardEmptyBackup(uri)
+            runOnUiThread {
+                if (!destroyed.get()) {
+                    selection = null
+                    result.error("backup_destination", if (removed) "Choose a writable backup destination."
+                        else "Could not reserve a new backup. Check the chosen destination for an empty file.", null)
+                }
+            }
+        }
+    }
+
+    private fun backupProviderLabel(uri: Uri): String? = runCatching {
+        uri.authority?.let { authority ->
+            packageManager.resolveContentProvider(authority, 0)?.loadLabel(packageManager)?.toString()
+        }?.takeIf { it.isNotBlank() && it.length <= 100 && it.none { char -> char.isISOControl() } }
+    }.getOrNull()
+
+    private fun exportBackup(uri: Uri, source: BackupSource, result: MethodChannel.Result) {
         // Only this ACTION_CREATE_DOCUMENT result may be cleaned up, never
         // a filename or URI chosen for opening an existing archive.
         var wrote = false
         try {
             checkBackupActive()
             val name = backupDocumentName(uri)
-            if (source == null || !name.endsWith(".ocfbackup", ignoreCase = true) ||
+            if (!name.endsWith(".ocfbackup", ignoreCase = true) || !backupDestinationEmpty(uri) ||
                 source.file.canonicalFile != source.file || !source.file.isFile) {
                 throw IOException("A valid backup destination and prepared file are required.")
             }
             val copied = source.file.inputStream().use { input ->
-                wrote = true
                 val output = contentResolver.openOutputStream(uri, "rwt")
                     ?: throw IOException("The backup destination could not be opened.")
+                wrote = true
                 output.use { stream ->
                     BackupDocumentTransfer.transfer(input, stream, source.expected.bytes, ::checkBackupActive)
                 }
@@ -1104,19 +1245,25 @@ class MainActivity : FlutterActivity() {
             if (!savedName.endsWith(".ocfbackup", ignoreCase = true)) {
                 throw IOException("The provider changed the backup extension.")
             }
+            val provider = backupProviderLabel(uri)
+            // Notification availability must never change a verified save receipt.
+            runCatching { reminderScheduler.postBackupSaved(savedName, provider) }
             runOnUiThread {
                 if (!destroyed.get()) {
                     selection = null
-                    result.success(mapOf("name" to savedName, "bytes" to actual.bytes, "sha256" to actual.sha256))
+                    result.success(mapOf("name" to savedName, "bytes" to actual.bytes, "sha256" to actual.sha256, "location" to provider))
                 }
             }
         } catch (_: Exception) {
-            val removed = wrote && runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }.getOrDefault(false)
+            val removed = if (wrote) runCatching {
+                DocumentsContract.deleteDocument(contentResolver, uri)
+            }.getOrDefault(false) else discardEmptyBackup(uri)
             runOnUiThread {
                 if (!destroyed.get()) {
                     selection = null
                     val message = when {
-                        !wrote -> "Could not start saving the backup. Check the name and destination."
+                        !wrote && removed -> "Could not start saving the backup. The empty copy was removed."
+                        !wrote -> "Could not start saving the backup. Check the destination for an empty or changed file."
                         removed -> "The saved copy could not be verified. The incomplete copy was removed."
                         else -> "The saved copy could not be verified. The destination may contain an incomplete file; do not use it to migrate."
                     }
@@ -1193,7 +1340,9 @@ class MainActivity : FlutterActivity() {
         }
         selection?.error("activity_closed", "The document picker or transfer was closed.", null)
         selectedRequest = null
-        backupSource = null
+        backupDestination.getAndSet(null)?.let { destination ->
+            Thread { discardEmptyBackup(destination.uri) }.start()
+        }
         officialExportItems = null
         selection = null
         microphone?.success(false)

@@ -26,14 +26,20 @@ phone, tablet and desktop navigation when they present different controls.
 
 ```sh
 python3 tool/audit_locale_surfaces.py inventory > /tmp/ocf-app-locale-inventory.json
-python3 tool/audit_locale_surfaces.py check
-python3 -m unittest discover -s tool -p test_audit_locale_surfaces.py
+python3 tool/audit_locale_surfaces.py snapshot > /tmp/ocf-app-locale-baseline.json
+# Independently review the report before accepting this snapshot as the baseline.
+python3 tool/audit_locale_surfaces.py check --baseline /tmp/ocf-app-locale-baseline.json
+python3 -m unittest discover -s packaging/tests -p test_android_locale_surface_evidence.py
 ```
 
-When a new or changed site is expected, inspect the report and refresh the
-snapshot: `python3 tool/audit_locale_surfaces.py snapshot > docs/localization/app-surface-inventory.json`.
-Don't refresh simply to silence a CI failure. Routine PR CI detects inventory
-drift; it does not withhold unrelated English releases.
+When a new or changed site is expected, inspect the report and only then
+replace the previously reviewed baseline. The older private-era inventory
+is intentionally not copied: it describes an unrelated source checkout.
+Generate from the exact current checkout and retain the reviewed baseline
+with its source revision in the release evidence directory. The existing
+Android package verification tests discover the independent artifact and
+native-surface audit fixtures; no active workflow or new mandatory release
+gate is enabled here. A regenerated snapshot alone does not prove coverage.
 
 ## Required walkthrough
 
@@ -77,7 +83,8 @@ evidence and a separate manifest from the exact verified release build:
 
 ```sh
 python3 tool/audit_locale_surfaces.py release --source-commit "$SOURCE_COMMIT" \
-  --artifacts "$EXPECTED_ARTIFACTS_JSON" --evidence "$EVIDENCE_JSON"
+  --baseline "$REVIEWED_BASELINE_JSON" --artifacts "$EXPECTED_ARTIFACTS_JSON" \
+  --evidence "$EVIDENCE_JSON"
 ```
 
 The artifact manifest uses schema `1`, `source_commit` (full SHA), and
@@ -120,3 +127,35 @@ Initially there is no complete evidence receipt. Do not confuse this PR, green
 source checks, or an older private Preview install with locale release
 readiness. Exhaustive product review must also add newly discovered states to
 the audit, not infer their absence from a lexical scan.
+
+## Historical cues and My Morning regression fixtures
+
+The normal app tests include the older valid website-export command-ID
+matrix, app-owned pin labels, original and translated historical picker
+queries (including accentless and decomposed forms), duplicate-ID script
+order and the one-time translated new-recording default. The complete
+historical adapter test uses the independently reviewed public source
+fixture. Run it explicitly from a clean checkout; do not alter the shipped
+assets or enable a private locale to perform this test.
+
+```sh
+d=$(mktemp -d)
+trap 'rm -rf -- "$d"' EXIT
+fixture="$d/historical-human-plus-cues.json"
+curl --fail --silent --show-error --max-time 30 \
+  'https://raw.githubusercontent.com/ocfproject-org/open-consciousness-functions-audio/3219583e2a97afa4fb512fe8765fc4770e24dedd/docs/localization/historical-human-plus-cues.json' \
+  --output "$fixture"
+echo "feabf0c7f52645e2fe1f3acc95fc506a27c1d2adc1a0c4f30598966e1e79e44f  $fixture" | sha256sum --check
+OCF_HPLUS_TEST_PACK="$fixture" flutter test test/historical_morning_display_test.dart
+```
+
+The full native duplicate-affirmation recording route remains opt-in and
+requires exact prepared locale assets, native library, isolated
+`XDG_DATA_HOME` and `XDG_CONFIG_HOME` and the existing
+`OCF_VERIFY_NATIVE_MORNING_ROUTE` guard in
+`test/morning_duplicate_affirmation_recorder_test.dart`. It verifies an
+actual prompt, not microphone or stored recordings. Never present an
+optional skipped case as an executed result. The prior private staging
+adapter is superseded by current regular locale receipt admission, which
+requires matching historical source bytes rather than silently mixing
+partial locales. These source checks do not authorize a release.

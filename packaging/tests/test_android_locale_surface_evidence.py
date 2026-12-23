@@ -1,9 +1,16 @@
+import contextlib
+import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
-import audit_locale_surfaces as audit
+SCRIPT = Path(__file__).resolve().parents[2] / 'tool' / 'audit_locale_surfaces.py'
+spec = importlib.util.spec_from_file_location('audit_locale_surfaces', SCRIPT)
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
 
 
 class InventoryTest(unittest.TestCase):
@@ -36,6 +43,17 @@ class ExamplePage extends StatelessWidget {
             self.assertEqual(resources[0]["platforms"], ["android"])
             self.assertEqual(resources[0]["symbol"], "download_notice")
 
+    def test_morning_route_family_and_manual_identity_inventory(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("historical_morning_display", "morning_cue_picker", "morning_playback"):
+                self.make(root, f"lib/{name}.dart", "Widget build() => Text('Original');")
+            rows = audit.inventory(root)
+            for name in ("historical_morning_display", "morning_cue_picker", "morning_playback"):
+                row = next(r for r in rows if r["id"].startswith(f"lib/{name}.dart::"))
+                self.assertIn("My Morning", row["entry"])
+            self.assertTrue(any(r["id"] == "manual::morning-id-parity" for r in rows))
+
     def test_drift_distinguishes_copy_changes_from_line_offsets(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -46,6 +64,23 @@ class ExamplePage extends StatelessWidget {
             self.assertEqual(original, current("\n\nWidget build() => Text('Play');"))
             self.assertNotEqual(original, current("Widget build() => Text('Pause');"))
             self.assertNotEqual(original, current("Widget build() => Text('Play');\nshowDialog<void>();"))
+
+    def test_reviewed_baseline_is_explicit_and_detects_source_drift(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            self.make(root, "lib/example.dart", "Widget build() => Text('Play');")
+            baseline = root / "reviewed.json"
+            baseline.write_text(json.dumps(audit.snapshot(audit.inventory(root))))
+            with mock.patch.object(audit, "ROOT", root), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                with mock.patch("sys.argv", ["audit", "check"]):
+                    with self.assertRaises(SystemExit) as caught:
+                        audit.main()
+                    self.assertEqual(caught.exception.code, 2)
+                with mock.patch("sys.argv", ["audit", "check", "--baseline", str(baseline)]):
+                    self.assertEqual(audit.main(), 0)
+                    self.make(root, "lib/example.dart", "Widget build() => Text('Pause');")
+                    self.assertEqual(audit.main(), 1)
 
     def test_source_only_never_counts_as_installed_or_widget(self):
         with tempfile.TemporaryDirectory() as work:

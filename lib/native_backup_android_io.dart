@@ -88,29 +88,22 @@ final class AndroidNativeBackupDocuments {
     );
   }
 
-  Future<String?> save(
-    PreparedNativeBackup backup, {
-    required String name,
-  }) async {
+  Future<AndroidBackupDestination?> chooseDestination(String name) async {
     final row = await channel.invokeMapMethod<String, Object?>(
-      'saveNativeBackup',
-      {
-        'path': backup.file.path,
-        'name': name,
-        'bytes': backup.bytes,
-        'sha256': backup.sha256Hex,
-      },
+      'chooseNativeBackupDestination',
+      {'name': name},
     );
     if (row == null) return null;
-    final actualName = row['name'];
-    if (!_validDocumentName(actualName) ||
-        row['bytes'] != backup.bytes ||
-        row['sha256'] != backup.sha256Hex) {
+    final id = row['id'];
+    if (id is! String ||
+        !RegExp(
+          r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$',
+        ).hasMatch(id)) {
       throw const FormatException(
-        'The saved backup could not be verified. Do not use it to migrate.',
+        'The backup destination could not be opened.',
       );
     }
-    return actualName! as String;
+    return AndroidBackupDestination._(channel, id);
   }
 
   static bool _validDocumentName(Object? name) =>
@@ -118,6 +111,54 @@ final class AndroidNativeBackupDocuments {
       name.length <= 255 &&
       name.toLowerCase().endsWith('.ocfbackup') &&
       !RegExp(r'[/\\\x00-\x1f\x7f-\x9f]').hasMatch(name);
+}
+
+/// One new SAF document. The native side owns the URI and rollback.
+final class AndroidBackupDestination {
+  AndroidBackupDestination._(this._channel, this._id);
+  final MethodChannel _channel;
+  final String _id;
+  bool _closed = false;
+  bool _attempted = false;
+
+  Future<({String name, String? location})> write(
+    PreparedNativeBackup backup,
+  ) async {
+    if (_closed || _attempted) {
+      throw const FormatException('Choose a new backup destination.');
+    }
+    _attempted = true;
+    final row = await _channel.invokeMapMethod<String, Object?>(
+      'writeNativeBackupDestination',
+      {
+        'id': _id,
+        'path': backup.file.path,
+        'bytes': backup.bytes,
+        'sha256': backup.sha256Hex,
+      },
+    );
+    final name = row?['name'];
+    final location = row?['location'];
+    if (!AndroidNativeBackupDocuments._validDocumentName(name) ||
+        row?['bytes'] != backup.bytes ||
+        row?['sha256'] != backup.sha256Hex) {
+      throw const FormatException(
+        'The saved backup could not be verified. Do not use it to migrate.',
+      );
+    }
+    return (
+      name: name! as String,
+      location: location is String ? location : null,
+    );
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _channel.invokeMethod<void>('closeNativeBackupDestination', {
+      'id': _id,
+    });
+  }
 }
 
 /// One selected document, read forward-only and reopenable once at EOF.

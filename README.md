@@ -4,16 +4,39 @@ Open Consciousness Functions is a free, open-source app for guided audio, focus 
 
 [Install OCF on your device](https://ocfproject.org/native-apps/) · [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) · [Project website](https://ocfproject.org/) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/ocfproject-org/ocf-app/issues)
 
+### Updates for Linux GitHub previews
+
+On supported Ubuntu or Pop!_OS 24.04 x86-64 installations of the marked
+GitHub Debian preview, open **Settings → About OCF** to check for a newer
+preview. Read that exact version's release notes and confirm the download
+before OCF verifies the file and hands it to your system installer.
+If it does not open, use the verified file path or the exact GitHub release
+link. Use the installer or package manager for authorization. OCF does not
+authorize or perform the install itself. After restarting OCF during the same
+login, use Settings to recheck the original release and reopen the same package
+without downloading it again. Remove the temporary copy only after closing the installer. Older unmarked packages must first update from
+the appropriate GitHub release manually; use your normal package source if
+you installed outside this channel.
+
 ## What you can do
+
+- **Windows Setup updates.** Per-user Setup installs can manually check for a newer version under **Settings → About OCF**. Portable ZIP and store installs update separately.
 
 - **Browse and listen.** Find official recordings by function, see the cue and how it’s used, read transcripts, and browse suggested function stacks. Favorites and learned status help you pick up where you left off.
 - **Play a Focus bed or your own audio without building a session.** Open **Play → Quick Play**. Choose an existing Library track, or use **Open an audio file** on Android, Linux or Windows to play a file without adding it to the Library. Play once, loop for a duration or to a clock time, or choose **Until stopped**. Optionally add pink, brown or white noise, rain, or ocean surf. Now playing shows the chosen background alongside the source. Numbered Focus presets are grouped with their variants, including MSS. Download a preset once to use it offline. Use **Download missing presets** to fill in the rest without getting another copy of the ones you have. Keep browsing or play a saved preset while downloads run. A brief on-screen message confirms completion, even if you leave the picker.
 - **Take recordings offline.** Keep a recording or download a whole edition. Choose FLAC or MP3 where available; include Smart Play assets only if you want them. Follow named progress, leave the screen while a save continues, and retry an interrupted save without fetching files already verified. On Android, expand the download notification to see overlapping transfers. [Queue editions and resume after a restart](localization/offline-edition-queue.md).
+- **App language for personal practice.** Marked Android, Linux, Windows and Apple preview builds with the complete verified native language package offer **Settings → App language**, with Follow device, English, Spanish, and Brazilian Portuguese. The translated guides, Preparation Learning, cues, affirmations, and Personal Function scripts are provisional text; choose your own voice to record a localized session. My Morning uses the selected language for official cues and affirmations, preserves your own text, and shows original historical cue wording alongside a provisional translation. Official recordings remain in their original language. Older English-only builds do not gain these choices automatically. The Apple capability remains explicitly opt-in for development. Actual macOS debug and iOS Simulator packages admitted the verified language pair and rejected a corrupted receipt at startup; physical-device installation, signing and public multilingual Apple distribution remain unverified. See [desktop locale packaging](docs/DESKTOP_LOCALE_PAYLOAD.md) and [Apple locale packaging](docs/APPLE_LOCALE_PAYLOAD.md) for marked-build requirements.
+- **Report a translation problem.** Open the correction form from a provisional translated guide or reading script, or from **Settings → Listening help → App language** in Spanish or Brazilian Portuguese. Review a template identifying the language, public reference, app version and section; copy it or choose to open your email or the official Discord. The app sends nothing automatically.
 - **Build your own sessions.** Record affirmations or Personal Function scripts in your voice on platforms with recording support. Combine them with Focus audio or imported WAV, FLAC, and MP3 files, then save, replay, or export a session.
+- **Add optional timeline sounds.** In **Create → Timeline**, choose continuous white, pink, or brown noise, or a gentle chime or gong for block transitions. Both are off by default. Fixed-length blocks can be silent, and each block shows In, Out, and duration. The same sounds carry into FLAC export.
+- **Blend timeline backgrounds.** In **Create → Timeline**, choose **Bed transition fade** to adjust the transition between adjacent background beds. Auto keeps the previous behavior; short blocks or limited audio can shorten longer fades. [Timeline bed transitions](docs/timeline-bed-transitions.md).
 - **Keep a personal practice.** Use focus timers and check your headphone channels. On supported devices, set reminders for My Morning and reality checks.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
+- **App updates for Android Preview.** Check for a compatible build in **Settings → About OCF → App updates**. Optional foreground checks and in-app notices are off by default. [How Preview updates work](docs/ANDROID_PREVIEW_UPDATES.md).
 
-- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below distinguish Android Preview from the older Labs gallery reference.
+- **Eyes Open visuals.** In an Android Preview build that includes Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Opt-in Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery; the screenshots below distinguish Android Preview from the older Labs gallery reference. Builds that explicitly include experimental sources also offer independent visual input, smooth flow, a manual Focus profile reference, and measured stereo where the packaged native analyzer is available; audio playback is unchanged.
+
+For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). The [ordinary release capability plan](docs/ORDINARY_RELEASE_CAPABILITIES.md) prepares these sources for future Android Preview, Play signing inputs and pinned-renderer Linux candidates; its workflow change still requires review. Older builds do not gain these options automatically; actual signed or installed-device validation remains separate.
 
 ## Screenshots
 
@@ -27,6 +50,14 @@ The Linux examples below are from Alpha.147. Quick Play and the Visualizer are s
 
 ### Create
 <img src="docs/screenshots/create-linux.png" alt="Create tab with options to build a mix or timeline, record audio, and open saved sessions" width="760">
+
+Timeline’s four-second bed transition, shown in a Flutter test with a synthetic session.
+
+<img src="docs/screenshots/timeline-bed-transition.png" alt="Timeline with a four-second bed transition selected" width="420">
+
+Optional timeline sounds and block clocks, shown in a Flutter test with synthetic timed blocks.
+
+<img src="docs/screenshots/timeline-optional-sounds.png" alt="Timeline with pink noise and gentle chime selected, and two timed blocks showing In, Out, and duration" width="420">
 
 ### Quick Play
 <img src="docs/screenshots/quick-play-android.png" alt="Quick Play with an external WAV selected, Ocean surf added, and the loop set to Until stopped" width="300"> <img src="docs/screenshots/quick-play-presets-android.png" alt="The Focus picker places MSS variants beside Focus 10 and Focus 12 and has a Download missing presets action" width="300">
@@ -45,6 +76,12 @@ Download screenshots: clean API 36 emulator, development build from Focus downlo
 
 Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily. The [searchable Original MilkDrop gallery](docs/screenshots/labs-milkdrop-gallery-android.png) is shown in an earlier Labs capture (API 36, `9c06e1d`).
 
+### Android Preview app updates
+
+<img src="docs/screenshots/android-preview-app-update-settings.png" alt="Android Preview About screen shows separate switches for automatic checks and update notices, both off" width="300"> <img src="docs/screenshots/android-preview-app-update-available.png" alt="Android Preview shows notes for the exact version, a link to release history, and Open GitHub release" width="300">
+
+Default Preview workflow shown: signed Android Preview on a clean API 36 emulator, source `4dea010` presenting as Alpha.222 to discover the public Alpha.224 release.
+
 ## Download
 
 Start with the [official installation guide](https://ocfproject.org/native-apps/) for your device. For direct downloads, open [GitHub releases](https://github.com/ocfproject-org/ocf-app/releases) and choose a preview that lists your package under **Assets**. Not every preview includes every platform. Check its install notes and SHA-256 checksum. You don’t need Flutter or a compiler to run a downloaded build.
@@ -53,13 +90,15 @@ Start with the [official installation guide](https://ocfproject.org/native-apps/
 | --- | --- |
 | [Android](https://ocfproject.org/native-apps/#android) | The signed **OCF Preview** APK requires Android 7 or later and an ARM64 device. It installs separately from the [Google Play Closed Alpha](https://ocfproject.org/native-apps/#closed-alpha-on-google-play), which requires opting in with a tester account and is not a public production listing. An F-Droid listing is not yet available. |
 | [Linux](https://ocfproject.org/native-apps/#linux) | DEB for Ubuntu or Pop!_OS 24.04, x86-64. Open it in your software installer, or run `sudo apt install ./<downloaded-file>.deb` from the download folder. |
-| [Windows](https://ocfproject.org/native-apps/#windows) | Portable ZIP for Windows 11 x64. Extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
+| [Windows](https://ocfproject.org/native-apps/#windows) | Unsigned Setup EXE (when listed) or portable ZIP for Windows 11 x64. Setup installs for your Windows user and may show an unknown-publisher warning. Check the published SHA-256 before opening it. For the ZIP, extract the entire archive to a new folder and open `ocf_preview.exe` there. Keep the old copy and your app data until you’ve checked the update. There’s no Microsoft Store listing yet. |
 | [iPhone and iPad](https://ocfproject.org/native-apps/#iphone-and-ipad) | Some releases include an ARM64 device IPA for iOS or iPadOS 15 or later. This is an advanced preview: it requires your own Apple development signing identity and separate install tooling. No one-tap Safari installation, TestFlight, or App Store download. Physical-device installation hasn’t been verified. |
 | [macOS](https://ocfproject.org/native-apps/#macos) | No public macOS installer or Mac App Store listing yet. |
 
+In Setup builds that include the updater, use **Settings → About OCF → Check for Windows updates** when a newer Setup is published. Review its release notes and Windows warnings; OCF does not bypass security prompts. [Windows Setup update details](docs/milestones/WINDOWS_SETUP_UPDATES.md) · [See Settings in the older Windows test fixture](docs/screenshots/windows-setup-updates-settings.png).
+
 **Android, Linux, and Windows:** Back up and verify your local data before switching install channels or signing identities. Don’t uninstall your current copy first.
 
-In **Settings → App backup and restore**, tap **Prepare an app backup** to review the categories before any preparation starts. All portable data is selected by default; uncheck anything you do not want. While OCF prepares the file, progress shows the current step. Review the selection and available settings, then choose **Save backup as…**. The suggested filename includes the local date and time of preparation. Saved sessions include the recordings they use when available. On the receiving device, use **Choose what to restore**, select the categories, and open the backup. Choose **All portable data** to keep My Morning pins and links from a full backup. If an older backup has your voice file but no pin, use **My Morning → Add a saved session** if the session is listed, or pick the recording in **Record affirmations** and save it with **Pin this track to My Morning** enabled. OCF keeps conflicting existing items and does not apply additions until you tap **Restore reviewed data**. On Android, you can opt in to a notification when the review is ready.
+In **Settings → App backup and restore**, tap **Prepare an app backup** to review the categories before any preparation starts. All portable data is selected by default; uncheck anything you do not want. Choose **Choose save location** before preparation. The suggested filename includes the local date and time. OCF prepares, saves, and verifies the copy at the chosen destination without opening another picker, then shows the saved name and location. Android shows the document provider if available rather than guessing a folder path; if notifications are already allowed, it also posts a silent completion notification. OCF does not resume a save after its process is stopped. If a document provider leaves an empty or incomplete file, do not use it to restore. Saved sessions include the recordings they use when available. On the receiving device, use **Choose what to restore**, select the categories, and open the backup. Choose **All portable data** to keep My Morning pins and links from a full backup. If an older backup has your voice file but no pin, use **My Morning → Add a saved session** if the session is listed, or pick the recording in **Record affirmations** and save it with **Pin this track to My Morning** enabled. OCF keeps conflicting existing items and does not apply additions until you tap **Restore reviewed data**. On Android, you can opt in to a notification when the review is ready.
 
 The **Appearance and Smart Play settings** category can include appearance, the welcome prompt, Smart Play defaults and choices for individual recordings, and compatible website preferences. It does not include app language, visualizer preferences, or system settings. Reminders and their custom bedtime sound are a separate category. Update the receiving app first if it does not recognize the Smart Play default.
 
@@ -82,6 +121,7 @@ App source and original synthetic fixtures are Apache-2.0. See the [license](LIC
 - New features need matching [app guide, README, and screenshot evidence](docs/FEATURE_COVERAGE.md) before merge.
 - See the [milestone plan](docs/milestones/M1_PLAN.md), [acceptance checks](docs/milestones/M1_ACCEPTANCE.md), and [portable session format](docs/SESSION_PACKS.md).
 - Translating? Start with the [translation contributor guide](localization/CONTRIBUTING.md). Keep existing English wording and behavior unchanged.
+- Preparing ordinary Android or desktop release inputs? See the [source-local package capabilities and signing boundaries](docs/ORDINARY_RELEASE_CAPABILITIES.md).
 
 ### Set up and test
 

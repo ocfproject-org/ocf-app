@@ -10,7 +10,6 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / "docs/localization/app-surface-inventory.json"
 LOCALES = ("en", "es", "pt-BR")
 ALL_PLATFORMS = ("android", "ios", "linux", "macos", "windows")
 SOURCE_DECISIONS = {
@@ -71,6 +70,9 @@ ROUTES = {
     "app_changelog_page.dart": "Settings > App version > Changelog",
     "listening_help.dart": "App information button / Settings > Built-in help > article/search",
     "practice_reader.dart": "Practice > Affirmations / reading",
+    "historical_morning_display.dart": "Play > My Morning > saved historical cue / Edit routine > guide cue picker",
+    "morning_cue_picker.dart": "Play > My Morning > Edit routine > guide cue picker > OCF / Human Plus original",
+    "morning_playback.dart": "Play > My Morning > pinned sessions > add / start a saved session",
     "privacy_policy_page.dart": "Settings > Privacy policy",
     "project_links.dart": "Settings > Project links",
     "diagnostics_page.dart": "Settings > Diagnostics > Review report",
@@ -124,10 +126,11 @@ MANUAL = {
     "browse-assets": "Official recordings > every catalog entry, guide, chain, transcript and named cues",
     "preparation-learning": "Official recordings > Preparation Learning > title, details and full transcript",
     "help-assets": "Settings / contextual info > every embedded Help article, search and results navigation",
-    "affirmation-assets": "Practice > affirmation categories, 783 canonical lines, favorites and custom recordings",
+    "affirmation-assets": "Practice > affirmation categories, all canonical lines, favorites and custom recordings",
     "personal-assets": "Create > every function opener/body/closer and shared recording section",
     "info-docs": "Settings > About, project links, privacy policy, license and changelog",
     "native-system": "Platform-owned sheet/picker/permissions versus app-owned title and helper copy",
+    "morning-id-parity": "My Morning > old saved command IDs / historical cues / repeated distinct affirmation IDs / new-recording title / existing user title",
 }
 
 def inventory(root):
@@ -326,6 +329,8 @@ def main():
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--artifacts", type=Path, help="Independent manifest of exact expected release installers")
     parser.add_argument("--source-commit", help="Exact Git commit used to build release candidates")
+    parser.add_argument("--baseline", type=Path,
+                        help="Reviewed inventory snapshot for check/release, outside the checkout if desired")
     args = parser.parse_args()
     records = inventory(ROOT)
     current = snapshot(records)
@@ -335,7 +340,9 @@ def main():
             ensure_ascii=False, indent=2,
         ))
         return 0
-    baseline = json.loads(read(BASELINE))
+    if args.baseline is None:
+        parser.error("check/release requires --baseline pointing to a separately reviewed snapshot")
+    baseline = read_json(args.baseline)
     if current != baseline:
         old, new = set(baseline["sites"]), set(current["sites"])
         print(f"Localization inventory drift: +{len(new-old)}/-{len(old-new)}; direct copy or metadata may also have changed.", file=sys.stderr)

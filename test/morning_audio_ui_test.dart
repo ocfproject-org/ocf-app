@@ -264,13 +264,13 @@ void main() {
     const first = (
       id: 'one',
       title: 'Recorded affirmations',
-      kind: 'Custom timeline',
+      kind: MorningTrackKind.timeline,
       unavailable: null,
     );
     const other = (
       id: 'two',
       title: 'Evening mix',
-      kind: 'Custom mix',
+      kind: MorningTrackKind.mix,
       unavailable: null,
     );
     final shelf = <MorningTrackCard>[first, other];
@@ -323,13 +323,13 @@ void main() {
     const missing = (
       id: 'missing',
       title: 'Saved waking session',
-      kind: 'Custom timeline',
+      kind: MorningTrackKind.timeline,
       unavailable: 'Local recording missing',
     );
     const ready = (
       id: 'ready',
       title: 'Saved affirmation',
-      kind: 'Custom timeline',
+      kind: MorningTrackKind.timeline,
       unavailable: null,
     );
     final pinned = <MorningTrackCard>[missing, ready];

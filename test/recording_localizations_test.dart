@@ -10,6 +10,34 @@ import 'package:ocf_preview/personal_takes.dart';
 import 'package:ocf_preview/recording.dart';
 
 void main() {
+  test('recording titles seed once in each locale, preserving typed and guided names', () {
+    const locales = [Locale('en'), Locale('es'), Locale('pt', 'BR')];
+    const defaults = ['My affirmations', 'Mis afirmaciones', 'Minhas afirmações'];
+    for (final (index, locale) in locales.indexed) {
+      final copy = lookupAppLocalizations(locale);
+      final next = lookupAppLocalizations(locales[(index + 1) % locales.length]);
+      final draft = RecordingTitleDraft();
+      addTearDown(draft.dispose);
+      draft.initialize(copy, affirmationTrack: true);
+      expect(draft.text, defaults[index]);
+      draft.text = 'My edited title Ω';
+      draft.initialize(next, affirmationTrack: true);
+      expect(draft.text, 'My edited title Ω');
+      final guided = RecordingTitleDraft();
+      addTearDown(guided.dispose);
+      guided.initialize(copy, affirmationTrack: true, guidedName: 'Original title Ω');
+      guided.initialize(next, affirmationTrack: true, guidedName: 'Other title');
+      expect(guided.text, 'Original title Ω');
+      final plain = RecordingTitleDraft();
+      addTearDown(plain.dispose);
+      plain.initialize(copy, affirmationTrack: false);
+      expect(plain.text, isEmpty);
+      plain.text = 'Personal recording';
+      plain.initialize(next, affirmationTrack: false);
+      expect(plain.text, 'Personal recording');
+    }
+  });
+
   testWidgets(
     'real recorder keeps the chosen script and reports a failed start without touching the microphone',
     (tester) async {

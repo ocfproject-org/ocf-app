@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'engine.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/playback_copy.dart';
 import 'l10n/strings.dart';
 import 'local_storage.dart';
 import 'media.dart';
@@ -34,6 +35,14 @@ class OfficialFocusBed {
   String get title => preset == null
       ? 'Focus $level · Farfield'
       : '${preset!.title} · Farfield';
+  String displayTitle(AppLocalizations copy) => preset == null
+      ? title
+      : '${PlaybackCopy(copy).focusPreset(preset!.id, preset!.title)} · Farfield';
+
+  // A listener may rename a Library copy; never translate their own title.
+  String displaySelectionTitle(AppLocalizations copy, String savedTitle) =>
+      savedTitle == title ? displayTitle(copy) : savedTitle;
+
   Uri get url => Uri.https(
     'github.com',
     '/ocfproject-org/open-consciousness-functions-audio/releases/download/'
@@ -89,9 +98,19 @@ Future<List<OfficialFocusBed>> loadOfficialFocusBeds() async =>
       await rootBundle.loadString('assets/focus/official-beds.json'),
     );
 
-/// Keep the original numbered Focus catalog and its offline-edition behavior
-/// unchanged. Quick Play can additionally offer these pinned named presets.
-Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
+/// Keep the original numbered catalog for offline editions and expose pinned
+/// derivatives separately in surfaces that let listeners choose a bed.
+Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: true);
+
+/// Timelines can use derivatives of the existing numbered beds, but the
+/// unrelated Quick Play presets remain in their own picker.
+Future<List<OfficialFocusBed>> loadTimelineFocusBeds() =>
+    _loadFocusBedChoices(includeAllPresets: false);
+
+Future<List<OfficialFocusBed>> _loadFocusBedChoices({
+  required bool includeAllPresets,
+}) async {
   final focus = await loadOfficialFocusBeds();
   try {
     final raw = await rootBundle.loadString('assets/focus/farfield-presets.json');
@@ -101,7 +120,9 @@ Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
     };
     final named = <OfficialFocusBed>[];
     for (final preset in presets) {
-      // Keep the variant's own asset identity; this grouping is Quick Play only.
+      final level = preset.relatedFocusLevel;
+      if (!includeAllPresets && !numbered.containsKey(level)) continue;
+      // Keep the variant's own asset identity independently of its grouping.
       final bed = OfficialFocusBed._(
         0,
         officialPresetReleaseTag,
@@ -110,7 +131,6 @@ Future<List<OfficialFocusBed>> loadQuickPlayFocusBeds() async {
         OfficialFarfieldPreset.seconds,
         preset,
       );
-      final level = preset.relatedFocusLevel;
       if (level == null) {
         named.add(bed);
       } else {
@@ -209,7 +229,7 @@ class OfficialFocusBedRoleConflict extends FormatException {
   final MediaRole role;
 
   String display(AppLocalizations copy) =>
-      '${bed.title}: ${_displayRoleConflict(copy, role)}';
+      '${bed.displayTitle(copy)}: ${_displayRoleConflict(copy, role)}';
 }
 
 Future<LocalAudio?> findInstalledOfficialFocusBed(
@@ -358,8 +378,8 @@ class QuickPresetDownloads extends ChangeNotifier {
     final bed = current;
     if (bed == null) return result?.call(copy) ?? '';
     return progress == 1
-        ? copy.quickPresetVerifying(bed.title, position, count)
-        : copy.quickPresetDownloading(bed.title, position, count);
+        ? copy.quickPresetVerifying(bed.displayTitle(copy), position, count)
+        : copy.quickPresetDownloading(bed.displayTitle(copy), position, count);
   }
 
   void _changed() {
@@ -515,10 +535,10 @@ class QuickPresetDownloads extends ChangeNotifier {
         }
       }
       if (transferred > 0) {
-        final title = beds.last.title;
+        final bed = beds.last;
         completion = batch
             ? (copy) => copy.quickPresetBatchSaved(transferred)
-            : (copy) => copy.quickPresetSaved(title);
+            : (copy) => copy.quickPresetSaved(bed.displayTitle(copy));
         if (onCompleted == null) result = completion;
       }
       return last;
@@ -528,16 +548,16 @@ class QuickPresetDownloads extends ChangeNotifier {
           : (copy) => copy.ofbedCanceled;
       return null;
     } on FormatException catch (e) {
-      final title = current?.title ?? beds.first.title;
-      result = (copy) => '$title: ${_verifiedError(copy, e.message, copy.ofbedDownloadFailed)}';
+      final bed = current ?? beds.first;
+      result = (copy) => '${bed.displayTitle(copy)}: ${_verifiedError(copy, e.message, copy.ofbedDownloadFailed)}';
       return null;
     } catch (_) {
-      final title = current?.title ?? beds.first.title;
+      final bed = current ?? beds.first;
       result = (copy) => interrupted
           ? copy.quickPresetPaused
           : transfer.cancelled
               ? copy.ofbedCanceled
-              : '$title: ${copy.ofbedDownloadFailed}';
+              : '${bed.displayTitle(copy)}: ${copy.ofbedDownloadFailed}';
       return null;
     } finally {
       monitor?.cancel();
@@ -609,7 +629,7 @@ class QuickPresetDownloadStatus extends StatelessWidget {
               semanticsLabel: label,
             ),
             for (final bed in downloads.pendingBeds)
-              Text(copy.quickPresetQueued(bed.title)),
+              Text(copy.quickPresetQueued(bed.displayTitle(copy))),
             if (downloads.backgroundUnavailable)
               Text(copy.quickPresetForegroundOnly),
             Align(
@@ -939,7 +959,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                 TextField(
                   enabled: !_checking && _transfer == null,
                   decoration: InputDecoration(labelText: copy.quickPresetSearch),
-                  onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                  onChanged: (value) => setState(() => _query = _focusSearchKey(value, copy)),
                 ),
               if (widget.quickDownloads case final downloads?)
                 QuickPresetDownloadStatus(downloads: downloads, showResult: true),
@@ -982,7 +1002,9 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
                           label: Text(copy.quickPresetDownloadMissing),
                         ),
                       for (final bed in widget.choices)
-                        if (_query.isEmpty || bed.title.toLowerCase().contains(_query))
+                        if (_query.isEmpty ||
+                            _focusSearchKey(bed.displayTitle(copy), copy).contains(_query) ||
+                            _focusSearchKey(bed.title, copy).contains(_query))
                         _bedTile(
                           copy,
                           bed,
@@ -1014,7 +1036,7 @@ class _FocusBedPickerState extends State<_FocusBedPicker> {
     final enabled = !conflict &&
         (saved ? _canUseCached : _canDownload(bed));
     return ListTile(
-      title: Text(bed.title),
+      title: Text(bed.displayTitle(copy)),
       subtitle: Text(
         conflict
             ? _displayRoleConflict(copy, existing.role)
@@ -1075,3 +1097,15 @@ String _displayRoleConflict(AppLocalizations copy, MediaRole role) =>
       MediaRole.completeRecording => copy.ofbedConflictComplete,
       _ => copy.ofbedConflictOther,
     };
+
+
+String _focusSearchKey(String value, AppLocalizations copy) {
+  final key = value.trim().toLowerCase();
+  if (copy.localeName == 'en') return key;
+  return key.replaceAll(RegExp('[áàâãä]'), 'a')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[íìîï]'), 'i')
+      .replaceAll(RegExp('[óòôõö]'), 'o')
+      .replaceAll(RegExp('[úùûü]'), 'u')
+      .replaceAll('ç', 'c');
+}

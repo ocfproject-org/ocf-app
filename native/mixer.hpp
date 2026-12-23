@@ -16,9 +16,7 @@ class Noise {
   explicit Noise(std::uint32_t seed) noexcept : random_(seed == 0 ? 1 : seed) {}
 
   float sample(NoiseKind kind) noexcept {
-    random_ ^= random_ << 13;
-    random_ ^= random_ >> 17;
-    random_ ^= random_ << 5;
+    random_ = step(random_);
     const float w = static_cast<float>(random_ >> 8) / 8388608.0f - 1.0f;
     if (kind == NoiseKind::white) return w;
     if (kind == NoiseKind::brown) {
@@ -39,7 +37,32 @@ class Noise {
     return std::clamp(result, -1.0f, 1.0f);
   }
 
+  // Called only on a fresh lane before producing PCM. Use binary lifting
+  // over xorshift state, then warm the bounded color filters near the seek.
+  void skip_white(std::uint64_t samples) noexcept {
+    if (!samples) return;
+    std::array<std::uint32_t, 32> columns{}, squared{};
+    for (unsigned i = 0; i < 32; ++i) columns[i] = step(1u << i);
+    auto transform = [](const auto& basis, std::uint32_t state) {
+      std::uint32_t result = 0;
+      for (unsigned i = 0; i < 32; ++i)
+        if (state & (1u << i)) result ^= basis[i];
+      return result;
+    };
+    for (;;) {
+      if (samples & 1) random_ = transform(columns, random_);
+      if (!(samples >>= 1)) break;
+      for (unsigned i = 0; i < 32; ++i) squared[i] = transform(columns, columns[i]);
+      columns = squared;
+    }
+  }
+
  private:
+  static std::uint32_t step(std::uint32_t value) noexcept {
+    value ^= value << 13;
+    value ^= value >> 17;
+    return value ^ (value << 5);
+  }
   std::uint32_t random_;
   float brown_ = 0;
   std::array<float, 7> pink_{};

@@ -3,10 +3,67 @@ import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/morning_playback.dart';
 import 'package:ocf_preview/practice_reader.dart';
 
 void main() {
+  for (final (locale, timeline, mix) in const [
+    (Locale('en'), 'Custom timeline', 'Custom mix'),
+    (Locale('es'), 'Secuencia personalizada', 'Mezcla personalizada'),
+    (Locale('pt', 'BR'), 'Sequência personalizada', 'Mixagem personalizada'),
+  ]) {
+    testWidgets(
+      'Morning pin and picker translate type, not saved title in $locale',
+      (tester) async {
+        const pinned = (
+          id: 'legacy-title',
+          title: 'My affirmations',
+          kind: MorningTrackKind.timeline,
+          unavailable: null,
+        );
+        const available = (
+          id: 'my-mix',
+          title: 'Personal mix Ω',
+          kind: MorningTrackKind.mix,
+          unavailable: null,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [
+              Locale('en'),
+              Locale('es'),
+              Locale('pt', 'BR'),
+            ],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: Scaffold(
+              body: MorningPlayback(
+                loadPinned: () async => [pinned],
+                loadAvailable: () async => [pinned, available],
+                pin: (_) async => fail('This test only inspects the picker'),
+                unpin: (_) async {},
+                movePin: (_, _, {required bool earlier}) async => false,
+                play: (_) async {},
+                createAffirmation: () async {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('My affirmations'), findsOneWidget);
+        expect(find.text(timeline), findsOneWidget);
+        final copy = await AppLocalizations.delegate.load(locale);
+        await tester.tap(find.text(copy.mpAddSession));
+        await tester.pumpAndSettle();
+        expect(find.text('Personal mix Ω\n$mix'), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets(
     'My Morning exposes pin reordering at 200% and reloads stale order',
     (tester) async {
@@ -18,10 +75,15 @@ void main() {
           (
             id: 'a',
             title: 'A morning session',
-            kind: 'Timeline',
+            kind: MorningTrackKind.timeline,
             unavailable: null,
           ),
-          (id: 'b', title: 'B morning session', kind: 'Mix', unavailable: null),
+          (
+            id: 'b',
+            title: 'B morning session',
+            kind: MorningTrackKind.mix,
+            unavailable: null,
+          ),
         ];
         await tester.pumpWidget(
           MaterialApp(

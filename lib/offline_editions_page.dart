@@ -89,6 +89,7 @@ class OfflineEditionsPage extends StatefulWidget {
     this.environment,
     this.createTransfer,
     this.focusBeds,
+    this.showAndroidMeteredOptionForTest,
   });
   final Directory root;
   final List<OfflineEdition> packs;
@@ -105,6 +106,11 @@ class OfflineEditionsPage extends StatefulWidget {
   final Future<EditionEnvironment> Function()? environment;
   final OfficialTransfer Function()? createTransfer;
   final OfflineEditionFocusBeds? focusBeds;
+
+  // Exercise Android's metered option in host widget fixtures without
+  // exposing the native foreground-service or network channels.
+  @visibleForTesting
+  final bool? showAndroidMeteredOptionForTest;
 
   @override
   State<OfflineEditionsPage> createState() => _OfflineEditionsPageState();
@@ -176,6 +182,11 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   widget.smartRevisionFor?.call(pack) ==
                       pending.smartRevision))) {
         setState(() {
+          if (_pack?.tag != pack.tag ||
+              _pack?.manifest != pack.manifest ||
+              _format != pending.format) {
+            _metered = false;
+          }
           _pack = pack;
           _format = pending.format;
           _includeSmartPlay = wantsSmart;
@@ -194,7 +205,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         if (format == _format) continue;
         if (await _store.verifiedOriginals(current, format: format) == null)
           continue;
-        if (mounted) setState(() => _format = format);
+        if (mounted) {
+          setState(() {
+            _format = format;
+            _metered = false;
+          });
+        }
         break;
       }
     }
@@ -354,7 +370,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
         title:
             '${pack.version} · ${format.label}'
             '${transcriptsOnly ? ' · ${copy.offlineEditionAddTranscripts}' : ''}',
-        begin: () => _OfflineEditionJob(
+        initialMetered: metered,
+        begin: (approvedMetered) => _OfflineEditionJob(
           root: root,
           pack: pack,
           selection: selection,
@@ -363,7 +380,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
           focusBeds: focusBeds,
           includeBeds: includeBeds,
           transcriptsOnly: transcriptsOnly,
-          metered: metered,
+          metered: approvedMetered,
         ),
         run: (job) async {
           final transfer = transferFor?.call() ?? OfficialTransfer();
@@ -405,6 +422,46 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
       _job = null;
       unawaited(_restoreSelection(preserveSelection: true));
     }
+  }
+
+  OfflineEdition? _restorableParkedPack(_EditionIdentity identity) {
+    final (plan, transcriptsOnly) = identity;
+    final pack = widget.packs.where(
+      (candidate) => candidate.tag == plan.tag &&
+          candidate.manifest == plan.manifest &&
+          candidate.supports(plan.format),
+    ).firstOrNull;
+    if (pack == null ||
+        (plan.focusBeds && widget.focusBeds?.beds.isNotEmpty != true) ||
+        (plan.smartRevision != null &&
+            (!_canIncludeSmart(pack, plan.format) ||
+                widget.smartRevisionFor?.call(pack) != plan.smartRevision)) ||
+        (transcriptsOnly &&
+            widget.supplementFor(pack, plan.format, false) == null)) {
+      return null;
+    }
+    return pack;
+  }
+
+  void _resumeParked(_EditionIdentity identity) {
+    final pack = _pack;
+    if (pack == null ||
+        _editionIdentity(_selection(pack), identity.$2) != identity) return;
+    _queue.resume(identity: identity, metered: _metered);
+  }
+
+  void _restoreParkedOptions(_EditionIdentity identity, OfflineEdition pack) {
+    if (!_queue.parked || _queue.head?.identity != identity) return;
+    final plan = identity.$1;
+    setState(() {
+      _pack = pack;
+      _format = plan.format;
+      _includeFocusBeds = plan.focusBeds;
+      _includeSmartPlay = plan.smartRevision != null;
+      _metered = false;
+      _ready = _originalsReady = _partial = false;
+    });
+    unawaited(_reload());
   }
 
   Future<void> _remove(String tag) async {
@@ -536,13 +593,33 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
     final focusBytes = _wantsFocusBeds ? _bedBytes(widget.focusBeds!.beds) : 0;
     final total = originals + additional + focusBytes;
     final transferring = _busy && _job?._transfer != null;
+    final parkedIdentity = _queue.parked ? _queue.head?.identity : null;
+    final parkedSelection = parkedIdentity?.$1;
+    final sameParkedSelection =
+        parkedSelection != null &&
+        parkedSelection.tag == pack?.tag &&
+        parkedSelection.manifest == pack?.manifest &&
+        parkedSelection.format == _format;
+    final transcriptsRetry = parkedIdentity?.$2 == true;
+    final matchesParkedPlan = pack != null && parkedIdentity != null &&
+        _editionIdentity(_selection(pack), transcriptsRetry) == parkedIdentity;
+    final restorePack = parkedIdentity == null || matchesParkedPlan
+        ? null
+        : _restorableParkedPack(parkedIdentity);
+    final canManageFiles = !_loading && !_busy && !_queue.hasRequests;
+    final parkedFeedback = _queue.parkedFeedback;
+    final (visibleStatus, visibleStatusIsError) = parkedFeedback == null
+        ? (_status, _statusIsError)
+        : sameParkedSelection || !parkedFeedback.$2
+        ? parkedFeedback
+        : (null, false);
     final colors = Theme.of(context).colorScheme;
     final fraction = _transferFraction(_done, _total, _phase);
     return PopScope(
       canPop: !_busy || _job != null,
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.offlineEditionTitle)),
-        bottomNavigationBar: pack == null && _status == null
+        bottomNavigationBar: pack == null && visibleStatus == null
             ? null
             : Material(
                 color: colors.surfaceContainer,
@@ -562,12 +639,12 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           minHeight: 6,
                           value: fraction,
                         ),
-                      if (_status case final status?)
+                      if (visibleStatus case final status?)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Semantics(
                             liveRegion: true,
-                            child: _statusIsError
+                            child: visibleStatusIsError
                                 ? DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: colors.errorContainer,
@@ -618,13 +695,21 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                               : () => _job?._cancel(),
                           child: Text(l10n.offlineEditionPause),
                         )
-                      else if (_queue.parked)
+                      else if (parkedIdentity != null) ...[
+                        if (restorePack != null)
+                          OutlinedButton(
+                            onPressed: _loading ? null :
+                                () => _restoreParkedOptions(parkedIdentity, restorePack),
+                            child: Text(l10n.offlineEditionRestoreParkedOptions),
+                          ),
                         FilledButton(
-                          onPressed: _queue.resume,
+                          onPressed: matchesParkedPlan
+                              ? () => _resumeParked(parkedIdentity)
+                              : null,
                           child: Text(
-                            pack != null &&
-                                    _queue.head?.identity ==
-                                        (_selection(pack), false) &&
+                            transcriptsRetry
+                                ? l10n.offlineEditionResumeTranscripts
+                                : matchesParkedPlan &&
                                     _originalsReady &&
                                     _wantsFocusBeds &&
                                     _smartReady
@@ -633,7 +718,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                                 ? l10n.offlineEditionDownload
                                 : l10n.offlineEditionResume,
                           ),
-                        )
+                        ),
+                      ]
                       else if (!_loading && pack != null && !_ready)
                         FilledButton(
                           onPressed:
@@ -680,7 +766,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 ),
                 for (final tag in _downloads)
                   OutlinedButton.icon(
-                    onPressed: _busy || _loading ? null : () => _remove(tag),
+                    onPressed: canManageFiles ? () => _remove(tag) : null,
                     icon: const Icon(Icons.delete_outline),
                     label: Text(
                       l10n.offlineEditionRemoveTitle(_downloadVersion(tag)),
@@ -711,9 +797,10 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   onChanged: _editingLocked || _loading
                       ? null
                       : (value) {
-                          if (value == null) return;
+                          if (value == null || value == _pack) return;
                           setState(() {
                             _pack = value;
+                            _metered = false;
                             _ready = _originalsReady = false;
                             _partial = false;
                             if (!_queue.hasRequests) _done = 0;
@@ -743,6 +830,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                           if (format == null || format == _format) return;
                           setState(() {
                             _format = format;
+                            _metered = false;
                             _ready = _originalsReady = _partial = false;
                             if (!_queue.hasRequests) _done = _total = 0;
                             if (!_queue.hasRequests) _status = null;
@@ -789,6 +877,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         : (value) {
                             setState(() {
                               _includeFocusBeds = value ?? true;
+                              _metered = false;
                               if (!_queue.hasRequests) _status = null;
                             });
                             unawaited(_reload());
@@ -814,6 +903,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                         : (value) {
                             setState(() {
                               _includeSmartPlay = value ?? false;
+                              _metered = false;
                               _ready = _partial = false;
                               if (!_queue.hasRequests) _done = _total = 0;
                               if (!_queue.hasRequests) _status = null;
@@ -827,7 +917,8 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                 else if (!blocked)
                   Text(l10n.offlineEditionNoSmart),
                 if (blocked) Text(l10n.offlineEditionSmartUnavailable),
-                if (Platform.isAndroid)
+                if (widget.showAndroidMeteredOptionForTest ??
+                    Platform.isAndroid)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.offlineEditionMetered),
@@ -842,6 +933,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   ),
                 if (_queue.hasRequests) ...[
                   Text(l10n.offlineEditionQueueSession),
+                  Text(l10n.offlineEditionFileActionsQueued),
                   Text(_queue.head!.title),
                   if (_queue.pending.isNotEmpty)
                     for (final request in _queue.pending)
@@ -883,7 +975,7 @@ class _OfflineEditionsPageState extends State<OfflineEditionsPage> {
                   ),
                 if (_originalsReady && widget.export != null)
                   FilledButton(
-                    onPressed: _busy ? null : _export,
+                    onPressed: canManageFiles ? _export : null,
                     child: Text(l10n.offlineEditionCopy(_format.label)),
                   ),
               ],
@@ -960,12 +1052,14 @@ class _EditionRequest {
   const _EditionRequest({
     required this.identity,
     required this.title,
+    required this.initialMetered,
     required this.begin,
     required this.run,
   });
   final _EditionIdentity identity;
   final String title;
-  final _OfflineEditionJob Function() begin;
+  final bool initialMetered;
+  final _OfflineEditionJob Function(bool metered) begin;
   final Future<void> Function(_OfflineEditionJob) run;
 }
 
@@ -977,6 +1071,9 @@ class _EditionQueue extends ChangeNotifier {
   final _requests = <_EditionRequest>[];
   _OfflineEditionJob? job;
   bool parked = false;
+  // A reopened chooser has no active job to supply the pause/failure reason.
+  // Keep only its copy in memory with the existing parked request.
+  (_EditionMessage?, bool)? parkedFeedback;
   bool get hasRequests => _requests.isNotEmpty;
   _EditionRequest? get head => _requests.firstOrNull;
   Iterable<_EditionRequest> get pending => _requests.skip(1);
@@ -996,16 +1093,19 @@ class _EditionQueue extends ChangeNotifier {
     if (_requests.remove(request)) notifyListeners();
   }
 
-  void resume() {
-    if (!parked || job != null) return;
+  void resume({required _EditionIdentity identity, required bool metered}) {
+    if (!parked || job != null || head?.identity != identity) return;
     parked = false;
-    unawaited(_run());
+    parkedFeedback = null;
+    unawaited(_run(meteredForHead: metered));
   }
 
-  Future<void> _run() async {
+  Future<void> _run({bool? meteredForHead}) async {
     if (job != null || parked || _requests.isEmpty) return;
     final request = _requests.first;
-    final active = request.begin();
+    // A retry override is one attempt on this head. Waiting jobs use only
+    // the choice explicitly associated with their own enqueue action.
+    final active = request.begin(meteredForHead ?? request.initialMetered);
     job = active;
     notifyListeners();
     try {
@@ -1017,6 +1117,9 @@ class _EditionQueue extends ChangeNotifier {
     } catch (_) {
       parked = true;
     } finally {
+      if (parked) {
+        parkedFeedback = (active._status, active._statusIsError);
+      }
       job = null;
       notifyListeners();
     }

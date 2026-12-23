@@ -453,10 +453,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       _status = null;
     });
     try {
+      ReminderReceipt? receipt;
       if (discard) {
         await pending.discard(store.root);
       } else {
-        await pending.apply(
+        receipt = await pending.apply(
           store: store,
           platform: platform,
           now: widget.now,
@@ -468,7 +469,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
       if (!mounted) return;
       await _load();
       if (mounted && !discard) {
-        setState(() => _status = (copy) => copy.reminderBackupApplied);
+        setState(() {
+          _status = (copy) => (receipt?.inexactFallback ?? 0) > 0
+              ? copy.reminderInexact
+              : copy.reminderBackupApplied;
+        });
       }
     } on ReminderValidationFailure catch (error) {
       if (mounted)

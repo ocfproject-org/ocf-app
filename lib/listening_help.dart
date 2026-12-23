@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
+import 'l10n/native_help_copy.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
+import 'translation_report.dart';
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -55,6 +58,7 @@ enum AppHelpTopic {
   listen('app-start'),
   player('app-player'),
   quickPlay('app-quick-play'),
+  previewUpdates('app-preview-updates'),
   smartPlay('app-smart-play'),
   offline('app-offline'),
   stereo('app-stereo'),
@@ -75,6 +79,7 @@ enum AppHelpTopic {
     listen => strings.helpTopicListen,
     player => strings.helpTopicPlayer,
     quickPlay => strings.quickPlay,
+    previewUpdates => strings.directUpdateTitle,
     smartPlay => strings.helpTopicSmartPlay,
     offline => strings.helpTopicOffline,
     stereo => strings.helpTopicStereo,
@@ -134,8 +139,17 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
-List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
-  _appGuides.first,
+List<HelpArticle> _allAppGuides(
+  AppLocalizations copy, {
+  bool regularLocaleAvailable = false,
+}) => [
+  _localNativeGuide(copy, _appGuides.first),
+  if (regularLocaleAvailable)
+    _nativeGuide('app-language', copy.languageLabel, [
+      _nativeSection('personal-practice', copy.helpTopicPractice, [
+        copy.regularLanguageHelp,
+      ]),
+    ]),
   _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
@@ -148,10 +162,105 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpQuickPlayUntimed,
     ]),
   ]),
-  ..._appGuides.skip(1),
+  _nativeGuide(AppHelpTopic.previewUpdates.id, copy.directUpdateTitle, [
+    _nativeSection('check-for-updates', copy.directUpdateCheck, [
+      copy.helpPreviewUpdatesCheck,
+      copy.helpPreviewUpdatesPreferences,
+    ]),
+    _nativeSection('read-and-update', copy.directUpdateRelease, [
+      copy.helpPreviewUpdatesRelease,
+      copy.helpPreviewUpdatesKeepData,
+    ]),
+  ]),
+  if (Platform.isWindows)
+    _nativeGuide('app-windows-setup-updates', copy.winUpdateHelpTitle, [
+      _nativeSection('windows-setup-check', copy.winUpdateHelpTitle, [
+        copy.winUpdateHelpCheck,
+        copy.winUpdateHelpConsent,
+      ]),
+    ]),
+  for (final article in _appGuides.skip(1).map((guide) => _localNativeGuide(copy, guide)))
+    if (article.id == AppHelpTopic.create.id)
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
+            copy.helpTimelineSounds,
+            copy.helpTimelineClock,
+          ]),
+        ],
+      )
+    else
+      article,
 ];
 
+/// Complete native article registry for regression checks and contextual help.
+List<HelpArticle> appHelpGuides(AppLocalizations copy) => _allAppGuides(copy);
+
+String? _helpLocale(AppLocalizations copy) =>
+    switch (copy.localeName.replaceAll('_', '-')) {
+      'es' => 'es',
+      'pt-BR' => 'pt-BR',
+      _ => null,
+    };
+
+NativeHelpArticleCopy? _completeNativeCopy(
+  AppLocalizations copy,
+  HelpArticle english,
+) {
+  final localized = nativeHelpCopy[_helpLocale(copy)]?[english.id];
+  if (localized == null ||
+      localized.sections.length != english.sections.length) {
+    return null;
+  }
+  for (final section in english.sections) {
+    final translated = localized.sections[section.id];
+    if (translated == null ||
+        translated.title.trim().isEmpty ||
+        translated.paragraphs.length != section.blocks.length ||
+        translated.paragraphs.any((p) => p.trim().isEmpty)) {
+      return null;
+    }
+  }
+  return localized;
+}
+
+HelpArticle _localNativeGuide(AppLocalizations copy, HelpArticle english) {
+  final localized = _completeNativeCopy(copy, english);
+  if (localized == null) return english;
+  final terms = {
+    'preparationTitle': copy.guidePreparationTitle,
+    'playTab': copy.tabPlay,
+    'browseOfficial': copy.browseOfficial,
+    'settingsTab': copy.tabSettings,
+    'realityChecks': copy.realityChecks,
+    'sharedVoice': copy.sharedVoice,
+    'buildPersonalFunction': copy.buildPersonalFunction,
+    'backupPrepare': copy.backupPrepare,
+    'backupChooseDestination': copy.backupChooseDestination,
+    'backupAllPortable': copy.backupAllPortable,
+    'myMorning': copy.myMorning,
+    'recAffirmations': copy.recAffirmations,
+  };
+  String resolve(String text) => text.replaceAllMapped(
+    RegExp(r'\{\{([a-zA-Z]+)\}\}'),
+    (match) => terms[match[1]]!,
+  );
+  return _nativeGuide(english.id, localized.title, [
+    for (final section in english.sections)
+      _nativeSection(section.id, localized.sections[section.id]!.title, [
+        for (final paragraph in localized.sections[section.id]!.paragraphs)
+          resolve(paragraph),
+      ]),
+  ]);
+}
+
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
+const _previewUpdateScreenshot =
+    'docs/screenshots/android-preview-app-update-available.png';
 
 final _appGuides = [
   _nativeGuide('app-start', 'Start here in the app', [
@@ -266,7 +375,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-backup', 'Back up or restore app data', [
     _nativeSection('safe-restore', 'Review before restoring', [
-      'Tap Prepare an app backup and choose what to include before preparation starts. Watch the current step, review the settings and categories, and use Save backup as… to keep a copy outside the app. Keep the file private because it can contain your own settings and recordings.',
+      'Tap Prepare an app backup and review what to include. Choose save location before preparation. OCF prepares, saves, and verifies the file there without a second picker, then shows you where it went. Keep the file private because it can contain your own settings and recordings.',
       'Choose All portable data when you want to restore My Morning pins from a full backup. Review what will enter your Library before you confirm. If an older backup only brought back the audio, choose that voice recording in Record affirmations and save it with the My Morning pin enabled.',
     ]),
   ]),
@@ -287,8 +396,9 @@ final _appGuides = [
 ];
 
 final class ListeningHelp {
-  ListeningHelp._(this.source, this.articles);
+  ListeningHelp._(this.source, this.articles, {this.locale});
   final String source;
+  final String? locale;
   final List<HelpArticle> articles;
   static const _asset = 'assets/help/listening-help.json';
 
@@ -385,20 +495,149 @@ final class ListeningHelp {
     return ListeningHelp._(raw['source'] as String, articles);
   }
 
+  /// Overlays only rendered text. Canonical section identities/import origins
+  /// and all vetted URLs come from the English snapshot, never translated data.
+  ListeningHelp localized(
+    String value, {
+    required String tag,
+    required String preparationTitle,
+  }) {
+    const bad = FormatException('Invalid bundled guide translation.');
+    if (value.length > 128 * 1024) throw bad;
+    final data = jsonDecode(value);
+    if (data is! Map<String, dynamic> ||
+        data['schema'] != 1 ||
+        data['source'] != source ||
+        data['locale'] != tag) {
+      throw bad;
+    }
+
+    Map<String, dynamic> exactMap(Object? input, Iterable<String> keys) {
+      if (input is! Map<String, dynamic> ||
+          input.length != keys.length ||
+          !keys.every(input.containsKey)) {
+        throw bad;
+      }
+      return input;
+    }
+
+    String copy(Object? input, {bool empty = false}) {
+      if (input is! String ||
+          input.length > 10000 ||
+          (!empty && input.trim().isEmpty)) {
+        throw bad;
+      }
+      final result = input.replaceAll('{{preparationTitle}}', preparationTitle);
+      if (result.contains('{{')) throw bad;
+      return result;
+    }
+
+    final translations = exactMap(data['articles'], articles.map((a) => a.id));
+    return ListeningHelp._(source, [
+      for (final article in articles)
+        () {
+          final localized = exactMap(translations[article.id], [
+            'title',
+            'sections',
+          ]);
+          final sections = exactMap(
+            localized['sections'],
+            article.sections.map((section) => section.id),
+          );
+          return (
+            id: article.id,
+            title: copy(localized['title']),
+            uri: article.uri,
+            sections: List<HelpSection>.unmodifiable([
+              for (final section in article.sections)
+                () {
+                  final entry = exactMap(sections[section.id], [
+                    'title',
+                    'blocks',
+                  ]);
+                  final blocks = entry['blocks'];
+                  if (blocks is! List ||
+                      blocks.length != section.blocks.length) {
+                    throw bad;
+                  }
+                  return (
+                    id: section.id,
+                    title: copy(entry['title'], empty: section.title.isEmpty),
+                    blocks: List<HelpBlock>.unmodifiable([
+                      for (final (index, english) in section.blocks.indexed)
+                        () {
+                          final block = blocks[index];
+                          if (block is! List ||
+                              block.length != english.links.length + 1) {
+                            throw bad;
+                          }
+                          return (
+                            text: copy(block.first),
+                            links: List<HelpLink>.unmodifiable([
+                              for (final (i, link) in english.links.indexed)
+                                (label: copy(block[i + 1]), uri: link.uri),
+                            ]),
+                          );
+                        }(),
+                    ]),
+                  );
+                }(),
+            ]),
+          );
+        }(),
+    ], locale: tag);
+  }
+
   List<({HelpArticle article, HelpSection section})> search(
     String query, {
     Iterable<HelpArticle>? within,
   }) {
-    final terms = query.toLowerCase().trim().split(RegExp(r'\s+'));
+    String normalize(String input) {
+      final lower = input.toLowerCase();
+      if (locale == null) return lower;
+      return lower
+          .replaceAllMapped(
+            RegExp('[áàâãäéèêëíìîïóòôõöúùûü]'),
+            (match) => const {
+              'á': 'a',
+              'à': 'a',
+              'â': 'a',
+              'ã': 'a',
+              'ä': 'a',
+              'é': 'e',
+              'è': 'e',
+              'ê': 'e',
+              'ë': 'e',
+              'í': 'i',
+              'ì': 'i',
+              'î': 'i',
+              'ï': 'i',
+              'ó': 'o',
+              'ò': 'o',
+              'ô': 'o',
+              'õ': 'o',
+              'ö': 'o',
+              'ú': 'u',
+              'ù': 'u',
+              'û': 'u',
+              'ü': 'u',
+            }[match[0]]!,
+          )
+          .replaceAll('ç', 'c');
+    }
+
+    final terms = normalize(query).trim().split(RegExp(r'\s+'));
     return [
       for (final article in within ?? articles)
         for (final section in article.sections)
           if (terms.every(
-            (term) => [
-              article.title,
-              section.title,
-              ...section.blocks.map((block) => block.text),
-            ].join(' ').toLowerCase().contains(term),
+            (term) => normalize(
+              [
+                article.title,
+                section.title,
+                ...section.blocks.map((block) => block.text),
+              ].join(' '),
+            ).contains(term),
           ))
             (article: article, section: section),
     ];
@@ -419,6 +658,9 @@ final class ListeningHelp {
   }
 }
 
+Future<String> _loadReference(String tag) =>
+    rootBundle.loadString('assets/help/listening-help-$tag.json');
+
 Future<bool> _external(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
@@ -426,24 +668,56 @@ class ListeningHelpPage extends StatefulWidget {
   const ListeningHelpPage({
     super.key,
     this.load = ListeningHelp.load,
+    this.loadReference = _loadReference,
     this.open = _external,
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
+  final Future<String> Function(String) loadReference;
   final Future<bool> Function(Uri) open;
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final bool regularLocaleAvailable;
 
   @override
   State<ListeningHelpPage> createState() => _ListeningHelpPageState();
 }
 
 class _ListeningHelpPageState extends State<ListeningHelpPage> {
-  late final snapshot = widget.load();
+  late final _english = widget.load();
+  Future<ListeningHelp>? _snapshot;
+  String? _activeLocale;
   String query = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final copy = ocfStrings(context);
+    final next = _helpLocale(copy);
+    if (_snapshot == null || next != _activeLocale) {
+      _activeLocale = next;
+      _snapshot = next == null ? _english : _translated(next, copy);
+    }
+  }
+
+  Future<ListeningHelp> _translated(String tag, AppLocalizations copy) async {
+    final english = await _english;
+    try {
+      return english.localized(
+        await widget.loadReference(tag),
+        tag: tag,
+        preparationTitle: copy.guidePreparationTitle,
+      );
+    } on FormatException {
+      return english;
+    } on FlutterError {
+      return english;
+    }
+  }
 
   void _read(ListeningHelp help, HelpArticle article, [String? fragment]) {
     Navigator.of(context).push<void>(
@@ -451,6 +725,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         builder: (_) => _ArticlePage(
           article: article,
           fragment: fragment,
+          localizedReference: help.locale != null,
+          regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
           openRelated: switch (article.id) {
@@ -508,19 +784,24 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
       ),
       body: SafeArea(
         child: FutureBuilder(
-          future: snapshot,
+          future: _snapshot,
           builder: (context, result) {
             final help = result.data;
-            if (result.hasError) {
+            if (result.connectionState == ConnectionState.done &&
+                result.hasError) {
               return Center(child: Text(l10n.helpLoadFailed));
             }
-            if (help == null)
+            if (help == null || result.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
+            }
             final references = help.articles.where(
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
-            final appGuides = _allAppGuides(l10n);
+            final appGuides = _allAppGuides(
+              l10n,
+              regularLocaleAvailable: widget.regularLocaleAvailable,
+            );
             final searching = query.trim().isNotEmpty;
             final results = searching
                 ? help.search(query, within: [...appGuides, ...references])
@@ -529,7 +810,8 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(l10n.helpIntro),
-                if (!l10n.localeName.startsWith('en'))
+                if (_helpLocale(l10n) == null &&
+                    !l10n.localeName.startsWith('en'))
                   Text(l10n.helpEnglishGuideNotice),
                 const SizedBox(height: 12),
                 TextField(
@@ -583,6 +865,8 @@ class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
     this.fragment,
+    this.regularLocaleAvailable = false,
+    this.localizedReference = false,
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
@@ -591,6 +875,8 @@ class _ArticlePage extends StatelessWidget {
   });
   final HelpArticle article;
   final String? fragment;
+  final bool regularLocaleAvailable;
+  final bool localizedReference;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
@@ -600,6 +886,11 @@ class _ArticlePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = ocfStrings(context);
+    final source = _appGuides
+        .where((guide) => guide.id == article.id)
+        .firstOrNull;
+    final missingNativeTranslation =
+        source != null && _completeNativeCopy(l10n, source) == null;
     final sectionOnly = fragment != null;
     final sections = sectionOnly
         ? article.sections.where((section) => section.id == fragment)
@@ -633,9 +924,22 @@ class _ArticlePage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.helpWebsitePlayerNote),
               ),
-            if (article.id != AppHelpTopic.quickPlay.id &&
+            if (((_helpLocale(l10n) == null &&
+                        article.id != AppHelpTopic.quickPlay.id) ||
+                    (article.uri != null && !localizedReference) ||
+                    missingNativeTranslation) &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
+            if (article.id == 'app-language' && regularLocaleAvailable)
+              TranslationReportEntry(
+                scope: TranslationReviewScope.forView(
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                  resolvedLocale: Localizations.localeOf(context).toLanguageTag(),
+                  provisional: true,
+                  contextId: 'app-language',
+                  surface: TranslationSurface.help,
+                ),
+              ),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
                 Semantics(
@@ -670,6 +974,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickPlayScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickPlayScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.previewUpdates.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _previewUpdateScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpPreviewUpdatesScreenshot,
                 ),
               ),
             if (openWebsiteGuide case final openWebsite?)

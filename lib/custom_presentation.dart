@@ -2,21 +2,30 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'l10n/app_localizations.dart';
+import 'l10n/playback_copy.dart';
 import 'media.dart';
 import 'mix.dart';
 import 'session_artwork.dart';
 import 'timeline.dart';
 
+typedef _LayerLabel = String Function(PlaybackCopy?);
+
 class CustomPresentation {
   CustomPresentation._(
     this.title,
-    this.layers,
+    this._layerLabels,
     this.timerSeconds, {
     this.isTimeline = false,
   });
 
   final String title;
-  final List<String> layers;
+  final List<_LayerLabel> _layerLabels;
+  List<String> get layers => layersFor(null);
+  List<String> layersFor(AppLocalizations? copy) {
+    final words = copy == null ? null : PlaybackCopy(copy);
+    return List.unmodifiable(_layerLabels.map((label) => label(words)));
+  }
   final int timerSeconds;
   final bool isTimeline;
 
@@ -27,10 +36,16 @@ class CustomPresentation {
     int timerSeconds,
   ) {
     const labels = ['Background', 'Tone track', 'Voice'];
-    String description(int lane, String label, String source) {
+    _LayerLabel description(
+      int lane,
+      String label,
+      String Function(PlaybackCopy?) source,
+    ) {
       final quiet = mix.gain(lane) == 0;
       final repeat = lane < 3 && mix.repeats[lane];
-      return '$label: $source${quiet ? ' (muted)' : ''}${repeat ? ' · loops' : ''}';
+      return (copy) => '${copy?.mixLayer(label) ?? label}: ${source(copy)}'
+          '${quiet ? (copy?.mutedSuffix ?? ' (muted)') : ''}'
+          '${repeat ? (copy?.repeatSuffix ?? ' · loops') : ''}';
     }
 
     return CustomPresentation._(
@@ -38,9 +53,9 @@ class CustomPresentation {
       List.unmodifiable([
         for (var i = 0; i < labels.length; i++)
           if (resolved[i] case final audio?)
-            description(i, labels[i], audio.title),
+            description(i, labels[i], (_) => audio.title),
         if (mix.noise case final noise?)
-          description(3, 'Noise', '${noise.name} noise'),
+          description(3, 'Noise', (copy) => copy?.noiseSource(noise.name) ?? '${noise.name} noise'),
       ]),
       timerSeconds,
     );
@@ -53,16 +68,16 @@ class CustomPresentation {
     timeline.title,
     List.unmodifiable([
       for (final (i, block) in timeline.blocks.indexed)
-        '${i + 1}. ${block.title} · ${frames[i] ~/ timelineRate}s'
+        (PlaybackCopy? copy) => '${i + 1}. ${block.title} · ${frames[i] ~/ timelineRate}s'
             '${block.focusLevel == null ? '' : ' · Focus ${block.focusLevel}'}'
-            '${block.sweepToNext ? ' · Stereo sweep out' : ''}',
+            '${block.sweepToNext ? ' · ${copy?.stereoSweep ?? 'Stereo sweep out'}' : ''}',
     ]),
     (timeline.limitFrames / timelineRate).ceil(),
     isTimeline: true,
   );
 
   String get coverSubtitle =>
-      '${layers.length} ${isTimeline ? 'building block' : 'audio layer'}${layers.length == 1 ? '' : 's'}';
+      '${_layerLabels.length} ${isTimeline ? 'building block' : 'audio layer'}${_layerLabels.length == 1 ? '' : 's'}';
 
   String? get timerLabel {
     if (timerSeconds <= 0) return null;
@@ -72,7 +87,8 @@ class CustomPresentation {
   }
 
   /// Render locally; the resulting image can also be embedded in an export.
-  Future<Uint8List?> makeCover() async {
+  Future<Uint8List?> makeCover({AppLocalizations? copy}) async {
+    final words = copy == null ? null : PlaybackCopy(copy);
     const size = 512.0;
     const purple = ui.Color(0xffc1adff);
     const mint = ui.Color(0xff51d6e9);
@@ -90,7 +106,7 @@ class CustomPresentation {
     );
     for (var i = 0; i < 4; i++) {
       final lane = i;
-      if (lane >= layers.length) break;
+      if (lane >= _layerLabels.length) break;
       final y = 112.0 + (lane * 30);
       final path = ui.Path()
         ..moveTo(46, y)
@@ -127,9 +143,9 @@ class CustomPresentation {
       canvas.drawParagraph(para, ui.Offset(44, y));
     }
 
-    text('OCF  /  CUSTOM SESSION', 48, 21, mint, 1);
+    text(words?.coverHeading ?? 'OCF  /  CUSTOM SESSION', 48, 21, mint, 1);
     text(title, 263, 50, const ui.Color(0xfff4f7ff), 2);
-    text(coverSubtitle, 426, 23, purple, 1);
+    text(words?.coverCount(isTimeline, _layerLabels.length) ?? coverSubtitle, 426, 23, purple, 1);
     final picture = recorder.endRecording();
     try {
       final image = await picture.toImage(size.toInt(), size.toInt());
