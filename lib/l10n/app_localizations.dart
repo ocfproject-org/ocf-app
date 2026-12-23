@@ -8977,7 +8977,7 @@ abstract class AppLocalizations {
   /// No description provided for @winUpdateWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.'**
+  /// **'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.'**
   String get winUpdateWaiting;
 
   /// No description provided for @winUpdateOpen.

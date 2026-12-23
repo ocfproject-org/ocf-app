@@ -135,15 +135,29 @@ Future<void> main() async {
     );
     yield LicenseEntryWithLineBreaks(const ['libFLAC'], notice);
   });
-  if (kReleaseMode && !kIsWeb && Platform.isAndroid &&
+  final localeChannel = Platform.isAndroid
+      ? (const bool.fromEnvironment('OCF_STORE_BUILD') ? 'play' : 'github-preview')
+      : Platform.isLinux
+      ? 'github-linux-deb'
+      : Platform.isWindows
+      ? 'github-windows-preview'
+      : Platform.isMacOS
+      ? 'apple-macos-preview'
+      : Platform.isIOS
+      ? 'apple-ios-preview'
+      : null;
+  // Apple unsigned macOS previews and iOS Simulator are intentionally debug
+  // builds. They still require a separately marked native package receipt.
+  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
+  if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
     WidgetsFlutterBinding.ensureInitialized();
     unawaited(resolveInstalledRegularLocales(
       enabled: true,
       platform: defaultTargetPlatform,
       isWeb: kIsWeb,
-      expectedChannel: const bool.fromEnvironment('OCF_STORE_BUILD')
-          ? 'play' : 'github-preview',
+      expectedChannel: localeChannel,
     ).then((admitted) {
       runApp(admitted == null ? const OcfPreview() : OcfPreview(
         languageChoices: admitted.languageChoices,
@@ -173,7 +187,7 @@ class OcfPreview extends StatefulWidget {
   final NativeEngine Function()? createEngine;
   final AppearanceStore appearance;
   final LanguageStore language;
-  // The default remains English; a verified ordinary Android payload or tests may inject other choices.
+  // The default remains English; a verified ordinary native payload or tests may inject other choices.
   final List<OcfLanguage> languageChoices;
   final PersonalDraftLoader? personalDraftLoader;
   final RegularLocaleContent? regularLocales;

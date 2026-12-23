@@ -104,8 +104,14 @@ class _Fixture {
     localized = {
       for (final path in regularLocalizedAssets.keys) path: _hash(files[path]!),
     };
-    final package = channel == 'play' ? 'org.ocfproject.ocf' : 'org.ocfproject.ocf.preview';
-    final code = channel == 'play' ? 23 : 2248;
+    final package = switch (channel) {
+      'play' => 'org.ocfproject.ocf',
+      'github-linux-deb' => 'ocf-preview',
+      'github-windows-preview' => 'ocf_preview.exe',
+      'apple-ios-preview' || 'apple-macos-preview' => 'org.ocfproject.ocfPreview',
+      _ => 'org.ocfproject.ocf.preview',
+    };
+    final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
     final version = channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
     final expected = {
       'schema': 1,
@@ -211,6 +217,48 @@ void main() {
     }
     fixture.native['package'] = 'org.ocfproject.ocf.labs';
     expect(await fixture.verify(), isNull);
+  });
+
+  test('desktop native channels admit only their own paired native receipt', () async {
+    for (final (platform, channel) in [
+      (TargetPlatform.linux, 'github-linux-deb'),
+      (TargetPlatform.windows, 'github-windows-preview'),
+    ]) {
+      final fixture = _Fixture(channel: channel);
+      expect(await fixture.verify(platform: platform), isNotNull);
+      expect(await fixture.verify(), isNull);
+      expect(await fixture.verify(platform: TargetPlatform.macOS), isNull);
+      expect(await fixture.verify(platform: TargetPlatform.iOS), isNull);
+      expect(await fixture.verify(platform: platform, web: true), isNull);
+      expect(await fixture.verify(platform: platform, enabled: false), isNull);
+      final other = platform == TargetPlatform.linux
+          ? TargetPlatform.windows : TargetPlatform.linux;
+      expect(await fixture.verify(platform: other), isNull);
+      fixture.native['receiptSha256'] = '0' * 64;
+      expect(await fixture.verify(platform: platform), isNull);
+    }
+  });
+
+  test('Apple native channels require their exact platform, bundle and build', () async {
+    for (final (platform, channel) in [
+      (TargetPlatform.macOS, 'apple-macos-preview'),
+      (TargetPlatform.iOS, 'apple-ios-preview'),
+    ]) {
+      final fixture = _Fixture(channel: channel);
+      expect(await fixture.verify(platform: platform), isNotNull);
+      final other = platform == TargetPlatform.macOS
+          ? TargetPlatform.iOS : TargetPlatform.macOS;
+      expect(await fixture.verify(platform: other), isNull);
+      expect(await fixture.verify(platform: TargetPlatform.android), isNull);
+      expect(await fixture.verify(platform: TargetPlatform.linux), isNull);
+      expect(await fixture.verify(platform: platform, web: true), isNull);
+      expect(await fixture.verify(platform: platform, enabled: false), isNull);
+      fixture.native['package'] = 'org.ocfproject.ocfPreview.other';
+      expect(await fixture.verify(platform: platform), isNull);
+      fixture.native['package'] = 'org.ocfproject.ocfPreview';
+      fixture.native['versionCode'] = '249';
+      expect(await fixture.verify(platform: platform), isNull);
+    }
   });
 
   test('missing, corrupt or partial data fails atomically, even with valid native proof', () async {
@@ -389,14 +437,20 @@ void main() {
   }
 
   final directory = Platform.environment['OCF_REGULAR_LOCALE_FIXTURES'];
-  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for both channels', () async {
+  test('actual full ordinary pair admits all 59 personal scripts and 783 affirmations for all six channels', () async {
     final files = <String, String>{
       for (final path in regularEnglishAssets.keys) path: File(path).readAsStringSync(),
       for (final path in regularLocalizedAssets.keys) path: File('$directory/$path').readAsStringSync(),
     };
-    for (final channel in ['github-preview', 'play']) {
-      final package = channel == 'play' ? 'org.ocfproject.ocf' : 'org.ocfproject.ocf.preview';
-      final code = channel == 'play' ? 23 : 2248;
+    for (final (platform, channel, package) in [
+      (TargetPlatform.android, 'github-preview', 'org.ocfproject.ocf.preview'),
+      (TargetPlatform.android, 'play', 'org.ocfproject.ocf'),
+      (TargetPlatform.linux, 'github-linux-deb', 'ocf-preview'),
+      (TargetPlatform.windows, 'github-windows-preview', 'ocf_preview.exe'),
+      (TargetPlatform.macOS, 'apple-macos-preview', 'org.ocfproject.ocfPreview'),
+      (TargetPlatform.iOS, 'apple-ios-preview', 'org.ocfproject.ocfPreview'),
+    ]) {
+      final code = channel == 'play' ? 23 : channel.startsWith('apple-') ? 248 : 2248;
       final version = channel == 'play' ? '0.1.0-alpha.248.1' : '0.1.0-alpha.248';
       final expected = {
         'schema': 1, 'channel': channel, 'package': package, 'status': 'provisional-text',
@@ -408,7 +462,7 @@ void main() {
       final marker = '${jsonEncode(_ordered(expected))}\n';
       files[regularLocaleReceiptPath] = marker;
       final content = await resolveInstalledRegularLocales(
-        enabled: true, platform: TargetPlatform.android, isWeb: false,
+        enabled: true, platform: platform, isWeb: false,
         expectedChannel: channel, bundle: _Bundle(files),
         readNative: () async => {
           'channel': channel, 'package': package, 'appRevision': 'a' * 40,

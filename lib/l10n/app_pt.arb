@@ -1453,7 +1453,7 @@
   "winUpdateDownload": "Baixar instalador",
   "winUpdateCopyInstaller": "Copiar caminho do instalador",
   "winUpdatePathCopied": "Caminho copiado. Abra o instalador no Explorador de Arquivos e siga as instruções do Windows.",
-  "winUpdateWaiting": "Aguardando o Windows. Se aparecer um aviso de segurança, confira-o lá. Não abra uma segunda cópia.",
+  "winUpdateWaiting": "Aguardando o Windows. Verifique na barra de tarefas se há um aviso de segurança ou do instalador e confira-o lá. Você pode fechar esta janela e continuar usando o OCF enquanto o Windows responde. Não abra uma segunda cópia.",
   "winUpdateOpen": "Abrir o instalador do Windows",
   "winUpdateUnsigned": "Este instalador não é assinado. O download foi comparado com o SHA-256 publicado no GitHub; isso não é uma assinatura do fornecedor. O Windows pode mostrar um aviso de segurança. Salve seu trabalho e feche o OCF normalmente quando o instalador pedir. Nada será fechado automaticamente.",
   "winUpdateNotes": "Novidades da versão {version}",

@@ -41,3 +41,6 @@ if(DEFINED ENV{OCF_LINUX_VISUALIZER_PREFIX})
   target_link_libraries(${BINARY_NAME} PRIVATE
     "${OCF_PM_PREFIX}/build/src/libprojectM/libprojectM-4.so" EGL GLESv2 PkgConfig::OCF_ORIGINAL)
 endif()
+
+include("${CMAKE_SOURCE_DIR}/../native/desktop_locale_evidence.cmake")
+ocf_desktop_locale_evidence(${BINARY_NAME} "github-linux-deb" "ocf-preview")

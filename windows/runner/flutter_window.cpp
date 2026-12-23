@@ -35,6 +35,28 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> locale_channel(
+      flutter_controller_->engine()->messenger(), "org.ocfproject.ocf/desktop-locale",
+      &flutter::StandardMethodCodec::GetInstance());
+  locale_channel.SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() != "regularLocaleEvidence") {
+      result->NotImplemented();
+      return;
+    }
+#ifdef OCF_DESKTOP_LOCALE_EVIDENCE
+    const flutter::EncodableMap evidence{
+      {flutter::EncodableValue("channel"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_CHANNEL)},
+      {flutter::EncodableValue("package"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_PACKAGE)},
+      {flutter::EncodableValue("appRevision"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_REVISION)},
+      {flutter::EncodableValue("versionName"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_VERSION)},
+      {flutter::EncodableValue("versionCode"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_BUILD)},
+      {flutter::EncodableValue("receiptSha256"), flutter::EncodableValue(OCF_DESKTOP_LOCALE_DIGEST)},
+    };
+    result->Success(flutter::EncodableValue(evidence));
+#else
+    result->Success();
+#endif
+  });
   flutter::MethodChannel<flutter::EncodableValue> setup_channel(
       flutter_controller_->engine()->messenger(), "ocf/windows-setup-update",
       &flutter::StandardMethodCodec::GetInstance());

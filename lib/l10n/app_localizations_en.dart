@@ -5357,7 +5357,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get winUpdateWaiting =>
-      'Waiting for Windows. If a security prompt appears, review it there. Do not open a second copy.';
+      'Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.';
 
   @override
   String get winUpdateOpen => 'Open Windows setup';
