@@ -1,0 +1,28 @@
+name: Ordinary release wiring static contract
+
+on:
+  push:
+    branches: [test/ordinary-release-wiring-contract-20261223]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static package wiring and inert workflow patch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Check exact product helper tests and patch in scratch
+        run: |
+          python3 -m unittest discover -v -s packaging/tests -p test_ordinary_release_wiring.py
+          python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_register.py
+          python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_payload.py
+          python3 packaging/check-release-fragments.py
+          git diff --exit-code -- .github/workflows/app-release-candidates.yml release-notes/fragments
