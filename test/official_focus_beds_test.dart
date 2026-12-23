@@ -353,13 +353,13 @@ void main() {
     final bed = OfficialFocusBed.decode(_catalog([_row(10)])).single;
     final queue = QuickPresetDownloads(android: true);
     addTearDown(queue.dispose);
-    final gate = Completer<void>();
     final finish = Completer<void>();
+    late OfficialTransfer activeTransfer;
+    late void Function(int, int) reportProgress;
     final task = queue.download([bed], (bed, transfer, progress) async {
+      activeTransfer = transfer;
+      reportProgress = progress;
       progress(1, 2);
-      await gate.future;
-      expect(transfer.cancelled, isFalse);
-      progress(3, 4);
       await finish.future;
       return LocalAudio(bed.sha, 'flac', bed.title, MediaRole.signalBed, 1200);
     }, lookupAppLocalizations(const Locale('en')), batch: false);
@@ -382,10 +382,24 @@ void main() {
     expect(calls.last.arguments['title'], portuguese.quickPlay);
     expect(calls.last.arguments['status'], portuguese.quickPresetDownloading(bed.displayTitle(portuguese), 1, 1));
     expect(calls.last.arguments['percent'], 50);
-    gate.complete();
+    // Drive the saved transfer's actual progress callback from the test's
+    // zone, outside pump: the queue catches errors from the save callback,
+    // so matchers inside that callback can be mistaken for transfer failures.
+    expect(queue.busy, isTrue);
+    expect(activeTransfer.cancelled, isFalse);
+    final beforeProgress = calls.length;
+    reportProgress(3, 4);
     await tester.pump();
-    expect(calls.last.arguments['title'], portuguese.quickPlay);
-    expect(calls.last.arguments['percent'], 75);
+    expect(queue.busy, isTrue);
+    expect(queue.progress, .75);
+    final updates = calls.skip(beforeProgress).toList();
+    expect(updates.where((call) => call.method == 'startOfficialPackDownloadService' ||
+        call.method == 'stopOfficialPackDownloadService'), isEmpty);
+    final update = updates.singleWhere((call) => call.method == 'progressOfficialPackDownloadService');
+    expect(update.arguments['token'], 'test-token');
+    expect(update.arguments['title'], portuguese.quickPlay);
+    expect(update.arguments['status'], portuguese.quickPresetDownloading(bed.displayTitle(portuguese), 1, 1));
+    expect(update.arguments['percent'], 75);
     final english = lookupAppLocalizations(const Locale('en'));
     queue.updateNotificationCopy(english);
     await tester.pump();

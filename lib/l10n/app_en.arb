@@ -3454,5 +3454,19 @@
   "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
   "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
   "timelineErrorNamedSize": "This session recipe is too large.",
-  "timelineErrorNamedIdentity": "Saved session does not match its ID."
+  "timelineErrorNamedIdentity": "Saved session does not match its ID.",
+  "settingsLocationSemantics": "Location: {path}",
+  "reminderCustomEditTitle": "Edit custom check",
+  "reminderCustomEditorHelp": "Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.",
+  "reminderCustomNameLabel": "Check name",
+  "reminderCustomPromptLabel": "What to check",
+  "reminderCustomUse": "Use this check",
+  "reminderCustomInvalid": "Enter a short name and a one-line instruction for your check.",
+  "@settingsLocationSemantics": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  }
 }
