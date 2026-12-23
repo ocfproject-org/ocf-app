@@ -4492,6 +4492,90 @@ abstract class AppLocalizations {
   /// **'This screen could not finish loading. For details, open Settings → About OCF → App diagnostics.'**
   String get diagFallback;
 
+  /// No description provided for @maintenanceDiagSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF app issue'**
+  String get maintenanceDiagSubject;
+
+  /// No description provided for @maintenanceDiagGitHubBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the report you reviewed in OCF here. Add your steps and check for private details before posting.'**
+  String get maintenanceDiagGitHubBody;
+
+  /// No description provided for @maintenanceDiagNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get maintenanceDiagNotRecorded;
+
+  /// No description provided for @maintenanceDiagOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get maintenanceDiagOther;
+
+  /// No description provided for @maintenanceDiagWhatHappened.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened:'**
+  String get maintenanceDiagWhatHappened;
+
+  /// No description provided for @maintenanceDiagWhatExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'What I expected:'**
+  String get maintenanceDiagWhatExpected;
+
+  /// No description provided for @maintenanceDiagSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps to reproduce:'**
+  String get maintenanceDiagSteps;
+
+  /// No description provided for @maintenanceDiagVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'OCF version: {version} (build {build})'**
+  String maintenanceDiagVersion(String version, String build);
+
+  /// No description provided for @maintenanceDiagOS.
+  ///
+  /// In en, this message translates to:
+  /// **'OS: {platform} {release}'**
+  String maintenanceDiagOS(String platform, String release);
+
+  /// No description provided for @maintenanceDiagArch.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture: {arch}'**
+  String maintenanceDiagArch(String arch);
+
+  /// No description provided for @maintenanceDiagRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent diagnostic events (newest first):'**
+  String get maintenanceDiagRecent;
+
+  /// No description provided for @maintenanceDiagNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events recorded.'**
+  String get maintenanceDiagNoEvents;
+
+  /// No description provided for @maintenanceDiagNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What I was trying to do:\n{note}\n'**
+  String maintenanceDiagNote(String note);
+
+  /// No description provided for @maintenanceDiagDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device make/model: {device}'**
+  String maintenanceDiagDevice(String device);
+
   /// No description provided for @recMicDenied.
   ///
   /// In en, this message translates to:

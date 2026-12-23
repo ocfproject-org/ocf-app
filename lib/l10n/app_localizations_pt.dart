@@ -2783,6 +2783,60 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível terminar de carregar esta tela. Para mais detalhes, abra Configurações → Sobre o OCF → Diagnóstico do aplicativo.';
 
   @override
+  String get maintenanceDiagSubject => 'Problema no app do OCF';
+
+  @override
+  String get maintenanceDiagGitHubBody =>
+      'Cole aqui o relatório que você revisou no OCF. Adicione os passos e confira se não há dados privados antes de publicar.';
+
+  @override
+  String get maintenanceDiagNotRecorded => 'Não registrado';
+
+  @override
+  String get maintenanceDiagOther => 'Outro';
+
+  @override
+  String get maintenanceDiagWhatHappened => 'O que aconteceu:';
+
+  @override
+  String get maintenanceDiagWhatExpected => 'O que eu esperava:';
+
+  @override
+  String get maintenanceDiagSteps => 'Passos para reproduzir o problema:';
+
+  @override
+  String maintenanceDiagVersion(String version, String build) {
+    return 'Versão do OCF: $version (build $build)';
+  }
+
+  @override
+  String maintenanceDiagOS(String platform, String release) {
+    return 'Sistema operacional: $platform $release';
+  }
+
+  @override
+  String maintenanceDiagArch(String arch) {
+    return 'Arquitetura: $arch';
+  }
+
+  @override
+  String get maintenanceDiagRecent =>
+      'Eventos recentes de diagnóstico (mais recentes primeiro):';
+
+  @override
+  String get maintenanceDiagNoEvents => 'Nenhum evento registrado.';
+
+  @override
+  String maintenanceDiagNote(String note) {
+    return 'O que eu estava tentando fazer:\n$note\n';
+  }
+
+  @override
+  String maintenanceDiagDevice(String device) {
+    return 'Marca e modelo do dispositivo: $device';
+  }
+
+  @override
   String get recMicDenied =>
       'O acesso ao microfone não foi concedido. Você ainda pode reproduzir áudio.';
 

@@ -57,6 +57,7 @@ class MixWebsiteBackupCopy {
 
   String web(String english) => switch (english) {
     "Website backups" => _pick(english, "Copias de seguridad del sitio web", "Backups do site"),
+    "OCF website backups" => _pick(english, "Copias de seguridad del sitio web de OCF", "Backups do site do OCF"),
     "Bring your OCF website data into the app from a backup file. Nothing is uploaded." => _pick(english, "Importa a la app los datos del sitio web de OCF desde una copia de seguridad. No se sube nada.", "Importe os dados do site do OCF para o app a partir de um arquivo de backup. Nada é enviado."),
     "Choose website backup" => _pick(english, "Elegir copia de seguridad del sitio web", "Escolher backup do site"),
     "Checking backup" => _pick(english, "Revisando la copia de seguridad", "Verificando backup"),
@@ -96,6 +97,52 @@ class MixWebsiteBackupCopy {
     "Custom cue" => _pick(english, "Indicación personalizada", "Comando personalizado"),
     _ => english,
   };
+
+  /// Preserve platform detail in the established English UI, but do not
+  /// leak an English platform error into an explicitly localized screen.
+  String pickerFailure(String? detail) =>
+      languageTag == 'es' || languageTag == 'pt-BR'
+      ? web('The document picker could not read the backup.')
+      : detail ?? web('The document picker could not read the backup.');
+
+  String _theme(Object? name) => switch (name) {
+    'system' => _pick('system', 'Sistema', 'Sistema'),
+    'light' => _pick('light', 'Claro', 'Claro'),
+    'dark' => _pick('dark', 'Oscuro', 'Escuro'),
+    'black' => _pick('black', 'Negro', 'Preto'),
+    _ => name.toString(),
+  };
+
+  String savedPreferences(Object? theme, Object? edition, Object? format) {
+    final shownTheme = _theme(theme);
+    final shownEdition = edition == 'latest'
+        ? _pick('latest', 'Más reciente', 'Mais recente')
+        : edition.toString();
+    return _pick(
+      'Theme: $shownTheme · Edition: $shownEdition · Format: $format',
+      'Tema: $shownTheme · Edición: $shownEdition · Formato: $format',
+      'Tema: $shownTheme · Edição: $shownEdition · Formato: $format',
+    );
+  }
+
+  String smartMode(Object? mode) => switch (mode) {
+    'standard' => _pick('standard', 'Estándar', 'Padrão'),
+    'full' => _pick('full', 'Completo', 'Completo'),
+    'experienced' => _pick('experienced', 'Con experiencia', 'Experiente'),
+    'advanced' => _pick('advanced', 'Avanzado', 'Avançado'),
+    _ => mode.toString(),
+  };
+
+  String smartDefault(Object? mode) {
+    final shown = mode == null ? web('None') : smartMode(mode);
+    return _pick('Default: $shown', 'Predeterminado: $shown', 'Padrão: $shown');
+  }
+
+  String guideReference(String locale, String fingerprint) => _pick(
+    'Guide · $locale · $fingerprint',
+    'Guía · $locale · $fingerprint',
+    'Guia · $locale · $fingerprint',
+  );
 
   String section(bool hide, String name, int count) => hide
     ? _pick(
