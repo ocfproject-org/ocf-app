@@ -1,0 +1,37 @@
+name: Windows pending setup guidance (no publication)
+on:
+  push:
+    branches: [test/windows-update-pending-guidance-20261223]
+permissions:
+  contents: read
+env:
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+jobs:
+  pending-guidance:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/test/windows-update-pending-guidance-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Flutter
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify generated locales and dependencies
+        run: |
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+          python3 packaging/check-release-fragments.py
+      - name: Verify actual update dialog pending, dismiss, reopen and no duplicate
+        run: |
+          flutter test --no-pub test/windows_setup_update_test.dart --reporter expanded
