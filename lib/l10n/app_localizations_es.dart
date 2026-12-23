@@ -1932,6 +1932,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo completar la operación de copia de seguridad. Comprueba el espacio disponible e inténtalo de nuevo.';
 
   @override
+  String get maintenanceBackupInvalid =>
+      'No se pudo verificar esta copia de seguridad. Comprueba el archivo y vuelve a revisarlo.';
+
+  @override
   String get backupExportCopying =>
       'Copiando los datos para la copia de seguridad';
 
