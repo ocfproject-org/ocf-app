@@ -159,7 +159,8 @@ void main() {
       await _show(tester, copy.diagReportText);
       final reportWidget = find.byWidgetPredicate(
         (w) =>
-            w is SelectableText && (w.data?.contains('Architecture:') ?? false),
+            w is SelectableText &&
+            (w.data?.contains(copy.maintenanceDiagArch('')) ?? false),
       );
       await tester.scrollUntilVisible(
         reportWidget,
@@ -167,13 +168,70 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final report = tester.widget<SelectableText>(reportWidget).data!;
-      expect(report, contains('OCF version: 0.1.0-alpha.98 (build 98)'));
+      expect(
+        report,
+        contains(
+          locale.languageCode == 'es'
+              ? 'Versión de OCF: 0.1.0-alpha.98 (compilación 98)'
+              : 'Versão do OCF: 0.1.0-alpha.98 (build 98)',
+        ),
+      );
+      expect(report, isNot(contains('What happened:')));
+      expect(report, contains(copy.maintenanceDiagWhatHappened));
+      expect(report, contains(copy.maintenanceDiagWhatExpected));
+      expect(report, contains(copy.maintenanceDiagSteps));
+      expect(report, contains(copy.maintenanceDiagRecent));
       expect(report, contains('official-detail / open / requested'));
       expect(report, isNot(contains('Synthetic device')));
       await _tapVisible(tester, copy.diagCopy);
       expect(copied, [report]);
       expect(launched, isEmpty);
       expect(modelReads, 0);
+
+      // The exact reviewed localized text is handed off only by a user tap.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+      // InputDecoration text is painted as a label, not a tappable button.
+      // Locate the actual editable control and assert its localized label.
+      final noteField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == copy.diagNoteLabel,
+      );
+      await tester.scrollUntilVisible(
+        noteField,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(noteField);
+      await tester.pumpAndSettle();
+      expect(noteField.hitTestable(), findsOneWidget);
+      await tester.enterText(noteField, 'Synthetic private note');
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, copy.diagIncludeModel);
+      expect(modelReads, 1);
+      await tester.scrollUntilVisible(
+        reportWidget,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final reviewed = tester.widget<SelectableText>(reportWidget).data!;
+      expect(reviewed, contains(copy.maintenanceDiagNote('Synthetic private note')));
+      expect(reviewed, contains(copy.maintenanceDiagDevice('Synthetic device')));
+      expect(reviewed, isNot(contains('Device make/model:')));
+      await _tapVisible(tester, copy.diagEmail);
+      expect(launched.single.scheme, 'mailto');
+      expect(launched.single.path, 'ocf-app@ocfproject.org');
+      expect(launched.single.queryParameters['subject'], copy.maintenanceDiagSubject);
+      expect(launched.single.queryParameters['body'], reviewed);
+      await _tapVisible(tester, copy.diagGithub);
+      expect(launched.last.host, 'github.com');
+      expect(launched.last.queryParameters['title'], copy.maintenanceDiagSubject);
+      expect(launched.last.queryParameters['body'], copy.maintenanceDiagGitHubBody);
+      expect(launched.last.toString(), isNot(contains('Synthetic')));
       expect(tester.takeException(), isNull);
     });
   }

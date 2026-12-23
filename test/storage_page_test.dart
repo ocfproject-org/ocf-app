@@ -160,6 +160,7 @@ void main() {
           final initial = await LocalAudioStorage(root).usage();
           expect(initial.offline, 1536);
           var playing = true;
+          var malformedState = false;
           await tester.pumpWidget(
             MaterialApp(
               key: ValueKey(fixture.locale),
@@ -178,7 +179,15 @@ void main() {
                     .copyWith(textScaler: const TextScaler.linear(2)),
                 child: child!,
               ),
-              home: StoragePage(root: root, playbackBusy: () => playing),
+              home: StoragePage(
+                root: root,
+                playbackBusy: () {
+                  if (malformedState) {
+                    throw const FormatException('Synthetic invalid storage state.');
+                  }
+                  return playing;
+                },
+              ),
             ),
           );
           await _idle(tester);
@@ -202,7 +211,26 @@ void main() {
           expect(find.text(fixture.busy).hitTestable(), findsOneWidget);
           expect(pinned.lengthSync(), 1536);
 
+          // Exercise the real cleanup action's unexpected FormatException
+          // boundary. A failed localized request must not remove any file.
           playing = false;
+          malformedState = true;
+          await _reveal(tester, remove);
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, fixture.confirm));
+          await _idle(tester);
+          final failure = switch (fixture.locale.languageCode) {
+            'es' => 'No se pudo completar la operación de almacenamiento.',
+            'pt' => 'Não foi possível concluir a operação de armazenamento.',
+            _ => 'Synthetic invalid storage state.',
+          };
+          expect(find.text(failure).hitTestable(), findsOneWidget);
+          if (fixture.locale.languageCode != 'en') {
+            expect(find.text('Synthetic invalid storage state.'), findsNothing);
+          }
+          expect(pinned.lengthSync(), 1536);
+          malformedState = false;
           await _reveal(tester, remove);
           await tester.tap(remove);
           await tester.pumpAndSettle();
