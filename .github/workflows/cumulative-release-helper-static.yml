@@ -17,15 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: fbf29f45a1a726e327a0bab28d0b1079945a373c
+          ref: 93d4263baaa0f0107ae42e4cf79e479a9c792737
           persist-credentials: false
       - name: Check exact source receipt and static packaging contracts
         run: |
-          test "$(git rev-parse HEAD)" = "fbf29f45a1a726e327a0bab28d0b1079945a373c"
+          test "$(git rev-parse HEAD)" = "93d4263baaa0f0107ae42e4cf79e479a9c792737"
           python3 -m unittest discover -v -s packaging/tests -p test_ordinary_release_wiring.py
           python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_register.py
           python3 -m unittest discover -v -s packaging/tests -p test_android_regular_locale_payload.py
           python3 -m unittest discover -v -s packaging/tests -p test_apple_regular_locale.py
           python3 -m unittest discover -v -s packaging/test -p test_plan_main_release.py
+          python3 -m unittest discover -v -s packaging/apple/tests
           python3 packaging/check-release-fragments.py
           git diff --exit-code -- .github/workflows/app-release-candidates.yml release-notes/fragments
