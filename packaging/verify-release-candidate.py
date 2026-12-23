@@ -62,7 +62,7 @@ def verify_desktop_locale_members(root_prefix, rows, read, expected):
     files = {}
     seen = set()
     for name, item, directory, regular, size in rows:
-        if not name.startswith(root_prefix):
+        if not name.startswith(root_prefix) or (directory and name == root_prefix):
             continue
         key = name[len(root_prefix):].removesuffix("/")
         require(key and "\\" not in key and
