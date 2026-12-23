@@ -123,6 +123,19 @@ void main() {
     expect(fixtureRoot, isNotNull);
     // Never open the real profile, even when someone directly enables the test.
     expect(profile, matches(RegExp(r'^/tmp/ocf-regular-locale-routes\.[A-Za-z0-9]+/data$')));
+    final scratch = Directory(profile!).parent.path;
+    for (final (variable, leaf) in [
+      ('XDG_DATA_HOME', 'data'),
+      ('XDG_CONFIG_HOME', 'config'),
+      ('XDG_RUNTIME_DIR', 'runtime'),
+    ]) {
+      final expected = '$scratch/$leaf';
+      expect(Platform.environment[variable], expected);
+      expect(FileSystemEntity.typeSync(expected, followLinks: false),
+          FileSystemEntityType.directory);
+      expect(Directory(expected).resolveSymbolicLinksSync(), expected);
+    }
+    expect(Directory('$scratch/config/ocf-preview-bootstrap').existsSync(), isFalse);
     final appRoot = Directory('$profile/ocf-preview');
     expect(appRoot.existsSync(), isFalse);
     appRoot.createSync(recursive: true);
