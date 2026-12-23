@@ -614,6 +614,24 @@ void main() {
             .value,
         isTrue,
       );
+      final scope = find.text(
+        'Includes saved appearance, Smart Play, and supported website preferences. App language, visualizer preferences, and Android system settings are not included.',
+      );
+      expect(scope, findsOneWidget);
+      expect(
+        find.text(
+          'Selecting everything also includes your working mix, timeline, and imported audio.',
+        ),
+        findsOneWidget,
+      );
+      final dialog = find.byType(AlertDialog);
+      final categories = tester.widgetList<CheckboxListTile>(
+        find.descendant(of: dialog, matching: find.byType(CheckboxListTile)),
+      );
+      expect(categories, hasLength(BackupCategory.values.length + 1));
+      expect(categories.every((category) => category.value == true), isTrue);
+      expect((choices, writes, closes), (0, 0, 0));
+      expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
       await _press(tester, 'Choose save location');
       expect(find.textContaining('Save cancelled'), findsOneWidget);
       expect(Directory('${root.path}/native-backup').existsSync(), isFalse);
