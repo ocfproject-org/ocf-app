@@ -70,8 +70,42 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                         self.assertEqual((staged / "CHANGELOG.md").read_bytes(), b"frozen")
                         self.assertEqual((staged / "fixture-receipt").read_text(), source)
                         self.assertEqual(env["OCF_DESKTOP_LOCALE_REVISION"], source)
+                        self.assertEqual(env["OCF_FROZEN_CHANGELOG_SHA256"], sha)
+                        self.assertEqual(env["OCF_LINUX_PREVIEW_VERSION"], version + "+248")
                         self.assertFalse((staged / ".git").exists())
                         raise RuntimeError("fixture teardown")
             self.assertFalse(staged.exists())
             self.assertEqual((repo / "CHANGELOG.md").read_bytes(), b"original")
             self.assertEqual(git("status", "--porcelain"), b"")
+
+    def test_linux_staged_flags_fail_before_invoking_flutter(self):
+        import os
+        import shutil
+
+        if not all(shutil.which(tool) for tool in ("bash", "realpath", "sed")):
+            self.skipTest("Linux packaging shell utilities unavailable")
+        builder = SPEC.origin.replace(
+            "with-ordinary-desktop-source.py", "build-linux-preview.sh"
+        )
+        env = {
+            **os.environ,
+            "FLUTTER": "must-not-run",
+            "OCF_LINUX_PREVIEW_VERSION": "0.1.0-alpha.248+248",
+            "OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES": "0",
+            "OCF_DESKTOP_LOCALE_PAYLOAD": "1",
+        }
+        for flags, expected in [
+            ([], "Locale-marked build requires --staged-locale-source."),
+            (["--unknown"], "Unknown Linux preview build option."),
+            (["--staged-locale-source"], None),
+        ]:
+            with self.subTest(flags=flags):
+                result = subprocess.run(
+                    ["bash", builder, "unused.deb", *flags],
+                    env={**env, "OCF_DESKTOP_LOCALE_REVISION": "invalid"},
+                    capture_output=True, text=True, timeout=10,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("must-not-run", result.stderr)
+                if expected:
+                    self.assertIn(expected, result.stderr)
