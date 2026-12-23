@@ -181,6 +181,42 @@ def stop(proc):
         proc.kill()
         proc.wait(timeout=5)
 
+def focus_app_window(proc):
+    # xvfb-run starts a bare X server, not an EWMH window manager.
+    # Accessibility may expose the Flutter tree before X actually maps
+    # its window, and the focused window can still be PointerRoot (1).
+    # Identify this exact launched PID and the runner's title, rather
+    # than selecting a screen position or relying on windowactivate.
+    def mapped_window():
+        assert proc.poll() is None, ('Preview exited before focus', proc.returncode)
+        result = subprocess.run(
+            args + ['search', '--onlyvisible', '--all', '--pid', str(proc.pid),
+                    '--name', '^OCF Preview$'],
+            capture_output=True, text=True, timeout=3)
+        windows = result.stdout.splitlines() if result.returncode == 0 else []
+        if not windows:
+            return None
+        assert len(windows) == 1, ('Unexpected visible Preview windows', windows)
+        window = windows[0]
+        owner = subprocess.check_output(args + ['getwindowpid', window], text=True, timeout=3)
+        caption = subprocess.check_output(args + ['getwindowname', window], text=True, timeout=3)
+        assert int(owner.strip()) == proc.pid and caption.strip() == 'OCF Preview', (
+            window, owner, caption, proc.pid)
+        return window
+
+    window = until(mapped_window)
+    subprocess.run(args + ['windowraise', window], check=True, timeout=3)
+    subprocess.run(args + ['windowfocus', '--sync', window], check=True, timeout=5)
+
+    def focused_window():
+        result = subprocess.run(args + ['getwindowfocus'], capture_output=True,
+                                text=True, timeout=3)
+        return result.returncode == 0 and result.stdout.strip() == window
+
+    until(focused_window, seconds=5)
+    print(f'Focused mapped Preview window {window}, PID {proc.pid}.', flush=True)
+    return window
+
 def preserved():
     saved = json.loads(store.read_text())
     assert saved['presets'] == []
@@ -397,10 +433,19 @@ if mode in ('all', 'quick'):
                                stdout=log, stderr=subprocess.STDOUT)
         try:
             find('Listen')
-            # Keyboard focus traverses the actual Flutter controls without
-            # requiring GTK's intermittently failing accessibility bounds RPC.
+            window = focus_app_window(app)
+            until(lambda: next(visible_matches('Quick Play'), None))
+            # Traverse the real Flutter controls, with the mapped
+            # application window verified before routing any keystrokes.
+            # If Flutter does not expose keyboard focus to AT-SPI, no
+            # action has been dispatched; the existing visible-node action
+            # / physical bounds path is then a safe alternative.
             subprocess.run(args + ['key', 'Tab'], check=True)
             for _ in range(40):
+                assert app.poll() is None, ('Preview exited while navigating', app.returncode)
+                focused_x = subprocess.check_output(args + ['getwindowfocus'],
+                                                    text=True, timeout=3).strip()
+                assert focused_x == window, ('Preview lost keyboard focus', focused_x, window)
                 focused = []
                 for node, names in elements():
                     try:
@@ -415,8 +460,8 @@ if mode in ('all', 'quick'):
                 subprocess.run(args + ['key', 'Tab'], check=True)
                 time.sleep(.15)
             else:
-                raise AssertionError(('Quick Play never acquired keyboard focus', app.poll(),
-                    subprocess.check_output(args + ['getwindowfocus', 'getwindowname'], text=True)))
+                print('Quick Play focus not exposed; using current visible accessibility node.', flush=True)
+                click('Quick Play')
             find('Play or loop audio without creating a session.')
             click('Audio file')
             click('Open an audio file')
@@ -432,6 +477,7 @@ if mode in ('all', 'quick'):
             dialog_click(source.name)
             dialog_click('Open', pyatspi.ROLE_PUSH_BUTTON)
             until(lambda: open_audio_dialog() is None)
+            focus_app_window(app)
             print(f'GTK selected {source.name} from isolated Home folder.', flush=True)
             find('Until stopped')
             click('Until stopped')
