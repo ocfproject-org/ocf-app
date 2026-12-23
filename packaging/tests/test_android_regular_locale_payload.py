@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import runpy
+import sys
 import tempfile
 import unittest
 import warnings
@@ -102,6 +103,43 @@ class RegularLocalePayloadTest(unittest.TestCase):
             self.receipt("github-windows-preview", "0.1.0-alpha.248", 65536)
         with self.assertRaises(ValueError):
             self.receipt("github-linux-deb", "0.1.0-alpha.248.1", 248)
+
+    def test_packaged_desktop_receipt_and_assets_are_fail_closed(self):
+        sys.path.insert(0, str(ROOT / "packaging"))
+        try:
+            verifier = runpy.run_path(str(ROOT / "packaging/verify-release-candidate.py"))
+        finally:
+            sys.path.pop(0)
+        verify = verifier["verify_desktop_locale_members"]
+        marker = GATE["RECEIPT"]
+        for channel in ("github-linux-deb", "github-windows-preview"):
+            with self.subTest(channel=channel):
+                expected = self.receipt(channel, "0.1.0-alpha.248", 248)
+                prefix = "data/flutter_assets/"
+                files = {**self.payload, marker: GATE["encode"](expected)}
+
+                def check(entries, extra=()):
+                    rows = [(prefix + path, data, False, True, len(data))
+                            for path, data in entries.items()]
+                    verify(prefix, [(prefix, b"", True, False, 0), *rows, *extra],
+                           lambda data, limit: data[:limit], expected)
+
+                check(files)
+                for path in (marker, "assets/personal/en-US.json"):
+                    missing = {name: data for name, data in files.items()
+                               if name != path}
+                    with self.assertRaises(ValueError):
+                        check(missing)
+                    with self.assertRaises(ValueError):
+                        check({**files, path: b"changed"})
+                with self.assertRaises(ValueError):
+                    check(files, [(prefix + marker, b"x", False, True, 1)])
+                with self.assertRaises(ValueError):
+                    check(files, [(prefix + "assets/practice/affirmations-fr.json",
+                                   b"x", False, True, 1)])
+                with self.assertRaises(ValueError):
+                    check(files, [(prefix + "assets/../unsafe.json",
+                                   b"x", False, True, 1)])
 
     def test_wrong_channel_version_and_historical_canary_rejected(self):
         for bad_channel in ("labs", "preview", "fdroid", "android-preview-locale"):
