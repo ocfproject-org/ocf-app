@@ -161,5 +161,21 @@ fi
 if [[ -n $locale_payload ]]; then
   bash packaging/check-regular-android-package.sh "$PWD" "$PWD/$bundle" aab play \
     "$locale_revision" "$version_name" "$version_code" "$locale_digest"
+else
+  python3 "$packaging/check-standard-play-locale.py" "$bundle" --english-source "$PWD"
+  # Default Play must retain its existing identity and never inherit Preview's
+  # installer. Use the actual manifest rather than inferring from Gradle flags.
+  bundletool_cp=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f -name '*.jar' -print | sort | paste -sd: -)
+  test -n "$bundletool_cp"
+  java -cp "$bundletool_cp" com.android.tools.build.bundletool.BundleToolMain dump manifest "--bundle=$bundle" > "$verify/manifest.xml"
+  python3 "$packaging/check-android-installer-manifest.py" --channel play "$verify/manifest.xml"
+  python3 - "$verify/manifest.xml" "$version_name" "$version_code" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+a = "{http://schemas.android.com/apk/res/android}"
+assert root.get(a + "versionName") == sys.argv[2]
+assert root.get(a + "versionCode") == sys.argv[3]
+assert root.find("application").get(a + "label") == "Open Consciousness Functions"
+PY
 fi
 sha256sum "$bundle"
