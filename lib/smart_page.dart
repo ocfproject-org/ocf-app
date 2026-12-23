@@ -15,6 +15,7 @@ import 'web_backup.dart';
 import 'web_backup_store.dart';
 import 'local_storage.dart';
 import 'media.dart';
+import 'playback_effects.dart';
 import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'smart_choice_store.dart';
@@ -292,6 +293,9 @@ class _SmartPageState extends State<SmartPage> {
         if (mounted) setState(() => _hasOverride = true);
       }
       if (!mounted || transfer.cancelled) return;
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || transfer.cancelled ||
+          ModalRoute.of(context)?.isCurrent != true) return;
       final metadataToken = await preparePlayback(
         title: widget.offer.title,
         subtitle: '${widget.offer.voice} · Smart Play',

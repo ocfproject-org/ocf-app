@@ -1521,5 +1521,10 @@
   "labsMeasuredAmbiguous": "Hay señales múltiples o ambiguas. No se aplica el control visual medido.",
   "labsMeasuredNoSignal": "No se detectó un par estéreo fiable.",
   "labsMeasuredCandidate": "Un candidato: izquierda {left} Hz, derecha {right} Hz, diferencia {difference} Hz.",
-  "labsMeasuredModulation": "Posible modulación de amplitud: {rate} Hz."
+  "labsMeasuredModulation": "Posible modulación de amplitud: {rate} Hz.",
+  "playbackEffectsTitle": "Efecto de audio detectado",
+  "playbackEffectsSpatial": "El audio espacial está activado para esta salida.",
+  "playbackEffectsMono": "El audio mono está activado.",
+  "playbackEffectsRecommendation": "Para usar OCF, desactiva estos efectos para conservar los canales izquierdo y derecho originales.",
+  "playbackEffectsContinue": "Reproducir de todos modos"
 }
