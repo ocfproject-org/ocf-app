@@ -146,5 +146,14 @@
       "docs/screenshots/create-linux.png"
     ],
     "capture": "Existing Linux screenshots are shared guide/Create navigation references only, not Apple captures or a supported Apple multilingual release. Actual macOS debug and iOS Simulator package startup admitted the valid locale pair and rejected a corrupt receipt in hosted rehearsal 51205409250. Apple screenshots, physical-device acceptance and distribution signing remain pending."
+  },
+  "feature-android-native-notification-locales.txt": {
+    "name": "Android notification language",
+    "help_id": "app-language",
+    "screenshots": [
+      "docs/screenshots/function-detail-linux.png",
+      "docs/screenshots/create-linux.png"
+    ],
+    "capture": "Existing Alpha.147 Linux guide and Create screenshots are shared language-feature navigation references only. They do not show native Android notifications or a marked Android package. Capture actual signed Preview and Play notification behavior in English, Spanish and Brazilian Portuguese before delivery."
   }
 }
