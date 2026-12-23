@@ -76,7 +76,14 @@ void main() {
           ),
         );
         final field = find.widgetWithText(TextField, copy.timelineName);
-        await waitFor(tester, field);
+        await waitFor(
+          tester,
+          find.byWidgetPredicate((widget) =>
+              widget is TextField &&
+              widget.controller?.text == 'My timeline' &&
+              widget.enabled == true),
+        );
+        expect(field, findsOneWidget);
         expect(
           find.widgetWithText(TextField, copy.timelineLimit),
           findsOneWidget,
