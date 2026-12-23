@@ -1,0 +1,93 @@
+name: Windows paired updater installation proof (no publication)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-paired-updater-install.yml'
+      - 'packaging/check-paired-windows-setup-*.ps1'
+permissions:
+  contents: read
+jobs:
+  paired-standard-account:
+    if: >-
+      github.repository == 'ocfproject-org/ocf-app' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'qa/windows-paired-updater-install' &&
+      github.base_ref == 'feat/windows-setup-explicit-update'
+    runs-on: windows-2025
+    timeout-minutes: 32
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      UPDATER: 20730127cf766b4dc5cdd2d57f6a73edb0b3f8cf
+      INSTALLER: d8962b6342d199056f6423d1d27b20a830297176
+      ACCESS: e7dbc58d0b8263abf94553eaa5814d92175ed7fa
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned Flutter
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'ocf-paired-flutter'
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git $sdk
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -cne 'ae9b586f34a8443573f82ef57c3bf914a908cbf7') {
+            throw 'Unexpected Flutter revision.'
+          }
+          Join-Path $sdk 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Build exact updater source twice and wrap with the exact Inno installer
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ocf-paired-work'
+          $null = New-Item -ItemType Directory -Path $work
+          Copy-Item packaging/check-paired-windows-setup-host.ps1 (Join-Path $work 'host.ps1')
+          Copy-Item packaging/check-paired-windows-setup-child.ps1 (Join-Path $work 'probe.ps1')
+          foreach ($sha in @($env:UPDATER,$env:INSTALLER,$env:ACCESS)) {
+            git fetch --depth 1 --no-tags origin $sha
+            if ($LASTEXITCODE -ne 0 -or (git rev-parse FETCH_HEAD) -cne $sha) { throw 'Immutable fixture input unavailable.' }
+          }
+          $archive = Join-Path $work 'installer.zip'
+          git archive --format=zip "--output=$archive" $env:INSTALLER packaging/build-windows-setup.ps1 packaging/windows/preview.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract installer sources.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $work
+          git show "$env:ACCESS`:packaging/windows-portable-standard-accessibility.cs" | Set-Content -LiteralPath (Join-Path $work 'accessibility.cs') -Encoding utf8NoBOM
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract verified accessibility source.' }
+          git checkout --detach $env:UPDATER
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -cne $env:UPDATER) { throw 'Wrong updater source.' }
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
+          foreach ($n in @(246,247)) {
+            $version = "0.1.0-alpha.$n"
+            flutter build windows --release --no-pub "--build-name=$version" "--build-number=$n" "--dart-define=OCF_APP_VERSION=$version" "--dart-define=OCF_APP_BUILD=$n"
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture Windows build failed.' }
+            $bundle = Join-Path $PWD 'build/windows/x64/runner/Release'
+            $zip = Join-Path $work "fixture-$n.zip"
+            Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $zip
+            $sha = (Get-FileHash -LiteralPath $zip).Hash
+            & (Join-Path $work 'packaging/build-windows-setup.ps1') -Zip $zip -ZipSha256 $sha -PlannedVersion "$version+$n" -OutputDirectory $work
+            $setup = Join-Path $work "ocf-preview_${version}_windows-x64-setup.exe"
+            $name = if ($n -eq 246) { 'a.exe' } else { 'b.exe' }
+            Copy-Item -LiteralPath $setup -Destination (Join-Path $work $name)
+            Write-Output "Fixture $n from exact updater $env:UPDATER / installer $env:INSTALLER; Setup SHA-256 $((Get-FileHash -LiteralPath $setup).Hash)."
+          }
+      - name: Rehearse Setup-installed A and B under a real standard user
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ocf-paired-work'
+          $evidence = Join-Path $env:RUNNER_TEMP 'ocf-paired-evidence'
+          & (Join-Path $work 'host.ps1') -Work $work -Evidence $evidence
+      - name: Retain only the synthetic, client-only Settings screenshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-updater-settings-screenshot-only
+          path: ${{ runner.temp }}/ocf-paired-evidence/windows-setup-updates-settings.png
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Clean all fixture executables and workspaces
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('ocf-paired-flutter','ocf-paired-work','ocf-paired-evidence')) {
+            Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP $name) -Force -Recurse -ErrorAction SilentlyContinue
+          }
+          Remove-Item -LiteralPath (Join-Path $PWD 'build') -Force -Recurse -ErrorAction SilentlyContinue
