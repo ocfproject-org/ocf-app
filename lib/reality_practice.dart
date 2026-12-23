@@ -12,3 +12,50 @@ const realityFlightTip =
 const realityNightmareHeading = 'When a nightmare feels familiar';
 const realityNightmareTip =
     'A recurring nightmare or an impossible scene can be a cue to wonder whether you’re dreaming. If you become lucid and feel ready, try changing one small detail or imagining a calmer place. You don’t have to stay in a frightening scene, and noticing doesn’t guarantee control.';
+
+typedef RealityGuideCopy = ({
+  String choose,
+  String heading,
+  String other,
+  List<(String, String)> tips,
+});
+
+/// Localizes the native guide, not saved checks or scheduled notifications.
+RealityGuideCopy realityGuideCopy(String languageTag) => switch (languageTag) {
+  'es' => (
+    choose: 'Elegir una comprobación y recordatorios',
+    heading: 'Crea el hábito',
+    other: 'Otras comprobaciones que puedes probar',
+    tips: const [
+      ('Usa los momentos extraños como señal',
+        'Cuando algo te parezca raro, haz una pausa y comprueba si estás soñando, aunque tengas la certeza de que estás despierto. Un recordatorio es otra oportunidad de practicar; la meta es acordarte sin él. Busca un resultado inesperado en lugar de asumir que una sola comprobación demuestra algo.'),
+      ('Un techo como señal mental',
+        'Cuando veas un tejado o un techo, quédate en el suelo e imagina que flotas hacia él. Es solo un ejercicio mental: no saltes, no trepes ni te acerques a un borde. Repetirlo puede ayudarte a recordar la misma comprobación en un sueño.'),
+      ('Cuando una pesadilla te resulta familiar',
+        'Una pesadilla recurrente o una escena imposible pueden ser una señal para preguntarte si estás soñando. Si te das cuenta de que sueñas y te sientes capaz, prueba a cambiar un pequeño detalle o a imaginar un lugar más tranquilo. No tienes que quedarte en una escena que te asusta, y darte cuenta de que sueñas no garantiza que puedas controlarla.'),
+    ],
+  ),
+  'pt-BR' => (
+    choose: 'Escolher uma checagem e lembretes',
+    heading: 'Crie o hábito',
+    other: 'Outras checagens para experimentar',
+    tips: const [
+      ('Use momentos estranhos como sinal',
+        'Quando algo parecer estranho, faça uma pausa e cheque se você está sonhando, mesmo que tenha certeza de que está acordado. Um lembrete é mais uma chance de praticar; a meta é lembrar da checagem sem ele. Procure um resultado inesperado em vez de presumir que uma única checagem prova alguma coisa.'),
+      ('Um teto como sinal mental',
+        'Ao notar um telhado ou um teto, fique no chão e imagine que está flutuando em direção a ele. É só um exercício mental: não pule, não suba em nada nem se aproxime de uma beirada. Repetir o exercício pode ajudar você a lembrar da mesma checagem em um sonho.'),
+      ('Quando um pesadelo parece familiar',
+        'Um pesadelo recorrente ou uma cena impossível podem ser um sinal para se perguntar se você está sonhando. Se perceber que está sonhando e se sentir à vontade, tente mudar um pequeno detalhe ou imaginar um lugar mais tranquilo. Você não precisa permanecer numa cena assustadora, e perceber que está sonhando não garante que você consiga controlá-la.'),
+    ],
+  ),
+  _ => (
+    choose: 'Choose check and reminders',
+    heading: 'Build the habit',
+    other: 'Other checks to try',
+    tips: const [
+      (realityHabitHeading, realityHabitTip),
+      (realityFlightHeading, realityFlightTip),
+      (realityNightmareHeading, realityNightmareTip),
+    ],
+  ),
+};
