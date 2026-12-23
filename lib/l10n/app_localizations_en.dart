@@ -5486,4 +5486,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String labsMeasuredModulation(String rate) {
     return 'Possible amplitude modulation: $rate Hz.';
   }
+
+  @override
+  String get playbackEffectsTitle => 'Audio effect detected';
+
+  @override
+  String get playbackEffectsSpatial => 'Spatial Audio is on for this output.';
+
+  @override
+  String get playbackEffectsMono => 'Mono Audio is on.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'For OCF, turn these effects off to preserve the original left and right channels.';
+
+  @override
+  String get playbackEffectsContinue => 'Play anyway';
 }

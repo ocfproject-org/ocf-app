@@ -68,6 +68,7 @@ import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
+import 'playback_effects.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
 import 'labs_measured_stereo.dart';
@@ -1603,6 +1604,11 @@ class _ListeningPageState extends State<ListeningPage>
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || _hasPlayback(engine.state)) return;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
       final token = await preparePlayback(
         title: selected.title,
         subtitle: selection.background.appendTo(mode, l10n),
@@ -1722,6 +1728,8 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1869,6 +1877,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
         subtitle: 'Saved custom mix',
@@ -2878,57 +2888,65 @@ class _ListeningPageState extends State<ListeningPage>
             ),
           ),
           AppBuildInfoCard(directUpdates: _directUpdateSettings()),
-          Text(
-            l10n.languageLabel,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          Semantics(
-            label: l10n.languageLabel,
-            child: SettingsDropdown<OcfLanguage>(
-              value: widget.language,
-              onChanged: widget.onLanguageChanged,
-              options: {
-                for (final language in widget.languageChoices)
-                  language: switch (language) {
-                    OcfLanguage.device => l10n.systemLanguage,
-                    OcfLanguage.english => 'English',
-                    OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
-                    OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
-                  },
-              },
-            ),
-          ),
-          Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
-          if (widget.languageError)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                widget.languageReadFailed
-                    ? l10n.languageLoadError
-                    : l10n.languageSaveError,
+          // Keep adjacent preferences mounted for narrow-window key traversal.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.languageLabel,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ),
-          const SizedBox(height: 12),
-          Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
-          Semantics(
-            label: l10n.appTheme,
-            child: SettingsDropdown<ThemeMode>(
-              value: widget.themeMode,
-              onChanged: widget.onThemeChanged,
-              options: {
-                ThemeMode.system: l10n.systemTheme,
-                ThemeMode.light: l10n.lightTheme,
-                ThemeMode.dark: l10n.darkTheme,
-              },
-            ),
+              Semantics(
+                label: l10n.languageLabel,
+                child: SettingsDropdown<OcfLanguage>(
+                  value: widget.language,
+                  onChanged: widget.onLanguageChanged,
+                  options: {
+                    for (final language in widget.languageChoices)
+                      language: switch (language) {
+                        OcfLanguage.device => l10n.systemLanguage,
+                        OcfLanguage.english => 'English',
+                        OcfLanguage.spanish => widget.regularLocales == null ? 'Español' : 'Español (provisional)',
+                        OcfLanguage.brazilianPortuguese => widget.regularLocales == null ? 'Português (Brasil)' : 'Português (Brasil, provisório)',
+                      },
+                  },
+                ),
+              ),
+              Text(widget.regularLocales == null ? l10n.languageHelp : l10n.regularLanguageHelp),
+              if (widget.languageError)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    widget.languageReadFailed
+                        ? l10n.languageLoadError
+                        : l10n.languageSaveError,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(l10n.appearance, style: TextStyle(fontWeight: FontWeight.bold)),
+              Semantics(
+                label: l10n.appTheme,
+                child: SettingsDropdown<ThemeMode>(
+                  value: widget.themeMode,
+                  onChanged: widget.onThemeChanged,
+                  options: {
+                    ThemeMode.system: l10n.systemTheme,
+                    ThemeMode.light: l10n.lightTheme,
+                    ThemeMode.dark: l10n.darkTheme,
+                  },
+                ),
+              ),
+              Text(l10n.themeDescription),
+              if (_library case final library?) ...[
+                const SizedBox(height: 12),
+                OfficialAudioPreferenceSetting(
+                  key: ValueKey(library.root.path),
+                  root: library.root,
+                ),
+              ],
+            ],
           ),
-          Text(l10n.themeDescription),
           if (_library case final library?) ...[
-            const SizedBox(height: 12),
-            OfficialAudioPreferenceSetting(
-              key: ValueKey(library.root.path),
-              root: library.root,
-            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -3067,6 +3085,10 @@ class _ListeningPageState extends State<ListeningPage>
           ? _packTitle
           : source?.title ?? 'Generated stereo noise';
       final mode = _useMix ? 'Custom mix' : 'Local audio';
+      if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
+        return;
+      }
+      if (!mounted || engine.state != requestedFrom) return;
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,

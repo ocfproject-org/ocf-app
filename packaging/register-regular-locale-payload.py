@@ -12,14 +12,16 @@ gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
 
 
-def register(root, payload, pins=None):
+def register(root, payload, pins=None, *, identity=None):
     pins = gate.load_pins() if pins is None else pins
     gate.require(root.is_dir() and not root.is_symlink() and not (root / ".git").exists(),
                  "Use a disposable source archive, never a checkout")
     raw = gate.read_regular(payload, gate.RECEIPT, gate.MAX_RECEIPT)
     actual = gate.decode(raw)
-    expected = gate.receipt(pins, actual["channel"], actual["app_revision"],
-                            actual["version_name"], actual["version_code"])
+    if identity is None:
+        identity = (actual["channel"], actual["app_revision"],
+                    actual["version_name"], actual["version_code"])
+    expected = gate.receipt(pins, *identity)
     gate.require(raw == gate.encode(expected), "Noncanonical or incomplete receipt")
     gate.verified_bytes(root, expected["english"])
     assets = gate.verified_bytes(payload, expected["localized"])
@@ -51,10 +53,31 @@ def register(root, payload, pins=None):
     return expected
 
 
-if __name__ == "__main__":
+def parse_registration_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("payload", type=Path)
-    args = parser.parse_args()
-    register(args.source, args.payload)
-    print("Registered exact 17 locale assets and receipt; English assets unchanged.")
+    parser.add_argument("--channel", choices=gate.PACKAGES)
+    parser.add_argument("--app-revision")
+    parser.add_argument("--version-name")
+    parser.add_argument("--version-code", type=int)
+    parser.add_argument("--test-use-receipt-identity", action="store_true",
+                        help="Hosted disposable test fixtures only; not a release identity check")
+    args = parser.parse_args(argv)
+    fields = (args.channel, args.app_revision, args.version_name, args.version_code)
+    if args.test_use_receipt_identity:
+        if any(value is not None for value in fields):
+            parser.error("The test-only receipt mode cannot be combined with release identity")
+        identity = None
+    else:
+        if any(value is None for value in fields):
+            parser.error("Release registration requires channel, app revision, version name and version code")
+        identity = fields
+    return args, identity
+
+
+if __name__ == "__main__":
+    args, identity = parse_registration_args()
+    expected = register(args.source, args.payload, identity=identity)
+    # Only the canonical verified digest is consumed by release entrypoints.
+    print(gate.sha(gate.encode(expected)))

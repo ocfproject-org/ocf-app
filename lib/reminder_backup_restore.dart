@@ -53,7 +53,7 @@ final class PendingReminderRestore {
   /// Call only after the recipient confirms the visible rule list.
   /// Imported matches replace preferences by stable ID; rules not in the
   /// backup and the scheduler's existing consumed-event history stay local.
-  Future<void> apply({
+  Future<ReminderReceipt?> apply({
     required LocalReminderRules store,
     required ReminderPlatform platform,
     required DateTime Function() now,
@@ -88,6 +88,7 @@ final class PendingReminderRestore {
     final id = payload.customToneId;
     final wasAvailable = id != null && await soundAvailable(id);
     var staged = false, wrote = false;
+    ReminderReceipt? receipt;
     try {
       if (id != null) {
         await stageSound(id, payload.sound!);
@@ -96,7 +97,7 @@ final class PendingReminderRestore {
       await store.save(rules, underExclusive: true);
       wrote = true;
       if (hasAlerts) {
-        await platform.replaceSchedule(events, rules: rules);
+        receipt = await platform.replaceSchedule(events, rules: rules);
       } else {
         await platform.cancelAll();
       }
@@ -116,5 +117,6 @@ final class PendingReminderRestore {
     } on FileSystemException {
       // The selected rules and sound have already been applied.
     }
+    return receipt;
   });
 }

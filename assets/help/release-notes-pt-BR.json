@@ -1,0 +1,1312 @@
+{
+  "schema": 1,
+  "locale": "pt-BR",
+  "notes": {
+    "0.1.0-alpha.245": {
+      "source_sha256": "0f19a3f4e9a3e9bb942a3087278b697bcca7871f0a3fef762876a3a83a86397b",
+      "title": "0.1.0-alpha.245 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Ajuste o fade entre fundos consecutivos em Criar → Linha do tempo. Salve o ajuste com a sessão e ouça a mesma transição na reprodução e nas exportações em FLAC.",
+        "Correções",
+        "• Depois de trocar o dispositivo de áudio no Android, Retomar abre uma nova saída. Se não conseguir iniciá-la, a sessão continua pausada no mesmo ponto para você tentar novamente.",
+        "• Escolha onde salvar o backup antes de começar a preparação. O OCF salva o arquivo nesse local e mostra onde ele ficou. A preparação evita trabalho redundante e continua verificando o arquivo salvo.",
+        "• Os avisos de download concluído somem ao mudar de tela. Os downloads e o progresso em segundo plano não mudam.",
+        "• Uma edição offline pausada lembra as opções originais de fundo de Foco e de Smart Play. Restaurar essas opções não inicia uma transferência, e Tentar novamente respeita sua configuração atual de dados móveis.",
+        "• Se não der nome a um novo bloco da linha do tempo, o OCF atribui o próximo número de bloco disponível. Você ainda pode digitar seu próprio nome.",
+        "• Nos novos blocos da linha do tempo, você pode escolher os fundos MSS de Foco 10, 12, 15 e 21, além dos fundos padrão de Foco.",
+        "• A ajuda da varredura na linha do tempo agora lista os níveis de Foco compatíveis e explica a diferença entre a varredura e o fade entre fundos."
+      ]
+    },
+    "0.1.0-alpha.246": {
+      "source_sha256": "4e183c1c7df4b7e7903add7ec1423435eb1786967d3d1c82c8b435f1628e3a2e",
+      "title": "0.1.0-alpha.246 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• No Android Preview, procure uma versão compatível no GitHub em Configurações. O app mostra só as mudanças da versão oferecida e abre a página dela. Ele não baixa nem instala a atualização.",
+        "• O Android Preview pode procurar novas versões quando você abre o app ou volta para ele. A verificação automática e os avisos de atualização no app são opções independentes que você pode ativar."
+      ]
+    },
+    "0.1.0-alpha.247": {
+      "source_sha256": "0f7d32af555aa87f109adcd1fe9fd40ca0027eeffabdef1f36f1defc04ed4975",
+      "title": "0.1.0-alpha.247 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Não há mudanças visíveis para os usuários."
+      ]
+    },
+    "0.1.0-alpha.139": {
+      "source_sha256": "8a2ef92fc328d7dddd8f4db869b379ca2360944fca4a40d9898f155397c199b9",
+      "title": "0.1.0-alpha.139 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• As sequências de funções mostram os passos aprendidos quando abertas e um ícone de aprendizado quando todos os passos necessários já são conhecidos.",
+        "Correções",
+        "• As listas de gravações oficiais explicam os símbolos de aprendizado e de favoritos e indicam quais funções são favoritas.",
+        "• No Android, downloads de uma edição inteira podem continuar enquanto você usa outro app. Se houver interrupção, Retomar conserva as gravações completas e solicita apenas os bytes que faltam da parte incompleta, se o servidor permitir.",
+        "• Ao reabrir o OCF, Retomar lembra a edição interrompida, o formato de áudio e a opção do Smart Play. A conexão é verificada novamente sem reaproveitar a permissão para dados móveis.",
+        "• Downloads de edições inteiras mantêm o progresso e Pausar visíveis enquanto as opções rolam. Quando a conexão é limitada e os dados móveis não estão liberados, o motivo aparece em destaque ao lado de Baixar."
+      ]
+    },
+    "0.1.0-alpha.135": {
+      "source_sha256": "f7e3a20e69d9a874cbddf1f98b6193b21e4eff83b127b3c1bf4a5ba4ac4a288c",
+      "title": "0.1.0-alpha.135 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Os detalhes de função mostram Reproduzir e Salvar para ouvir offline, ambos com o formato selecionado em Configurações. Botões de formatos alternativos e textos duplicados foram removidos; os arquivos baixados continuam disponíveis.",
+        "• Os detalhes de gravação começam pelo comando, objetivo e reprodução. As instruções documentadas e recomendações de primeiras funções ficam visíveis sem menus extras. Os dados dos arquivos ficam em Mais detalhes da gravação."
+      ]
+    },
+    "0.1.0-alpha.133": {
+      "source_sha256": "278d3ffdf45ba160c37464813e5715575db44ea5e6a65cff7ca03a450569940b",
+      "title": "0.1.0-alpha.133 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Ao gravar afirmações, leia as frases salvas da Minha manhã na ordem, digite seu próprio roteiro ou grave sem um. Com um roteiro, o texto rola sem esconder os controles da gravação.",
+        "Correções",
+        "• O histórico de alterações do app mostra a versão instalada e restaura entradas de prévias anteriores do OCF que estavam faltando.",
+        "• Os cartões de gravações oficiais mostram comandos e uma descrição curta de imediato. Os detalhes mantêm visíveis os comandos e objetivos e agrupam os dados da gravação e as notas de versão em Mais detalhes da gravação.",
+        "• Encontre e toque linhas do tempo e mixagens com nome em Criar → Sessões salvas, sem fixá-las na Minha manhã.",
+        "• O Teste estéreo agora combina com os demais botões de Configurações. Os testes Esquerda e Direita funcionam da mesma forma."
+      ]
+    },
+    "0.1.0-alpha.128": {
+      "source_sha256": "3231c091f9003ec652f9ae30c9a41713a140a85cf7731fb5e24c2d24732efc53",
+      "title": "0.1.0-alpha.128 — prévia privada",
+      "blocks": [
+        "• Encontre e toque linhas do tempo e mixagens com nome em Criar → Sessões salvas, sem fixá-las na Minha manhã. A confirmação ao salvar uma linha do tempo também tem um atalho para essa tela."
+      ]
+    },
+    "0.1.0-alpha.127": {
+      "source_sha256": "05e513fa9f28f75358ba4cfb5aa78dad6dffe99fd2a83d76b6ab826d7ea3a656",
+      "title": "0.1.0-alpha.127 — prévia privada",
+      "blocks": [
+        "• Ao gravar uma faixa de afirmações, leia em ordem as afirmações da Minha manhã, digite um roteiro seu ou grave sem um. O texto rola e os controles de gravação continuam visíveis."
+      ]
+    },
+    "0.1.0-alpha.126": {
+      "source_sha256": "60b27c250f75130b0689b4f990ce89c59bb768d68962fb0d93ecf684528dc5fc",
+      "title": "0.1.0-alpha.126 — prévia privada",
+      "blocks": [
+        "• Configurações → Idioma do aplicativo pode seguir o idioma do dispositivo ou usar inglês. Espanhol e português do Brasil não estão disponíveis para seleção nesta compilação. Criar usa o fluxo padrão de Função pessoal, sem o atalho de teste da Nutricia."
+      ]
+    },
+    "0.1.0-alpha.121": {
+      "source_sha256": "12c9b1ecf1a0d02b542b3aa1204f109eb46ca7a62080dee9fe9450fcaa55063a",
+      "title": "0.1.0-alpha.121 — pré-lançamento de Linux no GitHub",
+      "blocks": [
+        "• Um pacote Debian para Linux x86-64 pode ser baixado em GitHub Releases com soma de verificação SHA-256. Esta versão não inclui instaladores públicos para Windows, Android ou Apple."
+      ]
+    },
+    "0.1.0-alpha.120": {
+      "source_sha256": "1b07f4fa20830e9d162bbf64b1163ecf3a208500cb1655dc456efa36773cc5e1",
+      "title": "0.1.0-alpha.120 — prévia privada",
+      "blocks": [
+        "• No desktop, o progresso do download e Cancelar ficam sob Reproduzir e Salvar, mesmo quando o restante dos detalhes da gravação rola."
+      ]
+    },
+    "0.1.0-alpha.119": {
+      "source_sha256": "b8c1f180d016f46b014b50129ce43abe88a241a548b821af5d5ecb322da22d88",
+      "title": "0.1.0-alpha.119 — prévia privada",
+      "blocks": [
+        "• O teste estéreo foi reorganizado em uma linha compacta Esquerda/Direita, com botões uniformes e texto explicativo mais estreito."
+      ]
+    },
+    "0.1.0-alpha.118": {
+      "source_sha256": "4a5afec1f80e446baa82e4a7eea20758fd21c02423fe73c675376c88bf799fc2",
+      "title": "0.1.0-alpha.118 — prévia privada",
+      "blocks": [
+        "• Prévia para desktop dos controles do teste estéreo lado a lado."
+      ]
+    },
+    "0.1.0-alpha.117": {
+      "source_sha256": "49cce776d50190f54e74d3caafdd7be3ce830e116714f4a20511cfd1b5a39c57",
+      "title": "0.1.0-alpha.117 — prévia privada · 2026-12-09",
+      "blocks": [
+        "• **Veja os downloads sem rolar.** O progresso, o cancelamento e o status final permanecem sob o título ao explorar uma gravação oficial.",
+        "• **Ficou mais fácil ouvir o teste estéreo.** Esquerda e direita ficam lado a lado e cada som continua tocando só no seu canal. O OCF respeita o modo silencioso e limita os dois tons a um volume moderado."
+      ]
+    },
+    "0.1.0-alpha.116": {
+      "source_sha256": "18614e348ebc38c40348b9f4c7ab501f7871c6b36686c593e16d884d2cb141a5",
+      "title": "0.1.0-alpha.116 — prévia privada · 2026-12-09",
+      "blocks": [
+        "• **Reproduza gravações finalizadas no volume previsto.** Originais oficiais, áudios importados e o Smart Play finalizado seguem diretamente o volume do OCF, sem nova redução para deixar margem para a mixagem. A 100% o app não aumenta nem atenua o volume. A margem das mixagens personalizadas e dos tons de teste não muda. Comece com o volume do dispositivo baixo: com o mesmo ajuste do OCF as gravações podem estar mais altas que antes.",
+        "• **Escolha incluir ou não o Smart Play em uma edição offline.** A caixa começa desmarcada. Originais e transcrições ainda podem ser baixados e copiados. Adicionar o Smart Play depois reaproveita os FLAC verificados.",
+        "• **Baixe uma edição FLAC menor.** O pacote completo 0.3.0 com Smart Play e transcrições tem 4,71 GiB. O Smart Play reaproveita FLAC originais verificados que são idênticos, sem baixá-los duas vezes. Os pacotes existentes são mantidos. Downloads MP3 continuam sem o Smart Play em FLAC."
+      ]
+    },
+    "0.1.0-alpha.115": {
+      "source_sha256": "3de1e1866d8c41b395593cf19e4177526e8a7614702b3ac2b86bd888b65e4543",
+      "title": "0.1.0-alpha.115 — prévia privada",
+      "blocks": [
+        "• Adiciona uma opção de Gráficos seguros para o travamento no primeiro clique no Linux, além de diagnóstico local de travamento. Os registros não são enviados automaticamente."
+      ]
+    },
+    "0.1.0-alpha.113": {
+      "source_sha256": "84907c13b173cad81fb09f70fefecfbfa2bdadc744b8cb6e211e598037bb222d",
+      "title": "0.1.0-alpha.113 — prévia privada",
+      "blocks": [
+        "• O Smart Play é opcional ao baixar uma edição inteira para ouvir offline. Deixe a caixa desmarcada se quiser só os originais e as transcrições. Você pode adicioná-lo depois sem baixar novamente os FLAC originais verificados."
+      ]
+    },
+    "0.1.0-alpha.112": {
+      "source_sha256": "37286756cd5e9e21a548f33a530244125fc8c9158d3c9063d09a8db818ad4c5c",
+      "title": "0.1.0-alpha.112 — prévia privada",
+      "blocks": [
+        "• Downloads de edições inteiras em FLAC reaproveitam originais idênticos no Smart Play em vez de guardar duas cópias. O pacote FLAC 0.3.0 com Smart Play e transcrições tem cerca de 4,71 GiB."
+      ]
+    },
+    "0.1.0-alpha.111": {
+      "source_sha256": "42c1b405fe56b4f18924684fff5d69adfabf17d47041079d49cb0e1240f2c639",
+      "title": "0.1.0-alpha.111 — prévia privada",
+      "blocks": [
+        "• A tela de download de edições inteiras distingue tamanhos e conteúdo de pacotes MP3 e FLAC. Os pacotes MP3 não incluem os arquivos do Smart Play em FLAC."
+      ]
+    },
+    "0.1.0-alpha.110": {
+      "source_sha256": "7f39e24b071e1d84ad490a6a775880c3fd4eb2c9e5ce0f854196310f00d850a8",
+      "title": "0.1.0-alpha.110 — prévia privada",
+      "blocks": [
+        "• Teste privado do fluxo que usa o texto em espanhol da Nutricia para criar uma gravação pessoal. Não é um lançamento do app inteiro em espanhol."
+      ]
+    },
+    "0.1.0-alpha.109": {
+      "source_sha256": "bf4426d788007f043361647ca5d5737eceffee08c7cf7f7aebe8dfaa64aa0e69",
+      "title": "0.1.0-alpha.109 — prévia privada",
+      "blocks": [
+        "• Prévia opcional do texto das funções em espanhol para testes. O inglês continua sendo o idioma padrão."
+      ]
+    },
+    "0.1.0-alpha.108": {
+      "source_sha256": "b340466aa5295f2c6dc5db00c0157ad9a22361aff5bf3afe154105265fc6d4e9",
+      "title": "0.1.0-alpha.108 — prévia privada",
+      "blocks": [
+        "• Continua a reorganização das traduções sem mudar a interface visível, que permanece somente em inglês."
+      ]
+    },
+    "0.1.0-alpha.102": {
+      "source_sha256": "868d1585557d0bd1aee83dcbd117fe6e900f1b0ad6cb4cd55265e24275ac31c6",
+      "title": "0.1.0-alpha.102 — prévia privada",
+      "blocks": [
+        "• Reorganiza a forma como os textos do app são tratados internamente sem mudar as frases nem o comportamento existentes em inglês."
+      ]
+    },
+    "0.1.0-alpha.101": {
+      "source_sha256": "9edfb5f09ae4d7968c6e8819e63ef9926762c49c41e2887f1e1ef38e64aad21f",
+      "title": "0.1.0-alpha.101 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Corrige o comando da Nutricia em Controle de peso.** A sequência mostra Plus Food Less e abre esse modo primeiro. O guia separado continua listando os dois modos da Nutricia."
+      ]
+    },
+    "0.1.0-alpha.100": {
+      "source_sha256": "713a565949ab3e6afc9f1c6f2d40d84872e28250853536730999cd92028f12c7",
+      "title": "0.1.0-alpha.100 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Escolha FLAC ou MP3 para originais oficiais.** Configurações → Formato da gravação oficial começa com FLAC. Reproduzir e Salvar para ouvir offline seguem a preferência. Copiar gravação para pasta usa a mesma escolha inicial, mas permite outro formato publicado só para aquela cópia. Os MP3 existentes continuam disponíveis. Pacotes de edições inteiras ainda usam MP3.",
+        "• **Mostra dicas de configuração enquanto forem úteis.** Depois de testar os dois canais ou fechar a dica, Ouvir para de pedir o teste estéreo. Ele continua disponível em Configurações ou Ajuda. Se Aprendizado de preparação já estiver marcado como aprendido, a nota de preparação começa recolhida e ainda pode ser aberta."
+      ]
+    },
+    "0.1.0-alpha.99": {
+      "source_sha256": "5e20e1d8d68a2585fe589f0bbcbe12bab0c47eb93592388f252b4a5db79fc0f8",
+      "title": "0.1.0-alpha.99 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Baixe uma edição inteira de gravações.** Em Explorar gravações oficiais, escolha Baixar uma edição inteira. Um download guarda originais em MP3, as transcrições publicadas correspondentes e o Smart Play quando disponível. Pause e retome ou escolha uma pasta para copiar os MP3 verificados.",
+        "• **Revise um relatório de diagnóstico privado.** Configurações → Sobre o OCF → Diagnóstico do aplicativo mostra eventos recentes. Veja o relatório exato antes de copiá-lo, abrir um e-mail ou problema no GitHub ou usar Compartilhar no Android. O que você estava tentando fazer, o modelo do dispositivo e capturas são opcionais. Nada é enviado ou publicado automaticamente."
+      ]
+    },
+    "0.1.0-alpha.98": {
+      "source_sha256": "4324afab5d67a5e8864ccec40bfc3da45e98e9c9c393476af537b6b3394a09a5",
+      "title": "0.1.0-alpha.98 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Leia as notas da versão em Configurações → Sobre o OCF.** O histórico de alterações fica ao lado da versão, funciona offline e também mostra versões anteriores.",
+        "• **Copie um MP3 oficial salvo para uma pasta.** Abra uma gravação que já está salva offline e escolha Copiar MP3 para uma pasta. Leve o MP3 verificado a outro reprodutor ou dispositivo sem alterar a cópia offline do OCF.",
+        "• **Mais ajuda ao abrir uma função.** Veja como usá-la, funções anteriores ou relacionadas, sequências opcionais, histórico da fonte, notas da edição e a transcrição correspondente se estiver publicada.",
+        "• Corrige uma falha ao voltar dos detalhes à lista que podia mostrar só o título sobre uma tela vazia ao voltar a abrir uma gravação."
+      ]
+    },
+    "0.1.0-alpha.97": {
+      "source_sha256": "c74bdafd332a46c0acc4dd7f09c36b6d2df122e305348e8e06c7705227be75f9",
+      "title": "0.1.0-alpha.97 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Ajustes opcionais para gravações guiadas.** Depois de gravar, abra Ajustes opcionais de voz para reduzir ruído grave ou uniformizar o volume da tomada. Experimente separadamente, juntos ou deixe ambos desligados.",
+        "• Ouça a versão ajustada antes de aceitar. O original também fica na Biblioteca. Outras sessões e tomadas não mudam. Reduzir ruído grave não filtra vozes de fundo nem todos os tipos de ruído."
+      ]
+    },
+    "0.1.0-alpha.96": {
+      "source_sha256": "4d49d8eb0fa84d8bf500c8bcf5434259685ff18d3ab1eb5f4d8d47ec9703c363",
+      "title": "0.1.0-alpha.96 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Grave orientações de voz reutilizáveis antes de montar uma função.** Abra Criar → Configurar a voz compartilhada para ver o que está pronto, gravar a próxima orientação comum que falta ou escolher outra. Concluir por enquanto mantém as tomadas aceitas disponíveis sem mudar as linhas do tempo existentes.",
+        "• Usa o gravador guiado existente e mantém a gravação e a escuta prévia no dispositivo. Uma tomada sintética foi verificada em duas funções no Linux; a gravação em um dispositivo Android físico ainda precisa ser testada."
+      ]
+    },
+    "0.1.0-alpha.95": {
+      "source_sha256": "40aabeb882ad5fa86cbe9ff03ec57f51f24b46cbc05afecb34c0e5b9660adea7",
+      "title": "0.1.0-alpha.95 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Ouça os tons noturnos ao escolher.** As opções Carrilhão suave e Sino suave tocam amostras mesmo que os sinais noturnos estejam desligados. Ouvir tom de teste repete o som selecionado sem programar nada.",
+        "• As amostras usam volume e saída de mídia normais do Android. Sinais agendados continuam usando o canal de notificações e suas configurações. O seletor avisa se a mídia estiver silenciada. A audibilidade no telefone físico ainda precisa ser testada."
+      ]
+    },
+    "0.1.0-alpha.94": {
+      "source_sha256": "7a3cb39d98dd4a8b756d61ad3df992cb3e1048fb37e831aea20be8854a97ca94",
+      "title": "0.1.0-alpha.94 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Ouça uma gravação oficial inteira para marcar sua edição como aprendida.** Tanto os originais quanto o Smart Play verificam a conclusão de toda a faixa. A marca fica no dispositivo e funciona mesmo se a contagem opcional estiver desligada.",
+        "• Iniciar, parar cedo ou pular trechos não ouvidos não conta. A edição exata é atualizada na hora e continua possível marcar e desmarcar manualmente."
+      ]
+    },
+    "0.1.0-alpha.93": {
+      "source_sha256": "26bc1471840fbca9a4ca4f2bff4463557d418b43555f11c65f67dece57f38966",
+      "title": "0.1.0-alpha.93 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Combine testes de realidade diurnos em um lembrete.** Mostre todos os escolhidos ou sorteie duas ou três opções diferentes para cada notificação. As configurações de um só teste ainda funcionam e os horários não mudam.",
+        "• **Escreva seu próprio teste.** Adicione nome e instrução e selecione-o junto com os testes do app. O Android recebe um título genérico quando os detalhes privados são ocultados na tela bloqueada. O texto personalizado fica no dispositivo.",
+        "• O guia de prática offline explica os novos controles. Os sinais noturnos e os tons de sonho avulsos não mudam. A entrega real de notificações e a exibição na tela bloqueada ainda precisam de testes em um Android físico."
+      ]
+    },
+    "0.1.0-alpha.92": {
+      "source_sha256": "962cc54f4872293e1281a27b02d2b72cba3820650d432098b0648a45d18922d3",
+      "title": "0.1.0-alpha.92 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Configure sinais noturnos opcionais no Android.** Escolha um tom discreto, período noturno, intervalo e máximo por noite. Se quiser, associe um teste de realidade como Totem pessoal. O recurso começa desligado, não lê dados de saúde e não detecta o sono.",
+        "• Os períodos que atravessam a meia-noite e seus limites passaram nos testes automatizados. O áudio e as notificações noturnas ainda precisam ser testados em um Android físico."
+      ]
+    },
+    "0.1.0-alpha.91": {
+      "source_sha256": "3e0eb3d1344d6402f4854d63e8a2c8ddd91c33dfa4b25df78e02a445a57aff30",
+      "title": "0.1.0-alpha.91 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Mais testes de realidade e formas de lembrar deles.** O seletor oferece dedo pela palma, esticar o dedo, apertar o nariz, relógio, matemática, reflexo e flutuação mental. A página de prática e o guia offline explicam como usar momentos estranhos, tetos e pesadelos recorrentes como sinais.",
+        "• Mantém os horários anteriores dos lembretes, com a nova instrução escolhida no Android. A entrega de notificações em telefone físico ainda precisa ser testada."
+      ]
+    },
+    "0.1.0-alpha.90": {
+      "source_sha256": "bb3c60a0e45691c437c46e0a6669db3e401deaf90dbb22385c559c757bdd46b6",
+      "title": "0.1.0-alpha.90 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Escolha o que um lembrete de teste de realidade pede para fazer.** Ouvir → Testes de realidade abre cartões de prática. No Android, escolha o tipo de teste e veja a prévia da notificação antes de salvar o horário. Os outros tipos de lembrete não mudam.",
+        "• **Abra a ajuda offline correspondente à tela que está usando.** O ícone de ajuda abre instruções de reprodução, Smart Play, Biblioteca, recorte, sessões personalizadas, gravação, prática, lembretes e backups. Voltar retorna à mesma tela sem alterar ajustes ou iniciar a reprodução.",
+        "• **Entre no Discord oficial do OCF.** Configurações → Sobre o OCF e a página de contribuição oferecem o convite oficial com opção para copiá-lo offline.",
+        "• **Receba um alerta opcional no Android quando o backup estiver pronto para revisão.** Ative antes de abrir o backup. Tocar no alerta abre a revisão, não restaura. Se o Android interromper a preparação, reabra o arquivo original e tente de novo.",
+        "• **Encontre o código-fonte do app e os links para contribuir.** Configurações → Sobre o OCF tem links para o repositório público e o registro de problemas. Abra no navegador ou copie para compartilhar depois.",
+        "• **Bases sonoras oficiais para sessões personalizadas.** Escolha bases Farfield de Foco sem narração em um modelo pessoal editável ou bloco da linha do tempo. O download verificado fica na Biblioteca para uso offline. Importações locais continuam disponíveis. Blocos longos podem repetir a base estéreo sem novos downloads.",
+        "• **Reordene a Minha manhã com setas visíveis.** Mova os comandos e afirmações para cima ou para baixo na própria linha.",
+        "• **Amplie com dois dedos e deslize para recortar áudio.** Amplie a forma de onda ou espectrograma ao redor dos dedos e arraste a região visível sem mover o cursor nem os marcadores de corte. Os botões de ampliação continuam funcionando.",
+        "• **Organize as afirmações da manhã.** Adicione frases pessoais ou da coleção em Editar rotina matinal, ordene e retire uma frase sem apagá-la nem deixar de marcá-la como favorita. Backups do app preservam a ordem escolhida.",
+        "• **Leia as afirmações salvas na Minha manhã.** As favoritas do backup do site, inclusive as frases personalizadas, aparecem junto aos comandos da manhã e ao áudio salvo. Favorite uma frase em Afirmações para adicioná-la sem importar outra vez.",
+        "• **Volte a uma revisão de backup no Android.** Depois de verificar um backup, o app mantém a revisão no armazenamento privado. Abra Configurações → Backup e restauração para consultá-la depois de reabrir o app. Nada é restaurado até você escolher **Restaurar dados revisados**.",
+        "• A navegação offline e a página de prática dos testes de realidade passaram no Linux. O pacote Android passou nas verificações; a entrega real de notificações ainda espera teste em um telefone."
+      ]
+    },
+    "0.1.0-alpha.89": {
+      "source_sha256": "4fca7cf02b37195a778ab821666439c4ab9372482dd576264327cb60c71622ef",
+      "title": "0.1.0-alpha.89 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Confira os fones antes de ouvir.** Ouvir → Testar os canais esquerdo e direito, Configurações → Teste estéreo e o guia de primeira escuta do app abrem os botões de tons esquerdo e direito offline. Nada toca até você selecionar um botão.",
+        "• A saída separada à esquerda e à direita foi medida no app empacotado para Linux. O pacote Android passou nas verificações e esta prévia não é uma versão do Google Play."
+      ]
+    },
+    "0.1.0-alpha.88": {
+      "source_sha256": "48f3f88b1d7ca3ed0eadb0d7393fa5d59f796e405d6c53f98f3906773b96a315",
+      "title": "0.1.0-alpha.88 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **A ajuda para ouvir agora começa pelo app.** Encontre os controles nativos do Smart Play, como ouvir offline e como montar sessões sem abrir o navegador. O Smart Play do site é uma referência separada.",
+        "• A busca da ajuda nativa do Smart Play e a navegação real a partir de Explorar foram verificadas no pacote instalado no Linux. O pacote Android passou nas verificações. Nada foi enviado ao Google Play."
+      ]
+    },
+    "0.1.0-alpha.87": {
+      "source_sha256": "3f915ebb811e65ff235eb9b4cec187229747cc8f202f4756442755f3bc800c60",
+      "title": "0.1.0-alpha.87 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Encontre a ajuda do Smart Play do site offline.** Configurações → Ajuda para ouvir explica as opções de orientação do site, por que elas variam e como voltar à gravação original. O guia indica quais controles são exclusivos do site.",
+        "• Busca na ajuda offline e navegação verificadas na prévia exata de Linux. O pacote Android passou nas verificações. Sem teste em telefone nem envio ao Google Play."
+      ]
+    },
+    "0.1.0-alpha.86": {
+      "source_sha256": "9effaaf0b938b6d875f581ff0f5ad5a6f599c9f36ae62f2bd8575954e5a11fea",
+      "title": "0.1.0-alpha.86 — prévia privada · 2026-12-06",
+      "blocks": [
+        "• **Leia e pesquise a ajuda para ouvir offline.** Configurações → Ajuda para ouvir inclui Comece aqui, Como o OCF funciona e o Glossário e perguntas frequentes do site público, com os links de origem. Leitores de tela identificam os dois botões Voltar e a busca mantém o texto digitado quando você retorna.",
+        "• O guia offline e a reprodução estéreo foram verificados na prévia exata de Linux. O pacote Android passou nas verificações. Esta compilação não foi testada em um telefone nem enviada ao Google Play."
+      ]
+    },
+    "0.1.0-alpha.77": {
+      "source_sha256": "9934d08fdad915f8d215a36d4c22c4d41ece8571e725f625e8296238374aa90d",
+      "title": "0.1.0-alpha.77 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Abra áudio para recortar no Android.** Corrige um caminho incorreto do seletor de arquivos que podia voltar à Biblioteca sem abrir o editor. Uma falha ao abrir agora mostra uma mensagem sem rolar para o fim da Biblioteca."
+      ]
+    },
+    "0.1.0-alpha.76": {
+      "source_sha256": "18a7fd962677b62d7a357d790c6d558d1147502b8e54700890eae9d5ba01f811",
+      "title": "0.1.0-alpha.76 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Escolha comandos do OCF e do Human Plus original na Minha manhã.** Pesquise offline as mesmas opções da guia pública do site, mantendo fontes e textos separados."
+      ]
+    },
+    "0.1.0-alpha.75": {
+      "source_sha256": "13a1bd66f2515d17f9ed46faaa8856005284da1f6c97ae51cc5bd6449a6aab94",
+      "title": "0.1.0-alpha.75 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Edite no app os itens de prática importados.** Reordene ou retire comandos matinais, adicione ou edite comandos pessoais e faça uma cópia editável das afirmações publicadas. Edite as afirmações pessoais importadas em Minhas afirmações e adicione ou retire favoritas localmente."
+      ]
+    },
+    "0.1.0-alpha.74": {
+      "source_sha256": "1ae1496dcd252d5952d3547342c9977fe321205e873fecea6ded543d5583f83f",
+      "title": "0.1.0-alpha.74 — pacote Android preparado · 2026-12-05",
+      "blocks": [
+        "• **Leia a política de privacidade do Android offline.** Abra Configurações → Sobre o OCF para ver o que o app guarda no dispositivo e quando se conecta à internet.",
+        "• Os dados privados do app para Android são excluídos explicitamente de backups automáticos e transferências de configuração. Backups escolhidos no app continuam funcionando."
+      ]
+    },
+    "0.1.0-alpha.73": {
+      "source_sha256": "381bc833f7ec62abf275d529f8952e95630e3dcacd5a20cbcfe16a67227d1f7f",
+      "title": "0.1.0-alpha.73 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Grave uma faixa de afirmações.** Grave suas palavras ou escolha uma gravação existente, adicione uma base local se quiser, ajuste níveis, ouça uma prévia e salve uma sessão com nome. Ao começar por uma afirmação pessoal, o texto pode ficar na tela para leitura.",
+        "• **Fixe só o que escolher na Minha manhã.** Adicione faixas de afirmações gravadas, mixagens salvas ou linhas do tempo específicas. Toque em uma para ouvi-la no reprodutor normal. Retirar o atalho não apaga a sessão salva nem suas gravações. Nada é fixado nem reproduzido em sequência automaticamente.",
+        "• Sessões salvas com nome não afetam o rascunho atual de mixagem ou linha do tempo. O backup do app preserva os atalhos escolhidos e as referências ao áudio local."
+      ]
+    },
+    "0.1.0-alpha.72": {
+      "source_sha256": "cfe304d5ab637473f073f31aff611481f53335a41615685b5c29c794a7b37ebe",
+      "title": "0.1.0-alpha.72 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Filtre e ordene afirmações.** Escolha uma categoria e ordene por categoria, A–Z, Z–A ou pela ordem recomendada. A busca, Favoritas e Minhas afirmações funcionam com essas escolhas.",
+        "• **Escreva as próprias afirmações.** Em Ouvir → Afirmações, adicione uma frase pessoal e escolha a categoria. Use o menu para editar ou excluir explicitamente. Novas frases usam a mesma coleção local e backup do app que as importadas.",
+        "• As faixas gravadas e os atalhos de reprodução escolhidos da Minha manhã são melhorias à parte e não estão nesta prévia."
+      ]
+    },
+    "0.1.0-alpha.71": {
+      "source_sha256": "fe23ffd6ac6e303722de2b2326cd7cab19eff56199f6b38c2dfdcca36c75128f",
+      "title": "0.1.0-alpha.71 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Afirmações e Minha manhã em Ouvir.** Leia e pesquise na coleção offline e veja as favoritas importadas e suas próprias frases. A Minha manhã mostra os comandos do backup do site na ordem em que foram salvos.",
+        "• **Lembretes de prática opcionais no Android.** Defina horários diários separados para Afirmações e Minha manhã ou escolha testes de realidade de hora em hora ou aleatórios no período diurno. Um teste atrasado não dispara depois do horário final. Tocar em uma notificação deve abrir a página correspondente, não iniciar a reprodução.",
+        "• **Tom de sonho avulso.** Escolha data, hora e som (tom do dispositivo, Carrilhão suave ou Sino suave). A notificação não se repete nem precisa ser dispensada para interromper o som. As configurações de som e notificações do Android continuam valendo. O app não acessa dados de sono.",
+        "• A prévia exata de Linux foi testada com um backup do navegador e reprodução offline. Ambos os pacotes Android incluem os dois sons personalizados. O toque em notificações, o som com a tela bloqueada e os horários de alarmes ainda precisam de teste no telefone."
+      ]
+    },
+    "0.1.0-alpha.70": {
+      "source_sha256": "aaa9a0b4f519dacd7195c44ec26cbd46e6249fd80ecbfd9172d7301c0cbc1923",
+      "title": "0.1.0-alpha.70 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Importe um backup completo do site do OCF de uma só vez.** Configurações → Importar backup do site aceita o arquivo combinado com dados de site e áudio, Smart Play e itens salvos, bem como arquivos antigos de uma seção. Revise o que será adicionado antes de confirmar. Importar de novo não duplica entradas nem muda automaticamente os ajustes de reprodução do app.",
+        "• Os testes do seletor de arquivos exato e da importação repetida passaram no Linux. O seletor do Android ainda precisa de teste em telefone."
+      ]
+    },
+    "0.1.0-alpha.69": {
+      "source_sha256": "04a0f248f5f71f4a4478d7a277f33fd532a740bcdae45b3e7f70f9436a20cce4",
+      "title": "0.1.0-alpha.69 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Surpreenda-me** em Explorar gravações oficiais abre uma sessão entre os resultados que batem com a busca e os filtros. Não inicia o áudio.",
+        "• Um pacote separado e assinado do Google Play para teste alfa fechado foi preparado. Isso não comprova envio, revisão nem distribuição no Play."
+      ]
+    },
+    "0.1.0-alpha.68": {
+      "source_sha256": "2b60830c677198f928c343f14ccb774ba645acef13a517a60c5242e74c931d40",
+      "title": "0.1.0-alpha.68 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• Se o app não puder recuperar com segurança uma restauração interrompida, explica como proteger o backup e os arquivos existentes em vez de mostrar só um erro genérico de armazenamento. Ele não oferece redefinição."
+      ]
+    },
+    "0.1.0-alpha.67": {
+      "source_sha256": "cd770b79d3a2841c0dfb1bb962b2314e2f79222f32b0a6c709820f43bcb6aaa4",
+      "title": "0.1.0-alpha.67 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• **Backup e restauração** em Configurações salva um arquivo externo de backup e mostra o conteúdo antes de restaurar. Ele pode levar sessões salvas e gravações reutilizáveis sem precisar de armazenamento na nuvem. Arquivos existentes em conflito são mantidos. Downloads de áudio oficial e caches temporários ficam de fora.",
+        "• Exportação, cancelamento, restauração e importação repetida foram verificadas no Linux. Provedores de arquivos do Android e migração entre pacotes ainda não foram verificados. Não desinstale a prévia para testar migração sem um backup externo conferido."
+      ]
+    },
+    "0.1.0-alpha.66": {
+      "source_sha256": "ddf33354a364a80b40cdc4fb50dcfff00abb2eaf8148715aa37a1486ca614141",
+      "title": "0.1.0-alpha.66 — prévia privada · 2026-12-05",
+      "blocks": [
+        "• Explorar gravações oficiais filtra por **Aprendidas, Não aprendidas, Para fazer e Favoritas**. As marcas de aprendizado valem para uma edição específica; não marcam uma gravação mais nova como aprendida.",
+        "• **Contar escutas concluídas** é opcional e fica no dispositivo. Conta gravações originais ouvidas por completo, não um avanço até o final nem uma interrupção antecipada."
+      ]
+    },
+    "0.1.0-alpha.65": {
+      "source_sha256": "591af743968c3a963f6500109279e917748c60d1bf87f87e1a6fc8ffac151855",
+      "title": "0.1.0-alpha.65 — prévia privada · 2026-12-04",
+      "blocks": [
+        "• Botar o volume do OCF em 0% agora silencia os dois canais sem mudar o volume de mídia do telefone. Ao aumentar de novo, a faixa continua a mesma."
+      ]
+    },
+    "0.1.0-alpha.238": {
+      "source_sha256": "2f953862e45b60c65bcc3d4da89fcdc28461b92f0f801ae003b25bc3ca8b7bea",
+      "title": "0.1.0-alpha.238 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Coloque mais edições na fila enquanto um download está em andamento. Os pedidos aguardam na fila enquanto o app fica aberto. Após reiniciar, retome a edição que ficou salva no dispositivo.",
+        "• A Reprodução rápida abre arquivos WAV, FLAC e MP3 sem precisar importá-los no Android, Linux e Windows. As faixas salvas na Biblioteca continuam disponíveis.",
+        "Correções",
+        "• As notificações comuns do Android não interrompem mais uma sessão ativa quando o sistema permite manter a reprodução. Em vez disso, o volume pode baixar por um instante. As ligações que assumem o controle do áudio são tratadas à parte.",
+        "• O Android retoma a mesma meditação do ponto em que ela pausou após uma interrupção temporária de áudio. Ela continua parada se você a interrompeu, se os fones foram desconectados ou se o temporizador de sono terminou.",
+        "• Escolha o que incluir no backup antes de iniciar a preparação. O OCF mostra o progresso, evita fazer outra cópia do áudio e lista os ajustes realmente incluídos antes de salvar. Os nomes sugeridos de arquivo incluem data e hora locais.",
+        "• A contagem de escutas concluídas vem ativada nas novas bibliotecas locais. Você ainda pode desativá-la em Configurações. As atualizações mantêm suas escolhas. As contagens ficam no dispositivo, a menos que você exporte um backup.",
+        "• Os downloads de edições inteiras mostram uma confirmação silenciosa no fim da verificação, mesmo se você já tiver saído da tela de download.",
+        "• No iPhone e iPad, o OCF pede ao iOS que não interrompa a reprodução por causa de avisos de chamada. Se o iOS precisar interromper, o OCF retoma do mesmo ponto quando o sistema permitir. Desconectar os fones, parar ou pausar a sessão ou chegar ao horário limite do sono impede a retomada automática.",
+        "• Salvar para ouvir offline permite enfileirar várias gravações oficiais. Quando um download da fila terminar, abra a gravação e escolha explicitamente Copiar para uma pasta.",
+        "• Na Reprodução rápida, você pode continuar navegando, usar as predefinições salvas ou voltar enquanto outras predefinições são baixadas. Um aviso breve no app indica o fim do download de predefinições ou gravações individuais sem interromper o áudio.",
+        "• A Reprodução rápida reúne as bases Focus numeradas e suas variantes MSS e de outros tipos. Assim fica fácil encontrar juntas as versões de cada nível de Foco.",
+        "• Coloque outras predefinições Focus na fila enquanto baixa uma. A Reprodução rápida mostra o nome das que estão aguardando, salva na ordem e deixa tocar as predefinições que já estão no cache.",
+        "• Selecionar tudo no backup ou na restauração conserva as faixas fixadas na Minha manhã de um backup completo. Em Gravar afirmações, reaproveite uma gravação de voz da Biblioteca ou importe um arquivo de áudio existente e fixe-o sem precisar gravar de novo.",
+        "• O Eyes Open avisa discretamente quando o pacote de predefinições Original está pronto, mesmo se você sair durante o download. As predefinições já no cache não geram outro aviso."
+      ]
+    },
+    "0.1.0-alpha.236": {
+      "source_sha256": "48e89f2fecfe0062c4c53b0981ef009cf532b989480de1e0d5aa0f1cf9232e70",
+      "title": "0.1.0-alpha.236 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Em reprodução mostra o controle de Volume logo abaixo dos controles de reprodução e chama o botão opcional de Visualizador. A Reprodução rápida não mostra mais dicas de configuração do visualizador."
+      ]
+    },
+    "0.1.0-alpha.235": {
+      "source_sha256": "f3572316b9f15732ad7e8ec9b891168aade28e3f3d7fbf86d42f7745c1718584",
+      "title": "0.1.0-alpha.235 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Tenta compilar a versão novamente quando o Maven Central limita as solicitações"
+      ]
+    },
+    "0.1.0-alpha.234": {
+      "source_sha256": "6bd0b6bf133eb35b2e177d9a353d66120dd7fa6240043c679389b2244f2dcca0",
+      "title": "0.1.0-alpha.234 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém os arquivos temporários do renderizador fora dos pacotes Debian (#209)"
+      ]
+    },
+    "0.1.0-alpha.233": {
+      "source_sha256": "5d80d5359cbd1560628c4c50fae00e88f530b014b9dfc90249bca8a65327ecef",
+      "title": "0.1.0-alpha.233 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Define o idioma salvo antes da primeira interação com a tela inicial"
+      ]
+    },
+    "0.1.0-alpha.232": {
+      "source_sha256": "6c4ab5e332953a5d932d2150edfeb8e41e1267837f2438f7cd079271089657b0",
+      "title": "0.1.0-alpha.232 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Preserva as notas exatas da versão nas compilações Preview"
+      ]
+    },
+    "0.1.0-alpha.231": {
+      "source_sha256": "3618f85820af421ec0b4a672b252ca9d59efba4053d6d93bb6dc2c474cf738f8",
+      "title": "0.1.0-alpha.231 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Empacota o scanner de projectM fixado sem gerá-lo de novo"
+      ]
+    },
+    "0.1.0-alpha.230": {
+      "source_sha256": "5e533bca4457606687d7cdf22eb8d857612de5e43466efa71eb6f17031787542",
+      "title": "0.1.0-alpha.230 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém o caminho do renderizador Linux no GitHub Actions"
+      ]
+    },
+    "0.1.0-alpha.229": {
+      "source_sha256": "08889b62da107f2a222a9b94c4faa94f8baa449189150c834ecca6f4cff394d5",
+      "title": "0.1.0-alpha.229 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• As compilações Linux Preview com Eyes Open ativado podem abrir um visualizador MilkDrop animado em Em reprodução. As predefinições verificadas são baixadas uma vez e funcionam offline. Fechar o visualizador não para o áudio."
+      ]
+    },
+    "0.1.0-alpha.228": {
+      "source_sha256": "33b16b94dc6468116d359e271dfabe808a48e56ee0ae48aa82536d4ea1e4209d",
+      "title": "0.1.0-alpha.228 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• O Eyes Open pede confirmação antes da primeira animação Original MilkDrop. Escolher Agora não deixa a reprodução como está. Começar mantém o movimento original e a reprodução aleatória."
+      ]
+    },
+    "0.1.0-alpha.227": {
+      "source_sha256": "58f1522c84d8d1685c212951e5893c7c3d42b0a74197becdb08a76a397651850",
+      "title": "0.1.0-alpha.227 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Android Preview com Eyes Open: se quiser, visualize qualquer áudio do OCF em Em reprodução. Abra o visualizador na própria tela ou em tela cheia enquanto o áudio continua. As predefinições Original MilkDrop mantêm seu movimento e algumas piscam rapidamente.",
+        "Correções",
+        "• O Eyes Open baixa uma única vez o pacote verificado Original MilkDrop do projectM no GitHub. Depois de configurar, use todas as 552 predefinições offline, escolha uma pelo nome ou percorra o catálogo inteiro no modo aleatório."
+      ]
+    },
+    "0.1.0-alpha.226": {
+      "source_sha256": "0e471b449bb294047181149ae94d7c04705ae13de16e5c6ee77434a5fc2c47be",
+      "title": "0.1.0-alpha.226 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Corrige títulos em inglês nas gravações de Funções pessoais em espanhol e português do Brasil e nas linhas do tempo recém-montadas. As sessões já salvas e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.225": {
+      "source_sha256": "e359987cbc13e2eaf21ea58e4bc64b6eecc71d99cfd2e8b750f25fb57d5f5e63",
+      "title": "0.1.0-alpha.225 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• O Android mantém a notificação nativa de download ativa quando outro começa. Expanda para ver cada download ativo. Cancelar um deixa os outros em andamento.",
+        "• Veja o que está sendo baixado nos detalhes das gravações, no Smart Play, nas transcrições e em Edições offline. O download de gravações e edições para salvar pode continuar enquanto você navega. Se for interrompido, tente novamente sem baixar de novo os arquivos já verificados."
+      ]
+    },
+    "0.1.0-alpha.224": {
+      "source_sha256": "559b55bb2b912605673c9913c197dd6e7abbfd4d183dd21fe3c40e24f12a5f5b",
+      "title": "0.1.0-alpha.224 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Durante a reprodução, a Reprodução rápida mostra o fundo escolhido, como Chuva, Ondas do mar ou Ruído rosa, e não apenas a fonte de áudio."
+      ]
+    },
+    "0.1.0-alpha.223": {
+      "source_sha256": "1e282c30a2807dffeda4763e2f77e5d7512f3bc70d0e108fcd8b326f863c6c54",
+      "title": "0.1.0-alpha.223 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Obtém a revisão base exata para as verificações da documentação de funcionalidades"
+      ]
+    },
+    "0.1.0-alpha.222": {
+      "source_sha256": "8251cc23e9ab7f653d59f341733cc7d2dbe29ce0ea142cbd0d574549372968eb",
+      "title": "0.1.0-alpha.222 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Downloads de predefinições Focus e Farfield mostram o arquivo atual e continuam quando você sai do seletor. O Android mostra o download nas notificações. A Reprodução rápida baixa as predefinições que faltam sem baixar novamente as que já foram salvas."
+      ]
+    },
+    "0.1.0-alpha.221": {
+      "source_sha256": "ad5f62a51cfc1f52538a651aadffd1efac56849f3b65a1ba4685a2216f769048",
+      "title": "0.1.0-alpha.221 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Corrige os downloads da Reprodução rápida para as 12 predefinições Farfield com nome, incluindo as quatro variantes MSS. Os downloads Focus existentes mantêm suas somas de verificação e checagens de retomada."
+      ]
+    },
+    "0.1.0-alpha.220": {
+      "source_sha256": "1d82b2ca238ced0dd7631583ad5f470f97b17f3687a3b55fce12b6e7ce5659fb",
+      "title": "0.1.0-alpha.220 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Adiciona um guia offline da Reprodução rápida com instruções de configuração e temporizador e uma captura de exemplo, acessível no reprodutor e na ajuda de Configurações."
+      ]
+    },
+    "0.1.0-alpha.219": {
+      "source_sha256": "9e6049347da248416b7fd3a0b05d8b6c1f72eb77dbaa74d96ca076566160107a",
+      "title": "0.1.0-alpha.219 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Facilita identificar o idioma, o tema e o formato de gravação selecionados nos menus escuros de Configurações. A escolha tem uma marca de seleção e o menu aberto se destaca do fundo."
+      ]
+    },
+    "0.1.0-alpha.218": {
+      "source_sha256": "940e8fcaf26e5925c15c981278810c33914ce2fce7c859980f2741f88cff673c",
+      "title": "0.1.0-alpha.218 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Adiciona Reprodução rápida para uma base Focus ou arquivo de áudio, com repetição, som de fundo opcional e uma duração ou horário final. Não é preciso uma linha do tempo. Também dá para repetir sem temporizador até parar a reprodução."
+      ]
+    },
+    "0.1.0-alpha.217": {
+      "source_sha256": "6b55f81686003067f0383170ca6308272a827f7b11b140e203c7326748f0ea24",
+      "title": "0.1.0-alpha.217 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Adiciona à coleção offline quatro afirmações: abundância, bem-estar celular, digestão e defesas imunológicas."
+      ]
+    },
+    "0.1.0-alpha.215": {
+      "source_sha256": "364db6a73858e58dd3280aa71202cc1f807348221ba092b49a9b25919e87da60",
+      "title": "0.1.0-alpha.215 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.214": {
+      "source_sha256": "013fcbe035d111eb5dd1aa09fcfb5fd809b40ce1f7f09e38199223515c80ee9a",
+      "title": "0.1.0-alpha.214 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Ao terminar de ouvir uma Função pessoal salva completa, agora é possível marcá-la como aprendida sem marcar a gravação oficial. Edições de sessão, substituições de áudio e backups mantêm esse vínculo."
+      ]
+    },
+    "0.1.0-alpha.213": {
+      "source_sha256": "62f82a2a0f1b880c7712a662b231501df9d0247268a000a909a48ca23e21dfd2",
+      "title": "0.1.0-alpha.213 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Traduz o texto da notificação enquanto o áudio está tocando (#128)"
+      ]
+    },
+    "0.1.0-alpha.212": {
+      "source_sha256": "49da182aa4d3ab7bce439b1fabe91e76f535dc53c7e4727f8841925884c801a9",
+      "title": "0.1.0-alpha.212 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Prepara a seleção de idioma das notificações do Android (#127)"
+      ]
+    },
+    "0.1.0-alpha.211": {
+      "source_sha256": "38b256c2f562dbf855cc49df0fcbe1b300e5c916303f6ef59c656a7b1f8d451c",
+      "title": "0.1.0-alpha.211 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Traduz os controles de Configurar a voz compartilhada (#139)"
+      ]
+    },
+    "0.1.0-alpha.210": {
+      "source_sha256": "97102d3d8d046e90f5b559bc9c6613129decc089af798e00216b6680db793ac9",
+      "title": "0.1.0-alpha.210 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Verifica a temporização da Função pessoal localizada antes da edição (#123)"
+      ]
+    },
+    "0.1.0-alpha.209": {
+      "source_sha256": "711abd7a9a655ae0a70b30683000b5a120bd05ee811816ee5917da113d070638",
+      "title": "0.1.0-alpha.209 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Traduz os controles do leitor de prática e do editor da Minha manhã"
+      ]
+    },
+    "0.1.0-alpha.208": {
+      "source_sha256": "ce7a9925c10712f8000314423b639b567fa48033052cb97e904c899b01ae8a85",
+      "title": "0.1.0-alpha.208 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Seleciona as afirmações pelo ID estável do catálogo"
+      ]
+    },
+    "0.1.0-alpha.207": {
+      "source_sha256": "36b23c054d225a364c7936effe12155b73c3f40fc3603daefb8a4e278f976599",
+      "title": "0.1.0-alpha.207 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém os downloads pausados de bases Focus durante a limpeza"
+      ]
+    },
+    "0.1.0-alpha.206": {
+      "source_sha256": "0e60dc10c1087efcaae330c6406ee5571d7ac003ef9f317b31a6d2b4ec06141e",
+      "title": "0.1.0-alpha.206 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mostra o progresso da cópia verificada para pasta no desktop"
+      ]
+    },
+    "0.1.0-alpha.205": {
+      "source_sha256": "d1df06c1cb61adfae4193163839a612345d29f25b22bd66f7f5892536d5306c1",
+      "title": "0.1.0-alpha.205 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Conta e exclui gravações FLAC gerenciadas pelo app"
+      ]
+    },
+    "0.1.0-alpha.204": {
+      "source_sha256": "f83caaa72dbd3908f960b6525142a0076abc35930127d8f07f0ccd8d85848baf",
+      "title": "0.1.0-alpha.204 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Evita reler cada gravação antes da exportação para pasta"
+      ]
+    },
+    "0.1.0-alpha.203": {
+      "source_sha256": "88ad2d01b32bc623b685728400acd68c7d7dc5fd1bfbf6f605bcb660a8074cd4",
+      "title": "0.1.0-alpha.203 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.202": {
+      "source_sha256": "8dbcf87b371312111950c4b1db0c043f460cc2066060ea008af52996ca99576f",
+      "title": "0.1.0-alpha.202 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Retoma downloads interrompidos de bases Focus (#134)"
+      ]
+    },
+    "0.1.0-alpha.201": {
+      "source_sha256": "734019dee86c1c1b9faca3ef4777f70c25ecec1363607e216d6c948a8c8e5728",
+      "title": "0.1.0-alpha.201 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Verifica edições e mantém as gravações verificadas prontas (#132)"
+      ]
+    },
+    "0.1.0-alpha.200": {
+      "source_sha256": "06be05b36d66f418d283df417605caf1cfab704280bc42ae97a9abe3a8addccc",
+      "title": "0.1.0-alpha.200 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém o status da limpeza visível em telas compactas (#125)"
+      ]
+    },
+    "0.1.0-alpha.199": {
+      "source_sha256": "835148b7c65185d810146e7991d49b7f162d0036a38e60a292b58f5b8e635fd7",
+      "title": "0.1.0-alpha.199 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Traduz o seletor de comandos da Minha manhã (#120)"
+      ]
+    },
+    "0.1.0-alpha.198": {
+      "source_sha256": "534fb11a72d2aa4accaf7f82cb8a51976590e7c54c3e540c127486dfedd274ef",
+      "title": "0.1.0-alpha.198 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Edições offline explica quando a categoria de uma gravação já existente na Biblioteca impede seu uso como base Focus. A gravação não é alterada."
+      ]
+    },
+    "0.1.0-alpha.197": {
+      "source_sha256": "eeb69a650e3eaf1d75d8c5def1a8a1dd0766f979e7febb7b3c07dcee934fbbb5",
+      "title": "0.1.0-alpha.197 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Edições offline incluem bases Focus compartilhadas para personalizar sessões sem internet. As bases salvas são reaproveitadas em outras edições. É possível desativá-las para baixar menos arquivos se a intenção for só ouvir."
+      ]
+    },
+    "0.1.0-alpha.196": {
+      "source_sha256": "60c274df13658e4d64fd0b00a757131333f6ac77e1c95694a3f1dd2801273d16",
+      "title": "0.1.0-alpha.196 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Traduz os controles do leitor de documentos (#117)"
+      ]
+    },
+    "0.1.0-alpha.195": {
+      "source_sha256": "fc9fd3b55e5a9e9b43c1f8c2447b120af6fecfdd37815efa95e119b7a69c8ab8",
+      "title": "0.1.0-alpha.195 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Esclarece que as bases Focus sem narração são downloads separados para sessões personalizadas. Elas não são necessárias para ouvir as edições offline."
+      ]
+    },
+    "0.1.0-alpha.194": {
+      "source_sha256": "62bbb4b82d78c812a0f232ba7ee8a7e5c623c3478843b2a7514d5fe9594d4c33",
+      "title": "0.1.0-alpha.194 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Os nomes de arquivos de gravações oficiais agora incluem, quando disponível, o ID de função do catálogo, além de título, idioma, voz e edição. Isso facilita distinguir gravações com o mesmo título."
+      ]
+    },
+    "0.1.0-alpha.193": {
+      "source_sha256": "ede0b1059b40eaf3f623bc0360518a0a36d346db3973068f41ed0f7a4ae465f0",
+      "title": "0.1.0-alpha.193 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• A tela de edição offline reconhece as gravações verificadas já baixadas mesmo se faltar uma transcrição opcional ou um arquivo do Smart Play. Você pode adicionar só esses extras ou escolher outro formato."
+      ]
+    },
+    "0.1.0-alpha.192": {
+      "source_sha256": "94952215e8c2d9512694cb5eb4c3460d929437c0c27a95005e9dbcff38c1ed3f",
+      "title": "0.1.0-alpha.192 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Explorar abre um menu Edições offline sem dar a entender que é preciso baixar novamente. Gravações oficiais salvas exibem o status offline verificado em vez de oferecer um download do mesmo formato."
+      ]
+    },
+    "0.1.0-alpha.191": {
+      "source_sha256": "0d8904ac1d8a8ac64db388dbfc7b021a74585b54f0e7403a43005a4a26bec502",
+      "title": "0.1.0-alpha.191 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Salve suas escolhas do Smart Play como padrão do app para sessões compatíveis no futuro. As escolhas de cada gravação continuam tendo prioridade. É possível revisar ou apagar o padrão em Configurações."
+      ]
+    },
+    "0.1.0-alpha.190": {
+      "source_sha256": "e4c6968114fc11b7d5ae1932f5d2b05e5947d0e21b0b0423cc64f189b7d8fb51",
+      "title": "0.1.0-alpha.190 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Os comandos das funções usam o mesmo destaque de alto contraste em Explorar, nos detalhes das gravações, nos guias de funções, nas sequências e na Minha manhã, tanto no modo claro como no escuro."
+      ]
+    },
+    "0.1.0-alpha.189": {
+      "source_sha256": "409daa6754730cefa7ac2b5b0f7b62bf610111874ed5a3f13e506de07681407d",
+      "title": "0.1.0-alpha.189 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Ao copiar uma edição FLAC verificada para uma pasta, o app usa os FLAC guardados sem procurar cópias MP3."
+      ]
+    },
+    "0.1.0-alpha.188": {
+      "source_sha256": "3c9330c9348929d34fa6106a3ea431faea50abe3e101f5b57aa53c3fc4a8ba00",
+      "title": "0.1.0-alpha.188 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• O OCF pode reabrir depois de uma interrupção enquanto limpa arquivos de uma substituição de áudio já concluída ou revertida. A recuperação continua bloqueada se faltar uma cópia necessária de uma sessão salva ou se um destino tiver mudado inesperadamente.",
+        "• A partir do aviso de exclusão de uma gravação, revise e substitua de uma só vez os usos de áudio editáveis: mixagens, blocos da linha do tempo, blocos reutilizáveis e sessões salvas. Se restar uma referência protegida ou incompatível, a gravação original é mantida."
+      ]
+    },
+    "0.1.0-alpha.186": {
+      "source_sha256": "cf17e702a3f2460c199e4450047ed7f1db1f01486b77b88ab3ba9d0e3281f5c5",
+      "title": "0.1.0-alpha.186 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Na revisão de backup do Android, o app mostra a hora local de um lembrete avulso ou informa que ele expirou, sem mudar seu estado salvo de ativação."
+      ]
+    },
+    "0.1.0-alpha.185": {
+      "source_sha256": "6f45ec58173d52d64ec6cda19c8bf1556ea16485241bcd8bc77bdd97a6d99287",
+      "title": "0.1.0-alpha.185 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Os backups portáteis do Android podem incluir horários, estado de ativação e o som noturno personalizado dos lembretes. Revise e confirme os ajustes restaurados antes de a nova instalação enviar alertas."
+      ]
+    },
+    "0.1.0-alpha.184": {
+      "source_sha256": "5b7b2ee5ad2862899e0ca94db302026dc7d208658c62ef2a6ffddfb602652b3f",
+      "title": "0.1.0-alpha.184 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Move os rótulos da notificação de reprodução do Android para recursos traduzíveis. Os rótulos em inglês, os controles de reprodução, as configurações de notificações e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.183": {
+      "source_sha256": "c20f70ada23725eed06d7a9693c4ec846ac31380cb6db3196b5ee1f855d0c04a",
+      "title": "0.1.0-alpha.183 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Substitua, pela Biblioteca, uma base de fundo na linha do tempo em edição inteira, em vez de editar bloco por bloco. Redefina essa linha do tempo separadamente sem apagar sessões salvas, blocos reutilizáveis ou gravações."
+      ]
+    },
+    "0.1.0-alpha.182": {
+      "source_sha256": "04e6e967191eb6d70b955a90aecaa30021ee9c80d352dbb29c21432bc576bfc7",
+      "title": "0.1.0-alpha.182 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.181": {
+      "source_sha256": "6ab5f9f25ba9ee5d55b0a8ede1fe9eeaf6e7f7005ba5596f1762039178744b9c",
+      "title": "0.1.0-alpha.181 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.180": {
+      "source_sha256": "29c36e8451cd39dffb697368a4c1b987fb5017856a2ab318679ae78a4ce81b9c",
+      "title": "0.1.0-alpha.180 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para controles, tempos e acessibilidade do minirreprodutor e de Em reprodução. A reprodução, os metadados da sessão e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.179": {
+      "source_sha256": "3c6de0008c6c787776f6df95ef7aca3f9ed845373daf0bed7d6d49ba580bf61e",
+      "title": "0.1.0-alpha.179 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para privacidade, histórico de prática, formato de áudio e informações da compilação em Configurações. As escolhas salvas e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.178": {
+      "source_sha256": "19851b09be77797a1229e10d2e724474243aad6b7deb6e035b5dbb5561a320ac",
+      "title": "0.1.0-alpha.178 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para recortar e extrair trechos de áudio, com escuta prévia, temporização e avisos ao salvar ou exportar. O áudio original, os dados salvos e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.177": {
+      "source_sha256": "e2e66ff2c77b11d2c6e5bd5fd3c8de36dff8079335228b3c6f4eaf9202933119",
+      "title": "0.1.0-alpha.177 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para editar blocos da linha do tempo: áudio, tempos, trechos de voz e validação. O comportamento da linha do tempo, os áudios salvos e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.176": {
+      "source_sha256": "088f4522f96df617ce82b8b880ac4fda89e6b515226fa39002e5efdbde1b09af",
+      "title": "0.1.0-alpha.176 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para escolher, baixar e reaproveitar bases Focus oficiais. Downloads existentes, áudios salvos e idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.175": {
+      "source_sha256": "38014bc6e2d1b91bcca6ba639272caea0cf1301b8c0a0d1d6b6e8f5186ffac40",
+      "title": "0.1.0-alpha.175 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para o seletor de Função pessoal, a configuração da sessão e o editor de roteiro. Gravações salvas, dados de sessão e idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.174": {
+      "source_sha256": "7e2bda00d94987392bf0057f4323fdc8df3dac090ba55b4e95a106abb158382d",
+      "title": "0.1.0-alpha.174 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil ao gravador, aos controles de roteiro guiado e às mensagens de escuta prévia e recuperação de rascunho. O modo de gravar, as tomadas salvas e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.173": {
+      "source_sha256": "ae4c1eff4aeed06ba73b3a88ee06e00e2582b15a48b15779f5e321ae58a9bafa",
+      "title": "0.1.0-alpha.173 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil para Diagnóstico e revisão de problemas. Os relatórios continuam sendo revisados no dispositivo e nada é enviado automaticamente. Os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.172": {
+      "source_sha256": "3e3bcef2bb7f177054eb8678b4e4346a8f9474a65e176d1ca6fe985adb5c7463",
+      "title": "0.1.0-alpha.172 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil aos controles da Biblioteca de áudio, à opção de renomear ou excluir gravações e à lista de usos de uma gravação. Os idiomas disponíveis e as proteções das gravações não mudam.",
+        "• Verifica se as prévias de roteiro de um mesmo idioma têm as mesmas orientações compartilhadas antes de empacotá-las. Este ajuste não habilita nenhum idioma nem gravação."
+      ]
+    },
+    "0.1.0-alpha.171": {
+      "source_sha256": "fceb29f9155c47d8ac7d976b5388b3fb6f4dbe2158691bd9e151bcf041c8d5ee",
+      "title": "0.1.0-alpha.171 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil aos controles da Biblioteca de áudio, à opção de renomear ou excluir gravações e à lista de usos de uma gravação. Os idiomas disponíveis e as proteções das gravações não mudam."
+      ]
+    },
+    "0.1.0-alpha.170": {
+      "source_sha256": "175123356c0f0288ae8c5d7682fef7e788a86627893ae48dec03efacd5cea870",
+      "title": "0.1.0-alpha.170 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona mensagens preliminares em espanhol e português do Brasil à prévia de roteiro de Função pessoal somente para leitura, inclusive quando o roteiro não está disponível. A gravação, a reprodução e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.169": {
+      "source_sha256": "87eacbcb37e2ad564b243763669faf93264331d03113f901dce337537e6eba3d",
+      "title": "0.1.0-alpha.169 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil a Armazenamento local. Com letras grandes, os diálogos de confirmação de armazenamento podem rolar sem esconder as ações. Os idiomas disponíveis e os arquivos removidos pela limpeza não mudam."
+      ]
+    },
+    "0.1.0-alpha.168": {
+      "source_sha256": "d8a4fec621067eab03a0a25241d4b0566650ef01055009392bf7d4f4c144076e",
+      "title": "0.1.0-alpha.168 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona textos preliminares em espanhol e português do Brasil a Armazenamento local. Com letras grandes, os diálogos de confirmação de armazenamento podem rolar sem esconder as ações. Os idiomas disponíveis e os arquivos removidos pela limpeza não mudam."
+      ]
+    },
+    "0.1.0-alpha.167": {
+      "source_sha256": "6cab09f4072264508340e54e606ef26ca1ce653c647449bfad59e211b92111bc",
+      "title": "0.1.0-alpha.167 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Adiciona traduções preliminares em espanhol e português do Brasil à tela nativa de Backup: seleção de categorias, revisão, progresso e recuperação. O texto em inglês, o funcionamento do backup e os idiomas selecionáveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.166": {
+      "source_sha256": "b0ef157ab9398278b9430ed72e29c0c68fbac33ec7f5730389a72f2a7fd9a5b1",
+      "title": "0.1.0-alpha.166 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Reaproveita traduções existentes para seis rótulos em Backup, Prática, Sessões e Voz compartilhada. O texto em inglês e os idiomas disponíveis não mudam."
+      ]
+    },
+    "0.1.0-alpha.165": {
+      "source_sha256": "e86a012772658e30310249d097b4876d7d7907bb3599c96ef62f2cf132e4974f",
+      "title": "0.1.0-alpha.165 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Conclui traduções em português do Brasil dos textos do app registrados até então. Isso prepara uma futura interface em português do Brasil, ainda não disponível para seleção."
+      ]
+    },
+    "0.1.0-alpha.164": {
+      "source_sha256": "aa99bdb5424ae785941366af602a232752989497b624887d51d14181fd39785f",
+      "title": "0.1.0-alpha.164 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Prepara prévias verificadas de textos de Funções pessoais traduzidos. O fluxo normal de gravação em inglês não muda e espanhol ainda não pode ser selecionado."
+      ]
+    },
+    "0.1.0-alpha.163": {
+      "source_sha256": "5c8561f0f5ee6bf7ea11e9f21e52456df435a405d6e426fe0db7c48b2d222258",
+      "title": "0.1.0-alpha.163 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Atualizações de idioma",
+        "• Conclui traduções para espanhol dos textos do app registrados nos arquivos de idioma até então. Isso prepara uma futura interface em espanhol, ainda não disponível para seleção."
+      ]
+    },
+    "0.1.0-alpha.162": {
+      "source_sha256": "f21300d0b3e3325751d31b2b7ca23d7fe0aca08a4125d00d696e54954782c105",
+      "title": "0.1.0-alpha.162 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Os seletores de Focus oficiais reaproveitam o mesmo arquivo já verificado da Biblioteca como base ambiente ou de sinal, sem baixar de novo ou mudar seu rótulo. As gravações salvas em categorias de voz ficam claramente marcadas como indisponíveis para uso como base."
+      ]
+    },
+    "0.1.0-alpha.161": {
+      "source_sha256": "5e5c106808d0284054bc7f28c1ad8f43aacc60d74c8f981d8fb419a214228a77",
+      "title": "0.1.0-alpha.161 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• No aviso de gravação em uso, substitua uma base de fundo nos blocos correspondentes de uma sessão salva. Revise as mudanças antes de salvar. Vozes, outras sessões e o áudio da Biblioteca não mudam."
+      ]
+    },
+    "0.1.0-alpha.160": {
+      "source_sha256": "d922003d0886c471fb129f242a83702871f1cb7104748eed2f39e516fc9e9f9a",
+      "title": "0.1.0-alpha.160 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Reaproveite as bases Focus oficiais baixadas da Biblioteca em modelos e linhas do tempo, inclusive offline, sem mostrar opção de baixar a cópia salva novamente."
+      ]
+    },
+    "0.1.0-alpha.159": {
+      "source_sha256": "3427ea65459a068c8f25750f6a7c3b29d31efdcc7d4501394552e83d15b70650",
+      "title": "0.1.0-alpha.159 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Escolha o que exportar ou restaurar de um backup do app. Revise o que será adicionado antes de aplicar; itens em conflito não mudam. No Android, você pode receber uma notificação quando o backup preparado em segundo plano estiver pronto para revisão.",
+        "Correções",
+        "• Sessões salvas recupera uma exclusão interrompida de cópia importada ao reiniciar. Se a exclusão não foi confirmada, restaura a cópia. Se foi confirmada, termina sem tocar no arquivo original."
+      ]
+    },
+    "0.1.0-alpha.158": {
+      "source_sha256": "f55eac39b0ea9bc48cd80c228974139bdf511183e6f8f0095dfe167d8f9ab14f",
+      "title": "0.1.0-alpha.158 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Escolha o que exportar ou restaurar de um backup do app. Revise o que será adicionado antes de aplicar; itens em conflito não mudam. No Android, você pode receber uma notificação quando o backup preparado em segundo plano estiver pronto para revisão."
+      ]
+    },
+    "0.1.0-alpha.157": {
+      "source_sha256": "7e48bad80eb56bf35fbbc51cd3460effb13ac56ec79fcc28255815e0dbc38bd9",
+      "title": "0.1.0-alpha.157 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Remova uma cópia importada em Sessões salvas sem mexer no arquivo original. Se outras sessões, modelos ou o mixer ainda precisarem do áudio, o OCF lista o que corrigir primeiro."
+      ]
+    },
+    "0.1.0-alpha.156": {
+      "source_sha256": "20b83fadb71e570174b31f8b56959499e18b4d3236e631ac658f80096cbc8ff4",
+      "title": "0.1.0-alpha.156 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Edite uma mixagem personalizada em Sessões salvas ou no aviso de arquivo em uso. Altere a mixagem sem mexer no rascunho atual, no áudio da Biblioteca ou na posição dela na Minha manhã."
+      ]
+    },
+    "0.1.0-alpha.155": {
+      "source_sha256": "90c56ce4f515c5d9d1256623255667beedf08d06267943d74a7a3099c6474e8b",
+      "title": "0.1.0-alpha.155 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Use as setas para cima e para baixo na Minha manhã para reordenar sessões fixadas sem alterar os comandos, afirmações ou áudios salvos."
+      ]
+    },
+    "0.1.0-alpha.154": {
+      "source_sha256": "77f9067bb6a898250207e6f07d0078dbe18958774a1026c3cc3ddea2a4a4b590",
+      "title": "0.1.0-alpha.154 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Desmarque uma Função pessoal como aprendida nos detalhes sem mudar gravações oficiais aprendidas, marcas importadas, histórico de escuta ou sessões salvas.",
+        "• Escolha um som local curto para os sinais noturnos no Android, ouça uma prévia sem programar nada ou volte ao tom padrão do app.",
+        "Correções",
+        "• Gerencie tomadas de voz aceitas em Configurar a voz compartilhada. Desvincule uma tomada da orientação sem apagar a gravação da Biblioteca ou modificar sessões salvas."
+      ]
+    },
+    "0.1.0-alpha.153": {
+      "source_sha256": "d5fadd60472b89303cc83195a27f325ccd8a503679a01e78a4662532ab0ce834",
+      "title": "0.1.0-alpha.153 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Escolha um som local curto para os sinais noturnos no Android, ouça uma prévia sem programar nada ou volte ao tom padrão do app.",
+        "Correções",
+        "• Gerencie tomadas de voz aceitas em Configurar a voz compartilhada. Desvincule uma tomada da orientação sem apagar a gravação da Biblioteca ou modificar sessões salvas."
+      ]
+    },
+    "0.1.0-alpha.152": {
+      "source_sha256": "2042d1c3b84316eac6408987c2e99fbda6e98ca5737d7bc5265956cf75319280",
+      "title": "0.1.0-alpha.152 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Novidades",
+        "• Escolha um som local curto para os sinais noturnos no Android, ouça uma prévia sem programar nada ou volte ao tom padrão do app."
+      ]
+    },
+    "0.1.0-alpha.150": {
+      "source_sha256": "b66a682f4cb5d3c5ec9b5dd1544538df4da7aea8cb7c97a0c407cdf57a115af9",
+      "title": "0.1.0-alpha.150 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mostra a linha do tempo em edição e os blocos salvos exatos que usam uma gravação, com atalhos para editar.",
+        "• Edite uma linha do tempo com nome ou apague uma sessão local em Sessões salvas sem apagar seu áudio da Biblioteca."
+      ]
+    },
+    "0.1.0-alpha.149": {
+      "source_sha256": "df7d0a0029d2b0485e04ec5d6374a7e29773080846aecd7c5bca56eb554ed799",
+      "title": "0.1.0-alpha.149 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mostra a linha do tempo em edição e os blocos salvos exatos que usam uma gravação, com atalhos para editar."
+      ]
+    },
+    "0.1.0-alpha.148": {
+      "source_sha256": "511de4915b4dd7ff896fc361f8946ffd4d4789d6c30409aefe950968292960b1",
+      "title": "0.1.0-alpha.148 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.147": {
+      "source_sha256": "6f1b1b3941516ae81b6710479a15784d47fac0d73f16666cf9d470cc6efc9890",
+      "title": "0.1.0-alpha.147 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Ouvir até o fim uma Função pessoal criada a partir de um modelo de gravação agora marca essa função como aprendida sem marcar a gravação oficial como ouvida.",
+        "• Quando uma gravação não pode ser removida, o app indica quais sessões a usam e permite editar as linhas do tempo salvas compatíveis sem perder seus atalhos fixados."
+      ]
+    },
+    "0.1.0-alpha.146": {
+      "source_sha256": "64e70f877526d6d4614ecbc5adf878d2e97b4d64da08d97b6a6a90ccef05f0a5",
+      "title": "0.1.0-alpha.146 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Ouvir até o fim uma Função pessoal criada a partir de um modelo de gravação agora marca essa função como aprendida sem marcar a gravação oficial como ouvida."
+      ]
+    },
+    "0.1.0-alpha.145": {
+      "source_sha256": "7a8c53ebf275699caaa4dbeafa9232587d52533ab41b8b4c640e7762ac02a4d9",
+      "title": "0.1.0-alpha.145 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Verifica a identidade da compilação exata da prévia sem assinatura (#66)"
+      ]
+    },
+    "0.1.0-alpha.144": {
+      "source_sha256": "dc2069f0a32d16608deda1817d45ab8556cb442dd97ecf63ea8ad69317f466fb",
+      "title": "0.1.0-alpha.144 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém o histórico publicado de alterações ao tentar de novo"
+      ]
+    },
+    "0.1.0-alpha.143": {
+      "source_sha256": "94061c3b0f3de1cedfe432e338730521efa52bd660a941ff24cc47a8e175f92a",
+      "title": "0.1.0-alpha.143 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Correções",
+        "• Mantém o código de testes do simulador Apple fora das compilações distribuídas"
+      ]
+    },
+    "0.1.0-alpha.142": {
+      "source_sha256": "55c0497d3cb6c2bad95e3bf3e631f8f3122b291ce184988b12f27e38cef3dff9",
+      "title": "0.1.0-alpha.142 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "• Versão de manutenção. Nenhuma mudança visível para quem usa o app."
+      ]
+    },
+    "0.1.0-alpha.141": {
+      "source_sha256": "a6b44a0adca9ca28f40ff7bb750790f76558e435e6c7a53d334d8981b8aeb179",
+      "title": "0.1.0-alpha.141 — pré-lançamento público",
+      "blocks": [
+        "Versão de teste.",
+        "Instalação e atualizações",
+        "• Instaladores testados do Linux e Windows agora são publicados automaticamente com somas de verificação e notas de versão."
+      ]
+    }
+  }
+}

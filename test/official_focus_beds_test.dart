@@ -122,6 +122,20 @@ void main() {
     addTearDown(queue.dispose);
     final gate = Completer<void>();
     OfficialFocusBed? selected;
+    // Disk-backed library reads and checksum verification run in real time.
+    // Wait for observable UI/selection state rather than a fixed scheduler delay.
+    Future<void> driveUntil(bool Function() ready) async {
+      final deadline = Stopwatch()..start();
+      while (!ready() && deadline.elapsed < const Duration(seconds: 5)) {
+        await tester.pump(const Duration(milliseconds: 30));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(ready(), isTrue, reason: 'expected asynchronous operation did not finish');
+    }
+
+    final choose = find.text('Choose an official Focus bed');
+    final savedTile = find.widgetWithText(ListTile, saved.title);
+    final missingTile = find.widgetWithText(ListTile, missing.title);
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [
         QuickPresetDownloadStatus(downloads: queue, showResult: true),
@@ -137,25 +151,27 @@ void main() {
           },
         ),
       ]))));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await driveUntil(() => choose.evaluate().isNotEmpty);
     });
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('Choose an official Focus bed'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await tester.tap(choose);
+      await driveUntil(() => missingTile.hitTestable().evaluate().isNotEmpty);
     });
     await tester.pumpAndSettle();
-    await tester.tap(find.text(missing.title));
+    await tester.tap(missingTile);
     await tester.pump();
     expect(queue.busy, isTrue);
     final search = find.byType(TextField);
     expect(tester.widget<TextField>(search).enabled, isTrue);
     await tester.enterText(search, saved.title);
     await tester.pump();
+    expect(savedTile, findsOneWidget);
+    expect(tester.widget<ListTile>(savedTile).enabled, isTrue);
+    expect(find.descendant(of: savedTile, matching: find.byIcon(Icons.check_circle_outline)), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(ListTile, saved.title));
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await tester.tap(savedTile);
+      await driveUntil(() => selected != null);
     });
     await tester.pumpAndSettle();
     expect(selected, saved);
