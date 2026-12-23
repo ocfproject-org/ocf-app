@@ -38,6 +38,11 @@ for attempt in {1..30}; do
   sleep .2
 done
 pactl list short sinks | grep ocf_fixture || { cat "$work/pulse.log" >&2; exit 1; }
+# Measure actual production PCM through the exact extracted .so on this
+# isolated sink before launching the UI fixture. This also verifies the
+# offline FLAC export uses the same timeline gain as live playback.
+timeout 90 /usr/bin/python3 "$(realpath "$(dirname "$0")/../../native/tests/recording_gain_test.py")" \
+  "$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
 timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
   /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"

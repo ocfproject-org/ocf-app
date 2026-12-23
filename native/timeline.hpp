@@ -12,6 +12,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace ocf {
@@ -32,8 +33,9 @@ class TimelineStream {
   static constexpr std::uint64_t blend_max = 3ull * rate / 2;
   static constexpr std::uint64_t minimum_requested_blend = rate / 4;
   static constexpr std::uint64_t maximum_requested_blend = 10ull * rate;
-  static constexpr float live_lane_gain = .65f;
-  static constexpr float live_mix_peak = .84f;
+  // Live and offline-export timelines share a fixed session-wide gain
+  // budget. Only the final shared stereo overshoot guard uses sample peaks.
+  static constexpr float live_mix_peak = 1.f;
   static constexpr std::uint64_t blend_min = rate / 8;
   static constexpr std::uint64_t taper_max = rate / 3;
   static constexpr std::uint64_t natural_fade = 4ull * rate;
@@ -213,6 +215,8 @@ class TimelineStream {
       const auto onset = boundary - plan->joins[i].early;
       if (onset > 0 && onset < limit) plan->transition_starts.push_back(onset);
     }
+    if (live_timeline_mix)
+      plan->live_scale = stream->session_gain_budget(plan->cue_scale);
     return start_at(std::move(stream), 0, result, offline);
   }
 
@@ -295,6 +299,8 @@ class TimelineStream {
     std::uint64_t limit = 0;
     bool soft_ending = false;
     bool live_mix = false;
+    float live_scale = 1.f;
+    float cue_scale = 1.f; // Only bounds unusually dense overlapping transition cues.
     OptionalMix mix{std::nullopt, TransitionCue::none};
     std::vector<std::uint64_t> transition_starts;
   };
@@ -618,11 +624,94 @@ class TimelineStream {
     return x*x*(3.f - 2.f*x);
   }
 
+  // Compute one bound for the complete session from validated source
+  // lengths and planned joins. No automatic gain changes at block, voice
+  // or signal boundaries, and the same plan is retained across a seek.
+  float session_gain_budget(float& cue_scale) const {
+    std::vector<std::pair<std::uint64_t, double>> events;
+    auto add = [&](std::uint64_t start, std::uint64_t end, float gain) {
+      end = std::min(end, plan_->limit);
+      if (gain == 0 || start >= end) return;
+      events.emplace_back(start, static_cast<double>(gain));
+      events.emplace_back(end, -static_cast<double>(gain));
+    };
+    auto bed_available = [&](std::size_t i) -> std::uint64_t {
+      const auto& block = plan_->blocks[i];
+      if (block.bed.empty()) return 0;
+      const auto advance = i ? plan_->joins[i - 1].advance : 0;
+      const auto length = lengths_.at(block.bed);
+      const auto room = block.bed_offset + advance >= length
+          ? 0 : length - block.bed_offset - advance;
+      return block.repeat ? block.frames : std::min(block.frames, room);
+    };
+    std::uint64_t base = 0;
+    for (std::size_t i = 0; i < plan_->blocks.size() && base < plan_->limit; ++i) {
+      const auto& block = plan_->blocks[i];
+      const auto available = bed_available(i);
+      add(base, base + available, block.gain);
+      for (const auto& voice : block.voices)
+        add(base + voice.start, base + voice.start + lengths_.at(voice.path), voice.gain);
+      base += block.frames;
+      if (i + 1 < plan_->blocks.size()) {
+        const auto& join = plan_->joins[i];
+        const auto& next = plan_->blocks[i + 1];
+        // shaped_bed and the matching continuation use complementary
+        // smooth envelopes. Where the base bed is available throughout
+        // the join, the combined bound is max(old, new), not their sum.
+        // If the base bed might end earlier, retain the full extra bound.
+        if (join.overlap) {
+          const auto excess = bed_available(i + 1) >= join.overlap ?
+              std::max(0.f, block.gain - next.gain) : block.gain;
+          add(base, base + join.overlap, excess);
+        }
+        if (join.early) {
+          const auto excess = available == block.frames ?
+              std::max(0.f, next.gain - block.gain) : next.gain;
+          add(base - join.early, base, excess);
+        }
+      }
+    }
+    std::sort(events.begin(), events.end());
+    double active = 0., maximum = 0.;
+    for (std::size_t i = 0; i < events.size();) {
+      const auto frame = events[i].first;
+      do {
+        active += events[i++].second;
+      } while (i < events.size() && events[i].first == frame);
+      maximum = std::max(maximum, active);
+    }
+    // Authored sweeps are sample-capped at .10, and cannot overlap C1
+    // (three sinusoids, each at -34 dB times sqrt(2/3), < .05 total).
+    // Noise and a transition cue may overlap them. Reserve their entire
+    // known peak bound without attenuating these authored additions.
+    double reserve = !plan_->sweeps.empty() ? .10 :
+                     !plan_->waking.empty() ? .05 : 0.;
+    if (plan_->mix.noise) reserve += .055;
+    if (plan_->mix.cue != TransitionCue::none) {
+      const auto span = static_cast<std::uint64_t>(
+          (plan_->mix.cue == TransitionCue::gong ? .7 : .38) * rate);
+      std::size_t first = 0, concurrent = 0;
+      const auto& starts = plan_->transition_starts;
+      for (std::size_t i = 0; i < starts.size(); ++i) {
+        while (starts[i] - starts[first] >= span) ++first;
+        concurrent = std::max(concurrent, i - first + 1);
+      }
+      const auto cue_bound = concurrent * .055 * 1.25;
+      // Ordinary isolated cues keep their authored level. Extremely short
+      // blocks can stack many cues; bound that group once for the session,
+      // not from sample peaks, rather than squashing other audio dynamically.
+      if (cue_bound > .25) cue_scale = static_cast<float>(.25 / cue_bound);
+      reserve += cue_bound * cue_scale;
+    }
+    return maximum > 0 ?
+        static_cast<float>(std::min(1., (1. - reserve) / maximum)) : 1.f;
+  }
+
   float headroom(const Block& b) const noexcept {
+    if (plan_->live_mix) return plan_->live_scale;
     auto gain = b.bed.empty() ? 0.f : b.gain;
     for (const auto& voice : b.voices) gain += voice.gain;
-    const auto cap = plan_->live_mix ? live_lane_gain : Mixer::lane_headroom;
-    return std::min(cap, .9f / std::max(1.f, gain));
+    return std::min(Mixer::lane_headroom, .9f / std::max(1.f, gain));
   }
 
   float shaped_bed(const Block& b, const BedJoin& enter,
@@ -677,19 +766,24 @@ class TimelineStream {
               (1.f - static_cast<float>(x) / span) * std::exp(-7.f * t);
           const auto wave = std::sin(tau * fundamental * t) +
               .25f * std::sin(tau * fundamental * (gong ? 2.71f : 2.f) * t);
-          const auto sample = wave * env * .055f;
+          const auto sample = wave * env * .055f * plan_->cue_scale;
           buffer_[f-global_frame_].left += sample;
           buffer_[f-global_frame_].right += sample;
         }
       }
     }
-    for (std::uint32_t j = 0; j < count; ++j) {
-      auto& sample = buffer_[j];
-      const auto peak = std::max(std::abs(sample.left), std::abs(sample.right));
-      if (peak > live_mix_peak) {
-        const auto gain = live_mix_peak / peak;
-        sample.left *= gain;
-        sample.right *= gain;
+    if (!plan_->live_mix) {
+      // Preserve the older diagnostic mix behavior. The production path
+      // applies its static budget and one final unity guard after all effects.
+      constexpr float legacy_peak = .84f;
+      for (std::uint32_t j = 0; j < count; ++j) {
+        auto& sample = buffer_[j];
+        const auto peak = std::max(std::abs(sample.left), std::abs(sample.right));
+        if (peak > legacy_peak) {
+          const auto gain = legacy_peak / peak;
+          sample.left *= gain;
+          sample.right *= gain;
+        }
       }
     }
   }
@@ -773,7 +867,13 @@ class TimelineStream {
         buffer_[j].right += bed_mix_[j-pad].right * gain;
       }
     }
+    const auto sweep_result = mix_sweep(count);
+    if (sweep_result != MA_SUCCESS) return finish(sweep_result);
+    mix_waking(count);
+    mix_optional(count);
     if (plan_->live_mix) {
+      // The static budget handles normal playback. Guard only numerical
+      // overshoot or a malformed extreme sum; never normalize quiet samples.
       for (std::uint32_t j = 0; j < count; ++j) {
         auto& sample = buffer_[j];
         const auto peak = std::max(std::abs(sample.left), std::abs(sample.right));
@@ -784,10 +884,6 @@ class TimelineStream {
         }
       }
     }
-    const auto sweep_result = mix_sweep(count);
-    if (sweep_result != MA_SUCCESS) return finish(sweep_result);
-    mix_waking(count);
-    mix_optional(count);
     queue_.push(buffer_.data(), count);
     global_frame_ += count;
     frame_ += count;

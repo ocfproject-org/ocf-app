@@ -822,7 +822,7 @@ int ocf_play_file(ocf_engine* e, const char* path, int repeat,
   ocf_mix_config mix{};
   mix.noise_color = -1;
   mix.files[0] = path;
-  mix.gains[0] = .85f;
+  mix.gains[0] = 1.f;
   mix.loop_mask = repeat != 0 ? 1 : 0;
   mix.stop_after = seconds;
   mix.fade = fade;
@@ -864,7 +864,7 @@ int ocf_play_file_excerpt(ocf_engine* e, const char* path, double from, double t
   ocf_mix_config mix{};
   mix.noise_color = -1;
   mix.files[0] = path;
-  mix.gains[0] = .85f;
+  mix.gains[0] = 1.f;
   mix.stop_after = static_cast<double>(end - start) / rate;
   return play_mix(e, &mix, true, start);
 }

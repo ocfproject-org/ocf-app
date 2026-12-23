@@ -1,0 +1,1 @@
+Play a single file at its original decoded volume when the app slider is at 100%. Quick Play, custom mixes and timeline exports now reserve only the headroom needed for their configured sources, preserve chosen track levels and avoid clipping.
