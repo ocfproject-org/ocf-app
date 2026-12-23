@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'engine.dart';
 import 'level_slider.dart';
 import 'l10n/strings.dart';
+import 'l10n/mix_website_backup_copy.dart';
 import 'media.dart';
 import 'mix.dart';
 
@@ -29,11 +30,15 @@ class MixPanel extends StatefulWidget {
 }
 
 class _MixPanelState extends State<MixPanel> {
-  static const titles = [
-    'Ambience',
-    'Recorded bed or complete recording',
-    'Spoken clip',
-    'Generated noise',
+  MixWebsiteBackupCopy get _copy => MixWebsiteBackupCopy(
+    Localizations.localeOf(context).toLanguageTag(),
+  );
+
+  List<String> get titles => [
+    ocfStrings(context).libraryRoleAmbience,
+    _copy.mixer('Recorded bed or complete recording'),
+    _copy.mixer('Spoken clip'),
+    _copy.mixer('Generated noise'),
   ];
 
   List<LocalAudio> _eligible(int lane) => widget.media
@@ -106,11 +111,11 @@ class _MixPanelState extends State<MixPanel> {
           initialValue: selected ?? '',
           decoration: InputDecoration(labelText: titles[i]),
           items: [
-            const DropdownMenuItem(value: '', child: Text('Off')),
+            DropdownMenuItem(value: '', child: Text(_copy.mixer('Off'))),
             if (missing)
               DropdownMenuItem(
                 value: selected,
-                child: const Text('Missing source'),
+                child: Text(_copy.mixer('Missing source')),
               ),
             for (final item in eligible)
               DropdownMenuItem(
@@ -128,7 +133,7 @@ class _MixPanelState extends State<MixPanel> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: draft.repeats[i],
-            title: Text(i == 2 ? 'Repeat after gap' : 'Loop whole file'),
+            title: Text(i == 2 ? _copy.mixer('Repeat after gap') : _copy.mixer('Loop whole file')),
             onChanged: widget.active
                 ? null
                 : (value) => setState(() => draft.repeats[i] = value),
@@ -138,8 +143,8 @@ class _MixPanelState extends State<MixPanel> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: draft.ambienceCrossfade > 0,
-            title: const Text('Crossfade ambience loop'),
-            subtitle: const Text('Blend up to 0.2 seconds at each wrap.'),
+            title: Text(_copy.mixer('Crossfade ambience loop')),
+            subtitle: Text(_copy.mixer('Blend up to 0.2 seconds at each wrap.')),
             onChanged: widget.active
                 ? null
                 : (value) =>
@@ -147,13 +152,13 @@ class _MixPanelState extends State<MixPanel> {
           ),
         if (present && i == 2) ...[
           _number(
-            'First spoken clip after (seconds)',
+            _copy.mixer('First spoken clip after (seconds)'),
             draft.offset,
             (n) => draft.offset = n,
           ),
           if (draft.repeats[i])
             _number(
-              'Gap after the clip ends (seconds)',
+              _copy.mixer('Gap after the clip ends (seconds)'),
               draft.gap,
               (n) => draft.gap = n,
             ),
@@ -170,13 +175,13 @@ class _MixPanelState extends State<MixPanel> {
         enabled: !widget.active,
         decoration: InputDecoration(
           labelText: label,
-          helperText: '0 to 86,400 seconds',
+          helperText: _copy.mixer('0 to 86,400 seconds'),
         ),
         autovalidateMode: AutovalidateMode.onUserInteraction,
         validator: (s) {
           final n = double.tryParse(s ?? '');
           return n == null || !n.isFinite || n < 0 || n > 86400
-              ? 'Enter valid seconds.'
+              ? _copy.mixer('Enter valid seconds.')
               : null;
         },
         onChanged: (text) {
@@ -199,14 +204,14 @@ class _MixPanelState extends State<MixPanel> {
         if (widget.editingNamedMix)
           Text(ocfStrings(context).savedMixLayerHelp)
         else ...[
-          const Text(
-            'Add files above and choose a source for each layer. Complete recordings are not split into stems.',
+          Text(
+            _copy.mixer('Add files above and choose a source for each layer. Complete recordings are not split into stems.'),
           ),
           const SizedBox(height: 8),
           Text(
             widget.onLiveGain == null
-                ? 'Layer levels apply to the next custom mix you play.'
-                : 'Layer levels update the playing mix and your draft.',
+                ? _copy.mixer('Layer levels apply to the next custom mix you play.')
+                : _copy.mixer('Layer levels update the playing mix and your draft.'),
           ),
         ],
         const SizedBox(height: 12),
@@ -214,11 +219,11 @@ class _MixPanelState extends State<MixPanel> {
         DropdownButtonFormField<int>(
           isExpanded: true,
           initialValue: draft.noise?.index ?? -1,
-          decoration: const InputDecoration(labelText: 'Generated noise'),
+          decoration: InputDecoration(labelText: _copy.mixer('Generated noise')),
           items: [
-            const DropdownMenuItem(value: -1, child: Text('Off')),
+            DropdownMenuItem(value: -1, child: Text(_copy.mixer('Off'))),
             for (final color in NoiseColor.values)
-              DropdownMenuItem(value: color.index, child: Text(color.name)),
+              DropdownMenuItem(value: color.index, child: Text(_copy.mixer(color.name))),
           ],
           onChanged: widget.active
               ? null
@@ -232,7 +237,7 @@ class _MixPanelState extends State<MixPanel> {
         if (widget.onSave case final save?)
           OutlinedButton(
             onPressed: save,
-            child: const Text('Save mix on this device'),
+            child: Text(_copy.mixer('Save mix on this device')),
           ),
       ],
     );
