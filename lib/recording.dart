@@ -18,6 +18,22 @@ import 'transport_platform.dart';
 import 'portable_store_access.dart';
 import 'listening_help.dart';
 
+/// The app-owned initial name is localized once. Subsequent dependency/locale
+/// rebuilds must not replace a listener's edited name or a guided take name.
+class RecordingTitleDraft extends TextEditingController {
+  bool _initialized = false;
+
+  void initialize(
+    AppLocalizations copy, {
+    String? guidedName,
+    required bool affirmationTrack,
+  }) {
+    if (_initialized) return;
+    _initialized = true;
+    text = guidedName ?? (affirmationTrack ? copy.prPersonal : '');
+  }
+}
+
 class RecordingPage extends StatefulWidget {
   const RecordingPage({
     super.key,
@@ -43,11 +59,18 @@ class _RecordingPageState extends State<RecordingPage> {
   AppLocalizations get _copy => ocfStrings(context);
 
   late final NativeRecorder _recorder = NativeRecorder();
-  late final _title = TextEditingController(
-    text:
-        widget.guided?.name ??
-        (widget.affirmationTrack ? 'My affirmations' : null),
-  );
+  final _title = RecordingTitleDraft();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _title.initialize(
+      _copy,
+      guidedName: widget.guided?.name,
+      affirmationTrack: widget.affirmationTrack,
+    );
+  }
+
   final _note = TextEditingController();
   Directory? _folder;
   File? _take;
