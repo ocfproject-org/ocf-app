@@ -25,8 +25,11 @@ PACKAGES = {
     "play": "org.ocfproject.ocf",
     "github-linux-deb": "ocf-preview",
     "github-windows-preview": "ocf_preview.exe",
+    "apple-macos-preview": "org.ocfproject.ocfPreview",
+    "apple-ios-preview": "org.ocfproject.ocfPreview",
 }
 DESKTOP_CHANNELS = {"github-linux-deb", "github-windows-preview"}
+APPLE_CHANNELS = {"apple-macos-preview", "apple-ios-preview"}
 RECEIPT = "assets/locale-package/receipt.json"
 PREFIXES = {"apk": "assets/flutter_assets/", "aab": "base/assets/flutter_assets/"}
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
@@ -127,6 +130,10 @@ def receipt(pins, channel, app_revision, version_name, version_code):
         require(version_name.count(".") == 3 and
                 (channel != "github-windows-preview" or version_code <= 65535),
                 "Invalid desktop version or build number")
+    if channel in APPLE_CHANNELS:
+        require(version_name.count(".") == 3 and version_code <= 9999 and
+                version_code == int(version_name.rsplit(".", 1)[-1]),
+                "Apple build must match the regular Alpha version")
     return {
         "schema": 1,
         "channel": channel,
@@ -230,8 +237,8 @@ def verify_archive(archive, archive_format, expected):
         require(sha(raw) == digest, "Archive resource differs from reviewed bytes: " + path)
 
 
-def verify_desktop_tree(root, expected):
-    require(expected["channel"] in DESKTOP_CHANNELS, "Expected a desktop channel")
+def verify_native_tree(root, expected, channels):
+    require(expected["channel"] in channels, "Unexpected native package channel")
     allowed = set(expected["localized"]) | {RECEIPT}
     for path in root.rglob("*"):
         key = path.relative_to(root).as_posix()
@@ -239,10 +246,18 @@ def verify_desktop_tree(root, expected):
             require(not path.is_symlink() and
                     (any(member.startswith(key + "/") for member in allowed)
                      if path.is_dir() else key in allowed),
-                    "Unexpected desktop locale member: " + key)
+                    "Unexpected native locale member: " + key)
     require(read_regular(root, RECEIPT, MAX_RECEIPT) == encode(expected),
-            "Desktop locale receipt differs from expected exact bytes")
+            "Native locale receipt differs from expected exact bytes")
     verified_bytes(root, {**expected["english"], **expected["localized"]})
+
+
+def verify_desktop_tree(root, expected):
+    verify_native_tree(root, expected, DESKTOP_CHANNELS)
+
+
+def verify_apple_tree(root, expected):
+    verify_native_tree(root, expected, APPLE_CHANNELS)
 
 
 def main():
@@ -261,6 +276,8 @@ def main():
     verify.add_argument("archive", type=Path)
     desktop = commands.add_parser("verify-desktop-tree")
     desktop.add_argument("flutter_assets", type=Path)
+    apple = commands.add_parser("verify-apple-tree")
+    apple.add_argument("flutter_assets", type=Path)
     args = parser.parse_args()
     try:
         expected = receipt(load_pins(), args.channel, args.app_revision,
@@ -271,6 +288,9 @@ def main():
         elif args.command == "verify-desktop-tree":
             verify_desktop_tree(args.flutter_assets, expected)
             print("Exact desktop locale bytes verified; runtime admission remains separate.")
+        elif args.command == "verify-apple-tree":
+            verify_apple_tree(args.flutter_assets, expected)
+            print("Exact Apple locale bytes verified; bundle identity and runtime admission remain separate.")
         else:
             with zipfile.ZipFile(args.archive) as archive:
                 verify_archive(archive, args.archive_format, expected)

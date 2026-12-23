@@ -1,0 +1,1 @@
+Add release-bound provisional Spanish and Brazilian Portuguese text packs to eligible macOS and iOS preview builds; official recordings remain English.

@@ -141,8 +141,16 @@ Future<void> main() async {
       ? 'github-linux-deb'
       : Platform.isWindows
       ? 'github-windows-preview'
+      : Platform.isMacOS
+      ? 'apple-macos-preview'
+      : Platform.isIOS
+      ? 'apple-ios-preview'
       : null;
-  if (kReleaseMode && !kIsWeb && localeChannel != null &&
+  // Apple unsigned macOS previews and iOS Simulator are intentionally debug
+  // builds. They still require a separately marked native package receipt.
+  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
+  if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
     WidgetsFlutterBinding.ensureInitialized();
     unawaited(resolveInstalledRegularLocales(
