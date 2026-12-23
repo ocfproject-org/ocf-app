@@ -90,6 +90,36 @@ void main() {
     expect(saved.draft.timeline.title, 'My timeline');
   });
 
+  testWidgets('only an unedited synthesized title follows locale changes', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(440, 1500));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final root = Directory.systemTemp.createTempSync('ocf-timeline-switch-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final child = TimelinePage(library: ManagedLibrary(root), media: []);
+    Future<void> mount(Locale locale) async {
+      await tester.pumpWidget(host(locale, child));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.runAsync(() => mount(const Locale('en')));
+    await waitFor(tester, find.byWidgetPredicate((w) =>
+        w is TextField && w.enabled == true &&
+        w.controller?.text == 'My timeline'));
+    await mount(const Locale('es'));
+    final spanish = await AppLocalizations.delegate.load(const Locale('es'));
+    final spanishTitle = find.widgetWithText(TextField, spanish.timelineName);
+    expect(tester.widget<TextField>(spanishTitle).controller!.text, spanish.timelineDefaultName);
+    await tester.enterText(spanishTitle, 'Authored Ω');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await mount(const Locale('pt', 'BR'));
+    final portuguese = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
+    expect(tester.widget<TextField>(
+        find.widgetWithText(TextField, portuguese.timelineName)).controller!.text, 'Authored Ω');
+    expect(File('${root.path}/session-timeline.json').existsSync(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in locales) {
     testWidgets(
       'new named title is saved once, reopens, and preserves its relationships: $locale',
@@ -158,11 +188,11 @@ void main() {
         await tester.ensureVisible(keep);
         await tester.tap(keep);
         await tester.pumpAndSettle();
-        final save = find.text('Save as named session');
+        final save = find.text(copy.timelineSaveNamed);
         for (var i = 0; i < 2; i++) {
           await tester.runAsync(() => tester.tap(save));
           await tester.pump();
-          await waitFor(tester, find.text('Named session saved. Add it in My Morning when you want.'));
+          await waitFor(tester, find.text(copy.timelineNamedSaved));
         }
         expect(saves, hasLength(2));
         expect(saves[0].id, saves[1].id);

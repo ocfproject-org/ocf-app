@@ -1,0 +1,1 @@
+Translate affirmation category labels, practice and routine validation, and saved-but-not-pinned recording feedback in Spanish and Brazilian Portuguese. Personal wording and saved IDs remain unchanged.

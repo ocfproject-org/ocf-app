@@ -234,12 +234,12 @@ void main() {
           );
         }
 
-        final save = find.text('Save timeline');
+        final save = find.text(copy.timelineSave);
         await _reveal(tester, save, before: true);
         await tester.runAsync(() async {
           await tester.tap(save);
           final ready = find.text(
-            'Timeline and reusable blocks saved on this device.',
+            copy.timelineDraftSaved,
           );
           for (var i = 0; i < 250 && ready.evaluate().isEmpty; i++) {
             await Future<void>.delayed(const Duration(milliseconds: 10));

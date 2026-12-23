@@ -1,0 +1,1 @@
+Timeline forms, saved block choices, level controls and validation messages follow Spanish or Brazilian Portuguese, while preserving existing session names and audio references.
