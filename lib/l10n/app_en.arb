@@ -3454,5 +3454,8 @@
   "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
   "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
   "timelineErrorNamedSize": "This session recipe is too large.",
-  "timelineErrorNamedIdentity": "Saved session does not match its ID."
+  "timelineErrorNamedIdentity": "Saved session does not match its ID.",
+  "workingMixSaved": "Mix saved on this device.",
+  "workingMixTimingInvalid": "Check the spoken clip timing before saving.",
+  "workingMixSaveFailed": "Could not save the mix."
 }

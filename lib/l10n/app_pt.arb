@@ -1641,5 +1641,8 @@
   "timelineErrorNamedAudio": "Restaure o áudio ausente antes de salvar esta sessão.",
   "timelineErrorNamedCover": "Restaure a capa salva antes de editar esta sessão.",
   "timelineErrorNamedSize": "A receita desta sessão é grande demais.",
-  "timelineErrorNamedIdentity": "A sessão salva não corresponde ao seu identificador."
+  "timelineErrorNamedIdentity": "A sessão salva não corresponde ao seu identificador.",
+  "workingMixSaved": "Mixagem salva neste dispositivo.",
+  "workingMixTimingInvalid": "Confira os tempos do trecho de voz antes de salvar.",
+  "workingMixSaveFailed": "Não foi possível salvar a mixagem."
 }

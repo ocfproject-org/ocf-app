@@ -36,6 +36,12 @@ void main() {
       'Não foi possível salvar a mixagem.',
     ),
   ]) {
+    test('Canonical working mix feedback in $locale', () {
+      final copy = lookupAppLocalizations(locale);
+      expect(copy.workingMixSaved, savedCopy);
+      expect(copy.workingMixTimingInvalid, timingCopy);
+      expect(copy.workingMixSaveFailed, errorCopy);
+    });
     testWidgets(
       'Create working mix saves and reports both failures in $locale',
       (tester) async {

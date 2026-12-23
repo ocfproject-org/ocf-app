@@ -10101,6 +10101,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved session does not match its ID.'**
   String get timelineErrorNamedIdentity;
+
+  /// No description provided for @workingMixSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix saved on this device.'**
+  String get workingMixSaved;
+
+  /// No description provided for @workingMixTimingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spoken clip timing before saving.'**
+  String get workingMixTimingInvalid;
+
+  /// No description provided for @workingMixSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the mix.'**
+  String get workingMixSaveFailed;
 }
 
 class _AppLocalizationsDelegate

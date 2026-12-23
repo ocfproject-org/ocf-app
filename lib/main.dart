@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2051,7 +2050,7 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
-    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
+    final copy = ocfStrings(context);
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
         throw FormatException(copy.workingMixTimingInvalid);

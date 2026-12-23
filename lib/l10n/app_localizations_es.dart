@@ -6179,4 +6179,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'La sesión guardada no coincide con su identificador.';
+
+  @override
+  String get workingMixSaved => 'Mezcla guardada en este dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Revisa los tiempos del fragmento de voz antes de guardar.';
+
+  @override
+  String get workingMixSaveFailed => 'No se pudo guardar la mezcla.';
 }

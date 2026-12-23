@@ -6051,4 +6051,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'Saved session does not match its ID.';
+
+  @override
+  String get workingMixSaved => 'Mix saved on this device.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Check the spoken clip timing before saving.';
+
+  @override
+  String get workingMixSaveFailed => 'Could not save the mix.';
 }

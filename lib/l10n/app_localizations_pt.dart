@@ -6147,6 +6147,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get timelineErrorNamedIdentity =>
       'A sessão salva não corresponde ao seu identificador.';
+
+  @override
+  String get workingMixSaved => 'Mixagem salva neste dispositivo.';
+
+  @override
+  String get workingMixTimingInvalid =>
+      'Confira os tempos do trecho de voz antes de salvar.';
+
+  @override
+  String get workingMixSaveFailed => 'Não foi possível salvar a mixagem.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
