@@ -68,6 +68,7 @@ import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
+import 'playback_effects.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
 import 'labs_measured_stereo.dart';
@@ -1603,6 +1604,11 @@ class _ListeningPageState extends State<ListeningPage>
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || _hasPlayback(engine.state)) return;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
       final token = await preparePlayback(
         title: selected.title,
         subtitle: selection.background.appendTo(mode, l10n),
@@ -1722,6 +1728,8 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1869,6 +1877,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
         subtitle: 'Saved custom mix',
@@ -3067,6 +3077,10 @@ class _ListeningPageState extends State<ListeningPage>
           ? _packTitle
           : source?.title ?? 'Generated stereo noise';
       final mode = _useMix ? 'Custom mix' : 'Local audio';
+      if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
+        return;
+      }
+      if (!mounted || engine.state != requestedFrom) return;
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,

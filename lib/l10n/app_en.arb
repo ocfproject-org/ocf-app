@@ -3088,5 +3088,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "playbackEffectsTitle": "Audio effect detected",
+  "playbackEffectsSpatial": "Spatial Audio is on for this output.",
+  "playbackEffectsMono": "Mono Audio is on.",
+  "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
+  "playbackEffectsContinue": "Play anyway"
 }
