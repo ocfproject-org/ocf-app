@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - test/desktop-regular-locale-rehearsal-20261222
+    paths-ignore:
+      - '.github/workflows/linux-localized-changelog-asset-probe.yml'
 permissions:
   contents: read
 env:
