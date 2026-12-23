@@ -1,0 +1,77 @@
+"""Deterministic fixture for desktop staging; no native build or download."""
+import hashlib
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location(
+    "ordinary_desktop", Path(__file__).parents[1] / "with-ordinary-desktop-source.py"
+)
+ADAPTER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ADAPTER)
+
+
+class OrdinaryDesktopSourceTest(unittest.TestCase):
+    def test_isolated_exact_receipt_and_frozen_notes_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outer = Path(directory)
+            repo = outer / "repo"
+            repo.mkdir()
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args])
+
+            git("init", "-q")
+            (repo / "CHANGELOG.md").write_bytes(b"original")
+            git("add", ".")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "-qm", "fixture")
+            source = git("rev-parse", "HEAD").decode().strip()
+            notes = outer / "frozen.md"
+            notes.write_bytes(b"frozen")
+            sha = hashlib.sha256(b"frozen").hexdigest()
+            channel = "github-linux-deb"
+            version = "0.1.0-alpha.248"
+            args = (repo, outer, source, channel, version, 248, notes, sha)
+            run = subprocess.run
+            calls = []
+
+            def dispatch(argv, **kwargs):
+                if argv[0] == "git":
+                    return run(argv, **kwargs)
+                calls.append(argv)
+                if len(calls) == 1:
+                    Path(argv[-1]).mkdir()
+                else:
+                    self.assertEqual(argv[-8:], [
+                        "--channel", channel, "--app-revision", source,
+                        "--version-name", version, "--version-code", "248",
+                    ])
+                    fixture = Path(argv[2]) / "fixture-receipt"
+                    fixture.write_text(source, encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "exact source"):
+                with ADAPTER.staged_source(repo, outer, "0" * 40, *args[3:]):
+                    self.fail()
+            (repo / "untracked").touch()
+            with self.assertRaisesRegex(ValueError, "clean"):
+                with ADAPTER.staged_source(*args):
+                    self.fail()
+            (repo / "untracked").unlink()
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                with ADAPTER.staged_source(*args[:-1], "0" * 64):
+                    self.fail()
+            with patch.object(ADAPTER.subprocess, "run", side_effect=dispatch):
+                with self.assertRaisesRegex(RuntimeError, "fixture teardown"):
+                    with ADAPTER.staged_source(*args) as (staged, env):
+                        self.assertEqual((staged / "CHANGELOG.md").read_bytes(), b"frozen")
+                        self.assertEqual((staged / "fixture-receipt").read_text(), source)
+                        self.assertEqual(env["OCF_DESKTOP_LOCALE_REVISION"], source)
+                        self.assertFalse((staged / ".git").exists())
+                        raise RuntimeError("fixture teardown")
+            self.assertFalse(staged.exists())
+            self.assertEqual((repo / "CHANGELOG.md").read_bytes(), b"original")
+            self.assertEqual(git("status", "--porcelain"), b"")
