@@ -1,0 +1,25 @@
+# Ordinary desktop locale activation recipe (inert)
+
+This complements `ordinary-release-workflow.patch`; neither file activates a build. Keep the established first-parent plan, frozen notes, independent desktop publication, and the existing Android signing-input stages unchanged.
+
+| Existing platform gate | Locale receipt channel | Native feature |
+|---|---|---|
+| Linux AMD64 DEB | `github-linux-deb` | Keep measured-v1 Linux renderer and exact ELF check |
+| Windows x64 portable ZIP | `github-windows-preview` | Keep native version-resource and portable-layout checks |
+
+For each native job, consume the allocator's exact App source SHA, version name and desktop build number, plus its frozen bundled changelog. Require a clean checkout at that SHA for the public-input projector. Run the existing command below with a fresh payload directory outside both checkouts; projector failure is a failure of that platform, never an English-only substitute on an ordinary push.
+
+```sh
+bash packaging/stage-regular-locale-payload.sh "$SOURCE" "$CHANNEL" "$VERSION" "$BUILD" "$PAYLOAD"
+python packaging/register-regular-locale-payload.py "$ARCHIVE" "$PAYLOAD" \
+  --channel "$CHANNEL" --app-revision "$SOURCE" \
+  --version-name "$VERSION" --version-code "$BUILD"
+```
+
+`ARCHIVE` is the disposable build source from the exact allocation, not the checkout used by the Git-based plan or frozen-notes rendering. Copy the frozen bundled changelog into that archive. Register before the native Flutter build. The current native wrappers still build from their own source checkout and do not accept this staged archive as an input; when wiring activation, give those wrappers an explicit admitted-archive input with the same bound version, receipt, and frozen notes, rather than pre-modifying their tracked checkout or changing their old replay behavior.
+
+Pass `OCF_DESKTOP_LOCALE_PAYLOAD=1` and `OCF_DESKTOP_LOCALE_REVISION`, `OCF_DESKTOP_LOCALE_VERSION`, `OCF_DESKTOP_LOCALE_BUILD` with the exact same identity; pass the corresponding `OCF_REGULAR_LOCALE_PAYLOAD=true`, version and build Dart defines. The Linux job also sets measured renderer flags from the inert patch; do not couple Windows admission to Linux or Android's outcome. On verified old exact-source manual replays without these capabilities, keep the old package path and do not claim translation support.
+
+Before promoting that platform, call the existing verifier with its actual archive/digest/version/platform/output, its existing frozen history argument, and the additional pair `--locale-source "$SOURCE" --locale-build "$BUILD"`. Verify the real retained artifact byte content: embedded exact frozen changelog, byte-matching locale receipt, expected localized and canonical English assets and Flutter AssetManifest entries. Retain the packaged receipt beside the candidate evidence, not as an alternative to inspecting the package. Before workflow activation, exercise the installed normal language selector after cold start with the intact payload (both languages) and a corrupt fixture (English only) on each native target. Do not call this recipe or hash-verification alone an installed result.
+
+Windows Setup is not activated by this recipe: once its separate builder/promotion lane is approved, independently verify its staged PE/file inventory from the same source/version portable payload, installer metadata and standard-account upgrade behavior; publish EXE + sidecar independently without mutating the portable ZIP receipt. Do not alter Google Play or signing workflows here.
