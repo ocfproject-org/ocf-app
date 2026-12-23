@@ -633,6 +633,13 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(location, findsOneWidget);
+      final settings = find.text('Settings included: Appearance.');
+      await tester.scrollUntilVisible(
+        settings,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(settings, findsOneWidget);
       expect(find.text('Save backup as…'), findsNothing);
       expect(original.readAsStringSync(), 'light\n');
       expect(tester.takeException(), isNull);
