@@ -1,0 +1,1 @@
+Keep the final queued audio and fade from being cut short when a relative sleep timer or recording finishes. Playback still ends at the requested time, and Stop remains immediate.
