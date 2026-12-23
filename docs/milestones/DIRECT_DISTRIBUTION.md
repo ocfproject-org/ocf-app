@@ -118,3 +118,205 @@ References: [Android app updates](https://developer.android.com/google/play/app-
 [Google Play update policy](https://support.google.com/googleplay/android-developer/answer/16559646),
 [Flutter FAQ](https://docs.flutter.dev/resources/faq), and
 [GitHub release API](https://docs.github.com/en/rest/releases/releases).
+
+### GitHub Debian preview handoff
+
+Settings → About OCF shows the manual GitHub check only for the marked,
+installed Ubuntu/Pop!_OS 24.04 amd64 preview package. Older or unmarked builds
+must first download the compatible preview from GitHub manually. Other Linux
+stores and distributions keep their normal update path. No preferences or
+metadata checks are scheduled in the background by this action.
+
+The check reads the first-party release inventory and receipt, showing only
+the offered version's exact notes. After explicit download approval, the app
+stages the exact downloaded package in a private temporary directory and
+checks its size, SHA-256, Debian identity, target version, and architecture.
+Opening Settings after an app restart within the same login recovers only
+a completed, reverified package. It is not downloaded again. Reopening the
+installer rechecks the exact GitHub release and checksum receipt, the local
+file’s size, SHA-256, Debian metadata, and installed channel; older or already installed builds cannot be reopened. Signing out
+still clears the session's temporary files.
+The installed distribution is checked again before handoff. The normal
+operating-system handler decides whether it can show the package and request
+authorization; the app never runs an elevated command. A GitHub receipt is
+not an independent package signature. Installation success is not inferred
+from the handler's exit status. Use the visible verified path with your system
+installer, or use the exact GitHub release link, if the handler fails.
+
+The release candidate workflow alone supplies the marker through the
+canonical build script. The marker is not a reason to bypass the local
+installed-package and OS checks. The update path does not remove app data. One temporary download is allowed
+per user runtime directory. Validation failures remove the owned staged file
+and reservation; a verified file is kept even if the external process rejects
+handoff so the manual path works. OCF never removes that file automatically
+while another process may need it. After closing the installer, the user can
+explicitly remove the staged copy. The runtime directory is managed by the
+system and is normally removed after sign-out. Hosts without this runtime
+directory use the exact GitHub release fallback.
+
+
+- Settings → About → Check for updates is available for direct builds; a
+  dismissible notification can link to the exact compatible GitHub Release.
+  Never silently download or install. A check uses only public release metadata,
+  without authentication, telemetry, device identifiers or access to user data.
+  An offline or rate-limited check must not interrupt startup or playback.
+- Sort by parsed version, not string order or the repository's newest asset.
+  Stable users see stable releases by default; preview users can opt into
+  prereleases. GitHub's latest endpoint excludes prereleases, so the preview
+  path must explicitly read the release list. A newer tag with no compatible
+  signed installer for the current platform/channel is not an install offer.
+- Show release notes, size and signing compatibility before pointing to the
+  external download. Explain backup/export and migration if the app identity
+  changes. Keep the installed app in place; do not advise uninstalling first.
+- Play builds should link to Play for updates and must not fetch or install
+  replacement APKs. Keep any separate GitHub release information outside the
+  Play update flow. Using a Play app signing identity for an off-store build
+  only makes sense if the authorized signing route is verified independently.
+- Start with full signed installers. Flutter does not ship a cross-platform
+  Electron-style delta updater. Third-party code push is a separate choice, not
+  a substitute for full installers when OCF changes its native audio, plugins
+  or storage integration.
+
+References: [Android app updates](https://developer.android.com/google/play/app-updates),
+[Google Play update policy](https://support.google.com/googleplay/android-developer/answer/16559646),
+[Flutter FAQ](https://docs.flutter.dev/resources/faq), and
+[GitHub release API](https://docs.github.com/en/rest/releases/releases).
+
+### Android direct Preview update inventory (foundation)
+
+Only a build identified locally as the GitHub-distributed Android Preview is
+eligible. Play continues to use Play; Labs is not part of this channel. The
+inventory reads at most twenty public releases and requires the exact APK for
+the device ABI plus `OCF-ANDROID-PREVIEW-UPDATE.json`, both with GitHub's
+uploaded state, digest and byte count. Release URLs are restricted to the OCF
+app repository and exact tag. An alpha tag remains opt-in even if GitHub lists
+it as a regular release. Drafts, source archives, legacy releases without a
+receipt and desktop-only releases cannot offer an Android update.
+
+After building signed APKs, use
+`python3 packaging/android-update-receipt.py --build-tools ANDROID_BUILD_TOOLS --tag TAG --build ANDROID_VERSION_CODE --cert-sha256 PINNED_PREVIEW_CERT APK [APK ...] > OCF-ANDROID-PREVIEW-UPDATE.json`.
+Use the pinned Preview certificate from release configuration, never a value
+derived from the candidate. Use the actual Android version code, not the
+version suffix. A receipt describes the verified package, APK filename, ABI,
+build code, minimum SDK, signer, SHA-256 and bytes. Publish the receipt
+beside the exact matching APKs only once verified; do not add an APK that was
+not part of the verified set.
+
+This foundation does not fetch, notify, install, or alter defaults. Later
+wiring must stream with response limits, avoid arbitrary origins/redirects,
+honor separate persistent Automatically check for updates and Show update
+notifications controls, and leave manual Check now available. With automatic
+checks off there must be no automatic HTTP; with notifications off the result
+remains visible in Settings. Before handing off an explicitly approved update,
+verify the downloaded APK's bytes and SHA-256 and independently inspect the
+actual Android package, version code, minimum SDK, architecture and signing
+certificate. The hosted receipt is not a package signature and must never
+authorize an automatic install.
+
+The update dialog must show only the changelog entry for the exact target
+version, even when several updates were skipped. Link to full history separately.
+
+The update settings component is dependency-injected and is not present in
+production until an actual checker is connected. Direct Preview can persist
+both preferences independently; missing settings default to off. A manual
+check still works with both preferences off. The current dialog can open the
+exact GitHub release (no installer invocation) and renders only the matching
+version section of the injected project changelog. It never displays
+cumulative GitHub-generated notes when the exact entry is missing.
+
+The Android manual lookup reads only public GitHub release metadata and
+matching update receipts after Check now is pressed. It scans up to four
+five-release pages, validates advertised receipt bytes/digests, and follows
+at most one receipt redirect to GitHub's release-asset CDN. Locally read
+package metadata stays on-device. Offline, GitHub rate limits and an empty
+match are distinct. Only version-headed project release-note sections before
+the release's source footer enter the dialog; there is no cumulative view.
+Until receipts are added to future Android releases, no Android update can
+be offered automatically or manually from legacy tags. The update flow never
+installs or downloads APKs.
+
+Eligible Android Preview installs can opt in to foreground automatic checks,
+as well as a separate in-app update notice. Both are off by default. The app
+checks at most once per 24 hours on opening or returning to the foreground,
+with no timer, background service, notification permission, or system
+notification. Manual Check now does not depend on either preference. Failed
+automatic attempts are throttled too; a manual retry is still available.
+An availability notice is displayed at most once per compatible build, and
+dismissal does not remove the offer from Settings. Backgrounding or turning
+off automatic checks cancels the in-progress automatic network lookup.
+
+An internal, unexposed APK preparation step fixes the verified offer and URL,
+streams at most the advertised bytes to private cache, verifies SHA-256, and
+checks the archive independently through Android's package manager. Preview
+identity, actual package version/name, minimum SDK, native ABI and the same
+pinned Preview signer must match. The app removes rejected stages and expires
+abandoned ones. It does not request unknown-app installation permission, expose
+an installer button, return an external URI or start the Android installer.
+A later handoff must use a Preview-only permission/provider, issue only a
+read-only app-private URI grant, reverify before handing off, and require
+Android's system confirmation. Play/Labs must not inherit these capabilities.
+
+### Installer capability isolation (not enabled in shipped builds)
+
+Only a release build with the exact signed Android Preview application ID may
+opt into the system installer overlay, with `OCF_GITHUB_PREVIEW_INSTALLER=true`
+(or `-Pocf-github-preview-installer=true`). This is separate from usual builds:
+Play and F-Droid flags reject the opt-in, the Labs package ID is rejected,
+and default Preview/dev builds do not receive the installer implementation,
+permission, provider, or intent query. Before publishing any opt-in artifact,
+check its actual manifest with `packaging/check-android-installer-manifest.py`
+and check Play/F-Droid/Labs manifests negatively against the same script.
+
+The internal opt-in handoff re-verifies the private archive on the running
+Preview before granting only temporary read access on a single URI to the
+system Android installer. It never chooses an arbitrary APK handler, uninstalls,
+installs silently, requests a settings change, or claims installation succeeded.
+When Android does not allow installations from Preview, it stops. Only the explicitly opted-in build can show Download verified update.
+Android confirmation/cancel and in-place data retention still need installed-device
+evidence before enabling the opt-in for any public release build. Google Play-distributed builds keep their Play update mechanism.
+
+Disposable Android acceptance before enabling any public opt-in:
+1. Check the actual signed opt-in APK manifest and actual Play, F-Droid,
+   default Preview, and Labs artifacts with the manifest guard. On a fresh
+   dedicated emulator, install a same-signer opt-in build whose versionCode
+   is lower than the verified GitHub target. Seed a named local session and
+   a Settings value to check data retention.
+2. With install-source permission denied, Check now and tap Download verified
+   update. Verify the denied-source message, zero APK transfer, no system
+   activity, no Settings screen launch, and working Open GitHub release.
+3. For this disposable test only, use Android Settings yourself to approve
+   Preview as a source. Return and tap the action. Verify named version,
+   progress, cancellation/cleanup, and no permission grant or unattended
+   update. With Download pressed again, verify Android's own confirmation.
+4. Cancel at Android's confirmation and confirm build/data are unchanged.
+   Retry and confirm the OS prompt explicitly. Verify the target build code
+   and signed package replaced the app without uninstall, the seeded session
+   and Settings survived, and no update is offered at the installed build.
+   The real package installer (not an injected state) must make the decision.
+
+### Explicit single-ABI GitHub updater signing input
+
+The hosted unsigned candidate, ordinary Preview, Labs, Google Play and F-Droid
+recipes remain unchanged by default. Only the separately selected ARM64 or x64 Preview
+recipe option `--github-direct-signing-input` adds the Android installer
+capability. Build each ABI separately; the combined manual APK remains
+available without updater capability. Only the installed authorized Preview
+signer and package can use the updater. Do not use this option to replace an already published build number.
+
+After the authorized signing step, use the combined verifier to check both
+final APKs against their exact unsigned inputs and produce a single inventory:
+
+```sh
+bash packaging/verify-paired-github-preview-update.sh TAG \
+  ARM64_UNSIGNED ARM64_SIGNED X64_UNSIGNED X64_SIGNED \
+  > OCF-ANDROID-PREVIEW-UPDATE.json
+```
+
+The verifier checks each package, installer manifest, app payload, version,
+pinned certificate and ABI independently. It then binds the exact tag, ABI,
+filenames, SHA-256 and byte sizes in one inventory. Use the exact release APK
+filenames. Keep the inventory only after verification succeeds. The ordinary
+combined/manual APK is not a receipt entry. This command does not sign, upload
+or publish anything. Expose the paired inventory only once both verified
+APKs have matching public GitHub asset metadata for the exact tag. Never
+amend or reuse a published build number.

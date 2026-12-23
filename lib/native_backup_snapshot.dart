@@ -197,7 +197,9 @@ final class NativeBackupSnapshot {
             onProgress?.call(totalCopied, total);
           }
           digest.close();
-          await output.flush();
+          // This private stage is never a recoverable or published artifact.
+          // A successful close makes it readable by the archive writer;
+          // durability and readback are checked on the completed archive.
         } finally {
           await output.close();
         }
@@ -212,8 +214,7 @@ final class NativeBackupSnapshot {
       }
       if (reminderBytes != null) {
         checkCancel();
-        await File('${stage.path}/$reminderPath')
-            .writeAsBytes(reminderBytes, flush: true);
+        await File('${stage.path}/$reminderPath').writeAsBytes(reminderBytes);
         totalCopied += reminderBytes.length;
         onProgress?.call(totalCopied, total);
         rows.add({

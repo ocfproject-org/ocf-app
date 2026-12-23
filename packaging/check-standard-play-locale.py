@@ -4,6 +4,7 @@
 import argparse
 from pathlib import Path
 import re
+import runpy
 from zipfile import BadZipFile, ZipFile
 
 FLUTTER = "base/assets/flutter_assets/"
@@ -15,38 +16,56 @@ ENGLISH = (
     "assets/catalog/function-guides.json",
 )
 
-# Store admission, if implemented, needs its own production authority.
-# Neither Android Preview's receipt nor the direct portable receipt is that.
+# Share the current ordinary package authority, including its new receipt and
+# historical cue inventory. Reject old private portable markers as well.
+GATE = runpy.run_path(str(Path(__file__).resolve().with_name("regular-locale-payload.py")))
+CHANGELOGS = ("assets/help/release-notes-es.json", "assets/help/release-notes-pt-BR.json")
 PRIVATE = re.compile(
-    r"^assets/(?:locale-canary/|locale-release/portable-receipt\.json$|"
-    r"personal/provisional/|catalog/(?:function|preparation)-locales-draft/|"
-    r"practice/(?:affirmations|morning-cues)-[^/]+\.json$|"
-    r"help/(?:listening-help|release-notes)-[^/]+\.json$|"
-    r"legal/android-privacy-[^/]+\.md$)"
+    r"assets/(?:locale-release(?:/.*)?|help/listening-help-[^/]+\.json|"
+    r"help/release-notes-[^/]+\.json|legal/android-privacy-[^/]+\.md)\Z"
 )
+NATIVE_MARKER = re.compile(r"assets/locale-(?:canary|package|release)(?:/.*)?\Z")
 
 
 def check(bundle, source):
     """Check packaged copies against the independently supplied source tree."""
+    if set(ENGLISH) != GATE["ENGLISH_PATHS"]:
+        raise ValueError("English baseline policy differs from ordinary locale authority")
+    # Changelog archives are independent of the content-pack admission. Older
+    # exact sources had neither; current sources must carry the exact pair.
+    notes = tuple(member for member in CHANGELOGS if (source / member).exists())
+    if notes and notes != CHANGELOGS:
+        raise ValueError("Incomplete localized changelog pair in exact App source")
+    baseline = ENGLISH + notes
     with ZipFile(bundle) as archive:
         entries = archive.infolist()
         by_name = {entry.filename: entry for entry in entries}
         if len(by_name) != len(entries):
             raise ValueError("Duplicate Play archive member")
         for name in by_name:
-            parts = name.rstrip("/").split("/")
+            clean = name.removesuffix("/")
+            parts = clean.split("/")
             if "\\" in name or any(part in ("", ".", "..") for part in parts):
                 raise ValueError("Non-canonical Play archive member")
-            if len(parts) >= 4 and parts[1:3] == ["assets", "flutter_assets"]:
-                member = "/".join(parts[3:])
-                if PRIVATE.match(member):
+            if len(parts) >= 2 and NATIVE_MARKER.fullmatch("/".join(parts[1:])):
+                raise ValueError(f"Non-Play locale payload in standard Play bundle: {name}")
+            marker = "assets/flutter_assets/"
+            if marker not in clean:
+                continue
+            member = clean.split(marker, 1)[1]
+            if member in baseline:
+                if name != FLUTTER + member:
                     raise ValueError(f"Non-Play locale payload in standard Play bundle: {name}")
-        for member in ENGLISH:
-            authored = (source / member).read_bytes()
-            entry = by_name.get(FLUTTER + member)
-            if (entry is None or entry.file_size != len(authored) or
-                    archive.read(entry) != authored):
-                raise ValueError(f"English baseline missing or changed: {member}")
+            elif GATE["LOCALE_MEMBER"].fullmatch(member) or PRIVATE.fullmatch(member):
+                raise ValueError(f"Non-Play locale payload in standard Play bundle: {name}")
+        for member in baseline:
+            authored = GATE["read_regular"](source, member)
+            try:
+                packed = GATE["archive_file"](archive, by_name, FLUTTER + member, GATE["MAX_ASSET"])
+            except ValueError as exc:
+                raise ValueError(f"English or changelog baseline missing or changed: {member}") from exc
+            if packed != authored:
+                raise ValueError(f"English or changelog baseline missing or changed: {member}")
 
 
 def main():
@@ -59,7 +78,7 @@ def main():
         check(args.bundle, args.english_source)
     except (ValueError, OSError, BadZipFile) as exc:
         parser.error(str(exc))
-    print("PASS: exact English file bytes; no private locale asset or receipt in standard Play AAB")
+    print("PASS: exact English and bundled changelog bytes; no private locale asset or receipt in standard Play AAB")
 
 
 if __name__ == "__main__":

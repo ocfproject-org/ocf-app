@@ -25,9 +25,12 @@ flutter:
   uses-material-design: true
   assets:
     - CHANGELOG.md
+    - assets/help/release-notes-es.json
+    - assets/help/release-notes-pt-BR.json
     - assets/legal/android-privacy.md
     - assets/help/listening-help.json
     - docs/screenshots/quick-play-android.png
+    - docs/screenshots/android-preview-app-update-available.png
     - assets/catalog/catalog.json
     - assets/catalog/documentation-index.json
     - assets/catalog/function-guides.json

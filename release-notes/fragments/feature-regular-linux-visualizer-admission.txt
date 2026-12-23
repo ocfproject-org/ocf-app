@@ -1,0 +1,1 @@
+Add explicit experimental Visualizer source admission for Linux builds with the pinned ProjectM renderer; ordinary release defaults remain unchanged.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/strings.dart';
 import 'reality_practice.dart';
+import 'translation_report.dart';
 
 typedef HelpLink = ({String label, Uri uri});
 typedef HelpBlock = ({String text, List<HelpLink> links});
@@ -55,6 +57,7 @@ enum AppHelpTopic {
   listen('app-start'),
   player('app-player'),
   quickPlay('app-quick-play'),
+  previewUpdates('app-preview-updates'),
   smartPlay('app-smart-play'),
   offline('app-offline'),
   stereo('app-stereo'),
@@ -75,6 +78,7 @@ enum AppHelpTopic {
     listen => strings.helpTopicListen,
     player => strings.helpTopicPlayer,
     quickPlay => strings.quickPlay,
+    previewUpdates => strings.directUpdateTitle,
     smartPlay => strings.helpTopicSmartPlay,
     offline => strings.helpTopicOffline,
     stereo => strings.helpTopicStereo,
@@ -134,8 +138,17 @@ class AppHelpButton extends StatelessWidget {
   }
 }
 
-List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
+List<HelpArticle> _allAppGuides(
+  AppLocalizations copy, {
+  bool regularLocaleAvailable = false,
+}) => [
   _appGuides.first,
+  if (regularLocaleAvailable)
+    _nativeGuide('app-language', copy.languageLabel, [
+      _nativeSection('personal-practice', copy.helpTopicPractice, [
+        copy.regularLanguageHelp,
+      ]),
+    ]),
   _nativeGuide(AppHelpTopic.quickPlay.id, copy.quickPlay, [
     _nativeSection('audio-and-background', copy.helpQuickPlaySourceTitle, [
       copy.helpQuickPlaySource,
@@ -148,10 +161,44 @@ List<HelpArticle> _allAppGuides(AppLocalizations copy) => [
       copy.helpQuickPlayUntimed,
     ]),
   ]),
-  ..._appGuides.skip(1),
+  _nativeGuide(AppHelpTopic.previewUpdates.id, copy.directUpdateTitle, [
+    _nativeSection('check-for-updates', copy.directUpdateCheck, [
+      copy.helpPreviewUpdatesCheck,
+      copy.helpPreviewUpdatesPreferences,
+    ]),
+    _nativeSection('read-and-update', copy.directUpdateRelease, [
+      copy.helpPreviewUpdatesRelease,
+      copy.helpPreviewUpdatesKeepData,
+    ]),
+  ]),
+  if (Platform.isWindows)
+    _nativeGuide('app-windows-setup-updates', copy.winUpdateHelpTitle, [
+      _nativeSection('windows-setup-check', copy.winUpdateHelpTitle, [
+        copy.winUpdateHelpCheck,
+        copy.winUpdateHelpConsent,
+      ]),
+    ]),
+  for (final article in _appGuides.skip(1))
+    if (article.id == AppHelpTopic.create.id)
+      (
+        id: article.id,
+        title: article.title,
+        uri: article.uri,
+        sections: [
+          ...article.sections,
+          _nativeSection('timeline-sounds', copy.timelineOptionalSounds, [
+            copy.helpTimelineSounds,
+            copy.helpTimelineClock,
+          ]),
+        ],
+      )
+    else
+      article,
 ];
 
 const _quickPlayScreenshot = 'docs/screenshots/quick-play-android.png';
+const _previewUpdateScreenshot =
+    'docs/screenshots/android-preview-app-update-available.png';
 
 final _appGuides = [
   _nativeGuide('app-start', 'Start here in the app', [
@@ -266,7 +313,7 @@ final _appGuides = [
   ]),
   _nativeGuide('app-backup', 'Back up or restore app data', [
     _nativeSection('safe-restore', 'Review before restoring', [
-      'Tap Prepare an app backup and choose what to include before preparation starts. Watch the current step, review the settings and categories, and use Save backup as… to keep a copy outside the app. Keep the file private because it can contain your own settings and recordings.',
+      'Tap Prepare an app backup and review what to include. Choose save location before preparation. OCF prepares, saves, and verifies the file there without a second picker, then shows you where it went. Keep the file private because it can contain your own settings and recordings.',
       'Choose All portable data when you want to restore My Morning pins from a full backup. Review what will enter your Library before you confirm. If an older backup only brought back the audio, choose that voice recording in Record affirmations and save it with the My Morning pin enabled.',
     ]),
   ]),
@@ -430,12 +477,14 @@ class ListeningHelpPage extends StatefulWidget {
     this.openOfficial,
     this.openCreate,
     this.openStereo,
+    this.regularLocaleAvailable = false,
   });
   final Future<ListeningHelp> Function() load;
   final Future<bool> Function(Uri) open;
   final VoidCallback? openOfficial;
   final VoidCallback? openCreate;
   final VoidCallback? openStereo;
+  final bool regularLocaleAvailable;
 
   @override
   State<ListeningHelpPage> createState() => _ListeningHelpPageState();
@@ -451,6 +500,7 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
         builder: (_) => _ArticlePage(
           article: article,
           fragment: fragment,
+          regularLocaleAvailable: widget.regularLocaleAvailable,
           openOriginal: widget.open,
           openStereo: article.id == 'app-start' ? widget.openStereo : null,
           openRelated: switch (article.id) {
@@ -520,7 +570,10 @@ class _ListeningHelpPageState extends State<ListeningHelpPage> {
               (article) =>
                   article.id == 'how-it-works' || article.id == 'glossary',
             );
-            final appGuides = _allAppGuides(l10n);
+            final appGuides = _allAppGuides(
+              l10n,
+              regularLocaleAvailable: widget.regularLocaleAvailable,
+            );
             final searching = query.trim().isNotEmpty;
             final results = searching
                 ? help.search(query, within: [...appGuides, ...references])
@@ -583,6 +636,7 @@ class _ArticlePage extends StatelessWidget {
   const _ArticlePage({
     required this.article,
     this.fragment,
+    this.regularLocaleAvailable = false,
     required this.openLink,
     required this.openOriginal,
     required this.openStereo,
@@ -591,6 +645,7 @@ class _ArticlePage extends StatelessWidget {
   });
   final HelpArticle article;
   final String? fragment;
+  final bool regularLocaleAvailable;
   final Future<bool> Function(Uri) openOriginal;
   final VoidCallback? openStereo;
   final VoidCallback? openRelated;
@@ -636,6 +691,16 @@ class _ArticlePage extends StatelessWidget {
             if (article.id != AppHelpTopic.quickPlay.id &&
                 !l10n.localeName.startsWith('en'))
               Text(l10n.helpEnglishGuideNotice),
+            if (article.id == 'app-language' && regularLocaleAvailable)
+              TranslationReportEntry(
+                scope: TranslationReviewScope.forView(
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                  resolvedLocale: Localizations.localeOf(context).toLanguageTag(),
+                  provisional: true,
+                  contextId: 'app-language',
+                  surface: TranslationSurface.help,
+                ),
+              ),
             for (final section in sections) ...[
               if (section.title.isNotEmpty)
                 Semantics(
@@ -670,6 +735,17 @@ class _ArticlePage extends StatelessWidget {
                   _quickPlayScreenshot,
                   width: 300,
                   semanticLabel: l10n.helpQuickPlayScreenshot,
+                ),
+              ),
+            if (!sectionOnly &&
+                article.id == AppHelpTopic.previewUpdates.id &&
+                l10n.localeName.startsWith('en'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Image.asset(
+                  _previewUpdateScreenshot,
+                  width: 300,
+                  semanticLabel: l10n.helpPreviewUpdatesScreenshot,
                 ),
               ),
             if (openWebsiteGuide case final openWebsite?)

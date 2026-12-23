@@ -1,0 +1,1 @@
+If Android blocks an OCF Preview update, open the system install settings directly, return to OCF, and retry the verified download when ready. Android still asks you to confirm installation.

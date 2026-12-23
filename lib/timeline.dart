@@ -18,6 +18,23 @@ const focusSweepBefore = 30 * timelineRate;
 const focusSweepAfter = 4 * timelineRate;
 typedef TimelineSweep = ({int start, bool upward});
 const wakingC1Tail = 30 * timelineRate;
+const timelineBedTransitionMinFrames = timelineRate ~/ 4;
+const timelineBedTransitionMaxFrames = 10 * timelineRate;
+
+int _bedTransition(Object? value) {
+  if (value is! int ||
+      value < timelineBedTransitionMinFrames ||
+      value > timelineBedTransitionMaxFrames) {
+    throw const FormatException(
+      'Bed transition fade must be between 0.25 and 10 seconds.',
+    );
+  }
+  return value;
+}
+
+enum TimelineBackground { white, pink, brown }
+
+enum TimelineTransitionCue { chime, gong }
 
 enum TimelineEnding { unchanged, leaveAsleep, wakingC1 }
 
@@ -137,7 +154,7 @@ class SessionSegment {
        exitSignalFrames = exitSignalFrames == null
            ? null
            : _frames(exitSignalFrames, min: timelineRate) {
-    if (bedKey == null && (loopBed || voices.isEmpty) ||
+    if (bedKey == null && loopBed ||
         fixedFrames == null && voices.isEmpty ||
         fixedFrames != null && tailFrames != 0 ||
         bedKey == null && hasBedRange ||
@@ -178,6 +195,9 @@ class SessionSegment {
   final List<SegmentVoice> voices;
   final int? fixedFrames;
   final int tailFrames;
+
+  // Construction requires a fixed duration when no source is selected.
+  bool get isSourceFree => bedKey == null && voices.isEmpty;
 
   SessionSegment rename(String name) => _copy(title: name);
 
@@ -323,11 +343,15 @@ class SessionTimeline {
     this.wakingTailFrames,
     this.templateOrigin,
     this.personalFunctionId,
+    this.bedTransitionFrames,
+    this.background,
+    this.transitionCue,
   }) : title = _title(title),
        blocks = List.unmodifiable(
          _list(blocks, timelineMaxBlocks).cast<SessionSegment>(),
        ),
        limitFrames = _frames(limitFrames) {
+    if (bedTransitionFrames != null) _bedTransition(bedTransitionFrames);
     final personalId = personalFunctionId;
     if (personalId != null &&
         (templateOrigin != null ||
@@ -363,6 +387,13 @@ class SessionTimeline {
   final int? wakingTailFrames;
   final TemplateOrigin? templateOrigin;
 
+  /// An explicit maximum for joins between adjacent beds. Null keeps Auto.
+  final int? bedTransitionFrames;
+
+  /// Optional mix lanes. Null keeps existing recipes and playback unchanged.
+  final TimelineBackground? background;
+  final TimelineTransitionCue? transitionCue;
+
   /// Optional learning metadata for sessions created without an official
   /// recording source. It has no effect on playback format or eligibility.
   final String? personalFunctionId;
@@ -371,6 +402,9 @@ class SessionTimeline {
   bool get hasFocusSettings => blocks.any((b) => b.hasFocusSettings);
   bool get hasExitSignals => blocks.any((b) => b.exitSignalFrames != null);
   bool get hasBedRanges => blocks.any((b) => b.hasBedRange);
+  bool get hasSourceFreeBlocks => blocks.any((b) => b.isSourceFree);
+  bool get _usesV9 =>
+      background != null || transitionCue != null || hasSourceFreeBlocks;
   Set<String> get sources => {for (final block in blocks) ...block.sources};
 
   List<int> resolveDurations(Map<String, LocalAudio> library) {
@@ -538,9 +572,30 @@ class SessionTimeline {
         version != 4 &&
         version != 5 &&
         version != 6 &&
-        version != 7) {
+        version != 7 &&
+        version != 8 &&
+        version != 9) {
       throw const FormatException('This timeline format is not supported.');
     }
+    final hasBedTransition = data.containsKey('bedTransitionFrames');
+    if (version != 9 && (version == 8) != hasBedTransition) {
+      throw const FormatException('Invalid timeline bed transition format.');
+    }
+    final hasBackground = data.containsKey('background');
+    final hasCue = data.containsKey('transitionCue');
+    final background = switch (data['background']) {
+      null when !hasBackground => null,
+      'white' => TimelineBackground.white,
+      'pink' => TimelineBackground.pink,
+      'brown' => TimelineBackground.brown,
+      _ => throw const FormatException('Unknown timeline background.'),
+    };
+    final transitionCue = switch (data['transitionCue']) {
+      null when !hasCue => null,
+      'chime' => TimelineTransitionCue.chime,
+      'gong' => TimelineTransitionCue.gong,
+      _ => throw const FormatException('Unknown timeline transition cue.'),
+    };
     final ending = switch (data['ending']) {
       null => TimelineEnding.unchanged,
       'leaveAsleep' => TimelineEnding.leaveAsleep,
@@ -553,9 +608,16 @@ class SessionTimeline {
             version != 5 &&
             version != 6 &&
             version != 7 &&
+            version != 8 &&
+            version != 9 &&
             data.containsKey('ending')) ||
         (version == 5 && !hasTail) ||
-        (hasTail && version != 5 && version != 6 && version != 7) ||
+        (hasTail &&
+            version != 5 &&
+            version != 6 &&
+            version != 7 &&
+            version != 8 &&
+            version != 9) ||
         (hasTail && ending != TimelineEnding.wakingC1) ||
         (hasMarkers != (ending == TimelineEnding.wakingC1 && !hasTail))) {
       throw const FormatException(
@@ -568,11 +630,16 @@ class SessionTimeline {
       throw const FormatException('Invalid Personal Function identity.');
     }
     final hasOrigin = data.containsKey('templateOrigin');
-    if ((version == 7) != hasOrigin) {
+    if (version != 8 && version != 9 && (version == 7) != hasOrigin) {
       throw const FormatException('Invalid custom template provenance format.');
     }
     final timeline = SessionTimeline(
       personalFunctionId: personalId as String?,
+      background: background,
+      transitionCue: transitionCue,
+      bedTransitionFrames: hasBedTransition
+          ? _bedTransition(data['bedTransitionFrames'])
+          : null,
       templateOrigin: hasOrigin
           ? TemplateOrigin.fromJson(_object(data['templateOrigin']))
           : null,
@@ -594,20 +661,30 @@ class SessionTimeline {
       ).map((b) => SessionSegment.fromJson(_object(b))).toList(),
       limitFrames: _frames(data['limitFrames']),
     );
+    if ((version == 9) != timeline._usesV9) {
+      throw const FormatException('Invalid timeline mix settings format.');
+    }
     if (version == 1 && timeline.hasBedRanges) {
       throw const FormatException('Bed ranges require timeline format 2.');
     }
     if ((version == 1 || version == 2) && timeline.hasFocusSettings) {
       throw const FormatException('Focus settings require timeline format 3.');
     }
-    if (version != 7 && ((version == 6) != timeline.hasExitSignals)) {
+    if (version != 7 &&
+        version != 8 &&
+        version != 9 &&
+        ((version == 6) != timeline.hasExitSignals)) {
       throw const FormatException('Invalid per-block exit signal format.');
     }
     return timeline;
   }
 
   Map<String, Object?> toJson() => {
-    'schemaVersion': templateOrigin != null
+    'schemaVersion': _usesV9
+        ? 9
+        : bedTransitionFrames != null
+        ? 8
+        : templateOrigin != null
         ? 7
         : hasExitSignals
         ? 6
@@ -623,6 +700,9 @@ class SessionTimeline {
     'title': title,
     if (templateOrigin != null) 'templateOrigin': templateOrigin!.toJson(),
     if (personalFunctionId != null) 'personalFunctionId': personalFunctionId,
+    if (bedTransitionFrames != null) 'bedTransitionFrames': bedTransitionFrames,
+    if (background != null) 'background': background!.name,
+    if (transitionCue != null) 'transitionCue': transitionCue!.name,
     'blocks': blocks.map((b) => b.toJson()).toList(),
     'limitFrames': limitFrames,
     if (hasEndingSettings) 'ending': ending.name,
@@ -655,6 +735,13 @@ class TimelineStore {
 
   Future<WorkingTimeline> read() => PortableStoreAccess.read(root, _read);
 
+  /// Only a synthesized draft is eligible for localized default title copy.
+  Future<({WorkingTimeline draft, bool isNew})> readForEditor() =>
+      PortableStoreAccess.read(root, () async {
+        final exists = await _file.exists();
+        return (draft: await _read(exists: exists), isNew: !exists);
+      });
+
   /// Commit only against the exact reviewed draft, never against a named
   /// session. Exclusive access prevents a competing save, removal or backup
   /// from changing the data between review validation and atomic write.
@@ -683,8 +770,8 @@ class TimelineStore {
         clearArtwork: true,
       );
 
-  Future<WorkingTimeline> _read() async {
-    if (!await _file.exists()) {
+  Future<WorkingTimeline> _read({bool? exists}) async {
+    if (!(exists ?? await _file.exists())) {
       return (
         timeline: SessionTimeline(title: 'My timeline', blocks: []),
         presets: <SessionSegment>[],
@@ -700,7 +787,9 @@ class TimelineStore {
         data['schemaVersion'] != 3 &&
         data['schemaVersion'] != 4 &&
         data['schemaVersion'] != 5 &&
-        data['schemaVersion'] != 6) {
+        data['schemaVersion'] != 6 &&
+        data['schemaVersion'] != 7 &&
+        data['schemaVersion'] != 8) {
       throw const FormatException(
         'The timeline library version is not supported.',
       );
@@ -715,15 +804,27 @@ class TimelineStore {
       artwork = base64Decode(encoded);
       await verifyPortableArtwork(artwork);
     }
+    final timeline = SessionTimeline.fromJson(_object(data['timeline']));
+    final presets = List<SessionSegment>.unmodifiable(
+      _list(
+        data['presets'],
+        timelineMaxBlocks,
+      ).map((value) => SessionSegment.fromJson(_object(value))),
+    );
+    final version = data['schemaVersion'];
+    if ((version == 8) != presets.any((p) => p.isSourceFree)) {
+      throw const FormatException('Invalid saved empty block preset format.');
+    }
+    if (version != 8 &&
+        (version == 7) != (timeline.bedTransitionFrames != null)) {
+      throw const FormatException(
+        'Invalid saved timeline bed transition format.',
+      );
+    }
     return (
-      timeline: SessionTimeline.fromJson(_object(data['timeline'])),
+      timeline: timeline,
       artwork: artwork,
-      presets: List<SessionSegment>.unmodifiable(
-        _list(
-          data['presets'],
-          timelineMaxBlocks,
-        ).map((value) => SessionSegment.fromJson(_object(value))),
-      ),
+      presets: presets,
     );
   }
 
@@ -741,7 +842,11 @@ class TimelineStore {
   ) async {
     if (artwork != null) await verifyPortableArtwork(artwork);
     final json = jsonEncode({
-      'schemaVersion': timeline.templateOrigin != null
+      'schemaVersion': presets.any((p) => p.isSourceFree)
+          ? 8
+          : timeline.bedTransitionFrames != null
+          ? 7
+          : timeline.templateOrigin != null
           ? 6
           : timeline.hasExitSignals ||
                 presets.any((p) => p.exitSignalFrames != null)

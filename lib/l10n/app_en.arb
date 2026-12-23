@@ -123,6 +123,7 @@
   "@languageHelp": {
     "description": "Explains that app interface language does not replace recordings or cue wording."
   },
+  "regularLanguageHelp": "Spanish and Brazilian Portuguese include provisional translated text and cues for personal practice. Official recordings remain in their original language.",
   "languageLoadError": "Could not read the saved app language.",
   "languageSaveError": "Could not save the app language. Try again.",
   "couldNotSavePreference": "Could not save that preference. Try again.",
@@ -1930,6 +1931,8 @@
   "ofbedExceededSize": "The audio exceeded the release size.",
   "ofbedBadDigest": "The download checksum did not match. Nothing was installed.",
   "segName": "Building block",
+  "segDefaultBlockName": "Block {number}",
+  "@segDefaultBlockName": {"placeholders": {"number": {"type": "int"}}},
   "segBlockName": "Block name",
   "segBed": "Sound bed",
   "segNone": "None",
@@ -1952,7 +1955,7 @@
   },
   "segSleepFocus": "Focus 20 (sleep)",
   "segSweep": "Stereo sweep into next block",
-  "segSweepHelp": "For a change between awake Focus levels. Blends the beds at the join, and the sweep fades over the next 4 seconds.",
+  "segSweepHelp": "Between two different Focus levels: 10, 11, 12, 15, or 21. The sweep starts 30 seconds before the join and fades out over the first 4 seconds of the next block. This is separate from the fade between beds.",
   "segExit": "Exit signal",
   "segExitHelp": "Play the waking C1 tone near the end of this block. The next block still plays.",
   "segExitDuration": "Exit signal duration (seconds or mm:ss)",
@@ -2004,7 +2007,9 @@
   "segNeedVoice": "Pick an audio file for each voice clip.",
   "segTimeInvalid": "Use seconds or minutes:seconds, for example 5:00.",
   "segItemsInvalid": "This timeline has too many items or is invalid.",
-  "segSweepInvalid": "Choose a supported awake Focus level for the outgoing sweep.",
+  "segSweepInvalid": "Choose Focus 10, 11, 12, 15, or 21 for this block’s stereo sweep.",
+  "segSweepNextInvalid": "For the stereo sweep after “{block}”, choose a different Focus level for the next block: 10, 11, 12, 15, or 21.",
+  "@segSweepNextInvalid": {"placeholders": {"block": {"type": "String"}}},
   "segSweepOrExit": "Choose either an exit signal or a stereo sweep at this block’s end.",
   "segMissingBed": "Restore the missing bed for “{title}”.",
   "@segMissingBed": {
@@ -2803,6 +2808,290 @@
       }
     }
   },
+  "offlineEditionRestoreParkedOptions": "Restore paused download options",
+  "offlineEditionResumeTranscripts": "Resume transcript download",
+  "offlineEditionFileActionsQueued": "Copy and Remove are unavailable while downloads are in the queue.",
   "offlineEditionQueueSession": "Waiting downloads stay queued while the app is open. After restart only the active edition can resume.",
-  "offlineEditionQueueAdd": "Queue download"
+  "offlineEditionQueueAdd": "Queue download",
+  "backupChooseDestination": "Choose save location",
+  "backupChoosingDestination": "Opening the save picker…",
+  "backupSavedSummary": "Backup contains {sessions} sessions and {takes} reusable voice takes.",
+  "backupSavedAt": "Saved and verified {name}. Location: {location}.",
+  "@backupSavedSummary": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "takes": {
+        "type": "int"
+      }
+    }
+  },
+  "@backupSavedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+    "timelineBedTransitionLabel": "Bed transition fade",
+    "timelineBedTransitionAuto": "Auto",
+    "timelineBedTransitionDuration": "{seconds} s",
+    "timelineBedTransitionHelp": "Blends neighboring background beds. Short blocks or limited audio can shorten the fade. Speech, Focus sweeps, and the ending stay unchanged.",
+    "@timelineBedTransitionDuration": {
+      "placeholders": {
+        "seconds": {
+          "type": "double",
+          "format": "decimalPattern"
+        }
+      }
+    },
+  "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.",
+  "helpPreviewUpdatesCheck": "On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.",
+  "helpPreviewUpdatesPreferences": "Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.",
+  "helpPreviewUpdatesRelease": "The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.",
+  "helpPreviewUpdatesKeepData": "Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.",
+  "directUpdateTitle": "App updates",
+  "directUpdateAutomatic": "Automatically check for updates",
+  "directUpdateNotifications": "Show update notifications",
+  "directUpdateCheck": "Check now",
+  "directUpdateChecking": "Checking for updates…",
+  "directUpdateCurrent": "No compatible update was found.",
+  "directUpdateCheckFailed": "Couldn’t check for updates. Try again.",
+  "directUpdateLinkFailed": "Couldn’t open the link.",
+  "directUpdatePreferencesFailed": "Couldn’t load or save update settings.",
+  "directUpdateRetry": "Try again",
+  "directUpdateAvailable": "Update {version} is available",
+  "directUpdateSize": "Download size: {size}",
+  "directUpdateMiB": "{amount} MiB",
+  "directUpdateKiB": "{amount} KiB",
+  "directUpdateNotesMissing": "Release notes for this version aren’t available.",
+  "directUpdateWhatsNew": "What’s new in {version}",
+  "directUpdateReleaseHistory": "Release history on GitHub",
+  "@directUpdateWhatsNew": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateRelease": "Open GitHub release",
+  "directUpdateClose": "Close",
+  "@directUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateMiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@directUpdateKiB": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "directUpdateOffline": "Couldn’t reach GitHub. Check your connection and try again.",
+  "directUpdateRateLimited": "GitHub is limiting update checks right now. Try again later.",
+  "directInstallStart": "Download verified update",
+  "directInstallCancel": "Cancel download",
+  "directInstallCancelling": "Cancelling…",
+  "directInstallVerifying": "Verifying the downloaded APK…",
+  "directInstallDownloading": "Downloading update… {percent}",
+  "directInstallConfirmAndroid": "Android will ask you to confirm the update. You can cancel there.",
+  "directInstallFailed": "Couldn’t prepare this update. Try again or open its GitHub release.",
+  "directInstallNotAllowed": "Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.",
+  "directInstallOpenSettings": "Open Android install settings",
+  "directInstallSourceReady": "Android now allows OCF Preview to request installation. Tap Download verified update to continue.",
+  "directInstallSettingsFailed": "Couldn’t open Android install settings. You can open the GitHub release instead.",
+  "directInstallInvalid": "The package did not pass verification. Nothing was installed.",
+  "directInstallCancelled": "Update download cancelled.",
+  "@directInstallDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCheck": "Check for GitHub preview updates",
+  "linuxUpdateNone": "No newer compatible GitHub Debian preview was found.",
+  "linuxUpdateUnavailable": "Couldn't check GitHub for updates. Try again later.",
+  "linuxUpdatePrompt": "Download {tag}?",
+  "@linuxUpdatePrompt": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateExplain": "OCF will download {bytes} bytes from GitHub, verify the Debian package, and ask your system installer to open it. GitHub checksums are not independent signatures. Your operating system controls authorization. OCF does not authorize or install the update.",
+  "@linuxUpdateExplain": {
+    "placeholders": {
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateCancel": "Cancel",
+  "linuxUpdateDownload": "Download and open installer",
+  "linuxUpdateSent": "Sent to the system handler. Finish in your package installer; OCF has not verified installation.",
+  "linuxUpdateFallback": "The system installer didn't open. You can open the verified file manually.",
+  "linuxUpdateFailed": "Couldn't stage and verify the download. Nothing went to the installer. Open the exact GitHub release for a manual download.",
+  "linuxUpdateNotesTitle": "{tag} release notes (as published on GitHub)",
+  "@linuxUpdateNotesTitle": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateClose": "Close",
+  "linuxUpdateVersion": "{tag} • {bytes} bytes",
+  "@linuxUpdateVersion": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "linuxUpdateNotes": "Read exact release notes",
+  "linuxUpdateInstall": "Install this GitHub preview",
+  "linuxUpdateGitHub": "Open exact release on GitHub",
+  "linuxUpdateCopy": "Copy verified package path",
+  "linuxUpdateUseFile": "If the installer didn't open, use this file with your package manager or download the release manually from GitHub.",
+  "linuxUpdateHeld": "A verified download is already reserved for this login. Use the existing file if you still have its path, or download manually from GitHub. Signing out clears the temporary download.",
+  "linuxUpdateCleanup": "Remove the temporary package only after the system installer is closed. Otherwise, the copy remains in user session storage until sign-out.",
+  "linuxUpdateRemove": "Remove temporary package",
+  "linuxUpdateReopen": "Open verified package again",
+  "linuxUpdateReopenFailed": "Couldn’t reverify this package for the currently installed preview. Nothing went to the installer.",
+  "linuxUpdateRemoveFailure": "Couldn't remove the temporary package. It remains available for this login.",
+  "timelineBlockClock": "In {start} · Out {end} · {duration} long",
+  "timelineBlockDuration": "Duration {duration}",
+  "timelineSilentBlockHint": "With no audio selected, this is a timed silent block.",
+  "@timelineBlockClock": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@timelineBlockDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBackgroundLabel": "Continuous background noise",
+  "timelineBackgroundOff": "None",
+  "timelineBackgroundWhite": "White noise",
+  "timelineBackgroundPink": "Pink noise",
+  "timelineBackgroundBrown": "Brown noise",
+  "timelineBackgroundHelp": "Plays underneath the entire timeline, including timed blocks with no audio.",
+  "timelineCueLabel": "Block transition sound",
+  "timelineCueOff": "None",
+  "timelineCueChime": "Gentle chime",
+  "timelineCueGong": "Soft gong",
+  "timelineCueHelp": "Sounds when the next block starts to fade in, or at its In time if there is no early fade. No sound at initial playback. Seeking into a sound skips its remainder.",
+  "timelineCueTimingHint": "Transition sound follows the actual bed join, which can start before In.",
+  "timelineMixEngineUnsupported": "This audio engine does not support silent blocks, background noise, or transition sounds.",
+  "timelineOptionalSounds": "Optional timeline sounds",
+  "helpTimelineSounds": "In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.",
+  "helpTimelineClock": "In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.",
+  "winUpdateCheck": "Check for Windows updates",
+  "winUpdateNone": "No newer Windows setup is available.",
+  "winUpdateError": "Could not verify the Windows update. Try again or visit the official releases page.",
+  "winUpdateDownload": "Download setup",
+  "winUpdateCopyInstaller": "Copy installer path",
+  "winUpdatePathCopied": "Installer path copied. Open it in File Explorer and follow Windows prompts.",
+  "winUpdateWaiting": "Waiting for Windows. Check the taskbar for a security or Setup prompt and review it there. You can dismiss this dialog and keep using OCF while Windows responds. Do not open a second copy.",
+  "winUpdateOpen": "Open Windows setup",
+  "winUpdateUnsigned": "This installer is unsigned. Its download was checked against the SHA-256 published on GitHub; this is not a publisher signature. Windows may show a security warning. Save your work, then close OCF normally when setup asks. Nothing closes automatically.",
+  "winUpdateNotes": "What’s new in {version}",
+  "@winUpdateNotes": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateVersion": "Windows update {version}",
+  "@winUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
+  "winUpdateHelpTitle": "Windows Setup updates",
+  "winUpdateHelpCheck": "In the per-user Windows Setup edition, open Settings → About OCF → Check for Windows updates. Choose whether to download a newer setup. Nothing checks or downloads automatically. Portable ZIP and store editions update through their own channels.",
+  "winUpdateHelpConsent": "After the download is checked, choose whether to open Setup. The installer is unsigned and Windows may warn you. Save your work and close OCF normally if Setup asks. Cancel if you want to keep using your current version.",
+  "winUpdateOpenNotes": "Open release notes",
+  "translationReportReport": "Report a translation problem",
+  "translationReportLabel": "Provisional community translation",
+  "translationReportDraftButton": "Open email draft",
+  "translationReportDiscordButton": "Open official OCF Discord",
+  "translationReportCopyButton": "Copy template",
+  "translationReportPrivacy": "Review the template and add your correction in your email or on Discord. The app sends nothing.",
+  "translationReportEmailFailure": "Could not open email. You can copy the template.",
+  "translationReportDiscordFailure": "Could not open Discord. You can copy the link shown here.",
+  "translationReportCopied": "Template copied.",
+  "translationReportCopyFailure": "Could not copy the template. You can select the text.",
+  "translationReportLanguage": "Language",
+  "translationReportReference": "Reference",
+  "translationReportSurface": "Surface",
+  "translationReportVersion": "App version",
+  "translationReportUnknown": "Not available",
+  "translationReportCorrection": "Suggested correction",
+  "labsVisualSource": "Visual source",
+  "labsVisualSourceAudio": "Audio (default)",
+  "labsVisualSourceIndependent": "Independent signal (silent, not Focus-linked)",
+  "labsVisualSourceFlow": "Smooth flow (silent)",
+  "labsVisualSourceReference": "Focus profile reference (slow, not phase-synced)",
+  "labsVisualSourceMeasured": "Measured stereo (experimental)",
+  "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
+  "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
+  "labsMeasuredAmbiguous": "Multiple or ambiguous signals. No measured visual control.",
+  "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
+  "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
+  "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
+  "@labsMeasuredCandidate": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "@labsMeasuredModulation": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "playbackEffectsTitle": "Audio effect detected",
+  "playbackEffectsSpatial": "Spatial Audio is on for this output.",
+  "playbackEffectsMono": "Mono Audio is on.",
+  "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
+  "playbackEffectsContinue": "Play anyway"
 }

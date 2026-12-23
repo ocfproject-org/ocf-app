@@ -86,6 +86,73 @@ int main(int argc, char** argv) {
     {2017+6900, {-.15f*h, .15f*h}}, {2017+8191-1, {}},
     {2017+8191+621, {.25f*h, -.25f*h}},
   });
+  const ocf_timeline_block timed_hold[] = {
+      basic[0], {nullptr, 2051, nullptr, 0, 0, 1}, basic[2]};
+  auto hold = ocf::TimelineStream::open(timed_hold, 3, code);
+  assert(hold && code == MA_SUCCESS);
+  assert_pcm(*hold, 2017 + 2051 + 2017, {
+    {621, {.25f*h, -.25f*h}}, {2017, {}}, {2017+1100, {}},
+    {2017+2050, {}}, {2017+2051+621, {.25f*h, -.25f*h}},
+  });
+  // A frame-indexed optional lane covers both sides of a timed empty block.
+  using TS = ocf::TimelineStream;
+  const ocf_timeline_block empty_holds[] = {
+      {nullptr, 12000, nullptr, 0, 0, 1}, {nullptr, 24000, nullptr, 0, 0, 1}};
+  auto noise = TS::open(empty_holds, 2, code, nullptr, 0, 0, nullptr,
+      false, false, true, false, nullptr, 1, std::nullopt,
+      {ocf::NoiseKind::white, TS::TransitionCue::none});
+  assert(noise);
+  ocf::Noise nl(0xd8372309), nr(0x74a2bf19);
+  std::map<std::uint64_t, ocf::Stereo> wanted;
+  for (std::uint64_t frame = 0; frame < 12004; ++frame) {
+    const auto left = nl.sample(ocf::NoiseKind::white);
+    const auto right = nr.sample(ocf::NoiseKind::white);
+    if (frame >= 11998) wanted[frame] = {.055f*left, .055f*right};
+  }
+  assert_pcm(*noise, 36000, wanted);
+  auto after_seek = TS::reopen(noise->plan(), 12000, code);
+  assert(after_seek);
+  assert_pcm(*after_seek, 24000, {{0, wanted.at(12000)}, {1, wanted.at(12001)}});
+  for (const auto color : {ocf::NoiseKind::pink, ocf::NoiseKind::brown}) {
+    auto colored = TS::open(empty_holds, 2, code, nullptr, 0, 0, nullptr,
+        false, false, true, false, nullptr, 1, std::nullopt,
+        {color, TS::TransitionCue::none});
+    assert(colored);
+    auto seek = TS::reopen(colored->plan(), 21000, code);
+    assert(seek);
+    ocf::Noise reference_l(0xd8372309), reference_r(0x74a2bf19);
+    std::map<std::uint64_t, ocf::Stereo> expected;
+    for (std::uint64_t i = 0; i <= 21020; ++i) {
+      const auto l = reference_l.sample(color);
+      const auto r = reference_r.sample(color);
+      if (i >= 21000) expected[i - 21000] = {.055f*l, .055f*r};
+    }
+    assert_pcm(*seek, 15000, expected);
+  }
+  auto tone = TS::open(empty_holds, 2, code, nullptr, 0, 0, nullptr,
+      false, false, true, false, nullptr, 1, std::nullopt,
+      {std::nullopt, TS::TransitionCue::chime});
+  assert(tone);
+  auto inside_cue = TS::reopen(tone->plan(), 12012, code);
+  assert(inside_cue);
+  assert_pcm(*inside_cue, 23988, {{0, {}}, {61, {}}, {1000, {}}});
+  constexpr float tau = 6.28318530718f;
+  const float t = 12.f / 48000.f;
+  const float sample = .055f * (std::sin(tau * 523.25f * t) +
+      .25f * std::sin(tau * 1046.5f * t)) *
+      (t / .016f) * (1.f - 12.f/(.38f*48000.f)) * std::exp(-7.f*t);
+  assert_pcm(*tone, 36000, {{0, {}}, {11999, {}}, {12000, {}},
+                           {12012, {sample, sample}}, {35999, {}}});
+  const ocf_timeline_block hard_join[] = {
+      {a.c_str(), 4096, nullptr, 0, 0, 1},
+      {b.c_str(), 4096, nullptr, 0, 0, 1},
+  };
+  auto early_cue = TS::open(hard_join, 2, code, nullptr, 0, 0, nullptr,
+      true, false, true, false, nullptr, 1, std::nullopt,
+      {std::nullopt, TS::TransitionCue::gong});
+  assert(early_cue && early_cue->transition_starts().size() == 1);
+  const auto onset = early_cue->transition_starts().front();
+  assert(onset > 0 && onset < 4096 && early_cue->length() == 8192);
   auto invalid = basic[1];
   invalid.frames = 2017;
   assert(!ocf::TimelineStream::open(&invalid, 1, code));

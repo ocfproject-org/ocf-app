@@ -222,6 +222,7 @@ void main() {
       );
       var sidecarFetches = 0;
       var environmentChecks = 0;
+      var online = false;
       await tester.runAsync(
         () => tester.pumpWidget(
           MaterialApp(
@@ -233,7 +234,7 @@ void main() {
               smartRevisionFor: (_) => currentRevision,
               environment: () async {
                 environmentChecks++;
-                return (available: null, validated: true, unmetered: true);
+                return (available: null, validated: online, unmetered: true);
               },
               supplementFor: (_, _, include) => OfflineEditionSupplement(
                 revision: include ? currentRevision : null,
@@ -263,7 +264,10 @@ void main() {
         find.text('Original recordings already downloaded.'),
         findsOneWidget,
       );
-      expect(find.text('Copy FLAC recordings to a folder'), findsOneWidget);
+      final copy = find.widgetWithText(FilledButton, 'Copy FLAC recordings to a folder');
+      final remove = find.widgetWithText(OutlinedButton, 'Remove edition 0.3.0?');
+      expect(tester.widget<FilledButton>(copy).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(remove).onPressed, isNotNull);
       expect(find.text('Download this edition'), findsNothing);
       expect(find.text('Resume or repair edition'), findsNothing);
       expect(sidecarFetches, 0);
@@ -280,6 +284,20 @@ void main() {
         await tester.tap(addText.hitTestable());
         await tester.pump();
       });
+      await tickUntil(tester, find.text(
+        'Connect to a network with internet access to continue.',
+      ));
+      final transcriptRetry = find.widgetWithText(
+        FilledButton, 'Resume transcript download',
+      );
+      await tickUntil(tester, transcriptRetry);
+      expect(tester.widget<FilledButton>(copy).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(remove).onPressed, isNull);
+      expect(sidecarFetches, 0);
+      expect(find.text('Resume or repair edition'), findsNothing);
+      // Smart stays checked but a named transcript-only retry must not fetch it.
+      online = true;
+      await tester.runAsync(() => tester.tap(transcriptRetry));
       await tickUntil(tester, find.text('Transcripts are available offline.'));
       expect(sidecarFetches, 1);
       expect(receipt.readAsStringSync(), existingReceipt);
@@ -290,8 +308,90 @@ void main() {
         ),
         isNull,
       );
+      // The job reports verified transcripts before its service teardown
+      // and asynchronous edition reload finish. Add Smart Play was already
+      // visible before the transfer, so wait for the refreshed controls.
+      await tester.runAsync(() async {
+        for (var i = 0; i < 100; i++) {
+          if (addText.evaluate().isEmpty &&
+              copy.evaluate().length == 1 &&
+              remove.evaluate().length == 1 &&
+              tester.widget<FilledButton>(copy).onPressed != null &&
+              tester.widget<OutlinedButton>(remove).onPressed != null) {
+            return;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      });
       await tickUntil(tester, find.text('Add Smart Play'));
       expect(addText, findsNothing);
+      expect(tester.widget<FilledButton>(copy).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(remove).onPressed, isNotNull);
     },
   );
+
+  testWidgets('parked Smart Play requires its exact visible options', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final root = Directory.systemTemp.createTempSync('ocf-smart-plan-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final pack = syntheticPack();
+    final (audio, receipt) = install(root, pack, flac);
+    final original = audio.readAsBytesSync();
+    final originalReceipt = receipt.readAsBytesSync();
+    var outbound = 0;
+    final offline = find.text('Connect to a network with internet access to continue.');
+    await tester.pumpWidget(MaterialApp(home: OfflineEditionsPage(
+      root: root,
+      packs: [pack],
+      preferredFormat: flac,
+      hasSmartPlay: (_) => true,
+      smartRevisionFor: (_) => currentRevision,
+      environment: () async {
+        outbound++;
+        return (available: null, validated: false, unmetered: false);
+      },
+      supplementFor: (_, _, include) => OfflineEditionSupplement(
+        revision: include ? currentRevision : null,
+        bytes: 10,
+        quickVerify: (_) async => true,
+        quickVerifySmart: (_) async => false,
+        fetch: (_, _, _) async => fail('An offline test must not fetch Smart data'),
+        verify: (_) async {},
+        cancel: () {},
+      ),
+    )));
+    final toggle = find.widgetWithText(CheckboxListTile, 'Include Smart Play');
+    final add = find.widgetWithText(FilledButton, 'Add Smart Play');
+    await tickUntil(tester, find.text('Downloaded and verified.'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tickUntil(tester, add);
+    await tester.tap(add);
+    await tickUntil(tester, offline);
+    expect(outbound, 1);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    final restore = find.widgetWithText(
+      OutlinedButton, 'Restore paused download options',
+    );
+    final blocked = find.widgetWithText(FilledButton, 'Download this edition');
+    await tickUntil(tester, restore);
+    expect(tester.widget<FilledButton>(blocked).onPressed, isNull);
+    await tester.tap(blocked, warnIfMissed: false);
+    expect(outbound, 1);
+    await tickUntil(tester, find.byWidgetPredicate(
+      (widget) => widget is OutlinedButton && widget.onPressed != null &&
+          widget.child is Text &&
+          (widget.child! as Text).data == 'Restore paused download options',
+    ));
+    await tester.tap(restore);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(toggle).value, isTrue);
+    expect(outbound, 1);
+    expect(audio.readAsBytesSync(), original);
+    expect(receipt.readAsBytesSync(), originalReceipt);
+  });
 }

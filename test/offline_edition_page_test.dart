@@ -77,6 +77,7 @@ void main() {
         recording('2', firstBytes, version: '0.4.0'),
       ]);
       final transfers = <_ControlledEditionTransfer>[];
+      var unmetered = true;
       Future<void> until(bool Function() ready) async {
         await tester.runAsync(() async {
           for (var i = 0; i < 300 && !ready(); i++) {
@@ -95,8 +96,9 @@ void main() {
               packs: [first, next],
               supplementFor: (_, _, _) => null,
               hasSmartPlay: (_) => false,
+              showAndroidMeteredOptionForTest: true,
               environment: () async =>
-                  (available: null, validated: true, unmetered: true),
+                  (available: null, validated: true, unmetered: unmetered),
               createTransfer: () {
                 final transfer = _ControlledEditionTransfer();
                 transfers.add(transfer);
@@ -114,9 +116,13 @@ void main() {
       );
       final selector = find.byType(DropdownButtonFormField<OfflineEdition>);
       await tester.tap(selector);
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => tester.tap(find.text('0.4.0').last));
-      await tester.pumpAndSettle();
+      final nextOption = find.text(next.version).last;
+      // The live transfer can animate continuously. Wait for the dropdown
+      // route we need rather than waiting for the entire UI to go idle.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(nextOption.hitTestable(), findsOneWidget);
+      await tester.runAsync(() => tester.tap(nextOption));
+      await tester.pump(const Duration(milliseconds: 400));
       final queue = find.widgetWithText(OutlinedButton, 'Queue download');
       bool enabled() =>
           queue.evaluate().isNotEmpty &&
@@ -135,10 +141,52 @@ void main() {
         'Resume or repair edition',
       );
       await until(() => resume.evaluate().isNotEmpty);
+      expect(tester.widget<FilledButton>(resume).onPressed, isNull);
+      await tester.tap(selector);
+      final firstOption = find.text(first.version).last;
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(firstOption.hitTestable(), findsOneWidget);
+      await tester.runAsync(() => tester.tap(firstOption));
+      await tester.pump(const Duration(milliseconds: 400));
+      await until(() => resume.evaluate().isNotEmpty &&
+          tester.widget<FilledButton>(resume).onPressed != null);
+      final metered = find.widgetWithText(
+        SwitchListTile,
+        'Allow a metered download',
+      );
+      await tester.ensureVisible(metered);
+      await tester.tap(metered);
+      await tester.pump();
+      expect(tester.widget<SwitchListTile>(metered).value, isTrue);
+      unmetered = false;
       await tester.runAsync(() => tester.tap(resume));
       await until(() => transfers.length == 2 && transfers.last.downloads == 1);
       transfers.last.finish.complete();
-      await until(() => transfers.length == 3 && transfers.last.downloads == 1);
+      // Refusal can occur before a durable checkpoint exists.
+      final waitingRetry = find.widgetWithText(FilledButton, 'Download this edition');
+      await until(() => transfers.length == 3 &&
+          waitingRetry.evaluate().isNotEmpty &&
+          tester.widget<FilledButton>(waitingRetry).onPressed == null);
+      expect(transfers.last.downloads, 0, reason: 'the waiting request has not consented');
+
+      final enabledSelector = find.byWidgetPredicate(
+        (w) => w is DropdownButton<OfflineEdition> && w.onChanged != null,
+      );
+      await until(() => enabledSelector.evaluate().isNotEmpty);
+      await tester.ensureVisible(enabledSelector);
+      await tester.tap(enabledSelector);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.runAsync(() => tester.tap(find.text(next.version).last));
+      await until(() => find.text(
+        'Use an unmetered network or choose Allow a metered download.',
+      ).evaluate().isNotEmpty);
+      expect(tester.widget<SwitchListTile>(metered).value, isFalse);
+      expect(transfers.last.downloads, 0);
+      await tester.ensureVisible(metered);
+      await tester.tap(metered);
+      await tester.pump();
+      await tester.runAsync(() => tester.tap(waitingRetry));
+      await until(() => transfers.length == 4 && transfers.last.downloads == 1);
       transfers.last.finish.complete();
       await until(() => find.textContaining('ready').evaluate().isNotEmpty);
       expect(await tester.runAsync(() => store.isReady(first)), isTrue);
@@ -883,7 +931,8 @@ void main() {
       );
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(FilledButton, 'Remove edition'));
-        for (var i = 0; i < 20; i++) {
+        for (var i = 0; i < 300 && (old.existsSync() ||
+            remove.evaluate().isNotEmpty); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
           await tester.pump(const Duration(milliseconds: 16));
         }
