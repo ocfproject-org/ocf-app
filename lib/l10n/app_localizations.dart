@@ -3112,6 +3112,12 @@ abstract class AppLocalizations {
   /// **'Could not complete the backup operation. Check available storage and try again.'**
   String get backupOperationFailed;
 
+  /// No description provided for @maintenanceBackupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify this backup. Check the file and review it again.'**
+  String get maintenanceBackupInvalid;
+
   /// No description provided for @backupExportCopying.
   ///
   /// In en, this message translates to:

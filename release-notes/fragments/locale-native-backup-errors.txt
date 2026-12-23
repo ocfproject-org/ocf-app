@@ -1,0 +1,1 @@
+Native backup review errors now display in Spanish and Brazilian Portuguese, including corrupt archives and retained restore preparation. Existing English messages and backup data are unchanged.

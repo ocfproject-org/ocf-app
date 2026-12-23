@@ -137,9 +137,12 @@ void main() {
       parent.complete(work);
       await rejected;
       expect(job.review, isNull);
+      expect(job.failureKind, NativeBackupPreparationFailure.cancelled);
       expect(work.listSync(), isEmpty);
 
       await job.prepare(archive: backup.file, workParent: () async => work);
+      expect(job.failure, isNull);
+      expect(job.failureKind, isNull);
       await job.discardReview();
       expect(work.listSync(), isEmpty);
       expect(backup.file.existsSync(), isTrue);
@@ -225,6 +228,8 @@ void main() {
         ),
         throwsFormatException,
       );
+      expect(job.failureKind, NativeBackupPreparationFailure.invalid);
+      expect(job.failure, 'Incomplete or invalid OCF native backup.');
       final parent = Completer<Directory>();
       final cancelled = expectLater(
         job.prepare(
@@ -237,6 +242,7 @@ void main() {
       job.cancel();
       parent.complete(work);
       await cancelled;
+      expect(job.failureKind, NativeBackupPreparationFailure.cancelled);
       await transient.prepare(
         archive: backup.file,
         workParent: () async => work,

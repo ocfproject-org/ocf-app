@@ -1905,6 +1905,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not complete the backup operation. Check available storage and try again.';
 
   @override
+  String get maintenanceBackupInvalid =>
+      'Could not verify this backup. Check the file and review it again.';
+
+  @override
   String get backupExportCopying => 'Copying data for the backup';
 
   @override

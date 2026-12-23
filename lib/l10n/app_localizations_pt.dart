@@ -1923,6 +1923,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível concluir a operação de backup. Verifique o espaço disponível e tente novamente.';
 
   @override
+  String get maintenanceBackupInvalid =>
+      'Não foi possível verificar este backup. Confira o arquivo e revise-o novamente.';
+
+  @override
   String get backupExportCopying => 'Copiando os dados para o backup';
 
   @override

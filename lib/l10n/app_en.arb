@@ -1152,6 +1152,7 @@
   "backupLocalBusy": "Local data is busy. Finish the other change and try again.",
   "backupPickerFailed": "The document picker could not finish.",
   "backupOperationFailed": "Could not complete the backup operation. Check available storage and try again.",
+  "maintenanceBackupInvalid": "Could not verify this backup. Check the file and review it again.",
   "backupExportCopying": "Copying data for the backup",
   "backupExportBuilding": "Building the backup file",
   "backupExportVerifying": "Verifying the backup file",
