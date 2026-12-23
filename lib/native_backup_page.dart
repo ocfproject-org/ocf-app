@@ -321,6 +321,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           if (categories == null) {
             await _job.prepareForward(
               readNext: stream.read,
+              maxStagedBytes: stream.maxStagedBytes,
               name: stream.name,
               notifyWhenReady: notifyWhenReady,
               workParent: _workParent,
@@ -388,7 +389,11 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               group.id == ReminderBackupPayload.archivePath &&
               group.disposition != BackupRestoreDisposition.keepExisting,
         );
-        final changes = await review.apply();
+        final changes = await review.apply(
+          availableBytes: Platform.isAndroid
+              ? _android.availableRestoreBytes
+              : null,
+        );
         _remindersReady = remindersIncluded && Platform.isAndroid;
         if (Platform.isAndroid)
           unawaited(NativeReminderPlatform.clearRestoreReviewReady());

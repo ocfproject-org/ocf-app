@@ -88,10 +88,15 @@ final class NativeBackupRestore {
 
   Future<({int files, int takes, ImportCounts? website})> apply({
     bool Function()? cancelled,
-  }) => PortableStoreAccess.exclusive(_root, () => _apply(cancelled));
+    Future<int> Function()? availableBytes,
+  }) => PortableStoreAccess.exclusive(
+    _root,
+    () => _apply(cancelled, availableBytes),
+  );
 
   Future<({int files, int takes, ImportCounts? website})> _apply(
     bool Function()? cancelled,
+    Future<int> Function()? availableBytes,
   ) async {
     _check(cancelled);
     // The reviewed stage is not a second source of mutable user records.
@@ -133,6 +138,7 @@ final class NativeBackupRestore {
         }
       },
       cancelled: cancelled,
+      availableBytes: availableBytes,
     );
     return (
       files: files,

@@ -310,6 +310,12 @@ final class NativeBackupArchive {
           (maxStagedBytes < 0 ||
               selected.entries.values.fold(0, (n, row) => n + row.size) >
                   maxStagedBytes)) {
+        if (selectPaths == null) {
+          throw const FormatException(
+            'Not enough free space to prepare this backup. '
+            'Free up space and try again.',
+          );
+        }
         throw const FormatException(
           'The selected backup files exceed the staging limit.',
         );
