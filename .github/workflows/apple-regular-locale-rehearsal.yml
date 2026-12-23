@@ -1,0 +1,71 @@
+name: Apple provisional locale native package rehearsal (no publishing)
+on:
+  push:
+    branches:
+      - test/apple-regular-locale-rehearsal-20261223
+permissions:
+  contents: read
+env:
+  PRODUCT: 036dec7064aa01df9ba7ac32b9b86bee6128d273
+  VERSION: 0.1.0-alpha.9003
+  BUILD: '9003'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  PYTHONDONTWRITEBYTECODE: '1'
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Prepare reviewed projector dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/locale-python"
+          "$RUNNER_TEMP/locale-python/bin/python" -m pip install 'PyYAML>=6.0,<7' 'jsonschema>=4.18,<5' 'referencing>=0.30,<1'
+          echo "$RUNNER_TEMP/locale-python/bin" >> "$GITHUB_PATH"
+      - name: Stage exact paired Apple inputs and verify Python tests
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$PRODUCT" HEAD
+          test "$(git diff --name-only "$PRODUCT" HEAD | sort)" = "$(printf '%s\n' .github/workflows/apple-regular-locale-rehearsal.yml packaging/test/apple-locale-startup-witness.py packaging/test/rehearse-apple-regular-locales.sh packaging/test/stage-apple-regular-locales.sh)"
+          python3 -m unittest discover -s packaging/tests -p 'test_apple_regular_locale.py'
+          python3 -m unittest discover -s packaging/tests -p 'test_android_regular_locale_payload.py'
+          bash packaging/test/stage-apple-regular-locales.sh "$PRODUCT" "$RUNNER_TEMP/paired-apple"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: paired-apple
+          path: ${{ runner.temp }}/paired-apple
+          retention-days: 1
+  native:
+    needs: stage
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-apple
+          path: ${{ runner.temp }}/paired-apple
+      - name: Pinned Flutter and Xcode
+        run: |
+          set -euo pipefail
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.5"
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Actual local macOS preview, marked and invalid receipts
+        env:
+          CHANNEL: apple-macos-preview
+        run: bash packaging/test/rehearse-apple-regular-locales.sh
+      - name: Actual iOS Simulator preview, marked and invalid receipts
+        if: always() && !cancelled()
+        env:
+          CHANNEL: apple-ios-preview
+        run: bash packaging/test/rehearse-apple-regular-locales.sh
