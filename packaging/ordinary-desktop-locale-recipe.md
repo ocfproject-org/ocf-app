@@ -1,6 +1,6 @@
 # Ordinary desktop locale activation recipe (inert)
 
-This complements `ordinary-release-workflow.patch`; neither file activates a build. Keep the established first-parent plan, frozen notes, independent desktop publication, and the existing Android signing-input stages unchanged.
+This complements `ordinary-release-workflow.patch`; neither file activates a build. The inert patch now carries the two desktop staging calls and the independent artifact verifier's `--locale-source` / `--locale-build` checks. The source capability marker is `desktop_regular_locale: es-pt-BR-v1`; its presence alone does not change the live workflow. Keep the established first-parent plan, frozen notes, independent desktop publication, and the existing Android signing-input stages unchanged.
 
 | Existing platform gate | Locale receipt channel | Native feature |
 |---|---|---|

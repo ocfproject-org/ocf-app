@@ -109,3 +109,56 @@ class OrdinaryDesktopSourceTest(unittest.TestCase):
                 self.assertNotIn("must-not-run", result.stderr)
                 if expected:
                     self.assertIn(expected, result.stderr)
+
+    def test_windows_builder_is_one_complete_script_and_parses(self):
+        import os
+        import shutil
+
+        builder = Path(SPEC.origin).with_name("build-windows-preview.ps1")
+        source = builder.read_text(encoding="utf-8")
+        # Detect duplicated or truncated script bodies even without PowerShell.
+        for sentinel in (
+            "[CmdletBinding()]",
+            "$versionOutput = & flutter",
+            "$source = (& git rev-parse HEAD)",
+            "& flutter build windows",
+            "Pop-Location",
+            "Invalid staged desktop release identity or frozen history.",
+        ):
+            self.assertEqual(source.count(sentinel), 1, sentinel)
+        self.assertIn("'^[a-f0-9]{40}$'", source)
+        self.assertIn("'^[a-f0-9]{64}$'", source)
+        shell = shutil.which("pwsh")
+        if shell:
+            result = subprocess.run(
+                [shell, "-NoProfile", "-NonInteractive", "-Command",
+                 "$tokens = $null; $errors = $null; "
+                 "[System.Management.Automation.Language.Parser]::ParseFile("
+                 "$env:OCF_TEST_WINDOWS_BUILDER, [ref]$tokens, [ref]$errors) | Out-Null; "
+                 "if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }"],
+                env={**os.environ, "OCF_TEST_WINDOWS_BUILDER": str(builder.resolve())},
+                capture_output=True, text=True, timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_review_patch_applies_without_workflow_mutation(self):
+        repo = Path(SPEC.origin).parents[1]
+        workflow = repo / ".github/workflows/app-release-candidates.yml"
+        patch_file = Path(SPEC.origin).with_name("ordinary-release-workflow.patch")
+        before = workflow.read_bytes()
+        subprocess.run(["git", "apply", "--check", str(patch_file)],
+                       cwd=repo, check=True, timeout=20)
+        self.assertEqual(workflow.read_bytes(), before)
+        self.assertFalse(
+            (repo / "release-notes/fragments/install-ordinary-package-capabilities.txt").exists()
+        )
+        recipe = patch_file.read_text(encoding="utf-8")
+        for token in (
+            "OCF_ORDINARY_DESKTOP_LOCALES=",
+            "--channel github-windows-preview",
+            "-StagedLocaleSource",
+            'locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")',
+            "OCF_BUNDLED_SHA256",
+            "desktop_regular_locale",
+        ):
+            self.assertIn(token, recipe)

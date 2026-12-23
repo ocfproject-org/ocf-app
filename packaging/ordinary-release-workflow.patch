@@ -1,6 +1,38 @@
 --- a/.github/workflows/app-release-candidates.yml
 +++ b/.github/workflows/app-release-candidates.yml
-@@ -264,7 +264,19 @@
+@@ -187,7 +187,7 @@
+       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+     runs-on: ubuntu-24.04
+-    timeout-minutes: 30
++    timeout-minutes: 50
+     env:
+       OCF_LINUX_DIAGNOSTIC: ${{ github.event_name == 'workflow_dispatch' && inputs.linux_legacy_no_renderer }}
+       SOURCE: ${{ needs.plan.outputs.source }}
+@@ -197,6 +197,7 @@
+       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+       OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
+       OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
++      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+         with:
+@@ -236,6 +237,14 @@
+             echo 'Automatic Linux candidate requires the pinned renderer helper.' >&2
+             exit 1
+           fi
++      - name: Prepare exact desktop locale projector dependencies
++        shell: bash
++        run: |
++          set -euo pipefail
++          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
++            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-v1"' packaging/ordinary-release-capabilities.json >/dev/null
++            python3 -m pip install 'PyYAML>=6.0,<7' 'jsonschema>=4.18,<5' 'referencing>=0.30,<1'
++          fi
+       - name: Build and inspect the versioned Debian package
+         shell: bash
+         run: |
+@@ -264,7 +273,26 @@
            fi
            flutter pub get --enforce-lockfile
            mkdir "$RUNNER_TEMP/ocf-linux"
@@ -15,13 +47,20 @@
 +            echo 'Ordinary Linux release is missing measured renderer packaging.' >&2
 +            exit 1
 +          fi
++          desktop_locales=0
++          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
++            test -f packaging/with-ordinary-desktop-source.py
++            [[ "$OCF_BUNDLED_SHA256" =~ ^[a-f0-9]{64}$ ]]
++            desktop_locales=1
++          fi
++          OCF_ORDINARY_DESKTOP_LOCALES="$desktop_locales" \
 +          OCF_LINUX_EXPERIMENTAL_VISUAL_SOURCES="$experimental" \
 +            OCF_OFFICIAL_GITHUB_LINUX_DEB=${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' && '1' || '0' }} \
 +            bash packaging/rehearse-linux-prerelease.sh "$PREVIOUS" "$SOURCE" 121 "$RUNNER_TEMP/ocf-linux"
            candidate="$RUNNER_TEMP/ocf-linux/ocf-preview_${VERSION}_linux_amd64.deb"
            test -f "$candidate"
            listing=$(dpkg-deb --contents "$candidate")
-@@ -279,6 +291,9 @@
+@@ -279,6 +307,9 @@
              dpkg-deb -x "$candidate" "$unpacked"
              linkage=$(readelf -d "$unpacked/usr/lib/ocf-preview/ocf_preview")
              [[ "$linkage" == *'(NEEDED)'*'[libprojectM-4.so.4]'* ]]
@@ -31,7 +70,46 @@
            else
              [[ "$listing" != *'/lib/libprojectM-4.so.4'* ]]
            fi
-@@ -368,11 +383,12 @@
+@@ -311,7 +342,7 @@
+       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+     runs-on: windows-2025
+-    timeout-minutes: 40
++    timeout-minutes: 60
+     env:
+       SOURCE: ${{ needs.plan.outputs.source }}
+       VERSION: ${{ needs.plan.outputs.version }}
+@@ -320,6 +351,7 @@
+       OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+       OCF_BUNDLED_PLAN: ${{ needs.freeze-plan.outputs.bundled-plan || needs.rehearsal-notes.outputs.bundled-plan }}
+       OCF_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.outputs.bundled-snapshot || needs.rehearsal-notes.outputs.bundled-snapshot }}
++      OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+         with:
+@@ -347,7 +379,20 @@
+         shell: pwsh
+         run: |
+           $out = Join-Path $env:RUNNER_TEMP 'ocf-windows'
+-          .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$env:VERSION+$env:BUILD" -PreviousSource $env:PREVIOUS -SmokeLaunch -SmokeNativeAudio
++          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main') {
++            $cap = Get-Content -Raw packaging/ordinary-release-capabilities.json | ConvertFrom-Json
++            if ($cap.schema -ne 1 -or $cap.desktop_regular_locale -cne 'es-pt-BR-v1') { throw 'Missing desktop locale capability.' }
++            if ($env:OCF_BUNDLED_SHA256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Missing frozen history digest.' }
++            & python -m pip install 'PyYAML>=6.0,<7' 'jsonschema>=4.18,<5' 'referencing>=0.30,<1'
++            if ($LASTEXITCODE -ne 0) { throw 'Locale projector dependencies failed.' }
++            $notes = Join-Path $env:RUNNER_TEMP 'ocf-windows-frozen-history.md'
++            & python -X utf8 packaging/render-github-prerelease-notes.py --previous $env:PREVIOUS --source $env:SOURCE --version $env:VERSION --bundled --output $notes
++            if ($LASTEXITCODE -ne 0) { throw 'Frozen history replay failed.' }
++            & python packaging/with-ordinary-desktop-source.py --repo (Get-Location).Path --scratch $env:RUNNER_TEMP --source $env:SOURCE --channel github-windows-preview --version $env:VERSION --build $env:BUILD --notes $notes --notes-sha $env:OCF_BUNDLED_SHA256 -- pwsh -NoProfile -NonInteractive -File packaging/build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$env:VERSION+$env:BUILD" -SmokeLaunch -SmokeNativeAudio -StagedLocaleSource
++            if ($LASTEXITCODE -ne 0) { throw 'Staged Windows build failed.' }
++          } else {
++            .\packaging\build-windows-preview.ps1 -OutputDirectory $out -PlannedVersion "$env:VERSION+$env:BUILD" -PreviousSource $env:PREVIOUS -SmokeLaunch -SmokeNativeAudio
++          }
+           $name = "ocf-preview_$($env:VERSION)_windows-x64.zip"
+           $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $out $name)).Hash.ToLowerInvariant()
+           "$digest  $name" | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $out 'SHA256SUMS.txt')
+@@ -368,11 +413,12 @@
      needs: [plan, tag, freeze-plan, rehearsal-notes]
      if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.tag.result == 'success' || ((github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch') && needs.tag.result == 'skipped')) && (needs.freeze-plan.result == 'success' || (needs.freeze-plan.result == 'skipped' && (github.ref != 'refs/heads/main' || github.event_name != 'push'))) && (github.ref != 'refs/heads/fix/release-frozen-history-rehearsal' || needs.rehearsal-notes.result == 'success') }}
      runs-on: ubuntu-24.04
@@ -46,7 +124,7 @@
      outputs:
        apk-artifact-id: ${{ steps.upload-apk.outputs.artifact-id }}
        aab-artifact-id: ${{ steps.upload-aab.outputs.artifact-id }}
-@@ -481,6 +497,18 @@
+@@ -481,6 +527,18 @@
              echo "PUB_CACHE=$HOME/.pub-cache"
            } >> "$GITHUB_ENV"
            echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
@@ -65,7 +143,7 @@
        - name: Verify unsigned package, keep only signing inputs
          shell: bash
          run: |
-@@ -489,6 +517,8 @@
+@@ -489,6 +547,8 @@
            work="$RUNNER_TEMP/ocf-android-source"
            out="$RUNNER_TEMP/ocf-android-output"
            mkdir "$work" "$out"
@@ -74,7 +152,7 @@
            git archive "$SOURCE" | tar -xf - -C "$work"
            if [[ "$FORMAT" == preview-apk ]]; then
              frozen="$RUNNER_TEMP/ocf-frozen-preview"
-@@ -504,6 +534,31 @@
+@@ -504,6 +564,31 @@
            fi
            cp -- "$out/bundled-changelog.md" "$work/CHANGELOG.md"
            export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$SOURCE")
@@ -106,7 +184,7 @@
            case "$FORMAT" in
              apk)
                bash packaging/fdroid/build-unsigned.sh "$work" "$VERSION" "$BUILD" --online
-@@ -511,29 +566,43 @@
+@@ -511,29 +596,43 @@
                member=assets/flutter_assets/CHANGELOG.md
                ;;
              aab)
@@ -163,7 +241,7 @@
            else
              name="ocf_${VERSION}_android_arm64-x64_unsigned.$FORMAT"
            fi
-@@ -558,7 +627,9 @@
+@@ -558,7 +657,9 @@
            name: ocf-android-unsigned-aab-${{ needs.plan.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
            path: |
              ${{ runner.temp }}/ocf-android-output/*.aab
@@ -174,7 +252,7 @@
              ${{ runner.temp }}/ocf-android-output/*changelog.md
              ${{ runner.temp }}/ocf-android-output/release-notes.md
            if-no-files-found: error
-@@ -573,10 +644,25 @@
+@@ -573,10 +674,25 @@
              ${{ runner.temp }}/ocf-android-output/*.apk
              ${{ runner.temp }}/ocf-android-output/*SHA256SUMS.txt
              ${{ runner.temp }}/ocf-android-output/eyes-open-source-notices.txt
@@ -200,7 +278,46 @@
  
    verify-desktop:
      name: Verify hosted desktop packages for promotion
+@@ -593,6 +709,7 @@
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+         with:
++          ref: ${{ needs.plan.outputs.source }}
+           persist-credentials: false
+       - name: Verify retained artifacts independently without publishing
+         shell: bash
+@@ -600,6 +717,8 @@
+           GH_TOKEN: ${{ github.token }}
+           SOURCE: ${{ needs.plan.outputs.source }}
+           VERSION: ${{ needs.plan.outputs.version }}
++          BUILD: ${{ needs.plan.outputs.build }}
++          REQUIRE_DESKTOP_LOCALES: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' }}
+           OCF_REQUIRE_BUNDLED_SNAPSHOT: ${{ needs.freeze-plan.result == 'success' || needs.rehearsal-notes.result == 'success' }}
+           OCF_BUNDLED_SHA256: ${{ needs.freeze-plan.outputs.bundled-sha256 || needs.rehearsal-notes.outputs.bundled-sha256 }}
+           REQUIRE_LINUX_NATIVE_ADMISSION: ${{ github.event_name == 'push' && github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/main' && needs.freeze-plan.result == 'success' }}
+@@ -611,6 +730,12 @@
+           WINDOWS_DIGEST: ${{ needs.windows.outputs.artifact-digest }}
+         run: |
+           set -euo pipefail
++          locale_args=()
++          if [[ "$REQUIRE_DESKTOP_LOCALES" == true ]]; then
++            test "$(git rev-parse HEAD)" = "$SOURCE"
++            jq -e '.schema == 1 and .desktop_regular_locale == "es-pt-BR-v1"' packaging/ordinary-release-capabilities.json >/dev/null
++            locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")
++          fi
+           stage="$RUNNER_TEMP/ocf-verified-desktop"
+           mkdir -- "$stage"
+           work=$(mktemp -d "$RUNNER_TEMP/ocf-verify.XXXXXXXX")
+@@ -634,7 +759,7 @@
+               }
+             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$work/$platform.zip" || return 1
+             python3 packaging/verify-release-candidate.py "$work/$platform.zip" "$digest" \
+-              "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md || return 1
++              "$VERSION" "$platform" "$work/$platform" --keep-history CHANGELOG.md "${locale_args[@]}" || return 1
+             if [[ "$platform" == linux && "$REQUIRE_LINUX_NATIVE_ADMISSION" == true ]]; then
+               test "$(git rev-parse HEAD)" = "$SOURCE" || return 1
+               local package_name="ocf-preview_${VERSION}_linux_amd64.deb" package_sha
 --- /dev/null
 +++ b/release-notes/fragments/install-ordinary-package-capabilities.txt
 @@ -0,0 +1 @@
-+GitHub Preview and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text and optional experimental Visualizer sources. Normal Linux candidates include the optional measured Visualizer.
++GitHub Preview, desktop, and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text. Android and Linux candidates also include their optional experimental Visualizer sources.

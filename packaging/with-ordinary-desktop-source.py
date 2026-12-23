@@ -48,7 +48,7 @@ def staged_source(repo, scratch, source, channel, version, build, notes, notes_s
         subprocess.run([
             "bash", "packaging/stage-regular-locale-payload.sh",
             source, channel, version, str(build), str(payload),
-        ], cwd=repo, check=True)
+        ], cwd=repo, env={**os.environ, "OCF_LOCALE_PYTHON": sys.executable}, check=True)
         subprocess.run([
             sys.executable, "packaging/register-regular-locale-payload.py",
             str(archive), str(payload), "--channel", channel, "--app-revision",
