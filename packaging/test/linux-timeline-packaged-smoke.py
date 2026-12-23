@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Synthetic exact-package route. Runs only in the disposable hosted Xvfb."""
+import array
 import json
 import math
+import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
+import tempfile
 import time
+import wave
 
 import pyatspi
 
@@ -201,3 +206,179 @@ before = amplitude(4*rate-4096, 4096, 523.25)
 during = amplitude(4*rate+960, 4096, 523.25)
 assert during > .015 and during > 3 * before, (before, during)
 print(f'FLAC 8s stereo: noise in both silent blocks; chime matched 523.25 Hz at join ({before:.4f}→{during:.4f}); recipe preserved.')
+
+# A/B test the real installed Quick Play route against PulseAudio's own
+# reference player. Both consume the exact same 48k WAV at the same fixed
+# output-sink volume. The deliberately asymmetric waveform distinguishes
+# channels and catches accidental peak clipping or rectification.
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+assert os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
+assert os.environ.get('PULSE_SERVER') == 'unix:' + str(root / 'pulse.sock')
+assert (root / 'pulse.sock').is_socket()
+assert root.name.startswith('ocf-timeline-package.')
+assert root.resolve().is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve())
+sink = 'ocf_fixture'
+source = root / 'Quick Play A-B.wav'
+with wave.open(str(source), 'wb') as out:
+    out.setparams((2, 2, rate, 0, 'NONE', 'not compressed'))
+    period = b''.join(struct.pack(
+        '<hh',
+        round(32767 * (.70 * math.sin(math.tau * 500 * i / rate) +
+                       .13 * math.cos(math.tau * 1000 * i / rate))),
+        round(32767 * (.27 * math.sin(math.tau * 800 * i / rate) +
+                       .07 * math.cos(math.tau * 1600 * i / rate))),
+    ) for i in range(rate // 100))
+    out.writeframes(period * 1200)
+
+def pulse(*words):
+    return subprocess.check_output(['pactl', *words], text=True)
+
+def stream_present():
+    return bool(pulse('list', 'short', 'sink-inputs').strip())
+
+def audio_metrics():
+    # The source must already be playing steadily. Capture one full period
+    # many times at the tail, avoiding monitor startup and UI ramps.
+    with tempfile.TemporaryFile() as output:
+        monitor = subprocess.Popen(
+            ['parec', '--server=' + os.environ['PULSE_SERVER'],
+             '--device=' + sink + '.monitor', '--raw', '--rate=48000',
+             '--channels=2', '--format=float32le', '--latency-msec=20'],
+            stdout=output, stderr=subprocess.DEVNULL)
+        try:
+            # Wait for delivered PCM rather than an assumed wall-clock start.
+            # The private Pulse endpoint can have server/client buffering,
+            # especially immediately after the preceding app exits.
+            wanted = rate * 2 * 4 * 2  # two seconds of stereo float32
+            deadline = time.monotonic() + 8
+            while os.fstat(output.fileno()).st_size < wanted:
+                assert monitor.poll() is None, 'Pulse monitor exited before measurement'
+                assert stream_present(), 'No reference/OCF stream during measurement'
+                assert time.monotonic() < deadline, (
+                    'Timed out waiting for monitor PCM', os.fstat(output.fileno()).st_size, wanted)
+                time.sleep(.05)
+            assert stream_present(), 'No reference/OCF stream after measurement'
+        finally:
+            stop(monitor)
+        output.seek(0)
+        pcm = output.read()
+    samples = array.array('f')
+    samples.frombytes(pcm[:len(pcm)//8*8])
+    count = rate // 2
+    assert len(samples) >= 4 * rate, ('Insufficient monitor PCM', len(samples))
+    tail = samples[-2*count:]
+    return tuple((min(tail[ch::2]), max(tail[ch::2]),
+                  math.sqrt(sum(value*value for value in tail[ch::2]) / count))
+                 for ch in (0, 1))
+
+def compare_to_reference(measured, reference, gain):
+    for ch, (observed, original) in enumerate(zip(measured, reference, strict=True)):
+        assert all(abs(a - gain*b) < .005
+                   for a, b in zip(observed, original, strict=True)), (ch, observed, original, gain)
+    print(f'Quick Play app Volume {gain:.0%}: signed peaks/RMS {measured}; reference {reference}', flush=True)
+
+def volume_slider():
+    return until(lambda: next((node for node, names in elements()
+        if 'Volume' in names and node.getRole() == pyatspi.ROLE_SLIDER
+        and node.getState().contains(pyatspi.STATE_SHOWING)), None))
+
+def displayed_percent():
+    return next((int(name[:-1]) for _, names in elements() for name in names
+                 if name.endswith('%') and name[:-1].isdigit()), None)
+
+def set_volume(percent):
+    # A click at the right end selects full output through the actual
+    # Flutter control. Its native accessible decrease action (or keyboard
+    # Left) then selects the exact lower displayed percentage.
+    node = volume_slider()
+    ext = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
+    assert ext.width > 20 and ext.height > 0, ext
+    subprocess.run(args + ['mousemove', str(ext.x + ext.width - 2),
+                           str(ext.y + ext.height // 2), 'click', '1'], check=True)
+    find('100%')
+    if percent == 100:
+        return
+    for _ in range(25):
+        prior = displayed_percent()
+        if prior == percent:
+            return
+        assert prior is not None and prior > percent, (prior, percent)
+        node = volume_slider()
+        adjusted = False
+        try:
+            actions = node.queryAction()
+            decrease = next((i for i in range(actions.nActions)
+                             if actions.getName(i).lower() in {'decrease', 'decrement'}), None)
+            if decrease is not None:
+                adjusted = actions.doAction(decrease)
+        except NotImplementedError:
+            pass
+        if not adjusted:
+            subprocess.run(args + ['key', 'Left'], check=True)
+        until(lambda: displayed_percent() is not None and displayed_percent() != prior, seconds=3)
+    raise AssertionError(('Unable to select Volume percentage', percent, displayed_percent()))
+
+def open_audio_dialog():
+    return next((node for node, names in elements()
+        if 'Open File' in names and
+        node.getRole() in (pyatspi.ROLE_FILE_CHOOSER, pyatspi.ROLE_DIALOG) and
+        node.getState().contains(pyatspi.STATE_SHOWING)), None)
+
+# Establish the OS-side control without changing any real user's audio:
+# this script is admitted only on the existing isolated fixture server.
+assert not stream_present(), 'Previous synthetic app stream did not close'
+pulse('set-sink-volume', sink, '100%')
+pulse('set-sink-mute', sink, '0')
+reference_player = subprocess.Popen(
+    ['paplay', '--server=' + os.environ['PULSE_SERVER'], '--device=' + sink,
+     '--volume=65536', str(source)],
+    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try:
+    until(stream_present)
+    time.sleep(.3)
+    reference = audio_metrics()
+    assert reference_player.poll() is None, 'Reference ended before measurement'
+    for ch, expected in enumerate(((-.83, .57, math.hypot(.70,.13)/math.sqrt(2)),
+                                  (-.34, .20, math.hypot(.27,.07)/math.sqrt(2)))):
+        # Actual resampled reference must have the intended asymmetric
+        # polarity and RMS before comparing application gain.
+        assert all(abs(a - b) < .01 for a, b in zip(reference[ch], expected)), (ch, reference)
+finally:
+    stop(reference_player)
+until(lambda: not stream_present())
+
+with (root / 'app.log').open('ab') as log:
+    app = subprocess.Popen([sys.argv[2], '--safe-graphics'],
+                           stdout=log, stderr=subprocess.STDOUT)
+    try:
+        find('Listen')
+        click('Quick Play')
+        find('Play or loop audio without creating a session.')
+        click('Audio file')
+        click('Open an audio file')
+        until(open_audio_dialog)
+        subprocess.run(args + ['key', 'ctrl+l'], check=True)
+        subprocess.run(args + ['type', '--clearmodifiers', '--delay', '1', str(source)], check=True)
+        subprocess.run(args + ['key', 'Return'], check=True)
+        until(lambda: open_audio_dialog() is None)
+        find('Until stopped')
+        click('Until stopped')
+        find('No background')
+        click('Start playback')
+        find('Pause')
+        # New-profile default remains untouched. Only this disposable
+        # app instance receives these two deliberate UI slider changes.
+        find('40%')
+        set_volume(100)
+        time.sleep(.3)
+        compare_to_reference(audio_metrics(), reference, 1)
+        set_volume(40)
+        find('40%')
+        time.sleep(.3)
+        compare_to_reference(audio_metrics(), reference, .4)
+        click('Stop')
+    finally:
+        stop(app)
+until(lambda: not stream_present())
+preserved()
+print('Installed Quick Play picker, exact reference playback, stereo signed peaks/RMS, and 100%/40% UI master verified.', flush=True)
