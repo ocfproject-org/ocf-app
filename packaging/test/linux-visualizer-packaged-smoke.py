@@ -424,9 +424,31 @@ def expose_quick_play_start():
     find("Start playback")
 
 
+def expose_visualizer_control(caption):
+    # The Now Playing panel is a real scrollable ListView. Keep the native
+    # window size; expose a control only by scrolling and checking its
+    # actual accessible label; never guess an icon's coordinates.
+    assert locate("Popup menu") is None
+    geometry = subprocess.check_output(
+        ["xdotool", "getwindowgeometry", "--shell", window_id],
+        text=True, timeout=5)
+    values = dict(row.split("=", 1) for row in geometry.splitlines()
+                  if "=" in row)
+    x = int(values["X"]) + int(values["WIDTH"]) // 2
+    y = int(values["Y"]) + 3 * int(values["HEIGHT"]) // 4
+    for _ in range(8):
+        if exact_action(caption) or sensitive_node(caption):
+            return
+        subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "5"],
+                       check=True)
+        time.sleep(.2)
+    report_accessibility_tree()
+    raise AssertionError(f"Visualizer control unavailable: {caption}")
+
+
 def click(caption):
     global geometry_unavailable
-    if caption in {"Choose from Library", "Visual source"}:
+    if caption == "Choose from Library":
         click_field(caption)
         return
     print(f"Requesting accessible control: {caption}", flush=True)
@@ -594,9 +616,11 @@ quit
             # Deliberately unavailable network: the actual download worker
             # must report a recoverable failure and leave audio running.
             find("Retry MilkDrop setup")
+            assert process.poll() is None, "Recoverable pack failure stopped the app"
             find("Pause")
             assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
                                            text=True).strip()
+            expose_visualizer_control("Close Eyes Open")
             click("Close Eyes Open")
             find("Visualizer")
             find("Pause")
@@ -633,6 +657,7 @@ quit
                                            text=True).strip()
             print(f"Native accepted and read an Original frame: {preset}; "
                   f"{len(presets)} verified presets and {len(textures)} textures.", flush=True)
+            expose_visualizer_control("Visual source")
             click("Visual source")
             for caption in (
                 "Audio (default)",
@@ -664,14 +689,17 @@ quit
             assert abs(difference - 4) < .2
             print(f"Actual player measured {left_hz:.2f}/{right_hz:.2f} Hz, "
                   f"difference {difference:.2f} Hz.", flush=True)
+            expose_visualizer_control("Visual source")
             click("Visual source")
             click("Smooth flow (silent)")
             find("Smooth flow (silent)")
+            expose_visualizer_control("Visual source")
             click("Visual source")
             click("Audio (default)")
             find("Pause")
             assert subprocess.check_output(["pactl", "list", "short", "sink-inputs"],
                                            text=True).strip()
+            expose_visualizer_control("Close Eyes Open")
             click("Close Eyes Open")
             find("Visualizer")
             find("Pause")

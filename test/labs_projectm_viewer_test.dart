@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -158,6 +160,30 @@ void main() {
     await tap(tester, find.text('Visualizer'));
     if (full) await tap(tester, find.byTooltip('Open full screen'));
   }
+
+  testWidgets('inline visualizer actions have accessible names', (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    await tester.pumpWidget(app(experimental: true));
+    await open(tester);
+    for (final label in [
+      'Open full screen',
+      'Visual source',
+      'Close Eyes Open',
+    ]) {
+      final control = find.byTooltip(label);
+      expect(control, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+    }
+    await tap(tester, find.byTooltip('Close Eyes Open'));
+    expect(find.text('Visualizer'), findsOneWidget);
+  });
 
   testWidgets('experimental visual source is off by default', (tester) async {
     await tester.pumpWidget(app());
