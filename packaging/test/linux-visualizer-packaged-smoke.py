@@ -347,14 +347,94 @@ def click_field(caption):
     assert action.doAction(index), f"Accessible field rejected tap: {caption}"
 
 
+def exact_action(caption):
+    # Flutter popup entries can expose a tap while AT-SPI reports neither
+    # ENABLED nor SENSITIVE. An explicit action on a uniquely named showing
+    # node is a real input mechanism; its resulting UI state is verified.
+    candidates = []
+    for node, names in elements():
+        try:
+            if caption not in names or not node.getState().contains(pyatspi.STATE_SHOWING):
+                continue
+            action, index = action_index(node)
+            if index is not None and not any(node == item[0] for item in candidates):
+                candidates.append((node, action, index))
+        except (LookupError, AttributeError, RuntimeError, GLib.Error):
+            continue
+    assert len(candidates) <= 1, f"Ambiguous accessible action: {caption}"
+    return candidates[0] if candidates else None
+
+
+def select_library_item(caption):
+    # The Quick Play source is null until onChanged receives a selection.
+    # A title visible in the popup is not proof that it is already selected.
+    menu = find("Popup menu")
+    item = find(caption)
+    parent = item
+    for _ in range(12):
+        if parent == menu:
+            break
+        parent = parent.parent
+        assert parent is not None, "Library title was not inside the open popup"
+    else:
+        raise AssertionError("Library title was not inside the open popup")
+    assert item.getState().contains(pyatspi.STATE_SHOWING)
+    action, index = action_index(item)
+    if index is not None:
+        print(f"Selecting real popup item via accessibility: {caption}", flush=True)
+        assert action.doAction(index), "Library popup item rejected its tap"
+    else:
+        # The item has been identified inside the open real popup. Use only
+        # a unique visible exact text box, not guessed menu coordinates.
+        x, y = visible_text_geometry(caption)
+        print(f"Selecting visible popup item: {caption} at {x},{y}", flush=True)
+        subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "1"],
+                       check=True)
+    until(lambda: locate("Popup menu") is None)
+    if locate(caption) is None:
+        visible_text_geometry(caption)
+    print(f"Library popup closed and chosen source is visible: {caption}", flush=True)
+
+
+def expose_quick_play_start():
+    # Keep the application's normal window size. If the start button is below
+    # the fold, scroll the known Quick Play ListView body with real wheel
+    # events, not a guessed button click. Only the independently observed
+    # accessible target will subsequently be activated.
+    assert locate("Popup menu") is None
+    find("Quick Play")
+    geometry = subprocess.check_output(
+        ["xdotool", "getwindowgeometry", "--shell", window_id],
+        text=True, timeout=5)
+    values = dict(row.split("=", 1) for row in geometry.splitlines()
+                  if "=" in row)
+    x = int(values["X"]) + int(values["WIDTH"]) // 2
+    y = int(values["Y"]) + 3 * int(values["HEIGHT"]) // 4
+    for _ in range(12):
+        if locate("Start playback") is not None:
+            return
+        subprocess.run(["xdotool", "mousemove", str(x), str(y), "click", "5"],
+                       check=True)
+        time.sleep(.2)
+    find("Start playback")
+
+
 def click(caption):
     global geometry_unavailable
     if caption in {"Choose from Library", "Visual source"}:
         click_field(caption)
         return
     print(f"Requesting accessible control: {caption}", flush=True)
+    def control():
+        return exact_action(caption) or sensitive_node(caption)
     try:
-        node = until(lambda: sensitive_node(caption))
+        selected = until(control)
+        if isinstance(selected, tuple):
+            node, action, index = selected
+            print(f"Accessible role={node.getRoleName()!r}; exact tap", flush=True)
+            assert action.doAction(index), f"Accessible action rejected: {caption}"
+            return
+        node = selected
     except AssertionError:
         report_accessibility_tree()
         raise
@@ -419,10 +499,6 @@ def focus_window():
 
     window = until(mapped)
     window_id = window
-    # Exercise the same UI at a real desktop height, rather than leaving
-    # playback controls below a 720px window on the 1700px test screen.
-    subprocess.run(["xdotool", "windowsize", "--sync", window, "1280", "1500"],
-                   check=True, timeout=5)
     subprocess.run(["xdotool", "windowraise", window], check=True, timeout=5)
     subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True, timeout=5)
     subprocess.run(["xwininfo", "-id", window], check=True, timeout=5)
@@ -446,8 +522,8 @@ with (root / "app.log").open("wb") as log:
             sys.exit(0)
         click("Audio file")
         click("Choose from Library")
-        find(title)
-        click(title)
+        select_library_item(title)
+        expose_quick_play_start()
         click("Start playback")
         find("Pause")
         find(title)
