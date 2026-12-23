@@ -858,69 +858,121 @@ void main() {
       expect(find.text('Notification preview (example mix)'), findsOneWidget);
     },
   );
-  testWidgets(
-    'custom check can be written, selected, and previewed privately',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(420, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final store = _MemoryRules();
-      final bridge = _FakePlatform()..enabled = true;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReminderSettingsPage(
-            store: store,
-            platform: bridge,
-            now: () => now,
-            realityOnly: true,
+  for (final locale in const [Locale('en'), Locale('es'), Locale('pt', 'BR')]) {
+    final copy = lookupAppLocalizations(locale);
+    testWidgets(
+      'custom check can be written, selected, and previewed privately: $locale',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(420, 1000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final semantics = tester.ensureSemantics();
+        addTearDown(semantics.dispose);
+        final store = _MemoryRules();
+        final bridge = _FakePlatform()..enabled = true;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: locale,
+            supportedLocales: const [
+              Locale('en'),
+              Locale('es'),
+              Locale('pt', 'BR'),
+            ],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: ReminderSettingsPage(
+              store: store,
+              platform: bridge,
+              now: () => now,
+              realityOnly: true,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose reality checks'));
-      await tester.pumpAndSettle();
-      final add = find.text('Add custom check');
-      await tester.ensureVisible(add);
-      await tester.pumpAndSettle();
-      await tester.tap(add);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Check name'),
-        'My watch',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'What to check'),
-        'Did the hands move backwards?',
-      );
-      await tester.tap(find.text('Use this check'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<CheckboxListTile>(
-              find.widgetWithText(CheckboxListTile, 'My watch'),
-            )
-            .value,
-        isTrue,
-      );
-      await tester.tap(find.text('Use selected checks'));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Did the hands move backwards?'),
-        findsOneWidget,
-      );
-      final save = find.text('Save reminders');
-      await tester.scrollUntilVisible(save, 260);
-      await tester.ensureVisible(save);
-      await tester.pumpAndSettle();
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      final stored = store.rules.singleWhere(
-        (item) => item.action == ReminderAction.reality,
-      );
-      expect(stored.realitySelection!.custom.values.single.title, 'My watch');
-      expect(stored.enabled, isFalse);
-      expect(bridge.requests, 0);
-    },
-  );
+        );
+        await tester.pumpAndSettle();
+        final location = copy.settingsLocationSemantics(
+          [copy.reminderRealityPath, copy.reminderPath].join(', '),
+        );
+        expect(find.bySemanticsLabel(location), findsOneWidget);
+        if (locale.languageCode != 'en') {
+          expect(find.bySemanticsLabel(
+            'Location: ${copy.reminderRealityPath}, ${copy.reminderPath}',
+          ), findsNothing);
+        }
+        await tester.tap(find.text(copy.reminderChooseChecks));
+        await tester.pumpAndSettle();
+        final add = find.text(copy.reminderAddCheck);
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(find.text(copy.reminderCustomEditorHelp), findsOneWidget);
+        final dialog = find.byType(AlertDialog).last;
+        final use = find.descendant(
+          of: dialog,
+          matching: find.text(copy.reminderCustomUse),
+        );
+        await tester.tap(use);
+        await tester.pumpAndSettle();
+        expect(find.text(copy.reminderCustomInvalid), findsOneWidget);
+        expect(await store.load(), isEmpty);
+        expect(bridge.requests, 0);
+        await tester.enterText(
+          find.widgetWithText(TextField, copy.reminderCustomNameLabel),
+          'My watch',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, copy.reminderCustomPromptLabel),
+          'Did the hands move backwards?',
+        );
+        await tester.tap(use);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<CheckboxListTile>(
+                find.widgetWithText(CheckboxListTile, 'My watch'),
+              )
+              .value,
+          isTrue,
+        );
+        final manage = find.byTooltip(copy.reminderManageCheck('My watch'));
+        await tester.ensureVisible(manage);
+        await tester.tap(manage);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(copy.reminderEditCheck));
+        await tester.pumpAndSettle();
+        expect(find.text(copy.reminderCustomEditTitle), findsOneWidget);
+        expect(
+          tester.widget<TextField>(
+            find.widgetWithText(TextField, copy.reminderCustomNameLabel),
+          ).controller!.text,
+          'My watch',
+        );
+        await tester.tap(find.text(copy.reminderCustomUse));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(copy.reminderUseChecks));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Did the hands move backwards?'),
+          findsOneWidget,
+        );
+        final save = find.text(copy.reminderSave);
+        await tester.scrollUntilVisible(save, 260);
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        final stored = store.rules.singleWhere(
+          (item) => item.action == ReminderAction.reality,
+        );
+        final custom = stored.realitySelection!.custom.values.single;
+        expect(custom.title, 'My watch');
+        expect(custom.prompt, 'Did the hands move backwards?');
+        expect(stored.enabled, isFalse);
+        expect(bridge.requests, 0);
+      },
+    );
+  }
 
   for (final draft in [
     (

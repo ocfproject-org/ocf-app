@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'custom_reality_check.dart';
+import 'l10n/strings.dart';
 
 Future<CustomRealityCheck?> editCustomRealityCheck(
   BuildContext context, {
@@ -22,7 +23,7 @@ class _CustomRealityEditor extends StatefulWidget {
 class _CustomRealityEditorState extends State<_CustomRealityEditor> {
   late final _title = TextEditingController(text: widget.existing?.title);
   late final _prompt = TextEditingController(text: widget.existing?.prompt);
-  String? _error;
+  bool _invalid = false;
 
   @override
   void dispose() {
@@ -42,49 +43,52 @@ class _CustomRealityEditorState extends State<_CustomRealityEditor> {
               prompt: _prompt.text,
             );
       Navigator.pop(context, check);
-    } on FormatException catch (problem) {
-      setState(() => _error = problem.message);
+    } on FormatException {
+      setState(() => _invalid = true);
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(
-      widget.existing == null ? 'Add custom check' : 'Edit custom check',
-    ),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _title,
-            maxLength: CustomRealityCheck.titleLimit,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Check name'),
-          ),
-          TextField(
-            controller: _prompt,
-            maxLength: CustomRealityCheck.promptLimit,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(labelText: 'What to check'),
-            onSubmitted: (_) => _save(),
-          ),
-          if (_error case final error?)
-            Semantics(liveRegion: true, child: Text(error)),
-        ],
+  Widget build(BuildContext context) {
+    final copy = ocfStrings(context);
+    return AlertDialog(
+      title: Text(
+        widget.existing == null
+            ? copy.reminderAddCheck
+            : copy.reminderCustomEditTitle,
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(copy.reminderCustomEditorHelp),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _title,
+              maxLength: CustomRealityCheck.titleLimit,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: copy.reminderCustomNameLabel),
+            ),
+            TextField(
+              controller: _prompt,
+              maxLength: CustomRealityCheck.promptLimit,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(labelText: copy.reminderCustomPromptLabel),
+              onSubmitted: (_) => _save(),
+            ),
+            if (_invalid)
+              Semantics(liveRegion: true, child: Text(copy.reminderCustomInvalid)),
+          ],
+        ),
       ),
-      FilledButton(onPressed: _save, child: const Text('Use this check')),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(copy.cancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(copy.reminderCustomUse)),
+      ],
+    );
+  }
 }

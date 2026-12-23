@@ -1510,5 +1510,12 @@
   "playbackEffectsSpatial": "O áudio espacial está ativado nesta saída.",
   "playbackEffectsMono": "O áudio mono está ativado.",
   "playbackEffectsRecommendation": "Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.",
-  "playbackEffectsContinue": "Reproduzir mesmo assim"
+  "playbackEffectsContinue": "Reproduzir mesmo assim",
+  "settingsLocationSemantics": "Localização: {path}",
+  "reminderCustomEditTitle": "Editar teste personalizado",
+  "reminderCustomEditorHelp": "Escolha um teste seguro, que você possa fazer sem força nem risco. O texto personalizado fica neste dispositivo. O Android controla se os detalhes das notificações aparecem na tela de bloqueio.",
+  "reminderCustomNameLabel": "Nome do teste",
+  "reminderCustomPromptLabel": "O que testar",
+  "reminderCustomUse": "Usar este teste",
+  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste."
 }
