@@ -3149,5 +3149,252 @@
   "playbackEffectsSpatial": "Spatial Audio is on for this output.",
   "playbackEffectsMono": "Mono Audio is on.",
   "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
-  "playbackEffectsContinue": "Play anyway"
+  "playbackEffectsContinue": "Play anyway",
+  "timelineTitle": "Session timeline",
+  "timelineDefaultName": "My timeline",
+  "timelineChangedBlock": "This block changed. Go back to Library and check the recording again.",
+  "timelineOpenFailed": "Could not open the saved timeline. The existing file was not changed.",
+  "timelineNeedBlockNamed": "Add a block before saving a session.",
+  "timelineUpdated": "Saved session updated.",
+  "timelineNamedSaved": "Named session saved. Add it in My Morning when you want.",
+  "timelineSaveNamedFailed": "Could not save the named session. Your draft was kept.",
+  "timelineNeedBlockPlay": "Add a building block before playing.",
+  "timelineBlocksSaved": "Building blocks saved. Add them to Play order to listen.",
+  "timelineDraftSaved": "Timeline and reusable blocks saved on this device.",
+  "timelineSaveFailed": "Could not save the timeline.",
+  "timelineNeedBlockExport": "Add a building block before exporting.",
+  "timelineCoverNamed": "Cover and name updated. Use Save changes to keep them.",
+  "timelineCoverWorking": "Cover and name updated. Save timeline to keep them on this device.",
+  "timelineBlockKept": "Block kept in your library. Add it to Play order to listen.",
+  "timelineBrowseSaved": "Browse saved blocks",
+  "timelineVoiceCount": "{count} voice clips",
+  "@timelineVoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineBlockAdded": "Added {title} to play order.",
+  "@timelineBlockAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSetLevels": "Set timeline levels",
+  "timelineSetLevelsHelp": "Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.",
+  "timelineSetBedLevel": "Set background bed level",
+  "timelineBedLevel": "Background bed: {number}%",
+  "@timelineBedLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSetVoiceLevel": "Set voice clip level",
+  "timelineVoiceLevel": "Voice clips: {number}%",
+  "@timelineVoiceLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineApplyLevels": "Apply levels",
+  "timelineLevelsNamed": "Play order levels updated. Use Save changes to keep them.",
+  "timelineLevelsWorking": "Play order levels updated. Save timeline to keep them.",
+  "timelineAddSavedHint": "Add a saved block to Play order to enable playback.",
+  "timelineKeepCurrent": "Keep as current timeline",
+  "timelineSave": "Save timeline",
+  "timelineSaveNamed": "Save as named session",
+  "timelinePlay": "Play timeline",
+  "timelineTemplate": "Custom based on {title}",
+  "@timelineTemplate": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineIntro": "Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.",
+  "timelineImported": "Imported timeline. Play it without replacing your current draft.",
+  "timelineCustomCopy": "Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.",
+  "timelineName": "Timeline name",
+  "timelineLimit": "Overall time limit (optional)",
+  "timelineLimitExample": "For example 15:00",
+  "timelineLimitHelp": "Leave blank to play every block in full.",
+  "timelineEnding": "Ending",
+  "timelineNoSignal": "No extra signal",
+  "timelineLeaveAsleep": "Leave asleep",
+  "timelineWakingSignal": "Waking C1 signal",
+  "timelineWakingTail": "Play waking signal for the last",
+  "timelineTimeFormat": "Seconds or minutes:seconds",
+  "timelineWakingHelp": "For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.",
+  "timelineLegacyHelp": "This timeline already has exact timing markers. Keep them or switch to a duration from the end.",
+  "timelineUseLastDuration": "Use last-block duration instead",
+  "timelineWakingReturnComplete": "Waking return complete",
+  "timelineCloserStarts": "First closer word starts",
+  "timelineCloserEnds": "Last closer word ends",
+  "timelineMarkerExample": "For example 1:35",
+  "timelinePortability": "Export timeline or choose cover",
+  "timelineOrder": "Play order",
+  "timelineNoBlocks": "Nothing is queued. Create a block or choose one from your library.",
+  "timelineTotal": "Total before time limit: {duration}",
+  "@timelineTotal": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNumberedBlock": "{number}. {title}",
+  "@timelineNumberedBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineMoveUp": "Move block {number} up",
+  "@timelineMoveUp": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineMoveDown": "Move block {number} down",
+  "@timelineMoveDown": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineEditBlock": "Edit block {number}",
+  "@timelineEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineRemoveBlock": "Remove block {number}",
+  "@timelineRemoveBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineReusable": "Reusable building blocks",
+  "timelineSavedStay": "Saved blocks stay in your library until you choose one.",
+  "timelineEditsLocal": "Edits here do not change blocks already added to your timeline.",
+  "timelineNewBlock": "New building block",
+  "timelineNoMedia": "Choose an official Focus bed in a new block, or add local audio to your Library.",
+  "timelineEditSaved": "Edit saved block {title}",
+  "@timelineEditSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineAddedNumber": "Added {title} as block {number}.",
+  "@timelineAddedNumber": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineAddSaved": "Add {title} to play order",
+  "@timelineAddSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineRemoveSaved": "Remove saved {title}",
+  "@timelineRemoveSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorTimingMethod": "Choose one Waking C1 timing method.",
+  "timelineErrorMarkerOrder": "Put the closer after the waking return, and its last word after the closer starts.",
+  "timelineErrorIncomplete": "The timeline timing is incomplete.",
+  "timelineErrorSweepLength": "“{title}” needs 30 seconds before the join and 4 seconds in the next block for its sweep.",
+  "@timelineErrorSweepLength": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSweepOverlap": "The sweep after “{title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.",
+  "@timelineErrorSweepOverlap": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorFinalExit": "Turn off the last block’s exit signal to leave the session asleep.",
+  "timelineErrorExitSweep": "The exit signal in “{title}” overlaps a stereo sweep.",
+  "@timelineErrorExitSweep": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorExitWaking": "The exit signal in “{title}” overlaps the session’s waking return.",
+  "@timelineErrorExitWaking": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSleepBlock": "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
+  "timelineErrorWakingSweep": "The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.",
+  "timelineErrorFinalBlock": "Add a final block for the Waking C1 signal.",
+  "timelineErrorNeedTail": "Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {duration} more seconds, or turn the signal off.",
+  "@timelineErrorNeedTail": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorC1Sleep": "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
+  "timelineErrorC1Sweep": "Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.",
+  "timelineErrorTooLarge": "The timeline library is too large.",
+  "timelineErrorInvalid": "This timeline item has an invalid format.",
+  "timelineErrorIdentity": "Invalid Personal Function identity.",
+  "timelinePercent": "{number}%",
+  "@timelinePercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
+  "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
+  "timelineErrorNamedSize": "This session recipe is too large.",
+  "timelineErrorNamedIdentity": "Saved session does not match its ID."
 }

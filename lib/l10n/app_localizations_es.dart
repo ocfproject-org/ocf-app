@@ -5666,4 +5666,377 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Reproducir de todos modos';
+
+  @override
+  String get timelineTitle => 'Línea de tiempo de la sesión';
+
+  @override
+  String get timelineDefaultName => 'Mi línea de tiempo';
+
+  @override
+  String get timelineChangedBlock =>
+      'Este bloque cambió. Vuelve a la biblioteca y comprueba la grabación otra vez.';
+
+  @override
+  String get timelineOpenFailed =>
+      'No se pudo abrir la línea de tiempo guardada. El archivo no se modificó.';
+
+  @override
+  String get timelineNeedBlockNamed =>
+      'Añade un bloque antes de guardar una sesión.';
+
+  @override
+  String get timelineUpdated => 'Sesión guardada actualizada.';
+
+  @override
+  String get timelineNamedSaved =>
+      'Sesión con nombre guardada. Añádela a Mi mañana cuando quieras.';
+
+  @override
+  String get timelineSaveNamedFailed =>
+      'No se pudo guardar la sesión con nombre. Se conservó el borrador.';
+
+  @override
+  String get timelineNeedBlockPlay => 'Añade un bloque antes de reproducir.';
+
+  @override
+  String get timelineBlocksSaved =>
+      'Bloques guardados. Añádelos al orden de reproducción para escucharlos.';
+
+  @override
+  String get timelineDraftSaved =>
+      'Línea de tiempo y bloques reutilizables guardados en este dispositivo.';
+
+  @override
+  String get timelineSaveFailed => 'No se pudo guardar la línea de tiempo.';
+
+  @override
+  String get timelineNeedBlockExport => 'Añade un bloque antes de exportar.';
+
+  @override
+  String get timelineCoverNamed =>
+      'Portada y nombre actualizados. Selecciona Guardar cambios para conservarlos.';
+
+  @override
+  String get timelineCoverWorking =>
+      'Portada y nombre actualizados. Guarda la línea de tiempo para conservarlos en este dispositivo.';
+
+  @override
+  String get timelineBlockKept =>
+      'El bloque se conservó en tu biblioteca. Añádelo al orden de reproducción para escucharlo.';
+
+  @override
+  String get timelineBrowseSaved => 'Explorar bloques guardados';
+
+  @override
+  String timelineVoiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips de voz',
+      one: '1 clip de voz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timelineBlockAdded(String title) {
+    return 'Se añadió $title al orden de reproducción.';
+  }
+
+  @override
+  String get timelineSetLevels => 'Ajustar niveles de la línea de tiempo';
+
+  @override
+  String get timelineSetLevelsHelp =>
+      'Aplica el mismo nivel en todos los lugares del orden de reproducción donde se usa ese audio. Sustituye los ajustes individuales, pero no modifica las grabaciones ya mezcladas ni los bloques guardados.';
+
+  @override
+  String get timelineSetBedLevel => 'Ajustar nivel del fondo sonoro';
+
+  @override
+  String timelineBedLevel(int number) {
+    return 'Fondo sonoro: $number %';
+  }
+
+  @override
+  String get timelineSetVoiceLevel => 'Ajustar nivel de los clips de voz';
+
+  @override
+  String timelineVoiceLevel(int number) {
+    return 'Clips de voz: $number %';
+  }
+
+  @override
+  String get timelineApplyLevels => 'Aplicar niveles';
+
+  @override
+  String get timelineLevelsNamed =>
+      'Niveles del orden de reproducción actualizados. Selecciona Guardar cambios para conservarlos.';
+
+  @override
+  String get timelineLevelsWorking =>
+      'Niveles del orden de reproducción actualizados. Guarda la línea de tiempo para conservarlos.';
+
+  @override
+  String get timelineAddSavedHint =>
+      'Añade un bloque guardado al orden de reproducción para poder reproducir la sesión.';
+
+  @override
+  String get timelineKeepCurrent => 'Conservar como línea de tiempo actual';
+
+  @override
+  String get timelineSave => 'Guardar línea de tiempo';
+
+  @override
+  String get timelineSaveNamed => 'Guardar como sesión con nombre';
+
+  @override
+  String get timelinePlay => 'Reproducir línea de tiempo';
+
+  @override
+  String timelineTemplate(String title) {
+    return 'Personalizada a partir de $title';
+  }
+
+  @override
+  String get timelineIntro =>
+      'Crea bloques reutilizables y añádelos en el orden que quieras. Si añades uno dos veces, se reproducirá dos veces.';
+
+  @override
+  String get timelineImported =>
+      'Línea de tiempo importada. Reprodúcela sin reemplazar tu borrador actual.';
+
+  @override
+  String get timelineCustomCopy =>
+      'Copia personalizada. Al principio solo incluye los bloques de esta plantilla. Reprodúcela sin reemplazar tu borrador actual.';
+
+  @override
+  String get timelineName => 'Nombre de la línea de tiempo';
+
+  @override
+  String get timelineLimit => 'Límite de duración total (opcional)';
+
+  @override
+  String get timelineLimitExample => 'Por ejemplo, 15:00';
+
+  @override
+  String get timelineLimitHelp =>
+      'Déjalo en blanco para reproducir todos los bloques completos.';
+
+  @override
+  String get timelineEnding => 'Final';
+
+  @override
+  String get timelineNoSignal => 'Sin señal adicional';
+
+  @override
+  String get timelineLeaveAsleep => 'Seguir durmiendo';
+
+  @override
+  String get timelineWakingSignal => 'Señal C1 para despertar';
+
+  @override
+  String get timelineWakingTail =>
+      'Reproducir la señal para despertar durante los últimos';
+
+  @override
+  String get timelineTimeFormat => 'Segundos o minutos:segundos';
+
+  @override
+  String get timelineWakingHelp =>
+      'Por ejemplo, 30 o 1:00. La señal sube y baja gradualmente dentro del último bloque que se reproduce, sin añadir tiempo ni instrucciones habladas.';
+
+  @override
+  String get timelineLegacyHelp =>
+      'Esta línea de tiempo ya tiene marcas de tiempo exactas. Consérvalas o indica una duración a partir del final.';
+
+  @override
+  String get timelineUseLastDuration =>
+      'Usar una duración dentro del último bloque';
+
+  @override
+  String get timelineWakingReturnComplete =>
+      'Fin del regreso al estado de vigilia';
+
+  @override
+  String get timelineCloserStarts => 'Inicio de la primera palabra del cierre';
+
+  @override
+  String get timelineCloserEnds => 'Fin de la última palabra del cierre';
+
+  @override
+  String get timelineMarkerExample => 'Por ejemplo, 1:35';
+
+  @override
+  String get timelinePortability => 'Exportar línea de tiempo o elegir portada';
+
+  @override
+  String get timelineOrder => 'Orden de reproducción';
+
+  @override
+  String get timelineNoBlocks =>
+      'No hay bloques en la cola. Crea uno o elígelo en tu biblioteca.';
+
+  @override
+  String timelineTotal(String duration) {
+    return 'Total antes del límite de tiempo: $duration';
+  }
+
+  @override
+  String timelineNumberedBlock(int number, String title) {
+    return '$number. $title';
+  }
+
+  @override
+  String timelineMoveUp(int number) {
+    return 'Subir el bloque $number';
+  }
+
+  @override
+  String timelineMoveDown(int number) {
+    return 'Bajar el bloque $number';
+  }
+
+  @override
+  String timelineEditBlock(int number) {
+    return 'Editar bloque $number';
+  }
+
+  @override
+  String timelineRemoveBlock(int number) {
+    return 'Quitar bloque $number';
+  }
+
+  @override
+  String get timelineReusable => 'Bloques reutilizables';
+
+  @override
+  String get timelineSavedStay =>
+      'Los bloques guardados permanecen en tu biblioteca hasta que elijas uno.';
+
+  @override
+  String get timelineEditsLocal =>
+      'Los cambios de aquí no modifican los bloques que ya añadiste a la línea de tiempo.';
+
+  @override
+  String get timelineNewBlock => 'Nuevo bloque';
+
+  @override
+  String get timelineNoMedia =>
+      'Elige un fondo sonoro oficial de Focus en un bloque nuevo o añade audio local a tu biblioteca.';
+
+  @override
+  String timelineEditSaved(String title) {
+    return 'Editar bloque guardado $title';
+  }
+
+  @override
+  String timelineAddedNumber(String title, int number) {
+    return 'Se añadió $title como bloque $number.';
+  }
+
+  @override
+  String timelineAddSaved(String title) {
+    return 'Añadir $title al orden de reproducción';
+  }
+
+  @override
+  String timelineRemoveSaved(String title) {
+    return 'Quitar el bloque guardado $title';
+  }
+
+  @override
+  String get timelineErrorTimingMethod =>
+      'Elige un solo método para programar la señal C1 para despertar.';
+
+  @override
+  String get timelineErrorMarkerOrder =>
+      'Coloca el cierre después del regreso a la vigilia y su última palabra después de que empiece el cierre.';
+
+  @override
+  String get timelineErrorIncomplete =>
+      'Faltan marcas de tiempo en la línea de tiempo.';
+
+  @override
+  String timelineErrorSweepLength(String title) {
+    return 'El barrido de «$title» necesita 30 segundos antes de la unión y 4 segundos en el siguiente bloque.';
+  }
+
+  @override
+  String timelineErrorSweepOverlap(String title) {
+    return 'El barrido después de «$title» coincide con otro barrido o supera el límite de tiempo. Ajusta la línea de tiempo o desactiva el barrido.';
+  }
+
+  @override
+  String get timelineErrorFinalExit =>
+      'Desactiva la señal de salida del último bloque para seguir durmiendo al terminar la sesión.';
+
+  @override
+  String timelineErrorExitSweep(String title) {
+    return 'La señal de salida de «$title» coincide con un barrido estéreo.';
+  }
+
+  @override
+  String timelineErrorExitWaking(String title) {
+    return 'La señal de salida de «$title» coincide con el regreso a la vigilia de la sesión.';
+  }
+
+  @override
+  String get timelineErrorSleepBlock =>
+      'El último bloque que se reproduce es Focus 20 de sueño. Elige Seguir durmiendo o añade un cierre de vigilia.';
+
+  @override
+  String get timelineErrorWakingSweep =>
+      'La señal para despertar coincidiría con un barrido estéreo. Reduce su duración o desactiva el barrido.';
+
+  @override
+  String get timelineErrorFinalBlock =>
+      'Añade un bloque final para la señal C1 para despertar.';
+
+  @override
+  String timelineErrorNeedTail(String duration) {
+    return 'La señal C1 para despertar necesita 30 segundos después de la última palabra. Añade o permite al menos $duration segundos más, o desactiva la señal.';
+  }
+
+  @override
+  String get timelineErrorC1Sleep =>
+      'La señal C1 para despertar no puede sonar durante ni antes de un bloque de sueño en Focus 20. Coloca el regreso a la vigilia después de ese bloque o elige Seguir durmiendo.';
+
+  @override
+  String get timelineErrorC1Sweep =>
+      'La señal C1 para despertar coincide con un barrido estéreo. Ajusta los tiempos del cierre o desactiva el barrido.';
+
+  @override
+  String get timelineErrorTooLarge =>
+      'La biblioteca de líneas de tiempo es demasiado grande.';
+
+  @override
+  String get timelineErrorInvalid =>
+      'Este elemento de la línea de tiempo tiene un formato no válido.';
+
+  @override
+  String get timelineErrorIdentity =>
+      'El identificador de la función personal no es válido.';
+
+  @override
+  String timelinePercent(int number) {
+    return '$number %';
+  }
+
+  @override
+  String get timelineErrorNamedAudio =>
+      'Restablece el audio que falta antes de guardar esta sesión.';
+
+  @override
+  String get timelineErrorNamedCover =>
+      'Restablece la portada guardada antes de editar esta sesión.';
+
+  @override
+  String get timelineErrorNamedSize =>
+      'La receta de esta sesión es demasiado grande.';
+
+  @override
+  String get timelineErrorNamedIdentity =>
+      'La sesión guardada no coincide con su identificador.';
 }

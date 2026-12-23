@@ -5560,4 +5560,362 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackEffectsContinue => 'Play anyway';
+
+  @override
+  String get timelineTitle => 'Session timeline';
+
+  @override
+  String get timelineDefaultName => 'My timeline';
+
+  @override
+  String get timelineChangedBlock =>
+      'This block changed. Go back to Library and check the recording again.';
+
+  @override
+  String get timelineOpenFailed =>
+      'Could not open the saved timeline. The existing file was not changed.';
+
+  @override
+  String get timelineNeedBlockNamed => 'Add a block before saving a session.';
+
+  @override
+  String get timelineUpdated => 'Saved session updated.';
+
+  @override
+  String get timelineNamedSaved =>
+      'Named session saved. Add it in My Morning when you want.';
+
+  @override
+  String get timelineSaveNamedFailed =>
+      'Could not save the named session. Your draft was kept.';
+
+  @override
+  String get timelineNeedBlockPlay => 'Add a building block before playing.';
+
+  @override
+  String get timelineBlocksSaved =>
+      'Building blocks saved. Add them to Play order to listen.';
+
+  @override
+  String get timelineDraftSaved =>
+      'Timeline and reusable blocks saved on this device.';
+
+  @override
+  String get timelineSaveFailed => 'Could not save the timeline.';
+
+  @override
+  String get timelineNeedBlockExport =>
+      'Add a building block before exporting.';
+
+  @override
+  String get timelineCoverNamed =>
+      'Cover and name updated. Use Save changes to keep them.';
+
+  @override
+  String get timelineCoverWorking =>
+      'Cover and name updated. Save timeline to keep them on this device.';
+
+  @override
+  String get timelineBlockKept =>
+      'Block kept in your library. Add it to Play order to listen.';
+
+  @override
+  String get timelineBrowseSaved => 'Browse saved blocks';
+
+  @override
+  String timelineVoiceCount(int count) {
+    return '$count voice clips';
+  }
+
+  @override
+  String timelineBlockAdded(String title) {
+    return 'Added $title to play order.';
+  }
+
+  @override
+  String get timelineSetLevels => 'Set timeline levels';
+
+  @override
+  String get timelineSetLevelsHelp =>
+      'Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.';
+
+  @override
+  String get timelineSetBedLevel => 'Set background bed level';
+
+  @override
+  String timelineBedLevel(int number) {
+    return 'Background bed: $number%';
+  }
+
+  @override
+  String get timelineSetVoiceLevel => 'Set voice clip level';
+
+  @override
+  String timelineVoiceLevel(int number) {
+    return 'Voice clips: $number%';
+  }
+
+  @override
+  String get timelineApplyLevels => 'Apply levels';
+
+  @override
+  String get timelineLevelsNamed =>
+      'Play order levels updated. Use Save changes to keep them.';
+
+  @override
+  String get timelineLevelsWorking =>
+      'Play order levels updated. Save timeline to keep them.';
+
+  @override
+  String get timelineAddSavedHint =>
+      'Add a saved block to Play order to enable playback.';
+
+  @override
+  String get timelineKeepCurrent => 'Keep as current timeline';
+
+  @override
+  String get timelineSave => 'Save timeline';
+
+  @override
+  String get timelineSaveNamed => 'Save as named session';
+
+  @override
+  String get timelinePlay => 'Play timeline';
+
+  @override
+  String timelineTemplate(String title) {
+    return 'Custom based on $title';
+  }
+
+  @override
+  String get timelineIntro =>
+      'Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.';
+
+  @override
+  String get timelineImported =>
+      'Imported timeline. Play it without replacing your current draft.';
+
+  @override
+  String get timelineCustomCopy =>
+      'Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.';
+
+  @override
+  String get timelineName => 'Timeline name';
+
+  @override
+  String get timelineLimit => 'Overall time limit (optional)';
+
+  @override
+  String get timelineLimitExample => 'For example 15:00';
+
+  @override
+  String get timelineLimitHelp => 'Leave blank to play every block in full.';
+
+  @override
+  String get timelineEnding => 'Ending';
+
+  @override
+  String get timelineNoSignal => 'No extra signal';
+
+  @override
+  String get timelineLeaveAsleep => 'Leave asleep';
+
+  @override
+  String get timelineWakingSignal => 'Waking C1 signal';
+
+  @override
+  String get timelineWakingTail => 'Play waking signal for the last';
+
+  @override
+  String get timelineTimeFormat => 'Seconds or minutes:seconds';
+
+  @override
+  String get timelineWakingHelp =>
+      'For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.';
+
+  @override
+  String get timelineLegacyHelp =>
+      'This timeline already has exact timing markers. Keep them or switch to a duration from the end.';
+
+  @override
+  String get timelineUseLastDuration => 'Use last-block duration instead';
+
+  @override
+  String get timelineWakingReturnComplete => 'Waking return complete';
+
+  @override
+  String get timelineCloserStarts => 'First closer word starts';
+
+  @override
+  String get timelineCloserEnds => 'Last closer word ends';
+
+  @override
+  String get timelineMarkerExample => 'For example 1:35';
+
+  @override
+  String get timelinePortability => 'Export timeline or choose cover';
+
+  @override
+  String get timelineOrder => 'Play order';
+
+  @override
+  String get timelineNoBlocks =>
+      'Nothing is queued. Create a block or choose one from your library.';
+
+  @override
+  String timelineTotal(String duration) {
+    return 'Total before time limit: $duration';
+  }
+
+  @override
+  String timelineNumberedBlock(int number, String title) {
+    return '$number. $title';
+  }
+
+  @override
+  String timelineMoveUp(int number) {
+    return 'Move block $number up';
+  }
+
+  @override
+  String timelineMoveDown(int number) {
+    return 'Move block $number down';
+  }
+
+  @override
+  String timelineEditBlock(int number) {
+    return 'Edit block $number';
+  }
+
+  @override
+  String timelineRemoveBlock(int number) {
+    return 'Remove block $number';
+  }
+
+  @override
+  String get timelineReusable => 'Reusable building blocks';
+
+  @override
+  String get timelineSavedStay =>
+      'Saved blocks stay in your library until you choose one.';
+
+  @override
+  String get timelineEditsLocal =>
+      'Edits here do not change blocks already added to your timeline.';
+
+  @override
+  String get timelineNewBlock => 'New building block';
+
+  @override
+  String get timelineNoMedia =>
+      'Choose an official Focus bed in a new block, or add local audio to your Library.';
+
+  @override
+  String timelineEditSaved(String title) {
+    return 'Edit saved block $title';
+  }
+
+  @override
+  String timelineAddedNumber(String title, int number) {
+    return 'Added $title as block $number.';
+  }
+
+  @override
+  String timelineAddSaved(String title) {
+    return 'Add $title to play order';
+  }
+
+  @override
+  String timelineRemoveSaved(String title) {
+    return 'Remove saved $title';
+  }
+
+  @override
+  String get timelineErrorTimingMethod => 'Choose one Waking C1 timing method.';
+
+  @override
+  String get timelineErrorMarkerOrder =>
+      'Put the closer after the waking return, and its last word after the closer starts.';
+
+  @override
+  String get timelineErrorIncomplete => 'The timeline timing is incomplete.';
+
+  @override
+  String timelineErrorSweepLength(String title) {
+    return '“$title” needs 30 seconds before the join and 4 seconds in the next block for its sweep.';
+  }
+
+  @override
+  String timelineErrorSweepOverlap(String title) {
+    return 'The sweep after “$title” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.';
+  }
+
+  @override
+  String get timelineErrorFinalExit =>
+      'Turn off the last block’s exit signal to leave the session asleep.';
+
+  @override
+  String timelineErrorExitSweep(String title) {
+    return 'The exit signal in “$title” overlaps a stereo sweep.';
+  }
+
+  @override
+  String timelineErrorExitWaking(String title) {
+    return 'The exit signal in “$title” overlaps the session’s waking return.';
+  }
+
+  @override
+  String get timelineErrorSleepBlock =>
+      'The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.';
+
+  @override
+  String get timelineErrorWakingSweep =>
+      'The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.';
+
+  @override
+  String get timelineErrorFinalBlock =>
+      'Add a final block for the Waking C1 signal.';
+
+  @override
+  String timelineErrorNeedTail(String duration) {
+    return 'Waking C1 needs 30 seconds after the last spoken word. Add or allow at least $duration more seconds, or turn the signal off.';
+  }
+
+  @override
+  String get timelineErrorC1Sleep =>
+      'Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.';
+
+  @override
+  String get timelineErrorC1Sweep =>
+      'Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.';
+
+  @override
+  String get timelineErrorTooLarge => 'The timeline library is too large.';
+
+  @override
+  String get timelineErrorInvalid =>
+      'This timeline item has an invalid format.';
+
+  @override
+  String get timelineErrorIdentity => 'Invalid Personal Function identity.';
+
+  @override
+  String timelinePercent(int number) {
+    return '$number%';
+  }
+
+  @override
+  String get timelineErrorNamedAudio =>
+      'Restore the missing audio before saving this session.';
+
+  @override
+  String get timelineErrorNamedCover =>
+      'Restore the saved cover artwork before editing this session.';
+
+  @override
+  String get timelineErrorNamedSize => 'This session recipe is too large.';
+
+  @override
+  String get timelineErrorNamedIdentity =>
+      'Saved session does not match its ID.';
 }

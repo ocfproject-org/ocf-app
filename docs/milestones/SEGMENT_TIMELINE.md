@@ -232,3 +232,19 @@ filled. Compact packs retain the audio needed around supported joins.
 Timeline playback uses a higher mix level, still honoring the user's
 volume and source gains. Peak protection applies at the same gain in
 both channels and reserves room for the authored overlays.
+
+### Localized timeline regression coverage
+
+The canonical app ARB catalog supplies the Timeline form, save and validation
+feedback, bulk levels, reusable blocks, imported and named session controls,
+and visible navigation path in English, Spanish and Brazilian Portuguese.
+`test/cumulative_timeline_options_test.dart` checks the actual working draft
+and level and timing interactions; `test/timeline_localizations_test.dart`
+checks imported/named isolation and original C1 marker controls.
+`test/cumulative_timeline_title_test.dart` distinguishes an untouched display
+default from authored or persisted titles and verifies named recipe identity.
+The segment and crossfade widget tests exercise saved values and controls.
+
+Locale selection does not modify existing authored names, stored working
+drafts, audio identity, timing or engine behavior. Native audio and installed
+device acceptance remain separate checks.
