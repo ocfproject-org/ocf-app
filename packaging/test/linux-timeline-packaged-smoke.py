@@ -358,45 +358,38 @@ if mode in ('all', 'quick'):
         print(f'Quick Play app Volume {gain:.0%}: signed peaks/RMS {measured}; reference {reference}', flush=True)
 
     def volume_slider():
-        return until(lambda: next((node for node, names in elements()
-            if 'Volume' in names and node.getRole() == pyatspi.ROLE_SLIDER
-            and node.getState().contains(pyatspi.STATE_SHOWING)), None))
+        def current():
+            controls = [node for node, names in elements()
+                        if 'Volume' in names and node.getRole() == pyatspi.ROLE_SLIDER
+                        and node.getState().contains(pyatspi.STATE_SHOWING)]
+            if not controls:
+                return None
+            assert len(controls) == 1, 'Expected one visible Volume slider'
+            return controls[0]
+        return until(current)
 
-    def displayed_percent():
-        return next((int(name[:-1]) for _, names in elements() for name in names
-                     if name.endswith('%') and name[:-1].isdigit()), None)
-
-    def set_volume(percent):
-        # A click at the right end selects full output through the actual
-        # Flutter control. Its native accessible decrease action (or keyboard
-        # Left) then selects the exact lower displayed percentage.
-        volume_slider()
-        ext = fresh_extent('Volume', pyatspi.ROLE_SLIDER)
-        assert ext.width > 20 and ext.height > 0, ext
-        subprocess.run(args + ['mousemove', str(ext.x + ext.width - 2),
-                               str(ext.y + ext.height // 2), 'click', '1'], check=True)
-        find('100%')
-        if percent == 100:
-            return
-        for _ in range(25):
-            prior = displayed_percent()
-            if prior == percent:
-                return
-            assert prior is not None and prior > percent, (prior, percent)
+    def step_volume(direction, count):
+        # Flutter's pinned Linux embedder does not export slider values through
+        # AtkValue; its generic FlAccessibleNode::set_value is a no-op. Also,
+        # the visible percentage is excluded from semantics to avoid duplicate
+        # announcements. The actual slider *does* export Increase/Decrease
+        # actions, which LevelSlider's widget regression proves step by .05.
+        # Dispatch each action exactly once; a failed/uncertain dispatch must
+        # not be replayed. Check the real gain against the same WAV reference
+        # before any actions, at intermediate steps, at unity and on restore.
+        assert direction in ('increase', 'decrease')
+        for step in range(count):
             node = volume_slider()
-            adjusted = False
-            try:
-                actions = node.queryAction()
-                decrease = next((i for i in range(actions.nActions)
-                                 if actions.getName(i).lower() in {'decrease', 'decrement'}), None)
-                if decrease is not None:
-                    adjusted = actions.doAction(decrease)
-            except NotImplementedError:
-                pass
-            if not adjusted:
-                subprocess.run(args + ['key', 'Left'], check=True)
-            until(lambda: displayed_percent() is not None and displayed_percent() != prior, seconds=3)
-        raise AssertionError(('Unable to select Volume percentage', percent, displayed_percent()))
+            actions = node.queryAction()
+            names = [actions.getName(i).lower() for i in range(actions.nActions)]
+            matches = [i for i, name in enumerate(names) if name == direction]
+            assert len(matches) == 1, ('Missing unique accessible Volume action', direction, names)
+            assert actions.doAction(matches[0]), ('Volume action rejected', direction, step + 1)
+            # Give the Flutter event/semantics update time before querying the
+            # fresh slider for the next action. Gain checkpoints below reject
+            # any missing, duplicated or unexpectedly sized cumulative step.
+            time.sleep(.2)
+        print(f'Dispatched {count} real accessible Volume {direction} action(s).', flush=True)
 
     def open_audio_dialog():
         return next((node for node, names in elements()
@@ -485,13 +478,20 @@ if mode in ('all', 'quick'):
             click('Start playback')
             find('Pause')
             # New-profile default remains untouched. Only this disposable
-            # app instance receives these two deliberate UI slider changes.
-            find('40%')
-            set_volume(100)
+            # app instance receives the deliberate UI slider changes.
+            volume_slider()
+            time.sleep(.3)
+            compare_to_reference(audio_metrics(), reference, .4)
+            step_volume('increase', 1)
+            time.sleep(.3)
+            compare_to_reference(audio_metrics(), reference, .45)
+            step_volume('increase', 11)
             time.sleep(.3)
             compare_to_reference(audio_metrics(), reference, 1)
-            set_volume(40)
-            find('40%')
+            step_volume('decrease', 1)
+            time.sleep(.3)
+            compare_to_reference(audio_metrics(), reference, .95)
+            step_volume('decrease', 11)
             time.sleep(.3)
             compare_to_reference(audio_metrics(), reference, .4)
             click('Stop')

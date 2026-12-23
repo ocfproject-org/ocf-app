@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocf_preview/desktop_data_root.dart';
+import 'package:ocf_preview/app_shell_issue.dart';
 
 void main() {
   late Directory sandbox;
@@ -63,6 +64,10 @@ void main() {
       final second = process();
       expect((await second.open()).path, next);
       expect(second.previousPath, standard.path);
+      expect(second.startupFeedback?.kind, AppShellIssueKind.dataFolderCopied);
+      expect(second.startupFeedback?.path, standard.path);
+      expect(second.startupNotice,
+          'App data copied. Your previous folder was kept at ${standard.path}.');
       for (final entry in fixture.entries) {
         expect(await File('$next/${entry.key}').readAsString(), entry.value);
         expect(
@@ -79,7 +84,12 @@ void main() {
       expect((await process().open()).path, next);
       final folder = Directory(next).parent;
       await folder.rename('${folder.path}-disconnected');
-      await expectLater(process().open(), throwsA(isA<FormatException>()));
+      await expectLater(
+        process().open(),
+        throwsA(isA<AppShellFormatException>()
+            .having((e) => e.issue.kind, 'kind', AppShellIssueKind.dataFolderUnavailable)
+            .having((e) => e.issue.path, 'path', next)),
+      );
       expect(await session.readAsString(), 'latest edits');
     },
     skip: !Platform.isLinux,
@@ -101,9 +111,12 @@ void main() {
       expect((await second.open()).path, standard.path);
       expect(second.pendingPath, next);
       expect(second.startupNotice, contains('Could not switch'));
+      expect(second.startupFeedback?.kind, AppShellIssueKind.dataFolderSwitchFailed);
+      expect(second.startupFeedback?.path, standard.path);
       expect(await session.readAsString(), 'saved session');
       await missing.rename(reserve.path);
       await second.cancel();
+      expect(second.startupFeedback, isNull);
       expect((await process().open()).path, standard.path);
       expect(await Directory(next).exists(), isFalse);
       expect(
@@ -114,6 +127,18 @@ void main() {
     },
     skip: !Platform.isLinux,
   );
+
+  test('invalid location schema retains exact typed feedback', () async {
+    await control.create();
+    await File('${control.path}/location.json').writeAsString('{"schema":2}');
+    await expectLater(
+      process().open(),
+      throwsA(isA<AppShellFormatException>()
+          .having((e) => e.issue.kind, 'kind', AppShellIssueKind.dataLocationUnreadable)
+          .having((e) => e.message, 'message', 'The app data location record is unreadable.')),
+    );
+    expect(await session.readAsString(), 'saved session');
+  }, skip: !Platform.isLinux);
 
   test(
     'symlink in library and choosing a nested folder both fail safely',

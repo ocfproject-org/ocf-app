@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'l10n/strings.dart';
 import 'l10n/reality_check_strings.dart';
+import 'l10n/practice_boundary_copy.dart';
 
 import 'dart:convert';
 
@@ -236,19 +237,26 @@ class _PracticeReaderState extends State<PracticeReader> {
     super.dispose();
   }
 
-  Map<String, String> get _categoryLabels => {
-    ...?_catalog?.categories,
-    for (final row in _savedRows('custom'))
-      if (_catalog?.categories.containsKey(row['category']) != true)
-        row['category'] as String: _categoryLabel(
-          row['category'] as String,
-          {},
-        ),
-  };
+  Map<String, String> _categoryLabels(BuildContext context) {
+    final copy = ocfStrings(context);
+    final labels = {
+      ...?_catalog?.categories,
+      for (final row in _savedRows('custom'))
+        if (_catalog?.categories.containsKey(row['category']) != true)
+          row['category'] as String: _categoryLabel(
+            row['category'] as String,
+            {},
+          ),
+    };
+    return {
+      for (final entry in labels.entries)
+        entry.key: practiceCategoryLabel(copy, entry.key, entry.value),
+    };
+  }
 
   Future<void> _editAffirmation([JsonObject? row, bool copy = false]) async {
     final save = widget.saveAffirmation;
-    final labels = _categoryLabels;
+    final labels = _categoryLabels(context);
     if (save == null || labels.isEmpty || _mutating) return;
     final result = await showDialog<String>(
       context: context,
@@ -419,7 +427,8 @@ class _PracticeReaderState extends State<PracticeReader> {
           context,
         ).affirmations,
         PracticeReaderDestination.morning => ocfStrings(context).myMorning,
-        PracticeReaderDestination.reality => widget.destination.title,
+        PracticeReaderDestination.reality =>
+          ocfStrings(context).reminderRealityPath,
       };
 
   Widget _header(BuildContext context) => Column(
@@ -450,7 +459,7 @@ class _PracticeReaderState extends State<PracticeReader> {
         (_library?['favorites'] as List?)?.whereType<String>().toSet() ??
         <String>{};
     final catalog = _catalog;
-    final labels = _categoryLabels;
+    final labels = _categoryLabels(context);
     String label(String category) => _categoryLabel(category, labels);
     final usableCategory = labels.containsKey(_category) ? _category : null;
     final categories = labels.keys.toList()
@@ -1112,7 +1121,7 @@ class _AffirmationEditorState extends State<_AffirmationEditor> {
       if (mounted)
         setState(() {
           _saving = false;
-          _error = error.message;
+          _error = affirmationEditorError(ocfStrings(context), error);
         });
     } catch (_) {
       if (mounted)
