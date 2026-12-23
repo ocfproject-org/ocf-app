@@ -812,7 +812,12 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         IconButton.filledTonal(
           tooltip: full ? words.labsExitFullScreen : words.labsEnterFullScreen,
           onPressed: full ? () => Navigator.of(context).pop() : _showFullScreen,
-          icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
+          icon: Icon(
+            full ? Icons.fullscreen_exit : Icons.fullscreen,
+            semanticLabel: full
+                ? words.labsExitFullScreen
+                : words.labsEnterFullScreen,
+          ),
         ),
         if (_packPreset != null && !labsOriginalMotion)
           Chip(label: Text(labsMilkDropStillLabel(context)))
@@ -826,19 +831,30 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
               _sync();
               _changed();
             },
-            icon: Icon(_held ? Icons.play_arrow : Icons.pause),
+            icon: Icon(
+              _held ? Icons.play_arrow : Icons.pause,
+              semanticLabel: _held
+                  ? words.labsResumeVisuals
+                  : words.labsPauseVisuals,
+            ),
           ),
         if (widget.experimentalSources)
           IconButton.filledTonal(
             tooltip: words.labsVisualSource,
-            icon: const Icon(Icons.auto_awesome_outlined),
+            icon: Icon(
+              Icons.auto_awesome_outlined,
+              semanticLabel: words.labsVisualSource,
+            ),
             onPressed: () => unawaited(_showVisualSources()),
           ),
         if (_source != ExperimentalVisualSource.flow)
           PopupMenuButton<String>(
             tooltip: words.labsSelectPreset,
             initialValue: _packPreset == null ? _preset : null,
-            icon: const Icon(Icons.palette_outlined),
+            icon: Icon(
+              Icons.palette_outlined,
+              semanticLabel: words.labsSelectPreset,
+            ),
             style: menuStyle,
             onOpened: () => _setMenuOpen(true),
             onCanceled: () => _setMenuOpen(false),
@@ -858,14 +874,20 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
             onPressed: _preparingOriginals
                 ? null
                 : () => unawaited(_chooseFromPack(context)),
-            icon: const Icon(Icons.collections_outlined),
+            icon: Icon(
+              Icons.collections_outlined,
+              semanticLabel: labsMilkDropGalleryLabel(context),
+            ),
           ),
         if (_source != ExperimentalVisualSource.flow &&
             (_packPreset == null || labsOriginalMotion))
           PopupMenuButton<int>(
             tooltip: words.labsPresetRotation,
             initialValue: _packPreset == null ? _seconds : _packSeconds,
-            icon: const Icon(Icons.timer_outlined),
+            icon: Icon(
+              Icons.timer_outlined,
+              semanticLabel: words.labsPresetRotation,
+            ),
             style: menuStyle,
             onOpened: () => _setMenuOpen(true),
             onCanceled: () => _setMenuOpen(false),
@@ -907,7 +929,7 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
               _close();
               _changed();
             },
-            icon: const Icon(Icons.close),
+            icon: Icon(Icons.close, semanticLabel: words.labsCloseVisual),
           ),
         ],
       ],

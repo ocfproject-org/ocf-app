@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  PRODUCT: 839f31456bcb68d6cca32fd87415d9fce0f37887
+  PRODUCT: e3a24ce6116e01c9ee39c338999b604251b37ea5
   VERSION: 0.1.0-alpha.48003
   BUILD: '48003'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
@@ -42,6 +42,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: ubuntu-24.04
+            channel: github-linux-deb
           - os: windows-2025
             channel: github-windows-preview
     runs-on: ${{ matrix.os }}

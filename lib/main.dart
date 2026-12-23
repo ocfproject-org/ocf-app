@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -67,6 +68,7 @@ import 'official.dart';
 import 'official_template_index.dart';
 import 'now_playing.dart';
 import 'playback_intent.dart';
+import 'playback_effects.dart';
 import 'official_focus_beds.dart';
 import 'quick_play.dart';
 import 'labs_measured_stereo.dart';
@@ -141,8 +143,16 @@ Future<void> main() async {
       ? 'github-linux-deb'
       : Platform.isWindows
       ? 'github-windows-preview'
+      : Platform.isMacOS
+      ? 'apple-macos-preview'
+      : Platform.isIOS
+      ? 'apple-ios-preview'
       : null;
-  if (kReleaseMode && !kIsWeb && localeChannel != null &&
+  // Apple unsigned macOS previews and iOS Simulator are intentionally debug
+  // builds. They still require a separately marked native package receipt.
+  final applePreview = (Platform.isMacOS || Platform.isIOS) &&
+      const bool.fromEnvironment('OCF_APPLE_LOCALE_PREVIEW');
+  if ((kReleaseMode || applePreview) && !kIsWeb && localeChannel != null &&
       const bool.fromEnvironment('OCF_REGULAR_LOCALE_PAYLOAD')) {
     WidgetsFlutterBinding.ensureInitialized();
     unawaited(resolveInstalledRegularLocales(
@@ -347,6 +357,7 @@ class ListeningPage extends StatefulWidget {
   const ListeningPage({
     super.key,
     this.createEngine,
+    this.openLibrary,
     this.downloadCompletion,
     required this.themeMode,
     required this.onThemeChanged,
@@ -363,6 +374,7 @@ class ListeningPage extends StatefulWidget {
     this.languageReadFailed = false,
   });
   final NativeEngine Function()? createEngine;
+  final Future<ManagedLibrary> Function()? openLibrary;
   final DownloadCompletionNotice? downloadCompletion;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode?>? onThemeChanged;
@@ -829,7 +841,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   Future<void> _loadLibrary() async {
     try {
-      final library = await ManagedLibrary.open();
+      final library = await (widget.openLibrary ?? ManagedLibrary.open)();
       try {
         await WebBackupStore(library.root).initializePracticeCountingDefault();
       } on Exception {
@@ -1592,6 +1604,11 @@ class _ListeningPageState extends State<ListeningPage>
       if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
         throw FormatException(l10n.quickInvalidEnd);
       }
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted || _hasPlayback(engine.state)) return;
+      if (endAt != null && !validQuickPlayEnd(DateTime.now(), endAt)) {
+        throw FormatException(l10n.quickInvalidEnd);
+      }
       final token = await preparePlayback(
         title: selected.title,
         subtitle: selection.background.appendTo(mode, l10n),
@@ -1711,6 +1728,8 @@ class _ListeningPageState extends State<ListeningPage>
       final mode = chosen.templateOrigin == null
           ? 'Custom timeline'
           : 'Custom · based on ${chosen.templateOrigin!.label}';
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(title: chosen.title, subtitle: mode);
       if (!mounted) return;
       _collectPersonalFunction(engine);
@@ -1858,6 +1877,8 @@ class _ListeningPageState extends State<ListeningPage>
     _signalPlayer();
     try {
       final media = await library.list();
+      if (!mounted || !await playbackEffects.allow(context)) return;
+      if (!mounted) return;
       final token = await preparePlayback(
         title: recipe.title,
         subtitle: 'Saved custom mix',
@@ -1998,11 +2019,10 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
+    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw const FormatException(
-          'Check the spoken clip timing before saving.',
-        );
+        throw FormatException(copy.workingMixTimingInvalid);
       }
       _mix.timer = _seconds;
       _mix.fade = _fade;
@@ -2010,13 +2030,13 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mix saved on this device.')),
+          SnackBar(content: Text(copy.workingMixSaved)),
         );
       }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save the mix.');
+      if (mounted) setState(() => _error = copy.workingMixSaveFailed);
     }
   }
 
@@ -3057,6 +3077,10 @@ class _ListeningPageState extends State<ListeningPage>
           ? _packTitle
           : source?.title ?? 'Generated stereo noise';
       final mode = _useMix ? 'Custom mix' : 'Local audio';
+      if (!resuming && (!mounted || !await playbackEffects.allow(context))) {
+        return;
+      }
+      if (!mounted || engine.state != requestedFrom) return;
       await commitPlaybackWhenReady(
         ready: preparePlayback(
           title: resuming ? null : title,

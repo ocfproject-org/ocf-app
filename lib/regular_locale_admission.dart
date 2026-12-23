@@ -19,6 +19,7 @@ import 'web_backup.dart';
 
 const _channel = MethodChannel('org.ocfproject.ocf.preview/files');
 const _desktopChannel = MethodChannel('org.ocfproject.ocf/desktop-locale');
+const _appleChannel = MethodChannel('org.ocfproject.ocf/apple-locale');
 const regularLocaleReceiptPath = 'assets/locale-package/receipt.json';
 const _versionLimit = 2100000000;
 const _historicalSourceSha =
@@ -28,11 +29,15 @@ final _revisionFormat = RegExp(r'^[a-f0-9]{40}$');
 final _versionFormat = RegExp(r'^0\.1\.0-alpha\.[1-9][0-9]{0,8}(?:\.[1-9][0-9]{0,8})?$');
 
 Future<Map<String, String>?> _readInstalledEvidence() async {
-  final desktop = defaultTargetPlatform != TargetPlatform.android;
-  final evidence = await (desktop ? _desktopChannel : _channel)
+  final nativeChannel = switch (defaultTargetPlatform) {
+    TargetPlatform.android => _channel,
+    TargetPlatform.macOS || TargetPlatform.iOS => _appleChannel,
+    _ => _desktopChannel,
+  };
+  final evidence = await nativeChannel
       .invokeMapMethod<String, String>('regularLocaleEvidence')
       .timeout(const Duration(seconds: 2));
-  if (desktop &&
+  if (defaultTargetPlatform != TargetPlatform.android &&
       (evidence?['versionName'] != const String.fromEnvironment('OCF_APP_VERSION') ||
        evidence?['versionCode'] != const String.fromEnvironment('OCF_APP_BUILD'))) {
     return null;
@@ -100,6 +105,8 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
     (TargetPlatform.android, 'play') => 'org.ocfproject.ocf',
     (TargetPlatform.linux, 'github-linux-deb') => 'ocf-preview',
     (TargetPlatform.windows, 'github-windows-preview') => 'ocf_preview.exe',
+    (TargetPlatform.macOS, 'apple-macos-preview') => 'org.ocfproject.ocfPreview',
+    (TargetPlatform.iOS, 'apple-ios-preview') => 'org.ocfproject.ocfPreview',
     _ => null,
   };
   if (package == null) return null;
@@ -133,6 +140,8 @@ Future<AssetBundle?> verifyRegularLocaleAssets({
     if (platform != TargetPlatform.android &&
         ('.'.allMatches(version).length != 3 ||
          (platform == TargetPlatform.windows && code > 65535))) return null;
+    if ((platform == TargetPlatform.macOS || platform == TargetPlatform.iOS) &&
+        (code > 9999 || code != int.parse(version.split('.').last))) return null;
     final expected = {
       'schema': 1,
       'channel': expectedChannel,

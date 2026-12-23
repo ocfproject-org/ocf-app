@@ -5431,7 +5431,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get winUpdateWaiting =>
-      'Aguardando o Windows. Se aparecer um aviso de segurança, confira-o lá. Não abra uma segunda cópia.';
+      'Aguardando o Windows. Verifique na barra de tarefas se há um aviso de segurança ou do instalador e confira-o lá. Você pode fechar esta janela e continuar usando o OCF enquanto o Windows responde. Não abra uma segunda cópia.';
 
   @override
   String get winUpdateOpen => 'Abrir o instalador do Windows';
@@ -5560,6 +5560,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String labsMeasuredModulation(String rate) {
     return 'Possível modulação de amplitude: $rate Hz.';
   }
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -5812,4 +5829,21 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String labsMeasuredModulation(String rate) {
     return 'Possível modulação de amplitude: $rate Hz.';
   }
+
+  @override
+  String get playbackEffectsTitle => 'Efeito de áudio detectado';
+
+  @override
+  String get playbackEffectsSpatial =>
+      'O áudio espacial está ativado nesta saída.';
+
+  @override
+  String get playbackEffectsMono => 'O áudio mono está ativado.';
+
+  @override
+  String get playbackEffectsRecommendation =>
+      'Para usar o OCF, desative esses efeitos para preservar os canais esquerdo e direito originais.';
+
+  @override
+  String get playbackEffectsContinue => 'Reproduzir mesmo assim';
 }

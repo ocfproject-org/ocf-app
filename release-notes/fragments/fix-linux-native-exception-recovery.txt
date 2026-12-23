@@ -1,0 +1,1 @@
+Linux keeps audio playing if optional Visualizer setup encounters a recoverable native error instead of unexpectedly closing the app.
