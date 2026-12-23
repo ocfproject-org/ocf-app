@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'l10n/mix_website_backup_copy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2006,11 +2007,10 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
+    final copy = MixWebsiteBackupCopy(Localizations.localeOf(context).toLanguageTag());
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw const FormatException(
-          'Check the spoken clip timing before saving.',
-        );
+        throw FormatException(copy.workingMixTimingInvalid);
       }
       _mix.timer = _seconds;
       _mix.fade = _fade;
@@ -2018,13 +2018,13 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mix saved on this device.')),
+          SnackBar(content: Text(copy.workingMixSaved)),
         );
       }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not save the mix.');
+      if (mounted) setState(() => _error = copy.workingMixSaveFailed);
     }
   }
 
