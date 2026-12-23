@@ -108,7 +108,8 @@ def export_and_check(blocks, folder, name, decoded, expected, second_window=(288
                      for i in range(ch*3, len(pcm), 6)) for ch in (0, 1))
 
 
-def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(), expires=True):
+def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(),
+            expires=True, captured=None, warm_latency_ms=None):
     first = new()
     assert first
     with tempfile.TemporaryFile() as capture:
@@ -118,20 +119,40 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(), 
              "--channels=2", "--format=float32le", "--latency-msec=20"],
             stdout=capture, stderr=subprocess.DEVNULL,
         )
+        warm = None
         try:
-            time.sleep(.4)
+            if captured is not None:
+                # A silent, separate 48k Pulse stream keeps the monitor
+                # active before OCF starts. No reference energy is added.
+                warm_arguments = ["pacat", "--playback", "--server="+os.environ["PULSE_SERVER"],
+                                  "--device="+sink, "--raw", "--rate=48000", "--channels=2",
+                                  "--format=s16le"]
+                if warm_latency_ms is not None:
+                    warm_arguments.append("--latency-msec="+str(warm_latency_ms))
+                warm = subprocess.Popen(warm_arguments + ["/dev/zero"], stderr=subprocess.DEVNULL)
+                deadline = time.monotonic() + 4
+                while os.fstat(capture.fileno()).st_size < 48000 * 8 // 4:
+                    assert warm.poll() is None and process.poll() is None
+                    assert time.monotonic() < deadline, "No monitor pre-roll"
+                    time.sleep(.02)
+            else:
+                time.sleep(.4)
             master(first, volume)
             assert start(first) == 0
             time.sleep(.2)
             linked = subprocess.check_output(["pactl", "list", "short", "sink-inputs"])
-            assert linked.strip(), "OCF engine did not reach the isolated sink"
+            assert len(linked.splitlines()) >= (2 if warm else 1), "OCF engine did not reach the isolated sink"
+            if captured is not None:
+                for command in (("sinks",), ("sink-inputs",)):
+                    report = subprocess.check_output(["pactl", "list", *command], text=True)
+                    print("Pulse timing", command[0], "warm request", warm_latency_ms, [line.strip() for line in report.splitlines()
+                          if any(key in line for key in ("Latency:", "Sample Specification:", "Sink Input #", "application.name ="))], flush=True)
             if timeline_seconds is None:
                 time.sleep(2.2)
             else:
-                # Observe progress while playing. Expiry is asynchronous:
-                # the cleanup worker may clear the elapsed counter before the
-                # next poll. Accept a reaped terminal state only with a real
-                # near-end progress witness; all existing PCM gates still run.
+                # Watch the real consumed-frame counter *before* the
+                # engine's terminal-device reaper clears it on expiry.
+                # PCM capture below independently proves the timed ending.
                 deadline = time.monotonic() + 8
                 last_playing = 0.
                 while True:
@@ -165,6 +186,9 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(), 
             free(first)
             process.terminate()
             process.wait(timeout=3)
+            if warm is not None:
+                warm.terminate()
+                warm.wait(timeout=3)
             assert stopped_receipt == 0, 'Explicit stop must not earn whole-timeline credit'
         capture.seek(0)
         data = capture.read()
@@ -185,6 +209,8 @@ def measure(start, volume, wait_for_receipt, timeline_seconds=None, windows=(), 
             assert all(abs(a - b * expected) < .002
                        for a, b in zip(actual, source_peaks)), ("live timeline window", first_frame, actual, expected)
             print(f"Live window {first_frame}:{last_frame}: stereo peaks {actual}; gain {expected:.5f}", flush=True)
+    if captured is not None:
+        captured.extend(samples)
     return tuple(max(abs(v) for v in samples[ch::2]) for ch in (0, 1)), token
 
 with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
@@ -279,8 +305,9 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     # must keep both ears <= unity without signal-dependent normalization.
     window = Window(9600, 86400)
     flags = 1 | (1 << 4)
+    effect_capture = array.array('f')
     live, token = measure(lambda e: effects(e, unity_join, 2, 2, .25,
-                                 None, 0, c.byref(window), 1, 0, flags), 1, False, timeline_seconds=2)
+                                 None, 0, c.byref(window), 1, 0, flags), 1, False, timeline_seconds=2, captured=effect_capture)
     assert token == 0
     effect_path = Path(folder) / "effect-timeline.flac"
     assert render_effects(unity_join, 2, None, 0, 96000, 12000, c.byref(window), 1,
@@ -297,6 +324,170 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     final_peaks = tuple(max(abs(int.from_bytes(pcm[i:i+3], "little", signed=True) / 8388608)
                              for i in range(95040*6+ch*3, 96000*6, 6)) for ch in (0, 1))
     assert all(p < .09 for p in final_peaks), final_peaks
+    # Locate the exact first session frame by matching deterministic
+    # exported PCM to monitor PCM, not by guessing Pulse startup latency.
+    decoded_effect = array.array('f', (int.from_bytes(pcm[i:i+3], 'little', signed=True) / 8388608
+                                      for i in range(0, len(pcm), 3)))
+    onset = next(i for i in range(len(effect_capture)//2)
+                 if max(abs(effect_capture[2*i]), abs(effect_capture[2*i+1])) > .001)
+    # The live engine deliberately ramps master from 0 to 1 over 20 ms
+    # (engine.cpp rate/50); an offline export has immediate unity master.
+    # Model this known envelope explicitly rather than treating it as an
+    # unexplained difference or ignoring the beginning of the session.
+    expected_live = array.array('f', (sample * min(1., (i//2+1)/960)
+                                      for i, sample in enumerate(decoded_effect)))
+    candidates = range(max(0, onset-960), onset+961)
+    # Distinct windows include C1, pseudo-random background, transition
+    # cue, and the fade. A single periodic prefix is ambiguous.
+    probe = (*range(1920, 3000, 17), *range(21600, 23100, 17),
+             *range(48000, 49500, 17), *range(86400, 87900, 17))
+    aligned = min(candidates, key=lambda offset: sum(
+        (effect_capture[2*(offset+i)+ch] - expected_live[2*i+ch])**2
+        for i in probe for ch in (0, 1)))
+    end = aligned + 96000
+    assert end + 4800 <= len(effect_capture)//2, ('incomplete two-second capture/drain', aligned, len(effect_capture))
+    # Compare every stereo sample across the full two seconds, including
+    # the final fade. The same tolerance as the existing peak checks
+    # admits only quantization/resampling noise, not missing PCM.
+    errors = [abs(effect_capture[2*aligned+i] - sample)
+              for i, sample in enumerate(expected_live)]
+    error = max(errors)
+    worst = max(range(len(errors)), key=errors.__getitem__)
+    first_bad = next((i for i, value in enumerate(errors) if value >= .002), None)
+    def detail(i):
+        if i is None:
+            return None
+        return dict(frame=i//2, channel=i%2, seconds=(i//2)/48000,
+                    live=effect_capture[2*aligned+i], expected=expected_live[i],
+                    exported=decoded_effect[i], error=errors[i])
+    print(f'PCM alignment: onset={onset}, aligned={aligned}, first_bad={detail(first_bad)}, worst={detail(worst)}', flush=True)
+    # Diagnose local sample offsets without using them to pass the test.
+    # An offset that changes between sections suggests timing/resampling;
+    # an aligned but nonzero residual suggests an envelope or source issue.
+    for name, start, finish in (
+        ('master startup', 0, 960), ('pre-C1 steady', 960, 9600),
+        ('C1 before join', 9600, 36000), ('join region', 36000, 60000),
+        ('post-join', 60000, 84000), ('fade', 84000, 96000),
+    ):
+        section = range(2*start, 2*finish)
+        local_max = max(errors[i] for i in section)
+        local_rms = math.sqrt(sum(errors[i]**2 for i in section)/len(section))
+        probe_section = range(start, finish, 17)
+        def shift_rms(shift):
+            return math.sqrt(sum(
+                (effect_capture[2*(aligned+shift+i)+ch] - expected_live[2*i+ch])**2
+                for i in probe_section for ch in (0, 1)
+            ) / (2*len(probe_section)))
+        shifts = range(-min(12, aligned), 13)
+        best = min(shifts, key=shift_rms)
+        print(f'PCM segment {name} [{start}:{finish}]: max={local_max:.6f}, '
+              f'rms={local_rms:.6f}, probe shifted={best:+d}, '
+              f'shifted RMS={shift_rms(best):.6f}', flush=True)
+    # Compare the exact first frames against the known master ramp and
+    # the unscaled export to distinguish startup-model errors from drift.
+    print('PCM startup checkpoints:', [detail(2*i) for i in
+           (0, 1, 20, 240, 480, 720, 959, 960, 1200)], flush=True)
+    tail_peak = max(abs(sample) for sample in effect_capture[2*end:2*(end+4800)])
+    # Independent 2-second reference uses precisely the modeled live PCM,
+    # quantized to the fixture sink format. If it loses the same boundary
+    # samples, the monitor or Pulse timing is implicated. A clean reference
+    # instead localizes the loss to the engine/device stream lifecycle.
+    if error >= .002 or tail_peak >= .002:
+        reference_path = Path(folder) / "timed-reference.wav"
+        with wave.open(str(reference_path), "wb") as out:
+            out.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+            out.writeframes(b"".join(struct.pack("<h", max(-32768, min(32767,
+                round(sample*32768)))) for sample in expected_live))
+        with tempfile.TemporaryFile() as captured:
+            monitor = subprocess.Popen(
+                ["parec", "--server="+os.environ["PULSE_SERVER"], "--device="+sink+".monitor",
+                 "--raw", "--rate=48000", "--channels=2", "--format=float32le",
+                 "--latency-msec=20"], stdout=captured, stderr=subprocess.DEVNULL)
+            warm = subprocess.Popen(
+                ["pacat", "--playback", "--server="+os.environ["PULSE_SERVER"],
+                 "--device="+sink, "--raw", "--rate=48000", "--channels=2",
+                 "--format=s16le", "/dev/zero"], stderr=subprocess.DEVNULL)
+            try:
+                deadline = time.monotonic()+4
+                while os.fstat(captured.fileno()).st_size < 48000*8//4:
+                    assert monitor.poll() is None and warm.poll() is None
+                    assert time.monotonic() < deadline
+                    time.sleep(.02)
+                subprocess.run(["paplay", "--server="+os.environ["PULSE_SERVER"],
+                                "--device="+sink, "--volume=65536", str(reference_path)],
+                               check=True, timeout=8)
+                time.sleep(.5)
+            finally:
+                for child in (warm, monitor):
+                    child.terminate()
+                    child.wait(timeout=3)
+            captured.seek(0)
+            data = captured.read()
+        reference_capture = array.array("f")
+        reference_capture.frombytes(data[:len(data)//8*8])
+        ref_onset = next(i for i in range(len(reference_capture)//2)
+                         if max(abs(reference_capture[2*i]), abs(reference_capture[2*i+1])) > .001)
+        ref_aligned = min(range(max(0,ref_onset-960),ref_onset+961),
+            key=lambda offset: sum((reference_capture[2*(offset+i)+ch]-expected_live[2*i+ch])**2
+                                   for i in probe for ch in (0,1)))
+        assert ref_aligned+96000+4800 <= len(reference_capture)//2
+        ref_errors = [abs(reference_capture[2*ref_aligned+i]-sample)
+                      for i,sample in enumerate(expected_live)]
+        print(f"Timed paplay reference aligned={ref_aligned}, "
+              f"first 960 max={max(ref_errors[:1920]):.6f}, "
+              f"interior max={max(ref_errors[1920:168000]):.6f}, "
+              f"fade max={max(ref_errors[168000:]):.6f}, "
+              f"tail max={max(map(abs, reference_capture[2*(ref_aligned+96000):2*(ref_aligned+100800)])):.6f}",
+              flush=True)
+        def nonzero_bounds(samples, offset):
+            indices = [i for i in range(96000)
+                       if any(samples[2*(i+offset)+ch] != 0 for ch in (0,1))]
+            return indices[0], indices[-1]
+        print("Timed nonzero frame bounds: engine", nonzero_bounds(effect_capture, aligned),
+              "paplay", nonzero_bounds(reference_capture, ref_aligned), flush=True)
+        # The timed output terminates when the callback consumes all frames.
+        # Repeat the genuine v5 path with a different sink latency request;
+        # this can reveal period-dependent buffer loss. It is only a
+        # diagnostic: the original full comparison remains the hard gate.
+        def report_control(label, capture):
+            control_onset = next(i for i in range(len(capture)//2)
+                                 if max(abs(capture[2*i]), abs(capture[2*i+1])) > .001)
+            offset = min(range(max(0, control_onset-960), control_onset+961),
+                key=lambda o: sum((capture[2*(o+i)+ch]-expected_live[2*i+ch])**2
+                                  for i in probe for ch in (0,1)))
+            assert offset+96000+4800 <= len(capture)//2, (label, "short capture", offset, len(capture))
+            residual = [abs(capture[2*offset+i]-sample)
+                        for i, sample in enumerate(expected_live)]
+            print(label, "alignment", offset, "nonzero bounds", nonzero_bounds(capture, offset),
+                  "startup max", max(residual[:1920]), "interior max", max(residual[1920:168000]),
+                  "fade max", max(residual[168000:]), "tail max",
+                  max(map(abs, capture[2*(offset+96000):2*(offset+100800)])), flush=True)
+        fast_capture = array.array("f")
+        _, token = measure(lambda e: effects(e, unity_join, 2, 2, .25, None, 0,
+                               c.byref(window), 1, 0, flags), 1, False, timeline_seconds=2,
+                               captured=fast_capture, warm_latency_ms=5)
+        assert token == 0
+        report_control("Timed v5 low-latency warm control", fast_capture)
+
+        # Independently route the same rendered PCM (before the live master
+        # ramp) through the actual OCF file player, with a silent suffix.
+        # This keeps the SAME two-second audible material and lets the
+        # physical backend consume the ending before later logical expiry.
+        # It deliberately does not pretend to be the v5 timeline timer.
+        padded = Path(folder) / "timed-reference-with-silent-suffix.wav"
+        with wave.open(str(padded), "wb") as out:
+            out.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+            out.writeframes(b"".join(struct.pack("<h", max(-32768, min(32767,
+                round(sample*32768)))) for sample in decoded_effect) + bytes(9600*4))
+        # Leave 100ms silence before the independent 2.1s timed cutoff.
+        # Repeat avoids natural-file EOF credit; state/receipt must stay non-crediting.
+        padded_capture = array.array("f")
+        _, token = measure(lambda e: preview(e, os.fsencode(padded), 1, 2.1, 0),
+                           1, False, captured=padded_capture)
+        assert token == 0
+        report_control("OCF file player with silent-suffix control", padded_capture)
+    assert error < .002 and tail_peak < .002, ('timed PCM/FLAC mismatch', aligned, error, tail_peak)
+    print(f'Complete 96000-frame live/FLAC match including live startup ramp and ending fade: max error {error:.6f}, post-expiry peak {tail_peak:.6f}', flush=True)
     print(f"v5 C1/noise/chime/timer fade: live peaks {live}, FLAC peaks {rendered}, ending {final_peaks}")
 
     # An authored sweep is a separate bounded stereo source. Exercise its
