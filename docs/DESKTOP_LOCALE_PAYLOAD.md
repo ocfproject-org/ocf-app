@@ -13,4 +13,4 @@ Use a disposable source archive and the same pinned source projection used for A
 
 Build Release with `--dart-define=OCF_REGULAR_LOCALE_PAYLOAD=true`, `--dart-define=OCF_APP_VERSION=<version>` and `--dart-define=OCF_APP_BUILD=<build>`. On Windows pass matching native `--build-name` and `--build-number` as usual. Do not set the flag for a plain English target. Existing desktop updater authorization remains independent. After packaging, extract in scratch and apply `verify-desktop-tree` to the actual Flutter assets with the same receipt arguments, verify native executable/version/layout and exercise Settings and English fallback in the packaged app. This is a nonpublication packaging capability; it does not automatically enable locale packs in existing release workflows.
 
-macOS/iOS are not enabled by this change: their native identity and distribution packaging must be validated separately. No localized official audio is implied.
+macOS/iOS use the separate [Apple native bundle binding](APPLE_LOCALE_PAYLOAD.md), not the Linux or Windows native evidence channels. No localized official audio is implied.
