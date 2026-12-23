@@ -119,6 +119,26 @@ References: [Android app updates](https://developer.android.com/google/play/app-
 [Flutter FAQ](https://docs.flutter.dev/resources/faq), and
 [GitHub release API](https://docs.github.com/en/rest/releases/releases).
 
+### Unsigned desktop release inventory and trust
+
+The desktop notice selector covers the marked Ubuntu/Pop!_OS 24.04 amd64
+Debian package (`ocf-preview`) and Windows 11 x64 portable ZIP
+(`ocf_preview.exe`) only. It checks the installed channel, architecture,
+supported OS and update preference; source builds, store builds, unknown
+channels and unsupported platforms are not eligible. The exact published
+release's v1 frozen plan binds its tag, source, version-note digest and alpha
+ordinal. The advertised package SHA-256 must agree with the verified bytes
+of the matching `SHA256SUMS-<platform>.txt`; ambiguous, incomplete,
+wrong-channel or older releases do not qualify. GitHub release metadata and
+its checksum receipt share one first-party trust domain: the digest verifies
+integrity against that publication, not an independent signature or
+permission to execute code. Inventory notices link to the exact human-readable
+release page. The separately implemented Debian handoff and
+[Windows Setup update path](WINDOWS_SETUP_UPDATES.md) have additional local
+package checks and explicit user/OS confirmation; a portable ZIP notice is
+not a Setup offer. These selectors do not establish macOS notarization or
+installed-device validation.
+
 ### GitHub Debian preview handoff
 
 Settings → About OCF shows the manual GitHub check only for the marked,

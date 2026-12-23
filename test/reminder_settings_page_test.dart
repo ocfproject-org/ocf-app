@@ -865,39 +865,45 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(420, 1000));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        final semantics = tester.ensureSemantics();
-        addTearDown(semantics.dispose);
         final store = _MemoryRules();
         final bridge = _FakePlatform()..enabled = true;
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: locale,
-            supportedLocales: const [
-              Locale('en'),
-              Locale('es'),
-              Locale('pt', 'BR'),
-            ],
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            home: ReminderSettingsPage(
-              store: store,
-              platform: bridge,
-              now: () => now,
-              realityOnly: true,
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: const [
+                Locale('en'),
+                Locale('es'),
+                Locale('pt', 'BR'),
+              ],
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              home: ReminderSettingsPage(
+                store: store,
+                platform: bridge,
+                now: () => now,
+                realityOnly: true,
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final location = copy.settingsLocationSemantics(
-          [copy.reminderRealityPath, copy.reminderPath].join(', '),
-        );
-        expect(find.bySemanticsLabel(location), findsOneWidget);
-        if (locale.languageCode != 'en') {
-          expect(find.bySemanticsLabel(
-            'Location: ${copy.reminderRealityPath}, ${copy.reminderPath}',
-          ), findsNothing);
+          );
+          await tester.pumpAndSettle();
+          final location = copy.settingsLocationSemantics(
+            [copy.reminderRealityPath, copy.reminderPath].join(', '),
+          );
+          expect(find.bySemanticsLabel(location), findsOneWidget);
+          if (locale.languageCode != 'en') {
+            expect(
+              find.bySemanticsLabel(
+                'Location: ${copy.reminderRealityPath}, ${copy.reminderPath}',
+              ),
+              findsNothing,
+            );
+          }
+        } finally {
+          semantics.dispose();
         }
         await tester.tap(find.text(copy.reminderChooseChecks));
         await tester.pumpAndSettle();
