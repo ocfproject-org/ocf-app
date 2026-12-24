@@ -10143,6 +10143,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a short name and a one-line instruction for your check.'**
   String get reminderCustomInvalid;
+
   /// No description provided for @backupPrepareSpaceLow.
   ///
   /// In en, this message translates to:
@@ -10178,7 +10179,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough free space to restore. Free at least {extraMiB} MiB, then retry this review. You do not need to open the backup again.'**
   String backupRestoreSpaceRetry(int extraMiB);
-
 }
 
 class _AppLocalizationsDelegate

@@ -10,7 +10,7 @@ out=$(realpath -e -- "$4")
 [[ -d "$out" && -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)" ]]
 cd "$(dirname "$0")/.."
 test "$(git rev-parse HEAD)" = "$source"
-git diff --quiet; git diff --cached --quiet
+git diff --exit-code; git diff --cached --exit-code
 test -z "$(git ls-files --others --exclude-standard)"
 export GIT_NO_REPLACE_OBJECTS=1
 export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$source")
@@ -68,5 +68,5 @@ test "$(dpkg-deb --field "$out/$package" Package)" = ocf-preview
 test "$(dpkg-deb --field "$out/$package" Version)" = "$expected"
 test "$(dpkg-deb --field "$out/$package" Architecture)" = amd64
 (cd "$out"; sha256sum "$package") > "$out/SHA256SUMS.txt"
-git diff --quiet; git diff --cached --quiet
+git diff --exit-code; git diff --cached --exit-code
 printf 'Linux candidate metadata verified: %s %s amd64\n' "$source" "$expected"
