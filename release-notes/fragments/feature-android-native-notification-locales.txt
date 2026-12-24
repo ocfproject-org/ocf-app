@@ -1,0 +1,1 @@
+Marked Android Preview and Play packages with verified native notification locale resources support Spanish and Brazilian Portuguese built-in playback and reminder messages using the app’s language choice. English fallback and personal text are preserved.

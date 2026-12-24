@@ -99,6 +99,8 @@ if [[ -n $locale_payload ]]; then
     "$root" "$locale_payload" --channel github-preview --app-revision "$locale_revision" \
     --version-name "$version" --version-code "$build")
   [[ $locale_digest =~ ^[0-9a-f]{64}$ ]]
+  PYTHONDONTWRITEBYTECODE=1 python3 packaging/stage-android-notification-copy.py \
+    "$root" github-preview "$locale_revision" "$version" "$build" "$locale_digest"
   locale_args=("-Pocf-regular-locale-channel=github-preview"
     "-Pocf-regular-locale-receipt-sha256=$locale_digest"
     "-Pocf-regular-locale-app-revision=$locale_revision")
