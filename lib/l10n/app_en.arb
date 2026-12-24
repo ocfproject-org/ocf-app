@@ -2702,7 +2702,7 @@
   },
   "helpQuickPlaySourceTitle": "Choose audio and a background",
   "helpQuickPlaySource": "Open Play → Quick Play. Choose a Focus bed, Farfield preset, or a saved Library track. On Android, Linux, and Windows, Open an audio file lets you play WAV, FLAC, or MP3 without adding it to the Library. Quick Play does not create a saved session.",
-  "helpQuickPlayOffline": "Download a preset once while connected. The saved preset and audio already in Library work offline.",
+  "helpQuickPlayOffline": "Download a preset once while connected. Numbered Focus beds and their MSS variants are grouped together. The saved preset and audio already in Library work offline.",
   "helpQuickPlayBackground": "Choose pink, brown, or white noise, rain, or ocean surf. Adjust the background volume, or choose No background to hear only your audio.",
   "helpQuickPlayTimerTitle": "Choose when playback stops",
   "helpQuickPlayTimer": "Turn off Loop audio to play once. Choose Play for a duration or End at a time. A duration counts playback time and pauses with the audio. A clock time stays fixed even while paused. Timers can be set up to 24 hours ahead.",
@@ -2905,11 +2905,11 @@
         }
       }
     },
-  "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes, release history and an Open GitHub release button.",
+  "helpPreviewUpdatesScreenshot": "Android Preview update dialog with exact-version notes and the option to download a verified update.",
   "helpPreviewUpdatesCheck": "On the GitHub Android Preview, open Settings → About OCF → App updates and tap Check now. If you installed OCF through Google Play, check for updates there instead.",
   "helpPreviewUpdatesPreferences": "Automatic checks and update notices are separate and both start off. If enabled, checks happen about once a day when you open or return to OCF. Notices appear only inside OCF. Check now works even when both switches are off.",
-  "helpPreviewUpdatesRelease": "The update dialog shows notes for the exact version when available. Release history on GitHub is separate. Open GitHub release opens that version in your browser; it does not download or install the update inside OCF.",
-  "helpPreviewUpdatesKeepData": "Back up and verify your local data first. Get the signed Preview APK from that release and update in place. If Android will not update the existing app, stop. Do not uninstall it or clear its data.",
+  "helpPreviewUpdatesRelease": "The update dialog shows notes for the exact version when available. Choose Download verified update to verify the compatible APK and request installation. If Android has not allowed OCF Preview as an install source, open Android install settings, return to OCF, and tap Download verified update again. On Android 10 or later, Save verified APK to Downloads lets you verify and save the APK instead; Open Downloads opens Files so you can tap it yourself. Android still requires your permission and confirmation. Release history and Open GitHub release remain available.",
+  "helpPreviewUpdatesKeepData": "Back up and verify your local data first. Update in place with the verified signed Preview APK. If Android will not update the existing app, stop. Do not uninstall it or clear its data. Google Play installations update through Google Play.",
   "directUpdateTitle": "App updates",
   "directUpdateAutomatic": "Automatically check for updates",
   "directUpdateNotifications": "Show update notifications",
@@ -3082,7 +3082,7 @@
   "timelineCueTimingHint": "Transition sound follows the actual bed join, which can start before In.",
   "timelineMixEngineUnsupported": "This audio engine does not support silent blocks, background noise, or transition sounds.",
   "timelineOptionalSounds": "Optional timeline sounds",
-  "helpTimelineSounds": "In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block.",
+  "helpTimelineSounds": "In Create → Timeline → Optional timeline sounds, add continuous white, pink, or brown noise and choose a chime or gong for transitions. Both are optional and off by default. To make a timed silent block, set a fixed duration and leave the bed and voice empty. If you turn on continuous noise, it keeps playing during that block. Bed transition fade blends adjacent backgrounds; Auto keeps the previous fade and short blocks or limited audio can shorten longer fades. Speech, Focus sweeps and the ending stay unchanged.",
   "helpTimelineClock": "In and Out show the logical block clock. The transition sound can begin before In if the next bed fades in early. It is not played when the timeline first starts, and seeking into a cue skips the rest of that cue. Playback and FLAC use the same mix.",
   "winUpdateCheck": "Check for Windows updates",
   "winUpdateNone": "No newer Windows setup is available.",
@@ -3125,7 +3125,7 @@
   "labsVisualSourceMeasured": "Measured stereo (experimental)",
   "labsMeasuredUnavailable": "Measured analysis is unavailable on this build.",
   "labsMeasuredWaiting": "Waiting for four seconds of continuous stereo audio…",
-  "labsMeasuredAmbiguous": "Multiple or ambiguous signals. No measured visual control.",
+  "labsMeasuredAmbiguous": "More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.",
   "labsMeasuredNoSignal": "No reliable stereo pair was measured.",
   "labsMeasuredCandidate": "One candidate: left {left} Hz, right {right} Hz, difference {difference} Hz.",
   "labsMeasuredModulation": "Possible amplitude modulation: {rate} Hz.",
@@ -3702,8 +3702,8 @@
     }
   },
   "tourIntroduction": "Start with an official recording or make a session of your own. There’s no account to create.",
-  "tourPlayBody": "Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.",
-  "tourLibraryBody": "Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.",
-  "tourCreateBody": "Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.",
-  "tourSettingsBody": "Choose System, Light or Dark. Manage the audio cache or set where session exports go."
+  "tourPlayBody": "Browse official recordings or use Quick Play for Focus beds and your own audio, with optional looping and background sounds. Where available, open Visualizer from Now Playing. Keep offline saves a copy for later.",
+  "tourLibraryBody": "Add WAV, FLAC or MP3 files from your device. Reuse recordings in custom sessions or affirmations. Your imported audio and recordings stay on this device.",
+  "tourCreateBody": "Build a timeline with reusable blocks, optional background noise, transition sounds, bed fades and timed silent blocks. Or try a Personal Function template and record shared parts once to reuse them.",
+  "tourSettingsBody": "Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store."
 }

@@ -12,11 +12,12 @@ OCF from Google Play, update it through Google Play instead.
 4. **Open GitHub release** opens that exact release in your browser. It does
    not download or install the update inside OCF.
 
-The screenshots show the default Preview workflow. An extra direct-install
-control is available only in explicitly opted-in Android GitHub Preview test
-builds. The final public behavior of that control has not been verified. It
-requires a separate user action and Android confirmation; opening the GitHub
-release does not trigger it.
+Current signed GitHub Preview packages include **Download verified update**.
+The compatible APK is verified before requesting Android installation. The
+public Alpha.273 Preview detected Alpha.277 on a clean API 36 emulator and
+showed the install-source and manual Downloads alternatives when permission
+was absent. An explicit user action and Android confirmation are still
+required; opening the GitHub release does not start installation.
 
 If Android has not allowed OCF Preview to request installations, choose
 **Open Android install settings** to grant or decline that permission.

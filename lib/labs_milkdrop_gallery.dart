@@ -522,9 +522,9 @@ class _Copy {
     'Os visuais originais podem piscar rapidamente',
   );
   String get motionDisclosure => _text(
-    'Eyes Open is optional. If the presets are missing, starting downloads about 5 MB from projectM on GitHub for offline use.',
-    'Eyes Open es opcional. Si faltan los ajustes, al iniciar se descargan unos 5 MB de projectM en GitHub para usarlos sin conexión.',
-    'O Eyes Open é opcional. Se as predefinições estiverem faltando, iniciar baixa cerca de 5 MB do projectM no GitHub para uso offline.',
+    'The Visualizer is optional. If the presets are missing, starting downloads about 5 MB from projectM on GitHub for offline use.',
+    'El Visualizador es opcional. Si faltan los ajustes, al iniciar se descargan unos 5 MB de projectM en GitHub para usarlos sin conexión.',
+    'O Visualizador é opcional. Se as predefinições estiverem faltando, iniciar baixa cerca de 5 MB do projectM no GitHub para uso offline.',
   );
   String get motionNotNow => _text('Not now', 'Ahora no', 'Agora não');
   String get motionStart =>
@@ -545,9 +545,9 @@ class _Copy {
       _text('Still preview', 'Vista fija', 'Prévia estática');
   String get selectHelp => labsOriginalMotion
       ? _text(
-          'Choose a preset to start the original animation and rotate through the pack. Some presets flash rapidly. You can pause animation or turn rotation off.',
-          'Elige un ajuste para iniciar la animación original y recorrer la colección. Algunos ajustes parpadean rápidamente. Puedes pausar la animación o desactivar la rotación.',
-          'Escolha uma predefinição para iniciar a animação original e percorrer a coleção. Algumas piscam rapidamente. Você pode pausar a animação ou desativar a rotação.',
+          'Choose a preset to start the original animation and rotate through the pack. Some presets flash rapidly. You can pause animation or turn rotation off. If your build offers Visual source, Audio, Independent signal and Focus profile reference may react differently to a preset. Measured stereo only controls the visual input when a single reliable pair is found. Smooth flow uses its own animation instead of a MilkDrop preset.',
+          'Elige un ajuste para iniciar la animación original y recorrer la colección. Algunos ajustes parpadean rápidamente. Puedes pausar la animación o desactivar la rotación. Si tu versión ofrece Fuente visual, Audio, Señal independiente y Referencia de perfil Focus pueden reaccionar de forma distinta a un ajuste. Estéreo medido solo controla las imágenes si se encuentra un único par fiable. Flujo suave usa su propia animación en vez de un ajuste de MilkDrop.',
+          'Escolha uma predefinição para iniciar a animação original e percorrer a coleção. Algumas piscam rapidamente. Você pode pausar a animação ou desativar a rotação. Se sua versão oferece Fonte visual, Áudio, Sinal independente e Referência de perfil Focus podem reagir de forma diferente a uma predefinição. Estéreo medido só controla as imagens quando encontra um único par confiável. Fluxo suave usa sua própria animação em vez de uma predefinição do MilkDrop.',
         )
       : _text(
           'Search by preset name and tap one for a still preview. Original MilkDrop motion and rotation are not enabled while visual output is being reviewed. The timer still rotates the built-in visuals when you choose them.',
@@ -555,9 +555,9 @@ class _Copy {
           'Busque pelo nome e toque em uma predefinição para ver uma imagem estática. O movimento e a rotação das predefinições originais estão desativados durante a revisão visual. O temporizador ainda alterna as opções integradas quando você as escolhe.',
         );
   String get setupHelp => _text(
-    'Start any audio in OCF, then open Eyes Open from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. You can close Eyes Open while it downloads. Your audio keeps playing, and OCF shows a brief message when the presets are verified and ready.',
-    'Reproduce cualquier audio en OCF y abre Eyes Open desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Puedes cerrar Eyes Open durante la descarga. El audio sigue sonando y OCF muestra un aviso breve cuando los ajustes están verificados y listos.',
-    'Reproduza qualquer áudio no OCF e abra o Eyes Open pela tela Reproduzindo. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Você pode fechar o Eyes Open durante o download. O áudio continua tocando e o OCF mostra um aviso breve quando as predefinições estão verificadas e prontas.',
+    'Start any audio in OCF, then open Visualizer from Now Playing. The first time you open it, OCF downloads the verified Original preset and texture pack from projectM on GitHub (about 5 MB). It works offline after the download. You can close the Visualizer while it downloads. Your audio keeps playing, and OCF shows a brief message when the presets are verified and ready.',
+    'Reproduce cualquier audio en OCF y abre Visualizador desde En reproducción. La primera vez, OCF descarga desde projectM en GitHub el paquete verificado de ajustes originales y texturas (unos 5 MB). Después de descargarlo, funciona sin conexión. Puedes cerrar el Visualizador durante la descarga. El audio sigue sonando y OCF muestra un aviso breve cuando los ajustes están verificados y listos.',
+    'Reproduza qualquer áudio no OCF e abra o Visualizador em Em reprodução. Na primeira vez, o OCF baixa do projectM no GitHub o pacote verificado de predefinições originais e texturas (cerca de 5 MB). Depois do download, ele funciona offline. Você pode fechar o Visualizador durante o download. O áudio continua tocando e o OCF mostra um aviso breve quando as predefinições estão verificadas e prontas.',
   );
   String get fullscreenHelp => _text(
     'The controls hide after a few seconds in full screen. Tap the scene to show them, or swipe from an edge to reveal Android’s system bars temporarily. Use Back or the exit button to return to the inline view.',

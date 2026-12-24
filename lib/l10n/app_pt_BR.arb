@@ -63,7 +63,7 @@
   "labsVisualSourceMeasured": "Estéreo medido (experimental)",
   "labsMeasuredUnavailable": "A análise medida não está disponível nesta versão.",
   "labsMeasuredWaiting": "Aguardando quatro segundos de áudio estéreo contínuo…",
-  "labsMeasuredAmbiguous": "Sinais múltiplos ou ambíguos. Sem controle visual medido.",
+  "labsMeasuredAmbiguous": "Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.",
   "labsMeasuredNoSignal": "Não foi medido um par estéreo confiável.",
   "labsMeasuredCandidate": "Um candidato: esquerda {left} Hz, direita {right} Hz, diferença {difference} Hz.",
   "labsMeasuredModulation": "Possível modulação de amplitude: {rate} Hz.",

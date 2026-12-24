@@ -308,6 +308,7 @@ final _appGuides = [
     _nativeSection('visualizer', 'Use the optional Visualizer', [
       'If your build shows Visualizer in Now Playing, you can open it while any audio is playing. Visuals are optional. Before the first use, read the flashing-motion notice and choose whether to start. Closing the Visualizer leaves the current audio playing.',
       'After you choose to start, Original MilkDrop downloads once and can be used offline when the pack is ready. Choose a preset or set a rotation interval in the gallery. Tap the full-screen visual to reveal controls again, or go back to return to Now Playing.',
+      'Where Visual source is available, Audio follows the playback signal. Independent signal animates MilkDrop without following the audio, while Smooth flow uses its own animation. Focus profile reference is a manually selected slow reference, not phase-synced to the bed. Measured stereo is experimental and waits if there is no reliable measurement or reports multiple candidate pairs in layered audio. In that case, choose another visual source. These options affect visuals only, not audio.',
     ]),
   ]),
   _nativeGuide('app-stereo', 'Check your headphones', [
@@ -378,6 +379,7 @@ final _appGuides = [
   _nativeGuide('app-backup', 'Back up or restore app data', [
     _nativeSection('safe-restore', 'Review before restoring', [
       'Tap Prepare an app backup and review what to include. Choose save location before preparation. OCF prepares, saves, and verifies the file there without a second picker, then shows you where it went. Keep the file private because it can contain your own settings and recordings.',
+      'On Android, if notifications are allowed, a silent completion notice opens the verified backup details, even after OCF restarts. The filename and provider stay hidden on a private lock screen. A blocked or disabled notification does not prevent saving.',
       'Choose All portable data when you want to restore My Morning pins from a full backup. Review what will enter your Library before you confirm. If an older backup only brought back the audio, choose that voice recording in Record affirmations and save it with the My Morning pin enabled.',
     ]),
   ]),

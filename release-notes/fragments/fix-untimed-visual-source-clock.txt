@@ -1,0 +1,1 @@
+Fixed Smooth flow freezing and the independent visual signal staying at a fixed phase during untimed mixed or looped playback; visuals now use an active-render fallback clock without changing playback.

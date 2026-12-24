@@ -98,6 +98,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   bool _pcmBusy = false, _presetBusy = false;
   ExperimentalVisualSource _source = ExperimentalVisualSource.audio;
   double _flowPosition = 0;
+  // Mixed/looped playback may have neither a seekable track nor timeline clock.
+  // Keep a visual-only elapsed clock while a source is actively rendering.
+  double _untrackedVisualPosition = 0;
   VisualFocusReference? _reference;
   final _referenceClock = Stopwatch();
   final _measuredClock = Stopwatch();
@@ -171,6 +174,13 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   double get _playbackPosition =>
       widget.readPositionSeconds?.call() ?? widget.positionSeconds;
 
+  double get _visualPosition {
+    final position = _playbackPosition;
+    return position.isFinite && position >= 0
+        ? position
+        : _untrackedVisualPosition;
+  }
+
   Future<void> _showVisualSources() async {
     if (_menuOpen.value) return;
     final words = ocfStrings(context);
@@ -237,8 +247,9 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
   }
 
   void _setSource(ExperimentalVisualSource source) {
+    if (_source != source) _untrackedVisualPosition = 0;
     _source = source;
-    _flowPosition = _playbackPosition;
+    _flowPosition = _visualPosition;
     _audio?.enable(_running && source == ExperimentalVisualSource.audio);
     _sync();
     _changed();
@@ -279,12 +290,13 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
         oldWidget.measuredSeeking != widget.measuredSeeking)
       _sync();
     if (_source == ExperimentalVisualSource.flow &&
+        widget.audioPlaying &&
         _foreground &&
         !_reduced &&
         !_held &&
         (_fullScreen != null || _inlineVisible) &&
         oldWidget.positionSeconds != widget.positionSeconds) {
-      _flowPosition = _playbackPosition;
+      _flowPosition = _visualPosition;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _fullScreen != null) _changes.value++;
       });
@@ -485,9 +497,12 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
     if (!renderFlow) {
       _flowFrames?.cancel();
       _flowFrames = null;
-    } else {
-      _flowFrames ??= Timer.periodic(const Duration(milliseconds: 33), (_) {
-        final position = _playbackPosition;
+    } else if (_flowFrames == null) {
+      var previousTick = 0;
+      _flowFrames = Timer.periodic(const Duration(milliseconds: 33), (timer) {
+        _untrackedVisualPosition += (timer.tick - previousTick) * .033;
+        previousTick = timer.tick;
+        final position = _visualPosition;
         if (position == _flowPosition) return;
         _flowPosition = position;
         _changed();
@@ -512,10 +527,14 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
       _audio?.enable(running && _source == ExperimentalVisualSource.audio);
       _frames?.cancel();
       if (running) {
-        _frames = Timer.periodic(
-          const Duration(milliseconds: 33),
-          (_) => unawaited(_frame()),
-        );
+        var previousTick = 0;
+        _frames = Timer.periodic(const Duration(milliseconds: 33), (timer) {
+          if (_source == ExperimentalVisualSource.independent) {
+            _untrackedVisualPosition += (timer.tick - previousTick) * .033;
+          }
+          previousTick = timer.tick;
+          unawaited(_frame());
+        });
       }
       _armRotation();
     }
@@ -546,13 +565,13 @@ class _LabsProjectMInlineState extends State<LabsProjectMInline>
                 (pair.rightHz - pair.leftHz).abs(),
               ),
       ExperimentalVisualSource.independent => independentVisualPcm(
-        _playbackPosition,
+        _visualPosition,
       ),
       ExperimentalVisualSource.reference =>
         _reference?.analysisFrame(
               _referenceClock.elapsedMicroseconds / 1000000,
             ) ??
-            independentVisualPcm(_playbackPosition),
+            independentVisualPcm(_visualPosition),
       ExperimentalVisualSource.audio => _audio?.read(),
       ExperimentalVisualSource.flow => null,
     };

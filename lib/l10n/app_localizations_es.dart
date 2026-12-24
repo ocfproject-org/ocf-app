@@ -4830,7 +4830,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpQuickPlayOffline =>
-      'Descarga el ajuste una vez con conexión. El ajuste guardado y el audio que ya está en la Biblioteca funcionan sin conexión.';
+      'Descarga el ajuste una vez con conexión. Las bases de Focus numeradas y sus variantes MSS se agrupan juntas. El ajuste guardado y el audio que ya está en la Biblioteca funcionan sin conexión.';
 
   @override
   String get helpQuickPlayBackground =>
@@ -5192,7 +5192,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesScreenshot =>
-      'Cuadro de actualización de Android Preview con las notas de esa versión, el historial de versiones y un botón para abrir la versión en GitHub.';
+      'Cuadro de actualización de Android Preview con las notas de la versión exacta y la opción de descargar una actualización verificada.';
 
   @override
   String get helpPreviewUpdatesCheck =>
@@ -5204,11 +5204,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPreviewUpdatesRelease =>
-      'El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. El historial de versiones en GitHub se consulta por separado. Al abrir la versión en GitHub, se abre esa versión en el navegador; OCF no descarga ni instala la actualización.';
+      'El cuadro de diálogo muestra las notas de la versión exacta cuando están disponibles. Elige descargar la actualización verificada para comprobar el APK compatible y solicitar la instalación. Si Android no ha autorizado OCF Preview como fuente de instalación, abre los ajustes de instalación de Android, vuelve a OCF y toca de nuevo la opción de descargar la actualización verificada. En Android 10 o posterior, puedes guardar el APK verificado en Descargas y abrir Descargas en Archivos para tocarlo tú mismo. Android sigue solicitando tu permiso y confirmación. El historial y el enlace a la versión en GitHub siguen disponibles.';
 
   @override
   String get helpPreviewUpdatesKeepData =>
-      'Primero, crea y verifica una copia de seguridad de tus datos locales. Descarga el APK firmado de Preview de esa versión y actualiza la app instalada. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos.';
+      'Primero, crea y verifica una copia de seguridad de tus datos locales. Actualiza la app instalada con el APK firmado y verificado de Preview. Si Android no permite actualizarla, detente. No la desinstales ni borres sus datos. Las instalaciones de Google Play se actualizan desde Google Play.';
 
   @override
   String get directUpdateTitle => 'Actualizaciones de la app';
@@ -5507,7 +5507,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpTimelineSounds =>
-      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque.';
+      'En Crear → Secuencia → Sonidos opcionales de la secuencia, puedes añadir ruido blanco, rosa o marrón continuo y elegir una campanilla o un gong para las transiciones. Ambas opciones están desactivadas al principio. Para crear un bloque en silencio, fija su duración y deja vacíos el fondo y la voz. Si activas el ruido continuo, seguirá sonando durante ese bloque. El fundido entre bases mezcla fondos contiguos; Automático conserva el fundido anterior y los bloques cortos o el audio limitado pueden acortar los fundidos más largos. La voz, los barridos de Focus y el final no cambian.';
 
   @override
   String get helpTimelineClock =>
@@ -5650,7 +5650,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Hay señales múltiples o ambiguas. No se aplica el control visual medido.';
+      'Hay varias señales estéreo posibles o una medición incierta. Elige otra fuente visual para este audio.';
 
   @override
   String get labsMeasuredNoSignal => 'No se detectó un par estéreo fiable.';
@@ -6679,17 +6679,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourPlayBody =>
-      'Explora las grabaciones oficiales y elige Reproducir la última edición. Guarda para escuchar sin conexión solo si quieres conservar una copia para más tarde.';
+      'Explora grabaciones oficiales o usa Reproducción rápida con bases de Focus y tu propio audio, con repetición y sonidos de fondo opcionales. Cuando esté disponible, abre Visualizador desde En reproducción. Guarda para escuchar sin conexión si quieres conservar una copia.';
 
   @override
   String get tourLibraryBody =>
-      'Añade archivos WAV, FLAC o MP3 de tu dispositivo. El audio importado y las grabaciones se quedan en este dispositivo.';
+      'Añade archivos WAV, FLAC o MP3 de tu dispositivo. Reutiliza grabaciones en sesiones personalizadas o afirmaciones. El audio importado y las grabaciones se quedan en este dispositivo.';
 
   @override
   String get tourCreateBody =>
-      'Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez los fragmentos compartidos y vuelve a usarlos.';
+      'Crea una secuencia con bloques reutilizables, ruido de fondo opcional, sonidos de transición, fundidos entre bases y bloques en silencio con duración fija. O prueba una plantilla de función personal y graba los fragmentos compartidos una sola vez para reutilizarlos.';
 
   @override
   String get tourSettingsBody =>
-      'Elige Sistema, Claro u Oscuro. Gestiona la caché de audio o elige dónde se guardan las sesiones exportadas.';
+      'Elige la apariencia o el idioma de la app si está disponible. Gestiona descargas, recordatorios, copias de seguridad y exportaciones. Las versiones Preview de GitHub pueden buscar actualizaciones en Acerca de OCF; las instaladas desde una tienda se actualizan allí.';
 }
