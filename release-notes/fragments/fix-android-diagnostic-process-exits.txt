@@ -1,1 +1,1 @@
-Android 11 and later: reviewed issue reports can include recent system-reported OCF crashes, ANRs or other abnormal process exits, even if the app closed before saving its own log. Only bounded reason codes, approximate ages and applicable signal numbers are included; no raw traces, other apps, or automatic sharing.
+Android 11+: reviewed reports include recent system-reported OCF crashes, ANRs and other abnormal exits even if the app log is incomplete. Only reason, approximate age and signal are included; no raw traces or automatic sharing.
