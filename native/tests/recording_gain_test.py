@@ -327,45 +327,114 @@ with tempfile.TemporaryDirectory(prefix="ocf-gain-fixture-") as folder:
     assert all(p < .09 for p in final_peaks), final_peaks
     print(f"v5 C1/noise/chime/timer fade: live peaks {live}, FLAC peaks {rendered}, ending {final_peaks}")
 
-    # Verify that automatic output teardown does not discard the final
-    # callback's queued frames. Two different monitor latency requests
-    # must preserve the entire deterministic steady segment and fade,
-    # with only zero energy after the exact sample-clock timer boundary.
-    # Startup monitor loss also occurs with paplay on this hosted sink;
-    # the complementary callback unit test checks the full master ramp
-    # sample by sample before device buffering, not merely the monitor.
+    # Verify the complete post-master-ramp output and ending through the
+    # actual device at two warm-stream latency requests. The strict
+    # callback-level unit test independently verifies every frame of the
+    # master ramp and fade before any device buffering. A Pulse monitor can
+    # miss initial frames even with paplay, so do not call a capture of
+    # leading silence proof of those physical startup frames.
     exported = array.array("f", (int.from_bytes(pcm[i:i+3], "little", signed=True) / 8388608
                                  for i in range(0, len(pcm), 3)))
+    expected_live = array.array("f", (sample * min(1., (i//2+1)/960)
+                                      for i, sample in enumerate(exported)))
     probe = (*range(1920, 3000, 17), *range(21600, 23100, 17),
              *range(48000, 49500, 17), *range(86400, 87900, 17))
 
-    def verify_ending(samples, label):
+    def verify_capture(samples, label):
         onset = next(i for i in range(len(samples)//2)
                      if max(abs(samples[2*i]), abs(samples[2*i+1])) > .001)
         candidates = range(max(0, onset-960), onset+961)
         aligned = min(candidates, key=lambda offset: sum(
-            (samples[2*(offset+i)+ch] - exported[2*i+ch])**2
+            (samples[2*(offset+i)+ch] - expected_live[2*i+ch])**2
             for i in probe for ch in (0, 1)))
         end = aligned + 96000
         assert end + 4800 <= len(samples)//2, (label, "incomplete capture", aligned, len(samples))
-        startup = max(abs(samples[2*aligned+i] - exported[i] * min(1., (i//2+1)/960))
-                      for i in range(1920))
-        steady = max(abs(samples[2*aligned+i] - exported[i])
-                     for i in range(1920, 168000))
-        fade = max(abs(samples[2*aligned+i] - exported[i])
-                   for i in range(168000, 192000))
+        errors = [abs(samples[2*aligned+i] - sample)
+                  for i, sample in enumerate(expected_live)]
+        nonzero = [i for i in range(96000)
+                   if any(samples[2*(aligned+i)+ch] != 0 for ch in (0, 1))]
+        first, last = nonzero[0], nonzero[-1]
+        assert first < 960, (label, "no observed startup ramp", first)
+        startup = max(errors[:1920])
+        observed = max(errors[2*first:1920])
+        steady = max(errors[1920:168000])
+        fade = max(errors[168000:])
         tail = max(map(abs, samples[2*end:2*(end+4800)]))
-        print(f"{label}: alignment={aligned}, startup diagnostic={startup:.6f}, "
+        print(f"{label}: alignment={aligned}, nonzero frames={first}:{last}, "
+              f"startup diagnostic={startup:.6f}, observed ramp={observed:.6f}, "
               f"steady={steady:.6f}, fade={fade:.6f}, post-expiry={tail:.6f}", flush=True)
-        assert steady < .002 and fade < .002 and tail < .002, (label, steady, fade, tail)
+        # The only interval not proved via monitor is contiguous leading
+        # zero PCM before the first observed frame, strictly within 20ms.
+        # Missing or incorrect samples from that frame onward fail, including
+        # the observed ramp, every steady/fade sample and 100ms terminal silence.
+        assert observed < .002 and steady < .002 and fade < .002 and tail < .002, (
+            label, observed, steady, fade, tail)
+        return startup, first
 
-    verify_ending(effect_capture, "Timed v5 output")
+    def reference_capture(warm_latency_ms):
+        # Independently play the exact same modeled two seconds through
+        # paplay (16-bit quantization, unity sink volume). No OCF timeline
+        # or output teardown participates in this control.
+        reference_path = Path(folder) / "timed-reference.wav"
+        with wave.open(str(reference_path), "wb") as out:
+            out.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+            out.writeframes(b"".join(struct.pack("<h", max(-32768, min(32767,
+                round(sample*32768)))) for sample in expected_live))
+        with tempfile.TemporaryFile() as capture:
+            monitor = subprocess.Popen(
+                ["parec", "--server="+os.environ["PULSE_SERVER"], "--device="+sink+".monitor",
+                 "--raw", "--rate=48000", "--channels=2", "--format=float32le",
+                 "--latency-msec=20"], stdout=capture, stderr=subprocess.DEVNULL)
+            warm = None
+            try:
+                warm_arguments = ["pacat", "--playback", "--server="+os.environ["PULSE_SERVER"],
+                                  "--device="+sink, "--raw", "--rate=48000", "--channels=2",
+                                  "--format=s16le"]
+                if warm_latency_ms is not None:
+                    warm_arguments.append("--latency-msec="+str(warm_latency_ms))
+                warm = subprocess.Popen(warm_arguments + ["/dev/zero"], stderr=subprocess.DEVNULL)
+                deadline = time.monotonic()+4
+                while os.fstat(capture.fileno()).st_size < 48000*8//4:
+                    assert monitor.poll() is None and warm.poll() is None
+                    assert time.monotonic() < deadline, "No reference monitor pre-roll"
+                    time.sleep(.02)
+                subprocess.run(["paplay", "--server="+os.environ["PULSE_SERVER"],
+                                "--device="+sink, "--volume=65536", str(reference_path)],
+                               check=True, timeout=8)
+                time.sleep(.5)
+                assert monitor.poll() is None
+            finally:
+                for child in (warm, monitor):
+                    if child is not None:
+                        child.terminate()
+                        child.wait(timeout=3)
+            capture.seek(0)
+            data = capture.read()
+        result = array.array("f")
+        result.frombytes(data[:len(data)//8*8])
+        return result
+
+    def compare_startup(label, capture, warm_latency_ms=None):
+        startup, first = verify_capture(capture, label)
+        ref_startup, ref_first = verify_capture(reference_capture(warm_latency_ms),
+                                                label + " independent paplay")
+        print(f"{label}: startup residual engine={startup:.6f} (first {first}), "
+              f"paplay={ref_startup:.6f} (first {ref_first}). "
+              "Any unobserved leading frames remain outside monitor proof; "
+              "full generated startup is checked by the callback unit.", flush=True)
+        if startup >= .002 and ref_startup >= .002:
+            print("Independent paplay also lost leading monitor frames.", flush=True)
+        elif startup >= .002:
+            print("This reference did not reproduce the startup discrepancy; "
+                  "earliest engine transport samples remain unproven.", flush=True)
+
+    compare_startup("Timed v5 output", effect_capture)
     low_latency_capture = array.array("f")
     _, token = measure(lambda e: effects(e, unity_join, 2, 2, .25,
                        None, 0, c.byref(window), 1, 0, flags), 1, False,
                        timeline_seconds=2, captured=low_latency_capture, warm_latency_ms=5)
     assert token == 0
-    verify_ending(low_latency_capture, "Timed v5 low-latency output")
+    compare_startup("Timed v5 low-latency output", low_latency_capture, warm_latency_ms=5)
 
     # An authored sweep is a separate bounded stereo source. Exercise its
     # real v5 callback while the full 34-second envelope is rendered offline.
