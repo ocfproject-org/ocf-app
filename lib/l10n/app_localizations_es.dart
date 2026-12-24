@@ -6204,6 +6204,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Escribe un nombre corto y una instrucción de una sola línea para la prueba.';
+
   @override
   String get backupPrepareSpaceLow =>
       'No hay suficiente espacio libre para preparar esta copia de seguridad. Libera espacio e inténtalo de nuevo.';
@@ -6228,7 +6229,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String backupRestoreSpaceRetry(int extraMiB) {
     return 'No hay suficiente espacio libre para restaurar. Libera al menos $extraMiB MiB y vuelve a intentar la restauración desde esta revisión. No hace falta volver a abrir la copia de seguridad.';
   }
-
 
   @override
   String get workingMixSaved => 'Mezcla guardada en este dispositivo.';

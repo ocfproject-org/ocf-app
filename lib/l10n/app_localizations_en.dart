@@ -6076,6 +6076,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Enter a short name and a one-line instruction for your check.';
+
   @override
   String get backupPrepareSpaceLow =>
       'Not enough free space to prepare this backup. Free up space and try again.';
@@ -6100,7 +6101,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupRestoreSpaceRetry(int extraMiB) {
     return 'Not enough free space to restore. Free at least $extraMiB MiB, then retry this review. You do not need to open the backup again.';
   }
-
 
   @override
   String get workingMixSaved => 'Mix saved on this device.';
