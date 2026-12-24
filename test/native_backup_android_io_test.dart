@@ -27,13 +27,34 @@ void main() {
 
   const streamId = '12345678-1234-1234-1234-123456789abc';
 
+  test('restore reads fresh app-private capacity without a path', () async {
+    int? free = 0;
+    var requests = 0;
+    reply((call) async {
+      expect(call.method, 'nativeBackupRestoreAvailableBytes');
+      expect(call.arguments, isNull);
+      requests++;
+      return free;
+    });
+    expect(await documents.availableRestoreBytes(), 0);
+    free = 9 * 1024 * 1024 * 1024;
+    expect(await documents.availableRestoreBytes(), free);
+    free = null;
+    await expectLater(documents.availableRestoreBytes(), throwsFormatException);
+    expect(requests, 3);
+  });
+
   test('stream reads bounded chunks and closes only its own handle', () async {
     var reads = 0;
     var closes = 0;
     reply((call) async {
       switch (call.method) {
         case 'pickNativeBackupStream':
-          return {'id': streamId, 'name': 'selected.ocfbackup'};
+          return {
+            'id': streamId,
+            'name': 'selected.ocfbackup',
+            'maxStagedBytes': 4096,
+          };
         case 'readNativeBackupStream':
           expect(call.arguments, {'id': streamId, 'maximum': 65536});
           return Uint8List.fromList(++reads == 1 ? [1, 2, 3] : []);
@@ -47,6 +68,7 @@ void main() {
     });
     final stream = (await documents.pickStream())!;
     expect(stream.name, 'selected.ocfbackup');
+    expect(stream.maxStagedBytes, 4096);
     await expectLater(stream.read(65537), throwsFormatException);
     expect(await stream.read(65536), [1, 2, 3]);
     expect(await stream.read(65536), isEmpty);
@@ -67,7 +89,11 @@ void main() {
       reply((call) async {
         switch (call.method) {
           case 'pickNativeBackupStream':
-            return {'id': streamId, 'name': 'chosen.ocfbackup'};
+            return {
+              'id': streamId,
+              'name': 'chosen.ocfbackup',
+              'maxStagedBytes': 4096,
+            };
           case 'readNativeBackupStream':
             expect(call.arguments, {'id': streamId, 'maximum': 1});
             return Uint8List.fromList(offset++ == 0 ? [42] : []);
@@ -98,6 +124,28 @@ void main() {
       expect(await root.list().toList(), isEmpty);
     },
   );
+
+  test('full picker rejects missing or invalid space and closes once', () async {
+    var closes = 0;
+    for (final budget in [null, 0, -1, 1 << 50, '4096']) {
+      reply((call) async {
+        if (call.method == 'pickNativeBackupStream') {
+          expect(call.arguments, isNull);
+          return {
+            'id': streamId,
+            'name': 'provider.ocfbackup',
+            if (budget != null) 'maxStagedBytes': budget,
+          };
+        }
+        expect(call.method, 'closeNativeBackupStream');
+        expect(call.arguments, {'id': streamId});
+        closes++;
+        return null;
+      });
+      await expectLater(documents.pickStream(), throwsFormatException);
+    }
+    expect(closes, 5);
+  });
 
   test('selective picker requires the native scratch-space budget', () async {
     int? budget = 4096;
@@ -145,7 +193,11 @@ void main() {
 
       reply(
         (call) async => call.method == 'pickNativeBackupStream'
-            ? {'id': streamId, 'name': 'valid.ocfbackup'}
+            ? {
+                'id': streamId,
+                'name': 'valid.ocfbackup',
+                'maxStagedBytes': 4096,
+              }
             : Uint8List(2),
       );
       final stream = (await documents.pickStream())!;

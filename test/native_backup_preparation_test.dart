@@ -10,6 +10,66 @@ import 'package:ocf_preview/native_backup_ready_receipt.dart';
 import 'package:ocf_preview/portable_store_access.dart';
 
 void main() {
+  test('full provider intake checks its index before staging bytes', () async {
+    final root = Directory.systemTemp.createTempSync('ocf-job-budget-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final source = Directory(root.path + '/source')..createSync();
+    final target = Directory(root.path + '/target')..createSync();
+    final work = Directory(root.path + '/work')..createSync();
+    const payload = 'light\n';
+    File(source.path + '/appearance-v1.txt').writeAsStringSync(payload);
+    final retained = File(target.path + '/welcome-v1-dismissed')
+      ..writeAsStringSync('1\n');
+    final backup = await prepareNativeBackup(source: source, workParent: root);
+    final job = NativeBackupPreparation(target: target, retainReady: true);
+    addTearDown(job.close);
+    var alerts = 0;
+    var bytesRead = 0;
+    Future<void> openWith(int limit) async {
+      final input = await backup.file.open();
+      try {
+        await job.prepareForward(
+          readNext: (maximum) async {
+            final bytes = await input.read(maximum);
+            bytesRead += bytes.length;
+            return bytes;
+          },
+          maxStagedBytes: limit,
+          workParent: () async => work,
+          notifyWhenReady: () async {
+            alerts++;
+          },
+        );
+      } finally {
+        await input.close();
+      }
+    }
+
+    await expectLater(
+      openWith(payload.length - 1),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('Not enough free space'),
+        ),
+      ),
+    );
+    expect(bytesRead, backup.file.lengthSync() - payload.length);
+    expect(job.failureKind, NativeBackupPreparationFailure.space);
+    expect(job.review, isNull);
+    expect(alerts, 0);
+    expect(work.listSync(), isEmpty);
+    expect(retained.readAsStringSync(), '1\n');
+
+    await openWith(payload.length);
+    expect(job.review, isNotNull);
+    expect(alerts, 1);
+    expect(File(target.path + '/appearance-v1.txt').existsSync(), isFalse);
+    await job.discardReview();
+    expect(work.listSync(), isEmpty);
+  });
+
   test(
     'observers can reattach; review never restores until explicitly applied',
     () async {

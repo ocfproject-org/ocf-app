@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'native_backup_inventory.dart';
+import 'native_backup_space.dart';
 
 typedef NativeBackupByteProgress = void Function(int completed, int total);
 
@@ -310,9 +311,10 @@ final class NativeBackupArchive {
           (maxStagedBytes < 0 ||
               selected.entries.values.fold(0, (n, row) => n + row.size) >
                   maxStagedBytes)) {
-        throw const FormatException(
-          'The selected backup files exceed the staging limit.',
-        );
+        if (selectPaths == null) {
+          throw const NativeBackupSpaceException.intake();
+        }
+        throw const NativeBackupSpaceException.selectedLimit();
       }
       var copied = 0;
       var lastReport = 0;

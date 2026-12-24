@@ -81,7 +81,12 @@ public final class BackupDocumentTransferCheck {
         long gb = 1024L * 1024 * 1024;
         long reserve = 8L * 1024 * 1024;
         rejects(() -> transfer.streamStagingBudget(5 * gb, gb, false));
-        require(transfer.streamStagingBudget(5 * gb, 5 * gb, false) == null);
+        require(transfer.streamStagingBudget(5 * gb, 5 * gb, false) == 5 * gb - reserve);
+        // Unknown provider size is still bounded by private staging headroom.
+        require(transfer.streamStagingBudget(null, gb, false) == gb - reserve);
+        require(transfer.streamStagingBudget(0L, gb, false) == gb - reserve);
+        require(transfer.streamStagingBudget(null, 100 * gb, false) == BackupDocumentTransfer.MaxBytes);
+        rejects(() -> transfer.streamStagingBudget(null, reserve, false));
         long selectedBudget = transfer.streamStagingBudget(5 * gb, gb, true);
         require(selectedBudget == (gb - reserve) / 2);
         require(transfer.streamStagingBudget(null, gb, true) == selectedBudget);

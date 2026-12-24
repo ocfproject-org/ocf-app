@@ -10143,6 +10143,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a short name and a one-line instruction for your check.'**
   String get reminderCustomInvalid;
+  /// No description provided for @backupPrepareSpaceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space to prepare this backup. Free up space and try again.'**
+  String get backupPrepareSpaceLow;
+
+  /// No description provided for @backupSelectedSpaceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected backup files exceed the staging limit.'**
+  String get backupSelectedSpaceLimit;
+
+  /// No description provided for @backupPrepareSpaceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check space to prepare this backup.'**
+  String get backupPrepareSpaceUnavailable;
+
+  /// No description provided for @backupPrepareSelectedSpaceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check space to prepare the selected backup items.'**
+  String get backupPrepareSelectedSpaceUnavailable;
+
+  /// No description provided for @backupRestoreSpaceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check space to restore this backup. Try this review again.'**
+  String get backupRestoreSpaceUnavailable;
+
+  /// No description provided for @backupRestoreSpaceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space to restore. Free at least {extraMiB} MiB, then retry this review. You do not need to open the backup again.'**
+  String backupRestoreSpaceRetry(int extraMiB);
+
 }
 
 class _AppLocalizationsDelegate
