@@ -19,6 +19,7 @@ import 'package:ocf_preview/personal_function_page.dart';
 import 'package:ocf_preview/personal_plan.dart';
 import 'package:ocf_preview/practice_reader.dart';
 import 'package:ocf_preview/recording.dart';
+import 'package:ocf_preview/regular_function_transcript.dart';
 import 'package:ocf_preview/regular_guide_preview.dart';
 import 'package:ocf_preview/regular_locale_admission.dart';
 import 'package:ocf_preview/regular_locale_pins.dart';
@@ -447,6 +448,41 @@ void main() {
       nav.pop();
       await t.pump();
       await t.pump(const Duration(milliseconds:650));
+      // Exercise the ordinary Browse recording detail, not only the guide
+      // index. The full function script is separate from edition transcripts.
+      final recording = find.widgetWithText(ListTile, title).first;
+      await tap(recording);
+      final fullRead = find.widgetWithText(OutlinedButton, locale == 'es'
+          ? 'Leer el guion completo en español' : 'Ler o roteiro completo em português');
+      if (foreign) {
+        final draft = (await t.runAsync(() => loader.load(locale)))!;
+        expect(draft.functions.keys.toSet(), timing.functions.map((p) => p.id).toSet());
+        for (final plan in timing.functions) {
+          final supplied = draft.require(plan.id).events;
+          expect(supplied.map((e) => (e.id, e.section, e.prompt.key)),
+              plan.narratedEvents.map((e) => (e.id, e.section, e.key)));
+          expect(supplied.every((e) => e.prompt.locale == locale && e.prompt.text.isNotEmpty), isTrue);
+        }
+        expect(find.text(copy.officialEnglishRecording), findsOneWidget);
+        await until('full provisional function script action '+locale,
+            () => fullRead.evaluate().isNotEmpty);
+        await tap(fullRead);
+        final page = find.byType(RegularFunctionTranscriptPage);
+        await until('ordinary full script reader '+locale, () => page.evaluate().isNotEmpty);
+        expect(t.widget<RegularFunctionTranscriptPage>(page).id, id);
+        expect(t.widget<RegularFunctionTranscriptPage>(page).locale, locale);
+        final text = draft.require(id).events.map((e) => e.prompt.text).join('\n\n');
+        final fullScript = find.descendant(of: page, matching: find.byWidgetPredicate((w) =>
+            w is SelectableText && w.data == text));
+        await until('exact full untimed localized script '+locale, () => fullScript.evaluate().isNotEmpty);
+        Navigator.of(t.element(page)).pop();
+        await settle();
+      } else {
+        expect(find.text('Leer el guion completo en español'), findsNothing);
+        expect(find.text('Ler o roteiro completo em português'), findsNothing);
+        expect(find.byType(RegularFunctionTranscriptPage), findsNothing);
+      }
+      await tap(find.byTooltip(copy.browseBack));
       if (foreign) {
         final prep = admitted.guides.preparation(locale)!;
         final prepRow = find.widgetWithText(ListTile, prep.title);
