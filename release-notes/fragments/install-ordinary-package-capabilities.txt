@@ -1,0 +1,1 @@
+GitHub Preview and Google Play build inputs include verified provisional Spanish and Brazilian Portuguese text and optional experimental Visualizer sources. Normal Linux candidates include the optional measured Visualizer.

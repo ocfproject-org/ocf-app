@@ -4,14 +4,17 @@ Release candidates keep the existing exact source, version plan, frozen
 changelog and checksum validation. They do not authorize signing or
 publication on their own.
 
-The proposed workflow wiring is saved as `packaging/ordinary-release-workflow.patch`;
-it is intentionally not applied by the source-helper branch. Review that
-patch and enable it through the normal approved workflow change process.
-Until then, the existing workflow behavior and release notes remain unchanged.
+The earlier proposed workflow wiring is preserved as `packaging/ordinary-release-workflow.patch`.
+The activation candidate applies it to the normal release workflow and checks the actual workflow source.
+The exact branch `fix/release-ordinary-capability-rehearsal-20261224` exercises
+both Preview ABI paths and Play without tagging, publishing, signing or submitting.
+Main activation remains subject to normal review and verified results.
 The source-local `packaging/ordinary-release-capabilities.json` policy marks
-which normal build lanes require these capabilities. Historical source without
-that policy retains its original packaging only for manual replay; main
-release builds fail rather than silently downgrade.
+which normal build lanes require these capabilities. Historical source without both
+that policy and its activated workflow wiring retains its original packaging
+only for manual replay; main release builds fail rather than silently downgrade.
+The earlier source-helper-only releases that contained the policy but not its
+activation therefore retain their frozen historical packaging.
 
 ## Android
 
