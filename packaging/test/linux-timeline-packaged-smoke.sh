@@ -50,14 +50,28 @@ for attempt in {1..30}; do
   sleep .2
 done
 pactl list short sinks | grep ocf_fixture | grep -E "48000Hz|48000 Hz" || { cat "$work/pulse.log" >&2; exit 1; }
-# Measure actual production PCM through the exact extracted .so on this
-# isolated sink before launching the UI fixture. This also verifies the
-# offline FLAC export uses the same timeline gain as live playback.
-timeout 90 /usr/bin/python3 "$(realpath "$(dirname "$0")/../../native/tests/recording_gain_test.py")" \
-  "$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"
+# Run all independent gates even if one fails, and report the original
+# status at the end. The timeline comparator cannot hide the separate
+# user's Quick Play A/B acceptance. No failed gate is downgraded.
+result=0
+if timeout 90 /usr/bin/python3 "$(realpath "$(dirname "$0")/../../native/tests/recording_gain_test.py")" \
+  "$work/extracted/usr/lib/ocf-preview/lib/libocf_engine.so"; then
+  echo 'Native recording gain acceptance: PASS'
+else
+  echo 'Native recording gain acceptance: FAIL' >&2
+  result=1
+fi
 export LANG=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=0 GTK_A11Y=always GTK_MODULES=atk-bridge
-timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
-  /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
-  /usr/bin/python3 "$1" "$2" "$3"
-' -- "$(realpath "$(dirname "$0")/linux-timeline-packaged-smoke.py")" "$work" "$work/extracted/usr/bin/ocf-preview" ||
-  { cat "$work/app.log" "$work/pulse.log" >&2; exit 1; }
+for mode in timeline quick; do
+  if timeout 180 dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1700x24' bash -e -c '
+    /usr/bin/python3 -c "import pyatspi; pyatspi.Registry.getDesktop(0)"
+    /usr/bin/python3 "$1" "$2" "$3" "$4"
+  ' -- "$(realpath "$(dirname "$0")/linux-timeline-packaged-smoke.py")" "$work" "$work/extracted/usr/bin/ocf-preview" "$mode"; then
+    echo "Installed $mode acceptance: PASS"
+  else
+    echo "Installed $mode acceptance: FAIL" >&2
+    cat "$work/app.log" "$work/pulse.log" >&2 || true
+    result=1
+  fi
+done
+exit "$result"
