@@ -7,11 +7,16 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("en", "es", "pt-BR")
 ALL_PLATFORMS = ("android", "ios", "linux", "macos", "windows")
+TARGET_REQUIRED_SITES = {
+    "manual::first-run", "manual::language-persistence", "manual::browse-assets",
+    "manual::preparation-learning", "manual::help-assets",
+}
 SOURCE_DECISIONS = {
     "localized",
     "approved-proper-name",
@@ -204,7 +209,7 @@ def _unique_object(items):
 def read_json(path):
     return json.loads(read(path), object_pairs_hook=_unique_object)
 
-def release_artifacts(path, records, source_commit):
+def release_artifacts(path, records, source_commit, *, selected_target=None):
     manifest = read_json(path)
     if (
         not isinstance(manifest, dict)
@@ -229,8 +234,10 @@ def release_artifacts(path, records, source_commit):
             raise ValueError(f"Invalid release artifact target: {target}")
         targets[artifact["platform"]][target] = artifact["package_sha256"]
     missing = sorted(platform for platform, rows in targets.items() if not rows)
-    if missing:
+    if selected_target is None and missing:
         raise ValueError(f"Artifact manifest omits inventoried platforms: {missing}")
+    if selected_target is not None and not any(selected_target in rows for rows in targets.values()):
+        raise ValueError(f"Artifact manifest omits selected target: {selected_target}")
     return targets
 
 def _nonblank(value):
@@ -252,7 +259,13 @@ def _installed_proof(proof, commit, expected_digest=None):
         )
     )
 
-def evaluate(root, records, path, *, artifacts=None, source_commit=None):
+def evaluate(root, records, path, *, artifacts=None, source_commit=None,
+             selected_target=None, package_digest=None, tracked_fixtures=None):
+    if selected_target is not None and (artifacts is None or package_digest is None
+                                        or tracked_fixtures is None):
+        raise ValueError("Target evidence requires an independent manifest and package digest")
+    if selected_target is None and package_digest is not None:
+        raise ValueError("Package digest is only used with a selected target")
     evidence = read_json(path)
     schema = 2 if artifacts is not None else 1
     if (not isinstance(evidence, dict) or type(evidence.get("schema")) is not int
@@ -265,7 +278,17 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
         raise ValueError("Evidence must name the exact tested source commit")
     if artifacts is not None and source_commit != commit:
         raise ValueError("Release evidence does not match --source-commit")
-    targets = release_artifacts(artifacts, records, commit) if artifacts is not None else None
+    targets = (release_artifacts(artifacts, records, commit, selected_target=selected_target)
+               if artifacts is not None else None)
+    selected_platform = None
+    if selected_target is not None:
+        selected_platform = next(platform for platform, members in targets.items()
+                                 if selected_target in members)
+        if targets[selected_platform][selected_target] != package_digest:
+            raise ValueError("Selected package digest differs from independent manifest")
+        applicable = {site["id"] for site in records if selected_platform in site["platforms"]}
+        if not TARGET_REQUIRED_SITES <= applicable:
+            raise ValueError("Selected target inventory omits required installed routes")
     rows = evidence.get("sites", {})
     if not isinstance(rows, dict):
         raise ValueError("Evidence sites must be an object")
@@ -278,6 +301,8 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
         reviews = rows.get(site["id"], {})
         if not isinstance(reviews, dict) or (targets is not None and reviews.keys() - set(LOCALES)):
             raise ValueError(f"Invalid locale rows for site {site['id']}")
+        if selected_platform is not None and selected_platform not in site["platforms"]:
+            continue
         for locale in LOCALES:
             entry = reviews.get(locale, {})
             if not isinstance(entry, dict):
@@ -295,6 +320,10 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
                 fixture = entry.get("widget", "")
                 if not isinstance(fixture, str) or not fixture.startswith("test/") or not fixture.endswith(".dart") or ".." in Path(fixture).parts or not (root / fixture).is_file():
                     misses[f"{locale}/widget"] += 1
+                elif selected_target is not None and (fixture not in tracked_fixtures
+                        or (root / fixture).is_symlink()
+                        or not (root / fixture).resolve().is_relative_to(root.resolve())):
+                    misses[f"{locale}/widget"] += 1
             installed = entry.get("installed", {})
             if not isinstance(installed, dict):
                 raise ValueError(f"Invalid installed evidence for {site['id']}/{locale}")
@@ -302,6 +331,10 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
                 raise ValueError(f"Unexpected installed platform for {site['id']}/{locale}")
             for platform in site["platforms"]:
                 proof = installed.get(platform, {})
+                if selected_platform is not None and platform != selected_platform:
+                    if isinstance(proof, dict) and selected_target in proof:
+                        raise ValueError(f"Selected target appears under wrong platform: {platform}")
+                    continue
                 if targets is None:
                     if not _installed_proof(proof, commit):
                         misses[f"{locale}/{platform}"] += 1
@@ -310,28 +343,79 @@ def evaluate(root, records, path, *, artifacts=None, source_commit=None):
                 if not isinstance(proof, dict) or proof.keys() - expected.keys():
                     raise ValueError(f"Unexpected installed target for {site['id']}/{locale}/{platform}")
                 for target, digest in expected.items():
+                    if selected_target is not None and target != selected_target:
+                        continue
                     checked = proof.get(target)
                     if not _installed_proof(checked, commit, digest):
                         misses[f"{locale}/{platform}/{target}"] += 1
                     elif checked["result"] == "passed":
                         exercised.add((locale, platform, target))
+                    elif selected_target is not None and site["id"] in TARGET_REQUIRED_SITES:
+                        misses[f"{locale}/{platform}/{target}/{site['id']}/required-passed"] += 1
     if targets is not None:
         for locale in LOCALES:
             for platform, expected in targets.items():
                 for target in expected:
+                    if selected_target is not None and target != selected_target:
+                        continue
                     if (locale, platform, target) not in exercised:
                         misses[f"{locale}/{platform}/{target}/no-passed-site"] += 1
     return misses
 
+def evaluate_target(root, records, path, *, artifacts, source_commit, target, package):
+    """Qualify one actual package against the full reviewed source inventory."""
+    tracked_fixtures = verify_target_checkout(root, source_commit)
+    if snapshot(records) != snapshot(inventory(root)):
+        raise ValueError("Target evidence requires the complete current inventory")
+    if not package.is_file() or package.is_symlink() or package.stat().st_size == 0:
+        raise ValueError("Selected package must be a nonempty regular local file")
+    digest = hashlib.sha256()
+    with package.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return evaluate(root, records, path, artifacts=artifacts, source_commit=source_commit,
+                    selected_target=target, package_digest=digest.hexdigest(),
+                    tracked_fixtures=tracked_fixtures)
+
+def verify_target_checkout(root, expected):
+    """Target qualification uses the exact, clean source checkout."""
+    if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{40}", expected):
+        raise ValueError("Target qualification requires an exact source commit")
+    try:
+        actual = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        dirty = subprocess.check_output(
+            ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"],
+            text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        fixtures = subprocess.check_output(
+            ["git", "-C", str(root), "ls-files", "-z", "--", "test/"], text=True,
+            stderr=subprocess.DEVNULL,
+        ).split("\0")
+    except subprocess.CalledProcessError as error:
+        raise ValueError("Target qualification requires a verified Git checkout") from error
+    if actual != expected or dirty:
+        raise ValueError("Target qualification requires the exact clean source commit")
+    return set(fixtures) - {""}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("inventory", "snapshot", "check", "release"))
+    parser.add_argument("command", choices=("inventory", "snapshot", "check", "release", "target"))
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--artifacts", type=Path, help="Independent manifest of exact expected release installers")
     parser.add_argument("--source-commit", help="Exact Git commit used to build release candidates")
+    parser.add_argument("--target", help="Qualify exactly one installer ID from the independent manifest")
+    parser.add_argument("--package", type=Path, help="Actual local installer for target qualification")
     parser.add_argument("--baseline", type=Path,
-                        help="Reviewed inventory snapshot for check/release, outside the checkout if desired")
+                        help="Reviewed inventory snapshot for check/release/target, outside the checkout if desired")
     args = parser.parse_args()
+    if args.command == "target":
+        if not args.target or args.package is None:
+            parser.error("target requires --target and --package")
+    elif args.target is not None or args.package is not None:
+        parser.error("--target and --package are only valid for target qualification")
     records = inventory(ROOT)
     current = snapshot(records)
     if args.command in {"inventory", "snapshot"}:
@@ -341,7 +425,7 @@ def main():
         ))
         return 0
     if args.baseline is None:
-        parser.error("check/release requires --baseline pointing to a separately reviewed snapshot")
+        parser.error("check/release/target requires --baseline pointing to a separately reviewed snapshot")
     baseline = read_json(args.baseline)
     if current != baseline:
         old, new = set(baseline["sites"]), set(current["sites"])
@@ -360,8 +444,13 @@ def main():
         parser.error("release requires --source-commit")
     if not args.artifacts:
         parser.error("release requires --artifacts independently of --evidence")
-    missing = evaluate(ROOT, records, args.evidence, artifacts=args.artifacts,
-                       source_commit=args.source_commit)
+    if args.command == "target":
+        missing = evaluate_target(ROOT, records, args.evidence, artifacts=args.artifacts,
+                                  source_commit=args.source_commit, target=args.target,
+                                  package=args.package)
+    else:
+        missing = evaluate(ROOT, records, args.evidence, artifacts=args.artifacts,
+                           source_commit=args.source_commit)
     resource = ROOT / "lib/l10n"
     def arb_keys(name):
         return {key for key in json.loads(read(resource / f"app_{name}.arb"))
@@ -371,11 +460,16 @@ def main():
         if keys != en_keys:
             missing[f"{name}/arb-key-parity"] = len(keys ^ en_keys)
     if missing:
-        print("Locale release evidence incomplete:", file=sys.stderr)
+        label = f"Locale target {args.target}" if args.command == "target" else "Locale release"
+        print(f"{label} evidence incomplete:", file=sys.stderr)
         for item, count in sorted(missing.items()):
             print(f"  {item}: {count} missing", file=sys.stderr)
         return 1
-    print("Inventory evidence complete. Also review the manual inventory and artifact approvals.")
+    if args.command == "target":
+        print(f"Target evidence complete: {args.target}. No other target qualified by this check; "
+              "all-platform release and artifact approvals remain separate.")
+    else:
+        print("Inventory evidence complete. Also review the manual inventory and artifact approvals.")
     return 0
 
 if __name__ == "__main__":

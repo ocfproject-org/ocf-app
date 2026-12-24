@@ -151,11 +151,13 @@ void main() {
         final alternateCopy = lookupAppLocalizations(alternateLocale);
         activeLocale.value = alternateLocale;
         await tester.pumpAndSettle();
+        await reveal(find.text(alternateCopy.workingMixTimingInvalid));
         expect(find.text(alternateCopy.workingMixTimingInvalid), findsWidgets);
         expect(find.text(timingCopy), findsNothing);
         expect(saved.readAsStringSync(), original.$2);
         activeLocale.value = locale;
         await tester.pumpAndSettle();
+        await reveal(find.text(timingCopy));
         expect(find.text(timingCopy), findsWidgets);
 
         await reveal(time, -270);
@@ -195,10 +197,12 @@ void main() {
         expect(find.text(errorCopy), findsWidgets);
         activeLocale.value = alternateLocale;
         await tester.pumpAndSettle();
+        await reveal(find.text(alternateCopy.workingMixSaveFailed));
         expect(find.text(alternateCopy.workingMixSaveFailed), findsWidgets);
         expect(find.text(errorCopy), findsNothing);
         activeLocale.value = locale;
         await tester.pumpAndSettle();
+        await reveal(find.text(errorCopy));
         expect(find.text(errorCopy), findsWidgets);
         expect(find.text(savedCopy), findsNothing);
         expect(find.textContaining(root.path), findsNothing);

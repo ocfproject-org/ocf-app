@@ -116,15 +116,26 @@ void main() {
       await until(
         () => transfers.length == 1 && transfers.first.downloads == 1,
       );
-      final selector = find.byType(DropdownButtonFormField<OfflineEdition>);
-      await tester.tap(selector);
-      final nextOption = find.text(next.version).last;
-      // The live transfer can animate continuously. Wait for the dropdown
-      // route we need rather than waiting for the entire UI to go idle.
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(nextOption.hitTestable(), findsOneWidget);
-      await tester.runAsync(() => tester.tap(nextOption));
-      await tester.pump(const Duration(milliseconds: 400));
+      final enabledSelector = find.byWidgetPredicate(
+        (w) => w is DropdownButton<OfflineEdition> && w.onChanged != null,
+      );
+      Future<void> selectEdition(OfflineEdition edition) async {
+        // Pause and queue changes can asynchronously reload the inventory.
+        // A visible form field alone does not mean its dropdown is enabled.
+        await until(() => enabledSelector.evaluate().isNotEmpty);
+        await tester.ensureVisible(enabledSelector);
+        await until(() => enabledSelector.hitTestable().evaluate().isNotEmpty);
+        await tester.tap(enabledSelector.hitTestable());
+        // The live transfer can animate continuously. Wait for an actual
+        // hit-testable menu option rather than for the entire UI to go idle.
+        final option = find.text(edition.version).hitTestable();
+        await until(() => option.evaluate().length == 1);
+        expect(option, findsOneWidget);
+        await tester.runAsync(() => tester.tap(option));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await selectEdition(next);
       final queue = find.widgetWithText(OutlinedButton, 'Queue download');
       bool enabled() =>
           queue.evaluate().isNotEmpty &&
@@ -144,12 +155,7 @@ void main() {
       );
       await until(() => resume.evaluate().isNotEmpty);
       expect(tester.widget<FilledButton>(resume).onPressed, isNull);
-      await tester.tap(selector);
-      final firstOption = find.text(first.version).last;
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(firstOption.hitTestable(), findsOneWidget);
-      await tester.runAsync(() => tester.tap(firstOption));
-      await tester.pump(const Duration(milliseconds: 400));
+      await selectEdition(first);
       await until(() => resume.evaluate().isNotEmpty &&
           tester.widget<FilledButton>(resume).onPressed != null);
       final metered = find.widgetWithText(
@@ -171,14 +177,7 @@ void main() {
           tester.widget<FilledButton>(waitingRetry).onPressed == null);
       expect(transfers.last.downloads, 0, reason: 'the waiting request has not consented');
 
-      final enabledSelector = find.byWidgetPredicate(
-        (w) => w is DropdownButton<OfflineEdition> && w.onChanged != null,
-      );
-      await until(() => enabledSelector.evaluate().isNotEmpty);
-      await tester.ensureVisible(enabledSelector);
-      await tester.tap(enabledSelector);
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.runAsync(() => tester.tap(find.text(next.version).last));
+      await selectEdition(next);
       await until(() => find.text(
         'Use an unmetered network or choose Allow a metered download.',
       ).evaluate().isNotEmpty);
