@@ -22,7 +22,7 @@ if ((Test-Path $root) -or (Test-Path $install) -or (Test-Path (Join-Path $local 
 }
 $null = New-Item -ItemType Directory -Path $root
 $zip = Join-Path $PSScriptRoot 'candidate.zip'
-if ((Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne 'a318a04d4ddd0e2d4e2f821cd0e4fbdbf71137659a58c1fe6fb856c5d3d77122') {
+if ((Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant() -cne '3b4cb38ad6c9ae3e64c6ef2e68b384e6ebbbb391d218fc0df3fa46a18489eae8') {
     throw 'Exact ZIP changed after host verification.'
 }
 $portable = Join-Path $root 'portable'
