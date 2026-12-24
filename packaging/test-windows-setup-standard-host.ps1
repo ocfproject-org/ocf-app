@@ -17,9 +17,11 @@ $rehearsal273 = $env:GITHUB_REF -ceq 'refs/heads/test/windows-setup-alpha273-202
     $env:GITHUB_WORKFLOW_REF -ceq 'ocfproject-org/ocf-app/.github/workflows/windows-setup-alpha273-rehearsal.yml@refs/heads/test/windows-setup-alpha273-20261224'
 $activationRehearsal = $env:GITHUB_REF -ceq 'refs/heads/fix/release-windows-setup-activation-20261224' -and $env:GITHUB_JOB -ceq 'windows-setup' -and
     $env:GITHUB_WORKFLOW_REF -ceq 'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/fix/release-windows-setup-activation-20261224'
+$localeActivationRehearsal = $env:GITHUB_REF -ceq 'refs/heads/fix/release-desktop-locale-activation-20261224' -and $env:GITHUB_JOB -ceq 'windows-setup' -and
+    $env:GITHUB_WORKFLOW_REF -ceq 'ocfproject-org/ocf-app/.github/workflows/app-release-candidates.yml@refs/heads/fix/release-desktop-locale-activation-20261224'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
-    $env:GITHUB_EVENT_NAME -cne 'push' -or !($production -or $rehearsal -or $rehearsal273 -or $activationRehearsal)) {
+    $env:GITHUB_EVENT_NAME -cne 'push' -or !($production -or $rehearsal -or $rehearsal273 -or $activationRehearsal -or $localeActivationRehearsal)) {
     throw 'Create a standard account only on the dedicated ephemeral hosted job.'
 }
 $unique = [Guid]::NewGuid().ToString('N')

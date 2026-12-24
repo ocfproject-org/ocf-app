@@ -53,11 +53,12 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
                     self.assertIn(message, response.stderr)
                     self.assertNotIn("must-not-run", response.stderr)
 
-    def test_source_policy_does_not_admit_unverified_desktop_locales(self):
+    def test_source_policy_admits_exact_verified_desktop_locales(self):
         policy = json.loads((PACKAGING / "ordinary-release-capabilities.json").read_text())
         self.assertEqual(policy, {"schema": 1,
                                   "android_regular_locale_renderer": "es-pt-BR-measured-v1",
-                                  "linux_renderer": "measured-v1"})
+                                  "linux_renderer": "measured-v1",
+                                  "desktop_regular_locale": "es-pt-BR-v1"})
 
     def test_changed_workflow_shell_blocks_parse(self):
         text = proposed_workflow()
@@ -93,6 +94,31 @@ class OrdinaryReleaseWiringTests(unittest.TestCase):
         self.assertIn('bash packaging/fdroid/build-unsigned.sh "$work" "$VERSION" "$BUILD" --online', text)
         self.assertNotIn("apksigner sign", text)
         self.assertNotIn("jarsigner ", text)
+
+    def test_ordinary_desktop_locales_are_fail_closed_and_independent(self):
+        text = proposed_workflow()
+        rehearsal = "refs/heads/fix/release-desktop-locale-activation-20261224"
+        linux = text.split("  linux:\n", 1)[1].split("  windows:\n", 1)[0]
+        windows = text.split("  windows:\n", 1)[1].split("  android:\n", 1)[0]
+        verify = text.split("  verify-desktop:\n", 1)[1].split("  windows-setup:\n", 1)[0]
+        setup = text.split("  windows-setup:\n", 1)[1].split("  publish-desktop:\n", 1)[0]
+        for part in (linux, windows, verify):
+            self.assertIn(rehearsal, part)
+            self.assertIn("REQUIRE_DESKTOP_LOCALES", part)
+            self.assertIn("OCF_BUNDLED_SHA256", part)
+            self.assertIn("desktop_regular_locale", part)
+        self.assertIn('OCF_ORDINARY_DESKTOP_LOCALES="$desktop_locales"', linux)
+        self.assertIn("--channel github-windows-preview", windows)
+        self.assertIn("-StagedLocaleSource", windows)
+        self.assertIn('locale_args=(--locale-source "$SOURCE" --locale-build "$BUILD")', verify)
+        self.assertIn('"${locale_args[@]}" || return 1', verify)
+        self.assertIn('test "$verified" -gt 0', verify)
+        self.assertIn(rehearsal, setup)
+        self.assertIn("already-verified ZIP", setup)
+        for name in ("publish-desktop", "publish-windows-setup", "tag", "freeze-plan"):
+            part = re.split(r"\n  [a-z][a-z0-9-]*:\n", text.split("  " + name + ":\n", 1)[1], maxsplit=1)[0]
+            self.assertIn("refs/heads/main", part)
+            self.assertNotIn(rehearsal, part)
 
     def test_both_build_helpers_pass_exact_receipt_and_package_checks(self):
         for name, channel in (("build-android-eyes-open-preview.sh", "github-preview"),
