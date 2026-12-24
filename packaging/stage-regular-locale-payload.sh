@@ -27,7 +27,7 @@ PY
 scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/ocf-regular-locale.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 export PYTHONDONTWRITEBYTECODE=1 FLUTTER_SUPPRESS_ANALYTICS=true GIT_LFS_SKIP_SMUDGE=1 GIT_NO_REPLACE_OBJECTS=1
-mkdir "$scratch"/{app,core,source,deliver,out,practice,projection}
+mkdir "$scratch"/{app,source,deliver,out,practice,projection,browse}
 readarray -t pins < <(python3 - "$root" <<'PY'
 import json, pathlib, re, sys
 p = json.loads((pathlib.Path(sys.argv[1]) / "packaging/regular-locale-pins.json").read_bytes())["provenance"]
@@ -52,11 +52,19 @@ fetch_public open-consciousness-functions "${pins[2]}" "$scratch/coregit"
 fetch_public open-consciousness-functions-audio "${pins[3]}" "$scratch/audiogit"
 git -C "$scratch/draftgit" archive "${pins[0]}" tool assets/catalog/preparation-locales-draft | tar -xf - -C "$scratch/projection"
 git -C "$scratch/canonicalgit" archive "${pins[1]}" assets/personal/en-US.json assets/practice/affirmations.json assets/practice/morning-cues.json tool/project-personal-draft.py | tar -xf - -C "$scratch/app"
-git -C "$scratch/coregit" archive "${pins[2]}" | tar -xf - -C "$scratch/core"
+# The Browse projector verifies exact clean Core Git identity itself. Use
+# one disposable detached worktree instead of an additional source archive;
+# the same source tree serves all ordinary text projections below.
+git -C "$scratch/coregit" worktree add --quiet --detach "$scratch/core" "${pins[2]}"
 git -C "$root" archive "$source_sha" | tar -xf - -C "$scratch/source"
 proj="$scratch/projection/tool"
 cp "$scratch/app/assets/practice/morning-cues.json" "$scratch/morning-cues.json"
 export PYTHONPATH="$scratch/core/scripts"
+# Reproject every ordered Browse command from the same exact Core source
+# before accepting the reviewed, app-owned bytes. The original producer
+# name is retained only at its pinned source revision; no private build.
+python3 "$proj/project-private-browse-cues.py" "$scratch/core" \
+  "$scratch/source/assets/catalog/function-guides.json" "$scratch/browse"
 python3 "$proj/project-private-personal-receipts.py" "$scratch"
 python3 "$proj/project-private-morning-receipts.py" "$scratch"
 python3 "$proj/project-private-preparation-receipts.py"
@@ -69,7 +77,9 @@ for locale in es pt-BR; do
   cp "$scratch/deliver/$locale.json" "$inputs/assets/personal/provisional/$locale.json"
   cp "$scratch/out/morning-cues-$locale.json" "$inputs/assets/practice/morning-cues-$locale.json"
   cp "$scratch/projection/assets/catalog/preparation-locales-draft/$locale.json" "$inputs/assets/catalog/preparation-locales-draft/$locale.json"
-  cp "$scratch/source/localization/browse-cue-drafts/browse-cues-$locale.json" "$inputs/assets/catalog/function-locales-draft/"
+  cmp "$scratch/source/localization/browse-cue-drafts/browse-cues-$locale.json" \
+    "$scratch/browse/browse-cues-$locale.json"
+  cp "$scratch/browse/browse-cues-$locale.json" "$inputs/assets/catalog/function-locales-draft/"
   for prefix in '' cue-prose- guide-supplement-; do
     cp "$scratch/source/assets/catalog/function-locales-draft/$prefix$locale.json" "$inputs/assets/catalog/function-locales-draft/"
   done
