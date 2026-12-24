@@ -26,17 +26,16 @@ internal object BackupDocumentTransfer {
         if (available < needed) throw InsufficientSpace()
     }
 
-    // Keep headroom for metadata, bookkeeping, and a transactional copy on
-    // the same app-private volume. Only selected bytes use staging space.
-    private const val SelectiveReserve = 8L * 1024 * 1024
+    // Leave room for filesystem and restore-review bookkeeping.
+    private const val StreamReserve = 8L * 1024 * 1024
 
-    fun streamStagingBudget(bytes: Long?, available: Long, selective: Boolean): Long? {
-        if (!selective) {
-            checkIntakeSpace(bytes, available, beforeCopy = false)
-            return null
-        }
-        if (available <= SelectiveReserve) throw InsufficientSpace()
-        return minOf(MaxBytes, (available - SelectiveReserve) / 2)
+    fun streamStagingBudget(bytes: Long?, available: Long, selective: Boolean): Long {
+        if (available <= StreamReserve) throw InsufficientSpace()
+        if (!selective) checkIntakeSpace(bytes, available, beforeCopy = false)
+        val staging = available - StreamReserve
+        // Preserve the existing transaction allowance for selective restore.
+        // Full review stages the indexed payload even without provider length.
+        return minOf(MaxBytes, if (selective) staging / 2 else staging)
     }
 
     data class Receipt(val bytes: Long, val sha256: String)

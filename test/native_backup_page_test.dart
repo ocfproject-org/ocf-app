@@ -54,6 +54,86 @@ Future<void> _show(WidgetTester tester, NativeBackupPage page) async {
 }
 
 void main() {
+  testWidgets('low restore space retains reviewed data across EN, ES and PT-BR', (
+    tester,
+  ) async {
+    final root = Directory.systemTemp.createTempSync('ocf-restore-space-ui-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(460, 960));
+    for (final locale in const [
+      Locale('en'), Locale('es'), Locale('pt', 'BR'),
+    ]) {
+      final source = Directory('${root.path}/source-${locale.languageCode}')..createSync();
+      final target = Directory('${root.path}/target-${locale.languageCode}')..createSync();
+      final work = Directory('${root.path}/work-${locale.languageCode}')..createSync();
+      File('${source.path}/appearance-v1.txt').writeAsStringSync('dark\n');
+      final backup = (await tester.runAsync(
+        () => prepareNativeBackup(source: source, workParent: root),
+      ))!;
+      final job = NativeBackupPreparation(target: target);
+      addTearDown(job.close);
+      await tester.runAsync(() => job.prepare(
+        archive: backup.file,
+        name: 'reviewed.ocfbackup',
+        workParent: () async => work,
+      ));
+      final review = job.review;
+      expect(review, isNotNull);
+      await tester.runAsync(backup.dispose);
+      var free = 0;
+      var checks = 0;
+      var applied = 0;
+      final messages = await AppLocalizations.delegate.load(locale);
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(locale),
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: NativeBackupPage(
+          root: target,
+          preparation: job,
+          availableRestoreBytes: () async {
+            checks++;
+            return free;
+          },
+          pick: () async => fail('Retry must not open the picker'),
+          onRestored: () async { applied++; },
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final confirm = find.text(messages.backupRestoreReviewed);
+      await _press(tester, messages.backupRestoreReviewed);
+      final failure = find.text(messages.backupRestoreSpaceRetry(11));
+      await tester.scrollUntilVisible(failure, 100);
+      expect(failure, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(job.review, same(review));
+      expect(File('${target.path}/appearance-v1.txt').existsSync(), isFalse);
+      expect(checks, 1);
+      expect(applied, 0);
+
+      free = 32 * 1024 * 1024;
+      if (confirm.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(confirm, -100);
+      }
+      await tester.ensureVisible(confirm);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await _finish(tester);
+      expect(applied, 1);
+      expect(checks, 2);
+      expect(File('${target.path}/appearance-v1.txt').readAsStringSync(), 'dark\n');
+      expect(job.review, isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(job.close);
+    }
+  });
+
   testWidgets(
     'native Backup copy covers selection, picker cancellation and recovery in both draft locales',
     (tester) async {

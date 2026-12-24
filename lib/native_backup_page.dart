@@ -20,6 +20,7 @@ import 'native_backup_import.dart';
 import 'native_backup_plan.dart';
 import 'native_backup_preparation.dart';
 import 'native_backup_selection.dart';
+import 'native_backup_space.dart';
 import 'native_backup_selective_stage.dart';
 import 'portable_store_access.dart';
 import 'reminder_backup_payload.dart';
@@ -29,6 +30,19 @@ import 'reminder_settings_page.dart';
 import 'listening_help.dart';
 
 typedef _BackupCopy = String Function(AppLocalizations messages);
+
+String _backupSpaceCopy(
+  AppLocalizations copy,
+  NativeBackupSpaceException error,
+) => switch (error.issue) {
+  NativeBackupSpaceIssue.intake => copy.backupPrepareSpaceLow,
+  NativeBackupSpaceIssue.selectedLimit => copy.backupSelectedSpaceLimit,
+  NativeBackupSpaceIssue.intakeUnavailable => copy.backupPrepareSpaceUnavailable,
+  NativeBackupSpaceIssue.selectedUnavailable =>
+    copy.backupPrepareSelectedSpaceUnavailable,
+  NativeBackupSpaceIssue.reviewUnavailable => copy.backupRestoreSpaceUnavailable,
+  NativeBackupSpaceIssue.restore => copy.backupRestoreSpaceRetry(error.extraMiB!),
+};
 
 class _NativeBackupInputError implements Exception {
   const _NativeBackupInputError(this.copy);
@@ -51,6 +65,7 @@ class NativeBackupPage extends StatefulWidget {
     required this.onRestored,
     this.pick,
     this.chooseDestination,
+    this.availableRestoreBytes,
     this.lastSaved,
     this.onSaved,
     this.playbackBusy,
@@ -61,6 +76,7 @@ class NativeBackupPage extends StatefulWidget {
   final Future<void> Function() onRestored;
   final Future<NativeBackupSelection?> Function()? pick;
   final Future<NativeBackupDestination?> Function(String)? chooseDestination;
+  final Future<int> Function()? availableRestoreBytes;
   final NativeBackupSaveReceipt? lastSaved;
   final void Function(NativeBackupSaveReceipt)? onSaved;
   final bool Function()? playbackBusy;
@@ -132,13 +148,17 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       _status = (messages) => messages.backupLocalBusy;
     } on _NativeBackupInputError catch (error) {
       _status = error.copy;
+    } on NativeBackupSpaceException catch (error) {
+      _status = (copy) => _backupSpaceCopy(copy, error);
     } on FormatException catch (error) {
       final message = error.message;
       _status = (copy) =>
           copy.localeName == 'en' ? message : copy.maintenanceBackupInvalid;
     } on PlatformException catch (error) {
       final message = error.message;
-      _status = (copy) => copy.localeName == 'en' && message != null
+      _status = (copy) => error.code == 'backup_space'
+          ? copy.backupPrepareSpaceLow
+          : copy.localeName == 'en' && message != null
           ? message
           : copy.backupPickerFailed;
     } catch (_) {
@@ -324,6 +344,7 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
           if (categories == null) {
             await _job.prepareForward(
               readNext: stream.read,
+              maxStagedBytes: stream.maxStagedBytes,
               name: stream.name,
               notifyWhenReady: notifyWhenReady,
               workParent: _workParent,
@@ -391,7 +412,10 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
               group.id == ReminderBackupPayload.archivePath &&
               group.disposition != BackupRestoreDisposition.keepExisting,
         );
-        final changes = await review.apply();
+        final changes = await review.apply(
+          availableBytes: widget.availableRestoreBytes ??
+              (Platform.isAndroid ? _android.availableRestoreBytes : null),
+        );
         _remindersReady = remindersIncluded && Platform.isAndroid;
         if (Platform.isAndroid)
           unawaited(NativeReminderPlatform.clearRestoreReviewReady());
@@ -457,6 +481,8 @@ class _NativeBackupPageState extends State<NativeBackupPage> {
       NativeBackupPreparationFailure.busy => copy.backupLocalBusy,
       NativeBackupPreparationFailure.invalid => copy.maintenanceBackupInvalid,
       NativeBackupPreparationFailure.unavailable => copy.backupOperationFailed,
+      NativeBackupPreparationFailure.space =>
+        _backupSpaceCopy(copy, _job.spaceFailure!),
       null => null,
     };
   }

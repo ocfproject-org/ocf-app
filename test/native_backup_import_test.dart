@@ -117,6 +117,74 @@ void main() {
   );
 
   test(
+    'restore shortage keeps the same review for retry without its source',
+    () async {
+      final made = await prepareNativeBackup(
+        source: source,
+        workParent: scratch,
+      );
+      final opened = await prepareNativeRestore(
+        archive: made.file,
+        target: target,
+        workParent: work,
+      );
+      await made.dispose();
+      await expectLater(
+        opened.apply(availableBytes: () async => 0),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('retry this review'),
+          ),
+        ),
+      );
+      expect(await target.list().isEmpty, isTrue);
+      expect(await work.list().length, 1);
+      expect(
+        (await opened.apply(availableBytes: () async => 32 << 20)).files,
+        1,
+      );
+      expect(
+        await File('${target.path}/appearance-v1.txt').readAsString(),
+        'dark\n',
+      );
+      await opened.dispose();
+      expect(await work.list().isEmpty, isTrue);
+    },
+  );
+
+  test(
+    'an identical restore is a no-op even at zero available bytes',
+    () async {
+      final made = await prepareNativeBackup(
+        source: source,
+        workParent: scratch,
+      );
+      addTearDown(made.dispose);
+      await File('${target.path}/appearance-v1.txt').writeAsString('dark\n');
+      final reviewed = await prepareNativeRestore(
+        archive: made.file,
+        target: target,
+        workParent: work,
+      );
+      expect(
+        (await reviewed.apply(
+          availableBytes: () async {
+            fail('No-op restore does not need transaction space.');
+          },
+        )).files,
+        0,
+      );
+      await reviewed.dispose();
+      expect(
+        await File('${target.path}/appearance-v1.txt').readAsString(),
+        'dark\n',
+      );
+    },
+  );
+
+  test(
     'invalid input or a changed destination never overwrites existing data',
     () async {
       final made = await prepareNativeBackup(
