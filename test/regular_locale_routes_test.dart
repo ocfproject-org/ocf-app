@@ -484,6 +484,13 @@ void main() {
       }
       await tap(find.byTooltip(copy.browseBack));
       if (foreign) {
+        // Reopen the list before Preparation so its original scroll-position
+        // assertion is independent of the extra recording-detail journey.
+        await exitRoute(OfficialPage);
+        await selectDestination(copy.tabPlay);
+        await until('reopen Official Browse '+locale, () => browse.evaluate().isNotEmpty&&t.widget<FilledButton>(browse).onPressed!=null);
+        await tap(browse);
+        await until('reopened locale Browse list '+locale, () => index.evaluate().isNotEmpty);
         final prep = admitted.guides.preparation(locale)!;
         final prepRow = find.widgetWithText(ListTile, prep.title);
         await tap(prepRow.first);
