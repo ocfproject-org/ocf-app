@@ -1648,5 +1648,6 @@
   "reminderCustomNameLabel": "Nome do teste",
   "reminderCustomPromptLabel": "O que testar",
   "reminderCustomUse": "Usar este teste",
-  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste."
+  "reminderCustomInvalid": "Digite um nome curto e uma instrução de uma linha para o teste.",
+  "officialEnglishRecording": "Gravação oficial em inglês"
 }

@@ -1679,5 +1679,6 @@
   "reminderCustomNameLabel": "Nombre de la prueba",
   "reminderCustomPromptLabel": "Qué comprobar",
   "reminderCustomUse": "Usar esta prueba",
-  "reminderCustomInvalid": "Escribe un nombre corto y una instrucción de una sola línea para la prueba."
+  "reminderCustomInvalid": "Escribe un nombre corto y una instrucción de una sola línea para la prueba.",
+  "officialEnglishRecording": "Grabación oficial en inglés"
 }

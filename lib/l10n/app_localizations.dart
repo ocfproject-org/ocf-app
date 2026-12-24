@@ -10143,6 +10143,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a short name and a one-line instruction for your check.'**
   String get reminderCustomInvalid;
+
+  /// No description provided for @officialEnglishRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Official recording in English'**
+  String get officialEnglishRecording;
 }
 
 class _AppLocalizationsDelegate

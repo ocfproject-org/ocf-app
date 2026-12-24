@@ -6076,4 +6076,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Enter a short name and a one-line instruction for your check.';
+
+  @override
+  String get officialEnglishRecording => 'Official recording in English';
 }

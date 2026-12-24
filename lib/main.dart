@@ -534,6 +534,7 @@ class _ListeningPageState extends State<ListeningPage>
   String _playingTitle = 'Session';
   String _playingMode = 'Local audio';
   bool _playingOfficial = false;
+  bool _playingOfficialLocalizedTitle = false;
   DateTime? _quickPlaybackEnd;
   QuickBackground _playingQuickBackground = QuickBackground.none;
 
@@ -675,12 +676,17 @@ class _ListeningPageState extends State<ListeningPage>
     String mode, {
     File? temporary,
     int? metadataToken,
+    String? localizedTitle,
   }) {
     _temporaryOfficialAudio = temporary;
     if (!mounted) return;
     setState(() {
       _clearArtwork();
-      _playingTitle = asset.title;
+      _playingOfficialLocalizedTitle =
+          localizedTitle != null && asset.locale == 'en-US';
+      _playingTitle = _playingOfficialLocalizedTitle
+          ? localizedTitle!
+          : asset.title;
       _playingMode = mode;
       _playingOfficial = true;
     });
@@ -2214,6 +2220,7 @@ class _ListeningPageState extends State<ListeningPage>
         library: library,
         engine: engine,
         onStarted: _officialStarted,
+        onPresented: _officialStarted,
         playVerifiedOfficial: _playVerifiedOfficial,
         practiceChanges: _practiceChanges,
         onCustomize: (template) =>
@@ -3267,6 +3274,9 @@ class _ListeningPageState extends State<ListeningPage>
   Widget _buildNowPlaying() {
     final l10n = ocfStrings(context);
     final mode = PlaybackCopy(l10n).playbackMode(_playingMode);
+    final modeWithRecordingLanguage = _playingOfficial && _playingOfficialLocalizedTitle
+        ? '$mode · ${l10n.officialEnglishRecording}'
+        : mode;
     final custom = _playingCustom;
     final quickEnd = _quickPlaybackEnd;
     final local = MaterialLocalizations.of(context);
@@ -3296,7 +3306,7 @@ class _ListeningPageState extends State<ListeningPage>
         title: _playingQuickFocusBed
                 ?.displaySelectionTitle(l10n, _playingTitle) ??
             _playingTitle,
-        mode: _playingQuickBackground.appendTo(mode, l10n),
+        mode: _playingQuickBackground.appendTo(modeWithRecordingLanguage, l10n),
         artwork: _playingArtwork,
         generatedCover: _generatedCover,
         details: custom?.layersFor(l10n) ?? const [],

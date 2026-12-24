@@ -6172,6 +6172,9 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+
+  @override
+  String get officialEnglishRecording => 'Gravação oficial em inglês';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

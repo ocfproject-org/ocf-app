@@ -6204,4 +6204,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get reminderCustomInvalid =>
       'Escribe un nombre corto y una instrucción de una sola línea para la prueba.';
+
+  @override
+  String get officialEnglishRecording => 'Grabación oficial en inglés';
 }
