@@ -13,10 +13,12 @@ language picker or in store claims.
    and update provenance, not just the hash. For shared UI, use the English
    ARB template; keep message IDs, placeholders, plurals, and translator
    notes. Leave an explicit note about uncertain wording.
-2. Keep brand names and cue phrases aligned to their existing recording.
-   Translate the instructions *about* a cue, not the words a recording
-   taught. Do not rewrite a transcript for existing audio, change an
-   edition ID, or add new health or safety claims in translation.
+2. For guides that accompany an **existing recording**, translate the
+   instructions *about* a cue, but keep the exact words that recording
+   teaches. Do not rewrite its transcript or change its edition ID.
+   For a **provisional localized script**, translate the entire spoken and
+   display cue in the core locale YAML using the locale's documented
+   prefix and the same command ID. Do not add new health or safety claims.
 3. A native speaker of the target variety must review the actual text
    against the pinned English source. For cue instructions, check mode
    differences, ordering, and negative instructions. Record the review
@@ -122,6 +124,21 @@ The [Nutricia core preview](https://github.com/ocfproject-org/open-consciousness
 translates both mode phrases and the opener, body and closer. Preview
 wording may merge after technical checks with visibly provisional status
 and an issue-report route; it must not masquerade as reviewed copy.
+
+### Report wording in a preview
+
+Use a core GitHub issue to suggest a correction to provisional text. Include
+the locale, the pinned public source revision, the function ID and mode, and
+the command ID or narration key if known. Quote only the public wording that
+needs work. For example, Spanish Nutricia Weight management is
+`OCF-CMD-BOD-010-FOOD-LESS`, not the primary command. A Spanish guide for
+an existing English Nutricia recording can correctly display its **Plus Food
+Less** cue even though the Spanish script draft teaches a different phrase.
+
+A future opt-in feedback link should open an issue draft for the user to
+review and submit. Prefill only those public identifiers, never personal
+recordings, logs, local paths, or practice history. Keep reports about
+official audio in the audio repository and app bugs in the app repository.
 
 A localized personal-function template is not an official audio edition.
 Before making it available, test that a user explicitly selects the
