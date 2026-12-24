@@ -270,8 +270,10 @@ void main() {
       var readBytes = 0;
       var notices = 0;
       var safeWhenNotified = false;
-      final entered = Completer<void>();
-      final resume = Completer<void>();
+      // Both signals govern real provider I/O. Creating them in the fake
+      // widget-test zone starves their listeners while runAsync waits.
+      final (entered, resume) = (await tester.runAsync(() async =>
+        (Completer<void>(), Completer<void>())))!;
       final input = (await tester.runAsync(fixture.archive.file.open))!;
       Future<void>? intake;
       try {
@@ -284,6 +286,7 @@ void main() {
               if (maximum > maxRead) maxRead = maximum;
               reads++;
               if (reads == 1) {
+                debugPrint('Play restore QA: provider first read');
                 entered.complete();
                 await resume.future;
               }
@@ -330,8 +333,8 @@ void main() {
           await intake!.timeout(const Duration(minutes: 3));
         });
       } finally {
-        if (!resume.isCompleted) resume.complete();
         await tester.runAsync(() async {
+          if (!resume.isCompleted) resume.complete();
           try {
             if (intake != null) await intake!.timeout(const Duration(seconds: 15));
           } finally {
@@ -352,6 +355,11 @@ void main() {
       // Backup page reopening its durable review. No consent is persisted.
       await tester.runAsync(job.close);
       debugPrint('Play restore QA: reopening review');
+      // Reopen the actual durable receipt in the real I/O zone before
+      // attaching the localized page. Device tap-back is a separate gate.
+      await tester.runAsync(() => reopened.reopen(() async => work)
+          .timeout(const Duration(seconds: 30)));
+      expect(reopened.review, isNotNull, reason: reopened.failure);
       final spanish = await AppLocalizations.delegate.load(const Locale('es'));
       var applied = false;
       Widget localized(Locale locale, Widget child) => MaterialApp(
