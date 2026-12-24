@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -cne 'ocfproject-org/ocf-app' -or
     $env:GITHUB_EVENT_NAME -cne 'push' -or
-    $env:GITHUB_REF -cne 'refs/heads/qa/windows-current-inapp-update-20261224') {
+    $env:GITHUB_REF -cne 'refs/heads/qa/windows-copy-verified-setup-20261224') {
     throw 'Only the dedicated disposable hosted Windows run can create a test account.'
 }
 $unique = [Guid]::NewGuid().ToString('N')
@@ -33,7 +33,7 @@ try {
     $cred = [PSCredential]::new("$env:COMPUTERNAME\$name", $secret)
     $stdout = Join-Path $root 'probe.log'
     $stderr = Join-Path $root 'probe.err'
-    $argsLine = '-NoLogo -NoProfile -NonInteractive -File "{0}\probe.ps1" -ExpectedSid {1}' -f $root,$sid.Value
+    $argsLine = '-NoLogo -NoProfile -NonInteractive -STA -File "{0}\probe.ps1" -ExpectedSid {1}' -f $root,$sid.Value
     $worker = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $argsLine -Credential $cred -LoadUserProfile -UseNewEnvironment -WorkingDirectory $root -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     if (!$worker.WaitForExit(600000)) { throw 'Paired setup test timed out.' }
     Get-Content -LiteralPath $stdout | Write-Output

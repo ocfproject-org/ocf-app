@@ -1,14 +1,14 @@
-name: Windows paired updater installation proof (no publication)
+name: Windows copied verified installer proof (no publication)
 on:
   push:
-    branches: ['qa/windows-current-inapp-update-20261224']
+    branches: ['qa/windows-copy-verified-setup-20261224']
 permissions:
   contents: read
 jobs:
-  paired-standard-account:
+  copied-path-standard-account:
     if: >-
       github.repository == 'ocfproject-org/ocf-app' &&
-      github.ref == 'refs/heads/qa/windows-current-inapp-update-20261224'
+      github.ref == 'refs/heads/qa/windows-copy-verified-setup-20261224'
     runs-on: windows-2025
     timeout-minutes: 36
     env:
@@ -92,7 +92,7 @@ jobs:
             Copy-Item -LiteralPath $setup -Destination (Join-Path $work $name)
             Write-Output "Fixture $n from exact updater $env:UPDATER / installer $env:INSTALLER; Setup SHA-256 $((Get-FileHash -LiteralPath $setup).Hash)."
           }
-      - name: Rehearse Setup-installed A and B under a real standard user
+      - name: Rehearse explicit copied installer path under a real standard user
         shell: pwsh
         run: |
           $work = Join-Path $env:RUNNER_TEMP 'ocf-paired-work'
