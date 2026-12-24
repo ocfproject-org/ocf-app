@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/affirmation_track.dart';
@@ -135,6 +136,7 @@ void main() {
   testWidgets(
     'large paired restore: detached preparation, durable review, additive apply and Morning reuse',
     (tester) async {
+      debugPrint('Play restore QA: creating synthetic fixture');
       final output = _fixtureOutput();
       final scratch = Directory.systemTemp.createTempSync('ocf-play-restore-qa-');
       addTearDown(() => scratch.deleteSync(recursive: true));
@@ -151,10 +153,12 @@ void main() {
       final targetShelf = MorningSessionStore(ManagedLibrary(target));
       final job = NativeBackupPreparation(target: target, retainReady: true);
       final reopened = NativeBackupPreparation(target: target, retainReady: true);
-      addTearDown(job.close);
-      addTearDown(reopened.close);
+      addTearDown(() async {
+        await tester.runAsync(() => job.close().timeout(const Duration(seconds: 15)));
+        await tester.runAsync(() => reopened.close().timeout(const Duration(seconds: 15)));
+      });
       final expectedTakes = <TakePrompt, String>{};
-      final fixture = (await tester.runAsync(() async {
+      final fixture = (await tester.runAsync(() async => (() async {
         // The ordinary test stays small. A requested device fixture defaults
         // to 200 MiB of valid synthetic PCM across 50 distinct files.
         final mib = int.tryParse(Platform.environment['OCF_PLAY_RESTORE_MIB_PER_WAV'] ?? '4');
@@ -257,8 +261,11 @@ void main() {
           before: before,
           incoming: incoming,
         );
-      }))!;
-      addTearDown(fixture.archive.dispose);
+      })().timeout(const Duration(minutes: 4))))!;
+      addTearDown(() async {
+        await tester.runAsync(() => fixture.archive.dispose().timeout(const Duration(seconds: 15)));
+      });
+      debugPrint('Play restore QA: fixture ready');
       var reads = 0;
       var maxRead = 0;
       var readBytes = 0;
@@ -269,6 +276,7 @@ void main() {
       final input = (await tester.runAsync(fixture.archive.file.open))!;
       Future<void>? intake;
       try {
+        debugPrint('Play restore QA: starting provider intake');
         await tester.runAsync(() async {
           intake = job.prepareForward(
             name: _name,
@@ -293,8 +301,16 @@ void main() {
                   (await targetTakes.read()).length == 1;
             },
           );
-          await entered.future;
+          await Future.any<void>([
+            entered.future,
+            intake!.then((_) {
+              if (!entered.isCompleted) {
+                throw StateError('Intake ended before provider read: ${job.failure}');
+              }
+            }),
+          ]).timeout(const Duration(seconds: 30));
         });
+        debugPrint('Play restore QA: provider entered');
         expect(job.running, isTrue);
         // Observe the live owner from a real Backup page, then remove the
         // route while the provider is still paused. This models route loss,
@@ -312,18 +328,19 @@ void main() {
         await tester.runAsync(() async {
           expect(await _mediaHashes(target), fixture.before);
           resume.complete();
-          await intake!;
+          await intake!.timeout(const Duration(minutes: 3));
         });
       } finally {
         if (!resume.isCompleted) resume.complete();
         await tester.runAsync(() async {
           try {
-            if (intake != null) await intake;
+            if (intake != null) await intake!.timeout(const Duration(seconds: 15));
           } finally {
             await input.close();
           }
         });
       }
+      debugPrint('Play restore QA: verified intake completed');
       expect(reads, greaterThan(100));
       expect(maxRead, lessThanOrEqualTo(64 * 1024));
       expect(readBytes, fixture.archive.bytes);
@@ -335,6 +352,7 @@ void main() {
       // Simulate orderly shutdown after the ready notification, then a new
       // Backup page reopening its durable review. No consent is persisted.
       await tester.runAsync(job.close);
+      debugPrint('Play restore QA: reopening review');
       final spanish = await AppLocalizations.delegate.load(const Locale('es'));
       var applied = false;
       Widget localized(Locale locale, Widget child) => MaterialApp(
@@ -358,6 +376,7 @@ void main() {
           'durable review reopened');
       expect(applied, isFalse);
       expect(await tester.runAsync(() => _mediaHashes(target)), fixture.before);
+      debugPrint('Play restore QA: applying reviewed archive');
       await _press(tester, find.text(spanish.backupRestoreReviewed));
       await _wait(tester, () => applied, 'explicit additive apply');
       await tester.runAsync(() async {
@@ -373,6 +392,7 @@ void main() {
 
       // Real editable routine widget, backed by the restored store, in PT-BR.
       // Explicit user language selection and notification tap are device gates.
+      debugPrint('Play restore QA: editing restored Morning routine');
       final portuguese = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
       final initial = (await tester.runAsync(store.load))!;
       final routine = (initial['routine'] as List).cast<JsonObject>();
@@ -412,6 +432,7 @@ void main() {
 
       // Pick an actual restored accepted voice, then save and pin the resulting
       // track against the real shelf, without opening a microphone.
+      debugPrint('Play restore QA: reusing restored voice');
       final english = await AppLocalizations.delegate.load(const Locale('en'));
       var reused = false;
       await tester.pumpWidget(localized(
@@ -450,6 +471,7 @@ void main() {
         expect(await _hash(fixture.archive.file), fixture.archive.sha256Hex);
       });
       expect(tester.takeException(), isNull);
+      debugPrint('Play restore QA: finished');
       await tester.pumpWidget(const SizedBox.shrink());
     },
     skip: !Platform.isLinux ||
