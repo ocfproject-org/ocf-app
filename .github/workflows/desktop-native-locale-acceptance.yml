@@ -1,0 +1,59 @@
+name: Public Alpha.278 Windows locale acceptance (no publication)
+on:
+  push:
+    branches: ['qa/windows-public-alpha278-locales-20261224']
+permissions:
+  contents: read
+env:
+  SOURCE: 582c3fea0bfa885383e9196fc5044e2889abedc9
+  VERSION: 0.1.0-alpha.278
+  BUILD: '278'
+jobs:
+  windows:
+    if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/windows-public-alpha278-locales-20261224'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve exact public Alpha.278 portable ZIP and Setup
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'ocf-native-locale'
+          $null = New-Item -ItemType Directory $work
+          $tag = 'v0.1.0-alpha.278'
+          $ref = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Tag unavailable.' }
+          $object = $ref.object
+          if ($object.type -eq 'tag') {
+            $annotated = gh api "repos/$env:GITHUB_REPOSITORY/git/tags/$($object.sha)" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'Annotated tag unavailable.' }
+            $object = $annotated.object
+          }
+          if ($object.type -cne 'commit' -or $object.sha -cne $env:SOURCE) { throw 'Exact release source mismatch.' }
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.id -ne 496354037 -or $release.draft -or $release.tag_name -cne $tag) { throw 'Public release identity mismatch.' }
+          foreach ($expected in @(
+            @{Name='ocf-preview_0.1.0-alpha.278_windows-x64.zip'; Id=935574778; Sha='a318a04d4ddd0e2d4e2f821cd0e4fbdbf71137659a58c1fe6fb856c5d3d77122'; Target='candidate.zip'},
+            @{Name='ocf-preview_0.1.0-alpha.278_windows-x64-setup.exe'; Id=935578397; Sha='04f54bce321d63e08dc68065fbf9e163a6e0f068cf1fce623fe755aa9de94dcd'; Target='candidate.exe'}
+          )) {
+            $asset = @($release.assets | Where-Object name -CEQ $expected.Name)
+            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($expected.Name)"
+            if ($asset.Count -ne 1 -or $asset[0].id -ne $expected.Id -or $asset[0].digest -cne "sha256:$($expected.Sha)" -or $asset[0].browser_download_url -cne $url) { throw 'Public asset identity mismatch.' }
+            $target = Join-Path $work $expected.Target
+            curl.exe --fail --location --silent --show-error --output $target $url
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $target).Hash.ToLowerInvariant() -cne $expected.Sha) { throw 'Public download bytes mismatch.' }
+          }
+          Copy-Item packaging/test/desktop-regular-locale/probe.ps1,packaging/test/desktop-regular-locale/accessibility.cs -Destination $work
+      - name: Test real portable and Setup language selectors and corrupt payload
+        shell: pwsh
+        run: |
+          & packaging/test/desktop-regular-locale/windows-host.ps1 -Work (Join-Path $env:RUNNER_TEMP 'ocf-native-locale')
+      - name: Clean only fixture files
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'ocf-native-locale') -Recurse -Force -ErrorAction SilentlyContinue
