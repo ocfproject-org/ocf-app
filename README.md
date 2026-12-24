@@ -105,6 +105,10 @@ The Android Visualizer screenshots are actual signed Alpha.277 Preview on a clea
 
 Linux source selector: actual Alpha.278 Debian package on Pop!_OS 24.04 in a clean isolated 1280×720 session, synthetic WAV and null audio output. Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
 
+<img src="docs/screenshots/visualizer-measured-fallback-android.png" alt="Android Now Playing shows the independent visual motion fallback while waiting for a measured stereo reading; audio remains playing" width="300">
+
+Measured fallback: actual API 36 x86-64 disposable Android candidate, 1080×1920, using the compiled measured-layer Dart code and unchanged Alpha.278 native engine. The native tap remained in its waiting state in this emulator. The screenshot verifies the independent fallback, not a selected measured layer or a distributed release.
+
 ### Android Preview app updates
 
 <img src="docs/screenshots/android-preview-app-update-settings.png" alt="Android Preview About screen shows separate switches for automatic checks and update notices, both off" width="300"> <img src="docs/screenshots/android-preview-app-update-available.png" alt="Android Preview shows notes for the exact version, a link to release history, and Open GitHub release" width="300">
