@@ -26,7 +26,7 @@ def reserved_body(source, previous, marker, render, snapshot=None):
 ## Desktop downloads
 Only packages listed under Assets are available for this version. Check the corresponding SHA-256 file before installing.
 - **Linux:** unsigned Debian package for Ubuntu/Pop!_OS 24.04 x86-64. Install or upgrade with `sudo apt install ./<downloaded-file>.deb`; do not uninstall first.
-- **Windows:** unsigned Windows 11 x64 portable ZIP. Extract the entire archive to a new folder and launch `ocf_preview.exe`. Keep your existing app data.
+- **Windows:** if Setup.exe and its checksum are listed, use the unsigned per-user Setup (Windows may warn about an unknown publisher). Otherwise extract the unsigned Windows 11 x64 portable ZIP to a new folder and launch `ocf_preview.exe`. Keep your existing app data.
 - Back up from OCF Settings before switching channels. These are preview builds, not store updates."""
     body = f"{content}\n\n{ownership_marker(source)}\n{marker}\n"
     return body + f"{snapshot}\n" if snapshot else body
