@@ -102,13 +102,13 @@ void main() {
       );
 
       Future<void> until(bool Function() ready) async {
-        await tester.runAsync(() async {
-          for (var i = 0; i < 160 && !ready(); i++) {
-            await Future<void>.delayed(const Duration(milliseconds: 15));
-            await tester.pump(const Duration(milliseconds: 30));
-          }
-        });
-        expect(ready(), isTrue);
+        for (var i = 0; i < 160 && !ready(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        expect(ready(), isTrue,
+          reason: tester.widgetList<Text>(find.byType(Text))
+              .map((item) => item.data).whereType<String>().join(' | '));
       }
 
       Future<void> reveal(Finder target) async {
@@ -119,56 +119,59 @@ void main() {
         expect(target.hitTestable(), findsOneWidget);
       }
 
-      final activeCatalog = loader == null
-          ? catalog
-          : (await tester.runAsync(() => loader.load(tag)))!.matchTiming(catalog);
-      final expectedPrompt = activeCatalog.prompts[opener]!;
-      await tester.pumpWidget(app(PersonalFunctionPage(
-        library: library, engine: engine, editableDraftLoader: loader,
-      )));
-      await until(() => find.text(copy.pfTemplate).evaluate().isNotEmpty);
-      final openerTile = find.widgetWithText(ListTile, copy.pfOpener);
-      await reveal(openerTile);
-      await tester.tap(openerTile);
-      await tester.pumpAndSettle();
-      final record = find.widgetWithText(FilledButton, copy.pfOpenRecorder);
-      await reveal(record);
-      await tester.tap(record);
-      await tester.pumpAndSettle();
-      final personal = tester.widget<RecordingPage>(find.byType(RecordingPage));
-      expect(personal.guided!.name, '${title ?? plan.title}: ${copy.pfOpener}');
-      expect(personal.guided!.prompt, expectedPrompt.identity());
-      expect(personal.guided!.wording, expectedPrompt.text);
-      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(() async {
+        final activeCatalog = loader == null
+            ? catalog
+            : (await loader.load(tag)).matchTiming(catalog);
+        final expectedPrompt = activeCatalog.prompts[opener]!;
+        await tester.pumpWidget(app(PersonalFunctionPage(
+          library: library, engine: engine, editableDraftLoader: loader,
+        )));
+        await until(() => find.text(copy.pfSetupHelp).evaluate().isNotEmpty);
+        await reveal(find.text(copy.pfTemplate));
+        final openerTile = find.widgetWithText(ListTile, copy.pfOpener);
+        await reveal(openerTile);
+        await tester.tap(openerTile);
+        await tester.pumpAndSettle();
+        final record = find.widgetWithText(FilledButton, copy.pfOpenRecorder);
+        await reveal(record);
+        await tester.tap(record);
+        await tester.pumpAndSettle();
+        final personal = tester.widget<RecordingPage>(find.byType(RecordingPage));
+        expect(personal.guided!.name, '${title ?? plan.title}: ${copy.pfOpener}');
+        expect(personal.guided!.prompt, expectedPrompt.identity());
+        expect(personal.guided!.wording, expectedPrompt.text);
+        await tester.pumpWidget(const SizedBox.shrink());
 
-      await tester.pumpWidget(app(Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => openSharedVoiceSetup(
-              context, library, engine, draftLoader: loader,
+        await tester.pumpWidget(app(Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => openSharedVoiceSetup(
+                context, library, engine, draftLoader: loader,
+              ),
+              child: const Text('Open shared rehearsal'),
             ),
-            child: const Text('Open shared rehearsal'),
           ),
-        ),
-      )));
-      await tester.tap(find.text('Open shared rehearsal'));
-      await tester.pump();
-      final shared = reusableVoicePrompts(activeCatalog).first;
-      final next = find.widgetWithIcon(FilledButton, Icons.mic_none);
-      await until(() => next.evaluate().isNotEmpty &&
-          tester.widget<FilledButton>(next).onPressed != null);
-      final page = tester.element(find.byType(SharedVoiceSetupPage));
-      final expectedName = sharedVoiceDisplayLabel(page, shared, 1);
-      await reveal(next);
-      await tester.tap(next);
-      await tester.pumpAndSettle();
-      final guided = tester.widget<RecordingPage>(find.byType(RecordingPage));
-      expect(guided.guided!.name, expectedName);
-      expect(guided.guided!.prompt, shared.identity());
-      expect(guided.guided!.wording, shared.text);
-      if (tag == 'en-US') expect(expectedName, sharedVoiceLabel(shared));
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
+        )));
+        await tester.tap(find.text('Open shared rehearsal'));
+        await tester.pump();
+        final shared = reusableVoicePrompts(activeCatalog).first;
+        final next = find.widgetWithIcon(FilledButton, Icons.mic_none);
+        await until(() => next.evaluate().isNotEmpty &&
+            tester.widget<FilledButton>(next).onPressed != null);
+        final page = tester.element(find.byType(SharedVoiceSetupPage));
+        final expectedName = sharedVoiceDisplayLabel(page, shared, 1);
+        await reveal(next);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        final guided = tester.widget<RecordingPage>(find.byType(RecordingPage));
+        expect(guided.guided!.name, expectedName);
+        expect(guided.guided!.prompt, shared.identity());
+        expect(guided.guided!.wording, shared.text);
+        if (tag == 'en-US') expect(expectedName, sharedVoiceLabel(shared));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     }, skip: Platform.environment['OCF_TEST_NATIVE_LAYOUT'] != '1');
   }
 }
