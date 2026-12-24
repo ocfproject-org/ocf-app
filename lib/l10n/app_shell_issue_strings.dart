@@ -33,5 +33,7 @@ String? appShellFeedback(AppLocalizations copy, Object? feedback) {
       copy.shellDataFolderCopied(path),
     AppShellIssueKind.dataFolderSwitchFailed =>
       copy.shellDataFolderSwitchFailed(path),
+    AppShellIssueKind.workingMixTimingInvalid => copy.workingMixTimingInvalid,
+    AppShellIssueKind.workingMixSaveFailed => copy.workingMixSaveFailed,
   };
 }

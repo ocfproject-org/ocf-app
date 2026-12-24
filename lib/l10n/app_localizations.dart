@@ -10875,6 +10875,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy {label} link'**
   String projectLinksCopy(String label);
+
+  /// No description provided for @tourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tour'**
+  String get tourTitle;
+
+  /// No description provided for @tourGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to {appName}'**
+  String tourGreeting(String appName);
+
+  /// No description provided for @tourIntroduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with an official recording or make a session of your own. There’s no account to create.'**
+  String get tourIntroduction;
+
+  /// No description provided for @tourPlayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.'**
+  String get tourPlayBody;
+
+  /// No description provided for @tourLibraryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.'**
+  String get tourLibraryBody;
+
+  /// No description provided for @tourCreateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.'**
+  String get tourCreateBody;
+
+  /// No description provided for @tourSettingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose System, Light or Dark. Manage the audio cache or set where session exports go.'**
+  String get tourSettingsBody;
 }
 
 class _AppLocalizationsDelegate

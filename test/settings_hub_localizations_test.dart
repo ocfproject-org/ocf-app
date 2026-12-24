@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/app_identity.dart';
 import 'package:ocf_preview/appearance.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/official.dart';
@@ -85,7 +86,13 @@ void main() {
         await tester.tap(copyBuild);
         await tester.pumpAndSettle();
         expect(find.text(copy.settingsCopyBuildCopied), findsOneWidget);
-        expect(clipboard, info.copyText);
+        // The copied support text follows the admitted app language, while
+        // exact build values and the fallback for missing dates are preserved.
+        expect(clipboard, switch (locale.languageCode) {
+          'es' => '$ocfAppName\nVersión: 0.1.0-fixture\nNúmero de compilación: 987\nFecha de compilación (UTC): No consta',
+          'pt' => '$ocfAppName\nVersão: 0.1.0-fixture\nNúmero da compilação: 987\nData da compilação (UTC): Não registrado',
+          _ => info.copyText,
+        });
 
         final selector = find.byType(DropdownButton<OfficialRecordingFormat>);
         if (selector.evaluate().isEmpty) {

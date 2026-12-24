@@ -5,7 +5,9 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/app_shell_issue.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/l10n/app_shell_issue_strings.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/mix.dart';
@@ -40,6 +42,8 @@ void main() {
       expect(copy.workingMixSaved, savedCopy);
       expect(copy.workingMixTimingInvalid, timingCopy);
       expect(copy.workingMixSaveFailed, errorCopy);
+      expect(appShellFeedback(copy, const AppShellIssue(AppShellIssueKind.workingMixTimingInvalid)), timingCopy);
+      expect(appShellFeedback(copy, const AppShellIssue(AppShellIssueKind.workingMixSaveFailed)), errorCopy);
     });
     testWidgets(
       'Create working mix saves and reports both failures in $locale',
@@ -51,6 +55,8 @@ void main() {
         final welcome = LocalWelcomeStore(root: root);
         final stereo = LocalStereoPromptStore(root: root);
         final copy = lookupAppLocalizations(locale);
+        final activeLocale = ValueNotifier(locale);
+        addTearDown(activeLocale.dispose);
         final saved = File('${root.path}/saved-mix.json');
         final original = await tester.runAsync(() async {
           final media = Directory('${root.path}/media')..createSync();
@@ -76,19 +82,22 @@ void main() {
         });
         await tester.runAsync(() async {
           await tester.pumpWidget(
-            MaterialApp(
-              locale: locale,
-              supportedLocales: _locales,
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                ...GlobalMaterialLocalizations.delegates,
-              ],
-              home: ListeningPage(
-                openLibrary: () async => ManagedLibrary(root),
-                welcome: welcome,
-                stereoPrompt: stereo,
-                themeMode: ThemeMode.system,
-                onThemeChanged: null,
+            ValueListenableBuilder<Locale>(
+              valueListenable: activeLocale,
+              builder: (context, selectedLocale, _) => MaterialApp(
+                locale: selectedLocale,
+                supportedLocales: _locales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                home: ListeningPage(
+                  openLibrary: () async => ManagedLibrary(root),
+                  welcome: welcome,
+                  stereoPrompt: stereo,
+                  themeMode: ThemeMode.system,
+                  onThemeChanged: null,
+                ),
               ),
             ),
           );
@@ -136,6 +145,20 @@ void main() {
         expect(find.text(timingCopy), findsWidgets);
         expect(find.text(savedCopy), findsNothing);
         expect(saved.readAsStringSync(), original!.$2);
+        final alternateLocale = locale.languageCode == 'es'
+            ? const Locale('pt', 'BR')
+            : const Locale('es');
+        final alternateCopy = lookupAppLocalizations(alternateLocale);
+        activeLocale.value = alternateLocale;
+        await tester.pumpAndSettle();
+        await reveal(find.text(alternateCopy.workingMixTimingInvalid));
+        expect(find.text(alternateCopy.workingMixTimingInvalid), findsWidgets);
+        expect(find.text(timingCopy), findsNothing);
+        expect(saved.readAsStringSync(), original.$2);
+        activeLocale.value = locale;
+        await tester.pumpAndSettle();
+        await reveal(find.text(timingCopy));
+        expect(find.text(timingCopy), findsWidgets);
 
         await reveal(time, -270);
         await tester.enterText(time, '37');
@@ -170,6 +193,15 @@ void main() {
             if (find.text(errorCopy).evaluate().isNotEmpty) break;
           }
         });
+        await reveal(find.text(errorCopy));
+        expect(find.text(errorCopy), findsWidgets);
+        activeLocale.value = alternateLocale;
+        await tester.pumpAndSettle();
+        await reveal(find.text(alternateCopy.workingMixSaveFailed));
+        expect(find.text(alternateCopy.workingMixSaveFailed), findsWidgets);
+        expect(find.text(errorCopy), findsNothing);
+        activeLocale.value = locale;
+        await tester.pumpAndSettle();
         await reveal(find.text(errorCopy));
         expect(find.text(errorCopy), findsWidgets);
         expect(find.text(savedCopy), findsNothing);

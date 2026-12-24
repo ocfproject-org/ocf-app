@@ -6664,4 +6664,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String projectLinksCopy(String label) {
     return 'Copiar enlace: $label';
   }
+
+  @override
+  String get tourTitle => 'Recorrido breve';
+
+  @override
+  String tourGreeting(String appName) {
+    return 'Te damos la bienvenida a $appName';
+  }
+
+  @override
+  String get tourIntroduction =>
+      'Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.';
+
+  @override
+  String get tourPlayBody =>
+      'Explora las grabaciones oficiales y elige Reproducir la última edición. Guarda para escuchar sin conexión solo si quieres conservar una copia para más tarde.';
+
+  @override
+  String get tourLibraryBody =>
+      'Añade archivos WAV, FLAC o MP3 de tu dispositivo. El audio importado y las grabaciones se quedan en este dispositivo.';
+
+  @override
+  String get tourCreateBody =>
+      'Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez los fragmentos compartidos y vuelve a usarlos.';
+
+  @override
+  String get tourSettingsBody =>
+      'Elige Sistema, Claro u Oscuro. Gestiona la caché de audio o elige dónde se guardan las sesiones exportadas.';
 }

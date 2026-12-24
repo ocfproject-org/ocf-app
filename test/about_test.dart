@@ -3,9 +3,55 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/about.dart';
+import 'package:ocf_preview/app_identity.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/project_links.dart';
 
 void main() {
+  for (final (locale, labels) in const [
+    (Locale('en'), ['Version: ', 'Build number: ', 'Build date (UTC): ', 'Not recorded', 'Copy build details']),
+    (Locale('es'), ['Versión: ', 'Número de compilación: ', 'Fecha de compilación (UTC): ', 'No consta', 'Copiar detalles de compilación']),
+    (Locale('pt', 'BR'), ['Versão: ', 'Número da compilação: ', 'Data da compilação (UTC): ', 'Não registrado', 'Copiar detalhes da compilação']),
+  ]) {
+    testWidgets('About copies admitted locale labels and exact build values: $locale', (
+      tester,
+    ) async {
+      const info = AppBuildInfo(version: '0.1.0-alpha.47', dateUtc: '2026-12-03');
+      String? captured;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          captured = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: ListView(children: [AppBuildInfoCard(load: () async => info)]),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(labels[4]));
+      await tester.tap(find.text(labels[4]));
+      await tester.pumpAndSettle();
+      expect(captured, [
+        ocfAppName,
+        '${labels[0]}${info.version}',
+        '${labels[1]}${labels[3]}',
+        '${labels[2]}${info.dateUtc}',
+      ].join('\n'));
+      if (locale.languageCode == 'en') expect(captured, info.copyText);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'About opens bundled release notes at large text and can return offline',
     (tester) async {

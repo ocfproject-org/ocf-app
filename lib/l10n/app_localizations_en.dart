@@ -6514,4 +6514,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String projectLinksCopy(String label) {
     return 'Copy $label link';
   }
+
+  @override
+  String get tourTitle => 'Quick tour';
+
+  @override
+  String tourGreeting(String appName) {
+    return 'Welcome to $appName';
+  }
+
+  @override
+  String get tourIntroduction =>
+      'Start with an official recording or make a session of your own. There’s no account to create.';
+
+  @override
+  String get tourPlayBody =>
+      'Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.';
+
+  @override
+  String get tourLibraryBody =>
+      'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.';
+
+  @override
+  String get tourCreateBody =>
+      'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.';
+
+  @override
+  String get tourSettingsBody =>
+      'Choose System, Light or Dark. Manage the audio cache or set where session exports go.';
 }

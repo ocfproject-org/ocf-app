@@ -1770,5 +1770,12 @@
   "projectLinksCopyFailed": "Não foi possível copiar o link. O endereço aparece acima.",
   "projectLinksReport": "Ao relatar um erro, informe a versão do app, o que você esperava e o que aconteceu. Não inclua gravações privadas nem outras informações pessoais.",
   "projectLinksOpen": "Abrir {label}",
-  "projectLinksCopy": "Copiar link: {label}"
+  "projectLinksCopy": "Copiar link: {label}",
+  "tourTitle": "Tour rápido",
+  "tourGreeting": "Boas-vindas ao {appName}",
+  "tourIntroduction": "Comece com uma gravação oficial ou monte sua própria sessão. Não é preciso criar uma conta.",
+  "tourPlayBody": "Explore as gravações oficiais e escolha Reproduzir a edição mais recente. Salve para ouvir offline somente se quiser manter uma cópia para depois.",
+  "tourLibraryBody": "Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e as gravações ficam neste dispositivo.",
+  "tourCreateBody": "Monte uma linha do tempo com blocos reutilizáveis ou teste um modelo de função pessoal. Grave as partes compartilhadas uma vez e reaproveite-as.",
+  "tourSettingsBody": "Escolha Sistema, Claro ou Escuro. Gerencie o cache de áudio ou escolha onde salvar as sessões exportadas."
 }
