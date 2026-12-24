@@ -120,6 +120,12 @@ struct ocf_engine {
   ma_device device{};
   bool initialized = false;
   bool started = false;
+  // Set while output is stopped, before start. The callback publishes a
+  // terminal drain deadline before publishing the logical terminal state.
+  // Only the automatic cleanup worker honors it; explicit Stop/free/new
+  // playback continue to close the output immediately.
+  std::int64_t output_drain_ms = 0;
+  std::atomic<std::int64_t> drain_until_ms{0};
   // A backend may start requesting frames before ma_device_start returns.
   std::atomic<bool> resume_starting{false};
 #if defined(OCF_TEST_PACED_NULL_AUDIO)
@@ -160,9 +166,34 @@ std::int64_t wall_now_ms() noexcept {
   return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
+std::int64_t steady_now_ms() noexcept {
+  using namespace std::chrono;
+  return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+// The device has accepted the final callback buffer, not necessarily played
+// it. Keep submitting silence for its negotiated buffer duration plus two
+// periods of slack. A 100 ms floor also covers backend queue metadata that
+// omits server buffering; limit silent retention to two seconds.
+std::int64_t drain_budget_ms(const ma_device& device) noexcept {
+  const auto& playback = device.playback;
+  if (!playback.internalSampleRate || !playback.internalPeriodSizeInFrames) return 100;
+  const auto milliseconds = std::ceil(
+      1000.0 * playback.internalPeriodSizeInFrames *
+      (static_cast<double>(playback.internalPeriods) + 2.0) / playback.internalSampleRate);
+  return static_cast<std::int64_t>(std::clamp(milliseconds, 100.0, 2000.0));
+}
+
+void finish_output(ocf_engine& e, int terminal, bool drain) noexcept {
+  if (drain && e.output_drain_ms > 0)
+    e.drain_until_ms.store(steady_now_ms() + e.output_drain_ms, std::memory_order_relaxed);
+  e.state.store(terminal, std::memory_order_release);
+}
+
 void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
   auto& e = *static_cast<ocf_engine*>(d->pUserData);
-  if (e.resume_starting.load(std::memory_order_acquire)) {
+  if (e.resume_starting.load(std::memory_order_acquire) ||
+      e.state.load(std::memory_order_acquire) != OCF_PLAYING) {
     std::memset(dest, 0, sizeof(float) * 2 * count);
     return;
   }
@@ -291,7 +322,10 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
                                     std::memory_order_relaxed);
   }
   if (clock.state() == ocf::SessionClock::State::expired) {
-    e.state.store(OCF_EXPIRED, std::memory_order_release);
+    // A relative timer is sample-clock exact. Do not discard the final
+    // queued fade; logical expiry is immediate and the next callback is zero.
+    // Absolute wall deadlines keep their existing hard cutoff behavior.
+    finish_output(e, OCF_EXPIRED, deadline == 0);
   } else if (e.timeline) {
     const auto failed = e.timeline->error() != MA_SUCCESS;
     if (failed || e.timeline->drained()) {
@@ -301,7 +335,7 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
         e.whole_timeline_receipt.store(true, std::memory_order_release);
       clock.stop();
       e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
-      e.state.store(failed ? OCF_FAILED : OCF_IDLE, std::memory_order_release);
+      finish_output(e, failed ? OCF_FAILED : OCF_IDLE, !failed && deadline == 0);
     }
   } else if (std::any_of(e.files.begin(), e.files.end(), [](const auto& file) {
       return file && file->failure() != MA_SUCCESS;
@@ -325,7 +359,7 @@ void output(ma_device* d, void* dest, const void*, ma_uint32 count) noexcept {
       }
       clock.stop();
       e.remaining.store(ocf::SessionClock::no_deadline, std::memory_order_relaxed);
-      e.state.store(OCF_IDLE, std::memory_order_release);
+      finish_output(e, OCF_IDLE, deadline == 0);
     }
   }
 }
@@ -362,6 +396,8 @@ void release_output(ocf_engine& e) noexcept {
   if (e.initialized) ma_device_uninit(&e.device);
   e.initialized = false;
   e.started = false;
+  e.output_drain_ms = 0;
+  e.drain_until_ms.store(0, std::memory_order_relaxed);
 }
 
 void close_device(ocf_engine& e) noexcept {
@@ -416,6 +452,7 @@ int open_device(ocf_engine& e) noexcept {
   const auto result = ma_device_init(nullptr, &cfg, &e.device);
 #endif
   e.initialized = result == MA_SUCCESS;
+  if (e.initialized) e.output_drain_ms = drain_budget_ms(e.device);
 #if defined(MA_APPLE_MOBILE) && TARGET_OS_IOS
   if (!e.initialized) release_apple_alert_preference(e);
 #endif
@@ -571,7 +608,10 @@ ocf_engine* ocf_engine_new() {
         if (state == OCF_EXPIRED || state == OCF_FAILED || state == OCF_IDLE) {
           std::lock_guard<std::mutex> lock(e->control);
           const auto now = e->state.load(std::memory_order_acquire);
-          if (now == OCF_EXPIRED || now == OCF_FAILED || now == OCF_IDLE) close_device(*e);
+          if (now == OCF_FAILED ||
+              ((now == OCF_EXPIRED || now == OCF_IDLE) &&
+               steady_now_ms() >= e->drain_until_ms.load(std::memory_order_relaxed)))
+            close_device(*e);
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
       }

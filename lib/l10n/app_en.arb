@@ -3149,5 +3149,543 @@
   "playbackEffectsSpatial": "Spatial Audio is on for this output.",
   "playbackEffectsMono": "Mono Audio is on.",
   "playbackEffectsRecommendation": "For OCF, turn these effects off to preserve the original left and right channels.",
-  "playbackEffectsContinue": "Play anyway"
+  "playbackEffectsContinue": "Play anyway",
+  "shellNativeAudioUnavailable": "Native audio is unavailable on this build.",
+  "shellWelcomeChoiceNotSaved": "Could not save your choice. Try again.",
+  "shellPersonalLearnedWriteFailed": "Could not save learned progress for this function.",
+  "shellOfficialLearnedWriteFailed": "Could not mark the completed recording learned locally.",
+  "shellStorageInUse": "OCF storage is already open in another window. Use that window or close it first.",
+  "shellStorageOpenFailed": "Local audio storage could not be opened.",
+  "shellDataLocationUnreadable": "The app data location record is unreadable.",
+  "shellDataFolderUnavailable": "App data folder unavailable: {path}. Reconnect its drive and restart OCF.",
+  "@shellDataFolderUnavailable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderCopied": "App data copied. Your previous folder was kept at {path}.",
+  "@shellDataFolderCopied": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellDataFolderSwitchFailed": "Could not switch app data folders. OCF is still using {path}. Check the destination and restart, or cancel the change.",
+  "@shellDataFolderSwitchFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceCategoryLettingGo": "Letting go & beliefs",
+  "practiceCategorySelfKindness": "Self-kindness & body respect",
+  "practiceCategoryConfidence": "Confidence & boundaries",
+  "practiceCategoryCalm": "Calm & steadiness",
+  "practiceCategoryPurpose": "Purpose & values",
+  "practiceCategoryGratitude": "Gratitude & opportunity",
+  "practiceCategoryConnection": "Love & friendship",
+  "practiceCategoryCreativity": "Creativity",
+  "practiceCategoryFollowThrough": "Motivation & follow-through",
+  "practiceCategoryLearning": "Learning & focus",
+  "practiceCategoryWork": "Work & teamwork",
+  "practiceCategoryPerspective": "Perspective & everyday choices",
+  "prInvalidDraft": "Enter an affirmation from 1 to 500 characters and a valid category.",
+  "prLibraryFull": "The personal affirmation library is full.",
+  "prNoLongerExists": "This affirmation no longer exists.",
+  "prSavedDataUnreadable": "Saved website data is unreadable; nothing changed.",
+  "prSavedLibraryLimit": "The saved website library has reached its size limit.",
+  "mrRoutineChanged": "Your routine changed elsewhere. Reopen the editor before saving.",
+  "mrAffirmationsChanged": "Your morning affirmations changed elsewhere. Reopen the editor before saving.",
+  "atSavedNotPinned": "Track saved, but it could not be pinned. You can add it from My Morning.",
+  "atChooseAffirmationRecording": "Choose an affirmation recording.",
+  "atChooseSoundBed": "Choose a sound bed or ambience recording.",
+  "atRestoreMissingAudio": "Restore the missing audio before saving this session.",
+  "atIdenticalSession": "An identical saved session already exists. No sessions or shortcuts were changed.",
+  "atRecipeTooLarge": "This session recipe is too large.",
+  "atSessionStorageUnavailable": "Saved session storage is unavailable.",
+  "atAddBlockBeforeSave": "Add a block before saving this session.",
+  "timelineTitle": "Session timeline",
+  "timelineDefaultName": "My timeline",
+  "timelineChangedBlock": "This block changed. Go back to Library and check the recording again.",
+  "timelineOpenFailed": "Could not open the saved timeline. The existing file was not changed.",
+  "timelineNeedBlockNamed": "Add a block before saving a session.",
+  "timelineUpdated": "Saved session updated.",
+  "timelineNamedSaved": "Named session saved. Add it in My Morning when you want.",
+  "timelineSaveNamedFailed": "Could not save the named session. Your draft was kept.",
+  "timelineNeedBlockPlay": "Add a building block before playing.",
+  "timelineBlocksSaved": "Building blocks saved. Add them to Play order to listen.",
+  "timelineDraftSaved": "Timeline and reusable blocks saved on this device.",
+  "timelineSaveFailed": "Could not save the timeline.",
+  "timelineNeedBlockExport": "Add a building block before exporting.",
+  "timelineCoverNamed": "Cover and name updated. Use Save changes to keep them.",
+  "timelineCoverWorking": "Cover and name updated. Save timeline to keep them on this device.",
+  "timelineBlockKept": "Block kept in your library. Add it to Play order to listen.",
+  "timelineBrowseSaved": "Browse saved blocks",
+  "timelineVoiceCount": "{count} voice clips",
+  "@timelineVoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineBlockAdded": "Added {title} to play order.",
+  "@timelineBlockAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSetLevels": "Set timeline levels",
+  "timelineSetLevelsHelp": "Sets the same level wherever that audio is used in Play order, replacing individual levels. Premixed recordings and saved building blocks are not changed.",
+  "timelineSetBedLevel": "Set background bed level",
+  "timelineBedLevel": "Background bed: {number}%",
+  "@timelineBedLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineSetVoiceLevel": "Set voice clip level",
+  "timelineVoiceLevel": "Voice clips: {number}%",
+  "@timelineVoiceLevel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineApplyLevels": "Apply levels",
+  "timelineLevelsNamed": "Play order levels updated. Use Save changes to keep them.",
+  "timelineLevelsWorking": "Play order levels updated. Save timeline to keep them.",
+  "timelineAddSavedHint": "Add a saved block to Play order to enable playback.",
+  "timelineKeepCurrent": "Keep as current timeline",
+  "timelineSave": "Save timeline",
+  "timelineSaveNamed": "Save as named session",
+  "timelinePlay": "Play timeline",
+  "timelineTemplate": "Custom based on {title}",
+  "@timelineTemplate": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineIntro": "Make reusable blocks, then add them in the order you want. Adding one twice plays it twice.",
+  "timelineImported": "Imported timeline. Play it without replacing your current draft.",
+  "timelineCustomCopy": "Custom copy. It starts with this template’s blocks only. Play it without replacing your current draft.",
+  "timelineName": "Timeline name",
+  "timelineLimit": "Overall time limit (optional)",
+  "timelineLimitExample": "For example 15:00",
+  "timelineLimitHelp": "Leave blank to play every block in full.",
+  "timelineEnding": "Ending",
+  "timelineNoSignal": "No extra signal",
+  "timelineLeaveAsleep": "Leave asleep",
+  "timelineWakingSignal": "Waking C1 signal",
+  "timelineWakingTail": "Play waking signal for the last",
+  "timelineTimeFormat": "Seconds or minutes:seconds",
+  "timelineWakingHelp": "For example, 30 or 1:00. The signal fades in and out within the last playable block, without adding time. It does not add spoken instructions.",
+  "timelineLegacyHelp": "This timeline already has exact timing markers. Keep them or switch to a duration from the end.",
+  "timelineUseLastDuration": "Use last-block duration instead",
+  "timelineWakingReturnComplete": "Waking return complete",
+  "timelineCloserStarts": "First closer word starts",
+  "timelineCloserEnds": "Last closer word ends",
+  "timelineMarkerExample": "For example 1:35",
+  "timelinePortability": "Export timeline or choose cover",
+  "timelineOrder": "Play order",
+  "timelineNoBlocks": "Nothing is queued. Create a block or choose one from your library.",
+  "timelineTotal": "Total before time limit: {duration}",
+  "@timelineTotal": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNumberedBlock": "{number}. {title}",
+  "@timelineNumberedBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineMoveUp": "Move block {number} up",
+  "@timelineMoveUp": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineMoveDown": "Move block {number} down",
+  "@timelineMoveDown": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineEditBlock": "Edit block {number}",
+  "@timelineEditBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineRemoveBlock": "Remove block {number}",
+  "@timelineRemoveBlock": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineReusable": "Reusable building blocks",
+  "timelineSavedStay": "Saved blocks stay in your library until you choose one.",
+  "timelineEditsLocal": "Edits here do not change blocks already added to your timeline.",
+  "timelineNewBlock": "New building block",
+  "timelineNoMedia": "Choose an official Focus bed in a new block, or add local audio to your Library.",
+  "timelineEditSaved": "Edit saved block {title}",
+  "@timelineEditSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineAddedNumber": "Added {title} as block {number}.",
+  "@timelineAddedNumber": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineAddSaved": "Add {title} to play order",
+  "@timelineAddSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineRemoveSaved": "Remove saved {title}",
+  "@timelineRemoveSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorTimingMethod": "Choose one Waking C1 timing method.",
+  "timelineErrorMarkerOrder": "Put the closer after the waking return, and its last word after the closer starts.",
+  "timelineErrorIncomplete": "The timeline timing is incomplete.",
+  "timelineErrorSweepLength": "“{title}” needs 30 seconds before the join and 4 seconds in the next block for its sweep.",
+  "@timelineErrorSweepLength": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSweepOverlap": "The sweep after “{title}” overlaps another sweep or the time limit. Adjust the timeline or turn off the sweep.",
+  "@timelineErrorSweepOverlap": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorFinalExit": "Turn off the last block’s exit signal to leave the session asleep.",
+  "timelineErrorExitSweep": "The exit signal in “{title}” overlaps a stereo sweep.",
+  "@timelineErrorExitSweep": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorExitWaking": "The exit signal in “{title}” overlaps the session’s waking return.",
+  "@timelineErrorExitWaking": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorSleepBlock": "The last playable block is Focus 20 sleep. Choose Leave asleep or add an awake ending.",
+  "timelineErrorWakingSweep": "The waking signal would overlap a stereo sweep. Shorten its duration or turn off the sweep.",
+  "timelineErrorFinalBlock": "Add a final block for the Waking C1 signal.",
+  "timelineErrorNeedTail": "Waking C1 needs 30 seconds after the last spoken word. Add or allow at least {duration} more seconds, or turn the signal off.",
+  "@timelineErrorNeedTail": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineErrorC1Sleep": "Waking C1 cannot run during or before a Focus 20 sleep block. Put the waking return after that block or choose Leave asleep.",
+  "timelineErrorC1Sweep": "Waking C1 overlaps a stereo sweep. Adjust the ending timing or turn off that sweep.",
+  "timelineErrorTooLarge": "The timeline library is too large.",
+  "timelineErrorInvalid": "This timeline item has an invalid format.",
+  "timelineErrorIdentity": "Invalid Personal Function identity.",
+  "timelinePercent": "{number}%",
+  "@timelinePercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineErrorNamedAudio": "Restore the missing audio before saving this session.",
+  "timelineErrorNamedCover": "Restore the saved cover artwork before editing this session.",
+  "timelineErrorNamedSize": "This session recipe is too large.",
+  "timelineErrorNamedIdentity": "Saved session does not match its ID.",
+  "settingsLocationSemantics": "Location: {path}",
+  "reminderCustomEditTitle": "Edit custom check",
+  "reminderCustomEditorHelp": "Use a safe check you can do without force or risk. Custom text stays on this device. Android controls whether notification details show on the lock screen.",
+  "reminderCustomNameLabel": "Check name",
+  "reminderCustomPromptLabel": "What to check",
+  "reminderCustomUse": "Use this check",
+  "reminderCustomInvalid": "Enter a short name and a one-line instruction for your check.",
+  "@settingsLocationSemantics": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPrepareSpaceLow": "Not enough free space to prepare this backup. Free up space and try again.",
+  "backupSelectedSpaceLimit": "The selected backup files exceed the staging limit.",
+  "backupPrepareSpaceUnavailable": "Could not check space to prepare this backup.",
+  "backupPrepareSelectedSpaceUnavailable": "Could not check space to prepare the selected backup items.",
+  "backupRestoreSpaceUnavailable": "Could not check space to restore this backup. Try this review again.",
+  "backupRestoreSpaceRetry": "Not enough free space to restore. Free at least {extraMiB} MiB, then retry this review. You do not need to open the backup again.",
+  "@backupRestoreSpaceRetry": {
+    "placeholders": {
+      "extraMiB": {
+        "type": "int"
+      }
+    }
+  },
+  "workingMixSaved": "Mix saved on this device.",
+  "workingMixTimingInvalid": "Check the spoken clip timing before saving.",
+  "workingMixSaveFailed": "Could not save the mix.",
+  "sessionUiNeedName": "Enter a session name.",
+  "sessionUiPickerFile": "The system picker returned an unexpected file.",
+  "sessionUiCoverImage": "Cover image",
+  "sessionUiCoverReady": "Cover ready. Apply it or include it in a session ZIP.",
+  "sessionUiCoverOpenFailed": "Could not open that cover image.",
+  "sessionUiCompactExported": "Compact session exported: {size} instead of {fullSize}.",
+  "@sessionUiCompactExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "fullSize": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiFullExported": "Session exported with full sources ({size}). No verified smaller copy was available.",
+  "@sessionUiFullExported": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionUiExported": "Session exported.",
+  "sessionUiRestoreSources": "Restore every source before exporting the current session.",
+  "sessionUiZipCoverFailed": "Could not create the cover for this ZIP.",
+  "sessionUiFileType": "OCF session",
+  "sessionUiExportCancelled": "Export cancelled.",
+  "sessionUiExportFailed": "Could not finish exporting the session. Check the destination and free space.",
+  "sessionUiAudioNeedBlock": "Add a block to Play order before exporting audio.",
+  "sessionUiCoverPrepareFailed": "Could not prepare the session cover.",
+  "sessionUiFlacType": "FLAC audio",
+  "sessionUiAudioCancelled": "Audio export cancelled.",
+  "sessionUiNameExists": "A file already has that name. Choose a new name.",
+  "sessionUiFlacSaved": "FLAC audio saved.",
+  "sessionUiAudioSaveFailed": "Could not save the audio.",
+  "sessionUiAudioExportFailed": "Could not export the audio. Check the sources and free space.",
+  "sessionUiImportCancelled": "Import cancelled.",
+  "sessionUiChoosePack": "Choose a session JSON or ZIP.",
+  "sessionUiVerifiedFiles": "{count} verified audio file(s) in this session.",
+  "@sessionUiVerifiedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiOrderedBlocks": "{count} ordered timeline blocks",
+  "@sessionUiOrderedBlocks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiImportedCover": "Imported session cover",
+  "sessionUiRelinkSources": "Missing sources. Add matching files in Library to relink them:",
+  "sessionUiNoAutoPlay": "This will open the session without starting playback.",
+  "sessionUiImport": "Import session",
+  "sessionUiImportFailed": "Could not import this session. Nothing in your library was replaced.",
+  "sessionUiMixRecipe": "A recipe stores your mix settings. A session ZIP carries the cover and only the audio you choose below.",
+  "sessionUiTimelineRecipe": "A recipe stores the play order. Include all audio below to play the ZIP offline without the original files.",
+  "sessionUiSelectedCover": "Selected session cover",
+  "sessionUiGeneratedCover": "Cover: generated from this session",
+  "sessionUiChooseCover": "Choose cover image",
+  "sessionUiWillGenerateCover": "This session will use a generated cover.",
+  "sessionUiUseGeneratedCover": "Use generated cover",
+  "sessionUiApply": "Apply to current session",
+  "sessionUiInclude": "Include this audio in ZIP",
+  "sessionUiPreferCompact": "Prefer a smaller session ZIP",
+  "sessionUiCompactHelp": "Copy only used bed ranges when it preserves playback and saves space. Voice clips and beds that need a full loop stay intact. Leave off to include the full files.",
+  "sessionUiNeedFullAudio": "Include all session audio to use this option.",
+  "sessionUiExportJson": "Export recipe JSON",
+  "sessionUiExportZip": "Export session ZIP",
+  "sessionUiExportFlac": "Export combined audio (FLAC)",
+  "sessionUiFlacHelp": "One audio file with the session cover. Use a ZIP to keep the session editable.",
+  "sessionUiAudioCancelling": "Cancelling audio export…",
+  "sessionUiCancelAudio": "Cancel audio export",
+  "sessionUiOpenPack": "Open recipe JSON or session ZIP",
+  "sessionUiWorking": "Working on session file",
+  "sessionUiRendering": "Rendering combined audio",
+  "sessionUiSaveSession": "Save session",
+  "sessionUiNamedMixFailed": "Could not save the named mix. Your draft was kept.",
+  "sessionUiMissingToPlay": "Restore the missing audio to play this session.",
+  "sessionUiSavedMissing": "This saved session is missing.",
+  "sessionUiPlayerNotReady": "The player is not ready. Try again in a moment.",
+  "sessionUiNeedMixSource": "Add a source before saving this mix.",
+  "sessionUiProtectedImport": "This session has protected imported files.",
+  "sessionUiUnsafeRemoval": "This session contains files that could not be safely removed.",
+  "sessionUiStorageUnavailable": "Saved session storage is unavailable.",
+  "sessionUiRecipeUnavailable": "Saved session recipe is unavailable.",
+  "sessionUiUnsupportedRecipe": "Unsupported OCF session recipe.",
+  "sessionUiInvalidRecipe": "Invalid OCF session recipe.",
+  "sessionUiInvalidZip": "Invalid or unsupported OCF session ZIP.",
+  "sessionUiArtworkSize": "Choose an image smaller than 8 MB.",
+  "sessionUiArtworkType": "Choose a PNG or JPEG image under 8 MB.",
+  "sessionUiSavedMixDuplicate": "An identical saved mix already exists. Change the name or mix settings.",
+  "mixUiRecorded": "Recorded bed or complete recording",
+  "mixUiSpoken": "Spoken clip",
+  "mixUiGenerated": "Generated noise",
+  "mixUiSource": "Audio source",
+  "mixUiLevel": "Layer level: {amount}",
+  "@mixUiLevel": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLevelMuted": "Layer level: {amount} (muted)",
+  "@mixUiLevelMuted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiLayerLevel": "{layer} level",
+  "@mixUiLayerLevel": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiMute": "Mute {layer}",
+  "@mixUiMute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiUnmute": "Unmute {layer}",
+  "@mixUiUnmute": {
+    "placeholders": {
+      "layer": {
+        "type": "String"
+      }
+    }
+  },
+  "mixUiOff": "Off",
+  "mixUiMissing": "Missing source",
+  "mixUiRepeatGap": "Repeat after gap",
+  "mixUiLoopWhole": "Loop whole file",
+  "mixUiCrossfade": "Crossfade ambience loop",
+  "mixUiCrossfadeHelp": "Blend up to 0.2 seconds at each wrap.",
+  "mixUiFirstClip": "First spoken clip after (seconds)",
+  "mixUiGap": "Gap after the clip ends (seconds)",
+  "mixUiSecondsRange": "0 to 86,400 seconds",
+  "mixUiInvalidSeconds": "Enter valid seconds.",
+  "mixUiInstructions": "Add files above and choose a source for each layer. Complete recordings are not split into stems.",
+  "mixUiNextMix": "Layer levels apply to the next custom mix you play.",
+  "mixUiLiveMix": "Layer levels update the playing mix and your draft.",
+  "mixUiSaveDevice": "Save mix on this device",
+  "mixUiWhite": "white",
+  "mixUiPink": "pink",
+  "mixUiBrown": "brown",
+  "mixUiPercent": "{number}%",
+  "@mixUiPercent": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mixUiPercentSpoken": "{number} percent",
+  "@mixUiPercentSpoken": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionUiTrimPreview": "Trim preview",
+  "sessionUiBedChanged": "The selected bed or saved session changed.",
+  "officialEnglishRecording": "Official recording in English",
+  "projectLinksSourceLabel": "App source code",
+  "projectLinksSourceDetails": "Read the code or contribute a change on GitHub.",
+  "projectLinksIssuesLabel": "Issues and feature requests",
+  "projectLinksIssuesDetails": "Report a bug or discuss an improvement for the app.",
+  "projectLinksDiscordDetails": "Meet other listeners, ask questions, and share ideas.",
+  "projectLinksBrowserFailed": "Could not open a browser. Copy the link to open it yourself.",
+  "projectLinksCopied": "Link copied.",
+  "projectLinksCopyFailed": "Could not copy the link. The address is shown above.",
+  "projectLinksReport": "For a bug report, include the app version, what you expected, and what happened. Leave out private recordings and other personal information.",
+  "projectLinksOpen": "Open {label}",
+  "@projectLinksOpen": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "projectLinksCopy": "Copy {label} link",
+  "@projectLinksCopy": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  }
 }

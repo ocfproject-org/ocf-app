@@ -1,8 +1,10 @@
 import contextlib
 import importlib.util
+import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -243,6 +245,185 @@ class StrictReleaseEvidenceTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "Duplicate JSON key: android-arm64"):
             audit.release_artifacts(self.artifact_path, self.rows, self.commit)
+
+
+class TargetEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.out = Path(scratch.name)
+        self.root = self.out / "source"
+        self.root.mkdir()
+        self.git("init", "-q")
+        (self.root / "test").mkdir()
+        (self.root / "test/dialog_test.dart").write_text("void main() {}")
+        resource = self.root / "lib/l10n"
+        resource.mkdir(parents=True)
+        for locale in ("en", "es", "pt", "pt_BR"):
+            (resource / f"app_{locale}.arb").write_text('{"example":"fixture"}')
+        (self.root / ".gitignore").write_text("test/ignored.dart\n")
+        self.git("add", "test", "lib", ".gitignore")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false",
+                 "commit", "-qm", "fixture")
+        self.commit = self.git("rev-parse", "HEAD").strip()
+        self.package = self.out / "candidate.deb"
+        self.package.write_bytes(b"synthetic package bytes")
+        self.digest = hashlib.sha256(self.package.read_bytes()).hexdigest()
+        self.target = "linux-deb-x64"
+        self.manifest = {"schema": 1, "source_commit": self.commit, "targets": {
+            self.target: {"platform": "linux", "package_sha256": self.digest},
+        }}
+        self.rows = audit.inventory(self.root)
+        self.evidence = {
+            "schema": 2, "source_commit": self.commit,
+            "inventory_sha256": audit.fingerprint(self.rows), "sites": {},
+        }
+        for row in self.rows:
+            self.evidence["sites"][row["id"]] = {
+                locale: {
+                    "source": "unchanged-english" if locale == "en" else "localized",
+                    "observed_copy": "Synthetic observed copy", "entry": "Real route",
+                    "widget": "test/dialog_test.dart",
+                    "installed": {"linux": {self.target: {
+                        "source_commit": self.commit, "package_sha256": self.digest,
+                        "run": "fixture-run", "device": "fixture-linux", "result": "passed",
+                    }}},
+                } for locale in audit.LOCALES
+            }
+        self.artifact_path = self.out / "artifacts.json"
+        self.receipt_path = self.out / "evidence.json"
+        self.baseline_path = self.out / "baseline.json"
+        self.baseline_path.write_text(json.dumps(audit.snapshot(self.rows)))
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ["git", "-C", str(self.root), *args], text=True,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def write(self):
+        self.artifact_path.write_text(json.dumps(self.manifest))
+        self.receipt_path.write_text(json.dumps(self.evidence))
+
+    def result(self, target=None, package=None, source_commit=None, rows=None):
+        self.write()
+        return audit.evaluate_target(
+            self.root, self.rows if rows is None else rows, self.receipt_path,
+            artifacts=self.artifact_path, source_commit=source_commit or self.commit,
+            target=target or self.target, package=package or self.package,
+        )
+
+    def proof(self, site="manual::first-run", locale="es"):
+        return self.evidence["sites"][site][locale]["installed"]["linux"][self.target]
+
+    def test_selected_linux_passes_without_siblings_global_stays_strict(self):
+        self.assertFalse(self.result())
+        with self.assertRaisesRegex(ValueError, "omits inventoried platforms"):
+            audit.evaluate(self.root, self.rows, self.receipt_path,
+                           artifacts=self.artifact_path, source_commit=self.commit)
+        # A sibling listed without evidence is still not qualified.
+        self.manifest["targets"]["windows-zip-x64"] = {
+            "platform": "windows", "package_sha256": self.digest,
+        }
+        self.assertFalse(self.result())
+        self.manifest["targets"]["linux-sibling-x64"] = {
+            "platform": "linux", "package_sha256": self.digest,
+        }
+        self.assertFalse(self.result())
+        self.assertIn("es/linux/linux-sibling-x64", self.result(target="linux-sibling-x64"))
+        missing = self.result(target="windows-zip-x64")
+        self.assertIn("es/windows/windows-zip-x64", missing)
+        with self.assertRaisesRegex(ValueError, "omits selected target"):
+            self.result(target="apple-ios-arm64")
+
+    def test_source_package_digest_and_full_inventory_are_independent(self):
+        self.package.write_bytes(b"changed bytes")
+        with self.assertRaisesRegex(ValueError, "digest differs"):
+            self.result()
+        self.package.write_bytes(b"synthetic package bytes")
+        self.proof()["package_sha256"] = "a" * 64
+        self.assertIn("es/linux/linux-deb-x64", self.result())
+        self.proof()["package_sha256"] = self.digest
+        self.proof()["source_commit"] = "9" * 40
+        self.assertIn("es/linux/linux-deb-x64", self.result())
+        self.proof()["source_commit"] = self.commit
+        with self.assertRaisesRegex(ValueError, "exact clean source commit"):
+            self.result(source_commit="9" * 40)
+        with self.assertRaisesRegex(ValueError, "complete current inventory"):
+            self.result(rows=self.rows[:-1])
+        self.evidence["inventory_sha256"] = "a" * 64
+        with self.assertRaisesRegex(ValueError, "inventory digest"):
+            self.result()
+
+    def test_each_required_route_requires_actual_pass_in_each_language(self):
+        for site in sorted(audit.TARGET_REQUIRED_SITES):
+            for locale in audit.LOCALES:
+                with self.subTest(site=site, locale=locale):
+                    proof = self.proof(site, locale)
+                    proof.update(result="not-available", availability_reason="fixture unavailable")
+                    self.assertEqual(self.result(), {
+                        f"{locale}/linux/{self.target}/{site}/required-passed": 1,
+                    })
+                    proof["result"] = "passed"
+                    proof.pop("availability_reason")
+        # Recomputed partial inventory cannot drop a mandatory site.
+        rows = [row for row in self.rows if row["id"] != "manual::first-run"]
+        self.evidence["inventory_sha256"] = audit.fingerprint(rows)
+        self.evidence["sites"].pop("manual::first-run")
+        with self.assertRaisesRegex(ValueError, "complete current inventory"):
+            self.result(rows=rows)
+
+    def test_optional_unavailability_requires_exact_target_evidence(self):
+        proof = self.proof("manual::missing-availability")
+        proof.update(result="not-available", availability_reason="fixture unsupported capability")
+        self.assertFalse(self.result())
+        for key, value in (("run", ""), ("device", ""), ("availability_reason", ""),
+                           ("source_commit", "a" * 40), ("package_sha256", "b" * 64)):
+            with self.subTest(key=key):
+                old = proof[key]
+                proof[key] = value
+                self.assertEqual(self.result(), {"es/linux/linux-deb-x64": 1})
+                proof[key] = old
+
+    def test_missing_language_and_wrong_platform_never_qualify(self):
+        self.evidence["sites"]["manual::first-run"].pop("pt-BR")
+        self.assertIn("pt-BR/linux/linux-deb-x64", self.result())
+        installed = self.evidence["sites"]["manual::first-run"]["es"]["installed"]
+        installed["windows"] = installed.pop("linux")
+        with self.assertRaisesRegex(ValueError, "wrong platform"):
+            self.result()
+
+    def test_exact_clean_checkout_and_actual_package_required(self):
+        path = self.root / "test/dialog_test.dart"
+        path.write_text("changed")
+        with self.assertRaisesRegex(ValueError, "exact clean source commit"):
+            self.result()
+        self.git("checkout", "--", "test/dialog_test.dart")
+        self.package.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "nonempty regular local file"):
+            self.result()
+
+    def test_ignored_untracked_fixture_cannot_replace_source_widget(self):
+        (self.root / "test/ignored.dart").write_text("void main() {}")
+        row = self.evidence["sites"]["manual::first-run"]["es"]
+        row["widget"] = "test/ignored.dart"
+        self.assertEqual(self.result(), {"es/widget": 1})
+
+    def test_cli_target_only_and_baseline_drift(self):
+        self.write()
+        argv = ["audit", "target", "--target", self.target, "--package", str(self.package),
+                "--evidence", str(self.receipt_path), "--artifacts", str(self.artifact_path),
+                "--source-commit", self.commit, "--baseline", str(self.baseline_path)]
+        with mock.patch.object(audit, "ROOT", self.root), mock.patch("sys.argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()) as stdout, \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(audit.main(), 0)
+            self.assertIn(f"Target evidence complete: {self.target}", stdout.getvalue())
+            self.assertIn("No other target qualified", stdout.getvalue())
+            self.assertNotIn("Inventory evidence complete.", stdout.getvalue())
+            self.baseline_path.write_text(json.dumps({"sites": [], "sha256": "a" * 64}))
+            self.assertEqual(audit.main(), 1)
 
 
 if __name__ == "__main__":

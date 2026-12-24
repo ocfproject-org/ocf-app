@@ -1,0 +1,1 @@
+Android backup restore checks available space before staging and publishing; free space and retry the same verified review without reopening the backup.

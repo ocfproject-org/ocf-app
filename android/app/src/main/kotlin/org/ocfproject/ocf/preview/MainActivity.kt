@@ -433,6 +433,9 @@ class MainActivity : FlutterActivity() {
                         }
                         choose(intent, webBackupRequest, result)
                     }
+                    "nativeBackupRestoreAvailableBytes" -> result.success(
+                        runCatching { StatFs(filesDir.canonicalPath).availableBytes }.getOrNull(),
+                    )
                     "pickNativeBackup" -> {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
@@ -590,6 +593,7 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("token"),
                             call.argument<String>("status").orEmpty(),
                             call.argument<Int>("percent"),
+                            call.argument<String>("title"),
                         )
                         result.success(null)
                     }
@@ -1061,7 +1065,7 @@ class MainActivity : FlutterActivity() {
                 if (!destroyed.get()) {
                     selection = null
                     val receipt = mutableMapOf<String, Any>("id" to stream.id, "name" to name)
-                    if (budget != null) receipt["maxStagedBytes"] = budget
+                    receipt["maxStagedBytes"] = budget
                     result.success(receipt)
                 }
             }

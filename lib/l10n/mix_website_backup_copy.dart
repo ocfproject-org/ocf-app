@@ -13,48 +13,6 @@ class MixWebsiteBackupCopy {
         _ => english,
       };
 
-  String get workingMixSaved => _pick(
-    "Mix saved on this device.",
-    "Mezcla guardada en este dispositivo.",
-    "Mixagem salva neste dispositivo.",
-  );
-
-  String get workingMixTimingInvalid => _pick(
-    "Check the spoken clip timing before saving.",
-    "Revisa los tiempos del fragmento de voz antes de guardar.",
-    "Confira os tempos do trecho de voz antes de salvar.",
-  );
-
-  String get workingMixSaveFailed => _pick(
-    "Could not save the mix.",
-    "No se pudo guardar la mezcla.",
-    "Não foi possível salvar a mixagem.",
-  );
-
-  String mixer(String english) => switch (english) {
-    "Recorded bed or complete recording" => _pick(english, "Fondo sonoro grabado o grabación completa", "Fundo sonoro gravado ou gravação completa"),
-    "Spoken clip" => _pick(english, "Clip de voz", "Clipe de voz"),
-    "Generated noise" => _pick(english, "Ruido generado", "Ruído gerado"),
-    "Off" => _pick(english, "Desactivado", "Desativado"),
-    "Missing source" => _pick(english, "Falta la fuente", "Fonte ausente"),
-    "Repeat after gap" => _pick(english, "Repetir tras una pausa", "Repetir após um intervalo"),
-    "Loop whole file" => _pick(english, "Repetir el archivo completo", "Repetir o arquivo inteiro"),
-    "Crossfade ambience loop" => _pick(english, "Fundido cruzado del bucle de ambiente", "Fusão gradual no loop de ambiente"),
-    "Blend up to 0.2 seconds at each wrap." => _pick(english, "Mezcla hasta 0,2 segundos al reiniciar el bucle.", "Mistura até 0,2 segundo ao reiniciar o loop."),
-    "First spoken clip after (seconds)" => _pick(english, "Primer clip de voz después de (segundos)", "Primeiro clipe de voz após (segundos)"),
-    "Gap after the clip ends (seconds)" => _pick(english, "Pausa tras el final del clip (segundos)", "Intervalo após o fim do clipe (segundos)"),
-    "0 to 86,400 seconds" => _pick(english, "De 0 a 86.400 segundos", "De 0 a 86.400 segundos"),
-    "Enter valid seconds." => _pick(english, "Introduce una cantidad de segundos válida.", "Digite uma quantidade válida de segundos."),
-    "Add files above and choose a source for each layer. Complete recordings are not split into stems." => _pick(english, "Añade archivos arriba y elige una fuente para cada capa. Las grabaciones completas no se separan en pistas.", "Adicione arquivos acima e escolha uma fonte para cada camada. Gravações completas não são separadas em faixas."),
-    "Layer levels apply to the next custom mix you play." => _pick(english, "Los niveles de las capas se aplican a la próxima mezcla personalizada que reproduzcas.", "Os níveis das camadas serão aplicados à próxima mixagem personalizada que você reproduzir."),
-    "Layer levels update the playing mix and your draft." => _pick(english, "Los niveles de las capas actualizan la mezcla que se está reproduciendo y tu borrador.", "Os níveis das camadas atualizam a mixagem em reprodução e seu rascunho."),
-    "Save mix on this device" => _pick(english, "Guardar mezcla en este dispositivo", "Salvar mixagem neste dispositivo"),
-    "white" => _pick(english, "blanco", "branco"),
-    "pink" => _pick(english, "rosa", "rosa"),
-    "brown" => _pick(english, "marrón", "marrom"),
-    _ => english,
-  };
-
   String web(String english) => switch (english) {
     "Website backups" => _pick(english, "Copias de seguridad del sitio web", "Backups do site"),
     "OCF website backups" => _pick(english, "Copias de seguridad del sitio web de OCF", "Backups do site do OCF"),

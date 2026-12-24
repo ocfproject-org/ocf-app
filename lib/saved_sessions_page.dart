@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'imported_session_removal.dart';
+import 'l10n/session_ui_copy.dart';
 import 'l10n/strings.dart';
 import 'morning_sessions.dart';
 
@@ -122,7 +123,14 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
           _sessions = _load();
         });
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted)
+        setState(
+          () => _error = sessionUiError(
+            ocfStrings(context),
+            error.message,
+            l10n.savedSessionsManageError,
+          ),
+        );
     } catch (_) {
       if (mounted) setState(() => _error = l10n.savedSessionsManageError);
     } finally {
@@ -139,7 +147,15 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
     try {
       await widget.play(id);
     } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted)
+        setState(() {
+          final copy = ocfStrings(context);
+          _error = sessionUiError(
+            copy,
+            error.message,
+            copy.savedSessionsPlayError,
+          );
+        });
     } catch (_) {
       if (mounted)
         setState(() => _error = ocfStrings(context).savedSessionsPlayError);
@@ -192,14 +208,19 @@ class _SavedSessionsPageState extends State<SavedSessionsPage> {
                       ),
                       title: Text(session.title),
                       subtitle: Text(
-                        session.unavailableReason ??
-                            (removableImport
-                                ? l10n.savedSessionsImportedCopy
-                                : session.recipe?.timeline != null
-                                ? l10n.savedSessionsTimeline
-                                : editable
-                                ? l10n.savedSessionsMix
-                                : l10n.savedSessionsProtectedMix),
+                        (session.unavailableReason != null
+                            ? sessionUiError(
+                                l10n,
+                                session.unavailableReason,
+                                l10n.savedSessionsPlayError,
+                              )
+                            : (removableImport
+                                  ? l10n.savedSessionsImportedCopy
+                                  : session.recipe?.timeline != null
+                                  ? l10n.savedSessionsTimeline
+                                  : editable
+                                  ? l10n.savedSessionsMix
+                                  : l10n.savedSessionsProtectedMix)),
                       ),
                       trailing: PopupMenuButton<String>(
                         enabled: !_playing,

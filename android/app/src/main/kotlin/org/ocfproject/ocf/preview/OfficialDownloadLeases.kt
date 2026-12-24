@@ -21,9 +21,13 @@ internal class OfficialDownloadLeases {
 
     fun contains(token: String?): Boolean = token != null && token in entries
 
-    fun update(token: String, status: String, percent: Int?): Boolean {
+    fun update(token: String, status: String, percent: Int?, title: String? = null): Boolean {
         val previous = entries[token] ?: return false
-        entries[token] = previous.copy(status = status.take(240), percent = percent?.coerceIn(0, 100))
+        entries[token] = previous.copy(
+            title = title?.take(160) ?: previous.title,
+            status = status.take(240),
+            percent = percent?.coerceIn(0, 100),
+        )
         return true
     }
 

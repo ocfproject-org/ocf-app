@@ -1,0 +1,1 @@
+In builds offering Spanish and Brazilian Portuguese, the Quick Tour, offline Listening help, searchable reference guides, app information, privacy policy, and bundled release history now use the selected language. Official recordings remain in English.

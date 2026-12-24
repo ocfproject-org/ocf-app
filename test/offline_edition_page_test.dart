@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ocf_preview/l10n/app_localizations.dart';
+import 'package:ocf_preview/media.dart';
 import 'package:ocf_preview/offline_edition_content.dart';
 import 'package:ocf_preview/offline_editions.dart';
 import 'package:ocf_preview/offline_editions_page.dart';
@@ -114,15 +116,26 @@ void main() {
       await until(
         () => transfers.length == 1 && transfers.first.downloads == 1,
       );
-      final selector = find.byType(DropdownButtonFormField<OfflineEdition>);
-      await tester.tap(selector);
-      final nextOption = find.text(next.version).last;
-      // The live transfer can animate continuously. Wait for the dropdown
-      // route we need rather than waiting for the entire UI to go idle.
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(nextOption.hitTestable(), findsOneWidget);
-      await tester.runAsync(() => tester.tap(nextOption));
-      await tester.pump(const Duration(milliseconds: 400));
+      final enabledSelector = find.byWidgetPredicate(
+        (w) => w is DropdownButton<OfflineEdition> && w.onChanged != null,
+      );
+      Future<void> selectEdition(OfflineEdition edition) async {
+        // Pause and queue changes can asynchronously reload the inventory.
+        // A visible form field alone does not mean its dropdown is enabled.
+        await until(() => enabledSelector.evaluate().isNotEmpty);
+        await tester.ensureVisible(enabledSelector);
+        await until(() => enabledSelector.hitTestable().evaluate().isNotEmpty);
+        await tester.tap(enabledSelector.hitTestable());
+        // The live transfer can animate continuously. Wait for an actual
+        // hit-testable menu option rather than for the entire UI to go idle.
+        final option = find.text(edition.version).hitTestable();
+        await until(() => option.evaluate().length == 1);
+        expect(option, findsOneWidget);
+        await tester.runAsync(() => tester.tap(option));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await selectEdition(next);
       final queue = find.widgetWithText(OutlinedButton, 'Queue download');
       bool enabled() =>
           queue.evaluate().isNotEmpty &&
@@ -142,12 +155,7 @@ void main() {
       );
       await until(() => resume.evaluate().isNotEmpty);
       expect(tester.widget<FilledButton>(resume).onPressed, isNull);
-      await tester.tap(selector);
-      final firstOption = find.text(first.version).last;
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(firstOption.hitTestable(), findsOneWidget);
-      await tester.runAsync(() => tester.tap(firstOption));
-      await tester.pump(const Duration(milliseconds: 400));
+      await selectEdition(first);
       await until(() => resume.evaluate().isNotEmpty &&
           tester.widget<FilledButton>(resume).onPressed != null);
       final metered = find.widgetWithText(
@@ -169,14 +177,7 @@ void main() {
           tester.widget<FilledButton>(waitingRetry).onPressed == null);
       expect(transfers.last.downloads, 0, reason: 'the waiting request has not consented');
 
-      final enabledSelector = find.byWidgetPredicate(
-        (w) => w is DropdownButton<OfflineEdition> && w.onChanged != null,
-      );
-      await until(() => enabledSelector.evaluate().isNotEmpty);
-      await tester.ensureVisible(enabledSelector);
-      await tester.tap(enabledSelector);
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.runAsync(() => tester.tap(find.text(next.version).last));
+      await selectEdition(next);
       await until(() => find.text(
         'Use an unmetered network or choose Allow a metered download.',
       ).evaluate().isNotEmpty);
@@ -205,6 +206,17 @@ void main() {
         final pack = OfflineEdition([recording('1', firstBytes)]);
         final transfer = _ControlledEditionTransfer();
         var starts = 0;
+        final calls = <MethodCall>[];
+        final channel = tester.binding.defaultBinaryMessenger;
+        channel.setMockMethodCallHandler(ManagedLibrary.channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'startOfficialPackDownloadService' => 'edition-token',
+            'officialPackDownloadServiceRunning' => true,
+            _ => null,
+          };
+        });
+        addTearDown(() => channel.setMockMethodCallHandler(ManagedLibrary.channel, null));
         await tester.pumpWidget(
           MaterialApp(
             home: Builder(
@@ -217,6 +229,7 @@ void main() {
                         packs: [pack],
                         supplementFor: (_, _, _) => null,
                         hasSmartPlay: (_) => false,
+                        androidBackgroundForTest: true,
                         environment: () async =>
                             (available: null, validated: true, unmetered: true),
                         createTransfer: () {
@@ -260,6 +273,30 @@ void main() {
         expect(transfer.cancelled, isFalse);
         expect(transfer.downloads, 1);
         expect(find.byType(SnackBar), findsNothing);
+        final spanish = lookupAppLocalizations(const Locale('es'));
+        final portuguese = lookupAppLocalizations(const Locale('pt', 'BR'));
+        final english = lookupAppLocalizations(const Locale('en'));
+        final previous = calls.lastWhere((call) => call.method == 'progressOfficialPackDownloadService');
+        refreshOfflineEditionNotificationCopy(spanish);
+        await tester.pump();
+        final updated = calls.lastWhere((call) => call.method == 'progressOfficialPackDownloadService');
+        expect(updated.arguments['token'], 'edition-token');
+        expect(updated.arguments['title'], spanish.offlineEditionTitle);
+        expect(updated.arguments['status'], isNot(previous.arguments['status']));
+        expect(updated.arguments['percent'], previous.arguments['percent']);
+        expect(updated.arguments['percent'], 50);
+        refreshOfflineEditionNotificationCopy(portuguese);
+        await tester.pump();
+        expect(calls.last.arguments['title'], portuguese.offlineEditionTitle);
+        expect(calls.last.arguments['percent'], 50);
+        refreshOfflineEditionNotificationCopy(english);
+        await tester.pump();
+        expect(calls.last.arguments['title'], english.offlineEditionTitle);
+        expect(calls.last.arguments['status'], previous.arguments['status']);
+        expect(calls.last.arguments['percent'], 50);
+        expect(calls.where((call) => call.method == 'startOfficialPackDownloadService'), hasLength(1));
+        expect(transfer.cancelled, isFalse);
+        expect(transfer.downloads, 1);
         if (finishElsewhere) {
           await tester.runAsync(() async => transfer.finish.complete());
           final notice = find.byType(SnackBar);
@@ -280,6 +317,11 @@ void main() {
             isTrue,
           );
           expect(starts, 1);
+          expect(calls.last.method, 'stopOfficialPackDownloadService');
+          final afterCompletion = calls.length;
+          refreshOfflineEditionNotificationCopy(portuguese);
+          await tester.pump();
+          expect(calls.length, afterCompletion);
           return;
         }
         await tap(open);
@@ -288,6 +330,11 @@ void main() {
         await tap(pause);
         await until(find.textContaining('Paused.'));
         expect(transfer.cancelled, isTrue);
+        expect(calls.last.method, 'stopOfficialPackDownloadService');
+        final afterPause = calls.length;
+        refreshOfflineEditionNotificationCopy(portuguese);
+        await tester.pump();
+        expect(calls.length, afterPause);
         expect(
           await tester.runAsync(
             () => OfflineEditionStore(root).pendingDownload(),
