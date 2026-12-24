@@ -1,8 +1,8 @@
 # Linux freeze diagnostics
 
-The built-in **Settings → About OCF → App diagnostics** viewer records
+The built-in **Settings → About OCF → App diagnostics** viewer is off by default. After explicit opt-in, it records
 sanitized app errors and feature events. It may not open while OCF is frozen.
-On Linux, the native runner also writes a separate local file that does not
+On Linux, with diagnostics enabled the native runner also writes a separate local file that does not
 require Flutter to remain responsive:
 
 ```sh

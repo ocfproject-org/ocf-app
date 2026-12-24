@@ -35,6 +35,12 @@ static void observe_dart(FlMethodChannel*, FlMethodCall* call, gpointer) {
   if (g_strcmp0(fl_method_call_get_name(call), "beat") == 0) {
     ocf_stall_pulse(OcfPulse::kDart);
     fl_method_call_respond_success(call, nullptr, nullptr);
+  } else if (g_strcmp0(fl_method_call_get_name(call), "consentOn") == 0) {
+    ocf_stall_consent(true);
+    fl_method_call_respond_success(call, nullptr, nullptr);
+  } else if (g_strcmp0(fl_method_call_get_name(call), "consentOff") == 0) {
+    ocf_stall_consent(false);
+    fl_method_call_respond_success(call, nullptr, nullptr);
   } else {
     fl_method_call_respond_not_implemented(call, nullptr);
   }

@@ -1,13 +1,13 @@
-name: Public Alpha.278 Windows locale acceptance (no publication)
+name: Public Alpha.279 Windows locale acceptance (no publication)
 on:
   push:
     branches: ['qa/windows-public-alpha278-locales-20261224']
 permissions:
   contents: read
 env:
-  SOURCE: 582c3fea0bfa885383e9196fc5044e2889abedc9
-  VERSION: 0.1.0-alpha.278
-  BUILD: '278'
+  SOURCE: 33ad00e2afcfd318b7252050d2f2d22b7e6c7bae
+  VERSION: 0.1.0-alpha.279
+  BUILD: '279'
 jobs:
   windows:
     if: github.repository == 'ocfproject-org/ocf-app' && github.ref == 'refs/heads/qa/windows-public-alpha278-locales-20261224'
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Retrieve exact public Alpha.278 portable ZIP and Setup
+      - name: Retrieve exact public Alpha.279 portable ZIP and Setup
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -25,7 +25,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $work = Join-Path $env:RUNNER_TEMP 'ocf-native-locale'
           $null = New-Item -ItemType Directory $work
-          $tag = 'v0.1.0-alpha.278'
+          $tag = 'v0.1.0-alpha.279'
           $ref = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Tag unavailable.' }
           $object = $ref.object
@@ -36,10 +36,10 @@ jobs:
           }
           if ($object.type -cne 'commit' -or $object.sha -cne $env:SOURCE) { throw 'Exact release source mismatch.' }
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $release.id -ne 496354037 -or $release.draft -or $release.tag_name -cne $tag) { throw 'Public release identity mismatch.' }
+          if ($LASTEXITCODE -ne 0 -or $release.id -ne 496602167 -or $release.draft -or $release.tag_name -cne $tag) { throw 'Public release identity mismatch.' }
           foreach ($expected in @(
-            @{Name='ocf-preview_0.1.0-alpha.278_windows-x64.zip'; Id=935574778; Sha='a318a04d4ddd0e2d4e2f821cd0e4fbdbf71137659a58c1fe6fb856c5d3d77122'; Target='candidate.zip'},
-            @{Name='ocf-preview_0.1.0-alpha.278_windows-x64-setup.exe'; Id=935578397; Sha='04f54bce321d63e08dc68065fbf9e163a6e0f068cf1fce623fe755aa9de94dcd'; Target='candidate.exe'}
+            @{Name='ocf-preview_0.1.0-alpha.279_windows-x64.zip'; Id=936756374; Sha='3b4cb38ad6c9ae3e64c6ef2e68b384e6ebbbb391d218fc0df3fa46a18489eae8'; Target='candidate.zip'},
+            @{Name='ocf-preview_0.1.0-alpha.279_windows-x64-setup.exe'; Id=936760813; Sha='e144dae989ee03a3bbd6d9865b0b9bf7b2be1ba44aa5473cb2aa4a25e1ea5f1f'; Target='candidate.exe'}
           )) {
             $asset = @($release.assets | Where-Object name -CEQ $expected.Name)
             $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($expected.Name)"

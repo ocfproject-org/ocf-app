@@ -2588,7 +2588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagIntro =>
-      'OCF keeps a small log of app steps and failure codes on this device. It does not include your titles, recordings, settings, file paths, or raw errors. Nothing is sent automatically.';
+      'Diagnostics are off by default. If you turn them on, OCF keeps a small local log of app steps and failure codes. No titles, recordings, settings, file paths, or raw errors are included. Nothing is sent automatically. Turning diagnostics off stops collection and report review. You can clear saved events at any time.';
 
   @override
   String get diagReview => 'Review issue report';
@@ -5544,14 +5544,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'More than one possible stereo signal, or an uncertain measurement. Choose another visual source for this audio.';
+      'Uncertain stereo measurement. No measured layer is used.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Several distinct stereo pairs were measured. Choose a layer to follow.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'The selected layer is no longer reliable. Choose a layer again when available.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Choose measured layer';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Independent visual motion (not measured or Focus-linked).';
 
   @override
   String get labsMeasuredNoSignal => 'No reliable stereo pair was measured.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'One candidate: left $left Hz, right $right Hz, difference $difference Hz.';
+    return 'Candidate: left $left Hz, right $right Hz, difference $difference Hz.';
   }
 
   @override
@@ -6542,4 +6557,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Choose appearance or app language if available. Manage audio downloads, practice reminders, backups and session exports. GitHub previews can check for updates from About OCF; store installations update through their store.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'On Android 11 or later, report review can include recent system-reported OCF exits only since the latest opt-in. No raw traces are included.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Android-reported recent app exits since opt-in:';
+
+  @override
+  String get diagAndroidExitNone => 'No matching recent app exits recorded.';
+
+  @override
+  String get diagEnable => 'Enable diagnostics';
+
+  @override
+  String get diagConsentFailed =>
+      'Could not save the diagnostics preference. Collection is off in this session; check storage and try again.';
+
+  @override
+  String get diagConsentRevoked =>
+      'Diagnostics were turned off. This report is no longer available.';
 }

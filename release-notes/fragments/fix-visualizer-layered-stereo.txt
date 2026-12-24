@@ -1,0 +1,1 @@
+Measured stereo now lets you select a distinct measured layer on layered Focus beds, and keeps visuals moving with an explicitly labeled independent fallback when the selected signal is uncertain or unavailable. Audio playback is unchanged.

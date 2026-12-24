@@ -308,7 +308,7 @@ final _appGuides = [
     _nativeSection('visualizer', 'Use the optional Visualizer', [
       'If your build shows Visualizer in Now Playing, you can open it while any audio is playing. Visuals are optional. Before the first use, read the flashing-motion notice and choose whether to start. Closing the Visualizer leaves the current audio playing.',
       'After you choose to start, Original MilkDrop downloads once and can be used offline when the pack is ready. Choose a preset or set a rotation interval in the gallery. Tap the full-screen visual to reveal controls again, or go back to return to Now Playing.',
-      'Where Visual source is available, Audio follows the playback signal. Independent signal animates MilkDrop without following the audio, while Smooth flow uses its own animation. Focus profile reference is a manually selected slow reference, not phase-synced to the bed. Measured stereo is experimental and waits if there is no reliable measurement or reports multiple candidate pairs in layered audio. In that case, choose another visual source. These options affect visuals only, not audio.',
+      'Where Visual source is available, Audio follows the playback signal. Independent signal animates MilkDrop without following the audio, while Smooth flow uses its own animation. Focus profile reference is a manually selected slow reference, not phase-synced to the bed. Measured stereo is experimental: it follows a single reliable pair automatically or lets you choose one measured layer when several distinct pairs are available. When no reliable selected layer is present, it uses labeled independent visual motion. These options affect visuals only, not audio.',
     ]),
   ]),
   _nativeGuide('app-stereo', 'Check your headphones', [

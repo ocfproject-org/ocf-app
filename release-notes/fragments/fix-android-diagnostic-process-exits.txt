@@ -1,0 +1,1 @@
+Diagnostics are off by default and require explicit opt-in. Android 11+ reviewed reports can include recent OCF abnormal exits since opt-in, with reason, approximate age and signal only. Nothing is sent automatically.

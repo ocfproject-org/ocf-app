@@ -37,7 +37,7 @@ you installed outside this channel.
 - **Keep your data under your control.** On Android, Linux, and Windows, back up and restore settings, sessions, recordings, and practice data without an account. Diagnostic reports stay local unless you choose to share them.
 - **App updates for Android Preview.** Check for a compatible build in **Settings → About OCF → App updates**. Optional foreground checks and in-app notices are off by default. Download and verify the signed APK inside OCF. If Android has not allowed OCF as an installation source, open Android install settings, return and retry, or on Android 10+ save the verified APK to Downloads and open it in Files. Android still requires your confirmation; Google Play uses its own updater. [How Preview updates work](docs/ANDROID_PREVIEW_UPDATES.md).
 
-- **Eyes Open visuals.** In current Android Preview and Play builds that include Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Marked Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery. In supported packages, choose Audio, Independent signal, Focus profile reference (manual, not phase-synced), Measured stereo, or Smooth flow from Visual source. Smooth flow uses its own animation. Measured stereo waits or reports multiple candidates when there is no single reliable stereo pair; choose another visual source for layered beds. None of these sources changes audio playback.
+- **Eyes Open visuals.** In current Android Preview and Play builds that include Eyes Open, start any audio in OCF and choose **Visualizer** from **Now Playing**. Watch inline or full screen. The first open explains that some Original MilkDrop presets flash rapidly and lets you keep listening without visuals. If you start, OCF downloads the catalog from projectM on GitHub once; the verified cache works offline, and the presets keep their original motion. [Eyes Open help](docs/LABS_MILKDROP_GALLERY.md). [Marked Linux Preview builds](docs/LINUX_EYES_OPEN.md) use the same searchable Gallery. In supported packages, choose Audio, Independent signal, Focus profile reference (manual, not phase-synced), Measured stereo, or Smooth flow from Visual source. Smooth flow uses its own animation. Measured stereo follows a single reliable pair automatically, or lets you explicitly select one measured layer when several distinct pairs are available. When measurements are uncertain or the chosen layer disappears, it uses clearly labeled independent visual motion instead. None of these sources changes audio playback.
 
 For developers testing optional visual sources, see the [isolated Visualizer build and test plan](docs/milestones/EXPERIMENTAL_VISUAL_SOURCES.md). The [ordinary release capability plan](docs/ORDINARY_RELEASE_CAPABILITIES.md) describes package admission for Android Preview, Play signing inputs and pinned-renderer Linux. Older builds do not gain these options automatically; physical-device and Store rollout validation remain separate.
 
@@ -99,7 +99,19 @@ Quick Play and preset picker: signed Alpha.277 Preview on API 36. Download-progr
 
 <img src="docs/screenshots/visualizer-fullscreen-android.png" alt="An original MilkDrop preset fills the Android screen with application controls and system bars hidden" width="300"> <img src="docs/screenshots/labs-milkdrop-gallery-android.png" alt="Cached original MilkDrop preset gallery, available offline" width="300">
 
-All Visualizer screenshots are actual signed Alpha.277 Preview on a clean API 36 emulator, with a synthetic WAV. Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
+The Android Visualizer screenshots are actual signed Alpha.277 Preview on a clean API 36 emulator, with a synthetic WAV.
+
+<img src="docs/screenshots/linux-visual-source-278.png" alt="Actual Linux Alpha.278 Visualizer source selector offering Audio, Independent signal, Focus profile reference, Measured stereo and Smooth flow" width="760">
+
+Linux source selector: actual Alpha.278 Debian package on Pop!_OS 24.04 in a clean isolated 1280×720 session, synthetic WAV and null audio output. Tap the artwork in fullscreen to reveal OCF controls, or swipe from an edge to reveal Android controls temporarily.
+
+<img src="docs/screenshots/visualizer-measured-fallback-android.png" alt="Android Now Playing shows the independent visual motion fallback while waiting for a measured stereo reading; audio remains playing" width="300">
+
+Measured fallback: actual API 36 x86-64 disposable Android candidate, 1080×1920, using the compiled measured-layer Dart code and unchanged Alpha.278 native engine. The native tap remained in its waiting state in this emulator. The screenshot verifies the independent fallback, not a selected measured layer or a distributed release.
+
+<img src="docs/screenshots/linux-measured-layer-picker.png" alt="Actual Linux candidate showing two distinct measured layer choices for the released Focus 11 older Farfield bed" width="450"> <img src="docs/screenshots/linux-measured-layer-selected.png" alt="Actual Linux candidate following the explicitly selected 7.40 Hz stereo layer while Quick Play continues" width="450">
+
+Measured layers: actual Linux candidate running the checksum-verified released Focus 11 older FLAC via the official Quick Play catalog, using the existing paced-null native test backend. Both distinct carrier pairs appeared; the chosen 7.40 Hz layer remained selected on a subsequent measurement. This demonstrates the candidate UI and audio-analysis path in isolated QA, not a physical audio-device check.
 
 ### Android Preview app updates
 
@@ -143,7 +155,11 @@ Completed-listen counts start on in new local libraries. They count complete ori
 
 ## Privacy and licenses
 
-The app does not require an account or send diagnostic reports automatically. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. The optional Eyes Open feature fetches its verified preset catalog on first open if it is not already cached. Personal media and settings are kept on the device unless you export or share them.
+The app does not require an account or send diagnostic reports automatically. Diagnostics are off by default, including on upgrades without explicit prior consent. Enable them in Settings → App diagnostics, and disable them or clear saved events at any time. On Android 11 or later, a user-reviewed issue report can include up to three recent system-reported abnormal exits of OCF only since the latest explicit opt-in (reason, approximate age, and signal when applicable). It does not include raw traces or other apps; nothing is sent without the user choosing to share. Official catalog and audio downloads use the network; downloaded and imported audio can be played offline. The optional Eyes Open feature fetches its verified preset catalog on first open if it is not already cached. Personal media and settings are kept on the device unless you export or share them.
+
+<img src="docs/screenshots/android-diagnostics-optin.png" alt="Actual Android diagnostics page with Enable diagnostics switched off by default and Review issue report disabled" width="300"> <img src="docs/screenshots/android-diagnostic-exit-report.png" alt="Actual Android candidate report with system-reported abnormal exit reasons since explicit opt-in, without raw traces" width="300">
+
+Diagnostics default-off and exit-reason review: actual API 36 disposable candidate. A controlled crash before opt-in was omitted, after opt-in a controlled crash was included, and disabling persisted across relaunch. A new opt-in did not expose earlier exits. Android reported an additional resource-limit exit while dismissing the controlled crash dialog. These screenshots demonstrate local review, not a physical-device crash diagnosis or a distributed release.
 
 App source and original synthetic fixtures are Apache-2.0. See the [license](LICENSE) and [third-party notices](native/third_party/README.md). Official OCF audio is distributed separately under its own terms.
 

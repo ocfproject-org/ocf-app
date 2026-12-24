@@ -47,7 +47,7 @@ $exe = Join-Path $portable 'ocf_preview.exe'
 $exeHash = (Get-FileHash -LiteralPath $exe).Hash
 function Open-Owned([string]$Path) {
     if ((Get-FileHash -LiteralPath $Path).Hash -cne $exeHash) { throw 'Wrong executable.' }
-    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($Path).ProductVersion -cne '0.1.0-alpha.278+278') { throw 'Wrong version.' }
+    if ([Diagnostics.FileVersionInfo]::GetVersionInfo($Path).ProductVersion -cne '0.1.0-alpha.279+279') { throw 'Wrong version.' }
     $app = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru
     $until = [DateTime]::UtcNow.AddSeconds(35)
     do {
@@ -148,7 +148,7 @@ try {
     Close-Owned $app; $app = $null
     Write-Output 'Corrupt pack failed closed to English even with prior PT-BR choice.'
     # Test the exact public per-user Setup, whose installed bytes must match the portable ZIP.
-    if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'candidate.exe')).Hash.ToLowerInvariant() -cne '04f54bce321d63e08dc68065fbf9e163a6e0f068cf1fce623fe755aa9de94dcd') { throw 'Exact Setup changed after host verification.' }
+    if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'candidate.exe')).Hash.ToLowerInvariant() -cne 'e144dae989ee03a3bbd6d9865b0b9bf7b2be1ba44aa5473cb2aa4a25e1ea5f1f') { throw 'Exact Setup changed after host verification.' }
     $setup = Start-Process -FilePath (Join-Path $PSScriptRoot 'candidate.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -PassThru
     if (!$setup.WaitForExit(45000) -or $setup.ExitCode -ne 0) { throw 'Disposable standard-user Setup failed.' }
     $installed = Join-Path $install 'ocf_preview.exe'

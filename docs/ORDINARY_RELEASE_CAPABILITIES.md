@@ -4,11 +4,9 @@ Release candidates keep the existing exact source, version plan, frozen
 changelog and checksum validation. They do not authorize signing or
 publication on their own.
 
-The earlier proposed workflow wiring is preserved as `packaging/ordinary-release-workflow.patch`.
-The activation candidate applies it to the normal release workflow and checks the actual workflow source.
-The exact branch `fix/release-ordinary-capability-rehearsal-20261224` exercises
+The earlier workflow wiring proposal is preserved as `packaging/ordinary-release-workflow.patch` for history. The current normal main workflow uses the activated source-local policy. The historical branch `fix/release-ordinary-capability-rehearsal-20261224` exercised
 both Preview ABI paths and Play without tagging, publishing, signing or submitting.
-Main activation remains subject to normal review and verified results.
+Main activation and each release remain subject to normal review and verified results.
 The source-local `packaging/ordinary-release-capabilities.json` policy marks
 which normal build lanes require these capabilities. Historical source without both
 that policy and its activated workflow wiring retains its original packaging
@@ -27,7 +25,7 @@ code. The build helper validates that identity again before adding assets
 to a fresh disposable source archive. The registration CLI requires all four release identity arguments and returns the verified receipt digest. The explicit `--test-use-receipt-identity` compatibility mode is only for disposable hosted fixtures and cannot be combined with any explicit identity argument. Never use that mode for release inputs. The receipt and the measured renderer
 source notices accompany the unsigned signing input.
 
-The proposed normal release workflow stages ProjectM with
+The normal release workflow stages ProjectM with
 `--measured-regular` for both separate single-ABI GitHub Preview APKs
 and the dual-ABI Play AAB. Preview receives installer capability only through
 `--github-direct-signing-input`; the Play AAB retains its existing package
@@ -56,14 +54,14 @@ devices before claiming those runtime checks.
 
 ## Linux and other desktop targets
 
-Under the proposed release workflow, ordinary Linux GitHub DEBs opt in to the pinned renderer
+Under the current release workflow, ordinary Linux GitHub DEBs opt in to the pinned renderer
 and its experimental sources when building the marked package. An old exact
 manual replay keeps the features in its source; an explicitly requested
 renderer-free historical diagnostic remains renderer-free. Native exports
 are checked in the packaged DEB. The normal desktop publication and checksum
 gates remain unchanged.
 
-The proposed automatic locale attachment remains Android-specific. The cumulative source already contains independent Linux, Windows and opt-in Apple native locale evidence and verified first-frame package rehearsals. Their ordinary workflow staging and signing inputs are not enabled by this patch. Use the explicit native channel/identity described in [desktop packaging](DESKTOP_LOCALE_PAYLOAD.md) and [Apple packaging](APPLE_LOCALE_PAYLOAD.md), not a fictitious Android receipt. Mac signing and notarization remain separate.
+Current ordinary Linux and Windows Preview packages also attach their own verified Spanish and Brazilian Portuguese locale payloads. The public Alpha.277 and Alpha.278 desktop releases passed marked packaging checks. Apple retains its separate explicitly opt-in locale rehearsal; public Apple signing and distribution are not established by this policy. Use the explicit native channel/identity described in [desktop packaging](DESKTOP_LOCALE_PAYLOAD.md) and [Apple packaging](APPLE_LOCALE_PAYLOAD.md), not a fictitious Android receipt. Mac signing and notarization remain separate.
 
 ## Apple release-history receipts
 

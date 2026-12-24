@@ -2644,7 +2644,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get diagIntro =>
-      'OCF guarda en este dispositivo un pequeño registro de acciones de la aplicación y códigos de error. No incluye tus títulos, grabaciones, ajustes, rutas de archivos ni errores sin procesar. No se envía nada automáticamente.';
+      'Los diagnósticos están desactivados de forma predeterminada. Si los activas, OCF guarda un pequeño registro local de acciones y códigos de error de la aplicación. No incluye títulos, grabaciones, ajustes, rutas de archivos ni errores sin procesar. No se envía nada automáticamente. Desactivarlos detiene la recopilación y la revisión de informes. Puedes borrar los eventos guardados en cualquier momento.';
 
   @override
   String get diagReview => 'Revisar el informe del problema';
@@ -5650,14 +5650,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Hay varias señales estéreo posibles o una medición incierta. Elige otra fuente visual para este audio.';
+      'Medición estéreo incierta. No se usa ninguna capa medida.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Se midieron varios pares estéreo distintos. Elige una capa que seguir.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'La capa elegida ya no es fiable. Vuelve a elegir una capa cuando esté disponible.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Elegir capa medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimiento visual independiente (sin medición ni vínculo con Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'No se detectó un par estéreo fiable.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Un candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
+    return 'Candidato: izquierda $left Hz, derecha $right Hz, diferencia $difference Hz.';
   }
 
   @override
@@ -6692,4 +6707,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Elige la apariencia o el idioma de la app si está disponible. Gestiona descargas, recordatorios, copias de seguridad y exportaciones. Las versiones Preview de GitHub pueden buscar actualizaciones en Acerca de OCF; las instaladas desde una tienda se actualizan allí.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'En Android 11 o posterior, la revisión de informes puede incluir los cierres recientes de OCF registrados por el sistema solo desde la última activación. No se incluyen trazas sin procesar.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Cierres recientes de la aplicación registrados por Android desde la activación:';
+
+  @override
+  String get diagAndroidExitNone =>
+      'No hay cierres recientes de la aplicación que coincidan.';
+
+  @override
+  String get diagEnable => 'Activar diagnósticos';
+
+  @override
+  String get diagConsentFailed =>
+      'No se pudo guardar la preferencia de diagnósticos. La recopilación está desactivada en esta sesión; comprueba el almacenamiento e inténtalo de nuevo.';
+
+  @override
+  String get diagConsentRevoked =>
+      'Se desactivaron los diagnósticos. Este informe ya no está disponible.';
 }

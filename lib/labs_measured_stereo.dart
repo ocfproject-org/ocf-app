@@ -35,20 +35,40 @@ final class LabsMeasuredStereoReading {
   final bool ambiguous;
   final MeasuredStereoAm? am;
 
-  MeasuredStereoPair? get reliablePair {
-    if (ambiguous || pairs.length != 1) return null;
-    final pair = pairs.single;
+  static bool _eligible(MeasuredStereoPair pair) {
     final gap = (pair.rightHz - pair.leftHz).abs();
     return pair.leftHz.isFinite &&
-            pair.rightHz.isFinite &&
-            pair.leftHz >= 75 &&
-            pair.leftHz <= 700 &&
-            pair.rightHz >= 75 &&
-            pair.rightHz <= 700 &&
-            gap >= .65 &&
-            gap <= 20
-        ? pair
-        : null;
+        pair.rightHz.isFinite &&
+        pair.leftHz >= 75 &&
+        pair.leftHz <= 700 &&
+        pair.rightHz >= 75 &&
+        pair.rightHz <= 700 &&
+        gap >= .65 &&
+        gap <= 20;
+  }
+
+  // A globally ambiguous reading can contain some reciprocal pairs, but is
+  // not eligible for visual control. Do not infer confidence from list order.
+  List<MeasuredStereoPair> get selectablePairs =>
+      ambiguous ? const [] : pairs.where(_eligible).toList(growable: false);
+
+  MeasuredStereoPair? get reliablePair =>
+      !ambiguous && pairs.length == 1 && _eligible(pairs.single)
+      ? pairs.single
+      : null;
+
+  // Follow the explicitly chosen pair by BOTH carriers, not index or beat
+  // alone. A missing, ambiguous, or non-unique match cannot drive visuals.
+  MeasuredStereoPair? pairForSelection(MeasuredStereoPair? selection) {
+    if (selection == null) return reliablePair;
+    final matches = selectablePairs
+        .where(
+          (pair) =>
+              (pair.leftHz - selection.leftHz).abs() <= .25 &&
+              (pair.rightHz - selection.rightHz).abs() <= .25,
+        )
+        .toList(growable: false);
+    return matches.length == 1 ? matches.single : null;
   }
 }
 

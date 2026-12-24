@@ -2622,7 +2622,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get diagIntro =>
-      'O OCF mantém neste dispositivo um pequeno registro de ações do aplicativo e códigos de falha. Ele não inclui seus títulos, gravações, configurações, caminhos de arquivos nem erros brutos. Nada é enviado automaticamente.';
+      'Os diagnósticos estão desativados por predefinição. Se os ativar, o OCF conserva um pequeno registo local de ações e códigos de falha da aplicação. Não inclui títulos, gravações, definições, caminhos de ficheiros ou erros em bruto. Nada é enviado automaticamente. Desativá-los interrompe a recolha e a revisão de relatórios. Pode limpar os eventos guardados a qualquer momento.';
 
   @override
   String get diagReview => 'Revisar relato de problema';
@@ -5619,14 +5619,29 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
+      'Medição estéreo incerta. Nenhuma camada medida é usada.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Foram medidos vários pares estéreo distintos. Escolha uma camada para acompanhar.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'A camada escolhida deixou de ser confiável. Escolha uma camada novamente quando estiver disponível.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Escolher camada medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimento visual independente (sem medição nem vínculo com Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+    return 'Candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
   }
 
   @override
@@ -6656,6 +6671,29 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get tourSettingsBody =>
       'Escolha a aparência ou o idioma do app se estiver disponível. Gerencie downloads, lembretes, backups e exportações. As versões Preview do GitHub podem verificar atualizações em Sobre o OCF; as instalações de uma loja são atualizadas por ela.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'No Android 11 ou posterior, a revisão de relatórios pode incluir encerramentos recentes do OCF registados pelo sistema apenas desde a última ativação. Não inclui rastreios em bruto.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Encerramentos recentes da aplicação registados pelo Android desde a ativação:';
+
+  @override
+  String get diagAndroidExitNone =>
+      'Não foram registados encerramentos recentes da aplicação que correspondam.';
+
+  @override
+  String get diagEnable => 'Ativar diagnósticos';
+
+  @override
+  String get diagConsentFailed =>
+      'Não foi possível guardar a preferência de diagnósticos. A recolha está desativada nesta sessão; verifique o armazenamento e tente novamente.';
+
+  @override
+  String get diagConsentRevoked =>
+      'Os diagnósticos foram desativados. Este relatório já não está disponível.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -6673,6 +6711,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
     return 'Verificando a gravação $currentString de $totalString';
   }
+
+  @override
+  String get diagIntro =>
+      'Os diagnósticos ficam desativados por padrão. Se você os ativar, o OCF mantém um pequeno registro local de ações e códigos de falha do aplicativo. Não inclui títulos, gravações, configurações, caminhos de arquivos ou erros brutos. Nada é enviado automaticamente. Desativá-los interrompe a coleta e a revisão de relatórios. Você pode limpar os eventos salvos a qualquer momento.';
 
   @override
   String get sharedVoiceLoadFailed =>
@@ -6908,14 +6950,29 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get labsMeasuredAmbiguous =>
-      'Há mais de um sinal estéreo possível ou uma medição incerta. Escolha outra fonte visual para este áudio.';
+      'Medição estéreo incerta. Nenhuma camada medida é usada.';
+
+  @override
+  String get labsMeasuredMultiple =>
+      'Foram medidos vários pares estéreo distintos. Escolha uma camada para acompanhar.';
+
+  @override
+  String get labsMeasuredLayerLost =>
+      'A camada escolhida deixou de ser confiável. Escolha uma camada novamente quando estiver disponível.';
+
+  @override
+  String get labsMeasuredChooseLayer => 'Escolher camada medida';
+
+  @override
+  String get labsMeasuredFallback =>
+      'Movimento visual independente (sem medição nem vínculo com Focus).';
 
   @override
   String get labsMeasuredNoSignal => 'Não foi medido um par estéreo confiável.';
 
   @override
   String labsMeasuredCandidate(String left, String right, String difference) {
-    return 'Um candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
+    return 'Candidato: esquerda $left Hz, direita $right Hz, diferença $difference Hz.';
   }
 
   @override
@@ -6964,4 +7021,27 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get reminderCustomInvalid =>
       'Digite um nome curto e uma instrução de uma linha para o teste.';
+
+  @override
+  String get diagAndroidExitInfo =>
+      'No Android 11 ou posterior, a revisão do relatório pode incluir encerramentos recentes do OCF registrados pelo sistema somente desde a última ativação. Não inclui rastros brutos.';
+
+  @override
+  String get diagAndroidExitHeading =>
+      'Encerramentos recentes do aplicativo registrados pelo Android desde a ativação:';
+
+  @override
+  String get diagAndroidExitNone =>
+      'Não foram registrados encerramentos recentes do aplicativo correspondentes.';
+
+  @override
+  String get diagEnable => 'Ativar diagnósticos';
+
+  @override
+  String get diagConsentFailed =>
+      'Não foi possível salvar a preferência de diagnósticos. A coleta está desativada nesta sessão; verifique o armazenamento e tente novamente.';
+
+  @override
+  String get diagConsentRevoked =>
+      'Os diagnósticos foram desativados. Este relatório não está mais disponível.';
 }
