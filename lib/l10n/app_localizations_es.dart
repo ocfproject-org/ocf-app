@@ -5320,6 +5320,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Android no ha autorizado a OCF Preview como fuente de instalación. No se instaló nada. Puedes abrir la versión en GitHub.';
 
   @override
+  String get directInstallSaveDownloads =>
+      'Guardar APK verificado en Descargas';
+
+  @override
+  String get directInstallSavedDownloads =>
+      'APK verificado guardado en Descargas. Abre Descargas en Archivos y pulsa el APK para solicitar la actualización. Android aún requiere tu confirmación.';
+
+  @override
+  String get directInstallOpenDownloads => 'Abrir Descargas';
+
+  @override
+  String get directInstallDownloadsFailed =>
+      'No se pudo abrir Descargas. Abre la aplicación Archivos y elige Descargas.';
+
+  @override
   String get directInstallOpenSettings =>
       'Abrir ajustes de instalación de Android';
 

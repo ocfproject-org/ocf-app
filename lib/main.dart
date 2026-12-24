@@ -410,6 +410,7 @@ class _ListeningPageState extends State<ListeningPage>
 
   ForegroundDirectUpdates? _directUpdates;
   LocalPreviewInstaller? _previewInstaller;
+  bool _previewManualSave = false;
   NativeEngine? _engine;
   ManagedLibrary? _library;
   bool _backupRecoveryBlocked = false;
@@ -758,6 +759,7 @@ class _ListeningPageState extends State<ListeningPage>
           .check(installed.channel, cancel: cancel),
     );
     final installer = await LocalPreviewInstaller.available();
+    final manualSave = installer && await LocalPreviewInstaller.manualSaveAvailable();
     if (!mounted) {
       updates.dispose();
       return;
@@ -765,6 +767,7 @@ class _ListeningPageState extends State<ListeningPage>
     setState(() {
       _directUpdates = updates..addListener(_onDirectUpdates);
       _previewInstaller = installer ? LocalPreviewInstaller(installed.channel) : null;
+      _previewManualSave = manualSave;
     });
     await updates.foreground(
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
@@ -790,6 +793,8 @@ class _ListeningPageState extends State<ListeningPage>
       install: _previewInstaller?.prepareAndHandoff,
       openSourceSettings: _previewInstaller?.openSourceSettings,
       isSourceReady: _previewInstaller?.isSourceReady,
+      save: _previewManualSave ? _previewInstaller?.prepareAndSave : null,
+      openDownloads: _previewManualSave ? _previewInstaller?.openDownloads : null,
     );
   }
 
@@ -815,6 +820,8 @@ class _ListeningPageState extends State<ListeningPage>
             install: _previewInstaller?.prepareAndHandoff,
             openSourceSettings: _previewInstaller?.openSourceSettings,
             isSourceReady: _previewInstaller?.isSourceReady,
+            save: _previewManualSave ? _previewInstaller?.prepareAndSave : null,
+            openDownloads: _previewManualSave ? _previewInstaller?.openDownloads : null,
           );
           if (mounted && !opened) {
             ScaffoldMessenger.of(context).showSnackBar(

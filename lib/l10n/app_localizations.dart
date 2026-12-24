@@ -8740,6 +8740,30 @@ abstract class AppLocalizations {
   /// **'Android has not approved OCF Preview as an install source. Nothing was installed. You can open the GitHub release instead.'**
   String get directInstallNotAllowed;
 
+  /// No description provided for @directInstallSaveDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Save verified APK to Downloads'**
+  String get directInstallSaveDownloads;
+
+  /// No description provided for @directInstallSavedDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified APK saved to Downloads. Open Downloads in Files and tap the APK to request the update. Android still requires your confirmation.'**
+  String get directInstallSavedDownloads;
+
+  /// No description provided for @directInstallOpenDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Downloads'**
+  String get directInstallOpenDownloads;
+
+  /// No description provided for @directInstallDownloadsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Downloads. Open the Files app and choose Downloads.'**
+  String get directInstallDownloadsFailed;
+
   /// No description provided for @directInstallOpenSettings.
   ///
   /// In en, this message translates to:

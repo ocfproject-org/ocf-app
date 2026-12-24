@@ -5288,6 +5288,21 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Android não aprovou o OCF Preview como fonte de instalação. Não foi instalado nada. Pode abrir a versão no GitHub.';
 
   @override
+  String get directInstallSaveDownloads =>
+      'Guardar APK verificado em Transferências';
+
+  @override
+  String get directInstallSavedDownloads =>
+      'APK verificado guardado em Transferências. Abra Transferências na aplicação Ficheiros e toque no APK para pedir a atualização. O Android continua a exigir a sua confirmação.';
+
+  @override
+  String get directInstallOpenDownloads => 'Abrir Transferências';
+
+  @override
+  String get directInstallDownloadsFailed =>
+      'Não foi possível abrir Transferências. Abra a aplicação Ficheiros e escolha Transferências.';
+
+  @override
   String get directInstallOpenSettings =>
       'Abrir definições de instalação do Android';
 
@@ -6801,6 +6816,20 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get directInstallNotAllowed =>
       'O Android não autorizou o OCF Preview como fonte de instalação. Nada foi instalado. Você pode abrir a versão no GitHub.';
+
+  @override
+  String get directInstallSaveDownloads => 'Salvar APK verificado em Downloads';
+
+  @override
+  String get directInstallSavedDownloads =>
+      'APK verificado salvo em Downloads. Abra Downloads no app Arquivos e toque no APK para solicitar a atualização. O Android ainda exige sua confirmação.';
+
+  @override
+  String get directInstallOpenDownloads => 'Abrir Downloads';
+
+  @override
+  String get directInstallDownloadsFailed =>
+      'Não foi possível abrir Downloads. Abra o app Arquivos e selecione Downloads.';
 
   @override
   String get directInstallOpenSettings =>
