@@ -1,0 +1,1 @@
+Quick Tour and copied About build details now follow the app language. Working mix errors update when the language changes, and local audio selectors use the same translated labels as the mix editor.

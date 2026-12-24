@@ -19,8 +19,13 @@ class PlaybackCopy {
   }
 
   String get localOff => _pick('Off', 'Desactivado', 'Desativado');
-  String get localSource => _pick('Audio source', 'Fuente de audio', 'Fonte de áudio');
-  String get localGenerated => _pick('Generated noise', 'Ruido generado', 'Ruído gerado');
+  AppLocalizations get _mixCopy =>
+      switch (core.localeName.replaceAll('_', '-')) {
+        'en' || 'es' || 'pt-BR' => core,
+        _ => lookupAppLocalizations(OcfLanguage.english.locale!),
+      };
+  String get localSource => _mixCopy.mixUiSource;
+  String get localGenerated => _mixCopy.mixUiGenerated;
   String get localPlay => _pick('Play', 'Reproducir', 'Reproduzir');
   String get localSleepTimer =>
       _pick('Sleep timer', 'Temporizador de sueño', 'Temporizador de sono');

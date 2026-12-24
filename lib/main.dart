@@ -2067,10 +2067,11 @@ class _ListeningPageState extends State<ListeningPage>
   Future<void> _saveMix() async {
     final library = _library;
     if (library == null) return;
-    final copy = ocfStrings(context);
     try {
       if (!_mix.offset.isFinite || !_mix.gap.isFinite) {
-        throw FormatException(copy.workingMixTimingInvalid);
+        throw AppShellFormatException(
+          const AppShellIssue(AppShellIssueKind.workingMixTimingInvalid),
+        );
       }
       _mix.timer = _seconds;
       _mix.fade = _fade;
@@ -2078,13 +2079,19 @@ class _ListeningPageState extends State<ListeningPage>
       await _mix.save(library.root);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(copy.workingMixSaved)),
+          SnackBar(content: Text(ocfStrings(context).workingMixSaved)),
         );
       }
+    } on AppShellFormatException catch (error) {
+      if (mounted) setState(() => _error = error.issue);
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = copy.workingMixSaveFailed);
+      if (mounted) {
+        setState(() {
+          _error = const AppShellIssue(AppShellIssueKind.workingMixSaveFailed);
+        });
+      }
     }
   }
 
@@ -3572,12 +3579,12 @@ class _ListeningPageState extends State<ListeningPage>
                               isExpanded: true,
                               initialValue: source?.key ?? '',
                               decoration: InputDecoration(
-                                labelText: playbackWords.localSource,
+                                labelText: l10n.mixUiSource,
                               ),
                               items: [
                                 DropdownMenuItem(
                                   value: '',
-                                  child: Text(playbackWords.localGenerated),
+                                  child: Text(l10n.mixUiGenerated),
                                 ),
                                 for (final item in _media)
                                   DropdownMenuItem(

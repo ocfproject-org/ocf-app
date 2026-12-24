@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ocf_preview/app_identity.dart';
+import 'package:ocf_preview/l10n/app_localizations.dart';
 import 'package:ocf_preview/main.dart';
 import 'package:ocf_preview/welcome.dart';
 
@@ -26,6 +28,108 @@ OcfPreview _app(WelcomeStore store) => OcfPreview(
 );
 
 void main() {
+  for (final (locale, expected) in const [
+    (
+      Locale('en'),
+      [
+        'Quick tour',
+        'Welcome to $ocfAppName',
+        'Start with an official recording or make a session of your own. There’s no account to create.',
+        'Play',
+        'Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.',
+        'Library',
+        'Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.',
+        'Create',
+        'Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.',
+        'Settings',
+        'Choose System, Light or Dark. Manage the audio cache or set where session exports go.',
+        'Done',
+      ],
+    ),
+    (
+      Locale('es'),
+      [
+        'Recorrido breve',
+        'Te damos la bienvenida a $ocfAppName',
+        'Empieza con una grabación oficial o crea tu propia sesión. No necesitas crear una cuenta.',
+        'Escuchar',
+        'Explora las grabaciones oficiales y elige Reproducir la última edición. Guarda para escuchar sin conexión solo si quieres conservar una copia para más tarde.',
+        'Biblioteca',
+        'Añade archivos WAV, FLAC o MP3 de tu dispositivo. El audio importado y las grabaciones se quedan en este dispositivo.',
+        'Crear',
+        'Crea una línea de tiempo con bloques reutilizables o prueba una plantilla de función personal. Graba una sola vez los fragmentos compartidos y vuelve a usarlos.',
+        'Ajustes',
+        'Elige Sistema, Claro u Oscuro. Gestiona la caché de audio o elige dónde se guardan las sesiones exportadas.',
+        'Listo',
+      ],
+    ),
+    (
+      Locale('pt', 'BR'),
+      [
+        'Tour rápido',
+        'Boas-vindas ao $ocfAppName',
+        'Comece com uma gravação oficial ou monte sua própria sessão. Não é preciso criar uma conta.',
+        'Ouvir',
+        'Explore as gravações oficiais e escolha Reproduzir a edição mais recente. Salve para ouvir offline somente se quiser manter uma cópia para depois.',
+        'Biblioteca',
+        'Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e as gravações ficam neste dispositivo.',
+        'Criar',
+        'Monte uma linha do tempo com blocos reutilizáveis ou teste um modelo de função pessoal. Grave as partes compartilhadas uma vez e reaproveite-as.',
+        'Configurações',
+        'Escolha Sistema, Claro ou Escuro. Gerencie o cache de áudio ou escolha onde salvar as sessões exportadas.',
+        'Concluir',
+      ],
+    ),
+  ]) {
+    testWidgets('Quick Tour shows every translated section and closes: $locale', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(400, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      bool? completed;
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                completed = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(builder: (_) => const WelcomePage()),
+                );
+              },
+              child: const Text('Test route'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Test route'));
+      await tester.pumpAndSettle();
+      expect(find.text(expected.first), findsOneWidget);
+      for (final text in expected.skip(1)) {
+        final target = find.text(text);
+        if (target.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(target, 120,
+              scrollable: find.byType(Scrollable).first);
+        }
+        expect(target, findsOneWidget);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+      }
+      final button = find.widgetWithText(FilledButton, expected.last);
+      expect(button.hitTestable(), findsOneWidget);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(completed, isTrue);
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (layout, width) in [('compact', 380.0), ('wide', 800.0)]) {
     testWidgets('system Back from Settings returns to Play ($layout)', (
       tester,

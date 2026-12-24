@@ -3687,5 +3687,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tourTitle": "Quick tour",
+  "tourGreeting": "Welcome to {appName}",
+  "@tourGreeting": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "tourIntroduction": "Start with an official recording or make a session of your own. There’s no account to create.",
+  "tourPlayBody": "Browse official recordings and choose Play latest. Use Keep offline only if you want to save a copy for later.",
+  "tourLibraryBody": "Add WAV, FLAC or MP3 files from your device. Your imported audio and recordings stay on this device.",
+  "tourCreateBody": "Build a timeline from reusable blocks, or try a Personal Function template. Record shared parts once and reuse them.",
+  "tourSettingsBody": "Choose System, Light or Dark. Manage the audio cache or set where session exports go."
 }

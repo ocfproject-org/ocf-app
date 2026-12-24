@@ -6613,6 +6613,34 @@ class AppLocalizationsPt extends AppLocalizations {
   String projectLinksCopy(String label) {
     return 'Copiar link: $label';
   }
+
+  @override
+  String get tourTitle => 'Tour rápido';
+
+  @override
+  String tourGreeting(String appName) {
+    return 'Boas-vindas ao $appName';
+  }
+
+  @override
+  String get tourIntroduction =>
+      'Comece com uma gravação oficial ou monte sua própria sessão. Não é preciso criar uma conta.';
+
+  @override
+  String get tourPlayBody =>
+      'Explore as gravações oficiais e escolha Reproduzir a edição mais recente. Salve para ouvir offline somente se quiser manter uma cópia para depois.';
+
+  @override
+  String get tourLibraryBody =>
+      'Adicione arquivos WAV, FLAC ou MP3 do seu dispositivo. Os áudios importados e as gravações ficam neste dispositivo.';
+
+  @override
+  String get tourCreateBody =>
+      'Monte uma linha do tempo com blocos reutilizáveis ou teste um modelo de função pessoal. Grave as partes compartilhadas uma vez e reaproveite-as.';
+
+  @override
+  String get tourSettingsBody =>
+      'Escolha Sistema, Claro ou Escuro. Gerencie o cache de áudio ou escolha onde salvar as sessões exportadas.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
